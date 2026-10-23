@@ -92,6 +92,8 @@ public partial class App : Application
             new SessionTodoReader(SessionTodoReader.DefaultDirectory), new TabColourAllocator(),
             new RunEndings(DateTimeOffset.UtcNow));
 
+        sink.StartLost = shell.Warn;
+
         if (ChildSessionCheck.Warning() is { } warning)
         {
             TheseusLog.Warning("{Warning}", warning);
