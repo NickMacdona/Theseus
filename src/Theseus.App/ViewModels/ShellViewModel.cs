@@ -29,6 +29,7 @@ public sealed class ShellViewModel : ObservableObject
     private readonly IWorkflowActivityReader _activity =
         new WorkflowActivityReader(WorkflowRunReader.DefaultDirectory);
     private readonly ClaudeAccountSource _account = new();
+    private readonly TranscriptFacts _transcripts = new();
     private AppTheme _theme;
     private string _notice = string.Empty;
     private bool _isSessionsPanelOpen;
@@ -84,6 +85,7 @@ public sealed class ShellViewModel : ObservableObject
         _pullRequests = new PullRequestResolver(new GitRemoteReader());
         _theme = settings.Read().Theme;
         _isSessionsPanelOpen = !settings.Read().SessionsPanelCollapsed;
+        _transcripts.Changed += (_, _) => ApplyTranscripts();
 
         RefreshCommand = new RelayCommand(_ => Refresh());
         FocusCardCommand = new RelayCommand(FocusCard, CanFocusCard);
@@ -808,16 +810,7 @@ public sealed class ShellViewModel : ObservableObject
                                && _stopRequests.Waiting(pendingFor) is not null;
             card.RunningAs = live ? RunningAs.For(card.Title, session?.Name) : string.Empty;
 
-            // Only for a card that is offering Restart. Measuring a transcript is a read of a file
-            // that runs to tens of megabytes, and there is nothing to say about a session that is
-            // already running.
-            var measured = live ? default : TranscriptTail.Measure(card.Workstream.LastSessionId);
-
-            card.CanResume = measured.TotalBytes > 0;
-            card.ResumeTooltip = Theseus.Core.Domain.RestartCost.Tooltip(measured.TailBytes, measured.TotalBytes);
-            card.RestartCost = live
-                ? string.Empty
-                : StartModeChoice.Tooltip(preferred, card.CanResume, card.ResumeTooltip);
+            ApplyTranscript(card, live, preferred);
 
             // The other way to start, whichever the board prefers. Named explicitly in the log: the
             // caller's own name here would be this method's, which says nothing about the gesture.
@@ -827,15 +820,40 @@ public sealed class ShellViewModel : ObservableObject
             card.StartFreshCommand ??= new RelayCommand(
                 _ => StartMany([card.Workstream], startMode: StartMode.Fresh, trigger: "StartFreshCard"),
                 _ => CanStartCard(card));
-
-            // Read for every card with a transcript, live or not: which model a stopped session was
-            // on is worth knowing before restarting it. Cheap when nothing has changed - the reader
-            // remembers its answer against the file's length - and a tail read otherwise.
-            card.Model = TranscriptModel.Read(card.Workstream.LastSessionId);
         }
+
+        // Every card with a transcript, live or not: which model a stopped session was on is worth
+        // knowing before restarting it.
+        _transcripts.Refresh([.. Board.Cards.Select(card => (card.Workstream.LastSessionId, card.IsLive))]);
 
         SyncClashes();
         CloseFinishedSessions();
+    }
+
+    /// <summary>Shows on every card what the transcripts have told the board so far.</summary>
+    private void ApplyTranscripts()
+    {
+        var preferred = _settings.Read().DefaultStartMode;
+
+        foreach (var card in Board.Cards)
+        {
+            ApplyTranscript(card, card.IsLive, preferred);
+        }
+    }
+
+    // The restart cost is only for a card that is offering Restart: there is nothing to say about a
+    // session that is already running.
+    private void ApplyTranscript(WorkstreamCardViewModel card, bool live, StartMode preferred)
+    {
+        var fact = _transcripts.Known(card.Workstream.LastSessionId);
+        var measured = live ? default : fact.Measured;
+
+        card.CanResume = measured.TotalBytes > 0;
+        card.ResumeTooltip = Theseus.Core.Domain.RestartCost.Tooltip(measured.TailBytes, measured.TotalBytes);
+        card.RestartCost = live
+            ? string.Empty
+            : StartModeChoice.Tooltip(preferred, card.CanResume, card.ResumeTooltip);
+        card.Model = fact.Model ?? string.Empty;
     }
 
     /// <summary>
