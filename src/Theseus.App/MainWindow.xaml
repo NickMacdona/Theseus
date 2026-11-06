@@ -441,6 +441,12 @@
                                    Text="{Binding TodoSummary}"
                                    Visibility="{Binding TodoSummary, Converter={StaticResource NotEmptyToVisibility}}" />
 
+                        <TextBlock FontSize="11" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   ToolTip="{Binding ResourcesTooltip}"
+                                   Text="{Binding Resources}"
+                                   Visibility="{Binding Resources, Converter={StaticResource NotEmptyToVisibility}}" />
+
                         <TextBlock FontSize="12"
                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                    Text="{Binding StatusLine}" />
@@ -978,6 +984,11 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
                             VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Resources.MachineText}" FontSize="11" Margin="12,0,0,0"
+                               VerticalAlignment="Center"
+                               ToolTip="{Binding Resources.MachineTooltip}"
+                               Visibility="{Binding Resources.MachineText, Converter={StaticResource NotEmptyToVisibility}}"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <TextBlock Text="{Binding Version}" FontSize="11" Margin="12,0,14,0"
                                VerticalAlignment="Center"
                                ToolTip="{Binding VersionDescribed}"

@@ -235,6 +235,9 @@ public sealed class ShellViewModel : ObservableObject
     /// <summary>The account usage shown in the status bar.</summary>
     public UsageViewModel? Usage { get; set; }
 
+    /// <summary>What the sessions and the machine are using, for the cards and the status bar.</summary>
+    public ResourcesViewModel? Resources { get; set; }
+
     /// <summary>Re-reads everything on disk.</summary>
     public RelayCommand RefreshCommand { get; }
 

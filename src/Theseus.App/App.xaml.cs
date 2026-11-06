@@ -22,6 +22,7 @@ public partial class App : Application
     private LaunchCoordinator? _launcher;
     private SessionRegistryWatcher? _watcher;
     private UsageViewModel? _usage;
+    private ResourcesViewModel? _resources;
     private AttentionSampler? _attention;
     private McpHttpServer? _mcp;
 
@@ -115,6 +116,11 @@ public partial class App : Application
 
         shell.Usage = _usage;
 
+        _resources = new ResourcesViewModel(
+            () => [.. shell.Board.Cards],
+            sessionId => shell.Sessions.Find(sessionId)?.Pid);
+        shell.Resources = _resources;
+
         _attention = new AttentionSampler(
             () => [.. shell.Board.Cards.Select(card => card.Workstream)],
             new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe()),
@@ -176,6 +182,7 @@ public partial class App : Application
     {
         TheseusLog.Information("Theseus is closing");
         _usage?.Dispose();
+        _resources?.Dispose();
         _attention?.Dispose();
 
         if (_mcp is not null)
