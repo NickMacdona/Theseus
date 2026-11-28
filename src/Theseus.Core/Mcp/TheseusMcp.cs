@@ -14,7 +14,7 @@ public static class TheseusMcp
     /// <summary>Every tool the server offers.</summary>
     public static readonly IReadOnlyList<string> ToolNames =
         [
-            "start_work", "stop_work", "time_for", "whoami", "locks", "lock_acquire", "lock_release", "related", "report_back",
+            "start_work", "stop_work", "time_for", "whoami", "locks", "lock_acquire", "lock_release", "related", "report_back", "standup_note",
             "propose_workstream", "proposal_status", "withdraw_proposal", "link_workstream", "unlink_workstream",
             "approve_proposal", "reject_proposal", "record_work_item", "name_work_items",
             "start_workstream", "stop_workstream", "pause_workstream", "resume_workstream", "workstreams",

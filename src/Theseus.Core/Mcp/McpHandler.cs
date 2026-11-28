@@ -105,6 +105,7 @@ public sealed partial class McpHandler
         + "tick_criterion, add an objective with add_objective, write an existing objective's criteria with set_criteria, "
         + "record a decision with record_decision and say who a "
         + "criterion waits on with set_waiting. Write prose by hand, never those lines. "
+        + "To tell the owner's morning standup something the records cannot show, such as a Jira status, call standup_note. "
         + AskSentence
         + "For work that recurs, such as checking for something new every hour, call set_duty instead of running a loop in "
         + "your tab: Theseus keeps it across restarts and the user can see, pause and change it.";
@@ -208,6 +209,15 @@ public sealed partial class McpHandler
         _clock = clock;
         _zone = zone ?? TimeZoneInfo.Local;
     }
+
+    /// <summary>The longest note standup_note takes (1.10, criterion 17).</summary>
+    public const int StandupNoteLength = 200;
+
+    /// <summary>
+    /// Where every report filed and every standup note is journalled (1.10), so the morning standup can say when each was
+    /// made; null keeps none, and standup_note is then refused.
+    /// </summary>
+    public PieceEvents? PieceEvents { get; set; }
 
     /// <summary>The lock waits in the lock history (7.3), taken out of time_for's machine time and shown on their own; null for none.</summary>
     public Func<IReadOnlyList<LockWait>>? LockWaits { get; set; }
@@ -384,6 +394,13 @@ public sealed partial class McpHandler
                     ["verdict"] = Property($"Optional: one of {string.Join(", ", ReportVerdicts.All)}."),
                 },
                 "document", "summary"),
+            Tool("standup_note",
+                "Add one line of your own to the owner's morning standup report, shown under this card as \"<card> says: <text>\" and never as its status: say what the records cannot, such as a Jira status or who you wait on. A later note replaces it.",
+                new JsonObject
+                {
+                    ["text"] = Property($"The line, at most {StandupNoteLength} characters."),
+                },
+                "text"),
             Tool("propose_workstream",
                 "Propose a new workstream to carry part of this work on: a spike, the next stage, or a piece handed over. Write its brief first. On the ordinary board the proposal waits for the user, and no card, link or tab exists until they approve it. In a project the card is created at once, under the objective named, which is then required, as is slug; it starts only with start_now. Neither authorises a Jira item or a pull request into the trunk.",
                 new JsonObject
@@ -679,6 +696,7 @@ public sealed partial class McpHandler
             "rule_resource" => RuleResource(session, arguments),
             "related" => Related(session),
             "report_back" => ReportBack(session, arguments),
+            "standup_note" => StandupNote(session, arguments),
             "propose_workstream" => ProposeWorkstream(session, arguments),
             "proposal_status" => ProposalStatusFor(session),
             "withdraw_proposal" => WithdrawProposal(session, arguments),
@@ -1145,11 +1163,35 @@ public sealed partial class McpHandler
             return Result(refused, isError: true);
         }
 
+        foreach (var link in outcome.Links)
+        {
+            PieceEvents?.Reported(session.WorkstreamKey, link);
+        }
+
         var board = _board();
         var to = string.Join(", ", outcome.Links.Select(link => $"{board.Card(link.To)?.Title ?? link.To} ({link.Id})"));
 
         return Result($"Report recorded for {to}. The link shows Reported on the board and is not satisfied until the user "
                       + "confirms it there. Tell the user in this tab that it is waiting for them.");
+    }
+
+    private JsonObject StandupNote(McpSession session, JsonObject arguments)
+    {
+        if (PieceEvents is null)
+        {
+            return Result("This Theseus keeps no standup notes.", isError: true);
+        }
+
+        var text = Text(arguments["text"])?.Trim() ?? string.Empty;
+
+        if (text.Length == 0 || text.Length > StandupNoteLength || text.Contains('\n') || text.Contains('\r'))
+        {
+            return Result($"A standup note is one line of at most {StandupNoteLength} characters.", isError: true);
+        }
+
+        PieceEvents.Note(session.WorkstreamKey, text);
+
+        return Result("Noted. The owner's morning standup shows it under this card as your words, until a later note replaces it.");
     }
 
     private JsonObject LinkWorkstream(McpSession session, JsonObject arguments)

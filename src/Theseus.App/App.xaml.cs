@@ -364,6 +364,8 @@ public partial class App : Application
             .FirstOrDefault() is { } project
             && Theseus.Core.Projects.UnattendedProjects.IsOn(project, settings.Read().UnattendedProjects);
 
+        mcpHandler.PieceEvents = pieceEvents;
+
         WireHeadless(shell, settings, mcpHandler);
 
         WireTimeRecording(shell, runs, attention, stageReports, pieceEvents, PieceOf, mcpHandler, workLog, lockHistory, MeasuredTime);

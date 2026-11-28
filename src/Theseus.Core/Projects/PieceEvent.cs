@@ -9,7 +9,7 @@ namespace Theseus.Core.Projects;
 /// </summary>
 /// <param name="At">When Theseus recorded it.</param>
 /// <param name="Kind">What happened.</param>
-/// <param name="Project">The project.</param>
+/// <param name="Project">The project, or empty for a report or note from a card in no project.</param>
 /// <param name="PieceId">The piece's stable id, or null when it has none yet.</param>
 /// <param name="Slug">The piece's slug at the time, or null for an event on an objective.</param>
 /// <param name="By">Who: the card key of the session that did it, or <see cref="Owner"/>.</param>
@@ -22,7 +22,7 @@ public sealed record PieceEvent(DateTimeOffset At, PieceEventKind Kind, string P
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Stage { get; init; }
 
-    /// <summary>What the session said it was doing, or why it skipped.</summary>
+    /// <summary>What the session said it was doing, why it skipped, or who made a decision.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Detail { get; init; }
 
@@ -34,13 +34,21 @@ public sealed record PieceEvent(DateTimeOffset At, PieceEventKind Kind, string P
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Criterion { get; init; }
 
-    /// <summary>The verdict of a confirmed report.</summary>
+    /// <summary>The verdict of a report filed or confirmed.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Verdict { get; init; }
 
-    /// <summary>The card a confirmed report came from, when not the one in <see cref="By"/>.</summary>
+    /// <summary>The card a confirmed report came from, when not the one in <see cref="By"/>; for a report filed, the card it went to.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Card { get; init; }
+
+    /// <summary>A decision, round name, wait, objective title, criteria written, report summary or note.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Text { get; init; }
+
+    /// <summary>The link a report was filed on.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Link { get; init; }
 
     /// <summary>The machine's UTC offset when it was recorded, as <c>+02:00</c>.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
