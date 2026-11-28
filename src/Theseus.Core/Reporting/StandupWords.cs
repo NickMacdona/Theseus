@@ -7,17 +7,32 @@ internal sealed class StandupWords(StandupDay span, TimeZoneInfo zone)
 {
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-GB");
 
-    /// <summary>"at 15:47" in the span, "on Monday 23 November at 15:47" before it.</summary>
-    public string At(DateTimeOffset moment)
+    /// <summary>
+    /// "at 15:47" on the day of the standup, or on the day before it when the span is just those two days; "on Friday at
+    /// 15:47" elsewhere in a longer span (Monday's covers the weekend), so two days' times are never mistaken for one;
+    /// "on Monday 23 November at 15:47" before the span.
+    /// </summary>
+    public string At(DateTimeOffset moment) => $"{OnDay(moment)}at {Time(moment)}";
+
+    /// <summary>"15:47", "Friday 15:47" or "Monday 23 November 15:47", by the same rule, for "from 14:23 to 14:50".</summary>
+    public string Clock(DateTimeOffset moment) =>
+        OnDay(moment) is { Length: > 0 } day ? $"{day["on ".Length..]}{Time(moment)}" : Time(moment);
+
+    /// <summary>"15:47", with no day.</summary>
+    public string Time(DateTimeOffset moment) => TimeZoneInfo.ConvertTime(moment, zone).ToString("HH:mm", English);
+
+    private string OnDay(DateTimeOffset moment)
     {
         var local = TimeZoneInfo.ConvertTime(moment, zone);
-        var time = local.ToString("HH:mm", English);
+        var date = DateOnly.FromDateTime(local.DateTime);
 
-        return moment >= span.From ? $"at {time}" : $"on {local.ToString("dddd d MMMM", English)} at {time}";
+        if (moment < span.From)
+        {
+            return $"on {local.ToString("dddd d MMMM", English)} ";
+        }
+
+        return date == span.Day || (date == span.Since && span.Since == span.Day.AddDays(-1)) ? string.Empty : $"on {local.ToString("dddd", English)} ";
     }
-
-    /// <summary>"15:47", for "from 14:23 to 14:50".</summary>
-    public string Clock(DateTimeOffset moment) => TimeZoneInfo.ConvertTime(moment, zone).ToString("HH:mm", English);
 
     /// <summary>"Thursday 26 November".</summary>
     public string Day(DateTimeOffset moment) => TimeZoneInfo.ConvertTime(moment, zone).ToString("dddd d MMMM", English);

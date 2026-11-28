@@ -35,7 +35,9 @@ public static class TheseusMcp
                                        or "link_workstream" or "unlink_workstream" or "approve_proposal" or "reject_proposal"
                                        or "start_workstream" or "stop_workstream" or "pause_workstream" or "resume_workstream"
                                        or "accept_spec" or "add_objective" or "set_criteria" or "record_round" or "rule_resource"
-                                       or DutyTools.SetDuty or DutyTools.PauseDuty or DutyTools.EndDuty))];
+                                       or DutyTools.SetDuty or DutyTools.PauseDuty or DutyTools.EndDuty
+                                       // A session's own words put in front of the owner, like a report: asked until he decides otherwise (1.10 review).
+                                       or "standup_note"))];
 
     /// <summary>
     /// The <c>--allowedTools</c> value that lets a launched session use exactly these tools without being

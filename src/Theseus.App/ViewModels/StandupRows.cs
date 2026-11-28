@@ -16,7 +16,7 @@ public static class StandupRows
             : tab.IsAll ? report.Projects
             : report.Projects.Where(project => string.Equals(project.Name, tab.Project, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        foreach (var project in projects)
+        foreach (var project in projects.Where(project => project.Moved))
         {
             rows.Add(new StandupRow(StandupRowKind.Project, project.Title.ToUpperInvariant(),
                 project.Name is null ? "board: cards in no project" : $"board: project {project.Name}"));
@@ -57,7 +57,7 @@ public static class StandupRows
         {
             foreach (var line in part.Lines)
             {
-                yield return new StandupRow(StandupRowKind.Line, part.Name is null ? $"• {line.Text}" : $"• {part.Name}: {line.Text}", line.Source, line.Url);
+                yield return new StandupRow(StandupRowKind.Line, part.Name is null ? $"• {line.Text}" : $"• {part.Name}: {line.Text}", line.Source);
             }
         }
     }

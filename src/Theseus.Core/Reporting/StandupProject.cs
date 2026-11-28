@@ -16,6 +16,9 @@ public sealed record StandupProject(
     /// <summary>What the cards in no project are listed under.</summary>
     public const string NoProjectTitle = "Not in a project";
 
+    /// <summary>Whether anything of it moved in the span; one that did not has only its summary.</summary>
+    public bool Moved => Items.Count > 0 || Untracked.Count > 0;
+
     /// <summary>What a project's cards on no single work item are listed under.</summary>
     public const string UntrackedTitle = "Not on a work item";
 }

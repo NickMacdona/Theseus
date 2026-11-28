@@ -127,12 +127,12 @@ public class McpStandupNoteTests
     }
 
     [Test]
-    public void StandupNote_IsListed_AndPreApproved_SinceItChangesNothingOnTheBoard()
+    public void StandupNote_IsListed_ButAsksThePersonInTheTab_LikeAReport()
     {
         Assert.Multiple(() =>
         {
             Assert.That(TheseusMcp.ToolNames, Does.Contain("standup_note"));
-            Assert.That(TheseusMcp.PreApproved, Does.Contain("standup_note"));
+            Assert.That(TheseusMcp.PreApproved, Does.Not.Contain("standup_note"));
         });
     }
 

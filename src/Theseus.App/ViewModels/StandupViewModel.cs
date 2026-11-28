@@ -138,6 +138,14 @@ public sealed class StandupViewModel : ObservableObject
     /// <summary>Builds today's standup and shows it.</summary>
     public Task OpenAsync()
     {
+        if (IsOpen)
+        {
+            // Already open: the window is raised (MainWindow watches IsOpen), and a load under way is not started again.
+            Raise(nameof(IsOpen));
+
+            return IsBusy ? Task.CompletedTask : LoadAsync(Today);
+        }
+
         IsOpen = true;
 
         return LoadAsync(Today);
@@ -152,10 +160,13 @@ public sealed class StandupViewModel : ObservableObject
     /// <summary>Builds a day's standup.</summary>
     public async Task LoadAsync(DateOnly day)
     {
-        _day = day;
+        if (IsBusy)
+        {
+            return;
+        }
+
         IsBusy = true;
         Status = "Reading the records…";
-        Raise(nameof(Day));
 
         try
         {
@@ -163,11 +174,12 @@ public sealed class StandupViewModel : ObservableObject
             var report = await Task.Run(build);
             var shown = Tabs.FirstOrDefault(tab => tab.IsSelected);
 
+            _day = day;
             _report = report;
             Tabs.Clear();
             Tabs.Add(new StandupTab(AllLabel, null, isSummary: false));
 
-            foreach (var project in report.Projects.Where(project => project.Name is not null))
+            foreach (var project in report.Projects.Where(project => project.Name is not null && project.Moved))
             {
                 Tabs.Add(new StandupTab(project.Title, project.Name, isSummary: false));
             }
@@ -176,9 +188,17 @@ public sealed class StandupViewModel : ObservableObject
             Select(Tabs.FirstOrDefault(tab => shown is not null && tab.Label == shown.Label) ?? Tabs[0]);
             Status = string.Empty;
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException
+                                              or AggregateException or System.ComponentModel.Win32Exception)
+        {
+            // The day shown stays the one its rows are for; the reason is said, and Refresh tries again.
+            Theseus.Core.Diagnostics.TheseusLog.Warning(exception, "The standup for {Day} could not be built", day);
+            Status = $"Could not read the records for {day.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))}: {exception.Message}";
+        }
         finally
         {
             IsBusy = false;
+            Raise(nameof(Day));
             Raise(nameof(Since));
             System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         }

@@ -67,7 +67,7 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
             }
 
             var begun = start.At < _from ? _from : start.At;
-            var since = start.At < _from ? $"{words.Day(start.At)} {words.Clock(start.At)}" : words.Clock(start.At);
+            var since = words.Clock(start.At);
             var text = end is { } stopped && stopped <= _to
                 ? $"Worked on from {since} to {words.Clock(stopped)}."
                 : $"Worked on since {since}.";
@@ -95,10 +95,20 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
         }
     }
 
+    // Told to the session as "Your spec …"; the owner reads it as the card's. A spec acceptance the journal also has is
+    // left to the journal, so it is shown once.
     private IEnumerable<StandupMovement> OwnerEvents(StandupCard card) =>
-        records.OwnerEvents.Where(each => Same(each.CardKey, card.Key) && In(each.AtUtc)).OrderBy(each => each.AtUtc)
+        records.OwnerEvents.Where(each => Same(each.CardKey, card.Key) && In(each.AtUtc))
+            .Where(each => !(each.Text.StartsWith("Your spec", StringComparison.Ordinal) && SpecJournalled(card, each.AtUtc)))
+            .OrderBy(each => each.AtUtc)
             .Select(each => new StandupMovement(each.AtUtc,
-                new StandupLine($"{StandupWords.Lead(each.Text)} {words.At(each.AtUtc)}.", $"owner-events.jsonl: {Clip(each.Text)}")));
+                new StandupLine($"{Owned(StandupWords.Lead(each.Text))} {words.At(each.AtUtc)}.", $"owner-events.jsonl: {Clip(each.Text)}")));
+
+    private bool SpecJournalled(StandupCard card, DateTimeOffset at) =>
+        records.PieceEvents.Any(each => each.Kind == PieceEventKind.SpecAccepted && card.Slug is not null && Same(each.Slug, card.Slug)
+                                        && Same(each.Project, card.Project) && (each.At - at).Duration() < TimeSpan.FromMinutes(2));
+
+    private static string Owned(string text) => text.StartsWith("Your ", StringComparison.Ordinal) ? $"Its {text["Your ".Length..]}" : text;
 
     private IEnumerable<StandupMovement> Reports(StandupCard card)
     {

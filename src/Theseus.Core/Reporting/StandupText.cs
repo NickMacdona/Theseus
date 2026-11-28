@@ -18,7 +18,7 @@ public static class StandupText
 
         var text = Header(report);
 
-        foreach (var project in report.Projects)
+        foreach (var project in report.Projects.Where(project => project.Moved))
         {
             Project(text, project);
         }

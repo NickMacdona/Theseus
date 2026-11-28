@@ -16,7 +16,7 @@ namespace Theseus.App.Services;
 /// </summary>
 public sealed class StandupRecordsReader
 {
-    private static readonly string[] Trunks = ["main", "master"];
+    private static readonly string[] Trunks = ["main", "master", "develop", "trunk"];
 
     private readonly IGit _git;
     private readonly WorkItemBook? _workItems;
@@ -85,14 +85,31 @@ public sealed class StandupRecordsReader
             Stage = source.Stage,
             State = source.State,
             Question = source.Question,
-            GitHubNeedsToken = source.StatusRows.Any(row => row.Detail.Contains("without a token", StringComparison.OrdinalIgnoreCase)),
+            // Only GitHub's "does not show … without a token" (a private repo), not its rate limit for calls without one.
+            GitHubNeedsToken = source.StatusRows.Any(row => row.Detail.Contains("does not show", StringComparison.OrdinalIgnoreCase)
+                                                            && row.Detail.Contains("without a token", StringComparison.OrdinalIgnoreCase)),
             Artefacts = Artefacts(workFolder),
-            Branches = Branches(source.Repos, workFolder, span),
-            PullRequestStates = source.StatusRows
-                .Where(row => row.Url is { } url && url.Contains("/pull/", StringComparison.Ordinal))
-                .GroupBy(row => row.Url![(row.Url!.LastIndexOf('/') + 1)..])
-                .ToDictionary(group => group.Key, group => group.First().Text),
+            Branches = Branches(source.Repos ?? CardRepos.Read(card.AddDirectories), workFolder, span),
+            PullRequestStates = PullRequestStates(source),
         };
+    }
+
+    // Each pull request's row as the card shows it, with the newest CI run's row from the same repo when there is one.
+    private static Dictionary<string, string> PullRequestStates(StandupCardSource source)
+    {
+        var runs = source.StatusRows.Where(row => row.Url is { } url && url.Contains("/actions/runs/", StringComparison.Ordinal)).ToList();
+
+        return source.StatusRows
+            .Where(row => row.Url is { } url && url.Contains("/pull/", StringComparison.Ordinal))
+            .GroupBy(row => row.Url![(row.Url!.LastIndexOf('/') + 1)..])
+            .ToDictionary(group => group.Key, group =>
+            {
+                var pr = group.First();
+                var repo = pr.Url![..pr.Url!.IndexOf("/pull/", StringComparison.Ordinal)];
+                var run = runs.Where(each => each.Url!.StartsWith(repo + "/", StringComparison.OrdinalIgnoreCase)).Select(each => each.Text).FirstOrDefault();
+
+                return run is null || pr.Text.Contains(run, StringComparison.Ordinal) ? pr.Text : $"{pr.Text}; newest CI run: {run}";
+            });
     }
 
     private static StandupObjective Objective(ProjectObjective objective) =>
@@ -122,7 +139,8 @@ public sealed class StandupRecordsReader
             {
                 // The trunk is everyone's: only the card's own folder counts, and only when the folder is in this repo.
                 if (workFolder is not null && Directory.Exists(workFolder)
-                    && workFolder.StartsWith(repo.Path.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))
+                    && Path.GetFullPath(workFolder).StartsWith(Path.GetFullPath(repo.Path).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
+                        StringComparison.OrdinalIgnoreCase))
                 {
                     moved.Add(BranchMovement.OnTrunk(_git, workFolder, repo.Branch!, ".", span.From, span.To));
                 }

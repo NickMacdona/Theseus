@@ -20,8 +20,8 @@ public class StandupTextTests
                 new StandupLine("Now: at Fix, stopped.", "s"),
                 [new StandupLine("Objective 0.3, Fix ABC-1: met, 3 of 3 criteria.", "s")],
                 [
-                    new StandupPart("fix", "Fix (NDC)", [new StandupLine("Worked on from 14:16 to 15:47.", "s")]),
-                    new StandupPart("verify", "Verify (Core)", [new StandupLine("Reported go to Bugs lead at 09:06.", "s")]),
+                    new StandupPart("fix", "Fix (Web)", [new StandupLine("Worked on from 14:16 to 15:47.", "s")]),
+                    new StandupPart("verify", "Verify (Api)", [new StandupLine("Reported go to Bugs lead at 09:06.", "s")]),
                 ],
                 Now),
         ],
@@ -52,8 +52,8 @@ public class StandupTextTests
             "https://example.atlassian.net/browse/ABC-1",
             "Now: at Fix, stopped.",
             "Objective 0.3, Fix ABC-1: met, 3 of 3 criteria.",
-            "- Fix (NDC): Worked on from 14:16 to 15:47.",
-            "- Verify (Core): Reported go to Bugs lead at 09:06.",
+            "- Fix (Web): Worked on from 14:16 to 15:47.",
+            "- Verify (Api): Reported go to Bugs lead at 09:06.",
             "",
             "Not on a work item",
             "",
@@ -115,7 +115,7 @@ public class StandupTextTests
             Assert.That(markdown, Does.StartWith("# Morning standup, Friday 27 November 2026"));
             Assert.That(markdown, Does.Contain("## Fixing Bugs"));
             Assert.That(markdown, Does.Contain(@"### [ABC-1](https://example.atlassian.net/browse/ABC-1): \[Support\] The list leaks"));
-            Assert.That(markdown, Does.Contain("- **Fix (NDC):** Worked on from 14:16 to 15:47."));
+            Assert.That(markdown, Does.Contain("- **Fix (Web):** Worked on from 14:16 to 15:47."));
             Assert.That(markdown, Does.Contain("### Not on a work item"));
             Assert.That(markdown, Does.Contain("#### Bug triage"));
             Assert.That(markdown, Does.Contain("## Summary"));

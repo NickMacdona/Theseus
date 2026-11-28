@@ -25,7 +25,7 @@ public static class StandupMarkdown
             text.AppendLine().AppendLine($"> {Escape(notice.Text)}");
         }
 
-        foreach (var project in report.Projects)
+        foreach (var project in report.Projects.Where(project => project.Moved))
         {
             text.AppendLine().AppendLine($"## {Escape(project.Title)}");
 

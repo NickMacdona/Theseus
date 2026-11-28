@@ -175,6 +175,42 @@ public class StandupViewModelTests
     }
 
     [Test]
+    public async Task AFailedRead_SaysSo_AndKeepsTheDayItsRowsAreFor()
+    {
+        var failing = false;
+        var model = new StandupViewModel(day => () => failing ? throw new IOException("the log is locked") : Report(day),
+            new StandupActions(_ => { }, _ => null, (_, _) => { }, _ => { }, _ => { }), () => Friday, TimeZoneInfo.Utc);
+        await model.OpenAsync();
+        failing = true;
+
+        await model.PreviousAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(model.Day, Is.EqualTo("Friday 27 November"));
+            Assert.That(model.Status, Does.Contain("the log is locked"));
+            Assert.That(model.IsBusy, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task OpeningAgain_RaisesTheWindow_AndReadsAgain()
+    {
+        var model = Model();
+        await model.OpenAsync();
+        List<string> raised = [];
+        model.PropertyChanged += (_, changed) => raised.Add(changed.PropertyName!);
+
+        await model.OpenAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(raised, Does.Contain(nameof(StandupViewModel.IsOpen)));
+            Assert.That(_built, Has.Count.EqualTo(2));
+        });
+    }
+
+    [Test]
     public void OpenFolder_OpensTheReportsFolder()
     {
         Model().OpenFolderCommand.Execute(null);

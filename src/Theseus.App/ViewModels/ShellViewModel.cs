@@ -2745,6 +2745,8 @@ public sealed partial class ShellViewModel : ObservableObject
         (ProjectFileReading Reading, IReadOnlyList<PieceOfWork> Pieces, ProjectOverview Overview, string? Lead)? open = null;
         var kanbanReads = new List<KanbanProjectRead>();
 
+        ForgetStandupStages();
+
         foreach (var reading in readable)
         {
             IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, slug => acceptances.LastOrDefault(acceptance =>

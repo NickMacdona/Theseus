@@ -92,12 +92,11 @@ public sealed class StandupBuilder
 
         List<StandupProject> projects = [];
 
+        // Every project has its summary line (criterion 18); one with no movement lists nothing else.
         foreach (var facts in records.Projects)
         {
-            if (Project(items, facts.Name, facts.Title) is { } project)
-            {
-                projects.Add(project with { Summary = [Summary(records, facts, labels)] });
-            }
+            var project = Project(items, facts.Name, facts.Title) ?? new StandupProject(facts.Name, facts.Title, [], [], []);
+            projects.Add(project with { Summary = [Summary(records, facts, labels)] });
         }
 
         if (Project(items, null, StandupProject.NoProjectTitle) is { } noProject)
@@ -212,19 +211,37 @@ public sealed class StandupBuilder
                                         || records.Links.Any(link => Same(link.From, card.Key) && link.LatestReport is { } report
                                                                      && In(records, report.AtUtc) && ReportVerdicts.ConfirmsInOnePress(report.Verdict))));
 
+    private static readonly PieceEventKind[] LaterKinds =
+    [
+        PieceEventKind.Decision, PieceEventKind.Round, PieceEventKind.Waiting, PieceEventKind.ObjectiveAdded, PieceEventKind.CriteriaSet,
+        PieceEventKind.Reported, PieceEventKind.StandupNote,
+    ];
+
+    // The journal began with stages and ticks; decisions, rounds, waits and every report were added later, so each part says
+    // from when it is kept when that falls inside the span.
     private static List<StandupLine> Notices(StandupRecords records, StandupWords words)
     {
-        var first = records.PieceEvents.Count == 0 ? (DateTimeOffset?)null : records.PieceEvents.Min(each => each.At);
+        List<StandupLine> notices = [];
+        var first = records.PieceEvents.Where(each => !LaterKinds.Contains(each.Kind)).Select(each => (DateTimeOffset?)each.At).Min();
+        var later = records.PieceEvents.Where(each => LaterKinds.Contains(each.Kind)).Select(each => (DateTimeOffset?)each.At).Min();
 
-        if (first is null)
+        if (first is null || first > records.Span.From)
         {
-            return [new StandupLine("Ticks, decisions and stages are not recorded yet, so none are shown.", "piece-events.jsonl: no lines")];
+            notices.Add(new StandupLine(first is null
+                    ? "Stages and ticks are not recorded yet, so none are shown."
+                    : $"Stages and ticks are recorded from {words.Day(first.Value)} at {words.Time(first.Value)}; earlier ones are not shown.",
+                "piece-events.jsonl: its first stage or tick"));
         }
 
-        return first > records.Span.From
-            ? [new StandupLine($"Ticks, decisions and stages are recorded from {words.Day(first.Value)} {words.At(first.Value)}; earlier ones are not shown.",
-                "piece-events.jsonl: its first line")]
-            : [];
+        if (later is null || later > records.Span.From)
+        {
+            notices.Add(new StandupLine(later is null
+                    ? "Decisions, rounds, waits and earlier reports are not recorded yet, so none are shown."
+                    : $"Decisions, rounds, waits and earlier reports are recorded from {words.Day(later.Value)} at {words.Time(later.Value)}; earlier ones are not shown.",
+                "piece-events.jsonl: its first decision, round, wait, report or note"));
+        }
+
+        return notices;
     }
 
     private static List<string> Keys(StandupRecords records, StandupCard card) =>
@@ -267,7 +284,9 @@ public sealed class StandupBuilder
         var where = pr.Url is null ? string.Empty : $": {pr.Url}";
         var state = card.PullRequestStates.TryGetValue(pr.Id, out var shown)
             ? $"Now {StandupWords.Sentence(shown)}"
-            : pr.Url?.Contains("github.com", StringComparison.OrdinalIgnoreCase) != true
+            : pr.Url is null
+                ? "Its state is not read: no link is recorded for it."
+                : !pr.Url.Contains("github.com", StringComparison.OrdinalIgnoreCase)
                 ? "Its state is not read: Theseus reads only GitHub."
                 : card.GitHubNeedsToken
                     ? "Its state is not read: GitHub shows this repository only with a token."

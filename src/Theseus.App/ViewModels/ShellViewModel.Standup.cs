@@ -40,6 +40,9 @@ public sealed partial class ShellViewModel
                 : reader.Read(snapshot, day, now, TimeZoneInfo.Local);
         }, StandupDesktop.Actions, () => DateTimeOffset.Now);
 
+    /// <summary>Forgets the stages read last time, so a card no longer on a current piece shows none.</summary>
+    private void ForgetStandupStages() => _standupStages.Clear();
+
     /// <summary>Remembers the stage each current piece's card is at, as the project view shows it.</summary>
     private void RememberStandupStages(IReadOnlyList<PieceOfWork> pieces)
     {
@@ -64,7 +67,7 @@ public sealed partial class ShellViewModel
         var shown = cards.Select(card => card.Workstream.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         cards.AddRange(Board.ArchivedWorkstreams.Where(workstream => !shown.Contains(workstream.Key))
-            .Select(workstream => new StandupCardSource(workstream, CardRepos.Read(workstream.AddDirectories), [], "archived",
+            .Select(workstream => new StandupCardSource(workstream, null, [], "archived",
                 _standupStages.GetValueOrDefault(workstream.Key), null)));
 
         return new StandupSnapshot(cards, [.. _projectReads.Current], MemberOf, _settings.Read().JiraBaseUrl);
