@@ -35,6 +35,76 @@
                 <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
             </Style>
 
+            <!-- A column's colour, for its icon and the band at its head: Stage...Brush in each theme's state colours. -->
+            <Style x:Key="StageIcon" TargetType="controls:GlyphText">
+                <Setter Property="FontFamily" Value="{DynamicResource SymbolThemeFontFamily}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Column}" Value="Research">
+                        <Setter Property="Foreground" Value="{DynamicResource StageResearchBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Spec">
+                        <Setter Property="Foreground" Value="{DynamicResource StageSpecBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Plan">
+                        <Setter Property="Foreground" Value="{DynamicResource StagePlanBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Build">
+                        <Setter Property="Foreground" Value="{DynamicResource StageBuildBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Verify">
+                        <Setter Property="Foreground" Value="{DynamicResource StageVerifyBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Review">
+                        <Setter Property="Foreground" Value="{DynamicResource StageReviewBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Lessons">
+                        <Setter Property="Foreground" Value="{DynamicResource StageLessonsBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Done">
+                        <Setter Property="Foreground" Value="{DynamicResource StageDoneBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="StageBand" TargetType="Border">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Column}" Value="Research">
+                        <Setter Property="Background" Value="{DynamicResource StageResearchBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Spec">
+                        <Setter Property="Background" Value="{DynamicResource StageSpecBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Plan">
+                        <Setter Property="Background" Value="{DynamicResource StagePlanBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Build">
+                        <Setter Property="Background" Value="{DynamicResource StageBuildBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Verify">
+                        <Setter Property="Background" Value="{DynamicResource StageVerifyBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Review">
+                        <Setter Property="Background" Value="{DynamicResource StageReviewBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Lessons">
+                        <Setter Property="Background" Value="{DynamicResource StageLessonsBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Column}" Value="Done">
+                        <Setter Property="Background" Value="{DynamicResource StageDoneBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- A card's place in its cell: hidden while the filter leaves it out. -->
+            <Style x:Key="CardContainer" TargetType="ContentPresenter" BasedOn="{StaticResource ItemNamedByAutomationName}">
+                <Setter Property="Visibility" Value="{Binding IsShown, Converter={StaticResource Visible}}" />
+            </Style>
+
+            <!-- The filter bar's toggles. -->
+            <Style x:Key="FilterToggle" TargetType="ToggleButton" BasedOn="{StaticResource ToolIconToggle}">
+                <Setter Property="Padding" Value="8,0" />
+                <Setter Property="Margin" Value="0,0,4,0" />
+            </Style>
+
             <!-- A state's words in its colour; the mark is in the text, so state is never colour alone (AC 25). -->
             <Style x:Key="KanbanStateText" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource StateToDoBrush}" />
@@ -112,7 +182,12 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="6" />
                     </Grid.ColumnDefinitions>
-                    <Border x:Name="HeaderSurface" Focusable="True" Background="Transparent" Padding="4,4,0,4"
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="4" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border x:Name="Band" Grid.ColumnSpan="2" Style="{StaticResource StageBand}" />
+                    <Border x:Name="HeaderSurface" Grid.Row="1" Focusable="True" Background="Transparent" Padding="4,2,0,4"
                             AutomationProperties.Name="{Binding AutomationName}" PreviewKeyDown="OnColumnKeyDown"
                             FocusVisualStyle="{StaticResource FocusRing}">
                         <Border.InputBindings>
@@ -125,28 +200,25 @@
                                         ToolTip="{Binding ChevronToolTip}" AutomationProperties.Name="{Binding ChevronToolTip}"
                                         Style="{StaticResource ToolIcon}" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="12"
                                         VerticalAlignment="Top" />
-                                <StackPanel Margin="4,0,0,0">
+                                <controls:GlyphText x:Name="HeaderIcon" DockPanel.Dock="Left" Text="{Binding Glyph}" Style="{StaticResource StageIcon}"
+                                                    FontSize="16" Margin="2,6,0,0" VerticalAlignment="Top" />
+                                <StackPanel Margin="6,0,0,0">
                                     <TextBlock Text="{Binding Header}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"
                                                TextTrimming="CharacterEllipsis" MaxHeight="34" ToolTip="{Binding Header}" />
-                                    <TextBlock Text="{Binding Count}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="{Binding CountText}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </DockPanel>
-                            <Button Command="{Binding ToggleCommand}" IsTabStop="False" Style="{StaticResource ToolIcon}"
-                                    ToolTip="{Binding ChevronToolTip}" AutomationProperties.Name="{Binding ChevronToolTip}"
+                            <!-- Collapsed, the column's icon alone in its colour; its name and count are on hover and for screen readers. -->
+                            <Button x:Name="CollapsedIcon" Command="{Binding ToggleCommand}" IsTabStop="False" Style="{StaticResource ToolIcon}"
+                                    ToolTip="{Binding CollapsedToolTip}" AutomationProperties.Name="{Binding ChevronToolTip}"
                                     Visibility="{Binding IsCollapsed, Converter={StaticResource Visible}}" Padding="0"
                                     HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Count}" FontFamily="{DynamicResource UiFont}" FontSize="12" HorizontalAlignment="Center" />
-                                    <TextBlock Text="{Binding Name}" FontFamily="{DynamicResource UiFont}" FontSize="12" HorizontalAlignment="Center">
-                                        <TextBlock.LayoutTransform>
-                                            <RotateTransform Angle="-90" />
-                                        </TextBlock.LayoutTransform>
-                                    </TextBlock>
-                                </StackPanel>
+                                <controls:GlyphText Text="{Binding Glyph}" Style="{StaticResource StageIcon}" FontSize="20"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Button>
                         </Grid>
                     </Border>
-                    <Thumb x:Name="Edge" Grid.Column="1" Cursor="SizeWE" DragDelta="OnEdgeDrag" DragCompleted="OnEdgeDragCompleted" MouseDoubleClick="OnEdgeDoubleClick"
+                    <Thumb x:Name="Edge" Grid.Row="1" Grid.Column="1" Cursor="SizeWE" DragDelta="OnEdgeDrag" DragCompleted="OnEdgeDragCompleted" MouseDoubleClick="OnEdgeDoubleClick"
                            ToolTip="Drag to resize; double-click to fit the column to its cards"
                            Visibility="{Binding IsOpen, Converter={StaticResource Visible}}">
                         <Thumb.Template>
@@ -161,7 +233,7 @@
             </DataTemplate>
 
             <!-- A card: a piece of work, as the folded box shows it, with its links and its one button (AC 16 to 19). -->
-            <DataTemplate x:Key="Card" DataType="{x:Type vm:KanbanCardViewModel}">
+            <DataTemplate x:Key="CardFull" DataType="{x:Type vm:KanbanCardViewModel}">
                 <Border x:Name="CardFrame" Tag="Card" Focusable="True" FocusVisualStyle="{StaticResource FocusRing}" Margin="0,0,0,8"
                         MinWidth="200" BorderThickness="1" CornerRadius="4" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" AutomationProperties.Name="{Binding AutomationName}"
@@ -225,13 +297,29 @@
                 </Border>
             </DataTemplate>
 
+            <!-- A card not yet near the view: a plain frame of about its size, drawn in full once it comes near (AC 26). -->
+            <DataTemplate x:Key="CardPlaceholder" DataType="{x:Type vm:KanbanCardViewModel}">
+                <Border Tag="Placeholder" Height="150" MinWidth="200" Margin="0,0,0,8" BorderThickness="1" CornerRadius="4" Focusable="True"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        AutomationProperties.Name="{Binding AutomationName}" GotKeyboardFocus="OnPlaceholderFocused" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="Card" DataType="{x:Type vm:KanbanCardViewModel}">
+                <ContentPresenter x:Name="CardSlot" Content="{Binding}" ContentTemplate="{StaticResource CardPlaceholder}" />
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsRealised}" Value="True">
+                        <Setter TargetName="CardSlot" Property="ContentTemplate" Value="{StaticResource CardFull}" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+
             <!-- A cell: its cards, or only their count while its column is collapsed or its row folded (AC 6, 11). -->
             <DataTemplate x:Key="Cell" DataType="{x:Type vm:KanbanCellViewModel}">
                 <Border Width="{Binding Column.Width}" Padding="8,8,8,0" BorderThickness="0,0,1,0"
                         BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" AutomationProperties.Name="{Binding AutomationName}">
                     <Grid>
                         <ItemsControl x:Name="CellCards" ItemsSource="{Binding Cards}" AutomationProperties.Name="{Binding AutomationName}" ItemTemplate="{StaticResource Card}" Focusable="False"
-                                      ItemContainerStyle="{StaticResource ItemNamedByAutomationName}"
+                                      ItemContainerStyle="{StaticResource CardContainer}"
                                       Visibility="{Binding Column.IsOpen, Converter={StaticResource Visible}}" />
                         <TextBlock x:Name="CellCount" Text="{Binding CountText}" FontSize="14" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -291,19 +379,24 @@
                                                Visibility="{Binding HasWaits, Converter={StaticResource Visible}}" />
                                     <TextBlock Text="{Binding CountsText}" FontSize="12" TextWrapping="Wrap"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock x:Name="RowFilterText" Text="{Binding FilterText}" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               Visibility="{Binding FilterText, Converter={StaticResource NotEmpty}}" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>
                         <Grid>
                             <ItemsControl ItemsSource="{Binding Cells}" ItemTemplate="{StaticResource Cell}" AutomationProperties.Name="{Binding Title, StringFormat={}{0} by stage}" Focusable="False"
                                           ItemContainerStyle="{StaticResource ItemNamedByAutomationName}"
-                                          Visibility="{Binding IsUnfolded, Converter={StaticResource Visible}}">
+                                          Visibility="{Binding ShowsCells, Converter={StaticResource Visible}}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Orientation="Horizontal" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
+                            <Border Tag="RowPlaceholder" Width="{Binding CellsWidth}" Height="{Binding EstimatedHeight}" HorizontalAlignment="Left"
+                                    VerticalAlignment="Top" Visibility="{Binding IsPlaceholder, Converter={StaticResource Visible}}" />
                             <ItemsControl ItemsSource="{Binding Cells}" ItemTemplate="{StaticResource FoldedCell}" AutomationProperties.Name="{Binding Title, StringFormat={}{0} counts by stage}" Focusable="False"
                                           ItemContainerStyle="{StaticResource ItemNamedByAutomationName}"
                                           Visibility="{Binding IsFolded, Converter={StaticResource Visible}}">
@@ -323,6 +416,7 @@
     <Grid Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
@@ -330,11 +424,40 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Row="0" Grid.Column="0" Padding="8,4,8,4" BorderThickness="0,0,1,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+        <!-- Which cards show: every card, running only, and any kinds; Running only and the kinds combine. -->
+        <WrapPanel x:Name="FilterBar" Grid.Row="0" Grid.ColumnSpan="2" Margin="8,6,8,6" AutomationProperties.Name="Filter cards"
+                   KeyboardNavigation.TabNavigation="Local">
+            <TextBlock Text="Show" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ToggleButton x:Name="ShowAllToggle" Style="{StaticResource FilterToggle}" Content="{Binding ShowAllLabel}"
+                          IsChecked="{Binding ShowsAll, Mode=TwoWay}" ToolTip="Show every card"
+                          AutomationProperties.Name="{Binding ShowAllLabel, StringFormat=Show all cards: {0}}" />
+            <ToggleButton x:Name="RunningOnlyToggle" Style="{StaticResource FilterToggle}" Content="{Binding RunningOnlyLabel}"
+                          IsChecked="{Binding RunningOnly, Mode=TwoWay}" IsEnabled="{Binding CanRunningOnly}"
+                          ToolTip="Show only the cards a session is working on now; combines with the kinds"
+                          ToolTipService.ShowOnDisabled="True"
+                          AutomationProperties.Name="{Binding RunningOnlyLabel, StringFormat=Show running cards only: {0}}" />
+            <Rectangle Width="1" Height="20" Margin="4,0,8,0" Fill="{DynamicResource CardStrokeColorDefaultBrush}" VerticalAlignment="Center" />
+            <ItemsControl x:Name="KindToggles" ItemsSource="{Binding KindFilters}" Focusable="False" AutomationProperties.Name="Kinds">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:KanbanKindFilterViewModel}">
+                        <ToggleButton Style="{StaticResource FilterToggle}" Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                      IsEnabled="{Binding IsEnabled}" ToolTip="{Binding ToolTip}" ToolTipService.ShowOnDisabled="True"
+                                      AutomationProperties.Name="{Binding AutomationName}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </WrapPanel>
+
+        <Border Grid.Row="1" Grid.Column="0" Padding="8,4,8,4" BorderThickness="0,0,1,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 Background="{DynamicResource LayerFillColorDefaultBrush}">
             <TextBlock Text="Project" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Top" />
         </Border>
-        <Border Grid.Row="0" Grid.Column="1" ClipToBounds="True" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+        <Border Grid.Row="1" Grid.Column="1" ClipToBounds="True" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
             <ItemsControl x:Name="ColumnHeaders" ItemsSource="{Binding Columns}" ItemTemplate="{StaticResource ColumnHeader}"
                           ItemContainerStyle="{StaticResource ItemNamedByAutomationName}" AutomationProperties.Name="Stages"
                           HorizontalAlignment="Left" Focusable="False">
@@ -349,7 +472,7 @@
             </ItemsControl>
         </Border>
 
-        <ScrollViewer x:Name="Body" Grid.Row="1" Grid.ColumnSpan="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer x:Name="Body" Grid.Row="2" Grid.ColumnSpan="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                       ScrollChanged="OnBodyScrolled" PreviewMouseWheel="OnBodyWheel" Focusable="False">
             <ItemsControl x:Name="RowList" ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource Row}" Focusable="False"
                           ItemContainerStyle="{StaticResource ItemNamedByAutomationName}" AutomationProperties.Name="Projects" />

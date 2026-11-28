@@ -26,7 +26,11 @@ public partial class KanbanView : UserControl
     {
         InitializeComponent();
         DataContextChanged += OnKanbanReplaced;
+        LayoutUpdated += OnLayoutUpdated;
     }
+
+    // How far beyond the view a card is drawn in full, so a short scroll finds it drawn.
+    private const double RealiseMargin = 400;
 
     /// <summary>
     /// Moves every row header right by the body's horizontal offset, so the headers stay at the left while the cells
@@ -52,6 +56,66 @@ public partial class KanbanView : UserControl
                 again.Focus();
             }
         });
+    }
+
+    // Every card stands as a plain frame until it comes within RealiseMargin of the view, then is drawn in full (AC 26).
+    // This runs after each layout pass; drawing a card makes another, which WPF runs before it renders or returns.
+    private void OnLayoutUpdated(object? sender, EventArgs e)
+    {
+        if (Kanban is null || Body.ViewportHeight <= 0)
+        {
+            return;
+        }
+
+        var near = new Rect(-RealiseMargin, -RealiseMargin, Body.ViewportWidth + (2 * RealiseMargin), Body.ViewportHeight + (2 * RealiseMargin));
+
+        foreach (var frame in Descendants<Border>(RowList).Where(border => border.Tag is "Placeholder" or "RowPlaceholder").ToList())
+        {
+            if (!frame.IsArrangeValid || frame.ActualHeight == 0
+                || !near.IntersectsWith(frame.TransformToAncestor(Body).TransformBounds(new Rect(frame.RenderSize))))
+            {
+                continue;
+            }
+
+            switch (frame.DataContext)
+            {
+                case KanbanCardViewModel card:
+                    card.IsRealised = true;
+                    break;
+                case KanbanRowViewModel row:
+                    row.IsRealised = true;
+                    break;
+            }
+        }
+    }
+
+    // Tab can reach a card not yet drawn; it is drawn, and the drawn card takes the focus.
+    private void OnPlaceholderFocused(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is Border { DataContext: KanbanCardViewModel card })
+        {
+            FocusCard(card);
+        }
+    }
+
+    private bool FocusCard(KanbanCardViewModel card)
+    {
+        if (Kanban?.Rows.FirstOrDefault(row => row.Cards.Contains(card)) is { } row)
+        {
+            row.IsRealised = true;
+        }
+
+        card.IsRealised = true;
+        UpdateLayout();
+
+        if (Descendants<Border>(RowList).FirstOrDefault(border => Equals(border.Tag, "Card") && border.DataContext == card) is not { } frame)
+        {
+            return false;
+        }
+
+        frame.Focus();
+
+        return true;
     }
 
     private void OnBodyScrolled(object sender, ScrollChangedEventArgs e)
@@ -186,21 +250,21 @@ public partial class KanbanView : UserControl
         }
 
         var cell = row.Cells.First(each => each.Cards.Contains(card));
-        var at = cell.Cards.ToList().IndexOf(card);
+        var shown = cell.Cards.Where(each => each.IsShown).ToList();
+        var at = shown.IndexOf(card);
         var cellAt = row.Cells.ToList().IndexOf(cell);
 
         KanbanCardViewModel? target = e.Key switch
         {
-            Key.Down => cell.Cards.ElementAtOrDefault(at + 1),
-            Key.Up => at > 0 ? cell.Cards[at - 1] : null,
-            Key.Right => row.Cells.Skip(cellAt + 1).FirstOrDefault(each => each.Column.IsOpen && each.Cards.Count > 0)?.Cards[0],
-            Key.Left => row.Cells.Take(cellAt).LastOrDefault(each => each.Column.IsOpen && each.Cards.Count > 0)?.Cards[0],
+            Key.Down => shown.ElementAtOrDefault(at + 1),
+            Key.Up => at > 0 ? shown[at - 1] : null,
+            Key.Right => row.Cells.Skip(cellAt + 1).FirstOrDefault(each => each.Column.IsOpen && each.Shown > 0)?.Cards.First(each => each.IsShown),
+            Key.Left => row.Cells.Take(cellAt).LastOrDefault(each => each.Column.IsOpen && each.Shown > 0)?.Cards.First(each => each.IsShown),
             _ => null,
         };
 
-        if (target is not null && Descendants<Border>(RowList).FirstOrDefault(border => Equals(border.Tag, "Card") && border.DataContext == target) is { } frame)
+        if (target is not null && FocusCard(target))
         {
-            frame.Focus();
             e.Handled = true;
         }
     }
