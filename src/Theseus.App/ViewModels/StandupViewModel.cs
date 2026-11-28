@@ -15,7 +15,7 @@ public sealed class StandupViewModel : ObservableObject
     /// <summary>What the tab with every project says.</summary>
     public const string AllLabel = "All";
 
-    private readonly Func<DateOnly, StandupReport> _build;
+    private readonly Func<DateOnly, Func<StandupReport>> _prepare;
     private readonly StandupActions _actions;
     private readonly Func<DateTimeOffset> _now;
     private readonly TimeZoneInfo _zone;
@@ -27,13 +27,16 @@ public sealed class StandupViewModel : ObservableObject
     private IReadOnlyList<StandupRow> _rows = [];
 
     /// <summary>Creates the window's model.</summary>
-    /// <param name="build">Builds the report for a day from the records; called off the board's thread.</param>
+    /// <param name="prepare">
+    /// Takes what the report for a day needs from the board, on the board's thread, and returns the work that reads the
+    /// records and builds it, which runs off it.
+    /// </param>
     /// <param name="actions">The clipboard, the save dialog, the file, the folder and links.</param>
     /// <param name="now">The time now.</param>
     /// <param name="zone">The zone the day is in; this machine's when null.</param>
-    public StandupViewModel(Func<DateOnly, StandupReport> build, StandupActions actions, Func<DateTimeOffset> now, TimeZoneInfo? zone = null)
+    public StandupViewModel(Func<DateOnly, Func<StandupReport>> prepare, StandupActions actions, Func<DateTimeOffset> now, TimeZoneInfo? zone = null)
     {
-        _build = build;
+        _prepare = prepare;
         _actions = actions;
         _now = now;
         _zone = zone ?? TimeZoneInfo.Local;
@@ -156,7 +159,8 @@ public sealed class StandupViewModel : ObservableObject
 
         try
         {
-            var report = await Task.Run(() => _build(day));
+            var build = _prepare(day);
+            var report = await Task.Run(build);
             var shown = Tabs.FirstOrDefault(tab => tab.IsSelected);
 
             _report = report;

@@ -317,6 +317,7 @@ public partial class App : Application
             new QuestionWindow("Delete duties?", text, "_Delete") { Owner = ActiveWindow }.Ask() == true;
 
         var workLog = new Theseus.Core.Attention.WorkLog(Path.Combine(DataDirectory, "work.jsonl"));
+        shell.UseStandupRecords(links, workLog);
         var ledger = new Theseus.Core.Running.RunLedger(Path.Combine(DataDirectory, "run-ledger.jsonl"));
 
         // Machine time as reported: the sampled intervals with the ledger's headless runs merged in, overlaps removed (7.3).

@@ -83,7 +83,7 @@ public sealed class StandupBuilder
                 }
 
                 item.Parts.Add(new GatheredPart(card,
-                    [.. moved.OrderBy(movement => movement.At ?? DateTimeOffset.MaxValue).Select(movement => movement.Line)],
+                    [.. moved.OrderBy(movement => movement.At ?? DateTimeOffset.MaxValue).Select(movement => movement.Line).DistinctBy(line => line.Text)],
                     moved.Max(movement => movement.At ?? DateTimeOffset.MinValue),
                     string.Equals(target, home, StringComparison.OrdinalIgnoreCase),
                     string.Equals(target, home, StringComparison.OrdinalIgnoreCase) ? Status(records, words, card) : null));
@@ -267,9 +267,11 @@ public sealed class StandupBuilder
         var where = pr.Url is null ? string.Empty : $": {pr.Url}";
         var state = card.PullRequestStates.TryGetValue(pr.Id, out var shown)
             ? $"Now {StandupWords.Sentence(shown)}"
-            : pr.Url?.Contains("github.com", StringComparison.OrdinalIgnoreCase) == true
-                ? "Its state is not read: GitHub shows this repository only with a token."
-                : "Its state is not read: Theseus reads only GitHub.";
+            : pr.Url?.Contains("github.com", StringComparison.OrdinalIgnoreCase) != true
+                ? "Its state is not read: Theseus reads only GitHub."
+                : card.GitHubNeedsToken
+                    ? "Its state is not read: GitHub shows this repository only with a token."
+                    : "Its state is not read: the card has no answer from GitHub for it yet.";
 
         return new StandupLine($"PR {pr.Id}, {pr.Title ?? NoTitle}{recorded}{where}. {state}",
             $"work-items.json: PR {pr.Id}; its state as the card shows it", pr.Url);

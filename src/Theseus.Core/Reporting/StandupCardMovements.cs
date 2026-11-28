@@ -67,9 +67,10 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
             }
 
             var begun = start.At < _from ? _from : start.At;
+            var since = start.At < _from ? $"{words.Day(start.At)} {words.Clock(start.At)}" : words.Clock(start.At);
             var text = end is { } stopped && stopped <= _to
-                ? $"Worked on from {words.Clock(begun)} to {words.Clock(stopped)}."
-                : $"Worked on since {words.Clock(begun)}.";
+                ? $"Worked on from {since} to {words.Clock(stopped)}."
+                : $"Worked on since {since}.";
 
             yield return new StandupMovement(begun, new StandupLine(text, $"work.jsonl: start_work {issue.Trim()} {words.At(start.At)}"), issue.Trim());
         }
@@ -204,7 +205,9 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
 
             foreach (var merged in branch.Merges.GroupBy(each => (each.Kind, each.Detail)))
             {
-                var what = merged.Key.Detail.Length == 0 ? "another branch" : merged.Key.Detail;
+                var what = merged.Key.Detail.Length == 0 ? "another branch"
+                    : Sha().IsMatch(merged.Key.Detail) ? $"commit {merged.Key.Detail[..8]}"
+                    : merged.Key.Detail;
                 var verb = merged.Key.Kind == BranchReflogKind.FastForward ? "fast-forwarded" : "merged in";
                 parts.Add($"{what} {verb} at {StandupWords.List([.. merged.Select(each => words.Clock(each.At))])}");
             }
@@ -229,6 +232,9 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
     private static string Clip(string text) => text.Length <= 100 ? text : $"{text[..100]}…";
 
     private static bool Same(string? one, string? other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
+
+    [GeneratedRegex("^[0-9a-f]{40}$")]
+    private static partial Regex Sha();
 
     [GeneratedRegex("^Duty \".*\" run \\d+ finished")]
     private static partial Regex DutyRun();

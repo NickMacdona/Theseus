@@ -31,6 +31,9 @@ public sealed record StandupCard(string Key, string Title, string? Project, IRea
     /// <summary>Each pull request's state as the card shows it, by number; a number left out has its state not read.</summary>
     public IReadOnlyDictionary<string, string> PullRequestStates { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>Whether GitHub answered for the card's repo only that it does not show it without a token.</summary>
+    public bool GitHubNeedsToken { get; init; }
+
     /// <summary>The question it waits on the owner for, or null.</summary>
     public string? Question { get; init; }
 }

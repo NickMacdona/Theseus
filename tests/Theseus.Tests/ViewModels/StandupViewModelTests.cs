@@ -183,7 +183,7 @@ public class StandupViewModelTests
     }
 
     private StandupViewModel Model() =>
-        new(day =>
+        new(day => () =>
             {
                 _built.Add(day);
 

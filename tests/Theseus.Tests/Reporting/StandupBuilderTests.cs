@@ -258,12 +258,22 @@ public class StandupBuilderTests
     }
 
     [Test]
-    public void APullRequestOnGitHub_WithNoStateRead_SaysItIsNotReadWithoutAToken()
+    public void APullRequestOnAPrivateGitHubRepo_SaysItIsNotReadWithoutAToken()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1") with { GitHubNeedsToken = true }])
+            with { WorkItems = [Pr("fix", "17", "Stop it", 15, 36)] });
+
+        Assert.That(report.Projects.Single().Items.Single().Lines.Select(line => line.Text),
+            Has.Some.EndsWith("Its state is not read: GitHub shows this repository only with a token."));
+    }
+
+    [Test]
+    public void APullRequestOnGitHub_NotYetRead_SaysSo_AndClaimsNoToken()
     {
         var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")]) with { WorkItems = [Pr("fix", "17", "Stop it", 15, 36)] });
 
         Assert.That(report.Projects.Single().Items.Single().Lines.Select(line => line.Text),
-            Has.Some.EndsWith("Its state is not read: GitHub shows this repository only with a token."));
+            Has.Some.EndsWith("Its state is not read: the card has no answer from GitHub for it yet."));
     }
 
     [Test]
@@ -354,6 +364,34 @@ public class StandupBuilderTests
 
         Assert.That(report.Projects.Single().Items.Single().Lines.Single().Text, Is.EqualTo(
             "Branch owner/fix-abc-1: cut from origin/develop at 14:12; 2 commits from 14:23 to 14:50; origin/develop merged in at 15:07."));
+    }
+
+    [Test]
+    public void AStartBeforeTheSpan_SaysWhenItReallyBegan()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")])
+            with { Work = [Start("fix", "ABC-1", 14, 0) with { At = new DateTimeOffset(2026, 11, 24, 14, 0, 0, TimeSpan.Zero) }, Stop("fix", 21, 7)] });
+
+        Assert.That(report.Projects.Single().Items.Single().Lines.Single().Text, Is.EqualTo("Worked on from Tuesday 24 November 14:00 to 21:07."));
+    }
+
+    [Test]
+    public void ALineRecordedTwice_IsShownOnce()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")])
+            with { CardEvents = [Event("fix", 9, "Handed over, and /exit typed"), Event("fix", 9, "Handed over, and /exit typed")] });
+
+        Assert.That(report.Projects.Single().Items.Single().Lines.Select(line => line.Text), Is.EqualTo(new[] { "Handed over, and /exit typed at 09:00." }));
+    }
+
+    [Test]
+    public void AMergeOfABareCommit_IsNamedByItsShortHash()
+    {
+        var reflog = BranchReflog.Parse("d\tb@{2026-11-26T08:12:00Z}\tmerge c0b47ddd3debec47dc695d353124014128c64371: Fast-forward\n");
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")
+            with { Branches = [BranchMovement.Of("repo", "owner/fix", reflog, Span.From, Span.To)] }]));
+
+        Assert.That(report.Projects.Single().Items.Single().Lines.Single().Text, Is.EqualTo("Branch owner/fix: commit c0b47ddd fast-forwarded at 08:12."));
     }
 
     [Test]
