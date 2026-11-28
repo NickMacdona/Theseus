@@ -52,7 +52,7 @@
     <!--
         The project tabs, coloured as Windows Terminal colours a tab (Nigel, 2026-11-28): the open tab is its project's colour,
         solid, with white on it; a closed tab is the same colour at 30%, as Terminal draws an inactive tab, over the tab row's
-        own band, and lighter again under the pointer without becoming solid. ProjectTabColourTests measures every palette
+        own band, and lighter again under the pointer without becoming solid. ProjectTabColourContrastTests measures every palette
         colour against its text at 4.5:1.
     -->
     <SolidColorBrush x:Key="ProjectTabRowBrush" Color="#e6e6e6" />

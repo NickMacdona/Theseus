@@ -159,7 +159,7 @@
             below read as one (TabView's selected tab joins its content). Under a contrast theme the colour's opacity is 0 and
             the highlight colour beneath it shows.
         -->
-        <Grid x:Name="OpenRule" Grid.Row="1" Height="3">
+        <Grid x:Name="OpenRule" Grid.Row="1" Height="4">
             <Border Background="{DynamicResource ProjectTabOpenBackdropBrush}" />
             <Border x:Name="OpenRuleColour" Opacity="{DynamicResource ProjectTabOpenOpacity}">
                 <Border.Style>
@@ -178,7 +178,7 @@
         <Border x:Name="TabRow" Background="{DynamicResource ProjectTabRowBrush}" Padding="16,4,16,0">
             <DockPanel LastChildFill="True">
                 <!--
-                    Back and Forward first, glyph and word, 32 high as the tabs are (W25, W56; C2, D19). No key the window already
+                    Back and Forward first, glyph and word, 32 high as a closed tab is (W25, W56; C2, D19). No key the window already
                     uses: the menu bar's F E V W P D T H, the search bar's R and C.
                 -->
                 <Button x:Name="GoBackButton" DockPanel.Dock="Left" Command="{Binding GoBackCommand}" Style="{StaticResource CommandButton}"
@@ -221,7 +221,8 @@
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                         <controls:ProjectTabList.Template>
                             <ControlTemplate TargetType="ListBox">
-                                <ItemsPresenter />
+                                <!-- Room for the focus ring, drawn 2 outside a tab, which the scroller would clip. -->
+                                <ItemsPresenter Margin="4,4,4,0" />
                             </ControlTemplate>
                         </controls:ProjectTabList.Template>
                         <controls:ProjectTabList.ItemsPanel>
