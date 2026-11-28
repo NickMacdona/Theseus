@@ -33,6 +33,7 @@ public static class SecondaryWindows
         ("Proposal", () => new ProposalWindow(Proposal())),
         ("Records", () => new RecordsWindow(Records())),
         ("Spec", () => new SpecWindow(Spec(scratchFolder))),
+        ("Time", () => new TimeWindow { DataContext = Time() }),
         ("Waits", () => new WaitsWindow(Waits())),
     ];
 
@@ -93,6 +94,27 @@ public static class SecondaryWindows
         new(new WorkstreamProposal("pr-1", ProposalStatus.Pending, "auth-research", "s",
                 new ProposalRequest("Cache spike", "brief.md", true, null, "A verdict.", [], null), [], DateTimeOffset.UnixEpoch),
             "Auth research", "# Brief\n\nFind out whether the cache helps.\n", _ => null, _ => null, (_, _) => null);
+
+    /// <summary>
+    /// The Time window over a small day: two cards of one project and an ad hoc one, a Jira issue, a ledger run with its
+    /// cost, built and ready to show.
+    /// </summary>
+    public static TimeViewModel Time()
+    {
+        var facts = Reporting.Time.TimeFixtures.Facts(
+            [
+                Reporting.Time.TimeFixtures.Machine("cache", Reporting.Time.TimeFixtures.At(9), Reporting.Time.TimeFixtures.At(12, 30)),
+                Reporting.Time.TimeFixtures.Machine("auth", Reporting.Time.TimeFixtures.At(10), Reporting.Time.TimeFixtures.At(11, 15), session: "s2"),
+                Reporting.Time.TimeFixtures.Machine("tidy", Reporting.Time.TimeFixtures.At(13), Reporting.Time.TimeFixtures.At(14), session: "s3", project: null),
+                Reporting.Time.TimeFixtures.Attended("cache", Reporting.Time.TimeFixtures.At(9), Reporting.Time.TimeFixtures.At(9, 40)),
+            ],
+            [Reporting.Time.TimeFixtures.Start("cache", "KITE-1", Reporting.Time.TimeFixtures.At(9)), Reporting.Time.TimeFixtures.Stop("cache", Reporting.Time.TimeFixtures.At(12))]);
+        var data = Reporting.Time.TimeFixtures.Data(facts, [Reporting.Time.TimeFixtures.Run("cache", "Cache spike", Reporting.Time.TimeFixtures.At(9), Reporting.Time.TimeFixtures.At(12, 30), 0.42m)]);
+        TimeViewModel model = new(_ => data, () => Reporting.Time.TimeFixtures.Day);
+        model.Refresh();
+
+        return model;
+    }
 
     /// <summary>One written record.</summary>
     public static RecordsViewModel Records() =>

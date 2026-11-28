@@ -31,6 +31,7 @@ public class SecondaryWindowButtonsTests
         ["Proposal", "ApproveButton", "CloseButton", "ApproveButton"],
         ["Records", "CloseButton", "CloseButton", null],
         ["Spec", "AcceptButton", "CloseButton", "AcceptButton"],
+        ["Time", "CloseButton", "CloseButton", null],
         ["Waits", "CloseButton", "CloseButton", null],
     ];
 

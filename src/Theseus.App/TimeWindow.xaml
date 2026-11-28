@@ -1,0 +1,287 @@
+<Window x:Class="Theseus.App.TimeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Theseus.App.Controls"
+        Title="Time"
+        Width="1080" Height="720" MinWidth="720" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        ResizeMode="CanResize"
+        Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
+        Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <Style x:Key="BarButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        </Style>
+        <Style x:Key="Filter" TargetType="Label">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Style>
+    </Window.Resources>
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Key="E" Modifiers="Control" Command="{Binding ExportExcelCommand}" />
+    </Window.InputBindings>
+    <!-- Rows in reading order, so Tab goes from the command bar through the filters and the list to the footer (B2, W43).
+         A checklist (Nigel's rule for lists): a command bar over ticked rows, and actions on ticked rows disabled when none are. -->
+    <Grid Margin="24,16,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <WrapPanel x:Name="CommandBar" Grid.Row="0" Margin="0,0,0,4" AutomationProperties.Name="Commands">
+            <Button x:Name="RefreshButton" Style="{StaticResource BarButton}" Command="{Binding RefreshCommand}"
+                    ToolTip="Refresh (F5): read the time records again" AutomationProperties.Name="Refresh" AutomationProperties.AcceleratorKey="F5">
+                <AccessText Text="_Refresh" />
+            </Button>
+            <Button x:Name="ExportExcelButton" Style="{StaticResource BarButton}" Command="{Binding ExportExcelCommand}"
+                    ToolTip="Export to Excel (Ctrl+E): a Summary sheet, a Rows table to pivot, and an About sheet"
+                    AutomationProperties.Name="Export to Excel" AutomationProperties.AcceleratorKey="Ctrl+E">
+                <AccessText Text="Export to _Excel" />
+            </Button>
+            <Button x:Name="ExportCsvButton" Style="{StaticResource BarButton}" Command="{Binding ExportCsvCommand}"
+                    ToolTip="Export CSV: the tab you are on, exactly as shown" AutomationProperties.Name="Export CSV">
+                <AccessText Text="Export CS_V" />
+            </Button>
+            <Button x:Name="CopyButton" Style="{StaticResource BarButton}" Click="OnOpenMenu"
+                    ToolTip="Copy the table, as Markdown or tab-separated" AutomationProperties.Name="Copy">
+                <Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="As _Markdown" Command="{Binding CopyMarkdownCommand}" />
+                        <MenuItem Header="_Tab-separated" Command="{Binding CopyTabSeparatedCommand}" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+                <AccessText Text="_Copy…" />
+            </Button>
+            <Button x:Name="ColumnsButton" Style="{StaticResource BarButton}" Click="OnOpenColumns"
+                    ToolTip="Columns: choose the figures shown. Right-click a column heading for the same list"
+                    AutomationProperties.Name="Columns">
+                <AccessText Text="Co_lumns…" />
+            </Button>
+            <CheckBox x:Name="EveryIntervalBox" Margin="0,0,16,8" VerticalAlignment="Center" IsChecked="{Binding EveryInterval}"
+                      ToolTip="The workbook's Rows sheet holds every interval, not a row per day per card"
+                      AutomationProperties.Name="Every interval in Excel">
+                <AccessText Text="Every interval in E_xcel" />
+            </CheckBox>
+            <Button x:Name="ShowIntervalsButton" Style="{StaticResource BarButton}" Command="{Binding ShowIntervalsCommand}"
+                    ToolTip="Show the intervals under the ticked rows. Tick a row first" AutomationProperties.Name="Show intervals">
+                <AccessText Text="Show _intervals" />
+            </Button>
+            <Button x:Name="OpenCardButton" Style="{StaticResource BarButton}" Command="{Binding OpenCardCommand}"
+                    ToolTip="Show the ticked rows' card on the board. Tick the rows of one card" AutomationProperties.Name="Open card">
+                <AccessText Text="Open car_d" />
+            </Button>
+            <Button x:Name="CopyWorklogButton" Style="{StaticResource BarButton}" Click="OnOpenMenu"
+                    ToolTip="Copy the ticked rows as worklog text, one line per issue per day, to paste into a session that logs it"
+                    AutomationProperties.Name="Copy as worklog text">
+                <Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="On _attended time" Command="{Binding CopyWorklogAttendedCommand}" />
+                        <MenuItem Header="On _machine time" Command="{Binding CopyWorklogMachineCommand}" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+                <AccessText Text="Copy as _worklog text…" />
+            </Button>
+            <Button x:Name="ExportSelectedButton" Style="{StaticResource BarButton}" Command="{Binding ExportSelectedCommand}"
+                    ToolTip="Export the ticked rows to Excel. Tick a row first" AutomationProperties.Name="Export selected">
+                <AccessText Text="Export _selected" />
+            </Button>
+        </WrapPanel>
+
+        <WrapPanel x:Name="FilterBar" Grid.Row="1" Margin="0,4,0,4" AutomationProperties.Name="Filters">
+            <Label x:Name="RangeLabel" Content="Ra_nge" Target="{Binding ElementName=RangeBox}" Style="{StaticResource Filter}" />
+            <ComboBox x:Name="RangeBox" AutomationProperties.Name="Range" Margin="0,0,8,8" VerticalAlignment="Center" MinWidth="120" ItemsSource="{Binding RangeKinds}"
+                      SelectedItem="{Binding RangeKind}">
+                <ComboBox.ItemContainerStyle>
+                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                    </Style>
+                </ComboBox.ItemContainerStyle>
+            </ComboBox>
+            <Button x:Name="PreviousButton" Content="&#xE76B;" Style="{DynamicResource ToolButton}" Margin="0,0,4,8"
+                    ToolTip="The same span, one step earlier" AutomationProperties.Name="Previous" Command="{Binding PreviousCommand}" />
+            <Button x:Name="NextButton" Content="&#xE76C;" Style="{DynamicResource ToolButton}" Margin="0,0,8,8"
+                    ToolTip="The same span, one step later" AutomationProperties.Name="Next" Command="{Binding NextCommand}" />
+            <TextBlock x:Name="RangeText" Text="{Binding RangeLabel}" Style="{DynamicResource BodyStrongText}" Margin="0,0,16,8" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Visibility="{Binding IsCustom, Converter={StaticResource Visible}}">
+                <DatePicker x:Name="FirstDayBox" SelectedDate="{Binding CustomFirst}" Margin="0,0,8,8" AutomationProperties.Name="First day" />
+                <DatePicker x:Name="LastDayBox" SelectedDate="{Binding CustomLast}" Margin="0,0,16,8" AutomationProperties.Name="Last day" />
+            </StackPanel>
+            <Label x:Name="ProjectLabel" Content="_Project" Target="{Binding ElementName=ProjectBox}" Style="{StaticResource Filter}" />
+            <ComboBox x:Name="ProjectBox" AutomationProperties.Name="Project" Margin="0,0,16,8" VerticalAlignment="Center" MinWidth="140" ItemsSource="{Binding Projects}" SelectedItem="{Binding Project}">
+                <ComboBox.ItemContainerStyle>
+                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                    </Style>
+                </ComboBox.ItemContainerStyle>
+            </ComboBox>
+            <Label x:Name="CardLabel" Content="C_ard" Target="{Binding ElementName=CardBox}" Style="{StaticResource Filter}" />
+            <ComboBox x:Name="CardBox" AutomationProperties.Name="Card" Margin="0,0,16,8" VerticalAlignment="Center" MinWidth="160" MaxWidth="320" ItemsSource="{Binding Cards}" SelectedItem="{Binding Card}">
+                <ComboBox.ItemContainerStyle>
+                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                    </Style>
+                </ComboBox.ItemContainerStyle>
+            </ComboBox>
+            <StackPanel x:Name="ClockChoice" Orientation="Horizontal" Margin="0,0,16,8" VerticalAlignment="Center"
+                        KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained" AutomationProperties.Name="Clock">
+                <RadioButton x:Name="BothButton" GroupName="Clock" IsChecked="{Binding IsBoth}" Margin="0,0,12,0" AutomationProperties.Name="Both clocks"
+                             ToolTip="Attended and machine time, side by side. They are never added together">
+                    <AccessText Text="_Both" />
+                </RadioButton>
+                <RadioButton x:Name="AttendedButton" GroupName="Clock" IsChecked="{Binding IsAttendedOnly}" Margin="0,0,12,0" AutomationProperties.Name="Attended only"
+                             ToolTip="You at the card only">
+                    <AccessText Text="A_ttended" />
+                </RadioButton>
+                <RadioButton x:Name="MachineButton" GroupName="Clock" IsChecked="{Binding IsMachineOnly}" AutomationProperties.Name="Machine only"
+                             ToolTip="Sessions working only">
+                    <AccessText Text="_Machine" />
+                </RadioButton>
+            </StackPanel>
+            <Label x:Name="GroupLabel" Content="_Group by" Target="{Binding ElementName=FirstGroupBox}" Style="{StaticResource Filter}" />
+            <ComboBox x:Name="FirstGroupBox" AutomationProperties.Name="Group by" Margin="0,0,8,8" VerticalAlignment="Center" MinWidth="120" ItemsSource="{Binding GroupOptions}"
+                      SelectedItem="{Binding FirstGroup}">
+                <ComboBox.ItemContainerStyle>
+                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                    </Style>
+                </ComboBox.ItemContainerStyle>
+            </ComboBox>
+            <Label x:Name="ThenLabel" Content="t_hen" Target="{Binding ElementName=SecondGroupBox}" Style="{StaticResource Filter}" />
+            <ComboBox x:Name="SecondGroupBox" AutomationProperties.Name="Then group by" Margin="0,0,16,8" VerticalAlignment="Center" MinWidth="120" ItemsSource="{Binding GroupOptions}"
+                      SelectedItem="{Binding SecondGroup}">
+                <ComboBox.ItemContainerStyle>
+                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                    </Style>
+                </ComboBox.ItemContainerStyle>
+            </ComboBox>
+        </WrapPanel>
+
+        <!-- Two views of one query are a selector bar: one Tab stop, the arrows switch, and they stop at either end (W15, W42). -->
+        <controls:SelectorGroup x:Name="ViewChoice" Grid.Row="2" Orientation="Horizontal" Margin="0,4,0,8" HorizontalAlignment="Left"
+                    KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
+                    AutomationProperties.Name="Views of the time">
+            <RadioButton x:Name="SummaryTab" Content="Summary" GroupName="TimeView" controls:SelectorBar.SelectsOnFocus="True"
+                         Style="{DynamicResource SelectorBarItem}" IsChecked="{Binding IsSummary, Mode=OneWay}"
+                         ToolTip="Summary: totals by the grouping chosen. Double-click a row, or press Enter, for its intervals"
+                         Command="{Binding SummaryCommand}" />
+            <RadioButton x:Name="DetailedTab" Content="Detailed" GroupName="TimeView" controls:SelectorBar.SelectsOnFocus="True"
+                         Style="{DynamicResource SelectorBarItem}" IsChecked="{Binding IsDetailed, Mode=OneWay}"
+                         ToolTip="Detailed: every interval, one row each" Command="{Binding DetailedCommand}" />
+        </controls:SelectorGroup>
+
+        <Grid Grid.Row="3">
+            <ListView x:Name="SummaryList" ItemsSource="{Binding Rows}"
+                      Visibility="{Binding IsSummary, Converter={StaticResource Visible}}" SelectionMode="Single"
+                      AutomationProperties.Name="Summary" MouseDoubleClick="OnSummaryDoubleClick" KeyDown="OnSummaryKeyDown">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.View>
+                    <GridView x:Name="SummaryGrid">
+                        <GridViewColumn Header="" Width="40">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay}" Focusable="False"
+                                              Visibility="{Binding IsTickable, Converter={StaticResource Visible}}"
+                                              AutomationProperties.Name="{Binding Label}" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="Group" Width="320">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock x:Name="GroupText" Text="{Binding Label}" Margin="{Binding Indent}" TextTrimming="CharacterEllipsis" />
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsTotal}" Value="True">
+                                            <Setter TargetName="GroupText" Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+
+            <Grid x:Name="DetailPanel" Visibility="{Binding IsDetailed, Converter={StaticResource Visible}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,8" LastChildFill="False">
+                    <Label x:Name="FindLabel" Content="_Find" Target="{Binding ElementName=FindBox}" Style="{StaticResource Filter}" DockPanel.Dock="Left" />
+                    <TextBox x:Name="FindBox" AutomationProperties.Name="Find" Width="240" DockPanel.Dock="Left" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Keep the intervals with this text in any column" />
+                    <TextBlock x:Name="DrillText" Text="{Binding DrillLabel}" Style="{DynamicResource CaptionText}" Margin="16,0,8,0" VerticalAlignment="Center"
+                               DockPanel.Dock="Left" TextTrimming="CharacterEllipsis" />
+                    <Button x:Name="ShowAllButton" Content="Show all intervals" Style="{DynamicResource LinkButton}" DockPanel.Dock="Left" VerticalAlignment="Center"
+                            Command="{Binding ShowAllCommand}" ToolTip="Leave the drill-down and show every interval of the range" />
+                </DockPanel>
+                <ListView x:Name="DetailList" Grid.Row="1" ItemsSource="{Binding Details}" SelectionMode="Single"
+                          AutomationProperties.Name="Intervals" KeyDown="OnDetailKeyDown" GridViewColumnHeader.Click="OnDetailHeaderClick">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.View>
+                        <GridView x:Name="DetailGrid">
+                            <GridViewColumn Header="" Width="40">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay}" Focusable="False" AutomationProperties.Name="{Binding Spoken}" />
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Start" Width="190" DisplayMemberBinding="{Binding Start}" />
+                            <GridViewColumn Header="End" Width="190" DisplayMemberBinding="{Binding End}" />
+                            <GridViewColumn Header="Minutes" Width="80" DisplayMemberBinding="{Binding MinutesText}" />
+                            <GridViewColumn Header="Clock" Width="90" DisplayMemberBinding="{Binding Clock}" />
+                            <GridViewColumn Header="Project" Width="120" DisplayMemberBinding="{Binding Project}" />
+                            <GridViewColumn Header="Card" Width="200" DisplayMemberBinding="{Binding Card}" />
+                            <GridViewColumn Header="Work item" Width="140" DisplayMemberBinding="{Binding WorkItem}" />
+                            <GridViewColumn Header="Stage" Width="90" DisplayMemberBinding="{Binding Stage}" />
+                            <GridViewColumn Header="Jira issue" Width="110" DisplayMemberBinding="{Binding Issue}" />
+                            <GridViewColumn Header="Filed" Width="80" DisplayMemberBinding="{Binding Filed}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </Grid>
+        </Grid>
+
+        <StackPanel x:Name="StatusBar" Grid.Row="4" Margin="0,8,0,0">
+            <TextBlock x:Name="StatusText" Text="{Binding Status}" Style="{DynamicResource CaptionText}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.Name="Status" />
+            <TextBox x:Name="NoticeText" Text="{Binding Notice, Mode=OneWay}" Style="{DynamicResource SelectableText}" FontSize="12" Margin="0,4,0,0"
+                     AutomationProperties.Name="What the last action did" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+
+        <!-- Open folder goes outside Theseus, so it is a link at the footer's left (W12). -->
+        <DockPanel x:Name="Footer" Grid.Row="5" Margin="0,16,0,0" LastChildFill="False">
+            <Button x:Name="OpenFolderButton" DockPanel.Dock="Left" Content="Open reports folder" Style="{DynamicResource LinkButton}"
+                    VerticalAlignment="Center" ToolTip="Open the folder the exports and the daily reports are kept in"
+                    Command="{Binding OpenFolderCommand}" />
+            <TextBlock x:Name="TickedText" DockPanel.Dock="Left" Text="{Binding TickedText}" Style="{DynamicResource BodyStrongText}"
+                       VerticalAlignment="Center" Margin="16,0,0,0" />
+            <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close" Style="{DynamicResource DialogButton}"
+                    IsCancel="True" IsDefault="True" Command="{Binding CloseCommand}" />
+        </DockPanel>
+    </Grid>
+</Window>
