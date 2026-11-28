@@ -7,7 +7,9 @@
         The project view's tab strip (project-view-as-tabs AC 1 to 4; Nigel, 2026-11-26: "the user interface paradigm is
         really that of a tabbed page view"). It sits over the main area, outside any one project, so it can also show 1.5b's
         All projects tab when no project is open. It holds Back and Forward, then one row of tabs, as the Windows TabView
-        guidance has them: the open tab joins the page below it, the others are flat and light on hover, and when the
+        guidance has them, coloured as Windows Terminal colours its tabs (Nigel, 2026-11-28): each tab is its project's
+        colour, the one the board's card and the kanban's row show, solid when open and a 30% tint when closed, on a band of
+        its own. The open tab runs into a rule of its colour along the strip's foot, so it joins the page below. When the
         tabs do not fit, the row scrolls with ‹ › and the wheel instead of wrapping. Every StaticResource it uses is defined
         here, because the tests load it without the application's resources.
     -->
@@ -18,6 +20,7 @@
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="Visible" />
             <converters:HexToBrushConverter x:Key="HexToBrush" />
+            <converters:HexToSwatchConverter x:Key="HexToSwatch" />
 
             <Style x:Key="ProjectMark" TargetType="controls:StackedCardMark">
                 <Setter Property="Foreground" Value="{Binding ColourHex, Converter={StaticResource HexToBrush}}" />
@@ -33,12 +36,16 @@
             </Style>
 
             <!--
-                A tab (W41; G118, G124): flat until the pointer is over it, then the subtle fill; the open tab has the page's
-                own fill and a frame on three sides, its open bottom joining the page (TabView). 32 high, as the buttons
-                beside it (W56). The open project, not the selection, decides which tab is joined to the page.
+                A tab (W41; G118, G124): a shape with rounded top corners on the strip's band, filled with its project's colour
+                at the theme's tint, deeper under the pointer but never solid. The open tab is the colour solid with white
+                words in semibold, stands 4 taller than the rest, and has no gap below it, so it runs into the rule along the
+                strip's foot. Colour is never the only sign: every tab carries its name, and the open one differs in weight,
+                height and joining the page. Under a contrast theme every opacity is 0 and the open tab takes the highlight
+                pair. The open project, not the selection, decides which tab is joined to the page.
             -->
             <Style x:Key="ProjectTab" TargetType="ListBoxItem">
-                <Setter Property="Margin" Value="0,0,4,0" />
+                <Setter Property="Margin" Value="0,4,4,0" />
+                <Setter Property="VerticalAlignment" Value="Bottom" />
                 <Setter Property="MinHeight" Value="32" />
                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
                 <Setter Property="ToolTip" Value="{Binding ToolTip}" />
@@ -62,38 +69,49 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ListBoxItem">
-                            <Border x:Name="Frame" BorderThickness="1,1,1,0" CornerRadius="6,6,0,0" Padding="12,4,12,4"
-                                    MinHeight="{TemplateBinding MinHeight}" BorderBrush="Transparent" Background="Transparent">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <controls:GlyphText x:Name="AllMark" Text="&#xF0E2;" FontFamily="{DynamicResource SymbolThemeFontFamily}"
-                                                        FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"
-                                                        Foreground="{DynamicResource AccentFillColorDefaultBrush}" />
-                                    <controls:StackedCardMark Style="{StaticResource ProjectMark}" Margin="0,0,8,0" />
-                                    <TextBlock x:Name="TabTitle" Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    <!-- Waits for you has something (board-small-changes item 2): the banner's own brush, and the
-                                         count in the tab's name and tooltip, so the dot is never the only sign. -->
-                                    <Ellipse x:Name="WaitsDot" Width="8" Height="8" Margin="8,0,0,0" VerticalAlignment="Center"
-                                             Fill="{DynamicResource StateWaitingBrush}" IsHitTestVisible="False"
-                                             Visibility="{Binding HasWaiting, Converter={StaticResource Visible}}" />
-                                </StackPanel>
+                            <Border x:Name="Frame" BorderThickness="1,1,1,0" CornerRadius="6,6,0,0" MinHeight="{TemplateBinding MinHeight}"
+                                    BorderBrush="{DynamicResource ProjectTabStrokeBrush}" Background="Transparent">
+                                <Grid>
+                                    <Border x:Name="Fill" CornerRadius="5,5,0,0"
+                                            Background="{Binding ColourHex, Converter={StaticResource HexToSwatch}}"
+                                            Opacity="{DynamicResource ProjectTabTintOpacity}" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,4,12,4">
+                                        <controls:GlyphText x:Name="AllMark" Text="&#xF0E2;" FontFamily="{DynamicResource SymbolThemeFontFamily}"
+                                                            FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"
+                                                            Foreground="{DynamicResource ProjectTabTextBrush}" />
+                                        <controls:StackedCardMark x:Name="Mark" Style="{StaticResource ProjectMark}" Margin="0,0,8,0" />
+                                        <TextBlock x:Name="TabTitle" Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource ProjectTabTextBrush}" />
+                                        <!-- Waits for you has something (board-small-changes item 2): the banner's own brush, and the
+                                             count in the tab's name and tooltip, so the dot is never the only sign. -->
+                                        <Ellipse x:Name="WaitsDot" Width="8" Height="8" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                 Fill="{DynamicResource StateWaitingBrush}" IsHitTestVisible="False"
+                                                 Visibility="{Binding HasWaiting, Converter={StaticResource Visible}}" />
+                                    </StackPanel>
+                                </Grid>
                             </Border>
                             <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Frame" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-                                    <Setter TargetName="TabTitle" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                                </Trigger>
                                 <DataTrigger Binding="{Binding IsAllProjects}" Value="True">
                                     <Setter TargetName="AllMark" Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsOpen}" Value="True">
-                                    <Setter TargetName="Frame" Property="Background" Value="{DynamicResource LayerFillColorDefaultBrush}" />
-                                    <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-                                    <Setter TargetName="TabTitle" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                                    <Setter TargetName="TabTitle" Property="FontWeight" Value="SemiBold" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsAllProjects}" Value="True">
+                                    <Setter TargetName="Fill" Property="Background" Value="{DynamicResource ProjectTabNeutralBrush}" />
                                     <Setter Property="ContextMenu" Value="{x:Null}" />
+                                </DataTrigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Fill" Property="Opacity" Value="{DynamicResource ProjectTabHoverOpacity}" />
+                                    <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource ProjectTabHoverStrokeBrush}" />
+                                </Trigger>
+                                <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                                    <Setter Property="Margin" Value="0,0,4,0" />
+                                    <Setter Property="MinHeight" Value="36" />
+                                    <Setter TargetName="Frame" Property="Background" Value="{DynamicResource ProjectTabOpenBackdropBrush}" />
+                                    <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource ProjectTabOpenBackdropBrush}" />
+                                    <Setter TargetName="Fill" Property="Opacity" Value="{DynamicResource ProjectTabOpenOpacity}" />
+                                    <Setter TargetName="TabTitle" Property="Foreground" Value="{DynamicResource ProjectTabOpenTextBrush}" />
+                                    <Setter TargetName="TabTitle" Property="FontWeight" Value="SemiBold" />
+                                    <Setter TargetName="AllMark" Property="Foreground" Value="{DynamicResource ProjectTabOpenTextBrush}" />
+                                    <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource ProjectTabOpenTextBrush}" />
+                                    <Setter TargetName="WaitsDot" Property="Stroke" Value="{DynamicResource ProjectTabOpenTextBrush}" />
+                                    <Setter TargetName="WaitsDot" Property="StrokeThickness" Value="1" />
                                 </DataTrigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -131,62 +149,89 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Padding="16,4,16,0">
-        <DockPanel LastChildFill="True">
-            <!--
-                Back and Forward first, glyph and word, 32 high as the tabs are (W25, W56; C2, D19). No key the window already
-                uses: the menu bar's F E V W P D T H, the search bar's R and C.
-            -->
-            <Button x:Name="GoBackButton" DockPanel.Dock="Left" Command="{Binding GoBackCommand}" Style="{StaticResource CommandButton}"
-                    Margin="0,0,8,4" ToolTipService.ShowOnDisabled="True"
-                    ToolTip="Back to where you were (Alt+Left, or the mouse's back button)." AutomationProperties.Name="Back"
-                    AutomationProperties.AcceleratorKey="Alt+Left">
-                <StackPanel Orientation="Horizontal">
-                    <controls:GlyphText Text="&#xE72B;" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16" Margin="0,0,8,0"
-                                        VerticalAlignment="Center" />
-                    <AccessText Text="Bac_k" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
-            <Button x:Name="GoForwardButton" DockPanel.Dock="Left" Command="{Binding GoForwardCommand}" Style="{StaticResource CommandButton}"
-                    Margin="0,0,12,4" ToolTipService.ShowOnDisabled="True"
-                    ToolTip="Forward again (Alt+Right, or the mouse's forward button)." AutomationProperties.Name="Forward"
-                    AutomationProperties.AcceleratorKey="Alt+Right">
-                <StackPanel Orientation="Horizontal">
-                    <AccessText Text="Forw_ard" VerticalAlignment="Center" />
-                    <controls:GlyphText Text="&#xE72A;" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16" Margin="8,0,0,0"
-                                        VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
-            <RepeatButton x:Name="ScrollLeft" DockPanel.Dock="Left" Style="{StaticResource ScrollTabs}" Content="&#xE76B;"
-                          Click="OnScrollLeft" ToolTip="Scroll the tabs left" AutomationProperties.Name="Scroll the tabs left"
-                          VerticalAlignment="Bottom" />
-            <RepeatButton x:Name="ScrollRight" DockPanel.Dock="Right" Style="{StaticResource ScrollTabs}" Content="&#xE76C;"
-                          Click="OnScrollRight" ToolTip="Scroll the tabs right" AutomationProperties.Name="Scroll the tabs right"
-                          VerticalAlignment="Bottom" />
-            <!--
-                The tabs are a selector (W41; B7, D6): one Tab stop, the arrow keys move between them without wrapping, and the
-                selected tab is the open one, so selecting one opens it. Ctrl+0 to Ctrl+9 and Ctrl+Tab are the window's.
-            -->
-            <ScrollViewer x:Name="TabScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
-                          Focusable="False" PreviewMouseWheel="OnTabWheel" ScrollChanged="OnTabsScrolled" VerticalAlignment="Bottom">
-                <ListBox x:Name="Tabs" ItemsSource="{Binding ProjectTabs}" SelectedItem="{Binding OpenProjectTab, Mode=TwoWay}"
-                         SelectionChanged="OnTabSelectionChanged"
-                         ItemContainerStyle="{StaticResource ProjectTab}" VerticalAlignment="Bottom" Background="Transparent"
-                         BorderThickness="0" Padding="0" SelectionMode="Single" AutomationProperties.Name="Project tabs"
-                         KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                    <ListBox.Template>
-                        <ControlTemplate TargetType="ListBox">
-                            <ItemsPresenter />
-                        </ControlTemplate>
-                    </ListBox.Template>
-                    <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
-                </ListBox>
-            </ScrollViewer>
-        </DockPanel>
-    </Border>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <!--
+            The rule along the strip's foot, in the open project's colour, that the open tab runs into, so the tab and the page
+            below read as one (TabView's selected tab joins its content). Under a contrast theme the colour's opacity is 0 and
+            the highlight colour beneath it shows.
+        -->
+        <Grid x:Name="OpenRule" Grid.Row="1" Height="3">
+            <Border Background="{DynamicResource ProjectTabOpenBackdropBrush}" />
+            <Border x:Name="OpenRuleColour" Opacity="{DynamicResource ProjectTabOpenOpacity}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{Binding OpenProjectTab.ColourHex, Converter={StaticResource HexToSwatch}}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding OpenProjectTab.IsAllProjects}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource ProjectTabNeutralBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+            </Border>
+        </Grid>
+        <!-- The strip's own band, recessed behind the tabs as Terminal's tab row is. -->
+        <Border x:Name="TabRow" Background="{DynamicResource ProjectTabRowBrush}" Padding="16,4,16,0">
+            <DockPanel LastChildFill="True">
+                <!--
+                    Back and Forward first, glyph and word, 32 high as the tabs are (W25, W56; C2, D19). No key the window already
+                    uses: the menu bar's F E V W P D T H, the search bar's R and C.
+                -->
+                <Button x:Name="GoBackButton" DockPanel.Dock="Left" Command="{Binding GoBackCommand}" Style="{StaticResource CommandButton}"
+                        Margin="0,0,8,4" ToolTipService.ShowOnDisabled="True"
+                        ToolTip="Back to where you were (Alt+Left, or the mouse's back button)." AutomationProperties.Name="Back"
+                        AutomationProperties.AcceleratorKey="Alt+Left">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:GlyphText Text="&#xE72B;" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16" Margin="0,0,8,0"
+                                            VerticalAlignment="Center" />
+                        <AccessText Text="Bac_k" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="GoForwardButton" DockPanel.Dock="Left" Command="{Binding GoForwardCommand}" Style="{StaticResource CommandButton}"
+                        Margin="0,0,12,4" ToolTipService.ShowOnDisabled="True"
+                        ToolTip="Forward again (Alt+Right, or the mouse's forward button)." AutomationProperties.Name="Forward"
+                        AutomationProperties.AcceleratorKey="Alt+Right">
+                    <StackPanel Orientation="Horizontal">
+                        <AccessText Text="Forw_ard" VerticalAlignment="Center" />
+                        <controls:GlyphText Text="&#xE72A;" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16" Margin="8,0,0,0"
+                                            VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <RepeatButton x:Name="ScrollLeft" DockPanel.Dock="Left" Style="{StaticResource ScrollTabs}" Content="&#xE76B;"
+                              Click="OnScrollLeft" ToolTip="Scroll the tabs left" AutomationProperties.Name="Scroll the tabs left"
+                              VerticalAlignment="Bottom" />
+                <RepeatButton x:Name="ScrollRight" DockPanel.Dock="Right" Style="{StaticResource ScrollTabs}" Content="&#xE76C;"
+                              Click="OnScrollRight" ToolTip="Scroll the tabs right" AutomationProperties.Name="Scroll the tabs right"
+                              VerticalAlignment="Bottom" />
+                <!--
+                    The tabs are a selector (W41; B7, D6), which UI Automation hears as a tab list of tab items: one Tab stop, the arrow keys move between them without wrapping, and the
+                    selected tab is the open one, so selecting one opens it. Ctrl+0 to Ctrl+9 and Ctrl+Tab are the window's.
+                -->
+                <ScrollViewer x:Name="TabScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                              Focusable="False" PreviewMouseWheel="OnTabWheel" ScrollChanged="OnTabsScrolled" VerticalAlignment="Bottom">
+                    <controls:ProjectTabList x:Name="Tabs" ItemsSource="{Binding ProjectTabs}" SelectedItem="{Binding OpenProjectTab, Mode=TwoWay}"
+                             SelectionChanged="OnTabSelectionChanged"
+                             ItemContainerStyle="{StaticResource ProjectTab}" VerticalAlignment="Bottom" Background="Transparent"
+                             BorderThickness="0" Padding="0" SelectionMode="Single" AutomationProperties.Name="Project tabs"
+                             KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <controls:ProjectTabList.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <ItemsPresenter />
+                            </ControlTemplate>
+                        </controls:ProjectTabList.Template>
+                        <controls:ProjectTabList.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </controls:ProjectTabList.ItemsPanel>
+                    </controls:ProjectTabList>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
 </UserControl>
