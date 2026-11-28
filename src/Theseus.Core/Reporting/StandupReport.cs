@@ -6,6 +6,7 @@ namespace Theseus.Core.Reporting;
 /// and exported as Markdown without change, so the window, the clipboard and the file cannot disagree.
 /// </summary>
 /// <param name="Span">The span of time it covers.</param>
+/// <param name="Zone">The zone its times are written in.</param>
 /// <param name="Projects">The projects with movement, in board order, then the cards in no project.</param>
 /// <param name="Notices">What the records cannot say for the span, such as ticks before the journal started.</param>
-public sealed record StandupReport(StandupDay Span, IReadOnlyList<StandupProject> Projects, IReadOnlyList<StandupLine> Notices);
+public sealed record StandupReport(StandupDay Span, TimeZoneInfo Zone, IReadOnlyList<StandupProject> Projects, IReadOnlyList<StandupLine> Notices);

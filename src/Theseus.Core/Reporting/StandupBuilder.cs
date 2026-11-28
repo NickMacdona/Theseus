@@ -105,7 +105,7 @@ public sealed class StandupBuilder
             projects.Add(noProject);
         }
 
-        return new StandupReport(records.Span, projects, Notices(records, words));
+        return new StandupReport(records.Span, records.Zone, projects, Notices(records, words));
     }
 
     private static StandupProject? Project(Dictionary<(string? Project, string Label), Gathered> items, string? name, string title)
