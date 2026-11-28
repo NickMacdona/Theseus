@@ -95,7 +95,8 @@
             </Style>
 
             <!-- A card's place in its cell: hidden while the filter leaves it out. -->
-            <Style x:Key="CardContainer" TargetType="ContentPresenter" BasedOn="{StaticResource ItemNamedByAutomationName}">
+            <Style x:Key="CardContainer" TargetType="ContentPresenter">
+                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
                 <Setter Property="Visibility" Value="{Binding IsShown, Converter={StaticResource Visible}}" />
             </Style>
 
@@ -186,8 +187,8 @@
                         <RowDefinition Height="4" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Border x:Name="Band" Grid.ColumnSpan="2" Style="{StaticResource StageBand}" />
-                    <Border x:Name="HeaderSurface" Grid.Row="1" Focusable="True" Background="Transparent" Padding="4,2,0,4"
+                    <Border x:Name="StageStripe" Grid.ColumnSpan="2" Style="{StaticResource StageBand}" />
+                    <Border x:Name="HeaderSurface" Grid.Row="1" Focusable="True" Background="Transparent" Padding="4,4,0,4"
                             AutomationProperties.Name="{Binding AutomationName}" PreviewKeyDown="OnColumnKeyDown"
                             FocusVisualStyle="{StaticResource FocusRing}">
                         <Border.InputBindings>
@@ -201,8 +202,8 @@
                                         Style="{StaticResource ToolIcon}" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="12"
                                         VerticalAlignment="Top" />
                                 <controls:GlyphText x:Name="HeaderIcon" DockPanel.Dock="Left" Text="{Binding Glyph}" Style="{StaticResource StageIcon}"
-                                                    FontSize="16" Margin="2,6,0,0" VerticalAlignment="Top" />
-                                <StackPanel Margin="6,0,0,0">
+                                                    FontSize="16" Margin="4,4,0,0" VerticalAlignment="Top" />
+                                <StackPanel Margin="4,0,0,0">
                                     <TextBlock Text="{Binding Header}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"
                                                TextTrimming="CharacterEllipsis" MaxHeight="34" ToolTip="{Binding Header}" />
                                     <TextBlock Text="{Binding CountText}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -425,7 +426,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Which cards show: every card, running only, and any kinds; Running only and the kinds combine. -->
-        <WrapPanel x:Name="FilterBar" Grid.Row="0" Grid.ColumnSpan="2" Margin="8,6,8,6" AutomationProperties.Name="Filter cards"
+        <WrapPanel x:Name="FilterBar" Grid.Row="0" Grid.ColumnSpan="2" Margin="8,4,8,4" AutomationProperties.Name="Filter cards"
                    KeyboardNavigation.TabNavigation="Local">
             <TextBlock Text="Show" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
             <ToggleButton x:Name="ShowAllToggle" Style="{StaticResource FilterToggle}" Content="{Binding ShowAllLabel}"
@@ -437,7 +438,8 @@
                           ToolTipService.ShowOnDisabled="True"
                           AutomationProperties.Name="{Binding RunningOnlyLabel, StringFormat=Show running cards only: {0}}" />
             <Rectangle Width="1" Height="20" Margin="4,0,8,0" Fill="{DynamicResource CardStrokeColorDefaultBrush}" VerticalAlignment="Center" />
-            <ItemsControl x:Name="KindToggles" ItemsSource="{Binding KindFilters}" Focusable="False" AutomationProperties.Name="Kinds">
+            <ItemsControl x:Name="KindToggles" ItemsSource="{Binding KindFilters}" Focusable="False" AutomationProperties.Name="Kinds"
+                          ItemContainerStyle="{StaticResource ItemNamedByAutomationName}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal" />
