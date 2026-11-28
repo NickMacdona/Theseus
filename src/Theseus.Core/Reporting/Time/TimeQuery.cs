@@ -98,15 +98,12 @@ public sealed record TimeQuery(TimeFilter Filter, IReadOnlyList<TimeDimension> G
         }
 
         var dimension = context.Levels[level];
-        var keys = facts.Select(fact => KeyOf(dimension, fact))
-            .Concat(runs.Select(run => RunKeyOf(dimension, run)).OfType<string>())
-            .Concat(open.Select(each => OpenKeyOf(dimension, each)).OfType<string>())
-            .Distinct(StringComparer.OrdinalIgnoreCase);
-        var groups = keys.Select(key => (
-                Key: key,
-                Facts: facts.Where(fact => string.Equals(KeyOf(dimension, fact), key, StringComparison.OrdinalIgnoreCase)).ToList(),
-                Runs: runs.Where(run => string.Equals(RunKeyOf(dimension, run), key, StringComparison.OrdinalIgnoreCase)).ToList(),
-                Open: open.Where(each => string.Equals(OpenKeyOf(dimension, each), key, StringComparison.OrdinalIgnoreCase)).ToList()))
+        var factsBy = facts.ToLookup(fact => KeyOf(dimension, fact), StringComparer.OrdinalIgnoreCase);
+        var runsBy = runs.Where(run => RunKeyOf(dimension, run) is not null).ToLookup(run => RunKeyOf(dimension, run)!, StringComparer.OrdinalIgnoreCase);
+        var openBy = open.Where(each => OpenKeyOf(dimension, each) is not null).ToLookup(each => OpenKeyOf(dimension, each)!, StringComparer.OrdinalIgnoreCase);
+        var groups = factsBy.Select(group => group.Key).Concat(runsBy.Select(group => group.Key)).Concat(openBy.Select(group => group.Key))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(key => (Key: key, Facts: factsBy[key].ToList(), Runs: runsBy[key].ToList(), Open: openBy[key].ToList()))
             .ToList();
 
         foreach (var group in Ordered(dimension, groups))

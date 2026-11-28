@@ -19,7 +19,7 @@
         </Style>
         <Style x:Key="Filter" TargetType="Label">
             <Setter Property="Padding" Value="0" />
-            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Margin" Value="0,0,8,8" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         </Style>
@@ -136,15 +136,15 @@
             </ComboBox>
             <StackPanel x:Name="ClockChoice" Orientation="Horizontal" Margin="0,0,16,8" VerticalAlignment="Center"
                         KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained" AutomationProperties.Name="Clock">
-                <RadioButton x:Name="BothButton" GroupName="Clock" IsChecked="{Binding IsBoth}" Margin="0,0,12,0" AutomationProperties.Name="Both clocks"
+                <RadioButton x:Name="BothButton" GroupName="Clock" MinWidth="0" IsChecked="{Binding IsBoth}" Margin="0,0,12,0" AutomationProperties.Name="Both clocks"
                              ToolTip="Attended and machine time, side by side. They are never added together">
                     <AccessText Text="_Both" />
                 </RadioButton>
-                <RadioButton x:Name="AttendedButton" GroupName="Clock" IsChecked="{Binding IsAttendedOnly}" Margin="0,0,12,0" AutomationProperties.Name="Attended only"
+                <RadioButton x:Name="AttendedButton" GroupName="Clock" MinWidth="0" IsChecked="{Binding IsAttendedOnly}" Margin="0,0,12,0" AutomationProperties.Name="Attended only"
                              ToolTip="You at the card only">
                     <AccessText Text="A_ttended" />
                 </RadioButton>
-                <RadioButton x:Name="MachineButton" GroupName="Clock" IsChecked="{Binding IsMachineOnly}" AutomationProperties.Name="Machine only"
+                <RadioButton x:Name="MachineButton" GroupName="Clock" MinWidth="0" IsChecked="{Binding IsMachineOnly}" AutomationProperties.Name="Machine only"
                              ToolTip="Sessions working only">
                     <AccessText Text="_Machine" />
                 </RadioButton>
@@ -225,7 +225,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <DockPanel Margin="0,0,0,8" LastChildFill="False">
-                    <Label x:Name="FindLabel" Content="_Find" Target="{Binding ElementName=FindBox}" Style="{StaticResource Filter}" DockPanel.Dock="Left" />
+                    <Label x:Name="FindLabel" Content="_Find" Target="{Binding ElementName=FindBox}" Style="{StaticResource Filter}" Margin="0,0,8,0" DockPanel.Dock="Left" />
                     <TextBox x:Name="FindBox" AutomationProperties.Name="Find" Width="240" DockPanel.Dock="Left" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
                              ToolTip="Keep the intervals with this text in any column" />
                     <TextBlock x:Name="DrillText" Text="{Binding DrillLabel}" Style="{DynamicResource CaptionText}" Margin="16,0,8,0" VerticalAlignment="Center"
