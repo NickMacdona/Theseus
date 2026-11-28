@@ -36,9 +36,11 @@ public static class HeadlessWaits
         {
             if (card.Breaker is { } trip)
             {
-                waits.Add(new WaitItem(WaitKind.ResetBreaker, $"{card.Title}: {trip.Detail} Reset it from the card when fixed.", [])
+                waits.Add(new WaitItem(WaitKind.ResetBreaker, $"Its last runs: {trip.Detail}", [])
                 {
                     CardKey = card.Key,
+                    Subject = card.Title,
+                    Since = trip.TrippedUtc,
                     AndStart = card.Role != WorkstreamRole.None,
                 });
 
@@ -48,9 +50,10 @@ public static class HeadlessWaits
             if (stateOf(card.Key) is { IsRunning: false, QueuePosition: null, Last: { Outcome: RunOutcome.StoppedAtLimit, IsHandoffRun: false } last })
             {
                 waits.Add(new WaitItem(WaitKind.RaiseBudget,
-                    $"{card.Title}: {last.LimitDetail ?? "stopped at a limit"} Raise it in Options › General › Headless runs, then start it.", [])
+                    last.LimitDetail ?? "It stopped at a limit.", [])
                 {
                     CardKey = card.Key,
+                    Subject = card.Title,
                 });
             }
         }

@@ -62,7 +62,14 @@ internal sealed class ProjectViews
         (project, key) => Ran.Add($"AddToProject:{project}:{key}"))
     {
         ReviewProposal = id => Ran.Add($"ReviewProposal:{id}"),
-        AnswerStartRequest = id => Ran.Add($"AnswerStartRequest:{id}"),
+        AnswerStartRequest = (id, allow) => Ran.Add($"AnswerStartRequest:{id}:{allow}"),
+        AnswerQuestion = (key, answer) => Ran.Add($"AnswerQuestion:{key}:{answer ?? "(own words)"}"),
+        LeavePaused = (key, at) => Ran.Add($"LeavePaused:{key}:{at:O}"),
+        StartProject = () => Ran.Add("StartProject"),
+        ResetBreaker = key => Ran.Add($"ResetBreaker:{key}"),
+        ResetBreakerAndStart = key => Ran.Add($"ResetBreakerAndStart:{key}"),
+        OpenOptions = () => Ran.Add("OpenOptions"),
+        ClearVerifiers = project => Ran.Add($"ClearVerifiers:{project}"),
         OpenLinks = key => Ran.Add($"OpenLinks:{key}"),
         StartVerifier = key => Ran.Add($"StartVerifier:{key}"),
     };

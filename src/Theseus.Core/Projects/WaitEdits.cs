@@ -11,6 +11,10 @@ public static class WaitEdits
     public static string Clear(string text, IEnumerable<WaitCriterion> criteria) =>
         Rewrite(text, criteria, _ => null);
 
+    /// <summary>Holds the asks for a later phase, "Not now: ask me when phase N starts" (1.6b), keeping their question and options.</summary>
+    public static string Later(string text, IEnumerable<WaitCriterion> criteria, int phase) =>
+        Rewrite(text, criteria, criterion => (new WaitingAsk(criterion.IsOwnerAsk, criterion.Ask) { On = criterion.On }).Later(phase));
+
     /// <summary>Moves the asks to <paramref name="who"/>, or back to the owner when it is null, each in its criterion's own words.</summary>
     /// <param name="text">The project file's text.</param>
     /// <param name="criteria">The criteria and asks to move.</param>

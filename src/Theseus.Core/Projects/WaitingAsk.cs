@@ -54,6 +54,37 @@ public sealed record WaitingAsk(bool IsOwner, string What)
         return who.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > MostWordsInAWho || NamesTheOwner(who, ownerNames) ? null : who;
     }
 
+    private static readonly Regex Parts = new(@"^(?<question>.*?)\s*(?:\[(?<options>[^\[\]]*)\])?\s*(?:\(from phase (?<phase>\d+)\))?$",
+        RegexOptions.CultureInvariant | RegexOptions.Singleline);
+
+    /// <summary>
+    /// What it asks, without its options or phase: a question a colleague understands with no context, for an ask written
+    /// since 1.6b, or an older ask's own words (Nigel, 2026-11-27).
+    /// </summary>
+    public string Question => Parts.Match(What).Groups["question"].Value.Trim();
+
+    /// <summary>The answers it offers, from the <c>[A | B]</c> after its question; empty for an older ask.</summary>
+    public IReadOnlyList<string> Options => Parts.Match(What).Groups["options"] is { Success: true } options
+        ? [.. options.Value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)]
+        : [];
+
+    /// <summary>The phase it is asked for, from a trailing <c>(from phase N)</c>; null when it is asked now.</summary>
+    public int? FromPhase => Parts.Match(What).Groups["phase"] is { Success: true } phase ? int.Parse(phase.Value, System.Globalization.CultureInfo.InvariantCulture) : null;
+
+    /// <summary>The same ask, asked for a phase: "Not now: ask me when phase N starts" (1.6b).</summary>
+    public WaitingAsk Later(int phase) => this with { What = Words(Question, Options, phase) };
+
+    /// <summary>An ask's words as the file holds them: the question, its options in brackets, and the phase it waits for.</summary>
+    public static string Words(string question, IReadOnlyList<string> options, int? phase)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+        ArgumentNullException.ThrowIfNull(options);
+
+        return question.Trim()
+               + (options.Count == 0 ? string.Empty : $" [{string.Join(" | ", options.Select(option => option.Trim()))}]")
+               + (phase is { } number ? $" (from phase {number})" : string.Empty);
+    }
+
     /// <summary>Whether a whom may be written in the file: one to <see cref="LongestWho"/> characters, no colon or semicolon.</summary>
     public static bool IsWritableWho(string? who) =>
         who?.Trim() is { Length: > 0 and <= LongestWho } trimmed && trimmed.IndexOfAny([':', ';']) < 0;

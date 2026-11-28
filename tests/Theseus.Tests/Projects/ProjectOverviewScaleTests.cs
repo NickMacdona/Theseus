@@ -37,7 +37,7 @@ public class ProjectOverviewScaleTests
         var shared = Line(Overview().Waits, SharedAsk);
 
         Assert.That(shared.Text, Is.EqualTo($"{SharedAsk} (ten criteria, in objectives 0.1, 0.2, 0.3 and two more)."));
-        Assert.That((shared.Kind, shared.Button), Is.EqualTo((WaitKind.Decide, "Respond…")), "every wait on the owner has an action");
+        Assert.That((shared.Kind, shared.Button), Is.EqualTo((WaitKind.Decide, "Answer in my own words…")), "every wait on the owner has an answer");
         Assert.That(shared.Criteria.Select(criterion => (criterion.Objective, criterion.Index)), Has.Exactly(10).Items);
     }
 

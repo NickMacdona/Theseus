@@ -629,14 +629,21 @@ public sealed partial class McpHandler
                 },
                 "decision", "by"),
             Tool("set_waiting",
-                "Say who an unticked criterion in project.md waits on, with what it waits for: the owner (it then shows in his Waits for you), work, or anyone else by name, such as the project's lead or another team (shown as theirs, not his).",
+                "Say who an unticked criterion in project.md waits on: work, with what it waits for; or a person (the owner, which shows in his Waits window, or anyone else by name, shown as theirs), with the question they are asked and its answers. A wait on a person without a question and options is refused.",
                 new JsonObject
                 {
                     ["objective"] = Property("The objective's number."),
                     ["criterion"] = new JsonObject { ["type"] = "integer", ["description"] = "The criterion's number in the objective, from 1." },
                     ["text"] = Property("The criterion's text as the file has it."),
                     ["who"] = Property("owner, work, the name of whoever else it waits on, or none to remove the note."),
-                    ["what"] = Property("What it waits for, in plain words."),
+                    ["what"] = Property("For work: what it waits for, in plain words."),
+                    ["question"] = Property("For a person: the question, one sentence a colleague understands with no context, ending in \"?\". No internal words such as breaker, holdout or gate."),
+                    ["options"] = new JsonObject
+                    {
+                        ["type"] = "array",
+                        ["items"] = new JsonObject { ["type"] = "string" },
+                        ["description"] = "For a person: 1 to 4 short answers, each saying its outcome. He can always answer in his own words as well.",
+                    },
                 },
                 "objective", "criterion", "text", "who"),
             AskOwnerTool.Definition.DeepClone()),

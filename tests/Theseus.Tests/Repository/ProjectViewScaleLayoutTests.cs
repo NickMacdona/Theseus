@@ -149,19 +149,20 @@ public class ProjectViewScaleLayoutTests
     }
 
     [Test]
-    public void TheChecklist_ListsEveryWait_GroupedWithItsCriteria_AndCloses()
+    public void TheWaitsWindow_ListsTodaysQuestions_LaterFolded_ThenOthers_AndCloses()
     {
         var view = LargeView();
-        WaitsChecklistViewModel? opened = null;
+        WaitsViewModel? opened = null;
         view.AllWaitsRequested += (_, list) => opened = list;
 
         view.ShowAllWaitsCommand.Execute(null);
         var window = Theseus.Tests.Windows.DialogHost.Open(new WaitsWindow(opened!));
-        var all = Yours + view.OtherWaits.Count + view.Phases.Sum(phase => phase.Held.Count);
 
-        Assert.That(((ItemsControl)window.FindName("Rows")).Items, Has.Count.EqualTo(all));
-        Assert.That(((TextBlock)window.FindName("Count")).Text, Is.EqualTo($"0 of {all} selected"));
-        Assert.That(opened!.Groups[0].Members, Has.Count.EqualTo(10), "the shared ask lists the ten criteria it covers");
+        Assert.That(((ItemsControl)window.FindName("Today")).Items, Has.Count.EqualTo(Yours));
+        Assert.That(((ItemsControl)window.FindName("Later")).Visibility, Is.Not.EqualTo(Visibility.Visible), "Later is folded");
+        Assert.That(((ItemsControl)window.FindName("Later")).Items, Has.Count.EqualTo(view.Phases.Sum(phase => phase.Held.Count)));
+        Assert.That(((ItemsControl)window.FindName("Others")).Items, Has.Count.EqualTo(view.OtherWaits.Count));
+        Assert.That(window.FindName("CommandBar"), Is.Null, "no command bar over ticked rows (1.6b)");
         Assert.That(((Button)window.FindName("CloseButton")).IsCancel, Is.True);
         window.Close();
     }

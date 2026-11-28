@@ -44,7 +44,7 @@ public class WaitsCountTests
         var view = _views.BuildYourMarket(underway: ["Checking one build…"], otherWaits: pieces =>
         [
             new WaitItem(WaitKind.ConfirmReport, "A check reported: read it and confirm or reject it on the board.",
-                [pieces.First(piece => piece.Status.State == StageNodeState.Done).Name]),
+                [pieces.First(piece => piece.Status.State == StageNodeState.Done).Name]) { CardKey = "a-check" },
         ]);
         var count = view.Waits.Count;
 
@@ -63,7 +63,7 @@ public class WaitsCountTests
         {
             named = pieces.First(piece => piece.Status.State == StageNodeState.Done).Name;
 
-            return [new WaitItem(WaitKind.ConfirmReport, "A check reported: confirm it.", [named])];
+            return [new WaitItem(WaitKind.ConfirmReport, "A check reported: confirm it.", [named]) { CardKey = "a-check" }];
         });
 
         view.ToggleFilter(StageNodeState.WaitingOnYou, add: false);
@@ -86,7 +86,7 @@ public class WaitsCountTests
             return
             [
                 new WaitItem(WaitKind.Proposal, "A card proposes a new piece of work: approve or reject it.", []) { CardKey = asker.CardKey },
-                new WaitItem(WaitKind.Outside, "Something happens outside Theseus.", []),
+                new WaitItem(WaitKind.RaiseBudget, "A run stopped at its spending limit.", []) { Subject = "A headless card" },
             ];
         });
 

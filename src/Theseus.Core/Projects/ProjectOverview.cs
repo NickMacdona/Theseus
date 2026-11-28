@@ -103,26 +103,34 @@ public sealed class ProjectOverview
         var asks = CriterionAsks(file, names);
         var waits = WaitsOf(file, pieces, [.. links], proposals, startRequests ?? [], titleOf, others ?? []);
         waits.AddRange(asks.Where(ask => ask.Phase is null && ask.Item.Who is null).Select(ask => ask.Item));
-        waits.AddRange(otherWaits ?? []);
+        waits.AddRange((otherWaits ?? []).Where(wait => wait.RoutedTo is null));
 
         if (wrongVerifiers is { Count: > 0 } wrong)
         {
             waits.Insert(0, new WaitItem(WaitKind.ClearVerifiers,
-                $"{Capital(Count(wrong.Count, "card"))} Theseus made should not be kept: a copy of a build's check, a check of another project's scenarios, or a scenario writer aimed at the wrong folder.",
+                $"{Capital(Count(wrong.Count, "card"))} Theseus made are not needed: a second copy of a build's independent check, a check of another project's work, or a session writing independent test cases into the wrong folder.",
                 []));
         }
 
         waits = Distinct(waits);
+
+        // An answer on its way asks nothing of him, so it is said with what Theseus is doing itself, not among the waits (1.6b).
+        var delivering = waits.Where(wait => wait.Kind == WaitKind.Delivering).Select(wait => $"{wait.Text}: your answer is on its way.").ToList();
+        waits = [.. waits.Where(wait => wait.Kind != WaitKind.Delivering)];
         var sentence = SentenceOf(file, pieces, waits);
         var roundLines = file.Rounds.ToDictionary(round => round.Number, round => RoundLine(pieces.Where(piece => piece.Round == round.Number).ToList()));
 
         var unplanned = file.Objectives.Count(objective => !objective.IsDone && objective.Workstreams.Count == 0);
 
         return new ProjectOverview(sentence, roundLines, [.. file.Phases.Select(phase => Cell(phase, pieces))],
-            TalliesOf(file, pieces, accepted), waits, underway ?? [])
+            TalliesOf(file, pieces, accepted), waits, [.. underway ?? [], .. delivering])
         {
             ClearUpNotice = clearUpNotice,
-            Others = [.. asks.Where(ask => ask.Phase is null && ask.Item.Who is not null).Select(ask => ask.Item)],
+            Others =
+            [
+                .. asks.Where(ask => ask.Phase is null && ask.Item.Who is not null).Select(ask => ask.Item),
+                .. (otherWaits ?? []).Where(wait => wait.RoutedTo is not null),
+            ],
             Held = asks.Where(ask => ask.Phase is not null).GroupBy(ask => ask.Phase!.Value)
                 .ToDictionary(group => group.Key, group => (IReadOnlyList<WaitItem>)[.. group.Select(ask => ask.Item)]),
             OwnerNames = names,
@@ -143,7 +151,7 @@ public sealed class ProjectOverview
             if (piece.Reported is not null)
             {
                 waits.Add(new WaitItem(WaitKind.ConfirmAcceptance,
-                    $"{piece.Title}: you accepted its spec in its tab; confirm it so the acceptance is recorded.", [piece.Name]));
+                    "You accepted it in its terminal; it is not recorded until you confirm it here.", [piece.Name]) { Subject = piece.Title });
 
                 continue;
             }
@@ -165,7 +173,15 @@ public sealed class ProjectOverview
                 ? Questions.QuestionWords.Named(piece.Title, question)
                 : $"{piece.Title}: {status.WhoActs}";
 
-            waits.Add(new WaitItem(kind, text, [piece.Name]) { CardKey = status.ActsOnCard ?? piece.CardKey });
+            waits.Add(new WaitItem(kind, text, [piece.Name])
+            {
+                CardKey = status.ActsOnCard ?? piece.CardKey,
+                Subject = piece.Title,
+                Question = status.Question?.Text,
+                Options = status.Question?.Options ?? [],
+                InTerminal = kind == WaitKind.Answer && status.Question is null,
+                Since = status.Question?.AskedUtc,
+            });
         }
 
         // A card working no piece, such as a verifier, shows in no box, so its waiting on the owner is said here or nowhere
@@ -181,6 +197,11 @@ public sealed class ProjectOverview
             waits.Add(new WaitItem(WaitKind.Answer, $"{Questions.QuestionWords.Named(card.Title, card.Prompt, card.Question)}; answer it {(card.Prompt is null && card.Question is not null ? "here or in its tab" : "in its tab")}.", [])
             {
                 CardKey = card.Key,
+                Subject = card.Title,
+                Question = card.Prompt is null ? card.Question?.Text : null,
+                Options = card.Prompt is null ? card.Question?.Options ?? [] : [],
+                InTerminal = card.Prompt is not null || card.Question is null,
+                Since = card.Question?.AskedUtc,
             });
         }
 
@@ -201,7 +222,11 @@ public sealed class ProjectOverview
         {
             foreach (var verifier in piece.PendingVerifiers.Where(VerifierCards.NeedsAStart))
             {
-                waits.Add(new WaitItem(WaitKind.StartVerifier, VerifierCards.NotRunning(verifier), [piece.Name]) { CardKey = verifier.Key });
+                waits.Add(new WaitItem(WaitKind.StartVerifier, VerifierCards.NotRunning(verifier), [piece.Name])
+                {
+                    CardKey = verifier.Key,
+                    Subject = piece.Title,
+                });
             }
         }
 
@@ -217,7 +242,7 @@ public sealed class ProjectOverview
             var from = pieces.FirstOrDefault(piece => piece.IsCurrentPiece && Same(piece.CardKey, link.From));
             waits.Add(new WaitItem(WaitKind.ConfirmReport,
                 $"{from?.Title ?? link.From} reported back: read it and confirm it on the board, which lets its objective's criteria be ticked.",
-                from is null ? [] : [from.Name]) { CardKey = link.From });
+                from is null ? [] : [from.Name]) { CardKey = link.From, Subject = from?.Title ?? link.From });
         }
 
         // A verifier is never a piece, so its report is found from the build it checks.
@@ -227,6 +252,7 @@ public sealed class ProjectOverview
                 $"{piece.CheckReported!.Title} reported on {piece.Title}: read it and confirm or reject it on the board.", [piece.Name])
             {
                 CardKey = piece.CheckReported.Key,
+                Subject = $"the independent check of {piece.Title}",
             });
         }
 
@@ -238,6 +264,7 @@ public sealed class ProjectOverview
             {
                 CardKey = proposal.RequesterKey,
                 ProposalId = proposal.Id,
+                Subject = proposal.Request.Title,
             });
         }
 
@@ -254,6 +281,7 @@ public sealed class ProjectOverview
             {
                 CardKey = request.CardKey,
                 StartRequestId = request.Id,
+                Subject = Title(request.CardKey),
             });
         }
 
@@ -266,34 +294,51 @@ public sealed class ProjectOverview
     private static List<(WaitItem Item, int? Phase)> CriterionAsks(ProjectFile file, IReadOnlyCollection<string> names)
     {
         var current = file.CurrentPhase?.Number ?? int.MaxValue;
+        var next = file.Phases.Select(phase => phase.Number).Where(number => number > current).Order().Cast<int?>().FirstOrDefault();
         var phaseOf = file.Phases.SelectMany(phase => phase.Objectives.Select(objective => (objective.Number, phase.Number)))
             .ToDictionary(pair => pair.Item1, pair => pair.Item2, StringComparer.Ordinal);
         var entries = file.Objectives
             .SelectMany(objective => objective.Criteria
                 .Select((criterion, index) => (Criterion: criterion, Index: index))
                 .Where(each => each.Criterion.WaitsOnOwner)
-                .SelectMany(each => each.Criterion.Waiting!.OwnerAsks.Select(ask => (
-                    Objective: objective,
-                    Who: ask.Who(names),
-                    Asked: ask.Asked(names).TrimEnd('.', ' '),
-                    Criterion: new WaitCriterion(objective.Number, objective.Title, each.Index, each.Criterion.Text, ask.What)
-                    {
-                        IsOwnerAsk = ask.IsOwner,
-                        On = ask.On,
-                        Asked = ask.Asked(names),
-                    }))))
-            .Select(entry => (Entry: entry, Phase: phaseOf.TryGetValue(entry.Objective.Number, out var phase) && phase > current ? phase : (int?)null));
+                .SelectMany(each => each.Criterion.Waiting!.OwnerAsks.Select(ask =>
+                {
+                    // An older line's "Who: what" is read without its whom; its parts are read from what is left.
+                    var parts = new WaitingAsk(ask.IsOwner, ask.Asked(names));
+
+                    return (
+                        Objective: objective,
+                        Who: ask.Who(names),
+                        Asked: parts.Question.TrimEnd('.', ' '),
+                        Parts: parts,
+                        Criterion: new WaitCriterion(objective.Number, objective.Title, each.Index, each.Criterion.Text, ask.What)
+                        {
+                            IsOwnerAsk = ask.IsOwner,
+                            On = ask.On,
+                            Asked = ask.Asked(names),
+                        });
+                })))
+            .Select(entry => (Entry: entry, Phase: Later(entry.Objective.Number, entry.Parts.FromPhase)));
 
         return
         [
             .. entries.GroupBy(each => (each.Phase, Who: each.Entry.Who?.ToUpperInvariant(), Asked: each.Entry.Asked.ToUpperInvariant()))
-                .Select(group => (Item: AskLine([.. group.Select(each => each.Entry)]), group.Key.Phase)),
+                .Select(group => (Item: AskLine([.. group.Select(each => each.Entry)], group.Key.Phase, group.Key.Phase is null ? next : null), group.Key.Phase)),
         ];
+
+        // Held for its objective's phase when that is after the current, or for the phase it was put off to (1.6b).
+        int? Later(string objective, int? putOff)
+        {
+            var phase = Math.Max(phaseOf.TryGetValue(objective, out var of) ? of : 0, putOff ?? 0);
+
+            return phase > current ? phase : null;
+        }
     }
 
-    private static WaitItem AskLine(List<(ProjectObjective Objective, string? Who, string Asked, WaitCriterion Criterion)> entries)
+    private static WaitItem AskLine(List<(ProjectObjective Objective, string? Who, string Asked, WaitingAsk Parts, WaitCriterion Criterion)> entries,
+        int? laterPhase, int? nextPhase)
     {
-        var (_, who, asked, _) = entries[0];
+        var (_, who, asked, parts, _) = entries[0];
         var objectives = entries.Select(entry => entry.Objective).DistinctBy(objective => objective.Number).ToList();
         var criteria = entries.Count;
         var where = objectives.Count == 1
@@ -305,6 +350,11 @@ public sealed class ProjectOverview
         {
             Who = who,
             Ask = asked,
+            Question = parts.Question,
+            Options = parts.Options,
+            Holds = where,
+            LaterPhase = laterPhase,
+            NextPhase = nextPhase,
             Criteria = [.. entries.Select(entry => entry.Criterion)],
             Objective = objectives[0].Number,
             Objectives = [.. objectives.Select(objective => objective.Number)],

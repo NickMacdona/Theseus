@@ -352,8 +352,8 @@ public class ProjectToolsTests
             ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One.", ["who"] = who, ["what"] = what,
         };
 
-        Call("set_waiting", Args("owner", "pull request 42 is held for your review"));
-        Assert.That(File().Objectives[0].Criteria[0].Waiting, Is.EqualTo(new CriterionWaiting(true, "pull request 42 is held for your review")));
+        Call("set_waiting", Ask("owner", "Merge pull request 42 now?", "Merge it", "Hold it for review"));
+        Assert.That(File().Objectives[0].Criteria[0].Waiting, Is.EqualTo(new CriterionWaiting(true, "Merge pull request 42 now? [Merge it | Hold it for review]")));
         Assert.That(File().Objectives[0].Criteria[0].WaitsOnOwner, Is.True);
 
         Call("set_waiting", Args("work", "run the checks in QA"));
@@ -365,17 +365,50 @@ public class ProjectToolsTests
         Assert.That(File().Objectives[0].Criteria[0].Text, Is.EqualTo("One."));
     }
 
+    private static JsonObject Ask(string who, string? question, params string[] options) => new()
+    {
+        ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One.", ["who"] = who, ["question"] = question,
+        ["options"] = new JsonArray([.. options.Select(option => (JsonNode)option)]),
+    };
+
+    [Test]
+    public void SetWaiting_OnAPerson_WithoutAQuestionAndOptions_IsRefused_AndSaysWhatToGive()
+    {
+        var topic = Call("set_waiting", new JsonObject
+        {
+            ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One.", ["who"] = "owner", ["what"] = "a night to run it",
+        });
+
+        Assert.That(topic.Text, Does.Contain("needs question").And.Contain("options"));
+        Assert.That(Call("set_waiting", Ask("owner", "A night to run it", "Tonight")).Text, Does.Contain("needs question"), "not a question");
+        Assert.That(Call("set_waiting", Ask("owner", "Which night?")).Text, Does.Contain("needs question"), "no options");
+        Assert.That(Call("set_waiting", Ask("the gateway team", "Which night?", "A | B")).Text, Does.Contain("needs question"), "a bar in an option");
+        Assert.That(File().Objectives[0].Criteria[0].Waiting, Is.Null, "nothing written");
+    }
+
+    [Test]
+    public void SetWaiting_AQuestionTheOwnerHasAnswered_IsRefused_AndGivesHisAnswer()
+    {
+        var path = _folder.Home(Project) + "/project.md";
+        System.IO.File.WriteAllText(path, ProjectFileEditor.AddDecision(System.IO.File.ReadAllText(path), new DateOnly(2026, 11, 28),
+            "Answered: Which night can it run? → Tonight", "owner"));
+
+        var refused = Call("set_waiting", Ask("owner", "Which night can it run?", "Tonight", "Tomorrow"));
+
+        Assert.That(refused.Text, Does.Contain("already answered").And.Contain(": Tonight."));
+        Assert.That(File().Objectives[0].Criteria[0].Waiting, Is.Null);
+    }
+
     [Test]
     public void SetWaiting_OnSomeoneByName_WritesTheOnForm_AndRefusesANameWithAColon()
     {
-        JsonObject Args(string who) => new()
-        {
-            ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One.", ["who"] = who, ["what"] = "the EC answers",
-        };
+        JsonObject Args(string who) => Ask(who, "Do the EC answers stand?", "They stand", "They change");
 
         Call("set_waiting", Args("the gateway team"));
-        Assert.That(System.IO.File.ReadAllText(_folder.Home(Project) + "/project.md"), Does.Contain("- [ ] One.\n      Waiting: on the gateway team: the EC answers\n"));
-        Assert.That(File().Objectives[0].Criteria[0].Waiting!.Asks.Single(), Is.EqualTo(new WaitingAsk(false, "the EC answers") { On = "the gateway team" }));
+        Assert.That(System.IO.File.ReadAllText(_folder.Home(Project) + "/project.md"),
+            Does.Contain("- [ ] One.\n      Waiting: on the gateway team: Do the EC answers stand? [They stand | They change]\n"));
+        Assert.That(File().Objectives[0].Criteria[0].Waiting!.Asks.Single(),
+            Is.EqualTo(new WaitingAsk(false, "Do the EC answers stand? [They stand | They change]") { On = "the gateway team" }));
 
         Call("set_waiting", Args("Owner: team"));
         Call("set_waiting", Args(new string('a', WaitingAsk.LongestWho + 1)));

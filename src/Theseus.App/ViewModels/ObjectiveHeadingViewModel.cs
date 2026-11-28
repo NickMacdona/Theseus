@@ -59,9 +59,6 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
     /// </summary>
     public IReadOnlyList<WaitItemViewModel> Waits { get; }
 
-    /// <summary>Respond… on its banner: the waits checklist with its waits ticked (git-22 for Nigel, 2026-11-24).</summary>
-    public System.Windows.Input.ICommand? RespondCommand { get; init; }
-
     /// <summary>Whether any item of Waits for you belongs to this objective.</summary>
     public bool HasWaits => Waits.Count > 0;
 

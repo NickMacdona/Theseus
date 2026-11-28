@@ -3019,8 +3019,10 @@ public sealed partial class ShellViewModel : ObservableObject
                 GoForward = GoForwardCommand,
                 ReviewProposal = ReviewProposal,
                 TellCard = (key, text) => Tell(Board.Card(key), text),
-                AnswerStartRequest = AnswerStartRequest,
+                AnswerStartRequest = (request, allow) => AnswerStartRequest(request, allow),
                 AnswerQuestion = AnswerQuestion,
+                LeavePaused = LeavePaused,
+                StartProject = () => ProjectStartCommand.Execute(null),
                 ClearVerifiers = ClearUpVerifiers,
                 ResetBreaker = key => ResetBreakers([key]),
                 ResetBreakerAndStart = ResetBreakerAndStart,
@@ -3585,7 +3587,9 @@ public sealed partial class ShellViewModel : ObservableObject
     /// The owner's answer to a session's request to start a card he paused (sessions-run-the-project items 13, 14): Allow
     /// clears his pause and starts it with the session's instruction; Refuse keeps the pause; either is told to the session.
     /// </summary>
-    public void AnswerStartRequest(string requestId)
+    /// <param name="requestId">The request.</param>
+    /// <param name="decided">The answer pressed on its row (1.6b): true allows, false refuses; null asks in a dialog.</param>
+    public void AnswerStartRequest(string requestId, bool? decided = null)
     {
         if (StartRequests.Find(requestId) is not { IsPending: true } request)
         {
@@ -3607,7 +3611,7 @@ public sealed partial class ShellViewModel : ObservableObject
                        + (string.IsNullOrWhiteSpace(request.Instruction) ? string.Empty : $"\n\nIts instruction: {request.Instruction.Trim()}");
 
         // The buttons say what they do, so the question does not explain Yes and No (baseline A3, G9).
-        if (AskStartRequest?.Invoke($"Start {card.Title}, which you paused?", question) is not { } allow)
+        if ((decided ?? AskStartRequest?.Invoke($"Start {card.Title}, which you paused?", question)) is not { } allow)
         {
             return;
         }

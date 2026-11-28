@@ -52,7 +52,7 @@ public sealed class AskOwnerTool
                 {
                     ["type"] = "array",
                     ["items"] = new JsonObject { ["type"] = "string" },
-                    ["description"] = $"Optional: up to {MaxOptions} short answers to choose from.",
+                    ["description"] = $"1 to {MaxOptions} short answers, each saying its outcome; each becomes a button. The owner can always answer in his own words as well.",
                 },
                 ["why"] = new JsonObject { ["type"] = "string", ["description"] = "Optional: why you need it, one line." },
                 ["answered"] = new JsonObject
@@ -106,9 +106,11 @@ public sealed class AskOwnerTool
             ? array.Select(OneLine).OfType<string>().ToList()
             : [];
 
-        if (options.Count > MaxOptions)
+        // Every question needs an answer the owner can press (1.6b, Nigel 2026-11-27: "it isn't obvious how to move forward").
+        if (options.Count is 0 or > MaxOptions)
         {
-            return ($"At most {MaxOptions} options.", true);
+            return ($"Give 1 to {MaxOptions} options, short answers each saying its outcome, such as [\"Push now\", \"Wait for the review\"]. "
+                    + "The owner can always answer in his own words as well.", true);
         }
 
         if (!_store.Ask(new OwnerQuestion(session.SessionId, question, IsGuess: false, _clock())

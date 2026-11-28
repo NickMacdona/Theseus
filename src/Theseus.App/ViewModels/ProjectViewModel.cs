@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows.Input;
 using Theseus.Core.Links;
 using Theseus.Core.Projects;
+using Theseus.Core.Waits;
 using Theseus.Core.Settings;
 
 namespace Theseus.App.ViewModels;
@@ -368,8 +369,8 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>"and n more": every line in a dialog of its own, since lists of items go in dialogs (Nigel's rule).</summary>
     public ICommand ShowAllWaitsCommand { get; }
 
-    /// <summary>Raised with the waits checklist to open; the view opens the dialog.</summary>
-    public event EventHandler<WaitsChecklistViewModel>? AllWaitsRequested;
+    /// <summary>Raised with the Waits window's model; the view opens the dialog.</summary>
+    public event EventHandler<WaitsViewModel>? AllWaitsRequested;
 
     /// <summary>The criteria's asks of someone other than the owner, each with Respond… (git-22 for Nigel, 2026-11-24).</summary>
     public IReadOnlyList<WaitItemViewModel> OtherWaits { get; private set; } = [];
@@ -377,7 +378,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>"Waits on others: 4, on the gateway team and the DPO.", or empty: said, not counted.</summary>
     public string OthersText => Overview.Others.Count == 0
         ? string.Empty
-        : $"Waits on others: {Overview.Others.Count}, on {Names([.. Overview.Others.Select(wait => wait.Who!).Distinct(StringComparer.OrdinalIgnoreCase)])}.";
+        : $"Waits on others: {Overview.Others.Count}, on {Names([.. Overview.Others.Select(wait => wait.Who ?? wait.RoutedTo!).Distinct(StringComparer.OrdinalIgnoreCase)])}.";
 
     /// <summary>Respond… on the others' line: the checklist with theirs ticked.</summary>
     public ICommand RespondToOthersCommand { get; }
@@ -393,32 +394,16 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>Whether the group of waits with no piece of work shows.</summary>
     public bool HasNoPieceWaits => NoPieceWaits.Count > 0;
 
-    /// <summary>The waits checklist with every wait, these ticked: what every Respond… opens.</summary>
-    public WaitsChecklistViewModel Checklist(IEnumerable<WaitItem> ticked)
+    /// <summary>The Waits window: today's questions, those for later phases, and those on others (1.6b).</summary>
+    public WaitsViewModel WaitsWindow() =>
+        new(Title, Waits, [.. Phases.SelectMany(phase => phase.Held)], OtherWaits);
+
+    /// <summary>Opens the Waits window, where each of these has its answers on its row.</summary>
+    public void Respond(IEnumerable<WaitItem> concerned)
     {
-        var rows = Waits.Select(line => (line, "For you"))
-            .Concat(OtherWaits.Select(line => (line, $"On {line.Item.Who}")))
-            .Concat(Phases.SelectMany(phase => phase.Held.Select(line =>
-                (line, $"{(line.Item.Who is { } who ? $"On {who}" : "For you")}, when phase {phase.Group.Phase.Number} starts"))))
-            .ToList();
-        Action<string>? askLead = _leadKey is { } lead && _actions.TellCard is { } tell
-            ? text =>
-            {
-                tell(lead, text);
-                _actions.Focus(lead);
-            }
-            : null;
-
-        return new WaitsChecklistViewModel(rows, ticked,
-            new WaitsChecklistActions(Title, _edits?.EditFile, _edits?.AskText, _leadName, askLead, number =>
-            {
-                IsGroupedByObjectives = true;
-                GoToObjective(number);
-            }));
+        ArgumentNullException.ThrowIfNull(concerned);
+        AllWaitsRequested?.Invoke(this, WaitsWindow());
     }
-
-    /// <summary>Opens the waits checklist with these ticked.</summary>
-    public void Respond(IEnumerable<WaitItem> ticked) => AllWaitsRequested?.Invoke(this, Checklist(ticked));
 
     private static string Names(IReadOnlyList<string> names) =>
         names.Count <= 2 ? string.Join(" and ", names) : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
@@ -660,19 +645,12 @@ public sealed class ProjectViewModel : ObservableObject
         view.Rounds = [.. tree.Rounds.Select((round, index) => view.RoundFor(round, tree.Rounds.ElementAtOrDefault(index + 1)?.Round,
             index == tree.Rounds.Count - 1, file, byPiece))];
 
-        view.Waits = [.. view.Overview.Waits.Select(item => item.Kind switch
-        {
-            WaitKind.CheckCannotRun => view.CannotRunLine(item),
-            WaitKind.StartVerifier => new WaitItemViewModel(item, view.WaitCommand(item, reading.Name),
-                toolTip: Theseus.Core.Launching.StartModeChoice.VerifierTooltip),
-            WaitKind.AcceptSpec or WaitKind.ConfirmAcceptance => view.SpecLine(item, reading.Name),
-            _ => new WaitItemViewModel(item, view.WaitCommand(item, reading.Name)),
-        })];
-        view.OtherWaits = [.. view.Overview.Others.Select(item => new WaitItemViewModel(item, view.WaitCommand(item, reading.Name)))];
-        view._waitingPieces = view.AllNodes.Where(node => view.Overview.Waits.Any(wait => Concerns(wait, node)))
+        view.Waits = [.. view.Overview.Waits.Select(item => view.Line(item, reading.Name)).OfType<WaitItemViewModel>()];
+        view.OtherWaits = [.. view.Overview.Others.Select(item => view.Line(item, reading.Name, answerable: false)).OfType<WaitItemViewModel>()];
+        view._waitingPieces = view.AllNodes.Where(node => view.Waits.Any(wait => Concerns(wait.Item, node)))
             .Select(node => node.Name).ToHashSet(StringComparer.Ordinal);
-        view._waitsWithNoBox = view.Overview.Waits.Count(wait => !view.AllNodes.Any(node => Concerns(wait, node)));
-        view.Counts = [.. StateCountViewModel.For(view.Summary, zeros: true, view.Overview.Waits.Count).Select(chip => chip with
+        view._waitsWithNoBox = view.Waits.Count(wait => !view.AllNodes.Any(node => Concerns(wait.Item, node)));
+        view.Counts = [.. StateCountViewModel.For(view.Summary, zeros: true, view.Waits.Count).Select(chip => chip with
         {
             Command = new RelayCommand(_ => view.ToggleFilter(chip.State,
                 System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))),
@@ -926,7 +904,7 @@ public sealed class ProjectViewModel : ObservableObject
         var objectives = group.Objectives.Select(objective => ObjectiveFor(objective, title, byPiece, edits)).ToList();
 
         IReadOnlyList<WaitItemViewModel> held = [.. Overview.Held.GetValueOrDefault(group.Phase.Number, [])
-            .Select(item => new WaitItemViewModel(item, new RelayCommand(_ => Respond([item]))))];
+            .Select(item => Line(item, Name, answerable: item.Who is null)).OfType<WaitItemViewModel>()];
 
         return new PhaseHeadingViewModel(group, objectives,
             PieceFolds.IsOpen(_folds, PieceFolds.PhaseEntry(group.Phase.Name), !group.IsDone), ToggleFold, Select, edits)
@@ -940,16 +918,7 @@ public sealed class ProjectViewModel : ObservableObject
         IReadOnlyDictionary<PieceOfWork, PieceNodeViewModel> byPiece, ProjectViewEdits? edits) =>
         new(group, phaseTitle, [.. group.Pieces.Select(piece => byPiece[piece])],
             PieceFolds.IsOpen(_folds, group.Objective is { } objective ? PieceFolds.ObjectiveEntry(objective.Title) : PieceFolds.UnlistedEntry,
-                true), ToggleFold, Select, edits, Waits, Overview.OwnerNames)
-        {
-            RespondCommand = new RelayCommand(_ => Respond(CriterionWaitsFirst(Waits.Select(wait => wait.Item)
-                .Where(ObjectiveWaits.Belongs(group.Objective?.Number, group.Pieces)).ToList()))),
-        };
-
-    // A banner's Respond… ticks its criteria's asks, which the checklist's actions apply to; a proposal or a report under the
-    // same objective keeps its own button and is ticked only when nothing else is (review of the follow-on, nit 3).
-    private static IReadOnlyList<WaitItem> CriterionWaitsFirst(IReadOnlyList<WaitItem> waits) =>
-        waits.Any(wait => wait.Criteria.Count > 0) ? [.. waits.Where(wait => wait.Criteria.Count > 0)] : waits;
+                true), ToggleFold, Select, edits, Waits, Overview.OwnerNames);
 
     private PieceActionViewModel Action(StageActionOffer offer, PieceOfWork piece, StageNode stage, SpecAtGate? spec)
     {
@@ -1132,52 +1101,104 @@ public sealed class ProjectViewModel : ObservableObject
 
     // Each kind of wait runs what its piece's own button runs, so the two never disagree (G37).
     // A check that cannot run offers its way on as its button, or none when there is nothing the owner can press.
-    private WaitItemViewModel CannotRunLine(WaitItem item) =>
-        item.CardKey is { } card && _actions.WayOn?.Invoke(card, StageAction.VerifyWithHoldouts) is { } wayOn
-            ? new WaitItemViewModel(item, wayOn.Command, button: wayOn.Label, toolTip: wayOn.ToolTip)
-            : new WaitItemViewModel(item, null);
-
-    // A spec's line has View spec beside Accept spec…, so it can be read before it is decided (board-small-changes item 4).
-    private WaitItemViewModel SpecLine(WaitItem item, string project)
+    // A wait as its question, with the answers this view can carry out. One the owner must answer and cannot is never shown,
+    // and is logged as a bug (1.6b); one on others may have none, since it is said as theirs.
+    private WaitItemViewModel? Line(WaitItem item, string project, bool answerable = true)
     {
-        var spec = item.Pieces.Count == 0 ? null : AllNodes.FirstOrDefault(each => each.Name == item.Pieces[0])?.Spec;
-
-        return new WaitItemViewModel(item, WaitCommand(item, project))
+        if (WaitQuestions.For(item) is not { } question)
         {
-            SecondButton = spec is null ? null : "View spec",
-            SecondCommand = spec is null ? null : new RelayCommand(_ => _actions.OpenSpec(spec)),
-            SecondToolTip = spec is null ? null : ViewSpecToolTip,
-        };
+            return null;
+        }
+
+        if (item.Kind is WaitKind.Decide && item.Options.Count == 0)
+        {
+            WaitsLog.Once($"An ask of the owner has no options, so only an answer in his own words is offered: {question.Question}");
+        }
+
+        List<WaitAnswerViewModel> answers =
+        [
+            .. question.Answers.Select(answer => AnswerCommand(item, question, answer, project) is { } command
+                ? new WaitAnswerViewModel(answer.Label, answer.Then, command)
+                : null).OfType<WaitAnswerViewModel>(),
+        ];
+
+        if (answers.Count == 0 && answerable)
+        {
+            WaitsLog.Once($"A wait has no answer this view can carry out, so it is not shown: {item.Kind}, {question.Question}");
+
+            return null;
+        }
+
+        return new WaitItemViewModel(item, question, answers);
     }
 
-    private System.Windows.Input.ICommand? WaitCommand(WaitItem item, string project)
+    private System.Windows.Input.ICommand? AnswerCommand(WaitItem item, WaitQuestion question, WaitAnswer answer, string project)
     {
         var node = item.Pieces.Count == 0 ? null : AllNodes.FirstOrDefault(each => each.Name == item.Pieces[0]);
+        var card = item.CardKey;
 
-        return item.Kind switch
+        return (answer.Action, item.Kind) switch
         {
-            WaitKind.AcceptSpec or WaitKind.ConfirmAcceptance when node?.Spec is { } spec => new RelayCommand(_ => _actions.AcceptSpec(spec)),
-            WaitKind.AcceptSpec when node?.PrimaryAction is { } action => action.Command,
-            WaitKind.Answer when item.CardKey is { } card && _actions.AnswerQuestion is { } answer => new RelayCommand(_ => answer(card)),
-            WaitKind.Answer when item.CardKey is { } card => new RelayCommand(_ => _actions.Focus(card)),
-            WaitKind.Unblock when item.CardKey is { } card && node?.PrimaryAction is { } action => action.Command,
-            WaitKind.StartVerifier when item.CardKey is { } verifier => new RelayCommand(_ => StartVerifier(verifier)),
-            WaitKind.Decide or WaitKind.Outside => new RelayCommand(_ => Respond([item])),
-            WaitKind.ClearVerifiers when _actions.ClearVerifiers is { } clear => new RelayCommand(_ => clear(project)),
-            WaitKind.ResetBreaker when item is { AndStart: true, CardKey: { } card } && _actions.ResetBreakerAndStart is { } resetAndStart =>
-                new RelayCommand(_ => resetAndStart(card)),
-            WaitKind.ResetBreaker when item is { AndStart: false, CardKey: { } card } && _actions.ResetBreaker is { } reset => new RelayCommand(_ => reset(card)),
-            WaitKind.RaiseBudget when _actions.OpenOptions is { } options => new RelayCommand(_ => options()),
-            WaitKind.AddToObjective when item.CardKey is { } card && _actions.AddToProject is { } add => new RelayCommand(_ => add(project, card)),
-            WaitKind.Proposal when item.ProposalId is { } proposal && _actions.ReviewProposal is { } review =>
+            (WaitAnswerAction.Choose, WaitKind.Decide) when CanEdit => new RelayCommand(_ => Record(item, question.Question, answer.Value!)),
+            (WaitAnswerAction.OwnWords, WaitKind.Decide) when CanEdit => new RelayCommand(_ =>
+            {
+                if (_edits!.AskText!("Your answer", question.Question, string.Empty) is { Length: > 0 } words)
+                {
+                    Record(item, question.Question, words.Trim());
+                }
+            }),
+            (WaitAnswerAction.NotNow, WaitKind.Decide) when CanEdit && int.TryParse(answer.Value, out var phase) => new RelayCommand(_ =>
+                _edits!.EditFile!(text => ProjectFileEditor.AddDecision(WaitEdits.Later(text, item.Criteria, phase), Today(),
+                    $"Not now, asked again when phase {phase} starts: {question.Question}", "owner"), $"Moved to Later in {Title}.")),
+            (WaitAnswerAction.Choose, WaitKind.Answer) when card is not null && _actions.AnswerQuestion is { } give =>
+                new RelayCommand(_ => give(card, answer.Value)),
+            (WaitAnswerAction.OwnWords, WaitKind.Answer) when card is not null && _actions.AnswerQuestion is { } give =>
+                new RelayCommand(_ => give(card, null)),
+            (WaitAnswerAction.GoToTerminal, WaitKind.Unblock) when node?.PrimaryAction is { } action => action.Command,
+            (WaitAnswerAction.GoToTerminal, _) when card is not null => new RelayCommand(_ => _actions.Focus(card)),
+            (WaitAnswerAction.ReadAndDecide, WaitKind.AcceptSpec or WaitKind.ConfirmAcceptance) when node?.Spec is { } spec =>
+                new RelayCommand(_ => _actions.OpenSpec(spec)),
+            (WaitAnswerAction.ReadAndDecide, WaitKind.AcceptSpec) when node?.PrimaryAction is { } action => action.Command,
+            (WaitAnswerAction.RecordAcceptance, _) when node?.Spec is { } spec => new RelayCommand(_ => _actions.AcceptSpec(spec)),
+            (WaitAnswerAction.ReadAndDecide, WaitKind.Proposal) when item.ProposalId is { } proposal && _actions.ReviewProposal is { } review =>
                 new RelayCommand(_ => review(proposal)),
-            WaitKind.StartRequest when item.StartRequestId is { } request && _actions.AnswerStartRequest is { } answer =>
-                new RelayCommand(_ => answer(request)),
-            WaitKind.ConfirmReport or WaitKind.Proposal when item.CardKey is { } card && _actions.OpenLinks is { } open =>
+            (WaitAnswerAction.ReadAndDecide, WaitKind.ConfirmReport or WaitKind.Proposal) when card is not null && _actions.OpenLinks is { } open =>
                 new RelayCommand(_ => open(card)),
+            (WaitAnswerAction.StartCheckAgain, _) when card is not null => new RelayCommand(_ => StartVerifier(card)),
+            (WaitAnswerAction.LetItRun, _) when item.AndStart && card is not null && _actions.ResetBreakerAndStart is { } resetAndStart =>
+                new RelayCommand(_ => resetAndStart(card)),
+            (WaitAnswerAction.LetItRun, _) when !item.AndStart && card is not null && _actions.ResetBreaker is { } reset =>
+                new RelayCommand(_ => reset(card)),
+            (WaitAnswerAction.LeavePaused, _) when card is not null && item.Since is { } since && _actions.LeavePaused is { } leave =>
+                new RelayCommand(_ => leave(card, since)),
+            (WaitAnswerAction.AllowStart, _) when item.StartRequestId is { } request && _actions.AnswerStartRequest is { } decide =>
+                new RelayCommand(_ => decide(request, true)),
+            (WaitAnswerAction.KeepPaused, _) when item.StartRequestId is { } request && _actions.AnswerStartRequest is { } decide =>
+                new RelayCommand(_ => decide(request, false)),
+            (WaitAnswerAction.ChooseObjective, _) when card is not null && _actions.AddToProject is { } add => new RelayCommand(_ => add(project, card)),
+            (WaitAnswerAction.ChangeLimit, _) when _actions.OpenOptions is { } options => new RelayCommand(_ => options()),
+            (WaitAnswerAction.ClearUp, _) when _actions.ClearVerifiers is { } clear => new RelayCommand(_ => clear(project)),
+            (WaitAnswerAction.WayOn, _) when card is not null && _actions.WayOn?.Invoke(card, StageAction.VerifyWithHoldouts) is { } wayOn =>
+                wayOn.Command,
+            (WaitAnswerAction.StartProject, _) when _actions.StartProject is { } start => new RelayCommand(_ => start()),
+            (WaitAnswerAction.AskLead, _) when _leadKey is { } lead && _actions.TellCard is { } tell => new RelayCommand(_ =>
+            {
+                tell(lead, $"The owner asks you to chase this in {Title}: {question.Question} Record the answer with record_decision, "
+                           + "and take the ask off its criterion with set_waiting.");
+                _actions.Focus(lead);
+            }),
             _ => null,
         };
     }
+
+    private bool CanEdit => _edits?.EditFile is not null && _edits.AskText is not null;
+
+    private static DateOnly Today() => DateOnly.FromDateTime(DateTime.Now);
+
+    // An answer to a criterion's ask clears it from every criterion it covers, and is recorded so it is not asked again.
+    private void Record(WaitItem item, string question, string answer) =>
+        _edits!.EditFile!(text => ProjectFileEditor.AddDecision(WaitEdits.Clear(text, item.Criteria), Today(),
+            $"{WaitsLog.AnsweredPrefix}{question} → {answer}", "owner"), $"Recorded your answer in {Title}.");
 
     private void ToggleFold(IFoldable fold)
     {

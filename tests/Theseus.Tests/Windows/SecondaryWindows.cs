@@ -44,20 +44,35 @@ public static class SecondaryWindows
             Why = "Neither runs without a harness file or your sign-in.",
         }, hasTab: true, "Your answer is typed into its tab as its next turn.");
 
-    /// <summary>A criterion's ask on two criteria, its first ticked, and a session's question with its own button.</summary>
-    public static WaitsChecklistViewModel Waits()
+    /// <summary>A criterion's ask with options, a session's question, an ask held for later, and one on another team.</summary>
+    public static WaitsViewModel Waits()
     {
-        var ask = new WaitItem(WaitKind.Decide, "Name the reviewer (2 criteria, in objectives 0.1 and 0.2).", [])
+        var ask = new WaitItem(WaitKind.Decide, "Who reviews it? (objective 0.1).", [])
         {
-            Ask = "Name the reviewer",
-            Objectives = ["0.1", "0.2"],
-            Criteria = [new("0.1", "Cache", 0, "One.", "Name the reviewer"), new("0.2", "Auth", 0, "Two.", "Name the reviewer")],
+            Ask = "Who reviews it?",
+            Question = "Who reviews it?",
+            Options = ["Ana", "Ben"],
+            Holds = "objective 0.1, Cache",
+            NextPhase = 2,
         };
-        var question = new WaitItem(WaitKind.Answer, "Auth research asks which cache to use.", []);
+        var question = new WaitItem(WaitKind.Answer, "Auth research asks which cache to use.", [])
+        {
+            Subject = "Auth research",
+            Question = "Which cache should it use?",
+            Options = ["Redis", "In memory"],
+        };
+        var later = ask with { Question = "When should the port start?", Options = ["Now"], LaterPhase = 5 };
+        var others = new WaitItem(WaitKind.Outside, "x", []) { Who = "the gateway team", Ask = "Do the answers stand?", Question = "Do the answers stand?" };
 
-        return new WaitsChecklistViewModel(
-            [(new WaitItemViewModel(ask, new RelayCommand(_ => { })), "For you"), (new WaitItemViewModel(question, new RelayCommand(_ => { })), "For you")],
-            [ask], new WaitsChecklistActions("Cache spike", (_, _) => { }, (_, _, _) => null, "Cache lead", _ => { }, _ => { }));
+        return new WaitsViewModel("Cache spike", [Line(ask), Line(question)], [Line(later)], [Line(others)]);
+    }
+
+    private static WaitItemViewModel Line(WaitItem item)
+    {
+        var question = Theseus.Core.Waits.WaitQuestions.For(item)!;
+
+        return new WaitItemViewModel(item, question,
+            [.. question.Answers.Select(answer => new WaitAnswerViewModel(answer.Label, answer.Then, new RelayCommand(_ => { })))]);
     }
 
     /// <summary>The first-run setup over a scratch Claude Code folder, open on its folder step, with nothing read from this machine.</summary>

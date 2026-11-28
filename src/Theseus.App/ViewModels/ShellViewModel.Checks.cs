@@ -208,15 +208,34 @@ public sealed partial class ShellViewModel
         [
             .. held,
             .. stuck.GroupBy(each => each.Why!, StringComparer.Ordinal).Select(group => new WaitItem(WaitKind.CheckCannotRun,
-                group.Count() == 1
-                    ? $"{group.First().Piece.Title}: its independent check cannot run. {Sentence(group.Key)}"
-                    : $"{group.Count()} builds cannot have their independent check, {string.Join(", ", group.Select(each => each.Piece.Title))}. {Sentence(group.Key)}",
-                [.. group.Select(each => each.Piece.Name)])
+                Sentence(group.Key), [.. group.Select(each => each.Piece.Name)])
             {
                 CardKey = group.First().Card.Key,
+                Subject = group.Count() == 1
+                    ? group.First().Piece.Title
+                    : $"{group.Count()} builds ({string.Join(", ", group.Select(each => each.Piece.Title))})",
+
+                // Only the session that writes the independent test cases can give a build one, so while it can run, the wait
+                // is its, not the owner's (1.6b, Nigel 2026-11-27).
+                RoutedTo = writers.Count > 0 && heldWriter is null && group.All(each => !_holdouts.IsNamed(each.Card.Workstream))
+                    ? WriterName
+                    : null,
             }),
         ];
     }
+
+    private readonly Theseus.Core.Waits.LeftPaused _leftPaused = new(System.IO.Path.Combine(App.DataDirectory, "left-paused.json"));
+
+    /// <summary>"Leave it paused" on a paused card's question: recorded, and the question is not asked again for this pause (1.6b).</summary>
+    public void LeavePaused(string cardKey, DateTimeOffset pausedUtc)
+    {
+        _leftPaused.Leave(cardKey, pausedUtc);
+        _ownerEvents.Add(new OwnerEvent(cardKey, "The owner chose to leave you paused.", DateTimeOffset.UtcNow));
+        Notice = $"{Board.Card(cardKey)?.Title ?? cardKey} stays paused.";
+        Refresh();
+    }
+
+    private const string WriterName = "the session that writes the independent test cases";
 
     // A writer's tripped breaker said with the builds it holds up is not said a second time on its own.
     private List<WaitItem> WaitsOnTheChecks(ProjectFileReading reading, IReadOnlyList<PieceOfWork> pieces, CheckPlan plan,
@@ -227,7 +246,9 @@ public sealed partial class ShellViewModel
                 key => Headless?.StateOf(key))
             .Where(wait => !cannotRun.Any(each => each.Kind == wait.Kind && string.Equals(each.CardKey, wait.CardKey, StringComparison.OrdinalIgnoreCase)));
 
-        return [.. cannotRun, .. headless];
+        // A pause the owner chose to leave is not asked about again until the card is paused again (1.6b).
+        return [.. cannotRun.Concat(headless).Where(wait => !(wait is { Kind: WaitKind.ResetBreaker, CardKey: { } key, Since: { } since }
+                                                               && _leftPaused.IsLeft(key, since)))];
     }
 
     private static string Sentence(string text) => text.EndsWith('.') ? text : text + ".";

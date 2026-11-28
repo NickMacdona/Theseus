@@ -1,67 +1,55 @@
 using System.Windows.Input;
 using Theseus.Core.Projects;
+using Theseus.Core.Waits;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// One line of "Waits for you", with the button that does it, or none for something outside Theseus (1.1f G36). The
-/// view may say more than the model knows: when no independent check can run, the line says why and its button is the
-/// way on (Nigel, 2026-11-23).
+/// One wait, as a question with its answers on its own row (1.6b, Nigel 2026-11-27: "I and my colleagues really have no
+/// idea what is being asked here"): what is asked, why it matters, and a button per answer, labelled with its outcome.
 /// </summary>
 public sealed class WaitItemViewModel : ObservableObject
 {
     private bool _isSearchHit;
 
-    private readonly string? _text;
-    private readonly string? _button;
-
     /// <summary>Creates the line.</summary>
-    /// <param name="item">The item.</param>
-    /// <param name="command">What its button does, or null for none.</param>
-    /// <param name="text">The line in place of the item's own, or null.</param>
-    /// <param name="button">The button's label in place of the item's own, or null.</param>
-    /// <param name="toolTip">What the button does, or why it cannot, or null.</param>
-    internal WaitItemViewModel(WaitItem item, ICommand? command, string? text = null, string? button = null, string? toolTip = null)
+    /// <param name="item">The wait.</param>
+    /// <param name="question">Its question.</param>
+    /// <param name="answers">Its answers that this view can carry out, in the question's order.</param>
+    internal WaitItemViewModel(WaitItem item, WaitQuestion question, IReadOnlyList<WaitAnswerViewModel> answers)
     {
         Item = item;
-        Command = item.Button is null ? null : command;
-        _text = text;
-        _button = button;
-        ToolTip = toolTip;
+        Question = question.Question;
+        Why = question.Why;
+        Answers = answers;
     }
 
-    /// <summary>The item.</summary>
+    /// <summary>The wait.</summary>
     public WaitItem Item { get; }
 
-    /// <summary>The line, in plain words.</summary>
-    public string Text => _text ?? Item.Text;
+    /// <summary>What is asked, in one sentence.</summary>
+    public string Question { get; }
 
-    /// <summary>The button's label, or null.</summary>
-    public string? Button => Command is null ? null : _button ?? Item.Button;
+    /// <summary>What it holds up, and since when.</summary>
+    public string Why { get; }
 
-    /// <summary>Whether it has a button.</summary>
-    public bool HasButton => Command is not null;
+    /// <summary>Whether it says why.</summary>
+    public bool HasWhy => Why.Length > 0;
 
-    /// <summary>What the button does, or why it cannot: shown on the disabled button too.</summary>
-    public string? ToolTip { get; }
+    /// <summary>Its answers, each a button on the row.</summary>
+    public IReadOnlyList<WaitAnswerViewModel> Answers { get; }
 
-    /// <summary>What the button does.</summary>
-    public ICommand? Command { get; }
+    /// <summary>The line in plain words: its question, for search and for the row's accessible name.</summary>
+    public string Text => Question;
 
-    /// <summary>
-    /// A second button before the first, or null: a spec's View spec beside its Accept spec… (board-small-changes item 4,
-    /// Nigel, 2026-11-26: "there should be a view spec button").
-    /// </summary>
-    public string? SecondButton { get; init; }
+    /// <summary>Its first answer's words, or null when it has none.</summary>
+    public string? Button => Answers.Count == 0 ? null : Answers[0].Label;
 
-    /// <summary>What the second button does.</summary>
-    public ICommand? SecondCommand { get; init; }
+    /// <summary>Whether it has an answer: one without is never shown (1.6b).</summary>
+    public bool HasButton => Answers.Count > 0;
 
-    /// <summary>The second button's tooltip.</summary>
-    public string? SecondToolTip { get; init; }
-
-    /// <summary>Whether it has the second button.</summary>
-    public bool HasSecondButton => SecondCommand is not null && SecondButton is not null;
+    /// <summary>Its first answer.</summary>
+    public ICommand? Command => Answers.Count == 0 ? null : Answers[0].Command;
 
     /// <summary>
     /// Whether the board's search found the card it concerns, which has no box to light, such as a scenario writer or a

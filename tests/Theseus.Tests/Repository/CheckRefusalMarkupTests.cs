@@ -63,7 +63,7 @@ public class CheckRefusalMarkupTests
             .Single(each => (string?)each.Attribute(Xaml + "Name") == "WaitButton");
 
         Assert.That(((string?)button.Attribute("ToolTip"), (string?)button.Attribute("ToolTipService.ShowOnDisabled")),
-            Is.EqualTo(("{Binding ToolTip}", "True")));
+            Is.EqualTo(("{Binding Then}", "True")), "what the answer does next, shown on a disabled button too");
     }
 
     private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>

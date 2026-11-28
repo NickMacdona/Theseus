@@ -78,8 +78,8 @@ public class WriterBreakerWaitsTests
         {
             Assert.That(line.Kind, Is.EqualTo(WaitKind.ResetBreaker));
             Assert.That(line.CardKey, Is.EqualTo(writer.Key));
-            Assert.That(line.Button, Is.EqualTo("Reset breaker and start"), "Theseus made it, so the reset starts it again");
-            Assert.That(line.Text, Does.StartWith("Write scenarios for One:"));
+            Assert.That((line.Button, line.AndStart), Is.EqualTo(("Let it run again", true)), "Theseus made it, so letting it run starts it again");
+            Assert.That(line.Subject, Is.EqualTo("Write scenarios for One"));
         });
     }
 
@@ -91,7 +91,7 @@ public class WriterBreakerWaitsTests
 
         var line = HeadlessWaits.ForProject(OneProject, [verifier], Readings(), _ => null).Single();
 
-        Assert.That((line.Kind, line.Button), Is.EqualTo((WaitKind.ResetBreaker, "Reset breaker and start")));
+        Assert.That((line.Kind, line.Button, line.AndStart), Is.EqualTo((WaitKind.ResetBreaker, "Let it run again", true)));
     }
 
     [Test]
@@ -99,7 +99,7 @@ public class WriterBreakerWaitsTests
     {
         var own = Card("own-card", "Own card", WorkstreamRole.None, @"C:\work", []) with { Project = OneProject };
 
-        Assert.That(HeadlessWaits.ForProject(OneProject, [own], Readings(), _ => null).Single().Button, Is.EqualTo("Reset breaker"));
+        Assert.That(HeadlessWaits.ForProject(OneProject, [own], Readings(), _ => null).Single().AndStart, Is.False, "he starts his own cards himself");
     }
 
     [Test]

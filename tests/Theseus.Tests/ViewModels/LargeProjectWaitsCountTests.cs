@@ -34,6 +34,6 @@ public class LargeProjectWaitsCountTests
         Assert.That(view.WaitsHeading, Is.EqualTo($"◆ Waits for you ({count})"));
         Assert.That(view.Counts.Single(chip => chip.State == StageNodeState.WaitingOnYou).Count, Is.EqualTo(count));
         Assert.That(card.Counts.Single(chip => chip.State == StageNodeState.WaitingOnYou).Count, Is.EqualTo(count));
-        Assert.That(view.Checklist([]).Groups.Count(group => group.Whom == "For you"), Is.EqualTo(count));
+        Assert.That(view.WaitsWindow().Today, Has.Count.EqualTo(count));
     }
 }

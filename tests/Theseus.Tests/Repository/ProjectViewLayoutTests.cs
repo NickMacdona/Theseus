@@ -120,8 +120,8 @@ public class ProjectViewLayoutTests
         Assert.That(band.Visibility, Is.EqualTo(Visibility.Visible));
         Assert.That(((TextBlock)control.FindName("WaitsHeading")).Text, Is.EqualTo($"◆ Waits for you ({view.Waits.Count})"));
         Assert.That(Descendants<Button>(band).Where(button => button.Visibility == Visibility.Visible).Select(button => button.Content),
-            Has.Exactly(view.Waits.Count(wait => wait.HasButton) + view.Waits.Count(wait => wait.HasSecondButton)).Items,
-            "each line's button, and View spec beside a spec's Accept spec…");
+            Has.Exactly(view.Waits.Sum(wait => wait.Answers.Count)).Items,
+            "a button for each answer of each line, and nothing else in the band (1.6b)");
         Assert.That(((Border)LaidOut(_views.BuildYourMarket()).FindName("WaitingBand")).Visibility, Is.EqualTo(Visibility.Visible),
             "always in place, even when nothing waits (G36)");
     }

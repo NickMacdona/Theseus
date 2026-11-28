@@ -55,28 +55,29 @@ public class ProjectViewModelTests
         Assert.That(view.HasWaits, Is.True);
         Assert.That(view.Waits.Select(wait => (wait.Item.Pieces.Single(), wait.Button)), Is.EqualTo(new[]
         {
-            ("project-view", "Accept spec…"), ("project-home-folders", "Accept spec…"), ("projects-and-method-ui", "Accept spec…"),
+            ("project-view", "Read the plan and decide…"), ("project-home-folders", "Read the plan and decide…"),
+            ("projects-and-method-ui", "Read the plan and decide…"),
         }));
         Assert.That(_views.BuildYourMarket().Waits.Select(wait => wait.Item.Kind), Has.None.EqualTo(WaitKind.AcceptSpec));
     }
 
     [Test]
-    public void AWaitsButton_AcceptsThatPiecesSpec_AsItsBoxsButtonDoes()
+    public void AWaitsButton_OpensThatPiecesPlan_WithAcceptAndSendBackAtItsFoot()
     {
         var view = _views.Theseus();
 
         view.Waits[0].Command!.Execute(null);
 
-        Assert.That(_views.Ran, Is.EqualTo(new[] { "AcceptSpec:project-view" }));
+        Assert.That(_views.Ran, Is.EqualTo(new[] { "OpenSpec:project-view" }));
     }
 
     [Test]
-    public void ASessionAsking_HasAnAnswerItButton_ThatFocusesItsTerminal()
+    public void ASessionWaitingInItsTerminal_AsksToGoThere_AndItsButtonFocusesIt()
     {
         var view = _views.One("feature", Files("research.md"), SessionLifecycle.NeedsAttention);
         var wait = view.Waits.Single();
 
-        Assert.That((wait.Button, wait.Text), Is.EqualTo(("Answer it", "Something: You; it does nothing until you answer.")));
+        Assert.That((wait.Button, wait.Text), Is.EqualTo(("Go to its terminal", "Something is waiting for you in its terminal. Go there?")));
 
         wait.Command!.Execute(null);
 
@@ -91,7 +92,7 @@ public class ProjectViewModelTests
             DateTimeOffset.UnixEpoch);
         var wait = _views.OneWith([proposal]).Waits.Single(each => each.Item.Kind == WaitKind.Proposal);
 
-        Assert.That(wait.Button, Is.EqualTo("Review…"));
+        Assert.That(wait.Button, Is.EqualTo("Read the proposal and decide…"));
 
         wait.Command!.Execute(null);
 
@@ -99,19 +100,20 @@ public class ProjectViewModelTests
     }
 
     [Test]
-    public void ASessionsStartOfACardYouPaused_WaitsForYou_AndItsButtonAsks()
+    public void ASessionsStartOfACardYouPaused_WaitsForYou_WithLetItStartAndKeepItPaused()
     {
         var waiting = new StartRequest("sr-1", ACard, "lead", null, "its spec is accepted", DateTimeOffset.UnixEpoch);
         var elsewhere = new StartRequest("sr-2", "not-in-this-project", "lead", null, null, DateTimeOffset.UnixEpoch);
         var decided = new StartRequest("sr-3", ACard, "lead", null, null, DateTimeOffset.UnixEpoch, StartRequestStatus.Refused);
         var wait = _views.OneWith([], [waiting, elsewhere, decided]).Waits.Single(each => each.Item.Kind == WaitKind.StartRequest);
 
-        Assert.That((wait.Text, wait.Button), Is.EqualTo(
-            ("title of lead wants to start Something, which you paused: its spec is accepted", "Allow or refuse…")));
+        Assert.That(wait.Why, Is.EqualTo("title of lead wants to start Something, which you paused: its spec (the plan of what will be built) is accepted"),
+            "the session's own words, with Theseus's terms said plainly (1.6b point 3b)");
+        Assert.That(wait.Answers.Select(answer => answer.Label), Is.EqualTo(new[] { "Let it start", "Keep it paused" }));
 
-        wait.Command!.Execute(null);
+        wait.Answers[1].Command.Execute(null);
 
-        Assert.That(_views.Ran, Is.EqualTo(new[] { "AnswerStartRequest:sr-1" }));
+        Assert.That(_views.Ran, Is.EqualTo(new[] { "AnswerStartRequest:sr-1:False" }));
     }
 
     [Test]
@@ -124,7 +126,7 @@ public class ProjectViewModelTests
 
         view.Waits.Single().Command!.Execute(null);
 
-        Assert.That(_views.Ran, Is.EqualTo(new[] { "AcceptSpec:a-piece" }));
+        Assert.That(_views.Ran, Is.EqualTo(new[] { "OpenSpec:a-piece" }), "the rule opens, with Accept and Send back at its foot");
     }
 
     [Test]

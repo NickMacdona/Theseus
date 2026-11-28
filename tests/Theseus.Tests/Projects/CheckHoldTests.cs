@@ -48,11 +48,11 @@ public class CheckHoldTests
             Assert.That(wait.Kind, Is.EqualTo(WaitKind.ResetBreaker));
             Assert.That(wait.CardKey, Is.EqualTo("writer"));
             Assert.That(wait.Pieces, Is.EqualTo(new[] { "lead-search", "lead-notes" }));
-            Assert.That(wait.Text, Does.StartWith("2 built pieces cannot be checked, Lead search, Lead notes:"));
-            Assert.That(wait.Text, Does.Contain("no holdout scenario names them"));
-            Assert.That(wait.Text, Does.Contain("Write holdout scenarios for LeadPro, which writes them, is stopped by its breaker"));
+            Assert.That(wait.Text, Does.StartWith("Until it runs, 2 builds (Lead search, Lead notes) cannot be checked:"));
+            Assert.That(wait.Text, Does.Contain("no independent test case covers them yet"));
+            Assert.That(wait.Subject, Is.EqualTo("The session that writes the independent test cases (Write holdout scenarios for LeadPro)"));
             Assert.That(wait.Text, Does.Contain("3 runs in a row with no new commit, record, tick or report"));
-            Assert.That(wait.Text, Does.EndWith("Reset its breaker and Theseus starts it again."));
+            Assert.That(wait.AndStart, Is.True, "Theseus made it, so letting it run again starts it");
         });
     }
 
@@ -61,8 +61,8 @@ public class CheckHoldTests
     {
         var wait = For(writer: Writer(), writerHeld: true)!;
 
-        Assert.That(wait.Kind, Is.EqualTo(WaitKind.CheckCannotRun));
-        Assert.That(wait.Text, Does.Contain("Write holdout scenarios for LeadPro, which writes them, is paused").And.EndWith("Start it from its card."));
+        Assert.That((wait.Kind, wait.CheckBlock, wait.CardKey), Is.EqualTo((WaitKind.CheckCannotRun, Theseus.Core.Waits.CheckBlock.WriterPaused, "writer")));
+        Assert.That(wait.Text, Does.Contain("Write holdout scenarios for LeadPro writes them"));
     }
 
     [Test]
@@ -74,8 +74,8 @@ public class CheckHoldTests
         {
             Assert.That(wait.Kind, Is.EqualTo(WaitKind.CheckCannotRun));
             Assert.That(wait.Pieces, Has.Count.EqualTo(2));
-            Assert.That(wait.Text, Does.Contain("LeadPro is stopped, so Theseus starts no checks"));
-            Assert.That(wait.Text, Does.EndWith("Start the project with ▶ on its card."));
+            Assert.That(wait.Text, Does.Contain("LeadPro is stopped, so Theseus starts no independent checks"));
+            Assert.That(wait.CheckBlock, Is.EqualTo(Theseus.Core.Waits.CheckBlock.ProjectStopped), "answered by Start the project");
         });
     }
 
@@ -85,8 +85,8 @@ public class CheckHoldTests
         var wait = For(writer: Writer(NoProgress), writerHeld: true, isNamed: piece => piece.Name == "lead-search")!;
 
         Assert.That(wait.Pieces, Is.EqualTo(new[] { "lead-notes" }));
-        Assert.That(wait.Text, Does.StartWith("Lead notes cannot be checked:"));
-        Assert.That(wait.Text, Does.Contain("no holdout scenario names it"));
+        Assert.That(wait.Text, Does.StartWith("Until it runs, Lead notes cannot be checked:"));
+        Assert.That(wait.Text, Does.Contain("no independent test case covers it yet"));
     }
 
     [Test]
