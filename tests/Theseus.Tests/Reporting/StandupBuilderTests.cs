@@ -1,0 +1,470 @@
+using Theseus.Core.Attention;
+using Theseus.Core.Domain;
+using Theseus.Core.Links;
+using Theseus.Core.Projects;
+using Theseus.Core.Reporting;
+
+namespace Theseus.Tests.Reporting;
+
+/// <summary>
+/// 1.10, criteria 4 to 18: what the morning standup lists, how it groups it by project and work item, and what each line
+/// says. The records are invented, modelled on a real day.
+/// </summary>
+[TestFixture]
+public class StandupBuilderTests
+{
+    private const string Site = "https://example.atlassian.net";
+
+    private static readonly DateTimeOffset Now = new(2026, 11, 27, 9, 0, 0, TimeSpan.Zero);
+    private static readonly StandupDay Span = StandupDay.For(new DateOnly(2026, 11, 27), Now, TimeZoneInfo.Utc);
+
+    private static readonly StandupProjectFacts Bugs = new("bugs", "Fixing Bugs",
+        [new StandupObjective("0.3", "Fix ABC-1: the list leaks", 3, 3), new StandupObjective("0.4", "Fix ABC-2", 0, 3)]);
+
+    private static readonly StandupProjectFacts Tool = new("tool", "The Tool", [new StandupObjective("2.4", "Ship it", 5, 8)]);
+
+    [Test]
+    public void ACardWithNoRecordInTheSpan_IsNotListed_AndOneWithARecordIs()
+    {
+        var report = Build(Records([Card("fix-1", "Fix ABC-1", "bugs", "ABC-1"), Card("idle", "Idle card", "bugs", "ABC-2")])
+            with { Work = [Start("fix-1", "ABC-1", 14, 16)] });
+
+        Assert.That(CardsIn(report), Is.EqualTo(new[] { "fix-1" }));
+    }
+
+    [Test]
+    public void CardsAreGroupedByProject_InBoardOrder_ThenNotInAProject()
+    {
+        var report = Build(Records([Card("loose", "Loose card", null), Card("t1", "Tool 2.4", "tool"), Card("fix-1", "Fix ABC-1", "bugs", "ABC-1")])
+            with { CardEvents = [Event("loose", 8, "Started by you"), Event("t1", 8, "Started by you"), Event("fix-1", 8, "Started by you")] });
+
+        Assert.That(report.Projects.Select(project => project.Title), Is.EqualTo(new[] { "Fixing Bugs", "The Tool", StandupProject.NoProjectTitle }));
+    }
+
+    [Test]
+    public void MovementGoesToTheIssueStartWorkNamed_ForItsSpan()
+    {
+        var report = Build(Records([Card("fix", "Fix two things", "bugs", "ABC-1", "ABC-2")])
+            with { Work = [Start("fix", "ABC-1", 10, 0), Start("fix", "ABC-2", 12, 0), Stop("fix", 13, 0)] });
+
+        var items = report.Projects.Single().Items;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(items.Select(item => item.Heading.Label), Is.EqualTo(new[] { "ABC-1", "ABC-2" }));
+            Assert.That(items[0].Parts.Single().Lines.Single().Text, Is.EqualTo("Worked on from 10:00 to 12:00."));
+            Assert.That(items[1].Parts.Single().Lines.Single().Text, Is.EqualTo("Worked on from 12:00 to 13:00."));
+        });
+    }
+
+    [Test]
+    public void MovementOutsideAnySpan_GoesToTheCardsOnlyItem()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")]) with { CardEvents = [Event("fix", 8, "Restarted by the lead: carry on")] });
+
+        var item = report.Projects.Single().Items.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(item.Heading.Label, Is.EqualTo("ABC-1"));
+            Assert.That(item.Parts.Single().Lines.Single().Text, Is.EqualTo("Restarted by the lead at 08:00."), "only up to the first colon");
+        });
+    }
+
+    [Test]
+    public void ElseMovementGoesToTheKeyTheCardsTitleNames()
+    {
+        var report = Build(Records([Card("verify", "Verify: Fix ABC-2 (Core)", "bugs", "ABC-1", "ABC-2")])
+            with { CardEvents = [Event("verify", 8, "Started by you")] });
+
+        Assert.That(report.Projects.Single().Items.Single().Heading.Label, Is.EqualTo("ABC-2"));
+    }
+
+    [Test]
+    public void OneKeyOnSeveralCards_IsOneItem_WithEachCardsPartNamedByItsRole()
+    {
+        var report = Build(Records([Card("fix-ndc", "Fix ABC-1 (NDC)", "bugs", "ABC-1"), Card("verify-core", "Verify: Fix ABC-1 (Core)", "bugs", "ABC-1")])
+            with { CardEvents = [Event("fix-ndc", 7, "Restarted by the lead"), Event("verify-core", 8, "Started by you")] });
+
+        var item = report.Projects.Single().Items.Single();
+
+        Assert.That(item.Parts.Select(part => part.Name), Is.EqualTo(new[] { "Fix (NDC)", "Verify (Core)" }));
+    }
+
+    [Test]
+    public void APullRequestWhoseTitleBeginsWithTheKey_IsInsideTheJiraItem()
+    {
+        var report = Build(Records([Card("fix", "Fix two", "bugs", "ABC-1", "ABC-2")])
+            with { WorkItems = [Pr("fix", "17", "ABC-2 Stop the leak", 15, 36)], Work = [Start("fix", "ABC-2", 15, 0)] });
+
+        var items = report.Projects.Single().Items;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(items.Select(item => item.Heading.Label), Is.EqualTo(new[] { "ABC-2" }));
+            Assert.That(items.Single().Lines.Select(line => line.Text), Has.Some.StartsWith("PR 17, ABC-2 Stop the leak, recorded at 15:36"));
+        });
+    }
+
+    [Test]
+    public void APullRequestOnACardWithOneKey_IsInsideIt()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")]) with { WorkItems = [Pr("fix", "17", "Stop the leak", 15, 36)] });
+
+        Assert.That(report.Projects.Single().Items.Single().Heading.Label, Is.EqualTo("ABC-1"));
+    }
+
+    [Test]
+    public void APullRequestOnACardWithNoKey_IsAnItemOfItsOwn()
+    {
+        var report = Build(Records([Card("t1", "Tool work", "tool")]) with { WorkItems = [Pr("t1", "3", "The kanban", 15, 0)] });
+
+        var item = report.Projects.Single().Items.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(item.Heading.Label, Is.EqualTo("PR 3"));
+            Assert.That(item.Heading.Title, Is.EqualTo("The kanban"));
+            Assert.That(item.Heading.Url, Is.EqualTo("https://github.com/owner/repo/pull/3"));
+        });
+    }
+
+    [Test]
+    public void ACardWithSeveralItems_AndNothingToChooseBetween_IsNotOnAWorkItem_AndSaysWhatItCarries()
+    {
+        var report = Build(Records([Card("lead", "Tool lead", "tool")])
+            with
+            {
+                WorkItems = [Pr("lead", "1", "One", 1, 0, at: Now.AddDays(-5)), Pr("lead", "2", "Two", 1, 0, at: Now.AddDays(-5))],
+                CardEvents = [Event("lead", 8, "Started by you")],
+            });
+
+        var project = report.Projects.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(project.Items, Is.Empty);
+            Assert.That(project.Untracked.Single().Heading.Label, Is.EqualTo("Tool lead"));
+            Assert.That(project.Untracked.Single().Lines.Select(line => line.Text), Does.Contain("Carries PR 1 and PR 2."));
+        });
+    }
+
+    [Test]
+    public void NothingThatMoved_IsMissing_AndNothingIsShownTwice()
+    {
+        var cards = new[]
+        {
+            Card("fix-ndc", "Fix ABC-1 (NDC)", "bugs", "ABC-1"), Card("verify", "Verify: Fix ABC-1 (Core)", "bugs", "ABC-1"),
+            Card("two", "Fix two", "bugs", "ABC-1", "ABC-2"), Card("lead", "Bugs lead", "bugs"), Card("loose", "Loose", null),
+        };
+        var report = Build(Records(cards)
+            with
+            {
+                CardEvents = [.. cards.Select(card => Event(card.Key, 8, "Started by you"))],
+                Work = [Start("two", "ABC-2", 9, 0)],
+            });
+
+        var parts = report.Projects.SelectMany(project => project.Items.Concat(project.Untracked)).SelectMany(item => item.Parts).ToList();
+        var lines = parts.SelectMany(part => part.Lines).Where(line => line.Text.StartsWith("Started", StringComparison.Ordinal)).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(parts.Select(part => part.CardKey).Distinct(), Is.EquivalentTo(cards.Select(card => card.Key)));
+            Assert.That(lines, Has.Count.EqualTo(cards.Length), "each card's start shown once");
+        });
+    }
+
+    [Test]
+    public void ItemsAreOrderedByLatestMovement_NewestLast()
+    {
+        var report = Build(Records([Card("late", "Late", "bugs", "ABC-1"), Card("early", "Early", "bugs", "ABC-2")])
+            with { CardEvents = [Event("late", 20, "Started by you"), Event("early", 7, "Started by you")] });
+
+        Assert.That(report.Projects.Single().Items.Select(item => item.Heading.Label), Is.EqualTo(new[] { "ABC-2", "ABC-1" }));
+    }
+
+    [Test]
+    public void TheHeading_LinksTheIssue_AndSaysWhenNoTitleIsRecorded()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")]) with { CardEvents = [Event("fix", 8, "Started by you")] });
+
+        var heading = report.Projects.Single().Items.Single().Heading;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(heading.Title, Is.EqualTo("(no title recorded)"));
+            Assert.That(heading.Url, Is.EqualTo($"{Site}/browse/ABC-1"));
+        });
+    }
+
+    [Test]
+    public void TheNowLine_PutsAReportWaitingForTheOwnerFirst()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1") with { Stage = "Fix", State = "stopped" }])
+            with { Links = [Reported("fix", "lead", "done", 23, 41)] });
+
+        Assert.That(report.Projects.Single().Items.Single().Now!.Text,
+            Is.EqualTo("Now: reported done at 23:41 and waits for your confirmation; at Fix, stopped."));
+    }
+
+    [Test]
+    public void TheNowLine_GivesTheStage_ThenTheLatestReportAndItsConfirmation()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1") with { Stage = "Lessons", State = "ended" }])
+            with { Links = [Reported("fix", "lead", "done", 15, 47) with { SatisfiedUtc = At(19, 26), SatisfiedBy = "owner" }] });
+
+        Assert.That(report.Projects.Single().Items.Single().Now!.Text,
+            Is.EqualTo("Now: at Lessons, ended; reported done at 15:47, and you confirmed it at 19:26."));
+    }
+
+    [Test]
+    public void TheNowLine_ForSeveralCards_NamesEachCardsPart()
+    {
+        var report = Build(Records([Card("fix-ndc", "Fix ABC-1 (NDC)", "bugs", "ABC-1") with { Stage = "Fix", State = "stopped" },
+                Card("verify-core", "Verify: Fix ABC-1 (Core)", "bugs", "ABC-1") with { Stage = "Verify", State = "running" }])
+            with { CardEvents = [Event("fix-ndc", 7, "Restarted"), Event("verify-core", 8, "Started")] });
+
+        Assert.That(report.Projects.Single().Items.Single().Now!.Text,
+            Is.EqualTo("Now: Fix (NDC) at Fix, stopped. Verify (Core) at Verify, running."));
+    }
+
+    [Test]
+    public void TheObjectiveLine_SaysMet_AndXOfY()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1") with { Objective = Bugs.Objectives[0] }])
+            with { CardEvents = [Event("fix", 8, "Started")] });
+
+        Assert.That(report.Projects.Single().Items.Single().Objectives.Single().Text,
+            Is.EqualTo("Objective 0.3, Fix ABC-1: the list leaks: met, 3 of 3 criteria."));
+    }
+
+    [Test]
+    public void DutyRuns_AreCounted_NotListed()
+    {
+        var report = Build(Records([Card("triage", "Bug triage", "bugs")])
+            with { CardEvents = [Event("triage", 7, "Duty \"Queue\" run 1 finished"), Event("triage", 8, "Duty \"Queue\" run 2 finished")] });
+
+        Assert.That(report.Projects.Single().Untracked.Single().Lines.Select(line => line.Text), Is.EqualTo(new[] { "Duties ran 2 times." }));
+    }
+
+    [Test]
+    public void APullRequestOnAzureDevOps_SaysItsStateIsNotRead()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")])
+            with { WorkItems = [Pr("fix", "23129", "ABC-1: lay it out", 9, 0, url: "https://dev.example.com/org/_git/repo/pullrequest/23129")] });
+
+        Assert.That(report.Projects.Single().Items.Single().Lines.Select(line => line.Text),
+            Has.Some.EndsWith("Its state is not read: Theseus reads only GitHub."));
+    }
+
+    [Test]
+    public void APullRequestOnGitHub_WithNoStateRead_SaysItIsNotReadWithoutAToken()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")]) with { WorkItems = [Pr("fix", "17", "Stop it", 15, 36)] });
+
+        Assert.That(report.Projects.Single().Items.Single().Lines.Select(line => line.Text),
+            Has.Some.EndsWith("Its state is not read: GitHub shows this repository only with a token."));
+    }
+
+    [Test]
+    public void APullRequestsStateAsTheCardShowsIt_IsGiven()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")
+                with { PullRequestStates = new Dictionary<string, string> { ["17"] = "open, CI passed" } }])
+            with { WorkItems = [Pr("fix", "17", "Stop it", 15, 36)] });
+
+        Assert.That(report.Projects.Single().Items.Single().Lines.Select(line => line.Text), Has.Some.EndsWith("Now open, CI passed."));
+    }
+
+    [Test]
+    public void NoJiraStatus_IsEverShown()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")]) with { CardEvents = [Event("fix", 8, "Started")] });
+
+        Assert.That(AllLines(report).Select(line => line.Text), Has.None.Contain("In Progress").And.None.Contain("To Do"));
+    }
+
+    [Test]
+    public void TheJournal_GivesTicksDecisionsAndStages_WithTheirTimes()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")])
+            with
+            {
+                PieceEvents =
+                [
+                    Piece(14, 25, PieceEventKind.Stage, "fix") with { Stage = "Implement", Detail = "writing the fix" },
+                    Piece(15, 45, PieceEventKind.CriterionTicked, "fix") with { Objective = "0.3", Criterion = 1 },
+                    Piece(15, 45, PieceEventKind.CriterionTicked, "fix") with { Objective = "0.3", Criterion = 2 },
+                    Piece(15, 46, PieceEventKind.CriterionTicked, "fix") with { Objective = "0.3", Criterion = 3 },
+                    Piece(15, 50, PieceEventKind.Decision, "fix") with { Text = "Keep one cache per account.", Detail = "Owner" },
+                ],
+            });
+
+        Assert.That(report.Projects.Single().Items.Single().Parts.Single().Lines.Select(line => line.Text), Is.EqualTo(new[]
+        {
+            "At Implement from 14:25: writing the fix.",
+            "Criteria 1, 2 and 3 of objective 0.3 ticked at 15:46.",
+            "Decision recorded at 15:50: Keep one cache per account.",
+        }));
+    }
+
+    [Test]
+    public void BeforeTheJournalStarted_TheReportSaysFromWhen()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")])
+            with { PieceEvents = [Piece(20, 0, PieceEventKind.Stage, "fix") with { Stage = "Plan", Detail = "planning" }] });
+
+        Assert.That(report.Notices.Single().Text, Is.EqualTo("Ticks, decisions and stages are recorded from Thursday 26 November at 20:00; earlier ones are not shown."));
+    }
+
+    [Test]
+    public void AJournalOlderThanTheSpan_NeedsNoNotice()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")])
+            with { PieceEvents = [Piece(20, 0, PieceEventKind.Stage, "fix") with { At = Now.AddDays(-9), Stage = "Plan", Detail = "planning" }] });
+
+        Assert.That(report.Notices, Is.Empty);
+    }
+
+    [Test]
+    public void ANote_ShowsAsTheCardSays_AndALaterNoteReplacesIt()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")])
+            with
+            {
+                PieceEvents =
+                [
+                    Piece(9, 0, PieceEventKind.StandupNote, "fix") with { Text = "First." },
+                    Piece(17, 0, PieceEventKind.StandupNote, "fix") with { Text = "Waits on support's reply." },
+                ],
+            });
+
+        Assert.That(report.Projects.Single().Items.Single().Lines.Select(line => line.Text), Is.EqualTo(new[] { "A fix says: Waits on support's reply." }));
+    }
+
+    [Test]
+    public void TheBranch_GivesTheCutCommitsAndMerges()
+    {
+        var reflog = BranchReflog.Parse(
+            "d\tb@{2026-11-26T15:07:00Z}\tmerge origin/develop: Merge made by the 'ort' strategy.\n"
+            + "c\tb@{2026-11-26T14:50:00Z}\tcommit: Three\nb\tb@{2026-11-26T14:23:00Z}\tcommit: One\n"
+            + "a\tb@{2026-11-26T14:12:00Z}\tbranch: Created from refs/remotes/origin/develop\n");
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")
+            with { Branches = [BranchMovement.Of("repo", "owner/fix-abc-1", reflog, Span.From, Span.To)] }]));
+
+        Assert.That(report.Projects.Single().Items.Single().Lines.Single().Text, Is.EqualTo(
+            "Branch owner/fix-abc-1: cut from origin/develop at 14:12; 2 commits from 14:23 to 14:50; origin/develop merged in at 15:07."));
+    }
+
+    [Test]
+    public void ASingleCommit_IsQuoted()
+    {
+        var reflog = BranchReflog.Parse("b\tb@{2026-11-26T20:13:00Z}\tcommit: Add the test\n");
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")
+            with { Branches = [BranchMovement.Of("repo", "owner/fix", reflog, Span.From, Span.To)] }]));
+
+        Assert.That(report.Projects.Single().Items.Single().Lines.Single().Text, Is.EqualTo("Branch owner/fix: 1 commit at 20:13 (\"Add the test\")."));
+    }
+
+    [Test]
+    public void ReportsAndConfirmations_AreMovement()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1"), Card("lead", "Bugs lead", "bugs")])
+            with
+            {
+                Links = [Reported("fix", "lead", "done", 15, 47) with { SatisfiedUtc = At(19, 26), SatisfiedBy = "owner" }],
+                PieceEvents = [Piece(15, 47, PieceEventKind.Reported, "fix") with { Link = "lk-fix", Card = "lead", Verdict = "done", Text = "Fixed." }],
+            });
+
+        Assert.That(report.Projects.Single().Items.Single().Parts.Single().Lines.Select(line => line.Text), Is.EqualTo(new[]
+        {
+            "Reported done to Bugs lead at 15:47.",
+            "You confirmed its report to Bugs lead at 19:26.",
+        }));
+    }
+
+    [Test]
+    public void EveryLine_HasASource()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1") with { Stage = "Fix", State = "stopped", Objective = Bugs.Objectives[0] },
+                Card("lead", "Bugs lead", "bugs"), Card("loose", "Loose", null)])
+            with
+            {
+                Work = [Start("fix", "ABC-1", 9, 0)],
+                CardEvents = [Event("lead", 8, "Started"), Event("loose", 8, "Started"), Event("lead", 9, "Duty \"Q\" run 1 finished")],
+                OwnerEvents = [new OwnerEvent("lead", "Your spec (version 1) was accepted: carry on", At(10, 0))],
+                Links = [Reported("fix", "lead", "done", 15, 47)],
+                WorkItems = [Pr("fix", "17", "Stop it", 15, 36)],
+                PieceEvents = [Piece(15, 45, PieceEventKind.CriterionTicked, "fix") with { Objective = "0.3", Criterion = 1 }],
+            });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(AllLines(report), Is.Not.Empty);
+            Assert.That(AllLines(report).Where(line => string.IsNullOrWhiteSpace(line.Source)).Select(line => line.Text), Is.Empty);
+            Assert.That(report.Projects.SelectMany(project => project.Items.Concat(project.Untracked))
+                .Where(item => string.IsNullOrWhiteSpace(item.Heading.Source)), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void TheSummary_CountsObjectivesAndCriteria_AndThoseInTheSpan()
+    {
+        var report = Build(Records([Card("fix", "A fix", "bugs", "ABC-1")])
+            with
+            {
+                PieceEvents =
+                [
+                    Piece(15, 45, PieceEventKind.CriterionTicked, "fix") with { Objective = "0.3", Criterion = 1 },
+                    Piece(15, 46, PieceEventKind.CriterionTicked, "fix") with { Objective = "0.3", Criterion = 3 },
+                ],
+            });
+
+        Assert.That(report.Projects.Single().Summary.Single().Text,
+            Is.EqualTo("Fixing Bugs: 1 of 2 objectives met, 0.3 in this span. 3 of 6 criteria ticked, 2 of them in this span."));
+    }
+
+    [Test]
+    public void AProjectThatTicksNothing_SaysSo_AndListsThePiecesReportedDone()
+    {
+        var none = new StandupProjectFacts("bugs", "Fixing Bugs", [new StandupObjective("0.4", "Fix ABC-2", 0, 3)]);
+        var report = new StandupBuilder().Build(Records([Card("fix", "Fix ABC-2", "bugs", "ABC-2"), Card("lead", "Bugs lead", "bugs")], none)
+            with { Links = [Reported("fix", "lead", "done", 9, 10)] });
+
+        Assert.That(report.Projects.Single().Summary.Single().Text, Is.EqualTo(
+            "Fixing Bugs: 0 of 1 objectives met. 0 of 3 criteria ticked. It records progress as stages, not ticks: 1 piece reported done in this span, ABC-2."));
+    }
+
+    private static StandupReport Build(StandupRecords records) => new StandupBuilder().Build(records);
+
+    private static StandupRecords Records(IReadOnlyList<StandupCard> cards, params StandupProjectFacts[] projects) =>
+        new(Span, TimeZoneInfo.Utc, cards, projects.Length == 0 ? [Bugs, Tool] : projects) { JiraSite = Site };
+
+    private static StandupCard Card(string key, string title, string? project, params string[] keys) => new(key, title, project, keys);
+
+    private static DateTimeOffset At(int hour, int minute) => new(2026, 11, 26, hour, minute, 0, TimeSpan.Zero);
+
+    private static WorkMark Start(string card, string issue, int hour, int minute) =>
+        new($"s-{card}", card, WorkMarkKind.Start, issue, null, At(hour, minute));
+
+    private static WorkMark Stop(string card, int hour, int minute) => new($"s-{card}", card, WorkMarkKind.Stop, null, null, At(hour, minute));
+
+    private static CardEvent Event(string card, int hour, string text) => new(At(hour, 0), card, text);
+
+    private static WorkItem Pr(string card, string number, string title, int hour, int minute, string? url = null, DateTimeOffset? at = null) =>
+        new(card, WorkItemKind.PullRequest, number, title, url ?? $"https://github.com/owner/repo/pull/{number}", at ?? At(hour, minute));
+
+    private static Link Reported(string from, string to, string verdict, int hour, int minute) =>
+        new($"lk-{from}", LinkKind.ReportsBack, from, to, At(1, 0), Link.MadeOnTheBoard, "REPORT.md",
+            LatestReport: new LinkReport(At(hour, minute), "s", "REPORT.md", "Fixed.", verdict));
+
+    private static PieceEvent Piece(int hour, int minute, PieceEventKind kind, string card) =>
+        new(At(hour, minute), kind, "bugs", "piece-1", card, card);
+
+    private static IEnumerable<string> CardsIn(StandupReport report) =>
+        report.Projects.SelectMany(project => project.Items.Concat(project.Untracked)).SelectMany(item => item.Parts).Select(part => part.CardKey).Distinct();
+
+    private static IEnumerable<StandupLine> AllLines(StandupReport report) =>
+        report.Projects.SelectMany(project => project.Items.Concat(project.Untracked).SelectMany(item => item.Lines).Concat(project.Summary))
+            .Concat(report.Notices);
+}
