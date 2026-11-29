@@ -39,6 +39,23 @@ public class ScenarioWriterPromptTests
     }
 
     [Test]
+    public void AWritersPromptFromBeforeChecksLines_IsTheseusOwn()
+    {
+        var today = ScenarioWriterCard.For("BuildYourMarket MCP server", @"<root>\bym", @"<projects>\bym", ["bym-mcp-identity"], ["bym-mcp-identity"]);
+        var made = string.Join(Environment.NewLine,
+        [
+            @"You write the holdout scenarios for BuildYourMarket MCP server, in <root>\bym.",
+            @"Read the project's project.md and the specs under <projects>\bym\work.",
+            "Write each scenario as a file there: what is set up, what is done, and what must be true afterwards, in words a verifier can check against the running work.",
+            @"Keep the results folder for verifiers' reports. Change nothing outside <root>\bym: you write scenarios, never code.",
+            "When they are written, say so and stop.",
+        ]);
+
+        Assert.That(ScenarioWriterCard.IsTheseusOwn(made, today.Prompt), Is.True,
+            "seen live on 2026-11-29: that writer, made on 2026-11-22, was kept as if edited and never told its work");
+    }
+
+    [Test]
     public void AWritersPromptTheOwnerEdited_IsNotTheseusOwn_SoItIsKept()
     {
         var today = ScenarioWriterCard.For("Theseus", @"<root>\tests", @"<projects>\theseus", ["pr-ci-status"], ["pr-ci-status"]);
