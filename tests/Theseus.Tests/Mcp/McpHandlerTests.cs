@@ -134,7 +134,7 @@ public class McpHandlerTests
         var tools = Request("tools/list", null)["result"]!["tools"]!.AsArray();
 
         Assert.That(tools.Select(tool => tool!["name"]!.GetValue<string>()),
-            Is.EquivalentTo(new[] { "start_work", "stop_work", "time_for", "whoami", "locks", "lock_acquire", "lock_release", "related", "report_back",
+            Is.EquivalentTo(new[] { "start_work", "stop_work", "time_for", "whoami", "locks", "lock_acquire", "lock_release", "related", "report_back", "standup_note",
                 "propose_workstream", "proposal_status", "withdraw_proposal", "link_workstream", "unlink_workstream",
                 "approve_proposal", "reject_proposal", "record_work_item", "name_work_items",
                 "start_workstream", "stop_workstream", "pause_workstream", "resume_workstream", "workstreams", "gates", "accept_spec", "events",

@@ -427,6 +427,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
         DayReport = new DayReportViewModel(runs, () => Workstreams(),
             sessionId => Sessions.Snapshot.WithSessionId(sessionId).Count > 0);
+        MakeStandup();
 
         // Anything already delivered when the board opens is a stop nobody finished. Held back until
         // agreed to; anything asked for from now on runs its course as normal.
@@ -2744,6 +2745,8 @@ public sealed partial class ShellViewModel : ObservableObject
         (ProjectFileReading Reading, IReadOnlyList<PieceOfWork> Pieces, ProjectOverview Overview, string? Lead)? open = null;
         var kanbanReads = new List<KanbanProjectRead>();
 
+        ForgetStandupStages();
+
         foreach (var reading in readable)
         {
             IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, slug => acceptances.LastOrDefault(acceptance =>
@@ -2751,6 +2754,7 @@ public sealed partial class ShellViewModel : ObservableObject
                     && string.Equals(acceptance.Slug, slug, StringComparison.OrdinalIgnoreCase)),
                 pieceCards, links, _projectReads.Members, StageReports);
             pieces = PiecesOfWork.WithReports(pieces, reading, reportedAcceptances);
+            RememberStandupStages(pieces);
             var working = pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null)
                 .Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
             IReadOnlyList<PieceCard> others = [.. cards

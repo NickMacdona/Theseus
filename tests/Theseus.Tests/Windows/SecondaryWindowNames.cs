@@ -7,6 +7,6 @@ public static class SecondaryWindowNames
     public static IEnumerable<string> Every() =>
     [
         "About", "AddObjective", "AnswerQuestion", "AddToProject", "Arrange", "Checklist", "DayReport", "FirstRun", "Instructions", "NewProject", "NewWorkstream",
-        "PromptEdit", "Proposal", "Records", "Spec", "Waits",
+        "PromptEdit", "Proposal", "Records", "Spec", "Standup", "Waits",
     ];
 }

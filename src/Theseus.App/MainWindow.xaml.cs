@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private SettingsWindow? _settings;
     private ArrangeWindow? _arrange;
     private DayReportWindow? _report;
+    private StandupWindow? _standup;
     private InstructionsWindow? _instructions;
     private SetupWindow? _setup;
     private NewWorkstreamWindow? _composer;
@@ -76,6 +77,7 @@ public partial class MainWindow : Window
             WatchSettings();
             WatchArrange();
             WatchDayReport();
+            WatchStandup();
             WatchInstructions();
             WatchSetup();
             WatchComposer();
@@ -609,6 +611,47 @@ public partial class MainWindow : Window
                 window.ShowDialog();
             }
         });
+    }
+
+    private void WatchStandup()
+    {
+        if ((DataContext as ShellViewModel)?.Standup is not { } standup)
+        {
+            return;
+        }
+
+        standup.PropertyChanged += (_, changed) =>
+        {
+            if (changed.PropertyName != nameof(StandupViewModel.IsOpen))
+            {
+                return;
+            }
+
+            if (_standup is not null)
+            {
+                if (standup.IsOpen)
+                {
+                    _standup.Activate();
+                }
+                else
+                {
+                    _standup.Close();
+                }
+
+                return;
+            }
+
+            if (standup.IsOpen)
+            {
+                _standup = new StandupWindow { Owner = this, DataContext = standup };
+                _standup.Closed += (_, _) =>
+                {
+                    _standup = null;
+                    standup.IsOpen = false;
+                };
+                _standup.Show();
+            }
+        };
     }
 
     private void WatchDayReport()
