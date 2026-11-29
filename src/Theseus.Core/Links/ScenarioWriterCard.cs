@@ -34,12 +34,39 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
         ];
     }
 
+    // The lines of a writer's prompt that change from start to start, or were added since older writers were made.
+    private static readonly string[] ChangingLines =
+        ["The project's work, by slug:", "This run is for built work", "Commit each scenario"];
+
+    /// <summary>
+    /// Whether a writer's saved prompt is one Theseus wrote, differing from today's only in the lines that change from start
+    /// to start: only such a prompt is rewritten before a start, so the owner's own edit is never lost without a word (rubric
+    /// R17; review of checks-run-by-themselves, 2026-11-29).
+    /// </summary>
+    /// <param name="saved">The prompt on the card.</param>
+    /// <param name="today">The prompt Theseus would write today, for the same folder.</param>
+    public static bool IsTheseusOwn(string? saved, string today)
+    {
+        ArgumentNullException.ThrowIfNull(today);
+
+        return saved is not null && string.Equals(Fixed(saved), Fixed(today), StringComparison.Ordinal);
+    }
+
+    private static string Fixed(string prompt) =>
+        string.Join("\n", prompt.Split('\n').Select(line => line.TrimEnd('\r'))
+            .Where(line => !ChangingLines.Any(start => line.StartsWith(start, StringComparison.Ordinal))));
+
     /// <summary>The scenario writer for a project.</summary>
     /// <param name="projectTitle">The project's title.</param>
     /// <param name="holdout">Its holdout folder.</param>
     /// <param name="projectHome">Its home folder, or null for a card in no project.</param>
     /// <param name="slugs">The project's pieces of work by slug, which its Checks lines name; none for a card in no project.</param>
-    public static ScenarioWriterCard For(string projectTitle, string holdout, string? projectHome, IReadOnlyList<string>? slugs = null)
+    /// <param name="needed">
+    /// The built work no test case names yet, by slug: what this run is for. Without it a writer found test cases already
+    /// there and stopped, having written nothing, so no check could start (checks-run-by-themselves, 2026-11-28).
+    /// </param>
+    public static ScenarioWriterCard For(string projectTitle, string holdout, string? projectHome, IReadOnlyList<string>? slugs = null,
+        IReadOnlyList<string>? needed = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(projectTitle);
         ArgumentException.ThrowIfNullOrWhiteSpace(holdout);
@@ -58,6 +85,11 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
                 // Scenarios written before Checks lines name no work, so no verifier is made for them (git-22, item 7c).
                 "A scenario already there without a Checks line gets one: add it, naming the work it checks, and change nothing else in it.",
                 .. slugs is { Count: > 0 } ? [$"The project's work, by slug: {string.Join(", ", slugs)}."] : Array.Empty<string>(),
+                .. needed is { Count: > 0 }
+                    ? [$"This run is for built work that no scenario names yet: {string.Join(", ", needed)}. Write at least one scenario for each, whose Checks line names it; until one does, its independent check cannot start."]
+                    : Array.Empty<string>(),
+                // A run is counted as progress only when it commits or writes a record, so uncommitted scenarios read as nothing done.
+                "Commit each scenario once it is written, if that folder is a git repository; never make it one.",
                 $"Keep the {VerifierCard.ResultsFolder} folder for verifiers' reports. Change nothing outside {holdout}: you write scenarios, never code.",
                 "When they are written, say so and stop.",
             ]));

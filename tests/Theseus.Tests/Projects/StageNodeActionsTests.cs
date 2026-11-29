@@ -85,7 +85,11 @@ public class StageNodeActionsTests
     {
         var verify = Named(TheseusPieces(_folder), "projects-and-method-ui").Stages[4];
 
-        Assert.That(verify.Actions[0], Is.EqualTo(new StageActionOffer(StageAction.VerifyWithHoldouts, "Independent check…")));
+        Assert.That(verify.Actions.Take(2), Is.EqualTo(new[]
+        {
+            new StageActionOffer(StageAction.VerifyWithHoldouts, "Independent check…"),
+            new StageActionOffer(StageAction.CheckNow, "Check it now"),
+        }), "Nigel, 2026-11-28: Check it now takes the next step of the check, whatever it is");
     }
 
     [Test]

@@ -59,6 +59,7 @@ public sealed record WaitItem(WaitKind Kind, string Text, IReadOnlyList<string> 
         WaitKind.Decide or WaitKind.Outside => "Respond…",
         WaitKind.ResetBreaker => AndStart ? "Reset breaker and start" : "Reset breaker",
         WaitKind.RaiseBudget => "Options…",
+        WaitKind.WriterWroteNothing => "Run it again",
         _ => null,
     };
 }
