@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!--
         The project view's state colours, dark theme (1.1d, Words and marks; Nigel accepted the mockup,
         2026-11-20). ThemeApplier swaps this dictionary for its other-theme twin, or for the high-contrast one; all three define the same keys.
@@ -57,4 +58,15 @@
     <SolidColorBrush x:Key="StageReviewBrush" Color="#e3c34d" />
     <SolidColorBrush x:Key="StageLessonsBrush" Color="#b5c95a" />
     <SolidColorBrush x:Key="StageDoneBrush" Color="#6ccb5f" />
+    <!-- The project tabs (Nigel, 2026-11-28): as the light twin, on a darker band, with white on every fill. -->
+    <SolidColorBrush x:Key="ProjectTabRowBrush" Color="#1a1a1a" />
+    <SolidColorBrush x:Key="ProjectTabTextBrush" Color="#ffffff" />
+    <SolidColorBrush x:Key="ProjectTabOpenTextBrush" Color="#ffffff" />
+    <SolidColorBrush x:Key="ProjectTabOpenBackdropBrush" Color="#00000000" />
+    <SolidColorBrush x:Key="ProjectTabNeutralBrush" Color="#5f6368" />
+    <SolidColorBrush x:Key="ProjectTabHoverStrokeBrush" Color="#00000000" />
+    <SolidColorBrush x:Key="ProjectTabStrokeBrush" Color="#00000000" />
+    <sys:Double x:Key="ProjectTabTintOpacity">0.3</sys:Double>
+    <sys:Double x:Key="ProjectTabHoverOpacity">0.45</sys:Double>
+    <sys:Double x:Key="ProjectTabOpenOpacity">1</sys:Double>
 </ResourceDictionary>
