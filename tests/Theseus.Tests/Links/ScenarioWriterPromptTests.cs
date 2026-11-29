@@ -24,7 +24,27 @@ public class ScenarioWriterPromptTests
     {
         var writer = ScenarioWriterCard.For("Theseus", @"<root>\tests", @"<projects>\theseus");
 
-        Assert.That(writer.Prompt, Does.Contain("Commit each scenario to that folder's git repository once it is written."));
+        Assert.That(writer.Prompt, Does.Contain("Commit each scenario once it is written, if that folder is a git repository; never make it one."));
+    }
+
+    [Test]
+    public void AWritersPromptTheseusWrote_IsItsOwn_HoweverItsWorkHasChangedSince()
+    {
+        var made = ScenarioWriterCard.For("Theseus", @"<root>\tests", @"<projects>\theseus", ["method-kit"]);
+        var today = ScenarioWriterCard.For("Theseus", @"<root>\tests", @"<projects>\theseus", ["method-kit", "pr-ci-status"], ["pr-ci-status"]);
+        var older = string.Join(Environment.NewLine, made.Prompt.Split(Environment.NewLine).Where(line => !line.StartsWith("Commit", StringComparison.Ordinal)));
+
+        Assert.That((ScenarioWriterCard.IsTheseusOwn(made.Prompt, today.Prompt), ScenarioWriterCard.IsTheseusOwn(older, today.Prompt)),
+            Is.EqualTo((true, true)), "a prompt saved before the commit line was added is Theseus's too");
+    }
+
+    [Test]
+    public void AWritersPromptTheOwnerEdited_IsNotTheseusOwn_SoItIsKept()
+    {
+        var today = ScenarioWriterCard.For("Theseus", @"<root>\tests", @"<projects>\theseus", ["pr-ci-status"], ["pr-ci-status"]);
+
+        Assert.That(ScenarioWriterCard.IsTheseusOwn(today.Prompt + Environment.NewLine + "Write them in Welsh.", today.Prompt), Is.False,
+            "rubric R17: an edit is never lost without a word");
     }
 
     [Test]

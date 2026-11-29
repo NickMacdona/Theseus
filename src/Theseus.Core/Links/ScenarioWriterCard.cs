@@ -34,6 +34,28 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
         ];
     }
 
+    // The lines of a writer's prompt that change from start to start, or were added since older writers were made.
+    private static readonly string[] ChangingLines =
+        ["The project's work, by slug:", "This run is for built work", "Commit each scenario"];
+
+    /// <summary>
+    /// Whether a writer's saved prompt is one Theseus wrote, differing from today's only in the lines that change from start
+    /// to start: only such a prompt is rewritten before a start, so the owner's own edit is never lost without a word (rubric
+    /// R17; review of checks-run-by-themselves, 2026-11-29).
+    /// </summary>
+    /// <param name="saved">The prompt on the card.</param>
+    /// <param name="today">The prompt Theseus would write today, for the same folder.</param>
+    public static bool IsTheseusOwn(string? saved, string today)
+    {
+        ArgumentNullException.ThrowIfNull(today);
+
+        return saved is not null && string.Equals(Fixed(saved), Fixed(today), StringComparison.Ordinal);
+    }
+
+    private static string Fixed(string prompt) =>
+        string.Join("\n", prompt.Split('\n').Select(line => line.TrimEnd('\r'))
+            .Where(line => !ChangingLines.Any(start => line.StartsWith(start, StringComparison.Ordinal))));
+
     /// <summary>The scenario writer for a project.</summary>
     /// <param name="projectTitle">The project's title.</param>
     /// <param name="holdout">Its holdout folder.</param>
@@ -67,7 +89,7 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
                     ? [$"This run is for built work that no scenario names yet: {string.Join(", ", needed)}. Write at least one scenario for each, whose Checks line names it; until one does, its independent check cannot start."]
                     : Array.Empty<string>(),
                 // A run is counted as progress only when it commits or writes a record, so uncommitted scenarios read as nothing done.
-                "Commit each scenario to that folder's git repository once it is written.",
+                "Commit each scenario once it is written, if that folder is a git repository; never make it one.",
                 $"Keep the {VerifierCard.ResultsFolder} folder for verifiers' reports. Change nothing outside {holdout}: you write scenarios, never code.",
                 "When they are written, say so and stop.",
             ]));

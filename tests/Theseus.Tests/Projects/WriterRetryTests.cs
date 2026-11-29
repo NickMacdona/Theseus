@@ -7,8 +7,8 @@ namespace Theseus.Tests.Projects;
 
 /// <summary>
 /// A scenario writer that wrote nothing for built work is started once more in a fresh session, then Theseus asks one plain
-/// question, counted from the writer's own runs, so a restart neither forgets nor repeats them (Nigel, 2026-11-28: "how do
-/// we make it happen automatically?").
+/// question, counted for each piece from the writer's own runs, so a restart neither forgets nor repeats them (Nigel,
+/// 2026-11-28: "how do we make it happen automatically?").
 /// </summary>
 [TestFixture]
 public class WriterRetryTests
@@ -27,17 +27,17 @@ public class WriterRetryTests
     [Test]
     public void ANoProgressRun_IsRetriedOnce()
     {
-        var fruitless = WriterRetry.Fruitless([WriterRun()], "writer", Unnamed);
+        var tries = WriterRetry.Fruitless([WriterRun()], "writer", Unnamed);
 
-        Assert.That((fruitless, WriterRetry.MayStart(fruitless)), Is.EqualTo((1, true)));
+        Assert.That((tries["pr-ci-status"], WriterRetry.MayStart(tries)), Is.EqualTo((1, true)));
     }
 
     [Test]
     public void TwoRunsForTheSameWork_StopTheStarts()
     {
-        var fruitless = WriterRetry.Fruitless([WriterRun(), WriterRun()], "writer", Unnamed);
+        var tries = WriterRetry.Fruitless([WriterRun(), WriterRun()], "writer", Unnamed);
 
-        Assert.That((fruitless, WriterRetry.MayStart(fruitless)), Is.EqualTo((2, false)));
+        Assert.That((WriterRetry.MayStart(tries), WriterRetry.Spent(tries)), Is.EqualTo((false, new[] { "pr-ci-status" })));
     }
 
     [Test]
@@ -52,14 +52,26 @@ public class WriterRetryTests
             WriterRun(forWork: ["PR-CI-STATUS", "card-branches"]),
         ];
 
-        Assert.That(WriterRetry.Fruitless(runs, "WRITER", Unnamed), Is.EqualTo(1),
+        Assert.That(WriterRetry.Fruitless(runs, "WRITER", Unnamed)["pr-ci-status"], Is.EqualTo(1),
             "a run started by hand for nothing, a handoff run, or one for other work does not count against this work");
     }
 
     [Test]
-    public void NewlyBuiltWork_GetsFreshTries()
+    public void WorkBuiltSince_HasTriesOfItsOwn_SoOnePieceThatDefeatsTheWriterHoldsUpNoOther()
     {
-        Assert.That(WriterRetry.Fruitless([WriterRun(), WriterRun()], "writer", ["finished-sessions-end"]), Is.Zero);
+        var tries = WriterRetry.Fruitless([WriterRun(), WriterRun()], "writer", ["pr-ci-status", "finished-sessions-end"]);
+
+        Assert.That((WriterRetry.MayStart(tries), WriterRetry.Spent(tries)), Is.EqualTo((true, new[] { "pr-ci-status" })),
+            "review, 2026-11-29: one total across both would have stopped the writer for work never tried");
+    }
+
+    [Test]
+    public void TheKey_ChangesWithEveryRunCounted()
+    {
+        var once = WriterRetry.Key(WriterRetry.Fruitless([WriterRun()], "writer", Unnamed));
+        var twice = WriterRetry.Key(WriterRetry.Fruitless([WriterRun(), WriterRun()], "writer", Unnamed));
+
+        Assert.That(once, Is.Not.EqualTo(twice), "so the next try needs no restart of Theseus");
     }
 
     [Test]

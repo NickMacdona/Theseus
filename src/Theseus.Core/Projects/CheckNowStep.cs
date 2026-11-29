@@ -53,7 +53,7 @@ public sealed record CheckNowStep(CheckNowKind Kind, string Sentence)
         }
 
         return facts.WriterHeld
-            ? new(CheckNowKind.AskToStartWriter, $"No test case names {piece} yet, and {writer} is paused. Start it now?")
+            ? new(CheckNowKind.AskToStartWriter, $"No test case names {piece} yet, and {writer} {facts.WriterHold ?? "is paused"}. Start it now?")
             : new(CheckNowKind.StartWriter,
                 $"No test case names {piece} yet, so Theseus started {writer}. The check starts by itself once one names it.");
     }

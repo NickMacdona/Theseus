@@ -40,6 +40,14 @@ public class CheckNowStepTests
     }
 
     [Test]
+    public void AHeldWriter_IsSaidAsItIsHeld()
+    {
+        var step = For(new CheckNowFacts { WriterStands = true, WriterHeld = true, WriterHold = "was stopped by you" });
+
+        Assert.That(step.Sentence, Does.EndWith("for Theseus was stopped by you. Start it now?"));
+    }
+
+    [Test]
     public void AStoppedProject_SaysSo_AndStartsNothing()
     {
         var step = For(new CheckNowFacts { ProjectStopped = true, IsNamed = true, WriterStands = true });

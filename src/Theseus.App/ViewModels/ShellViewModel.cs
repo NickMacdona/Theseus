@@ -2030,9 +2030,17 @@ public sealed partial class ShellViewModel : ObservableObject
         }
 
         var aimed = WriterFor(project, writer.Title, folder);
+        var moved = !SameFolder(writer.WorkingDirectory, folder);
 
-        if (SameFolder(writer.WorkingDirectory, folder) && string.Equals(writer.Prompt, aimed.Prompt, StringComparison.Ordinal))
+        if (!moved && string.Equals(writer.Prompt, aimed.Prompt, StringComparison.Ordinal))
         {
+            return writer;
+        }
+
+        if (!moved && !ScenarioWriterCard.IsTheseusOwn(writer.Prompt, aimed.Prompt))
+        {
+            TheseusLog.Information("Kept {Writer}'s own prompt, edited since Theseus wrote it: it is not told which built work waits for test cases", writer.Key);
+
             return writer;
         }
 
@@ -2049,7 +2057,13 @@ public sealed partial class ShellViewModel : ObservableObject
             Board.Persist(card);
         }
 
-        TheseusLog.Information("Aimed {Writer} at {Folder}, its project's holdout folder now, before starting it", writer.Key, folder);
+        if (moved)
+        {
+            TheseusLog.Information("Aimed {Writer} at {Folder}, its project's holdout folder now, before starting it", writer.Key, folder);
+        }
+
+        TheseusLog.Information("Told {Writer} before starting it which built work waits for test cases: {Work}", writer.Key,
+            string.Join(", ", UnnamedWorkFor(updated)) is { Length: > 0 } work ? work : "none");
 
         return updated;
     }

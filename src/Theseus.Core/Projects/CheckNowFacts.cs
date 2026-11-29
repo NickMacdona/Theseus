@@ -26,4 +26,7 @@ public sealed record CheckNowFacts
 
     /// <summary>Whether that writer is paused, blocked or stopped, by the owner or by itself.</summary>
     public bool WriterHeld { get; init; }
+
+    /// <summary>What holds it, as the sentence says it, such as "is paused" or "was stopped by you"; "is paused" when null.</summary>
+    public string? WriterHold { get; init; }
 }
