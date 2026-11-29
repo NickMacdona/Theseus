@@ -34,8 +34,33 @@ public static class SecondaryWindows
         ("Records", () => new RecordsWindow(Records())),
         ("Spec", () => new SpecWindow(Spec(scratchFolder))),
         ("Time", () => new TimeWindow { DataContext = Time() }),
+        ("Standup", () => new StandupWindow { DataContext = Standup() }),
         ("Waits", () => new WaitsWindow(Waits())),
     ];
+
+    /// <summary>A standup of one invented project with one item, built at once, nothing written anywhere.</summary>
+    public static StandupViewModel Standup()
+    {
+        var now = new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero);
+        var report = new Theseus.Core.Reporting.StandupReport(Theseus.Core.Reporting.StandupDay.For(new DateOnly(2026, 11, 27), now, TimeZoneInfo.Utc),
+            TimeZoneInfo.Utc,
+            [
+                new Theseus.Core.Reporting.StandupProject("bugs", "Fixing Bugs",
+                [
+                    new Theseus.Core.Reporting.StandupItem(
+                        new Theseus.Core.Reporting.StandupHeading("ABC-1", "The list leaks", "https://example.atlassian.net/browse/ABC-1", "work-items.json"),
+                        new Theseus.Core.Reporting.StandupLine("Now: at Fix, stopped.", "board"), [],
+                        [new Theseus.Core.Reporting.StandupPart("fix", null, [new Theseus.Core.Reporting.StandupLine("Worked on from 14:16 to 15:47.", "work.jsonl")])],
+                        now),
+                ], [], [new Theseus.Core.Reporting.StandupLine("Fixing Bugs: 1 of 2 objectives met.", "project.md")]),
+            ], []);
+        var model = new StandupViewModel(_ => () => report, new StandupActions(_ => { }, _ => null, (_, _) => { }, _ => { }, _ => { }), () => now,
+            TimeZoneInfo.Utc);
+        // Loaded away from the window's thread, whose dispatcher would wait on itself, and before the window binds to it.
+        Task.Run(() => model.LoadAsync(new DateOnly(2026, 11, 27))).GetAwaiter().GetResult();
+
+        return model;
+    }
 
     /// <summary>A verifier's question asked with ask_owner, with its options and why, for a session that has a tab.</summary>
     public static AnswerQuestionViewModel AnswerQuestion() =>

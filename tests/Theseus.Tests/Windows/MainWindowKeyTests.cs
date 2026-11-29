@@ -39,6 +39,19 @@ public class MainWindowKeyTests
                 "Time takes Ctrl+J; the day report stays in the File menu beside it for this increment (decision 2, 2026-11-27)");
         });
 
+    [Test]
+    public void CtrlShiftJ_OpensTheMorningStandup() =>
+        MainWindowFixture.Run((window, shell) =>
+        {
+            Press(window, Key.J, ModifierKeys.Control | ModifierKeys.Shift);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(shell.Standup.OpenCommand.Runs, Has.Count.EqualTo(1));
+                Assert.That(shell.DayReport.OpenCommand.Runs, Is.Empty, "Ctrl+Shift+J is not Ctrl+J");
+            });
+        });
+
     [TestCase(Key.F7, "sessions")]
     [TestCase(Key.F8, "locks")]
     [TestCase(Key.F9, "chains")]

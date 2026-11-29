@@ -68,15 +68,30 @@ public class SecondaryWindowSpecificsTests
     }
 
     [Test]
-    public void TheTimeWindow_RefreshesOnF5_ExportsOnCtrlE_AndIsCalledTime()
+    public void TheStandup_RefreshesOnF5_IsCalledMorningStandup_AndOpensItsFolderByALink()
     {
-        using OpenedWindow opened = OpenedWindow.Of("Time");
-        System.Windows.Input.KeyBinding[] keys = [.. opened.Window.InputBindings.OfType<System.Windows.Input.KeyBinding>()];
+        using OpenedWindow opened = OpenedWindow.Of("Standup");
+        KeyBinding? f5 = opened.Window.InputBindings.OfType<KeyBinding>().SingleOrDefault(binding => binding.Key == Key.F5);
 
         Assert.Multiple(() =>
         {
-            Assert.That(keys.Any(key => key.Key == System.Windows.Input.Key.F5 && key.Modifiers == System.Windows.Input.ModifierKeys.None), Is.True, "F5 refreshes (W27)");
-            Assert.That(keys.Any(key => key.Key == System.Windows.Input.Key.E && key.Modifiers == System.Windows.Input.ModifierKeys.Control), Is.True, "Ctrl+E exports to Excel");
+            Assert.That(f5, Is.Not.Null, "F5 refreshes (B18, W27)");
+            Assert.That(opened.Window.Title, Is.EqualTo("Morning standup"), "the command's name (A30)");
+            Assert.That(opened.Named<Button>("OpenFolderButton").Style, Is.SameAs(opened.Window.FindResource("LinkButton")), "a link (W12)");
+            Assert.That((string)opened.Named<Button>("RefreshButton").ToolTip, Does.Contain("(F5)"));
+        });
+    }
+
+    [Test]
+    public void TheTimeWindow_RefreshesOnF5_ExportsOnCtrlE_AndIsCalledTime()
+    {
+        using OpenedWindow opened = OpenedWindow.Of("Time");
+        KeyBinding[] keys = [.. opened.Window.InputBindings.OfType<KeyBinding>()];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(keys.Any(key => key.Key == Key.F5 && key.Modifiers == ModifierKeys.None), Is.True, "F5 refreshes (W27)");
+            Assert.That(keys.Any(key => key.Key == Key.E && key.Modifiers == ModifierKeys.Control), Is.True, "Ctrl+E exports to Excel");
             Assert.That(opened.Window.Title, Is.EqualTo("Time"), "the command's name (A30)");
             Assert.That(opened.Named<Button>("OpenFolderButton").Style, Is.SameAs(opened.Window.FindResource("LinkButton")), "a link (W12)");
             Assert.That(opened.Named<RadioButton>("SummaryTab").Style, Is.SameAs(opened.Window.FindResource("SelectorBarItem")), "tabs on the selector bar");

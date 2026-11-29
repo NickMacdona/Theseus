@@ -427,6 +427,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
         DayReport = new DayReportViewModel(runs, () => Workstreams(),
             sessionId => Sessions.Snapshot.WithSessionId(sessionId).Count > 0);
+        MakeStandup();
 
         Time = new TimeViewModel(range => TimeSource?.Invoke(range) ?? Theseus.Core.Reporting.Time.TimeData.Empty,
             () => DateOnly.FromDateTime(DateTime.Now))
@@ -2759,6 +2760,8 @@ public sealed partial class ShellViewModel : ObservableObject
         (ProjectFileReading Reading, IReadOnlyList<PieceOfWork> Pieces, ProjectOverview Overview, string? Lead)? open = null;
         var kanbanReads = new List<KanbanProjectRead>();
 
+        ForgetStandupStages();
+
         foreach (var reading in readable)
         {
             IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, slug => acceptances.LastOrDefault(acceptance =>
@@ -2766,6 +2769,7 @@ public sealed partial class ShellViewModel : ObservableObject
                     && string.Equals(acceptance.Slug, slug, StringComparison.OrdinalIgnoreCase)),
                 pieceCards, links, _projectReads.Members, StageReports);
             pieces = PiecesOfWork.WithReports(pieces, reading, reportedAcceptances);
+            RememberStandupStages(pieces);
             var working = pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null)
                 .Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
             IReadOnlyList<PieceCard> others = [.. cards
