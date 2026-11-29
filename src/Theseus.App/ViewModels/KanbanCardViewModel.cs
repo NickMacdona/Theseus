@@ -9,8 +9,11 @@ namespace Theseus.App.ViewModels;
 /// with the links of its board card (projects-kanban spec AC 16 to 19). It works out no state; its button and menu are
 /// the box's.
 /// </summary>
-public sealed class KanbanCardViewModel
+public sealed class KanbanCardViewModel : ObservableObject
 {
+    private bool _isRealised;
+    private bool _isShown = true;
+
     internal KanbanCardViewModel(PieceNodeViewModel box, KanbanColumn column, string projectTitle, KanbanCardLinks links,
         Action open)
     {
@@ -38,6 +41,29 @@ public sealed class KanbanCardViewModel
 
     /// <summary>Its state, which orders the cards in a cell (AC 20).</summary>
     public StageNodeState State => Box.State;
+
+    /// <summary>Its kind, which the filter chooses by.</summary>
+    public PieceKind Kind => Box.Kind;
+
+    /// <summary>Whether a session is working on it now: what Running only shows.</summary>
+    public bool IsRunning => State == StageNodeState.Busy;
+
+    /// <summary>
+    /// Whether it is drawn in full. A card stands as a plain frame of its size until it comes near the view, since every
+    /// card drawn in full costs layout time; once drawn it stays drawn.
+    /// </summary>
+    public bool IsRealised
+    {
+        get => _isRealised;
+        set => Set(ref _isRealised, value || _isRealised);
+    }
+
+    /// <summary>Whether the filter shows it.</summary>
+    public bool IsShown
+    {
+        get => _isShown;
+        internal set => Set(ref _isShown, value);
+    }
 
     /// <summary>"⑂ nigel/feature", or empty: the piece's branch, else its board card's branch line.</summary>
     public string BranchText => PieceBranch is { } branch ? $"⑂ {branch}" : Links.Branch.Length > 0 ? $"⑂ {Links.Branch}" : string.Empty;

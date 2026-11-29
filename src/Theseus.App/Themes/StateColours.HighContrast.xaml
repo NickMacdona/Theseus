@@ -46,6 +46,15 @@
     <!-- The new-release bar under a contrast theme: the user's own highlight pair. -->
     <SolidColorBrush x:Key="UpdateOfferBrush" Color="{x:Static SystemColors.HighlightColor}" />
     <SolidColorBrush x:Key="UpdateOfferTextBrush" Color="{x:Static SystemColors.HighlightTextColor}" />
+    <!-- The kanban's columns: in high contrast every column's icon takes the highlight; the icon itself tells them apart. -->
+    <SolidColorBrush x:Key="StageResearchBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageSpecBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StagePlanBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageBuildBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageVerifyBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageReviewBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageLessonsBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageDoneBrush" Color="{x:Static SystemColors.HighlightColor}" />
     <!--
         The project tabs under a contrast theme: no project colour is drawn (each opacity is 0), the open tab takes the
         user's highlight pair, the others the window pair, and the pointer outlines a tab in the hot-track colour.

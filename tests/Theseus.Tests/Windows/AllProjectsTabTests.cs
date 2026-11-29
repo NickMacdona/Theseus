@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Theseus.App.Controls;
 using Theseus.App.ViewModels;
 using Theseus.App.Views;
 using Theseus.Tests.Projects;
@@ -57,9 +58,10 @@ public class AllProjectsTabTests
         });
     }
 
-    // A picture of the window as laid out, for the record of the change; written only where the variable names.
+    // A collapsed column is its icon alone, in the icon font and its own colour (Nigel, 2026-11-28: its rotated name was
+    // too small to read); open, the same icon heads it beside its name.
     [Test]
-    public void ACollapsedColumn_WritesItsNameAndCountInTheTextFont_NotTheIconFont()
+    public void ACollapsedColumn_ShowsOnlyItsIcon_InTheIconFontAndItsColour()
     {
         using var folder = TestProjectsFolder.Create();
         var views = new ProjectViews(folder);
@@ -79,12 +81,21 @@ public class AllProjectsTabTests
             content.UpdateLayout();
 
             var drawn = Descendants<KanbanView>((ContentControl)window.FindName("AllProjectsPane")).Single();
-            var name = Descendants<TextBlock>(drawn).Single(block => block.DataContext == plan && block.LayoutTransform is RotateTransform);
-            var words = ((Panel)VisualTreeHelper.GetParent(name)).Children.OfType<TextBlock>().ToList();
+            var strip = Descendants<Button>(drawn).Single(button => button.Name == "CollapsedIcon" && button.DataContext == plan);
+            var words = Descendants<TextBlock>(strip).ToList();
+            var research = kanban.Columns.Single(column => column.Name == "Research");
+            var heading = Descendants<GlyphText>(drawn).Single(glyph => glyph.Name == "HeaderIcon" && glyph.DataContext == research);
 
-            Assert.That(plan.IsCollapsed, Is.True);
-            Assert.That(words.Select(block => block.Text), Is.EquivalentTo(new[] { plan.Name, plan.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
-            Assert.That(words.Select(block => block.FontFamily.Source), Has.None.Contains("Icons").And.None.Contains("MDL2"));
+            Assert.Multiple(() =>
+            {
+                Assert.That(plan.IsCollapsed, Is.True);
+                Assert.That(words.Select(block => block.Text), Is.EqualTo(new[] { plan.Glyph }), "the icon alone");
+                Assert.That(words.Single().FontFamily.Source, Does.Contain("Icons").Or.Contain("MDL2"));
+                Assert.That(words.Single().Foreground, Is.SameAs(drawn.FindResource("StagePlanBrush")));
+                Assert.That(heading.Text, Is.EqualTo(research.Glyph));
+                Assert.That(heading.Foreground, Is.SameAs(drawn.FindResource("StageResearchBrush")));
+                Assert.That(strip.ToolTip, Is.EqualTo(plan.CollapsedToolTip));
+            });
 
             if (Environment.GetEnvironmentVariable("THESEUS_COLLAPSED_SCREENSHOT") is { Length: > 0 } path)
             {

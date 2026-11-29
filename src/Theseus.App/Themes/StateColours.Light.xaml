@@ -49,6 +49,15 @@
     <!-- The new-release bar: the system accent, as Fluent's light accent fill, with white on it (Nigel, 2026-11-24). -->
     <SolidColorBrush x:Key="UpdateOfferBrush" Color="{x:Static SystemColors.AccentColorDark1}" />
     <SolidColorBrush x:Key="UpdateOfferTextBrush" Color="#ffffff" />
+    <!-- The kanban's columns: each column's icon and the band at its head (projects-kanban, 2026-11-28). -->
+    <SolidColorBrush x:Key="StageResearchBrush" Color="#0063b1" />
+    <SolidColorBrush x:Key="StageSpecBrush" Color="#0f7b74" />
+    <SolidColorBrush x:Key="StagePlanBrush" Color="#6b4fbb" />
+    <SolidColorBrush x:Key="StageBuildBrush" Color="#b04a00" />
+    <SolidColorBrush x:Key="StageVerifyBrush" Color="#8a3c78" />
+    <SolidColorBrush x:Key="StageReviewBrush" Color="#7a6200" />
+    <SolidColorBrush x:Key="StageLessonsBrush" Color="#4f6b00" />
+    <SolidColorBrush x:Key="StageDoneBrush" Color="#107c10" />
     <!--
         The project tabs, coloured as Windows Terminal colours a tab (Nigel, 2026-11-28): the open tab is its project's colour,
         solid, with white on it; a closed tab is the same colour at 30%, as Terminal draws an inactive tab, over the tab row's

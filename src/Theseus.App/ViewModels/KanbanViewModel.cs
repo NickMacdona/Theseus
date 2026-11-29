@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Theseus.Core.Kanban;
+using Theseus.Core.Projects;
 using Theseus.Core.Settings;
 
 namespace Theseus.App.ViewModels;
@@ -13,14 +14,72 @@ public sealed class KanbanViewModel : ObservableObject
 {
     private readonly ISettingsStore _settings;
     private KanbanLayout _layout;
+    private KanbanFilter _filter;
 
-    private KanbanViewModel(ISettingsStore settings, KanbanLayout layout)
+    private KanbanViewModel(ISettingsStore settings, KanbanLayout layout, KanbanFilter filter)
     {
         _settings = settings;
         _layout = layout;
+        _filter = filter;
         FoldAllCommand = new RelayCommand(_ => SetFolds(true));
         UnfoldAllCommand = new RelayCommand(_ => SetFolds(false));
+        KindFilters = [.. Enum.GetValues<PieceKind>().Select(kind => new KanbanKindFilterViewModel(kind, this))];
     }
+
+    /// <summary>Which cards show, remembered between runs.</summary>
+    public KanbanFilter Filter
+    {
+        get => _filter;
+        set
+        {
+            if (value.RunningOnly == _filter.RunningOnly && value.Kinds.SetEquals(_filter.Kinds))
+            {
+                return;
+            }
+
+            _filter = value;
+            _settings.Write(_filter.Into(_settings.Read()));
+            ApplyFilter();
+        }
+    }
+
+    /// <summary>A toggle per kind of card, every kind there is, in the order the kinds are declared.</summary>
+    public IReadOnlyList<KanbanKindFilterViewModel> KindFilters { get; }
+
+    /// <summary>Show all: on while nothing is filtered; turning it on clears the filter.</summary>
+    public bool ShowsAll
+    {
+        get => _filter.IsAll;
+        set
+        {
+            if (value)
+            {
+                Filter = KanbanFilter.All;
+            }
+            else
+            {
+                Raise();
+            }
+        }
+    }
+
+    /// <summary>Running only: only the cards a session is working on now.</summary>
+    public bool RunningOnly
+    {
+        get => _filter.RunningOnly;
+        set => Filter = _filter.WithRunningOnly(value);
+    }
+
+    /// <summary>"Show all (133)".</summary>
+    public string ShowAllLabel => $"Show all ({FilterCards.Count})";
+
+    /// <summary>"● Running only (4)": the running cards of the kinds chosen.</summary>
+    public string RunningOnlyLabel => $"● Running only ({_filter.RunningCount(FilterCards)})";
+
+    /// <summary>Whether Running only can be pressed: there is a running card, or it is on and must be able to go off.</summary>
+    public bool CanRunningOnly => _filter.RunningOnly || _filter.RunningCount(FilterCards) > 0;
+
+    internal IReadOnlyList<(PieceKind Kind, bool Running)> FilterCards { get; private set; } = [];
 
     /// <summary>A column per stage, in order (AC 8).</summary>
     public IReadOnlyList<KanbanColumnViewModel> Columns { get; private set; } = [];
@@ -64,7 +123,7 @@ public sealed class KanbanViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(openPiece);
 
         var stored = settings.Read();
-        var view = new KanbanViewModel(settings, KanbanLayout.From(stored)) { ShowsClosed = stored.KanbanShowsClosed };
+        var view = new KanbanViewModel(settings, KanbanLayout.From(stored), KanbanFilter.From(stored)) { ShowsClosed = stored.KanbanShowsClosed };
         var shown = sources.Where(source => source.PutAway is null || view.ShowsClosed)
             .OrderBy(source => source.PutAway is null ? 0 : 1).ToList();
 
@@ -80,8 +139,34 @@ public sealed class KanbanViewModel : ObservableObject
             view._layout.FoldedRows.Contains(source.Name), view.RowChanged, openProject))];
         view.Signature = string.Join("\n", view.Rows.Select(row => string.Join("|", row.Name, row.Title, row.WaitsText, row.CountsText,
             row.PutAwayText, row.ColourHex, string.Join(";", row.Cards.Select(card => card.Signature)))));
+        view.ApplyFilter();
 
         return view;
+    }
+
+    /// <summary>
+    /// Takes a new drawing of the same projects in place, replacing only the cards that changed, so a redraw lays out only
+    /// those (AC 26). False, and nothing changed, when the rows differ: the shell then shows the new drawing instead.
+    /// </summary>
+    public bool TryAdopt(KanbanViewModel next)
+    {
+        ArgumentNullException.ThrowIfNull(next);
+
+        if (next.ShowsClosed != ShowsClosed
+            || !Rows.Select(row => row.Name).SequenceEqual(next.Rows.Select(row => row.Name), StringComparer.Ordinal))
+        {
+            return false;
+        }
+
+        for (var index = 0; index < Rows.Count; index++)
+        {
+            Rows[index].Adopt(next.Rows[index]);
+        }
+
+        Signature = next.Signature;
+        ApplyFilter();
+
+        return true;
     }
 
     /// <summary>Fits every open column to its widest card (Ctrl+Plus, AC 13), given each column's widest as measured.</summary>
@@ -101,6 +186,39 @@ public sealed class KanbanViewModel : ObservableObject
         ShowsClosed = shows;
         _settings.Write(_settings.Read() with { KanbanShowsClosed = shows });
         Raise(nameof(ShowsClosed));
+    }
+
+    private void ApplyFilter()
+    {
+        FilterCards = [.. Cards.Select(card => (card.Kind, card.IsRunning))];
+
+        foreach (var card in Cards)
+        {
+            card.IsShown = _filter.Shows(card.Kind, card.IsRunning);
+        }
+
+        foreach (var column in Columns)
+        {
+            var cards = Cards.Where(card => card.Column == column.Column).ToList();
+            column.SetCounts(cards.Count, cards.Count(card => card.IsShown), !_filter.IsAll);
+        }
+
+        foreach (var row in Rows)
+        {
+            row.Refiltered(!_filter.IsAll);
+        }
+
+        foreach (var kind in KindFilters)
+        {
+            kind.Refresh();
+        }
+
+        Raise(nameof(Filter));
+        Raise(nameof(ShowsAll));
+        Raise(nameof(RunningOnly));
+        Raise(nameof(ShowAllLabel));
+        Raise(nameof(RunningOnlyLabel));
+        Raise(nameof(CanRunningOnly));
     }
 
     private void SetFolds(bool folded)
