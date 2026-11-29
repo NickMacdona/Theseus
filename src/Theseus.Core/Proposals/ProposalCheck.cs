@@ -26,8 +26,9 @@ public static partial class ProposalCheck
     /// <param name="links">Every link ever made, removed ones included, so removing a link cannot reset the depth.</param>
     /// <param name="paths">What a session may not name, or null to skip that rule.</param>
     /// <param name="briefFolderName">The board's brief folder, relative to the proposer's working directory.</param>
+    /// <param name="project">The proposer's project, or null for a card on the ordinary board.</param>
     public static ProposalCheckResult Check(ProposalRequest request, string requesterKey, BoardSnapshot board,
-        IReadOnlyList<Link> links, SessionPathRule? paths, string briefFolderName)
+        IReadOnlyList<Link> links, SessionPathRule? paths, string briefFolderName, ProposalProject? project = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(board);
@@ -99,7 +100,7 @@ public static partial class ProposalCheck
                 + "Tell the user what you would have proposed; they can make it on the board.");
         }
 
-        return new ProposalCheckResult(null, Warnings(request, brief, requester, board, briefFolderName));
+        return new ProposalCheckResult(null, Warnings(request, brief, requester, board, briefFolderName, project));
     }
 
     /// <summary>How many hand-overs lead down to this card, counting removed links and archived ancestors.</summary>
@@ -124,7 +125,7 @@ public static partial class ProposalCheck
     }
 
     private static List<string> Warnings(ProposalRequest request, string brief, BoardSnapshotCard requester,
-        BoardSnapshot board, string briefFolderName)
+        BoardSnapshot board, string briefFolderName, ProposalProject? project)
     {
         var warnings = new List<string>();
         var title = request.Title.Trim();
@@ -145,15 +146,34 @@ public static partial class ProposalCheck
         var folder = Path.GetFullPath(Path.Combine(requester.Workstream.WorkingDirectory,
             string.IsNullOrWhiteSpace(briefFolderName) ? BriefFolder.DefaultName : briefFolderName.Trim()));
 
+        var records = project is null ? null : Path.GetFullPath(project.RecordsFolder);
+
         foreach (var path in new[] { brief, request.ExpectedOutput?.Trim() }.OfType<string>().Where(path => path.Length > 0))
         {
-            if (!Path.GetFullPath(path).StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            if (Inside(path, folder) || (records is not null && Inside(path, records)))
             {
-                warnings.Add($"{path} is outside the brief folder, {folder}.");
+                continue;
             }
+
+            warnings.Add(records is null
+                ? $"{path} is outside the brief folder, {folder}."
+                : $"{path} is outside the project's records folder, {records}, and the brief folder, {folder}.");
         }
 
         var text = $"{BriefText(brief)}\n{request.DoneCriteria}";
+
+        if (Branch().IsMatch(text))
+        {
+            if (project?.GrantedPrimary is not { } primary)
+            {
+                warnings.Add("The brief or done criteria mention a branch or worktree. Nothing in an approval authorises that.");
+            }
+            else if (OtherBranches(text, primary, request) is { Count: > 0 } others)
+            {
+                warnings.Add($"The brief or done criteria name {string.Join(", ", others)}, which is neither the project's "
+                             + $"primary branch, {primary}, nor the new card's own. The project's branch rules do not cover that.");
+            }
+        }
 
         foreach (var (pattern, what) in Flags)
         {
@@ -166,9 +186,42 @@ public static partial class ProposalCheck
         return warnings;
     }
 
+    /// <summary>
+    /// The branches the text names that the project's grant does not cover: a trunk, or a branch under the primary's owner
+    /// other than the primary, the new card's <c>&lt;owner&gt;/&lt;slug&gt;</c> and the branch its row names. A text that only
+    /// says "branch" or "worktree" names none: the card's own branch is the one its row and the grant give it (1.4c).
+    /// </summary>
+    private static List<string> OtherBranches(string text, string primary, ProposalRequest request)
+    {
+        var owner = primary.LastIndexOf('/') is var slash and > 0 ? primary[..(slash + 1)] : string.Empty;
+        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { primary };
+
+        if (request.Slug is { } slug)
+        {
+            allowed.Add(owner + slug);
+        }
+
+        if (request.Branch is { } branch)
+        {
+            allowed.Add(branch.Trim());
+        }
+
+        var named = Trunk().Matches(text).Select(match => match.Groups["trunk"].Value.ToLowerInvariant()).ToList();
+
+        if (owner.Length > 0)
+        {
+            named.AddRange(Regex.Matches(text, $@"(?<![\w./-]){Regex.Escape(owner)}[A-Za-z0-9._/-]*[A-Za-z0-9_]",
+                RegexOptions.IgnoreCase).Select(match => match.Value));
+        }
+
+        return [.. named.Where(name => !allowed.Contains(name)).Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private static bool Inside(string path, string folder) =>
+        Path.GetFullPath(path).StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
     private static readonly (Regex Pattern, string What)[] Flags =
     [
-        (Branch(), "a branch or worktree"),
         (JiraCreation(), "raising a Jira item"),
         (Push(), "a push"),
         (PullRequest(), "a pull request"),
@@ -190,6 +243,10 @@ public static partial class ProposalCheck
 
     [GeneratedRegex(@"\b(branch|branches|worktree|worktrees)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Branch();
+
+    [GeneratedRegex(@"`(?<trunk>main|master|trunk)`|\b(into|off|onto|from|against)\s+(the\s+)?(?<trunk>main|master|trunk)\b",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex Trunk();
 
     [GeneratedRegex(@"\b(raise|create|open|file)\s+(a\s+|an\s+|new\s+)*(jira|ticket|issue|story|bug|epic|task)\b", RegexOptions.IgnoreCase)]
     private static partial Regex JiraCreation();

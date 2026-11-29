@@ -367,6 +367,12 @@ public partial class App : Application
 
         mcpHandler.PieceEvents = pieceEvents;
 
+        mcpHandler.ProposalProjectOf = project => shell.ProjectReadingOf(project)?.Folder is { } home
+            ? new Theseus.Core.Proposals.ProposalProject(Path.Combine(home, "work"),
+                Theseus.Core.Projects.ProjectBranchRules.GrantedPrimary(project, settings.Read().ProjectBranchRules,
+                    name => shell.ProjectReadingOf(name)?.File?.PrimaryBranch))
+            : null;
+
         WireHeadless(shell, settings, mcpHandler);
 
         WireTimeRecording(shell, runs, attention, stageReports, pieceEvents, PieceOf, mcpHandler, workLog, lockHistory, MeasuredTime);

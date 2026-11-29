@@ -444,6 +444,26 @@ public class McpProjectWorkstreamToolsTests
         });
     }
 
+    [Test]
+    public void ProposeInAProject_WithItsBriefInTheRecordsFolder_IsMadeWithoutWarnings()
+    {
+        _handler.ProposalProjectOf = project => project == Project
+            ? new ProposalProject(Path.Combine(_directory, "work"), "nigel/theseus")
+            : null;
+
+        var result = Propose("New piece", objective: "1.6", slug: "new-piece");
+
+        Assert.That(Text(result), Does.Not.Contain("Warnings"));
+    }
+
+    [Test]
+    public void ProposeInAProject_WithoutItsProjectKnown_StillWarnsOfTheBriefFolder()
+    {
+        var result = Propose("New piece", objective: "1.6", slug: "new-piece");
+
+        Assert.That(Text(result), Does.Contain("outside the brief folder"));
+    }
+
     private JsonNode Propose(string title, string? objective, string? slug, bool startNow = false, string session = "lead-session")
     {
         var brief = Path.Combine(_directory, "work", slug ?? "ad-hoc", "BRIEF.md");
