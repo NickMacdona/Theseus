@@ -49,6 +49,15 @@
     <!-- The new-release bar: the system accent, as Fluent's dark accent fill, with black on it (Nigel, 2026-11-24). -->
     <SolidColorBrush x:Key="UpdateOfferBrush" Color="{x:Static SystemColors.AccentColorLight2}" />
     <SolidColorBrush x:Key="UpdateOfferTextBrush" Color="#000000" />
+    <!-- The kanban's columns: each column's icon and the band at its head (projects-kanban, 2026-11-28). -->
+    <SolidColorBrush x:Key="StageResearchBrush" Color="#4cc2ff" />
+    <SolidColorBrush x:Key="StageSpecBrush" Color="#3fc1b5" />
+    <SolidColorBrush x:Key="StagePlanBrush" Color="#b4a0ff" />
+    <SolidColorBrush x:Key="StageBuildBrush" Color="#f7a35c" />
+    <SolidColorBrush x:Key="StageVerifyBrush" Color="#e58fd3" />
+    <SolidColorBrush x:Key="StageReviewBrush" Color="#e3c34d" />
+    <SolidColorBrush x:Key="StageLessonsBrush" Color="#b5c95a" />
+    <SolidColorBrush x:Key="StageDoneBrush" Color="#6ccb5f" />
     <!-- The project tabs (Nigel, 2026-11-28): as the light twin, on a darker band, with white on every fill. -->
     <SolidColorBrush x:Key="ProjectTabRowBrush" Color="#1a1a1a" />
     <SolidColorBrush x:Key="ProjectTabTextBrush" Color="#ffffff" />

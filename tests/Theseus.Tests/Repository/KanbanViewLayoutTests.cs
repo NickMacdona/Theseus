@@ -165,10 +165,10 @@ public class KanbanViewLayoutTests
     }
 
     [Test]
-    public void EveryCard_IsNamedForScreenReaders()
+    public void EveryCard_IsNamedForScreenReaders_DrawnInFullOrNot()
     {
         var (view, kanban) = LaidOut();
-        var frames = Descendants<Border>(view).Where(border => border.Name == "CardFrame").ToList();
+        var frames = Descendants<Border>(view).Where(border => border.Name == "CardFrame" || Equals(border.Tag, "Placeholder")).ToList();
 
         Assert.That(frames.Select(AutomationProperties.GetName),
             Is.EquivalentTo(kanban.Cards.Where(card => kanban.Columns.Single(column => column.Column == card.Column).IsOpen)

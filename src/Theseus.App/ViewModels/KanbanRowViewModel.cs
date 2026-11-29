@@ -12,6 +12,11 @@ public sealed class KanbanRowViewModel : ObservableObject
 {
     private readonly Action<KanbanRowViewModel> _changed;
     private bool _isFolded;
+    private bool _isFiltered;
+    private bool _isRealised;
+
+    // A drawn card's height with the gap under it, for the frame an undrawn row stands as.
+    private const double CardHeight = 158;
 
     internal KanbanRowViewModel(KanbanProjectSource source, IReadOnlyList<KanbanCellViewModel> cells, bool isFolded,
         Action<KanbanRowViewModel> changed, Action<string> openProject)
@@ -21,11 +26,52 @@ public sealed class KanbanRowViewModel : ObservableObject
         _isFolded = isFolded;
         _changed = changed;
         ToggleCommand = new RelayCommand(_ => IsFolded = !IsFolded);
-        OpenCommand = new RelayCommand(_ => openProject(source.Name), _ => source.View is not null && source.PutAway is null);
+        OpenCommand = new RelayCommand(_ => openProject(Source.Name), _ => Source.View is not null && Source.PutAway is null);
+
+        foreach (var column in cells.Select(cell => cell.Column).Distinct())
+        {
+            column.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(KanbanColumnViewModel.Width))
+                {
+                    Raise(nameof(CellsWidth));
+                    Raise(nameof(EstimatedHeight));
+                }
+            };
+        }
     }
 
-    /// <summary>The project as the shell gave it.</summary>
-    public KanbanProjectSource Source { get; }
+    /// <summary>
+    /// Whether its cells are drawn. A row far below the view stands as a frame of about its size until it comes near,
+    /// since its cells cost layout time even empty (AC 26); once drawn it stays drawn.
+    /// </summary>
+    public bool IsRealised
+    {
+        get => _isRealised;
+        set
+        {
+            if (value && Set(ref _isRealised, true))
+            {
+                Raise(nameof(ShowsCells));
+                Raise(nameof(IsPlaceholder));
+            }
+        }
+    }
+
+    /// <summary>Whether its cells, with their cards, show.</summary>
+    public bool ShowsCells => !_isFolded && _isRealised;
+
+    /// <summary>Whether it stands as a frame for now.</summary>
+    public bool IsPlaceholder => !_isFolded && !_isRealised;
+
+    /// <summary>The width of its cells together.</summary>
+    public double CellsWidth => Cells.Sum(cell => cell.Column.Width);
+
+    /// <summary>About the height of its cells drawn: its fullest open cell's cards.</summary>
+    public double EstimatedHeight => 8 + (CardHeight * Cells.Where(cell => cell.Column.IsOpen).Select(cell => cell.Shown).DefaultIfEmpty(0).Max());
+
+    /// <summary>The project as the shell last gave it.</summary>
+    public KanbanProjectSource Source { get; private set; }
 
     /// <summary>The project's name.</summary>
     public string Name => Source.Name;
@@ -51,6 +97,9 @@ public sealed class KanbanRowViewModel : ObservableObject
     /// <summary>"closed" or "archived" when shown on request; empty otherwise (AC 4).</summary>
     public string PutAwayText => Source.PutAway ?? string.Empty;
 
+    /// <summary>"none match the filter" when the filter hides every card it has, so the row says why it is empty.</summary>
+    public string FilterText => _isFiltered && Cards.Any() && !Cards.Any(card => card.IsShown) ? "none match the filter" : string.Empty;
+
     /// <summary>Whether it is dimmed: put away, or not readable.</summary>
     public bool IsDimmed => Source.PutAway is not null || Source.View is null;
 
@@ -63,6 +112,8 @@ public sealed class KanbanRowViewModel : ObservableObject
             if (Set(ref _isFolded, value))
             {
                 Raise(nameof(IsUnfolded));
+                Raise(nameof(ShowsCells));
+                Raise(nameof(IsPlaceholder));
                 Raise(nameof(Chevron));
                 Raise(nameof(ChevronToolTip));
                 Raise(nameof(AutomationName));
@@ -95,6 +146,42 @@ public sealed class KanbanRowViewModel : ObservableObject
 
     /// <summary>Every card of the row.</summary>
     public IEnumerable<KanbanCardViewModel> Cards => Cells.SelectMany(cell => cell.Cards);
+
+    /// <summary>Takes the next drawing of the same project, keeping every cell and card that did not change.</summary>
+    internal void Adopt(KanbanRowViewModel next)
+    {
+        Source = next.Source;
+
+        for (var index = 0; index < Cells.Count; index++)
+        {
+            Cells[index].Adopt(next.Cells[index]);
+        }
+
+        Raise(nameof(Source));
+        Raise(nameof(Title));
+        Raise(nameof(ColourHex));
+        Raise(nameof(WaitsText));
+        Raise(nameof(HasWaits));
+        Raise(nameof(CountsText));
+        Raise(nameof(PutAwayText));
+        Raise(nameof(IsDimmed));
+        Raise(nameof(ChevronToolTip));
+        Raise(nameof(AutomationName));
+    }
+
+    /// <summary>Tells the view its words changed after the filter.</summary>
+    internal void Refiltered(bool isFiltered)
+    {
+        _isFiltered = isFiltered;
+
+        foreach (var cell in Cells)
+        {
+            cell.Refiltered();
+        }
+
+        Raise(nameof(FilterText));
+        Raise(nameof(EstimatedHeight));
+    }
 
     private int Done => Cells.Where(cell => cell.Column.Column == KanbanColumn.Done).Sum(cell => cell.Cards.Count);
 
