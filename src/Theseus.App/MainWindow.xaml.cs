@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private ArrangeWindow? _arrange;
     private DayReportWindow? _report;
     private StandupWindow? _standup;
+    private TimeWindow? _time;
     private InstructionsWindow? _instructions;
     private SetupWindow? _setup;
     private NewWorkstreamWindow? _composer;
@@ -78,6 +79,7 @@ public partial class MainWindow : Window
             WatchArrange();
             WatchDayReport();
             WatchStandup();
+            WatchTime();
             WatchInstructions();
             WatchSetup();
             WatchComposer();
@@ -611,6 +613,50 @@ public partial class MainWindow : Window
                 window.ShowDialog();
             }
         });
+    }
+
+    // One copy only (SUGGESTIONS.md section 2): Ctrl+J again brings the open window forward.
+    private void WatchTime()
+    {
+        if ((DataContext as ShellViewModel)?.Time is not { } time)
+        {
+            return;
+        }
+
+        time.PropertyChanged += (_, changed) =>
+        {
+            if (changed.PropertyName != nameof(TimeViewModel.IsOpen))
+            {
+                return;
+            }
+
+            if (_time is not null)
+            {
+                if (time.IsOpen)
+                {
+                    _time.Activate();
+                }
+                else
+                {
+                    _time.Close();
+                }
+
+                return;
+            }
+
+            if (!time.IsOpen)
+            {
+                return;
+            }
+
+            _time = new TimeWindow { Owner = this, DataContext = time };
+            _time.Closed += (_, _) =>
+            {
+                _time = null;
+                time.IsOpen = false;
+            };
+            _time.Show();
+        };
     }
 
     private void WatchStandup()

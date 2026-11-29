@@ -46,7 +46,7 @@
         <KeyBinding Gesture="Ctrl+B" Command="{Binding ToggleViewCommand}" />
         <KeyBinding Gesture="Ctrl+D0" Command="{Binding OpenAllProjectsCommand}" />
         <!-- Ctrl+J, not Ctrl+D, which is Delete's standard key (W27, B6). -->
-        <KeyBinding Gesture="Ctrl+J" Command="{Binding DayReport.OpenCommand}" />
+        <KeyBinding Gesture="Ctrl+J" Command="{Binding Time.OpenCommand}" />
         <KeyBinding Gesture="Ctrl+Shift+J" Command="{Binding Standup.OpenCommand}" />
         <KeyBinding Gesture="Ctrl+A" Command="{Binding SelectAllCommand}" />
         <KeyBinding Gesture="Ctrl+I" Command="{Binding InvertSelectionCommand}" />
@@ -1700,7 +1700,12 @@
                     <MenuItem.Icon><controls:GlyphText Text="&#xE710;" Style="{StaticResource MenuGlyph}" /></MenuItem.Icon>
                 </MenuItem>
                 <Separator />
-                <MenuItem Header="_Day report" InputGestureText="Ctrl+J" Command="{Binding DayReport.OpenCommand}">
+                <MenuItem Header="_Time…" InputGestureText="Ctrl+J" Command="{Binding Time.OpenCommand}"
+                          ToolTip="Every recorded minute, by range, project, card and clock, with Export to Excel.">
+                    <MenuItem.Icon><controls:GlyphText Text="&#xE823;" Style="{StaticResource MenuGlyph}" /></MenuItem.Icon>
+                </MenuItem>
+                <!-- Kept beside Time for one increment, until Time's Today view has been checked against it (decision 2, 2026-11-27). -->
+                <MenuItem Header="_Day report" Command="{Binding DayReport.OpenCommand}">
                     <MenuItem.Icon><controls:GlyphText Text="&#xE9F9;" Style="{StaticResource MenuGlyph}" /></MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="Morning _standup" InputGestureText="Ctrl+Shift+J" Command="{Binding Standup.OpenCommand}">
@@ -2166,8 +2171,8 @@
 
                     <Separator />
 
-                    <Button Style="{StaticResource ToolIcon}" Content="&#xE9F9;" ToolTip="Day report (Ctrl+J)" AutomationProperties.Name="Day report"
-                            AutomationProperties.AcceleratorKey="Ctrl+J" Command="{Binding DayReport.OpenCommand}" />
+                    <Button Style="{StaticResource ToolIcon}" Content="&#xE823;" ToolTip="Time (Ctrl+J)" AutomationProperties.Name="Time"
+                            AutomationProperties.AcceleratorKey="Ctrl+J" Command="{Binding Time.OpenCommand}" />
                     <Button Style="{StaticResource ToolIcon}" Content="&#xE716;" ToolTip="Morning standup (Ctrl+Shift+J)" AutomationProperties.Name="Morning standup"
                             AutomationProperties.AcceleratorKey="Ctrl+Shift+J" Command="{Binding Standup.OpenCommand}" />
                     <Button Style="{StaticResource ToolIcon}" Content="&#xE8A9;" ToolTip="Arrange windows" AutomationProperties.Name="Arrange windows"
