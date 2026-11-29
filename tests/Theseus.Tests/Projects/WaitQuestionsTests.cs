@@ -133,6 +133,20 @@ public class WaitQuestionsTests
     }
 
     [Test]
+    public void AWriterYouPaused_OffersLeaveItPaused_OnceItsPauseHasATime()
+    {
+        var question = WaitQuestions.For(new WaitItem(WaitKind.CheckCannotRun, "x", [])
+        {
+            CheckBlock = CheckBlock.WriterPaused,
+            Subject = "Auth",
+            CardKey = "writer",
+            Since = DateTimeOffset.UnixEpoch,
+        })!;
+
+        Assert.That(question.Answers.Select(answer => answer.Action), Is.EqualTo(new[] { WaitAnswerAction.LetItRun, WaitAnswerAction.LeavePaused }));
+    }
+
+    [Test]
     public void Explain_PutsTheMeaningAfterTheFirstUse_AndLeavesAnExplainedTextAlone()
     {
         var explained = PlainWords.Explain("Its breaker tripped; the breaker stays.");
@@ -140,5 +154,44 @@ public class WaitQuestionsTests
         Assert.That(explained, Is.EqualTo("Its breaker (paused after several runs in a row with no progress, to save time and money) tripped; the breaker stays."));
         Assert.That(PlainWords.Explain(explained), Is.EqualTo(explained));
         Assert.That(PlainWords.Unexplained("A gateway to the specification"), Is.Empty, "only whole words, not parts of others");
+    }
+
+    [Test]
+    public void ATerminalWait_SaysWhatHoldsIt_NotTheBoardsStatusLine()
+    {
+        var item = new WaitItem(WaitKind.Answer, "Auth needs your permission to use Bash; answer it in its tab.", ["piece"])
+        {
+            CardKey = "card",
+            Subject = "Auth",
+            InTerminal = true,
+            Prompt = "It needs your permission to use Bash.",
+        };
+
+        var question = WaitQuestions.For(item)!;
+
+        Assert.That(question.Why, Is.EqualTo("It needs your permission to use Bash. It does nothing until you answer there."));
+    }
+
+    [Test]
+    public void ATerminalWait_WithNoPromptKnown_SaysOnlyThatItWaits()
+    {
+        var item = new WaitItem(WaitKind.Answer, "Auth: You; it does nothing until you answer.", ["piece"]) { Subject = "Auth", InTerminal = true };
+
+        Assert.That(WaitQuestions.For(item)!.Why, Is.EqualTo("It does nothing until you answer there."));
+    }
+
+    [Test]
+    public void AReportWait_SaysWhatWaitsOnIt_NotHowToConfirmItOnTheBoard()
+    {
+        var item = new WaitItem(WaitKind.ConfirmReport, "Auth reported back: read it and confirm it on the board, which lets its objective's criteria be ticked.", ["piece"])
+        {
+            CardKey = "card",
+            Subject = "Auth",
+        };
+
+        var why = WaitQuestions.For(item)!.Why;
+
+        Assert.That(why, Is.EqualTo("Nothing it reports is ticked off until you accept or reject it."));
+        Assert.That(why, Does.Not.Contain("on the board"));
     }
 }

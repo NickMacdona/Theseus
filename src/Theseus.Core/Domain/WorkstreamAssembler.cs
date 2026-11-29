@@ -66,6 +66,7 @@ public static class WorkstreamAssembler
             // A session's pause is only one while the card is paused: the owner's unpause clears it too (1.1e AC 14).
             PausedBy = sidecar is { IsPaused: true } ? sidecar.PausedBy : null,
             PauseReason = sidecar is { IsPaused: true } ? sidecar.PauseReason : null,
+            PausedUtc = sidecar is { IsPaused: true } ? sidecar.PausedUtc : null,
             Role = sidecar?.Role ?? WorkstreamRole.None,
             Tags = sidecar?.Tags ?? [],
             RunMode = sidecar?.RunMode,

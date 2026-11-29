@@ -1606,6 +1606,16 @@ public sealed class BoardViewModel : ObservableObject
         var index = sidecars.FindIndex(s => string.Equals(s.Key, card.Key, StringComparison.OrdinalIgnoreCase));
         var now = DateTimeOffset.UtcNow;
 
+        // Every pause is saved here, so its start is stamped here: "Leave it paused" holds until the card is paused again.
+        DateTimeOffset? pausedUtc = card.Workstream.IsPaused
+            ? card.Workstream.PausedUtc ?? (index >= 0 && sidecars[index].IsPaused ? sidecars[index].PausedUtc : null) ?? now
+            : null;
+
+        if (card.Workstream.PausedUtc != pausedUtc)
+        {
+            card.Workstream = card.Workstream with { PausedUtc = pausedUtc };
+        }
+
         var updated = index >= 0
             ? sidecars[index] with
               {
@@ -1614,6 +1624,7 @@ public sealed class BoardViewModel : ObservableObject
                   IsPaused = card.Workstream.IsPaused,
                   PausedBy = card.Workstream.IsPaused ? card.Workstream.PausedBy : null,
                   PauseReason = card.Workstream.IsPaused ? card.Workstream.PauseReason : null,
+                  PausedUtc = pausedUtc,
                   ReopenTomorrow = card.Workstream.ReopenTomorrow,
                   JiraKeys = card.JiraKeys,
                   RemovedJiraKeys = card.Workstream.RemovedJiraKeys,
@@ -1640,6 +1651,7 @@ public sealed class BoardViewModel : ObservableObject
                   IsPaused = card.Workstream.IsPaused,
                   PausedBy = card.Workstream.IsPaused ? card.Workstream.PausedBy : null,
                   PauseReason = card.Workstream.IsPaused ? card.Workstream.PauseReason : null,
+                  PausedUtc = pausedUtc,
                   Role = card.Workstream.Role,
                   Tags = card.Workstream.Tags,
                   RunMode = card.Workstream.RunMode,

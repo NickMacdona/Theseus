@@ -51,6 +51,9 @@ public sealed record WorkstreamSidecar(
     /// <summary>Why that session paused it, or null.</summary>
     public string? PauseReason { get; init; }
 
+    /// <summary>When this pause began, or null when it is not paused or was paused before the time was kept.</summary>
+    public DateTimeOffset? PausedUtc { get; init; }
+
     /// <summary>The row of the board this card sits in: the kind of work, not how far along it is.</summary>
     public string? Area { get; init; }
 

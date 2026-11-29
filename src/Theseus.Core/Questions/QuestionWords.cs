@@ -88,6 +88,14 @@ public static class QuestionWords
         return Said(prompt) is { } said ? $"{who} {said}" : $"{who} waits for you: {prompt.Text}";
     }
 
+    /// <summary>What a session stopped at a prompt is held by, as a sentence: "It needs your permission to use Bash."</summary>
+    public static string Holding(PermissionPrompt prompt)
+    {
+        ArgumentNullException.ThrowIfNull(prompt);
+
+        return Said(prompt) is { } said ? $"It {said}." : $"It is stopped at a prompt: {prompt.Text}";
+    }
+
     /// <summary>The card's tooltip for a prompt.</summary>
     public static string Detail(PermissionPrompt prompt) =>
         $"{Card(prompt)}{Environment.NewLine}Stopped at a prompt in its tab; it does nothing until you answer it there.";

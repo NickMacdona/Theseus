@@ -335,7 +335,7 @@ public sealed partial class ShellViewModel
             .Where(wait => !cannotRun.Any(each => each.Kind == wait.Kind && string.Equals(each.CardKey, wait.CardKey, StringComparison.OrdinalIgnoreCase)));
 
         // A pause the owner chose to leave is not asked about again until the card is paused again (1.6b).
-        return [.. cannotRun.Concat(headless).Where(wait => !(wait is { Kind: WaitKind.ResetBreaker, CardKey: { } key, Since: { } since }
+        return [.. cannotRun.Concat(headless).Where(wait => !(wait is { Kind: WaitKind.ResetBreaker or WaitKind.CheckCannotRun, CardKey: { } key, Since: { } since }
                                                                && _leftPaused.IsLeft(key, since)))];
     }
 

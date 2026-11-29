@@ -66,6 +66,16 @@ public class CheckHoldTests
     }
 
     [Test]
+    public void AWriterTheOwnerPaused_SaysSinceWhen_SoLeavingItPausedHoldsForThatPause()
+    {
+        var at = new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero);
+
+        Assert.That(For(writer: Writer() with { IsPaused = true, PausedUtc = at }, writerHeld: true)!.Since, Is.EqualTo(at));
+        Assert.That(For(writer: Writer() with { IsPaused = true, PausedBy = "lead", PausedUtc = at }, writerHeld: true)!.Since, Is.Null,
+            "a session's pause is that session's to lift");
+    }
+
+    [Test]
     public void AStoppedProject_SaysTheseusStartsNoChecks_UntilItIsStarted_ForNamedBuildsToo()
     {
         var wait = For(projectStopped: true, writer: Writer(NoProgress), writerHeld: true, isNamed: _ => true)!;

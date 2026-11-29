@@ -63,6 +63,7 @@ public static class CheckHold
                 CardKey = writer.Key,
                 Subject = Subject(unnamed),
                 CheckBlock = Waits.CheckBlock.WriterPaused,
+                Since = writer.PausedBy is null ? writer.PausedUtc : null,
             };
     }
 

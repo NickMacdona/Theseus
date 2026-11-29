@@ -64,7 +64,7 @@
 
                 <!-- Asked for a later phase: folded, never counted with today's, each still answerable early (1.6b). -->
                 <ToggleButton x:Name="LaterToggle" IsChecked="{Binding IsLaterOpen, Mode=OneTime}" HorizontalAlignment="Left" Margin="0,8,0,8" Padding="8,4" FontSize="14" FontWeight="SemiBold"
-                              AutomationProperties.Name="{Binding LaterHeading}"
+                              Style="{DynamicResource FoldHeading}" AutomationProperties.Name="{Binding LaterHeading}"
                               Visibility="{Binding HasLater, Converter={StaticResource Visible}}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="LaterChevron" FontFamily="Segoe UI Symbol" Margin="0,0,8,0">

@@ -52,6 +52,9 @@ public sealed record Workstream(
     /// <summary>Why that session paused it, or null.</summary>
     public string? PauseReason { get; init; }
 
+    /// <summary>When this pause began, or null when it is not paused or was paused before the time was kept.</summary>
+    public DateTimeOffset? PausedUtc { get; init; }
+
     /// <summary>The keys taken off this card by hand, which stay off until they are added again.</summary>
     public IReadOnlyList<string> RemovedJiraKeys { get; init; } = [];
 

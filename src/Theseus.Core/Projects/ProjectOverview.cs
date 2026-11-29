@@ -176,6 +176,7 @@ public sealed class ProjectOverview
                 Question = status.Question?.Text,
                 Options = status.Question?.Options ?? [],
                 InTerminal = kind == WaitKind.Answer && status.Question is null,
+                Prompt = status.Prompt is { } stopped ? Questions.QuestionWords.Holding(stopped) : null,
                 Since = status.Question?.AskedUtc,
             });
         }
@@ -197,6 +198,7 @@ public sealed class ProjectOverview
                 Question = card.Prompt is null ? card.Question?.Text : null,
                 Options = card.Prompt is null ? card.Question?.Options ?? [] : [],
                 InTerminal = card.Prompt is not null || card.Question is null,
+                Prompt = card.Prompt is { } stopped ? Questions.QuestionWords.Holding(stopped) : null,
                 Since = card.Question?.AskedUtc,
             });
         }

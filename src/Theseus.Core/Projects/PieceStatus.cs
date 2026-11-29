@@ -23,6 +23,9 @@ public sealed record PieceStatus(StageNodeState State, string Text)
     /// <summary>The question its session asks the owner, which its "Waits for you" item quotes (1.6); null when none.</summary>
     public OwnerQuestion? Question { get; init; }
 
+    /// <summary>The prompt its session is stopped at in its terminal; null when none.</summary>
+    public PermissionPrompt? Prompt { get; init; }
+
     /// <summary>The card the owner acts on, when it is not the piece's own: a verifier asking him something (item 6).</summary>
     public string? ActsOnCard { get; init; }
 
@@ -62,6 +65,7 @@ public sealed record PieceStatus(StageNodeState State, string Text)
                     WhoActs = "You; it does nothing until you answer in its tab.",
                     Action = PieceAction.Answer,
                     WaitsForYou = true,
+                    Prompt = prompt,
                 };
             }
 

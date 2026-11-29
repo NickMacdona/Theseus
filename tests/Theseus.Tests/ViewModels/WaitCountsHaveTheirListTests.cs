@@ -110,7 +110,8 @@ public class WaitCountsHaveTheirListTests
 
         Assert.That(heading.Rollup!.State, Is.EqualTo(RollupState.WaitingForYou));
         Assert.That(line.Button, Is.EqualTo("Read the report and decide…"));
-        Assert.That(line.Why, Does.Contain("reported back"));
+        Assert.That(line.Question, Does.EndWith("says it is finished. Accept its report?"));
+        Assert.That(line.Why, Is.EqualTo("Nothing it reports is ticked off until you accept or reject it."));
         AssertEveryMarkHasItsList(view);
     }
 

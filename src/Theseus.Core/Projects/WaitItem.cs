@@ -60,6 +60,9 @@ public sealed record WaitItem(WaitKind Kind, string Text, IReadOnlyList<string> 
     /// <summary>For a card's wait, whether it waits at a prompt in its terminal, which only its terminal can answer.</summary>
     public bool InTerminal { get; init; }
 
+    /// <summary>For a card stopped at a prompt in its terminal, what holds it, as a sentence: "It needs your permission to use Bash."</summary>
+    public string? Prompt { get; init; }
+
     /// <summary>When it began waiting, where Theseus knows: a question's asking, a pause's trip.</summary>
     public DateTimeOffset? Since { get; init; }
 

@@ -65,7 +65,14 @@ public static class WaitQuestions
                 [new("Start the project", "The project's cards may run again, and the check starts.", WaitAnswerAction.StartProject)]),
             WaitKind.CheckCannotRun when item.CheckBlock == CheckBlock.WriterPaused => new WaitQuestion(
                 $"You paused the session that writes the independent test cases, so {work} cannot be checked. Let it run again?", why,
-                [new("Let it run again", "Your pause is lifted and it starts, so it writes test cases for this work.", WaitAnswerAction.LetItRun)]),
+            [
+                new("Let it run again", "Your pause is lifted and it starts, so it writes test cases for this work.", WaitAnswerAction.LetItRun),
+                .. item.Since is null ? Array.Empty<WaitAnswer>() :
+                [
+                    new WaitAnswer("Leave it paused", $"{work} stays unchecked, and this question is not asked again unless you pause it again.",
+                        WaitAnswerAction.LeavePaused),
+                ],
+            ]),
             WaitKind.CheckCannotRun => new WaitQuestion($"The independent check of {work} cannot run. Set it going?", why,
                 [new("Set the check going…", "Theseus shows what is missing and puts it right with you.", WaitAnswerAction.WayOn)]),
             WaitKind.Decide => Decide(item, why),
@@ -113,9 +120,14 @@ public static class WaitQuestions
 
     private static string Why(WaitItem item)
     {
-        var said = item.Kind is WaitKind.Decide or WaitKind.Outside
-            ? item.Holds is { } holds ? $"Holds up {holds}." : string.Empty
-            : PlainWords.Explain(item.Text);
+        var said = item.Kind switch
+        {
+            WaitKind.Decide or WaitKind.Outside => item.Holds is { } holds ? $"Holds up {holds}." : string.Empty,
+            WaitKind.Answer when item.InTerminal => $"{PlainWords.Explain(item.Prompt ?? string.Empty)} It does nothing until you answer there.".TrimStart(),
+            WaitKind.Answer => "It does nothing until you answer.",
+            WaitKind.ConfirmReport => "Nothing it reports is ticked off until you accept or reject it.",
+            _ => PlainWords.Explain(item.Text),
+        };
         var since = item.Since is { } at ? $" Since {at.ToLocalTime():d MMM HH:mm}." : string.Empty;
         var later = item.LaterPhase is { } phase ? $" Asked for when phase {phase} starts." : string.Empty;
 
