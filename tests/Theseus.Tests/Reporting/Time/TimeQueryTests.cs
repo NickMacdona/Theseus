@@ -134,6 +134,27 @@ public class TimeQueryTests
     }
 
     [Test]
+    public void ACardOffTheBoard_IsOneRow_UnderItsTabTitle_ThoughItsLinesKnowOnlyItsKey()
+    {
+        var facts = TimeFactBuilder.Build([Machine("gone-card", At(9), At(10))], [], [], [], _ => null, TimeZoneInfo.Utc, At(23));
+        var open = new[] { new OpenTime("gone-card", "Gone card", null, null, Day, TimeSpan.FromHours(2)) };
+
+        var rows = Today([TimeDimension.Card]).Run(Data(facts, open: open)).Rows;
+
+        Assert.That(rows.Select(row => (row.Label, row[TimeMeasure.Machine].Text, row[TimeMeasure.Open].Text)),
+            Is.EqualTo(new[] { ("Gone card", "1.00", "2.00") }));
+    }
+
+    [Test]
+    public void TwoCardsWithOneTitle_StayTwoRows()
+    {
+        var cards = new[] { Card("a", "Same"), Card("b", "Same") };
+        var facts = TimeFactBuilder.Build([Machine("a", At(9), At(10)), Machine("b", At(9), At(11), session: "s2")], [], [], cards, _ => null, TimeZoneInfo.Utc, At(23));
+
+        Assert.That(Today([TimeDimension.Card]).Run(Data(facts)).Rows, Has.Count.EqualTo(2));
+    }
+
+    [Test]
     public void DayRows_ReadInCalendarOrder()
     {
         var facts = Facts([Machine("cache", At(9), At(10)), Machine("cache", At(9).AddDays(-1), At(15).AddDays(-1))]);

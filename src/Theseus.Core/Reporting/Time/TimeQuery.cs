@@ -97,13 +97,19 @@ public sealed record TimeQuery(TimeFilter Filter, IReadOnlyList<TimeDimension> G
             return;
         }
 
+        // A card is grouped by its key, not its title: a card no longer on the board is titled by its key in the attention
+        // lines but by its tab title in the run log, and two cards may share a title.
         var dimension = context.Levels[level];
-        var factsBy = facts.ToLookup(fact => KeyOf(dimension, fact), StringComparer.OrdinalIgnoreCase);
-        var runsBy = runs.Where(run => RunKeyOf(dimension, run) is not null).ToLookup(run => RunKeyOf(dimension, run)!, StringComparer.OrdinalIgnoreCase);
-        var openBy = open.Where(each => OpenKeyOf(dimension, each) is not null).ToLookup(each => OpenKeyOf(dimension, each)!, StringComparer.OrdinalIgnoreCase);
+        var byCard = dimension == TimeDimension.Card;
+        var factsBy = facts.ToLookup(fact => byCard ? fact.Card : KeyOf(dimension, fact), StringComparer.OrdinalIgnoreCase);
+        var runsBy = runs.Where(run => RunKeyOf(dimension, run) is not null)
+            .ToLookup(run => byCard ? run.Card : RunKeyOf(dimension, run)!, StringComparer.OrdinalIgnoreCase);
+        var openBy = open.Where(each => OpenKeyOf(dimension, each) is not null)
+            .ToLookup(each => byCard ? each.Card : OpenKeyOf(dimension, each)!, StringComparer.OrdinalIgnoreCase);
         var groups = factsBy.Select(group => group.Key).Concat(runsBy.Select(group => group.Key)).Concat(openBy.Select(group => group.Key))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(key => (Key: key, Facts: factsBy[key].ToList(), Runs: runsBy[key].ToList(), Open: openBy[key].ToList()))
+            .Select(id => (Key: byCard ? CardTitle(id, factsBy[id], runsBy[id], openBy[id]) : id, Facts: factsBy[id].ToList(),
+                Runs: runsBy[id].ToList(), Open: openBy[id].ToList()))
             .ToList();
 
         foreach (var group in Ordered(dimension, groups))
@@ -116,6 +122,12 @@ public sealed record TimeQuery(TimeFilter Filter, IReadOnlyList<TimeDimension> G
             rows.AddRange(childRows);
         }
     }
+
+    // The card's own title where any record knows one; its key only when none does.
+    private static string CardTitle(string key, IEnumerable<TimeFact> facts, IEnumerable<RunFact> runs, IEnumerable<OpenTime> open) =>
+        facts.Select(fact => fact.CardTitle).Concat(runs.Select(run => run.CardTitle)).Concat(open.Select(each => each.CardTitle))
+            .FirstOrDefault(title => !string.Equals(title, key, StringComparison.OrdinalIgnoreCase))
+        ?? facts.Select(fact => fact.CardTitle).FirstOrDefault() ?? key;
 
     // Days and weeks read in calendar order; anything else largest first, with the named "(no ...)" rows last.
     private static IEnumerable<(string Key, List<TimeFact> Facts, List<RunFact> Runs, List<OpenTime> Open)> Ordered(
