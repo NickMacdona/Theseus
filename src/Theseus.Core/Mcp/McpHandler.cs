@@ -238,6 +238,12 @@ public sealed partial class McpHandler
     /// </summary>
     public Func<string, bool>? IsUnattended { get; set; }
 
+    /// <summary>
+    /// A project's records folder and granted primary branch, by its name, for propose_workstream's warnings (1.4c). Unset,
+    /// or returning null, a project card is warned as one on the ordinary board is.
+    /// </summary>
+    public Func<string, ProposalProject?>? ProposalProjectOf { get; set; }
+
     /// <summary>The instructions for a card, attended or not.</summary>
     public static string InstructionsFor(bool unattended) =>
         unattended ? Instructions.Replace(AskSentence, ParkSentence, StringComparison.Ordinal) : Instructions;
@@ -1357,9 +1363,11 @@ public sealed partial class McpHandler
         };
 
         var board = _board();
-        var check = ProposalCheck.Check(request, session.WorkstreamKey, board, _links.All, _paths, _briefFolderName());
+        var inProject = board.Card(session.WorkstreamKey)?.Workstream.Project;
+        var check = ProposalCheck.Check(request, session.WorkstreamKey, board, _links.All, _paths, _briefFolderName(),
+            inProject is null ? null : ProposalProjectOf?.Invoke(inProject));
 
-        if (board.Card(session.WorkstreamKey)?.Workstream.Project is { } project && _create is not null)
+        if (inProject is { } project && _create is not null)
         {
             return CreateInProject(session, request, check, project, arguments);
         }

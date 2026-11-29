@@ -167,6 +167,88 @@ public class ProposalCheckTests
     }
 
     [Test]
+    public void Check_DoesNotWarn_ForAProjectCardsBriefInItsRecordsFolder()
+    {
+        var brief = ProjectBrief("Fix the warnings.");
+
+        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
+
+        Assert.That(result.Warnings, Has.None.Contains("outside"));
+    }
+
+    [Test]
+    public void Check_StillWarns_ForAProjectCardsBriefOutsideItsRecordsFolderAndTheBriefFolder()
+    {
+        var elsewhere = Path.Combine(_directory, "notes", "BRIEF.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(elsewhere)!);
+        File.WriteAllText(elsewhere, "Somewhere else.");
+
+        var result = CheckInProject(Request() with { Brief = elsewhere, Slug = "proposal-warnings" });
+
+        Assert.That(result.Warnings, Has.Some.Contains("outside the project's records folder"));
+    }
+
+    [Test]
+    public void Check_DoesNotWarn_ForAProjectCardNamingItsOwnBranchOffTheGrantedPrimary()
+    {
+        var brief = ProjectBrief("Branch nigel/proposal-warnings off nigel/theseus, in a fresh worktree.");
+
+        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
+
+        Assert.That(result.Warnings, Has.None.Contains("branch"));
+    }
+
+    [Test]
+    public void Check_DoesNotWarn_ForAProjectCardNamingTheBranchItsRowNames()
+    {
+        var brief = ProjectBrief("Work on the branch nigel/warnings-fix.");
+
+        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings", Branch = "nigel/warnings-fix" });
+
+        Assert.That(result.Warnings, Has.None.Contains("branch"));
+    }
+
+    [Test]
+    public void Check_StillWarns_ForAProjectCardNamingTheTrunk()
+    {
+        var brief = ProjectBrief("Make a branch and merge it into `main` when done.");
+
+        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
+
+        Assert.That(result.Warnings, Has.Some.Contains("main"));
+    }
+
+    [Test]
+    public void Check_StillWarns_ForAProjectCardNamingAnotherProjectsBranch()
+    {
+        var brief = ProjectBrief("Branch off nigel/other-project instead.");
+
+        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
+
+        Assert.That(result.Warnings, Has.Some.Contains("nigel/other-project"));
+    }
+
+    [Test]
+    public void Check_StillWarns_ForAProjectCardWhoseProjectHasNoBranchGrant()
+    {
+        var brief = ProjectBrief("Branch nigel/proposal-warnings off nigel/theseus.");
+
+        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" }, grantedPrimary: null);
+
+        Assert.That(result.Warnings, Has.Some.Contains("a branch or worktree"));
+    }
+
+    [Test]
+    public void Check_StillWarns_OnTheOrdinaryBoard_ForABriefNamingItsOwnBranch()
+    {
+        File.WriteAllText(_brief, "Branch nigel/proposal-warnings off nigel/theseus.");
+
+        var result = Check(Request() with { Slug = "proposal-warnings" });
+
+        Assert.That(result.Warnings, Has.Some.Contains("a branch or worktree"));
+    }
+
+    [Test]
     public void Check_RequiresDoneCriteria()
     {
         Assert.That(Check(Request() with { DoneCriteria = " " }).Refusal, Does.Contain("done_criteria is required"));
@@ -174,6 +256,19 @@ public class ProposalCheckTests
 
     private ProposalCheckResult Check(ProposalRequest request, IReadOnlyList<Link>? links = null) =>
         ProposalCheck.Check(request, "auth-research", _board, links ?? [], _paths, BriefFolder.DefaultName);
+
+    private ProposalCheckResult CheckInProject(ProposalRequest request, string? grantedPrimary = "nigel/theseus") =>
+        ProposalCheck.Check(request, "auth-research", _board, [], _paths, BriefFolder.DefaultName,
+            new ProposalProject(Path.Combine(_directory, "projects", "theseus", "work"), grantedPrimary));
+
+    private string ProjectBrief(string text)
+    {
+        var brief = Path.Combine(_directory, "projects", "theseus", "work", "proposal-warnings", "BRIEF.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(brief)!);
+        File.WriteAllText(brief, text);
+
+        return brief;
+    }
 
     private ProposalRequest Request() =>
         new("Cache spike", _brief, true, null, "A verdict on dropping the token cache.", [], "The cache is in the way.");
