@@ -35,6 +35,7 @@ public class SecondaryWindowFocusTests
         ["Proposal", "BriefView"],
         ["Records", "row:Entries"],
         ["Spec", "PreviewView"],
+        ["Time", "row:SummaryList"],
         ["Standup", "CloseButton"],
         ["Waits", "row:Today"],
     ];
