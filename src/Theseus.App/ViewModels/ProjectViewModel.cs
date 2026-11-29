@@ -26,7 +26,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     private static readonly StageAction[] BoxActionOrder =
     [
-        StageAction.OpenSpec, StageAction.AcceptSpec, StageAction.VerifyWithHoldouts, StageAction.Focus, StageAction.Start,
+        StageAction.OpenSpec, StageAction.AcceptSpec, StageAction.VerifyWithHoldouts, StageAction.CheckNow, StageAction.Focus, StageAction.Start,
         StageAction.Stop, StageAction.OpenRecords,
     ];
 
@@ -666,6 +666,7 @@ public sealed class ProjectViewModel : ObservableObject
             WaitKind.StartVerifier => new WaitItemViewModel(item, view.WaitCommand(item, reading.Name),
                 toolTip: Theseus.Core.Launching.StartModeChoice.VerifierTooltip),
             WaitKind.AcceptSpec or WaitKind.ConfirmAcceptance => view.SpecLine(item, reading.Name),
+            WaitKind.WriterWroteNothing => view.WriterLine(item, reading.Name),
             _ => new WaitItemViewModel(item, view.WaitCommand(item, reading.Name)),
         })];
         view.OtherWaits = [.. view.Overview.Others.Select(item => new WaitItemViewModel(item, view.WaitCommand(item, reading.Name)))];
@@ -961,6 +962,8 @@ public sealed class ProjectViewModel : ObservableObject
             StageAction.AcceptSpec => (() => Run(spec, _actions.AcceptSpec), AcceptSpecToolTip),
             StageAction.VerifyWithHoldouts => (() => _actions.VerifyWithHoldouts(key),
                 $"Create a verifier card for {piece.Workstream}: it runs the holdout scenarios and reports only a verdict"),
+            StageAction.CheckNow => (() => _actions.CheckNow?.Invoke(key),
+                $"Take the next step of {piece.Workstream}'s independent check now, and say what was done"),
             StageAction.Focus => (() => _actions.Focus(key), "Bring its terminal forward"),
             StageAction.Start => (() => _actions.Start(key), $"Start {piece.Workstream}"),
             StageAction.Stop => (() => _actions.Stop(key), $"Ask {piece.Workstream} to write its handover and stop"),
@@ -1137,6 +1140,15 @@ public sealed class ProjectViewModel : ObservableObject
             ? new WaitItemViewModel(item, wayOn.Command, button: wayOn.Label, toolTip: wayOn.ToolTip)
             : new WaitItemViewModel(item, null);
 
+    // The writer's question has Open its card beside Run it again, so it can be looked at before it is run again.
+    private WaitItemViewModel WriterLine(WaitItem item, string project) =>
+        new(item, WaitCommand(item, project), toolTip: "Start the session that writes the independent test cases again, in a fresh session")
+        {
+            SecondButton = item.CardKey is not null && _actions.OpenCard is not null ? "Open its card" : null,
+            SecondCommand = item.CardKey is { } card && _actions.OpenCard is { } open ? new RelayCommand(_ => open(card)) : null,
+            SecondToolTip = "Show its card: its runs, what it cost and how each ended",
+        };
+
     // A spec's line has View spec beside Accept spec…, so it can be read before it is decided (board-small-changes item 4).
     private WaitItemViewModel SpecLine(WaitItem item, string project)
     {
@@ -1168,6 +1180,7 @@ public sealed class ProjectViewModel : ObservableObject
                 new RelayCommand(_ => resetAndStart(card)),
             WaitKind.ResetBreaker when item is { AndStart: false, CardKey: { } card } && _actions.ResetBreaker is { } reset => new RelayCommand(_ => reset(card)),
             WaitKind.RaiseBudget when _actions.OpenOptions is { } options => new RelayCommand(_ => options()),
+            WaitKind.WriterWroteNothing when item.CardKey is { } writer && _actions.RunWriterAgain is { } again => new RelayCommand(_ => again(writer)),
             WaitKind.AddToObjective when item.CardKey is { } card && _actions.AddToProject is { } add => new RelayCommand(_ => add(project, card)),
             WaitKind.Proposal when item.ProposalId is { } proposal && _actions.ReviewProposal is { } review =>
                 new RelayCommand(_ => review(proposal)),

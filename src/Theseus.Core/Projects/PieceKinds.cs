@@ -39,7 +39,7 @@ public static class PieceKinds
     {
         PieceKind.Spec => "Works out what to build and hands the building on. Its branch is none, so it cannot change code.",
         PieceKind.Build => "Builds a change on its own branch, through spec, plan, build, check and review.",
-        PieceKind.Verify => "An independent check: a fresh session runs the hidden scenarios against another piece's build. Only you start one.",
+        PieceKind.Verify => "An independent check: a fresh session runs the hidden test cases against another piece's build. Theseus starts one by itself.",
         PieceKind.Bug => "Fixes a fault: reproduce it, state the rule, fix it, check it.",
         _ => "Work with no fixed stages, such as an inventory or an access change. Done when its objective is done.",
     };

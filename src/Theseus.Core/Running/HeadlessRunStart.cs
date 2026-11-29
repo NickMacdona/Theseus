@@ -22,6 +22,12 @@ public sealed record HeadlessRunStart(
     /// <summary>The project's piece of work the card is on, when known.</summary>
     public string? Piece { get; init; }
 
+    /// <summary>
+    /// For a scenario writer, the built work it was started to write test cases for, by slug: Theseus's retries follow
+    /// these runs, not its own lifetime (checks-run-by-themselves, 2026-11-28). Empty otherwise.
+    /// </summary>
+    public IReadOnlyList<string> ForWork { get; init; } = [];
+
     /// <summary>Whether this is the one resume after a hard cost stop that only writes the handoff.</summary>
     public bool IsHandoffRun { get; init; }
 

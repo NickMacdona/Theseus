@@ -39,7 +39,12 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
     /// <param name="holdout">Its holdout folder.</param>
     /// <param name="projectHome">Its home folder, or null for a card in no project.</param>
     /// <param name="slugs">The project's pieces of work by slug, which its Checks lines name; none for a card in no project.</param>
-    public static ScenarioWriterCard For(string projectTitle, string holdout, string? projectHome, IReadOnlyList<string>? slugs = null)
+    /// <param name="needed">
+    /// The built work no test case names yet, by slug: what this run is for. Without it a writer found test cases already
+    /// there and stopped, having written nothing, so no check could start (checks-run-by-themselves, 2026-11-28).
+    /// </param>
+    public static ScenarioWriterCard For(string projectTitle, string holdout, string? projectHome, IReadOnlyList<string>? slugs = null,
+        IReadOnlyList<string>? needed = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(projectTitle);
         ArgumentException.ThrowIfNullOrWhiteSpace(holdout);
@@ -58,6 +63,11 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
                 // Scenarios written before Checks lines name no work, so no verifier is made for them (git-22, item 7c).
                 "A scenario already there without a Checks line gets one: add it, naming the work it checks, and change nothing else in it.",
                 .. slugs is { Count: > 0 } ? [$"The project's work, by slug: {string.Join(", ", slugs)}."] : Array.Empty<string>(),
+                .. needed is { Count: > 0 }
+                    ? [$"This run is for built work that no scenario names yet: {string.Join(", ", needed)}. Write at least one scenario for each, whose Checks line names it; until one does, its independent check cannot start."]
+                    : Array.Empty<string>(),
+                // A run is counted as progress only when it commits or writes a record, so uncommitted scenarios read as nothing done.
+                "Commit each scenario to that folder's git repository once it is written.",
                 $"Keep the {VerifierCard.ResultsFolder} folder for verifiers' reports. Change nothing outside {holdout}: you write scenarios, never code.",
                 "When they are written, say so and stop.",
             ]));

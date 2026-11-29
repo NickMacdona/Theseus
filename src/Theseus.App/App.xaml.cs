@@ -681,8 +681,9 @@ public partial class App : Application
             return;
         }
 
+        var runLedger = new Theseus.Core.Running.RunLedger(Path.Combine(DataDirectory, "run-ledger.jsonl"));
         var runner = new Theseus.Core.Running.HeadlessRunner(
-            new Theseus.Core.Running.RunLedger(Path.Combine(DataDirectory, "run-ledger.jsonl")),
+            runLedger,
             settings.Read,
             new SystemClock(),
             (request, line, exited) => Theseus.Core.Running.HeadlessProcess.Start(request, line, exited),
@@ -695,6 +696,8 @@ public partial class App : Application
 
         _launcher.Headless = runner;
         _launcher.PieceFor = workstream => shell.CurrentPieceOf(workstream.Key);
+        _launcher.ForWorkOf = shell.UnnamedWorkFor;
+        shell.RunLedger = runLedger;
         shell.Headless = runner;
         mcp.ToolCalled = runner.ToolCalled;
         shell.ShowRunOutput = (title, log) => new RunOutputWindow(title, log) { Owner = ActiveWindow }.Show();

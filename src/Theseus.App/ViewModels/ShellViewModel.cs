@@ -1990,13 +1990,17 @@ public sealed partial class ShellViewModel : ObservableObject
         StartMany([created.Workstream], explain: !quietly);
     }
 
-    /// <summary>A project's scenario writer, aimed at a holdout folder, given the project's slugs for its Checks lines.</summary>
+    /// <summary>
+    /// A project's scenario writer, aimed at a holdout folder, given the project's slugs for its Checks lines and the built
+    /// work no scenario names yet, which its run is for.
+    /// </summary>
     private ScenarioWriterCard WriterFor(string? project, string fallbackTitle, string folder)
     {
         var reading = project is null ? null : Readable(project);
 
         return ScenarioWriterCard.For(reading?.File?.Title ?? fallbackTitle, folder, reading?.Folder,
-            reading?.File is { } file ? ScenarioWriterCard.BuildSlugs(file.Workstreams, key => Board.Card(key)?.Workstream.Role) : null);
+            reading?.File is { } file ? ScenarioWriterCard.BuildSlugs(file.Workstreams, key => Board.Card(key)?.Workstream.Role) : null,
+            project is not null && _unnamedWork.TryGetValue(project, out var unnamed) ? [.. unnamed.Select(piece => piece.Name)] : null);
     }
 
     /// <summary>
@@ -2006,8 +2010,10 @@ public sealed partial class ShellViewModel : ObservableObject
     private string? WriterProject(Workstream writer) => RoleProject.Of(writer, _projectReads.Current);
 
     /// <summary>
-    /// Aims a scenario writer at its project's holdout folder of today before it starts, rewriting its plan when the folder
-    /// has changed: a folder saved when the card was made sent old writers to the wrong place (git-22, item 7b).
+    /// Aims a scenario writer at its project's holdout folder, its work and the built work waiting for test cases of today,
+    /// before it starts, rewriting its plan when any has changed: a folder saved when the card was made sent old writers to
+    /// the wrong place (git-22, item 7b), and a prompt saved then named none of the work built since, so the Theseus
+    /// project's writer wrote nothing (checks-run-by-themselves, 2026-11-28).
     /// </summary>
     private Workstream AimedWriter(Workstream writer)
     {
@@ -2018,12 +2024,17 @@ public sealed partial class ShellViewModel : ObservableObject
 
         var folder = _holdouts.LocationOf(writer with { Project = project }).Folder;
 
-        if (string.IsNullOrWhiteSpace(folder) || SameFolder(writer.WorkingDirectory, folder))
+        if (string.IsNullOrWhiteSpace(folder))
         {
             return writer;
         }
 
         var aimed = WriterFor(project, writer.Title, folder);
+
+        if (SameFolder(writer.WorkingDirectory, folder) && string.Equals(writer.Prompt, aimed.Prompt, StringComparison.Ordinal))
+        {
+            return writer;
+        }
 
         if (_plans.TryRead(writer.Key) is { } plan)
         {
@@ -3024,6 +3035,9 @@ public sealed partial class ShellViewModel : ObservableObject
                 ClearVerifiers = ClearUpVerifiers,
                 ResetBreaker = key => ResetBreakers([key]),
                 ResetBreakerAndStart = ResetBreakerAndStart,
+                CheckNow = CheckItNow,
+                RunWriterAgain = RunWriterAgain,
+                OpenCard = key => ShowCard(Board.Card(key), DrawerTab.Overview),
                 OpenOptions = () => Settings.OpenCommand.Execute(null),
                 StartVerifier = key =>
                 {

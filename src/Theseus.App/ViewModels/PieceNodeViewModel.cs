@@ -291,6 +291,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
         PieceAction.OpenRecords => Actions.FirstOrDefault(action => action.Label == "Open records"),
         PieceAction.OpenEvidence => Actions.FirstOrDefault(action => action.Label.StartsWith("Open records", StringComparison.Ordinal)),
         PieceAction.AddToObjective => AddToProject,
+        PieceAction.CheckNow => Actions.FirstOrDefault(action => action.Label == VerifyStageNode.CheckNowLabel),
         _ => null,
     };
 

@@ -31,6 +31,12 @@ public sealed record RunRecord(
     /// <summary>The project's piece of work the card was on, when known, so cost can be told per piece.</summary>
     public string? Piece { get; init; }
 
+    /// <summary>
+    /// For a scenario writer, the built work it was started to write test cases for, by slug: Theseus's retries follow
+    /// these runs, not its own lifetime (checks-run-by-themselves, 2026-11-28). Null otherwise.
+    /// </summary>
+    public IReadOnlyList<string>? ForWork { get; init; }
+
     /// <summary>The limit it stopped at, when its outcome is <see cref="RunOutcome.StoppedAtLimit"/>.</summary>
     public BudgetLimit? Limit { get; init; }
 

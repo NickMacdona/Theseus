@@ -46,8 +46,8 @@ public static class StageNodeStates
         StageNodeState.Busy => "A session is working on it now.",
         StageNodeState.Stuck => "Its evidence failed, or its card is blocked.",
         StageNodeState.HoldoutsNotRun => "Built and tested by its builder, not yet checked independently. The independent check runs "
-                                         + "scenarios written by a session that did not build it and hidden from the builder (holdout "
-                                         + "scenarios). Only you start one.",
+                                         + "test cases written by a session that did not build it and hidden from the builder. Theseus "
+                                         + "starts it by itself once a test case names the work; Check it now starts the next step at once.",
         StageNodeState.HandedOn => "Done by the pieces this one handed work to.",
         StageNodeState.NotNeeded => "Skipped, with its reason: nothing was needed here.",
         StageNodeState.DoneNoRecord => "Done before the stage after it, but nothing recorded in the records folder.",

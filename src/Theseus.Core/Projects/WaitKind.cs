@@ -54,6 +54,12 @@ public enum WaitKind
     /// <summary>A card's circuit breaker tripped; only the owner's Reset lets it run again (Nigel, 2026-11-24).</summary>
     ResetBreaker,
 
+    /// <summary>
+    /// The project's scenario writer ran its tries for built work and wrote nothing for it: Run it again, or Open its card
+    /// (checks-run-by-themselves, 2026-11-28).
+    /// </summary>
+    WriterWroteNothing,
+
     /// <summary>A card's headless run stopped at a budget limit; the owner can raise it, then start the card.</summary>
     RaiseBudget,
 }
