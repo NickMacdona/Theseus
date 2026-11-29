@@ -69,12 +69,6 @@ public sealed record WaitItem(WaitKind Kind, string Text, IReadOnlyList<string> 
     /// <summary>For a criterion's ask held for a later phase, that phase; null for an ask of now (1.6b: listed under Later).</summary>
     public int? LaterPhase { get; init; }
 
-    /// <summary>
-    /// Who settles it instead of the owner, such as the session that writes the independent test cases: it is listed as
-    /// theirs, never counted as his (1.6b).
-    /// </summary>
-    public string? RoutedTo { get; init; }
-
     /// <summary>For a check that cannot run, whether the owner's own stop or pause is what holds it.</summary>
     public Waits.CheckBlock CheckBlock { get; init; }
 

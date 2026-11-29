@@ -36,7 +36,9 @@ public sealed record WaitingAsk(bool IsOwner, string What)
             return NamesTheOwner(On, ownerNames) ? null : On;
         }
 
-        if (!IsOwner)
+        // An ask written since 1.6b carries its options, so it is a question of the owner's, whatever colon it holds
+        // ("Merge strategy: squash or rebase? [Squash | Rebase]", review of 1.6b, finding 1).
+        if (!IsOwner || Options.Count > 0)
         {
             return null;
         }

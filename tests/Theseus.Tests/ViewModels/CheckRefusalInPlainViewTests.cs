@@ -109,7 +109,7 @@ public class CheckRefusalInPlainViewTests
     }
 
     [Test]
-    public void ACheckThatCannotRun_WithNoWayOn_IsNotShown_SinceAWaitWithNoAnswerIsABug()
+    public void ACheckThatCannotRun_WithNoWayOn_OffersItsWork_SoItIsStillCountedAndAnswerable()
     {
         var view = _views.BuildYourMarket(actions: Refusing(NoScenarios, null), otherWaits: pieces =>
         {
@@ -118,6 +118,7 @@ public class CheckRefusalInPlainViewTests
             return [new WaitItem(WaitKind.CheckCannotRun, "x", [build.Name]) { CardKey = build.CardKey }];
         });
 
-        Assert.That(view.Waits.Where(wait => wait.Item.Kind == WaitKind.CheckCannotRun), Is.Empty, "logged, never shown with nothing to press");
+        Assert.That(view.Waits.Single(wait => wait.Item.Kind == WaitKind.CheckCannotRun).Button, Is.EqualTo("Show its work"),
+            "never shown with nothing to press, and never dropped while the board counts it (review of 1.6b, finding 5)");
     }
 }

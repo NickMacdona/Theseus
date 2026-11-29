@@ -3022,6 +3022,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 AnswerStartRequest = (request, allow) => AnswerStartRequest(request, allow),
                 AnswerQuestion = AnswerQuestion,
                 LeavePaused = LeavePaused,
+                UnpauseAndStart = UnpauseAndStart,
                 StartProject = () => ProjectStartCommand.Execute(null),
                 ClearVerifiers = ClearUpVerifiers,
                 ResetBreaker = key => ResetBreakers([key]),

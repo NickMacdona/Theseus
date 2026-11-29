@@ -7,6 +7,9 @@ namespace Theseus.Core.Projects;
 /// </summary>
 public static class WaitEdits
 {
+    /// <summary>How an answer to a criterion's ask starts in the Decisions table, so the same question is not set again (1.6b).</summary>
+    public const string AnsweredPrefix = "Answered: ";
+
     /// <summary>Takes the asks off their criteria, keeping each criterion's other asks.</summary>
     public static string Clear(string text, IEnumerable<WaitCriterion> criteria) =>
         Rewrite(text, criteria, _ => null);

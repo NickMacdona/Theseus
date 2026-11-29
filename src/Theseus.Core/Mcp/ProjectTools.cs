@@ -356,10 +356,10 @@ public sealed class ProjectTools
             var options = Strings(arguments, "options").Select(option => option.Trim()).Where(option => option.Length > 0).ToList();
 
             if (question is null || !question.EndsWith('?') || options.Count is 0 or > 4
-                || options.Any(option => option.IndexOfAny(['|', '[', ']', ';']) >= 0) || question.IndexOfAny(['[', ']']) >= 0)
+                || options.Any(option => option.IndexOfAny(['|', '[', ']', ';']) >= 0) || question.IndexOfAny(['[', ']', '|']) >= 0)
             {
                 return ProjectToolOutcome.Refused("A wait on a person needs question, one sentence a colleague understands with no context, "
-                                                  + "ending in \"?\", and options, 1 to 4 short answers each saying the outcome, with no | [ ] or ;. "
+                                                  + "ending in \"?\", and options, 1 to 4 short answers each saying the outcome, with no | [ ] or ; (and none of | [ ] in the question). "
                                                   + "For example: question \"Which night can the bug-fixing project run unattended?\", "
                                                   + "options [\"Tonight\", \"Tomorrow night\"]. The owner can always answer in his own words as well.");
             }
@@ -384,15 +384,29 @@ public sealed class ProjectTools
     // The owner's answer to a question, from the Decisions row the Waits window writes, or null when he has not answered it.
     private static string? Answered(ProjectFileReading reading, string question)
     {
-        var row = $"{WaitsLog.AnsweredPrefix}{question} → ";
+        var row = $"{WaitEdits.AnsweredPrefix}{question} → ";
 
         return reading.Text?.Split('\n').Select(line => line.IndexOf(row, StringComparison.OrdinalIgnoreCase) is var at and >= 0 ? line[(at + row.Length)..] : null)
             .OfType<string>().Select(rest => rest.Split('|')[0].Trim()).FirstOrDefault();
     }
 
-    private static CriterionWaiting? Waiting(string entry) =>
-        entry.Trim().Length == 0 ? null : CriterionWaiting.Parse($"{CriterionWaiting.Label} {entry.Trim()}")
-                                          ?? throw new ProjectEditRefusedException($"waiting entry '{entry}' is not 'owner: <what>' or 'work: <what>'");
+    // A criterion written here may wait on work only: a person is asked through set_waiting, which needs the question and its
+    // answers (review of 1.6b, finding 4).
+    private static CriterionWaiting? Waiting(string entry)
+    {
+        if (entry.Trim().Length == 0)
+        {
+            return null;
+        }
+
+        var waiting = CriterionWaiting.Parse($"{CriterionWaiting.Label} {entry.Trim()}")
+                      ?? throw new ProjectEditRefusedException($"waiting entry '{entry}' is not 'work: <what>'");
+
+        return waiting.OwnerAsks.Count > 0
+            ? throw new ProjectEditRefusedException(
+                $"waiting entry '{entry}' waits on a person: write the criterion without it, then call set_waiting with the question and its options")
+            : waiting;
+    }
 
     private static (string Objective, int Index, string Text)? Criterion(ProjectFileReading reading, JsonObject arguments)
     {

@@ -38,7 +38,8 @@ public sealed partial class McpHandler
     /// <summary>What an attended card is told about asking the owner.</summary>
     public const string AskSentence =
         "When you need the user's answer before you can go on, ask with the question tool and call ask_owner with the "
-        + "same question, so it shows in Theseus; never ask only in prose, which leaves your card looking finished. ";
+        + "same question and its options, so it shows in Theseus with a button per answer; never ask only in prose, which "
+        + "leaves your card looking finished. ";
 
     /// <summary>
     /// What a card of an unattended project is told instead (2.4 W2): nobody is at the desk, so it parks, following the
@@ -597,7 +598,7 @@ public sealed partial class McpHandler
                     {
                         ["type"] = "array",
                         ["items"] = new JsonObject { ["type"] = "string" },
-                        ["description"] = "Optional: per criterion, in order, \"owner: <what>\", \"work: <what>\" or empty.",
+                        ["description"] = "Optional: per criterion, in order, \"work: <what>\" or empty. A wait on a person is set afterwards with set_waiting, with its question and options.",
                     },
                 },
                 "phase", "title", "criteria"),
@@ -616,7 +617,7 @@ public sealed partial class McpHandler
                     {
                         ["type"] = "array",
                         ["items"] = new JsonObject { ["type"] = "string" },
-                        ["description"] = "Optional: per criterion, in order, \"owner: <what>\", \"work: <what>\" or empty.",
+                        ["description"] = "Optional: per criterion, in order, \"work: <what>\" or empty. A wait on a person is set afterwards with set_waiting, with its question and options.",
                     },
                 },
                 "objective", "criteria"),

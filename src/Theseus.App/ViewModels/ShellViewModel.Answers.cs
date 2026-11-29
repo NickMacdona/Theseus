@@ -40,6 +40,12 @@ public sealed partial class ShellViewModel
         {
             FocusCardCommand.Execute(card);
 
+            // An option pressed on its row was not given, so it is said rather than lost (review of 1.6b, nit 7).
+            if (given is not null)
+            {
+                Notice = $"\"{given}\" was not given: {card.Title} waits in its terminal, which is brought forward to answer there.";
+            }
+
             return;
         }
 

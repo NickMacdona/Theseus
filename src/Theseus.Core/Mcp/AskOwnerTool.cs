@@ -70,7 +70,7 @@ public sealed class AskOwnerTool
     /// </summary>
     public const string Parked =
         "Parked: shown on the board, on your card, in Waits for you and in Needs you. Nobody is at the desk, so do not ask "
-        + "it in this tab. Record who it waits on with set_waiting, and carry on with every part of the work that does not "
+        + "it in this tab. Record who it waits on with set_waiting, giving the question and its options, and carry on with every part of the work that does not "
         + "depend on the answer; when nothing is left, commit, write your handoff and call report_back with verdict partial.";
 
     /// <summary>Runs the tool for a session: the reply's text, and whether it was refused.</summary>

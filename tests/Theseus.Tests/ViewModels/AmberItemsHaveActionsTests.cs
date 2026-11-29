@@ -34,7 +34,7 @@ public class AmberItemsHaveActionsTests
         yield return _views.BuildYourMarket(otherWaits: _ =>
         [
             new WaitItem(WaitKind.ConfirmReport, "A check reported.", []),
-            new WaitItem(WaitKind.CheckCannotRun, "No folder.", []),
+            new WaitItem(WaitKind.CheckCannotRun, "No folder.", ["a-piece-with-no-box"]),
             new WaitItem(WaitKind.ResetBreaker, "Paused.", []) { CardKey = "writer", Since = DateTimeOffset.UnixEpoch },
         ]);
     }
@@ -55,6 +55,22 @@ public class AmberItemsHaveActionsTests
     }
 
     [Test]
+    public void AWaitWhoseAnswersCannotBeCarriedOut_OffersItsWork_SoTheBoardAndTheBandAgree()
+    {
+        string? named = null;
+        var view = _views.BuildYourMarket(otherWaits: pieces =>
+        {
+            named = pieces.First(piece => piece.IsCurrentPiece).Name;
+
+            return [new WaitItem(WaitKind.CheckCannotRun, "The check cannot run.", [named]) { Subject = "A build" }];
+        });
+        var line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.CheckCannotRun);
+
+        Assert.That(line.Answers.Select(answer => answer.Label), Is.EqualTo(new[] { "Show its work" }));
+        Assert.That(view.Waits, Has.Count.EqualTo(view.Overview.Waits.Count), "the band counts what the board and the sentence count");
+    }
+
+    [Test]
     public void AWaitNothingCanAnswer_IsNotShown_AndTheBandCountsOnlyWhatItShows()
     {
         var view = _views.BuildYourMarket(otherWaits: _ => [new WaitItem(WaitKind.ConfirmReport, "A check reported.", [])]);
@@ -70,21 +86,5 @@ public class AmberItemsHaveActionsTests
 
         Assert.That(view.Waits.Select(line => line.Item.Kind), Has.No.Member(WaitKind.Delivering));
         Assert.That(view.UnderwayText, Does.Contain("Checking one build"));
-    }
-
-    [Test]
-    public void ACheckOnlyTheTestCaseWriterCanSettle_IsTheirs_NotCountedAsHis()
-    {
-        var routed = new WaitItem(WaitKind.CheckCannotRun, "No independent test case covers it yet.", [])
-        {
-            CardKey = "a-build",
-            Subject = "Lead notes",
-            RoutedTo = "the session that writes the independent test cases",
-        };
-        var view = _views.BuildYourMarket(otherWaits: _ => [routed]);
-
-        Assert.That(view.Waits.Select(line => line.Item), Has.No.Member(routed));
-        Assert.That(view.OtherWaits.Select(line => line.Item), Has.Member(routed));
-        Assert.That(view.OthersText, Does.Contain("on the session that writes the independent test cases"));
     }
 }

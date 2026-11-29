@@ -35,6 +35,9 @@ public sealed record WaitsViewModel(
     /// <summary>Whether anything is asked for later.</summary>
     public bool HasLater => Later.Count > 0;
 
+    /// <summary>Whether Later starts unfolded: opened from a phase's held line, it shows what was asked for.</summary>
+    public bool IsLaterOpen { get; init; }
+
     /// <summary>"Waiting on others (2)".</summary>
     public string OthersHeading => $"Waiting on others ({Others.Count})";
 

@@ -128,7 +128,7 @@ public class WaitQuestionsTests
         WaitQuestion Of(CheckBlock block) => WaitQuestions.For(new WaitItem(WaitKind.CheckCannotRun, "x", []) { CheckBlock = block, Subject = "Auth" })!;
 
         Assert.That(Of(CheckBlock.ProjectStopped).Answers.Single().Action, Is.EqualTo(WaitAnswerAction.StartProject));
-        Assert.That(Of(CheckBlock.WriterPaused).Answers.Single().Action, Is.EqualTo(WaitAnswerAction.GoToTerminal));
+        Assert.That(Of(CheckBlock.WriterPaused).Answers.Single().Action, Is.EqualTo(WaitAnswerAction.LetItRun));
         Assert.That(Of(CheckBlock.None).Answers.Single().Action, Is.EqualTo(WaitAnswerAction.WayOn));
     }
 

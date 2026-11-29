@@ -378,7 +378,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>"Waits on others: 4, on the gateway team and the DPO.", or empty: said, not counted.</summary>
     public string OthersText => Overview.Others.Count == 0
         ? string.Empty
-        : $"Waits on others: {Overview.Others.Count}, on {Names([.. Overview.Others.Select(wait => wait.Who ?? wait.RoutedTo!).Distinct(StringComparer.OrdinalIgnoreCase)])}.";
+        : $"Waits on others: {Overview.Others.Count}, on {Names([.. Overview.Others.Select(wait => wait.Who!).Distinct(StringComparer.OrdinalIgnoreCase)])}.";
 
     /// <summary>Respond… on the others' line: the checklist with theirs ticked.</summary>
     public ICommand RespondToOthersCommand { get; }
@@ -395,14 +395,16 @@ public sealed class ProjectViewModel : ObservableObject
     public bool HasNoPieceWaits => NoPieceWaits.Count > 0;
 
     /// <summary>The Waits window: today's questions, those for later phases, and those on others (1.6b).</summary>
-    public WaitsViewModel WaitsWindow() =>
-        new(Title, Waits, [.. Phases.SelectMany(phase => phase.Held)], OtherWaits);
+    /// <param name="openLater">Whether Later opens unfolded, as Show in Waits… on a phase's held line asks.</param>
+    public WaitsViewModel WaitsWindow(bool openLater = false) =>
+        new(Title, Waits, [.. Phases.SelectMany(phase => phase.Held)], OtherWaits) { IsLaterOpen = openLater };
 
     /// <summary>Opens the Waits window, where each of these has its answers on its row.</summary>
     public void Respond(IEnumerable<WaitItem> concerned)
     {
         ArgumentNullException.ThrowIfNull(concerned);
-        AllWaitsRequested?.Invoke(this, WaitsWindow());
+        var asked = concerned.ToList();
+        AllWaitsRequested?.Invoke(this, WaitsWindow(openLater: asked.Count > 0 && asked.All(item => item.LaterPhase is not null)));
     }
 
     private static string Names(IReadOnlyList<string> names) =>
@@ -1122,6 +1124,15 @@ public sealed class ProjectViewModel : ObservableObject
                 : null).OfType<WaitAnswerViewModel>(),
         ];
 
+        // Its own answers cannot be carried out here, such as a plan not yet readable: it still counts on the board and in the
+        // sentence, so it shows, with the way to the work whose own buttons settle it (review of 1.6b, finding 5).
+        if (answers.Count == 0 && answerable && item.Pieces.Count > 0 && AllNodes.FirstOrDefault(each => each.Name == item.Pieces[0]) is { } work)
+        {
+            WaitsLog.Once($"A wait's own answers cannot be carried out, so it offers its work instead: {item.Kind}, {question.Question}");
+            answers.Add(new WaitAnswerViewModel("Show its work", "The project view moves to the work, where its own buttons are.",
+                new RelayCommand(_ => Select(work))));
+        }
+
         if (answers.Count == 0 && answerable)
         {
             WaitsLog.Once($"A wait has no answer this view can carry out, so it is not shown: {item.Kind}, {question.Question}");
@@ -1165,6 +1176,8 @@ public sealed class ProjectViewModel : ObservableObject
             (WaitAnswerAction.ReadAndDecide, WaitKind.ConfirmReport or WaitKind.Proposal) when card is not null && _actions.OpenLinks is { } open =>
                 new RelayCommand(_ => open(card)),
             (WaitAnswerAction.StartCheckAgain, _) when card is not null => new RelayCommand(_ => StartVerifier(card)),
+            (WaitAnswerAction.LetItRun, WaitKind.CheckCannotRun) when card is not null && _actions.UnpauseAndStart is { } unpause =>
+                new RelayCommand(_ => unpause(card)),
             (WaitAnswerAction.LetItRun, _) when item.AndStart && card is not null && _actions.ResetBreakerAndStart is { } resetAndStart =>
                 new RelayCommand(_ => resetAndStart(card)),
             (WaitAnswerAction.LetItRun, _) when !item.AndStart && card is not null && _actions.ResetBreaker is { } reset =>
@@ -1198,7 +1211,7 @@ public sealed class ProjectViewModel : ObservableObject
     // An answer to a criterion's ask clears it from every criterion it covers, and is recorded so it is not asked again.
     private void Record(WaitItem item, string question, string answer) =>
         _edits!.EditFile!(text => ProjectFileEditor.AddDecision(WaitEdits.Clear(text, item.Criteria), Today(),
-            $"{WaitsLog.AnsweredPrefix}{question} → {answer}", "owner"), $"Recorded your answer in {Title}.");
+            $"{WaitEdits.AnsweredPrefix}{question} → {answer}", "owner"), $"Recorded your answer in {Title}.");
 
     private void ToggleFold(IFoldable fold)
     {

@@ -96,6 +96,9 @@ public sealed record ProjectViewActions(
     /// <summary>Leaves a card paused, by key and the time of the pause, so its question is not asked again (1.6b).</summary>
     public Action<string, DateTimeOffset>? LeavePaused { get; init; }
 
+    /// <summary>Lifts the owner's pause on a card Theseus made and starts it, by key (review of 1.6b, finding 3).</summary>
+    public Action<string>? UnpauseAndStart { get; init; }
+
     /// <summary>Starts the open project, as its Start does, so its checks can run (1.6b).</summary>
     public Action? StartProject { get; init; }
 

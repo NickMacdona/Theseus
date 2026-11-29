@@ -103,7 +103,7 @@ public sealed class ProjectOverview
         var asks = CriterionAsks(file, names);
         var waits = WaitsOf(file, pieces, [.. links], proposals, startRequests ?? [], titleOf, others ?? []);
         waits.AddRange(asks.Where(ask => ask.Phase is null && ask.Item.Who is null).Select(ask => ask.Item));
-        waits.AddRange((otherWaits ?? []).Where(wait => wait.RoutedTo is null));
+        waits.AddRange(otherWaits ?? []);
 
         if (wrongVerifiers is { Count: > 0 } wrong)
         {
@@ -126,11 +126,7 @@ public sealed class ProjectOverview
             TalliesOf(file, pieces, accepted), waits, [.. underway ?? [], .. delivering])
         {
             ClearUpNotice = clearUpNotice,
-            Others =
-            [
-                .. asks.Where(ask => ask.Phase is null && ask.Item.Who is not null).Select(ask => ask.Item),
-                .. (otherWaits ?? []).Where(wait => wait.RoutedTo is not null),
-            ],
+            Others = [.. asks.Where(ask => ask.Phase is null && ask.Item.Who is not null).Select(ask => ask.Item)],
             Held = asks.Where(ask => ask.Phase is not null).GroupBy(ask => ask.Phase!.Value)
                 .ToDictionary(group => group.Key, group => (IReadOnlyList<WaitItem>)[.. group.Select(ask => ask.Item)]),
             OwnerNames = names,

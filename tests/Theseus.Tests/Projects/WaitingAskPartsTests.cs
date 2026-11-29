@@ -56,4 +56,13 @@ public class WaitingAskPartsTests
         Assert.That(ask.Later(4).What, Is.EqualTo("Which? [A | B] (from phase 4)"));
         Assert.That(ask.Later(4).Later(5).What, Is.EqualTo("Which? [A | B] (from phase 5)"), "one mark, the latest");
     }
+
+    [Test]
+    public void AQuestionWithAColon_StaysTheOwners_SinceItCarriesItsOptions()
+    {
+        var ask = CriterionWaiting.Parse("Waiting: owner: Merge strategy: squash or rebase? [Squash | Rebase]")!.Asks.Single();
+
+        Assert.That(ask.Who([]), Is.Null, "review of 1.6b, finding 1: it was read as waiting on \"Merge strategy\"");
+        Assert.That(ask.Question, Is.EqualTo("Merge strategy: squash or rebase?"));
+    }
 }
