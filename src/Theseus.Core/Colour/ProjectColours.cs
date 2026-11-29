@@ -8,9 +8,11 @@ namespace Theseus.Core.Colour;
 public static class ProjectColours
 {
     /// <summary>
-    /// The saved colours with a project colour for every project that has none, or has one from outside the palette. They
-    /// are given in name order, so the result does not depend on the order the projects were read in. The same dictionary
-    /// comes back when nothing changed.
+    /// The saved colours with a project colour for every project that has none, or has one from outside the palette. Where
+    /// projects on the board share a colour and the palette still has one nobody holds, all but the first in name order
+    /// take an unused one (Nigel, 2026-11-29: "spread them out"), so colours tell projects apart wherever they are shown.
+    /// Colours are given in name order, so the result does not depend on the order the projects were read in. The same
+    /// dictionary comes back when nothing changed.
     /// </summary>
     /// <param name="saved">The colours kept so far, by project name.</param>
     /// <param name="projects">The names of the projects on the board.</param>
@@ -19,17 +21,13 @@ public static class ProjectColours
         ArgumentNullException.ThrowIfNull(saved);
         ArgumentNullException.ThrowIfNull(projects);
 
-        var missing = projects
-            .Where(name => Of(saved, name) is null)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+        var names = projects.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        var missing = names.Where(name => Of(saved, name) is null).ToList();
+        var sharing = names.Where(name => Of(saved, name) is not null)
+            .GroupBy(name => Of(saved, name)!, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(group => group.Skip(1))
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
-
-        if (missing.Count == 0)
-        {
-            return saved;
-        }
-
         var colours = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var (name, colour) in saved)
@@ -38,6 +36,24 @@ public static class ProjectColours
             {
                 colours[name] = colour;
             }
+        }
+
+        var spread = false;
+
+        foreach (var name in sharing)
+        {
+            if (ProjectColourPalette.All.FirstOrDefault(colour => !colours.Values.Contains(colour, StringComparer.OrdinalIgnoreCase)) is not { } unused)
+            {
+                break;
+            }
+
+            colours[name] = unused;
+            spread = true;
+        }
+
+        if (missing.Count == 0 && !spread)
+        {
+            return saved;
         }
 
         foreach (var name in missing)

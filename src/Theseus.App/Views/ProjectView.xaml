@@ -878,24 +878,32 @@
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
-                <DockPanel>
-                    <!-- View spec, then the line's own button, in reading order, so Tab meets them so (B2; board-small-changes item 4). -->
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                        <Button x:Name="WaitSecondButton" Content="{Binding SecondButton, Converter={StaticResource AccessKeyEscape}}"
-                                Command="{Binding SecondCommand}" Style="{StaticResource CommandButton}" Margin="12,0,0,0" FontSize="14"
-                                ToolTip="{Binding SecondToolTip}" ToolTipService.ShowOnDisabled="True"
-                                AutomationProperties.Name="{Binding SecondButton}"
-                                Visibility="{Binding HasSecondButton, Converter={StaticResource Visible}}" />
-                        <Button x:Name="WaitButton" Content="{Binding Button, Converter={StaticResource AccessKeyEscape}}"
-                                Command="{Binding Command}" Style="{StaticResource CommandButton}" Margin="12,0,0,0" FontSize="14"
-                                ToolTip="{Binding ToolTip}" ToolTipService.ShowOnDisabled="True"
-                                AutomationProperties.Name="{Binding Button}"
-                                Visibility="{Binding HasButton, Converter={StaticResource Visible}}" />
-                    </StackPanel>
-                    <TextBlock x:Name="WaitText" local:LinkedText.Text="{Binding Text}" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}"
+                <!-- The wait as its question, then a button per answer, each labelled with its outcome, with what happens next as
+                     its tooltip: amber means you can act on this now, so nothing here is without its action (1.6b points 2, 3c). -->
+                <StackPanel>
+                    <TextBlock x:Name="WaitText" local:LinkedText.Text="{Binding Question}" FontSize="14" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                </DockPanel>
+                    <TextBlock x:Name="WaitWhy" Text="{Binding Why}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Visibility="{Binding HasWhy, Converter={StaticResource Visible}}" />
+                    <ItemsControl x:Name="WaitAnswers" ItemsSource="{Binding Answers}" Focusable="False" Margin="0,2,0,0"
+                                  ItemContainerStyle="{StaticResource ItemNamedByLabel}"
+                                  AutomationProperties.Name="{Binding Question, StringFormat='Answers to: {0}'}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:WaitAnswerViewModel}">
+                                <Button x:Name="WaitButton" Content="{Binding Label, Converter={StaticResource AccessKeyEscape}}"
+                                        Command="{Binding Command}" Style="{StaticResource CommandButton}" Margin="0,4,12,0" FontSize="14"
+                                        ToolTip="{Binding Then}" ToolTipService.ShowOnDisabled="True"
+                                        AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Then}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
             </Border>
         </DataTemplate>
 
@@ -981,12 +989,6 @@
                         <ItemsControl ItemsSource="{Binding Waits}" ItemTemplate="{StaticResource WaitLine}" Focusable="False"
                                       ItemContainerStyle="{StaticResource ItemNamedByText}"
                                       AutomationProperties.Name="Waits for you under this objective" />
-                        <!-- The objective's waits in the checklist, ticked: the same actions as the band and the dialog. -->
-                        <Button x:Name="RespondToObjective" Command="{Binding RespondCommand}" Style="{StaticResource CommandButton}"
-                                HorizontalAlignment="Left" Margin="0,0,0,8" FontSize="14"
-                                ToolTip="Open the waits checklist with this objective's waits ticked" AutomationProperties.Name="Respond to this objective's waits">
-                            <TextBlock Text="Respond to these…" />
-                        </Button>
                     </StackPanel>
                 </Border>
                 <Border x:Name="ObjectiveBranch" Margin="16,12,0,0" Padding="16,0,0,0" BorderThickness="2,0,0,0"
@@ -1032,9 +1034,9 @@
                                     <TextBlock x:Name="PhaseHeldText" Text="{Binding HeldText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0"
                                                VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                     <Button x:Name="RespondToHeld" Command="{Binding RespondCommand}" Style="{StaticResource CommandButton}" FontSize="12"
-                                            ToolTip="Open the waits checklist with this phase's waits ticked"
-                                            AutomationProperties.Name="Respond to this phase's waits">
-                                        <TextBlock Text="Respond…" />
+                                            ToolTip="Open Waits, where each question asked for this phase has its answers"
+                                            AutomationProperties.Name="Show this phase's questions in Waits">
+                                        <TextBlock Text="Show in Waits…" />
                                     </Button>
                                 </WrapPanel>
                             </StackPanel>
@@ -1135,12 +1137,12 @@
                         </Button>
                     </StackPanel>
                 </Border>
-                <!-- What waits on others: said, with Respond…, never counted as his (git-22 for Nigel, 2026-11-24). -->
+                <!-- What waits on others: said, with Show in Waits…, never counted as his (git-22 for Nigel, 2026-11-24). -->
                 <DockPanel x:Name="OthersLine" Margin="0,8,0,0" Visibility="{Binding OthersText, Converter={StaticResource NotEmpty}}">
                     <Button x:Name="RespondToOthers" DockPanel.Dock="Right" Command="{Binding RespondToOthersCommand}" Style="{StaticResource CommandButton}"
-                            Margin="12,0,0,0" FontSize="14" ToolTip="Open the waits checklist with the waits on others ticked"
-                            AutomationProperties.Name="Respond to the waits on others">
-                        <TextBlock Text="Respond…" />
+                            Margin="12,0,0,0" FontSize="14" ToolTip="Open Waits, where what others settle is listed under Waiting on others"
+                            AutomationProperties.Name="Show what waits on others in Waits">
+                        <TextBlock Text="Show in Waits…" />
                     </Button>
                     <TextBlock x:Name="OthersText" Text="{Binding OthersText}" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />

@@ -111,7 +111,7 @@ public class NoDuplicateVerifierTests
         var line = Of(view, WaitKind.StartVerifier).Single();
         var start = view.AllNodes.Single(node => node.Name == _build).Actions.Single(action => action.Label == $"Start {Verifier} again");
 
-        Assert.That(line.ToolTip, Does.Contain("fresh verification run"), "Nigel, 2026-11-25: a resumed verifier ended at once");
+        Assert.That(line.Answers.Single().Then, Does.Contain("fresh session"), "Nigel, 2026-11-25: a resumed verifier ended at once");
         Assert.That(start.ToolTip, Does.Contain("fresh verification run"));
     }
 
@@ -120,8 +120,8 @@ public class NoDuplicateVerifierTests
     {
         var line = Of(WithVerifier(SessionLifecycle.NotStarted, failed: WhyNot), WaitKind.StartVerifier).Single();
 
-        Assert.That(line.Button, Is.EqualTo("Start again"));
-        Assert.That(line.Text, Is.EqualTo($"{Verifier} is not running and has not reported: {WhyNot}."));
+        Assert.That(line.Button, Is.EqualTo("Start the check again"));
+        Assert.That(line.Why, Does.StartWith($"{Verifier} is not running and has not reported: {WhyNot}."));
 
         line.Command!.Execute(null);
 
@@ -135,9 +135,9 @@ public class NoDuplicateVerifierTests
     {
         var line = Of(WithVerifier(lifecycle, hasRun: hasRun), WaitKind.StartVerifier).Single();
 
-        Assert.That(line.Text, Is.EqualTo($"{Verifier} is not running and has not reported."),
+        Assert.That(line.Why, Does.StartWith($"{Verifier} is not running and has not reported."),
             "review of the auto-start, must fix 2 and 3: after a restart, a lapsed ticket or a session that exited at once it was stuck");
-        Assert.That(line.Button, Is.EqualTo("Start again"));
+        Assert.That(line.Button, Is.EqualTo("Start the check again"));
     }
 
     [Test]

@@ -25,7 +25,9 @@ public sealed partial class ShellViewModel
     /// tab, or with nothing recorded, is brought forward as before, since only its tab can answer that, and a marker typed
     /// into an open dialog would answer it.
     /// </summary>
-    public void AnswerQuestion(string cardKey)
+    /// <param name="cardKey">The card asking.</param>
+    /// <param name="given">The option pressed on its row (1.6b); null asks for the answer in its window.</param>
+    public void AnswerQuestion(string cardKey, string? given = null)
     {
         if (Board.Card(cardKey) is not { } card)
         {
@@ -33,32 +35,49 @@ public sealed partial class ShellViewModel
         }
 
         if (card.Prompt is not null || card.Question is not { IsOpen: true } question || card.Workstream.LastSessionId is not { } sessionId
-            || AskAnswer is not { } ask
+            || (given is null && AskAnswer is null)
             || string.Equals(Sessions.Find(sessionId)?.Status, "waiting", StringComparison.OrdinalIgnoreCase))
         {
             FocusCardCommand.Execute(card);
+
+            // An option pressed on its row was not given, so it is said rather than lost (review of 1.6b, nit 7).
+            if (given is not null)
+            {
+                Notice = $"\"{given}\" was not given: {card.Title} waits in its terminal, which is brought forward to answer there.";
+            }
 
             return;
         }
 
         var reach = ReachOf(card);
-        var model = ask(new AnswerQuestionViewModel(card.Title, question, reach == AnswerReach.Tab, ReachesWhen(reach)));
+        string answer;
 
-        if (model is null)
+        if (given is not null)
         {
-            return;
+            answer = given;
         }
-
-        if (model.GoToTab)
+        else
         {
-            FocusCardCommand.Execute(card);
+            var model = AskAnswer!(new AnswerQuestionViewModel(card.Title, question, reach == AnswerReach.Tab, ReachesWhen(reach)));
 
-            return;
-        }
+            if (model is null)
+            {
+                return;
+            }
 
-        if (model.Answer is not { } answer)
-        {
-            return;
+            if (model.GoToTab)
+            {
+                FocusCardCommand.Execute(card);
+
+                return;
+            }
+
+            if (model.Answer is not { } typed)
+            {
+                return;
+            }
+
+            answer = typed;
         }
 
         if (reach is AnswerReach.Tab or AnswerReach.Headless && !HookInstallation.IsInstalled(SettingsFile()))

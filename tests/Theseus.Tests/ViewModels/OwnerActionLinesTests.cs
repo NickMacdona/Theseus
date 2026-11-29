@@ -40,31 +40,29 @@ public class OwnerActionLinesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(line.Button, Is.EqualTo("Accept spec…"));
-            Assert.That(_views.Ran, Is.EqualTo(new[] { $"AcceptSpec:{APiece}" }));
+            Assert.That(line.Button, Is.EqualTo("Read the plan and decide…"));
+            Assert.That(_views.Ran, Is.EqualTo(new[] { $"OpenSpec:{APiece}" }), "the plan opens, with Accept and Send back at its foot");
             Assert.That(view.Waits, Has.Count.GreaterThanOrEqualTo(1));
         });
     }
 
     [Test]
-    public void AWaitingSpecsLine_AlsoHasViewSpec_WhichOpensItInTheSpecWindow()
+    public void AWaitingSpecsLine_AsksWhetherThePlanIsWhatHeWants_AndSaysWhatAcceptingDoes()
     {
         var view = _views.One("feature", Files("spec.md", "plan.md", "implementation.md"), SessionLifecycle.Idle);
         var line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.AcceptSpec);
 
-        line.SecondCommand!.Execute(null);
-
-        Assert.That((line.HasSecondButton, line.SecondButton), Is.EqualTo((true, "View spec")));
-        Assert.That(line.SecondToolTip, Is.EqualTo(ProjectViewModel.ViewSpecToolTip));
-        Assert.That(_views.Ran, Is.EqualTo(new[] { $"OpenSpec:{APiece}" }));
+        Assert.That(line.Question, Does.StartWith("Is the plan for ").And.EndWith(" what you want built?"));
+        Assert.That(line.Answers.Single().Then, Does.Contain("Accepting it lets the work go on to be built"));
     }
 
     [Test]
-    public void ALineThatIsNotASpec_HasNoSecondButton()
+    public void APausedCard_OffersLetItRunAgain_AndLeaveItPaused()
     {
-        var view = _views.BuildYourMarket(otherWaits: _ => [ResetLine()]);
+        var view = _views.BuildYourMarket(otherWaits: _ => [ResetLine() with { Since = DateTimeOffset.UnixEpoch }]);
 
-        Assert.That(view.Waits.Single(wait => wait.Item.Kind == WaitKind.ResetBreaker).HasSecondButton, Is.False);
+        Assert.That(view.Waits.Single(wait => wait.Item.Kind == WaitKind.ResetBreaker).Answers.Select(answer => answer.Label),
+            Is.EqualTo(new[] { "Let it run again", "Leave it paused" }));
     }
 
     [Test]
@@ -83,7 +81,7 @@ public class OwnerActionLinesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(shown.Button, Is.EqualTo("Reset breaker and start"));
+            Assert.That(shown.Button, Is.EqualTo("Let it run again"));
             Assert.That(ran, Is.EqualTo(new[] { "ResetAndStart:write-scenarios" }));
         });
     }
@@ -104,7 +102,7 @@ public class OwnerActionLinesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(shown.Button, Is.EqualTo("Reset breaker"));
+            Assert.That(shown.Button, Is.EqualTo("Let it run again"));
             Assert.That(ran, Is.EqualTo(new[] { "Reset:own" }));
         });
     }

@@ -42,24 +42,36 @@ public sealed record WaitItem(WaitKind Kind, string Text, IReadOnlyList<string> 
     /// </summary>
     public bool AndStart { get; init; }
 
-    /// <summary>The button's label, or null for something outside Theseus.</summary>
-    public string? Button => Kind switch
-    {
-        WaitKind.AcceptSpec => "Accept spec…",
-        WaitKind.ConfirmAcceptance => "Confirm…",
-        WaitKind.Answer => "Answer it",
-        WaitKind.Unblock => "Focus",
-        WaitKind.StartVerifier => "Start again",
-        WaitKind.AddToObjective => "Add to project…",
-        WaitKind.ConfirmReport => "Confirm report…",
-        WaitKind.Proposal => "Review…",
-        WaitKind.StartRequest => "Allow or refuse…",
-        WaitKind.ClearVerifiers => "Clear up verifiers…",
-        WaitKind.CheckCannotRun => "Independent check…",
-        WaitKind.Decide or WaitKind.Outside => "Respond…",
-        WaitKind.ResetBreaker => AndStart ? "Reset breaker and start" : "Reset breaker",
-        WaitKind.RaiseBudget => "Options…",
-        WaitKind.WriterWroteNothing => "Run it again",
-        _ => null,
-    };
+    /// <summary>The work it concerns, by its title, for the question it is asked as (1.6b); null when it concerns none.</summary>
+    public string? Subject { get; init; }
+
+    /// <summary>
+    /// The question itself, for a session's question or a criterion's ask: its own words, without whom or options (1.6b).
+    /// Null for the other kinds, whose question <see cref="Waits.WaitQuestions"/> words.
+    /// </summary>
+    public string? Question { get; init; }
+
+    /// <summary>For a criterion's ask, what it holds up: "objective 2.4, The factory runs the night without the owner".</summary>
+    public string? Holds { get; init; }
+
+    /// <summary>The answers offered with a session's question or a criterion's ask; empty when none were given.</summary>
+    public IReadOnlyList<string> Options { get; init; } = [];
+
+    /// <summary>For a card's wait, whether it waits at a prompt in its terminal, which only its terminal can answer.</summary>
+    public bool InTerminal { get; init; }
+
+    /// <summary>When it began waiting, where Theseus knows: a question's asking, a pause's trip.</summary>
+    public DateTimeOffset? Since { get; init; }
+
+    /// <summary>For a criterion's ask of the owner, the phase "Not now" holds it for; null when there is none after the current.</summary>
+    public int? NextPhase { get; init; }
+
+    /// <summary>For a criterion's ask held for a later phase, that phase; null for an ask of now (1.6b: listed under Later).</summary>
+    public int? LaterPhase { get; init; }
+
+    /// <summary>For a check that cannot run, whether the owner's own stop or pause is what holds it.</summary>
+    public Waits.CheckBlock CheckBlock { get; init; }
+
+    /// <summary>Its first answer's label, or null for what is not a wait, such as an answer on its way (1.6b).</summary>
+    public string? Button => Waits.WaitQuestions.For(this)?.Answers[0].Label;
 }

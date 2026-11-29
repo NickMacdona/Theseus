@@ -4,7 +4,7 @@ using Theseus.App;
 namespace Theseus.Tests.Windows;
 
 /// <summary>
-/// The main window's keys, as WPF builds them (baseline WB6; W27; findings B6, B7, B8): Day report on Ctrl+J, not
+/// The main window's keys, as WPF builds them (baseline WB6; W27; findings B6, B7, B8): Time on Ctrl+J, not
 /// Ctrl+D, which is Delete's; the panels on F7 to F9; Ctrl+1 to Ctrl+9 and Ctrl+Tab for the project tabs only; F6 and
 /// Shift+F6 between the panes.
 /// </summary>
@@ -30,12 +30,13 @@ public class MainWindowKeyTests
             "Ctrl+D is the standard Delete key (G75, G76)"));
 
     [Test]
-    public void CtrlJ_OpensDayReport() =>
+    public void CtrlJ_OpensTheTimeWindow_NotTheDayReport() =>
         MainWindowFixture.Run((window, shell) =>
         {
             Press(window, Key.J, ModifierKeys.Control);
 
-            Assert.That(shell.DayReport.OpenCommand.Runs, Has.Count.EqualTo(1));
+            Assert.That((shell.Time.OpenCommand.Runs.Count, shell.DayReport.OpenCommand.Runs.Count), Is.EqualTo((1, 0)),
+                "Time takes Ctrl+J; the day report stays in the File menu beside it for this increment (decision 2, 2026-11-27)");
         });
 
     [Test]
@@ -166,7 +167,7 @@ public class MainWindowKeyTests
     {
         string page = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Theseus.Tests.Conventions.LooseXaml.SourceFile())!, "..", "docs", "shortcuts.md"));
 
-        Assert.That(page, Does.Contain("| Ctrl+J | Day report |"));
+        Assert.That(page, Does.Contain("| Ctrl+J | Time |"));
         Assert.That(page, Does.Contain("| F7 | Live sessions panel"));
         Assert.That(page, Does.Contain("F6, Shift+F6"));
         Assert.That(page, Does.Not.Contain("| Ctrl+D |"));

@@ -52,7 +52,7 @@ public sealed class AskOwnerTool
                 {
                     ["type"] = "array",
                     ["items"] = new JsonObject { ["type"] = "string" },
-                    ["description"] = $"Optional: up to {MaxOptions} short answers to choose from.",
+                    ["description"] = $"1 to {MaxOptions} short answers, each saying its outcome; each becomes a button. The owner can always answer in his own words as well.",
                 },
                 ["why"] = new JsonObject { ["type"] = "string", ["description"] = "Optional: why you need it, one line." },
                 ["answered"] = new JsonObject
@@ -70,7 +70,7 @@ public sealed class AskOwnerTool
     /// </summary>
     public const string Parked =
         "Parked: shown on the board, on your card, in Waits for you and in Needs you. Nobody is at the desk, so do not ask "
-        + "it in this tab. Record who it waits on with set_waiting, and carry on with every part of the work that does not "
+        + "it in this tab. Record who it waits on with set_waiting, giving the question and its options, and carry on with every part of the work that does not "
         + "depend on the answer; when nothing is left, commit, write your handoff and call report_back with verdict partial.";
 
     /// <summary>Runs the tool for a session: the reply's text, and whether it was refused.</summary>
@@ -106,9 +106,11 @@ public sealed class AskOwnerTool
             ? array.Select(OneLine).OfType<string>().ToList()
             : [];
 
-        if (options.Count > MaxOptions)
+        // Every question needs an answer the owner can press (1.6b, Nigel 2026-11-27: "it isn't obvious how to move forward").
+        if (options.Count is 0 or > MaxOptions)
         {
-            return ($"At most {MaxOptions} options.", true);
+            return ($"Give 1 to {MaxOptions} options, short answers each saying its outcome, such as [\"Push now\", \"Wait for the review\"]. "
+                    + "The owner can always answer in his own words as well.", true);
         }
 
         if (!_store.Ask(new OwnerQuestion(session.SessionId, question, IsGuess: false, _clock())

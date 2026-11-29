@@ -84,11 +84,23 @@ public sealed record ProjectViewActions(
     /// <summary>Opens the proposal window for a proposal by its id (sessions-run-the-project 0.2); null in tests.</summary>
     public Action<string>? ReviewProposal { get; init; }
 
-    /// <summary>Asks the owner to allow or refuse a start request by its id (sessions-run-the-project 13); null in tests.</summary>
-    public Action<string>? AnswerStartRequest { get; init; }
+    /// <summary>Allows (true) or refuses (false) a start request by its id, from its row's buttons (1.6b); null in tests.</summary>
+    public Action<string, bool>? AnswerStartRequest { get; init; }
 
-    /// <summary>Opens a card's question to answer in Theseus, by the card's key (2.4e); Focus when null.</summary>
-    public Action<string>? AnswerQuestion { get; init; }
+    /// <summary>
+    /// Answers a card's question by the card's key (2.4e): with the option pressed, or, for null, in the owner's own words
+    /// asked in its window (1.6b). Null where the view cannot.
+    /// </summary>
+    public Action<string, string?>? AnswerQuestion { get; init; }
+
+    /// <summary>Leaves a card paused, by key and the time of the pause, so its question is not asked again (1.6b).</summary>
+    public Action<string, DateTimeOffset>? LeavePaused { get; init; }
+
+    /// <summary>Lifts the owner's pause on a card Theseus made and starts it, by key (review of 1.6b, finding 3).</summary>
+    public Action<string>? UnpauseAndStart { get; init; }
+
+    /// <summary>Starts the open project, as its Start does, so its checks can run (1.6b).</summary>
+    public Action? StartProject { get; init; }
 
     /// <summary>Starts a verifier card Theseus made, as Start again does; null starts it as a card's Start.</summary>
     public Action<string>? StartVerifier { get; init; }

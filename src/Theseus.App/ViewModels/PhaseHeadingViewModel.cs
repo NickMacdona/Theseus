@@ -70,7 +70,7 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
     /// <summary>Whether anything is held here.</summary>
     public bool HasHeld => Held.Count > 0;
 
-    /// <summary>Respond… on the held line: the waits checklist with these ticked.</summary>
+    /// <summary>Show in Waits… on the held line: the Waits window, where these are under Later with their answers (1.6b).</summary>
     public System.Windows.Input.ICommand? RespondCommand { get; init; }
 
     /// <summary>Its number, from 0.</summary>

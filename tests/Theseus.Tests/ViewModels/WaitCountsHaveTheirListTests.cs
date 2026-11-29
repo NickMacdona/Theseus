@@ -109,8 +109,8 @@ public class WaitCountsHaveTheirListTests
         var line = heading.Waits.Single(wait => wait.Item.Kind == WaitKind.ConfirmReport);
 
         Assert.That(heading.Rollup!.State, Is.EqualTo(RollupState.WaitingForYou));
-        Assert.That(line.Button, Is.EqualTo("Confirm report…"));
-        Assert.That(line.Text, Does.Contain("reported back"));
+        Assert.That(line.Button, Is.EqualTo("Read the report and decide…"));
+        Assert.That(line.Why, Does.Contain("reported back"));
         AssertEveryMarkHasItsList(view);
     }
 

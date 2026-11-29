@@ -101,15 +101,15 @@ public class CheckRefusalInPlainViewTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(line.Text, Does.EndWith($"{Missing}."));
-            Assert.That((line.Button, line.ToolTip), Is.EqualTo(("Set the holdout folder…", "Set the holdout folder… does it")));
+            Assert.That(line.Why, Does.Contain(@"folder <root>\holdouts is missing"), "said with what a holdout is (1.6b)");
+            Assert.That(line.Button, Is.EqualTo("Set the check going…"), "its way on, in plain words (1.6b)");
             Assert.That(ran, Is.EqualTo(1));
             Assert.That(view.Overview.Waits, Has.Some.Matches<WaitItem>(wait => wait.Kind == WaitKind.CheckCannotRun), "the sentence and the badge count it");
         });
     }
 
     [Test]
-    public void ACheckThatCannotRun_WithNoWayOn_IsALineWithNoButton()
+    public void ACheckThatCannotRun_WithNoWayOn_OffersItsWork_SoItIsStillCountedAndAnswerable()
     {
         var view = _views.BuildYourMarket(actions: Refusing(NoScenarios, null), otherWaits: pieces =>
         {
@@ -118,6 +118,7 @@ public class CheckRefusalInPlainViewTests
             return [new WaitItem(WaitKind.CheckCannotRun, "x", [build.Name]) { CardKey = build.CardKey }];
         });
 
-        Assert.That(view.Waits.Single(wait => wait.Item.Kind == WaitKind.CheckCannotRun).HasButton, Is.False);
+        Assert.That(view.Waits.Single(wait => wait.Item.Kind == WaitKind.CheckCannotRun).Button, Is.EqualTo("Show its work"),
+            "never shown with nothing to press, and never dropped while the board counts it (review of 1.6b, finding 5)");
     }
 }

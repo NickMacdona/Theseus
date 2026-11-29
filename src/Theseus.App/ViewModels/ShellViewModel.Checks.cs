@@ -288,14 +288,41 @@ public sealed partial class ShellViewModel
         [
             .. held,
             .. stuck.GroupBy(each => each.Why!, StringComparer.Ordinal).Select(group => new WaitItem(WaitKind.CheckCannotRun,
-                group.Count() == 1
-                    ? $"{group.First().Piece.Title}: its independent check cannot run. {Sentence(group.Key)}"
-                    : $"{group.Count()} builds cannot have their independent check, {string.Join(", ", group.Select(each => each.Piece.Title))}. {Sentence(group.Key)}",
-                [.. group.Select(each => each.Piece.Name)])
+                Sentence(group.Key), [.. group.Select(each => each.Piece.Name)])
             {
                 CardKey = group.First().Card.Key,
+                Subject = group.Count() == 1
+                    ? group.First().Piece.Title
+                    : $"{group.Count()} builds ({string.Join(", ", group.Select(each => each.Piece.Title))})",
             }),
         ];
+    }
+
+    private readonly Theseus.Core.Waits.LeftPaused _leftPaused = new(System.IO.Path.Combine(App.DataDirectory, "left-paused.json"));
+
+    /// <summary>"Let it run again" on a card the owner paused that Theseus made: unpaused and started (review of 1.6b, finding 3).</summary>
+    public void UnpauseAndStart(string cardKey)
+    {
+        if (Board.Card(cardKey) is not { } card)
+        {
+            return;
+        }
+
+        PauseAll([card], pause: false);
+
+        if (Board.Card(cardKey) is { IsLive: false } unpaused)
+        {
+            StartMany([unpaused.Workstream], trigger: "LetItRunAgain");
+        }
+    }
+
+    /// <summary>"Leave it paused" on a paused card's question: recorded, and the question is not asked again for this pause (1.6b).</summary>
+    public void LeavePaused(string cardKey, DateTimeOffset pausedUtc)
+    {
+        _leftPaused.Leave(cardKey, pausedUtc);
+        _ownerEvents.Add(new OwnerEvent(cardKey, "The owner chose to leave you paused.", DateTimeOffset.UtcNow));
+        Notice = $"{Board.Card(cardKey)?.Title ?? cardKey} stays paused.";
+        Refresh();
     }
 
     // A writer's tripped breaker said with the builds it holds up is not said a second time on its own.
@@ -307,7 +334,9 @@ public sealed partial class ShellViewModel
                 key => Headless?.StateOf(key))
             .Where(wait => !cannotRun.Any(each => each.Kind == wait.Kind && string.Equals(each.CardKey, wait.CardKey, StringComparison.OrdinalIgnoreCase)));
 
-        return [.. cannotRun, .. headless];
+        // A pause the owner chose to leave is not asked about again until the card is paused again (1.6b).
+        return [.. cannotRun.Concat(headless).Where(wait => !(wait is { Kind: WaitKind.ResetBreaker, CardKey: { } key, Since: { } since }
+                                                               && _leftPaused.IsLeft(key, since)))];
     }
 
     private static string Sentence(string text) => text.EndsWith('.') ? text : text + ".";

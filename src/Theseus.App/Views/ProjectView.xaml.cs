@@ -190,7 +190,7 @@ public partial class ProjectView : UserControl
     // The arrow keys move the splitter without a drag, so its width is kept on their release too (B17).
     private void OnSplitterKeyUp(object sender, KeyEventArgs e) => OnSplitterDragCompleted(sender, null!);
 
-    private void OnAllWaitsRequested(object? sender, WaitsChecklistViewModel list) =>
+    private void OnAllWaitsRequested(object? sender, WaitsViewModel list) =>
         new WaitsWindow(list) { Owner = Window.GetWindow(this) }.ShowDialog();
 
     internal void ForgetAutomationChildren()

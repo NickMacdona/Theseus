@@ -52,7 +52,7 @@ public class SpecWaitsWithNoPipelineTests
         Assert.Multiple(() =>
         {
             Assert.That(line.Kind, Is.EqualTo(WaitKind.AcceptSpec));
-            Assert.That(line.Button, Is.EqualTo("Accept spec…"));
+            Assert.That(line.Button, Is.EqualTo("Read the plan and decide…"));
         });
     }
 

@@ -61,7 +61,7 @@ public class McpAskOwnerToolTests
     [Test]
     public void TheReply_TellsTheSessionToAskInItsTabToo()
     {
-        Assert.That(Text(Call(new JsonObject { ["question"] = "Push now?" })), Does.Contain("question tool"));
+        Assert.That(Text(Call(new JsonObject { ["question"] = "Push now?", ["options"] = new JsonArray("Push now", "Wait") })), Does.Contain("question tool"));
     }
 
     [Test]
@@ -69,7 +69,7 @@ public class McpAskOwnerToolTests
     {
         _handler.IsUnattended = sessionId => sessionId == SessionId;
 
-        var text = Text(Call(new JsonObject { ["question"] = "Push now?" }));
+        var text = Text(Call(new JsonObject { ["question"] = "Push now?", ["options"] = new JsonArray("Push now", "Wait") }));
 
         Assert.Multiple(() =>
         {
@@ -82,7 +82,7 @@ public class McpAskOwnerToolTests
     [Test]
     public void Answered_ClearsTheQuestion()
     {
-        Call(new JsonObject { ["question"] = "Push now?" });
+        Call(new JsonObject { ["question"] = "Push now?", ["options"] = new JsonArray("Push now", "Wait") });
 
         Call(new JsonObject { ["answered"] = true });
 
@@ -92,7 +92,7 @@ public class McpAskOwnerToolTests
     [Test]
     public void AQuestionOverSeveralLines_IsShownAsOne()
     {
-        Call(new JsonObject { ["question"] = "Push\r\n the branch\nnow?" });
+        Call(new JsonObject { ["question"] = "Push\r\n the branch\nnow?", ["options"] = new JsonArray("Push now") });
 
         Assert.That(_store.Read(SessionId)!.Text, Is.EqualTo("Push the branch now?"));
     }
@@ -113,9 +113,19 @@ public class McpAskOwnerToolTests
     }
 
     [Test]
+    public void AQuestionWithNoOptions_IsRefused_SinceTheOwnerNeedsAnAnswerToPress()
+    {
+        var result = Call(new JsonObject { ["question"] = "Push now?" });
+
+        Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
+        Assert.That(Text(result), Does.Contain("Give 1 to 4 options"));
+        Assert.That(_store.Read(SessionId), Is.Null);
+    }
+
+    [Test]
     public void AnOverLongQuestion_OrTooManyOptions_IsRefused()
     {
-        Assert.That(Call(new JsonObject { ["question"] = new string('x', ProseQuestion.MaxLength + 1) })["isError"]!.GetValue<bool>(), Is.True);
+        Assert.That(Call(new JsonObject { ["question"] = new string('x', ProseQuestion.MaxLength + 1), ["options"] = new JsonArray("a") })["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(Call(new JsonObject { ["question"] = "Which?", ["options"] = new JsonArray("a", "b", "c", "d", "e") })["isError"]!.GetValue<bool>(),
             Is.True);
         Assert.That(_store.Read(SessionId), Is.Null);
@@ -126,7 +136,7 @@ public class McpAskOwnerToolTests
     {
         var tool = new AskOwnerTool(_store, () => Nine);
 
-        var (text, isError) = tool.Call(new McpSession("not-a-session-id", "ledger-mcp", "LEDGER MCP"), new JsonObject { ["question"] = "Push now?" });
+        var (text, isError) = tool.Call(new McpSession("not-a-session-id", "ledger-mcp", "LEDGER MCP"), new JsonObject { ["question"] = "Push now?", ["options"] = new JsonArray("Push now", "Wait") });
 
         Assert.That(isError, Is.True);
         Assert.That(text, Does.Contain("could not be recorded"));

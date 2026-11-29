@@ -134,7 +134,7 @@ public class RoundStateGroupTests
         {
             named = pieces.First(piece => piece.Status.State == StageNodeState.Done).Name;
 
-            return [new WaitItem(WaitKind.ConfirmReport, "A check reported: confirm it.", [named])];
+            return [new WaitItem(WaitKind.ConfirmReport, "A check reported: confirm it.", [named]) { CardKey = "a-check" }];
         });
         var done = view.StateGroups.First(group => group.Boxes.Any(box => box.Name == named));
 

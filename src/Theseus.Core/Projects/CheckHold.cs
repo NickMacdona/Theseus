@@ -32,8 +32,11 @@ public static class CheckHold
         if (projectStopped)
         {
             return new WaitItem(WaitKind.CheckCannotRun,
-                $"{Head(waiting, "waits for its independent check", "wait for their independent check")}: {project} is stopped, so Theseus starts no checks. Start the project with ▶ on its card.",
-                [.. waiting.Select(piece => piece.Name)]);
+                $"{project} is stopped, so Theseus starts no independent checks.", [.. waiting.Select(piece => piece.Name)])
+            {
+                Subject = Subject(waiting),
+                CheckBlock = Waits.CheckBlock.ProjectStopped,
+            };
         }
 
         var unnamed = waiting.Where(piece => !isNamed(piece)).ToList();
@@ -44,23 +47,27 @@ public static class CheckHold
         }
 
         var them = unnamed.Count == 1 ? "it" : "them";
-        var because = $"{Head(unnamed, "cannot be checked", "cannot be checked")}: no holdout scenario names {them}, and {writer.Title}, which writes {them},";
         IReadOnlyList<string> pieces = [.. unnamed.Select(piece => piece.Name)];
 
         return writer.Breaker is { } trip
             ? new WaitItem(WaitKind.ResetBreaker,
-                $"{because} is stopped by its breaker ({Reason(trip.Detail)}). Reset its breaker and Theseus starts it again.", pieces)
+                $"Until it runs, {Subject(unnamed)} cannot be checked: no independent test case covers {them} yet. Its last runs: {Reason(trip.Detail)}.", pieces)
             {
                 CardKey = writer.Key,
                 AndStart = true,
+                Subject = $"The session that writes the independent test cases ({writer.Title})",
+                Since = trip.TrippedUtc,
             }
-            : new WaitItem(WaitKind.CheckCannotRun, $"{because} is paused. Start it from its card.", pieces);
+            : new WaitItem(WaitKind.CheckCannotRun, $"No independent test case covers {them} yet, and {writer.Title} writes them.", pieces)
+            {
+                CardKey = writer.Key,
+                Subject = Subject(unnamed),
+                CheckBlock = Waits.CheckBlock.WriterPaused,
+            };
     }
 
-    private static string Head(IReadOnlyList<PieceOfWork> pieces, string one, string many) =>
-        pieces.Count == 1
-            ? $"{pieces[0].Title} {one}"
-            : $"{pieces.Count} built pieces {many}, {string.Join(", ", pieces.Select(piece => piece.Title))}";
+    private static string Subject(IReadOnlyList<PieceOfWork> pieces) =>
+        pieces.Count == 1 ? pieces[0].Title : $"{pieces.Count} builds ({string.Join(", ", pieces.Select(piece => piece.Title))})";
 
     private static string Reason(string detail) =>
         (detail.StartsWith(BreakerPrefix, StringComparison.Ordinal) ? detail[BreakerPrefix.Length..] : detail).TrimEnd('.');

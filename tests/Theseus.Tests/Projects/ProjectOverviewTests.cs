@@ -70,8 +70,8 @@ public class ProjectOverviewTests
             .Waits.Single(item => item.Kind == WaitKind.ClearVerifiers);
 
         Assert.That(wait.Text, Is.EqualTo(
-            "Two cards Theseus made should not be kept: a copy of a build's check, a check of another project's scenarios, or a scenario writer aimed at the wrong folder."));
-        Assert.That(wait.Button, Is.EqualTo("Clear up verifiers…"));
+            "Two cards Theseus made are not needed: a second copy of a build's independent check, a check of another project's work, or a session writing independent test cases into the wrong folder."));
+        Assert.That(wait.Button, Is.EqualTo("Review and remove…"));
         Assert.That(Bym().Waits.Where(item => item.Kind == WaitKind.ClearVerifiers), Is.Empty, "none wrong, no line");
     }
 
@@ -162,7 +162,7 @@ public class ProjectOverviewTests
         {
             "Take D7 to the DPO (objective 0.1, Data protection).",
         }));
-        Assert.That(waits.Single().Button, Is.EqualTo("Respond…"), "every wait on the owner has an action (git-22 for Nigel, 2026-11-24)");
+        Assert.That(waits.Single().Button, Is.EqualTo("Answer in my own words…"), "an older ask with no options is answered in his words (1.6b)");
     }
 
     [Test]
@@ -200,7 +200,7 @@ public class ProjectOverviewTests
     }
 
     [Test]
-    public void AnAnswerGivenOnTheBoard_ShowsAsWaitingToBeDelivered_WithNoButton()
+    public void AnAnswerGivenOnTheBoard_IsSaidAsOnItsWay_NotAsAWait()
     {
         var file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P")).File!;
         var verifier = new PieceCard("verify-a", "Verify: A", "#2f80ed", SessionLifecycle.Ended, Role: WorkstreamRole.Verifier)
@@ -212,12 +212,10 @@ public class ProjectOverviewTests
             },
         };
 
-        var waits = ProjectOverview.For(file, [], [], [], 0, others: [verifier]).Waits;
+        var overview = ProjectOverview.For(file, [], [], [], 0, others: [verifier]);
 
-        Assert.That(waits.Select(wait => (wait.Kind, wait.Text, wait.Button)), Is.EqualTo(new[]
-        {
-            (WaitKind.Delivering, "Verify: A: answered, waiting to be delivered", (string?)null),
-        }));
+        Assert.That(overview.Waits, Is.Empty, "it asks nothing of him, so it is not among the waits (1.6b point 3c)");
+        Assert.That(overview.Underway, Is.EqualTo(new[] { "Verify: A: answered, waiting to be delivered: your answer is on its way." }));
     }
 
     [Test]

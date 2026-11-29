@@ -38,7 +38,8 @@ public sealed partial class McpHandler
     /// <summary>What an attended card is told about asking the owner.</summary>
     public const string AskSentence =
         "When you need the user's answer before you can go on, ask with the question tool and call ask_owner with the "
-        + "same question, so it shows in Theseus; never ask only in prose, which leaves your card looking finished. ";
+        + "same question and its options, so it shows in Theseus with a button per answer; never ask only in prose, which "
+        + "leaves your card looking finished. ";
 
     /// <summary>
     /// What a card of an unattended project is told instead (2.4 W2): nobody is at the desk, so it parks, following the
@@ -236,6 +237,12 @@ public sealed partial class McpHandler
     /// the owner; null for none. Read from Theseus's settings, which no tool writes.
     /// </summary>
     public Func<string, bool>? IsUnattended { get; set; }
+
+    /// <summary>
+    /// A project's records folder and granted primary branch, by its name, for propose_workstream's warnings (1.4c). Unset,
+    /// or returning null, a project card is warned as one on the ordinary board is.
+    /// </summary>
+    public Func<string, ProposalProject?>? ProposalProjectOf { get; set; }
 
     /// <summary>The instructions for a card, attended or not.</summary>
     public static string InstructionsFor(bool unattended) =>
@@ -614,7 +621,7 @@ public sealed partial class McpHandler
                     {
                         ["type"] = "array",
                         ["items"] = new JsonObject { ["type"] = "string" },
-                        ["description"] = "Optional: per criterion, in order, \"owner: <what>\", \"work: <what>\" or empty.",
+                        ["description"] = "Optional: per criterion, in order, \"work: <what>\" or empty. A wait on a person is set afterwards with set_waiting, with its question and options.",
                     },
                 },
                 "phase", "title", "criteria"),
@@ -633,7 +640,7 @@ public sealed partial class McpHandler
                     {
                         ["type"] = "array",
                         ["items"] = new JsonObject { ["type"] = "string" },
-                        ["description"] = "Optional: per criterion, in order, \"owner: <what>\", \"work: <what>\" or empty.",
+                        ["description"] = "Optional: per criterion, in order, \"work: <what>\" or empty. A wait on a person is set afterwards with set_waiting, with its question and options.",
                     },
                 },
                 "objective", "criteria"),
@@ -646,14 +653,21 @@ public sealed partial class McpHandler
                 },
                 "decision", "by"),
             Tool("set_waiting",
-                "Say who an unticked criterion in project.md waits on, with what it waits for: the owner (it then shows in his Waits for you), work, or anyone else by name, such as the project's lead or another team (shown as theirs, not his).",
+                "Say who an unticked criterion in project.md waits on: work, with what it waits for; or a person (the owner, which shows in his Waits window, or anyone else by name, shown as theirs), with the question they are asked and its answers. A wait on a person without a question and options is refused.",
                 new JsonObject
                 {
                     ["objective"] = Property("The objective's number."),
                     ["criterion"] = new JsonObject { ["type"] = "integer", ["description"] = "The criterion's number in the objective, from 1." },
                     ["text"] = Property("The criterion's text as the file has it."),
                     ["who"] = Property("owner, work, the name of whoever else it waits on, or none to remove the note."),
-                    ["what"] = Property("What it waits for, in plain words."),
+                    ["what"] = Property("For work: what it waits for, in plain words."),
+                    ["question"] = Property("For a person: the question, one sentence a colleague understands with no context, ending in \"?\". No internal words such as breaker, holdout or gate."),
+                    ["options"] = new JsonObject
+                    {
+                        ["type"] = "array",
+                        ["items"] = new JsonObject { ["type"] = "string" },
+                        ["description"] = "For a person: 1 to 4 short answers, each saying its outcome. He can always answer in his own words as well.",
+                    },
                 },
                 "objective", "criterion", "text", "who"),
             AskOwnerTool.Definition.DeepClone()),
@@ -1349,9 +1363,11 @@ public sealed partial class McpHandler
         };
 
         var board = _board();
-        var check = ProposalCheck.Check(request, session.WorkstreamKey, board, _links.All, _paths, _briefFolderName());
+        var inProject = board.Card(session.WorkstreamKey)?.Workstream.Project;
+        var check = ProposalCheck.Check(request, session.WorkstreamKey, board, _links.All, _paths, _briefFolderName(),
+            inProject is null ? null : ProposalProjectOf?.Invoke(inProject));
 
-        if (board.Card(session.WorkstreamKey)?.Workstream.Project is { } project && _create is not null)
+        if (inProject is { } project && _create is not null)
         {
             return CreateInProject(session, request, check, project, arguments);
         }

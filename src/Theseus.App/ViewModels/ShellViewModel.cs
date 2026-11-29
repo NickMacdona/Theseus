@@ -429,6 +429,12 @@ public sealed partial class ShellViewModel : ObservableObject
             sessionId => Sessions.Snapshot.WithSessionId(sessionId).Count > 0);
         MakeStandup();
 
+        Time = new TimeViewModel(range => TimeSource?.Invoke(range) ?? Theseus.Core.Reporting.Time.TimeData.Empty,
+            () => DateOnly.FromDateTime(DateTime.Now))
+        {
+            ShowCard = key => Board.Select(Board.Cards.FirstOrDefault(card => string.Equals(card.Key, key, StringComparison.OrdinalIgnoreCase))),
+        };
+
         // Anything already delivered when the board opens is a stop nobody finished. Held back until
         // agreed to; anything asked for from now on runs its course as normal.
         foreach (var request in _stopRequests.Handed())
@@ -1403,6 +1409,15 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>What was worked on today, written to a file and shown.</summary>
     public DayReportViewModel DayReport { get; }
+
+    /// <summary>The Time window (7.4): every recorded minute, sliced and exported. Ctrl+J opens it.</summary>
+    public TimeViewModel Time { get; }
+
+    /// <summary>
+    /// Reads the time records for the Time window, set by the application once the record files are known. Until then
+    /// the window shows nothing rather than reading files of its own.
+    /// </summary>
+    public Func<Theseus.Core.Reporting.Time.TimeRange, Theseus.Core.Reporting.Time.TimeData>? TimeSource { get; set; }
 
     /// <summary>What a workstream's sessions read and can run.</summary>
     public InstructionsViewModel Instructions { get; }
@@ -3048,8 +3063,11 @@ public sealed partial class ShellViewModel : ObservableObject
                 GoForward = GoForwardCommand,
                 ReviewProposal = ReviewProposal,
                 TellCard = (key, text) => Tell(Board.Card(key), text),
-                AnswerStartRequest = AnswerStartRequest,
+                AnswerStartRequest = (request, allow) => AnswerStartRequest(request, allow),
                 AnswerQuestion = AnswerQuestion,
+                LeavePaused = LeavePaused,
+                UnpauseAndStart = UnpauseAndStart,
+                StartProject = () => ProjectStartCommand.Execute(null),
                 ClearVerifiers = ClearUpVerifiers,
                 ResetBreaker = key => ResetBreakers([key]),
                 ResetBreakerAndStart = ResetBreakerAndStart,
@@ -3617,7 +3635,9 @@ public sealed partial class ShellViewModel : ObservableObject
     /// The owner's answer to a session's request to start a card he paused (sessions-run-the-project items 13, 14): Allow
     /// clears his pause and starts it with the session's instruction; Refuse keeps the pause; either is told to the session.
     /// </summary>
-    public void AnswerStartRequest(string requestId)
+    /// <param name="requestId">The request.</param>
+    /// <param name="decided">The answer pressed on its row (1.6b): true allows, false refuses; null asks in a dialog.</param>
+    public void AnswerStartRequest(string requestId, bool? decided = null)
     {
         if (StartRequests.Find(requestId) is not { IsPending: true } request)
         {
@@ -3639,7 +3659,7 @@ public sealed partial class ShellViewModel : ObservableObject
                        + (string.IsNullOrWhiteSpace(request.Instruction) ? string.Empty : $"\n\nIts instruction: {request.Instruction.Trim()}");
 
         // The buttons say what they do, so the question does not explain Yes and No (baseline A3, G9).
-        if (AskStartRequest?.Invoke($"Start {card.Title}, which you paused?", question) is not { } allow)
+        if ((decided ?? AskStartRequest?.Invoke($"Start {card.Title}, which you paused?", question)) is not { } allow)
         {
             return;
         }

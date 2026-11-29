@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Theseus.Core.Diagnostics;
 using Theseus.Core.Projects;
+using Theseus.Core.Waits;
 
 namespace Theseus.Core.Mcp;
 
@@ -340,15 +341,39 @@ public sealed class ProjectTools
         var who = named?.ToLowerInvariant() is "owner" or "work" or "none" ? named.ToLowerInvariant() : named;
         var what = Text(arguments, "what");
 
-        if (!WaitingAsk.IsWritableWho(who) || (who != "none" && what is null))
+        if (!WaitingAsk.IsWritableWho(who) || (who == "work" && what is null))
         {
-            return ProjectToolOutcome.Refused($"who is owner, work, none, or the name of whoever else it waits on ({WaitingAsk.LongestWho} characters at most, no colon or semicolon); all but none need what it waits for.");
+            return ProjectToolOutcome.Refused($"who is owner, work, none, or the name of whoever else it waits on ({WaitingAsk.LongestWho} characters at most, no colon or semicolon); work needs what it waits for.");
         }
 
         if (who != "none" && reading.File!.Objectives.FirstOrDefault(objective => objective.Number == at.Objective)?.Criteria
                 .ElementAtOrDefault(at.Index) is { IsTicked: true })
         {
             return ProjectToolOutcome.Refused("That criterion is ticked, so it waits on no one.");
+        }
+
+        // A person is asked a question with its answers, never a topic: "a night to run it" was never answered (1.6b, Nigel
+        // 2026-11-27: "I and my colleagues really have no idea what is being asked here").
+        if (who is not ("work" or "none"))
+        {
+            var question = Text(arguments, "question");
+            var options = Strings(arguments, "options").Select(option => option.Trim()).Where(option => option.Length > 0).ToList();
+
+            if (question is null || !question.EndsWith('?') || options.Count is 0 or > 4
+                || options.Any(option => option.IndexOfAny(['|', '[', ']', ';']) >= 0) || question.IndexOfAny(['[', ']', '|']) >= 0)
+            {
+                return ProjectToolOutcome.Refused("A wait on a person needs question, one sentence a colleague understands with no context, "
+                                                  + "ending in \"?\", and options, 1 to 4 short answers each saying the outcome, with no | [ ] or ; (and none of | [ ] in the question). "
+                                                  + "For example: question \"Which night can the bug-fixing project run unattended?\", "
+                                                  + "options [\"Tonight\", \"Tomorrow night\"]. The owner can always answer in his own words as well.");
+            }
+
+            if (Answered(reading, question) is { } answer)
+            {
+                return ProjectToolOutcome.Refused($"The owner already answered \"{question}\": {answer}. Act on that answer rather than asking again.");
+            }
+
+            what = WaitingAsk.Words(question, options, null);
         }
 
         var note = who switch { "none" => null, "owner" or "work" => $"{who}: {what}", _ => $"on {who}: {what}" };
@@ -361,9 +386,32 @@ public sealed class ProjectTools
             : $"Criterion {at.Index + 1} of objective {at.Objective} now waits on {who}: {what}.");
     }
 
-    private static CriterionWaiting? Waiting(string entry) =>
-        entry.Trim().Length == 0 ? null : CriterionWaiting.Parse($"{CriterionWaiting.Label} {entry.Trim()}")
-                                          ?? throw new ProjectEditRefusedException($"waiting entry '{entry}' is not 'owner: <what>' or 'work: <what>'");
+    // The owner's answer to a question, from the Decisions row the Waits window writes, or null when he has not answered it.
+    private static string? Answered(ProjectFileReading reading, string question)
+    {
+        var row = $"{WaitEdits.AnsweredPrefix}{question} → ";
+
+        return reading.Text?.Split('\n').Select(line => line.IndexOf(row, StringComparison.OrdinalIgnoreCase) is var at and >= 0 ? line[(at + row.Length)..] : null)
+            .OfType<string>().Select(rest => rest.Split('|')[0].Trim()).FirstOrDefault();
+    }
+
+    // A criterion written here may wait on work only: a person is asked through set_waiting, which needs the question and its
+    // answers (review of 1.6b, finding 4).
+    private static CriterionWaiting? Waiting(string entry)
+    {
+        if (entry.Trim().Length == 0)
+        {
+            return null;
+        }
+
+        var waiting = CriterionWaiting.Parse($"{CriterionWaiting.Label} {entry.Trim()}")
+                      ?? throw new ProjectEditRefusedException($"waiting entry '{entry}' is not 'work: <what>'");
+
+        return waiting.OwnerAsks.Count > 0
+            ? throw new ProjectEditRefusedException(
+                $"waiting entry '{entry}' waits on a person: write the criterion without it, then call set_waiting with the question and its options")
+            : waiting;
+    }
 
     private static (string Objective, int Index, string Text)? Criterion(ProjectFileReading reading, JsonObject arguments)
     {
