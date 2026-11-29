@@ -78,18 +78,31 @@ public sealed partial class ShellViewModel
                 }
             });
 
-        if (force || _allProjectsView is not KanbanViewModel shown || shown.Signature != kanban.Signature)
-        {
-            var built = watch.ElapsedMilliseconds;
-            ShowKanban(kanban);
+        var shown = _allProjectsView as KanbanViewModel;
 
-            // The spec's measure is refresh to laid out (AC 26): this runs once the redraw has been laid out.
-            if (_isAllProjectsOpen)
-            {
-                Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
-                    TheseusLog.Information("All projects drawn: {Rows} rows, {Cards} cards; built in {Built} ms, laid out in {Total} ms",
-                        kanban.Rows.Count, kanban.Rows.Sum(row => row.Cards.Count()), built, watch.ElapsedMilliseconds));
-            }
+        if (!force && shown is not null && shown.Signature == kanban.Signature)
+        {
+            return;
+        }
+
+        var built = watch.ElapsedMilliseconds;
+        var how = "changed in place";
+
+        // In place, only the cards that changed are drawn again; a new set of rows is drawn whole.
+        if (force || shown is null || !_isAllProjectsOpen || shown.Rows.Count == 0 || !shown.TryAdopt(kanban))
+        {
+            ShowKanban(kanban);
+            shown = kanban;
+            how = "drawn whole";
+        }
+
+        // The spec's measure is refresh to laid out (AC 26): this runs once the redraw has been laid out.
+        if (_isAllProjectsOpen)
+        {
+            var drawn = shown;
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+                TheseusLog.Information("All projects drawn: {Rows} rows, {Cards} cards, {How}; built in {Built} ms, laid out in {Total} ms",
+                    drawn.Rows.Count, drawn.Cards.Count(), how, built, watch.ElapsedMilliseconds));
         }
     }
 

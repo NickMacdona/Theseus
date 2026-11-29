@@ -12,11 +12,15 @@ public sealed class KanbanColumnViewModel : ObservableObject
     private readonly Action<KanbanColumnViewModel> _changed;
     private bool _isCollapsed;
     private double _openWidth;
+    private int _count;
+    private int _shown;
+    private bool _isFiltered;
 
     internal KanbanColumnViewModel(KanbanColumn column, int count, KanbanLayout layout, Action<KanbanColumnViewModel> changed)
     {
         Column = column;
-        Count = count;
+        _count = count;
+        _shown = count;
         _isCollapsed = layout.Collapsed.Contains(column);
         _openWidth = layout.WidthOf(column);
         _changed = changed;
@@ -33,7 +37,27 @@ public sealed class KanbanColumnViewModel : ObservableObject
     public string Name => KanbanColumns.Name(Column);
 
     /// <summary>How many cards it holds across the rows shown.</summary>
-    public int Count { get; }
+    public int Count => _count;
+
+    /// <summary>How many of them the filter shows.</summary>
+    public int Shown => _shown;
+
+    /// <summary>
+    /// Its count as the header writes it: every card's, "2 of 5" while the filter hides some, or "none match the filter"
+    /// when it hides them all, so a column the filter empties says why.
+    /// </summary>
+    public string CountText => !_isFiltered || _shown == _count
+        ? _count.ToString(System.Globalization.CultureInfo.CurrentCulture)
+        : _shown == 0 ? "none match the filter" : $"{_shown} of {_count}";
+
+    /// <summary>Its icon, in the icon font: at its head, and alone while it is collapsed.</summary>
+    public string Glyph => KanbanColumns.Glyph(Column);
+
+    /// <summary>The key of the brush its icon and band are drawn in, from the theme's state colours.</summary>
+    public string BrushKey => $"Stage{Column}Brush";
+
+    /// <summary>What the collapsed strip's icon says on hover.</summary>
+    public string CollapsedToolTip => $"{Header}: {CountText}. Click to open the column.";
 
     /// <summary>Whether it is a narrow strip.</summary>
     public bool IsCollapsed
@@ -68,7 +92,21 @@ public sealed class KanbanColumnViewModel : ObservableObject
     public string ChevronToolTip => _isCollapsed ? $"Open the {Name} column" : $"Collapse the {Name} column";
 
     /// <summary>What a screen reader says (AC 24).</summary>
-    public string AutomationName => $"{Header}, {Count} {(Count == 1 ? "card" : "cards")}{(_isCollapsed ? ", collapsed" : string.Empty)}";
+    public string AutomationName => $"{Header}, {(_isFiltered && _shown != _count ? CountText : $"{_count} {(_count == 1 ? "card" : "cards")}")}"
+        + (_isCollapsed ? ", collapsed" : string.Empty);
+
+    /// <summary>Sets its counts after a redraw or the filter.</summary>
+    internal void SetCounts(int count, int shown, bool isFiltered)
+    {
+        _count = count;
+        _shown = shown;
+        _isFiltered = isFiltered;
+        Raise(nameof(Count));
+        Raise(nameof(Shown));
+        Raise(nameof(CountText));
+        Raise(nameof(CollapsedToolTip));
+        Raise(nameof(AutomationName));
+    }
 
     /// <summary>Sets its open width, within the bounds (AC 12), and remembers it; a collapsed column opens at it.</summary>
     public void Resize(double width)
