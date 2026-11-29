@@ -154,9 +154,14 @@ public class PieceEventsTests
     public void SetWaiting_RecordsTheWait_OnItsCriterion()
     {
         _tools.Call("set_waiting", Session(),
-            new JsonObject { ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One.", ["who"] = "owner", ["what"] = "a look" });
+            new JsonObject
+            {
+                ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One.", ["who"] = "owner", ["question"] = "Does it look right?",
+                ["options"] = new JsonArray("It looks right"),
+            });
 
-        Assert.That(_events.Read().Single() is { Kind: PieceEventKind.Waiting, Objective: "0.1", Criterion: 1, Text: "owner: a look" }, Is.True);
+        Assert.That(_events.Read().Single() is { Kind: PieceEventKind.Waiting, Objective: "0.1", Criterion: 1, Text: "owner: Does it look right? [It looks right]" },
+            Is.True);
     }
 
     [Test]
