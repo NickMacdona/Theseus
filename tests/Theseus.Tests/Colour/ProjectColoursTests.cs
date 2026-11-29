@@ -13,7 +13,7 @@ public class ProjectColoursTests
     [Test]
     public void TheProjectPalette_SharesNoColourWithTheWorkstreamPalette()
     {
-        Assert.That(ProjectColourPalette.All, Has.Count.EqualTo(8));
+        Assert.That(ProjectColourPalette.All, Has.Count.EqualTo(16));
         Assert.That(ProjectColourPalette.All.Where(TabColourPalette.Contains), Is.Empty);
     }
 
@@ -27,6 +27,42 @@ public class ProjectColoursTests
 
         Assert.That(colours.Values, Has.None.AnyOf(workstreams.Distinct().ToArray()));
         Assert.That(colours.Values, Is.All.Matches<string>(ProjectColourPalette.Contains));
+    }
+
+    [Test]
+    public void TheSixteenColours_StandApart_FromEachOtherAndFromEveryWorkstreamColour()
+    {
+        var pairs = ProjectColourPalette.All.SelectMany((first, index) => ProjectColourPalette.All.Skip(index + 1)
+            .Select(second => OkLabConverter.Distance(OkLabConverter.FromHex(first), OkLabConverter.FromHex(second))));
+        var fromWorkstreams = ProjectColourPalette.All.SelectMany(project => TabColourPalette.All
+            .Select(workstream => OkLabConverter.Distance(OkLabConverter.FromHex(project), OkLabConverter.FromHex(workstream))));
+
+        Assert.That(pairs.Min(), Is.GreaterThanOrEqualTo(0.065), "no two project colours are near twins");
+        Assert.That(fromWorkstreams.Min(), Is.GreaterThanOrEqualTo(0.08), "a project never looks like a workstream");
+    }
+
+    [Test]
+    public void ProjectsSharingAColour_AreSpreadOut_TheLaterNameTakingAnUnusedOne()
+    {
+        var red = ProjectColourPalette.All[0];
+        IReadOnlyDictionary<string, string> saved = new Dictionary<string, string> { ["bug-fixing"] = red, ["buildyourmarket"] = red };
+
+        var colours = ProjectColours.Assign(saved, ["bug-fixing", "buildyourmarket"]);
+
+        Assert.That(colours["bug-fixing"], Is.EqualTo(red), "the first in name order keeps it");
+        Assert.That(colours["buildyourmarket"], Is.Not.EqualTo(red).And.Matches<string>(ProjectColourPalette.Contains));
+        Assert.That(ProjectColours.Assign(colours, ["bug-fixing", "buildyourmarket"]), Is.SameAs(colours), "spread once, then kept");
+    }
+
+    [Test]
+    public void WithMoreProjectsThanColours_EveryColourIsUsed_AndNothingMovesAgain()
+    {
+        var names = Enumerable.Range(1, 20).Select(index => $"p{index:00}").ToList();
+
+        var colours = ProjectColours.Assign(new Dictionary<string, string>(), names);
+
+        Assert.That(colours.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count(), Is.EqualTo(16));
+        Assert.That(ProjectColours.Assign(colours, names), Is.SameAs(colours));
     }
 
     [Test]
