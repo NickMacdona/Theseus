@@ -39,9 +39,10 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
         ["The project's work, by slug:", "This run is for built work", "Commit each scenario"];
 
     /// <summary>
-    /// Whether a writer's saved prompt is one Theseus wrote, differing from today's only in the lines that change from start
-    /// to start: only such a prompt is rewritten before a start, so the owner's own edit is never lost without a word (rubric
-    /// R17; review of checks-run-by-themselves, 2026-11-29).
+    /// Whether a writer's saved prompt is one Theseus wrote: every line of it, but those that change from start to start, is
+    /// a line Theseus writes today, so an older prompt, written before Checks lines, counts as its own (the BuildYourMarket
+    /// writer's of 2026-11-22, seen live on 2026-11-29). Only such a prompt is rewritten before a start, so a line the owner
+    /// added is never lost without a word (rubric R17; review of checks-run-by-themselves, 2026-11-29).
     /// </summary>
     /// <param name="saved">The prompt on the card.</param>
     /// <param name="today">The prompt Theseus would write today, for the same folder.</param>
@@ -49,12 +50,14 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
     {
         ArgumentNullException.ThrowIfNull(today);
 
-        return saved is not null && string.Equals(Fixed(saved), Fixed(today), StringComparison.Ordinal);
+        var known = Fixed(today).ToHashSet(StringComparer.Ordinal);
+
+        return saved is not null && Fixed(saved).All(known.Contains);
     }
 
-    private static string Fixed(string prompt) =>
-        string.Join("\n", prompt.Split('\n').Select(line => line.TrimEnd('\r'))
-            .Where(line => !ChangingLines.Any(start => line.StartsWith(start, StringComparison.Ordinal))));
+    private static IEnumerable<string> Fixed(string prompt) =>
+        prompt.Split('\n').Select(line => line.TrimEnd('\r'))
+            .Where(line => line.Length > 0 && !ChangingLines.Any(start => line.StartsWith(start, StringComparison.Ordinal)));
 
     /// <summary>The scenario writer for a project.</summary>
     /// <param name="projectTitle">The project's title.</param>
