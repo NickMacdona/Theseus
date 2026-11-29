@@ -52,9 +52,14 @@ public class ProjectViewColourTests
         strip.Measure(new Size(1400, 60));
         strip.Arrange(new Rect(0, 0, 1400, 60));
         strip.UpdateLayout();
+        // Each tab is filled with its project's colour (project-tabs-look-like-tabs, 2026-11-28); a closed tab's mark keeps
+        // the colour too, while the open tab's mark is drawn in the open tab's words, since it sits on its own colour.
         Assert.That(Descendants<ListBoxItem>(strip).Where(tab => tab.DataContext is ProjectTabViewModel)
-                .Select(tab => (((ProjectTabViewModel)tab.DataContext).Name, ColourOf(Descendants<StackedCardMark>(tab).Single()))),
+                .Select(tab => (((ProjectTabViewModel)tab.DataContext).Name, (((Border)tab.Template.FindName("Fill", tab)).Background as SolidColorBrush)?.Color.ToString())),
             Is.EquivalentTo(new[] { (TheseusProject, "#FF8674D6"), (BuildYourMarket, "#FF1D9F5E") }));
+        Assert.That(Descendants<ListBoxItem>(strip).Where(tab => tab.DataContext is ProjectTabViewModel { IsOpen: false })
+                .Select(tab => ColourOf(Descendants<StackedCardMark>(tab).Single())),
+            Is.EqualTo(new[] { "#FF1D9F5E" }));
     }
 
     [Test]

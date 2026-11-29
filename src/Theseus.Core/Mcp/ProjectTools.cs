@@ -187,6 +187,7 @@ public sealed class ProjectTools
             return edited;
         });
         Log(session, reading, $"round {number}, {name}, for objectives {string.Join(", ", objectives)}");
+        _pieceEvents?.Wrote(session.WorkstreamKey, reading.Name, PieceEventKind.Round, name, objective: string.Join(", ", objectives));
 
         return new ProjectToolOutcome($"Recorded round {number}, {name}, with objectives {string.Join(", ", objectives)} in it.");
     }
@@ -264,6 +265,7 @@ public sealed class ProjectTools
             return edited;
         });
         Log(session, reading, $"objective {number}, {title}");
+        _pieceEvents?.Wrote(session.WorkstreamKey, reading.Name, PieceEventKind.ObjectiveAdded, title, objective: number);
 
         return new ProjectToolOutcome($"Added objective {number}: {title}.");
     }
@@ -304,6 +306,7 @@ public sealed class ProjectTools
         });
         var span = criteria.Count == 1 ? $"criterion {first + 1}" : $"criteria {first + 1} to {first + criteria.Count}";
         Log(session, reading, $"{span} of objective {objective}");
+        _pieceEvents?.Wrote(session.WorkstreamKey, reading.Name, PieceEventKind.CriteriaSet, span, objective, first + 1);
 
         return new ProjectToolOutcome($"Wrote {span} of objective {objective}.");
     }
@@ -320,6 +323,7 @@ public sealed class ProjectTools
 
         Write(reading, text => ProjectFileEditor.AddDecision(text, Today(), decision, by));
         Log(session, reading, $"decision by {by}: {decision}");
+        _pieceEvents?.Wrote(session.WorkstreamKey, reading.Name, PieceEventKind.Decision, decision, detail: by);
 
         return new ProjectToolOutcome($"Recorded the decision, dated {Today():yyyy-MM-dd}.");
     }
@@ -372,9 +376,10 @@ public sealed class ProjectTools
             what = WaitingAsk.Words(question, options, null);
         }
 
-        Write(reading, text => ProjectFileEditor.SetCriterionNote(text, at.Objective, at.Index, at.Text, CriterionWaiting.Label,
-            who switch { "none" => null, "owner" or "work" => $"{who}: {what}", _ => $"on {who}: {what}" }));
+        var note = who switch { "none" => null, "owner" or "work" => $"{who}: {what}", _ => $"on {who}: {what}" };
+        Write(reading, text => ProjectFileEditor.SetCriterionNote(text, at.Objective, at.Index, at.Text, CriterionWaiting.Label, note));
         Log(session, reading, $"criterion {at.Index + 1} of objective {at.Objective} waits on {who}");
+        _pieceEvents?.Wrote(session.WorkstreamKey, reading.Name, PieceEventKind.Waiting, note ?? "none", at.Objective, at.Index + 1);
 
         return new ProjectToolOutcome(who == "none"
             ? $"Criterion {at.Index + 1} of objective {at.Objective} no longer says what it waits on."

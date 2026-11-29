@@ -133,11 +133,88 @@ public class PieceEventsTests
         Assert.That(_events.Read().Select(each => each.Kind), Is.EqualTo(new[] { PieceEventKind.Finished }));
     }
 
+    [Test]
+    public void RecordDecision_RecordsTheDecision_WithItsTextAndWho()
+    {
+        _tools.Call("record_decision", Session(), new JsonObject { ["decision"] = "Keep one journal.", ["by"] = "Owner" });
+
+        Assert.That(_events.Read().Single() is { Kind: PieceEventKind.Decision, By: "card", Slug: "build-it", Text: "Keep one journal.", Detail: "Owner" }, Is.True);
+    }
+
+    [Test]
+    public void RecordRound_RecordsTheRound_ByName_WithItsObjectives()
+    {
+        _tools.Call("record_round", Session(),
+            new JsonObject { ["name"] = "Second look", ["why"] = "The owner changed it.", ["objectives"] = new JsonArray("0.1") });
+
+        Assert.That(_events.Read().Single() is { Kind: PieceEventKind.Round, Text: "Second look", Objective: "0.1" }, Is.True);
+    }
+
+    [Test]
+    public void SetWaiting_RecordsTheWait_OnItsCriterion()
+    {
+        _tools.Call("set_waiting", Session(),
+            new JsonObject { ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One.", ["who"] = "owner", ["what"] = "a look" });
+
+        Assert.That(_events.Read().Single() is { Kind: PieceEventKind.Waiting, Objective: "0.1", Criterion: 1, Text: "owner: a look" }, Is.True);
+    }
+
+    [Test]
+    public void AddObjective_RecordsTheObjectiveAdded()
+    {
+        _tools.Call("add_objective", Session(), new JsonObject { ["phase"] = 0, ["title"] = "Ship it", ["criteria"] = new JsonArray("Three.") });
+
+        Assert.That(_events.Read().Single() is { Kind: PieceEventKind.ObjectiveAdded, Objective: "0.2", Text: "Ship it" }, Is.True);
+    }
+
+    [Test]
+    public void SetCriteria_RecordsTheCriteriaWritten()
+    {
+        _tools.Call("set_criteria", Session(), new JsonObject { ["objective"] = "0.1", ["criteria"] = new JsonArray("Three.", "Four.") });
+
+        Assert.That(_events.Read().Single() is { Kind: PieceEventKind.CriteriaSet, Objective: "0.1", Criterion: 3, Text: "criteria 3 to 4" }, Is.True);
+    }
+
+    [Test]
+    public void ARefusedEdit_RecordsNothing()
+    {
+        _tools.Call("set_criteria", Session(), new JsonObject { ["objective"] = "0.1", ["criteria"] = new JsonArray("One.") });
+
+        Assert.That(_events.Read(), Is.Empty);
+    }
+
+    [Test]
+    public void Reported_RecordsTheReport_WithItsLinkVerdictAndSummary()
+    {
+        _events.Reported("card", Report("card", "lead", "done"));
+
+        Assert.That(_events.Read().Single() is
+        {
+            Kind: PieceEventKind.Reported, Project: Project, By: "card", Link: "lk-1", Verdict: "done", Text: "summary", Card: "lead",
+        }, Is.True);
+    }
+
+    [Test]
+    public void Reported_ByACardInNoProject_IsStillRecorded_WithNoProject()
+    {
+        _events.Reported("loose", Report("loose", "lead", null));
+
+        Assert.That(_events.Read().Single() is { Kind: PieceEventKind.Reported, Project: "", PieceId: null, By: "loose" }, Is.True);
+    }
+
+    [Test]
+    public void Note_IsRecordedForItsCard()
+    {
+        _events.Note("card", "The fix waits on a reply from support.");
+
+        Assert.That(_events.Read().Single() is { Kind: PieceEventKind.StandupNote, By: "card", Text: "The fix waits on a reply from support." }, Is.True);
+    }
+
     private static ProjectMember? MemberOf(string card) => card == "card" ? new ProjectMember(Project, "build-it") : null;
 
     private static McpSession Session() => new("s1", "card", "Card");
 
-    private static Link Report(string from, string to, string verdict) =>
+    private static Link Report(string from, string to, string? verdict) =>
         new("lk-1", LinkKind.ReportsBack, from, to, Now, Link.MadeOnTheBoard, "REPORT.md",
             LatestReport: new LinkReport(Now, "s9", "REPORT.md", "summary", verdict));
 

@@ -62,7 +62,8 @@ public sealed class CardEventLog
         return latest;
     }
 
-    private List<CardEvent> All()
+    /// <summary>Every card's events, oldest first; a line that does not read is skipped.</summary>
+    public IReadOnlyList<CardEvent> All()
     {
         var text = AtomicFile.TryReadAllText(_path);
 
