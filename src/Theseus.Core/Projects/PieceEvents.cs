@@ -98,6 +98,41 @@ public sealed class PieceEvents
             with { Verdict = verdict, Card = link.From });
     }
 
+    /// <summary>A session wrote one of project.md's structured lines other than a tick (1.10: the standup says when).</summary>
+    /// <param name="card">The card of the session.</param>
+    /// <param name="project">The project written.</param>
+    /// <param name="kind">Which line: a decision, round, wait, objective added or criteria set.</param>
+    /// <param name="text">What was written.</param>
+    /// <param name="objective">The objective it is on, when it is on one.</param>
+    /// <param name="criterion">The criterion's number from 1, when it is on one.</param>
+    /// <param name="detail">Who made a decision.</param>
+    public void Wrote(string card, string project, PieceEventKind kind, string text, string? objective = null, int? criterion = null,
+        string? detail = null) =>
+        Write(Event(kind, project, _pieceOf(card), _memberOf(card)?.Slug, card)
+            with { Text = text, Objective = objective, Criterion = criterion, Detail = detail });
+
+    /// <summary>
+    /// A session reported back on a link: kept for every report, since the link keeps only its latest. A card in no project is
+    /// recorded with no project.
+    /// </summary>
+    public void Reported(string card, Link link)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+
+        var member = _memberOf(card);
+
+        Write(Event(PieceEventKind.Reported, member?.Project ?? string.Empty, _pieceOf(card), member?.Slug, card)
+            with { Link = link.Id, Card = link.To, Verdict = link.LatestReport?.Verdict, Text = link.LatestReport?.Summary });
+    }
+
+    /// <summary>A session's own line for its card in the morning standup.</summary>
+    public void Note(string card, string text)
+    {
+        var member = _memberOf(card);
+
+        Write(Event(PieceEventKind.StandupNote, member?.Project ?? string.Empty, _pieceOf(card), member?.Slug, card) with { Text = text });
+    }
+
     /// <summary>
     /// Looks at the board's cards: a piece's own card archived since the last look, its piece not finished, records the
     /// piece as abandoned. The first look only learns which cards are archived already.

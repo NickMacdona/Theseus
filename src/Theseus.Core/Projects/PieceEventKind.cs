@@ -32,4 +32,28 @@ public enum PieceEventKind
 
     /// <summary>The piece's own card was archived before it finished.</summary>
     Abandoned,
+
+    /// <summary>A session recorded a decision in project.md; <see cref="PieceEvent.Text"/> is the decision, <see cref="PieceEvent.Detail"/> who made it.</summary>
+    Decision,
+
+    /// <summary>A session recorded a round; <see cref="PieceEvent.Text"/> is its name, <see cref="PieceEvent.Objective"/> the objectives in it.</summary>
+    Round,
+
+    /// <summary>A session said who a criterion waits on; <see cref="PieceEvent.Text"/> is the note written, or none when removed.</summary>
+    Waiting,
+
+    /// <summary>A session added an objective; <see cref="PieceEvent.Text"/> is its title.</summary>
+    ObjectiveAdded,
+
+    /// <summary>A session wrote criteria into an objective; <see cref="PieceEvent.Criterion"/> is the first written.</summary>
+    CriteriaSet,
+
+    /// <summary>
+    /// A session reported back on a link. Kept because links.json holds only the latest report per link, and the morning
+    /// standup (1.10) says when each was filed.
+    /// </summary>
+    Reported,
+
+    /// <summary>A session's own line for the morning standup (1.10, standup_note); the latest in a window is shown.</summary>
+    StandupNote,
 }

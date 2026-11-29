@@ -68,6 +68,21 @@ public class SecondaryWindowSpecificsTests
     }
 
     [Test]
+    public void TheStandup_RefreshesOnF5_IsCalledMorningStandup_AndOpensItsFolderByALink()
+    {
+        using OpenedWindow opened = OpenedWindow.Of("Standup");
+        KeyBinding? f5 = opened.Window.InputBindings.OfType<KeyBinding>().SingleOrDefault(binding => binding.Key == Key.F5);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(f5, Is.Not.Null, "F5 refreshes (B18, W27)");
+            Assert.That(opened.Window.Title, Is.EqualTo("Morning standup"), "the command's name (A30)");
+            Assert.That(opened.Named<Button>("OpenFolderButton").Style, Is.SameAs(opened.Window.FindResource("LinkButton")), "a link (W12)");
+            Assert.That((string)opened.Named<Button>("RefreshButton").ToolTip, Does.Contain("(F5)"));
+        });
+    }
+
+    [Test]
     public void TheArrangeWindow_IsCalledArrangeWindows()
     {
         using OpenedWindow opened = OpenedWindow.Of("Arrange");

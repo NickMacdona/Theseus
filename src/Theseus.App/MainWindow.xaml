@@ -47,6 +47,7 @@
         <KeyBinding Gesture="Ctrl+D0" Command="{Binding OpenAllProjectsCommand}" />
         <!-- Ctrl+J, not Ctrl+D, which is Delete's standard key (W27, B6). -->
         <KeyBinding Gesture="Ctrl+J" Command="{Binding DayReport.OpenCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+J" Command="{Binding Standup.OpenCommand}" />
         <KeyBinding Gesture="Ctrl+A" Command="{Binding SelectAllCommand}" />
         <KeyBinding Gesture="Ctrl+I" Command="{Binding InvertSelectionCommand}" />
         <!-- The panels take F7 to F9, so that Ctrl+1 to Ctrl+9 mean the project tabs only, as in a browser (W27, B7). -->
@@ -1702,6 +1703,9 @@
                 <MenuItem Header="_Day report" InputGestureText="Ctrl+J" Command="{Binding DayReport.OpenCommand}">
                     <MenuItem.Icon><controls:GlyphText Text="&#xE9F9;" Style="{StaticResource MenuGlyph}" /></MenuItem.Icon>
                 </MenuItem>
+                <MenuItem Header="Morning _standup" InputGestureText="Ctrl+Shift+J" Command="{Binding Standup.OpenCommand}">
+                    <MenuItem.Icon><controls:GlyphText Text="&#xE716;" Style="{StaticResource MenuGlyph}" /></MenuItem.Icon>
+                </MenuItem>
                 <Separator />
                 <MenuItem Header="E_xit" InputGestureText="Alt+F4" Click="OnExit" />
             </MenuItem>
@@ -2164,6 +2168,8 @@
 
                     <Button Style="{StaticResource ToolIcon}" Content="&#xE9F9;" ToolTip="Day report (Ctrl+J)" AutomationProperties.Name="Day report"
                             AutomationProperties.AcceleratorKey="Ctrl+J" Command="{Binding DayReport.OpenCommand}" />
+                    <Button Style="{StaticResource ToolIcon}" Content="&#xE716;" ToolTip="Morning standup (Ctrl+Shift+J)" AutomationProperties.Name="Morning standup"
+                            AutomationProperties.AcceleratorKey="Ctrl+Shift+J" Command="{Binding Standup.OpenCommand}" />
                     <Button Style="{StaticResource ToolIcon}" Content="&#xE8A9;" ToolTip="Arrange windows" AutomationProperties.Name="Arrange windows"
                             Command="{Binding Arrange.OpenCommand}" />
 

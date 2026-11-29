@@ -68,6 +68,7 @@ public class SecondaryWindowNamesTests
     [TestCase("Arrange", "PutBackButton", 'U')]
     [TestCase("Arrange", "LookAgainButton", 'L')]
     [TestCase("DayReport", "RefreshButton", 'R')]
+    [TestCase("Standup", "RefreshButton", 'R')]
     [TestCase("NewWorkstream", "CreateButton", 'C')]
     [TestCase("Proposal", "ConfirmRejectButton", 'P')]
     [TestCase("Spec", "AcceptButton", 'A')]
