@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!--
         Theseus's own colours under a contrast theme (W47; G162-G165, Nigel delegated 2026-11-23). Every key the light
         and dark twins define maps to a system colour the user chose, so state is told apart by the words and marks
@@ -45,4 +46,27 @@
     <!-- The new-release bar under a contrast theme: the user's own highlight pair. -->
     <SolidColorBrush x:Key="UpdateOfferBrush" Color="{x:Static SystemColors.HighlightColor}" />
     <SolidColorBrush x:Key="UpdateOfferTextBrush" Color="{x:Static SystemColors.HighlightTextColor}" />
+    <!-- The kanban's columns: in high contrast every column's icon takes the highlight; the icon itself tells them apart. -->
+    <SolidColorBrush x:Key="StageResearchBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageSpecBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StagePlanBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageBuildBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageVerifyBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageReviewBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageLessonsBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="StageDoneBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <!--
+        The project tabs under a contrast theme: no project colour is drawn (each opacity is 0), the open tab takes the
+        user's highlight pair, the others the window pair, and the pointer outlines a tab in the hot-track colour.
+    -->
+    <SolidColorBrush x:Key="ProjectTabRowBrush" Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="ProjectTabTextBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="ProjectTabOpenTextBrush" Color="{x:Static SystemColors.HighlightTextColor}" />
+    <SolidColorBrush x:Key="ProjectTabOpenBackdropBrush" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="ProjectTabNeutralBrush" Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="ProjectTabHoverStrokeBrush" Color="{x:Static SystemColors.HotTrackColor}" />
+    <SolidColorBrush x:Key="ProjectTabStrokeBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <sys:Double x:Key="ProjectTabTintOpacity">0</sys:Double>
+    <sys:Double x:Key="ProjectTabHoverOpacity">0</sys:Double>
+    <sys:Double x:Key="ProjectTabOpenOpacity">0</sys:Double>
 </ResourceDictionary>
