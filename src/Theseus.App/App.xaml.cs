@@ -377,6 +377,25 @@ public partial class App : Application
 
         WireTimeRecording(shell, runs, attention, stageReports, pieceEvents, PieceOf, mcpHandler, workLog, lockHistory, MeasuredTime);
 
+        // 7.4: the Time window reads every time record, read only, on each refresh. Nothing is written back.
+        var gaps = new Theseus.Core.Persistence.JsonLinesFile<Theseus.Core.Attention.AttentionGap>(Path.Combine(DataDirectory, "attention-gaps.jsonl"));
+        var methods = new Theseus.Core.Persistence.JsonLinesFile<Theseus.Core.Attention.MethodBreak>(Path.Combine(DataDirectory, "attention-methods.jsonl"));
+        shell.TimeSource = range =>
+        {
+            IReadOnlyList<Workstream> cards = [.. shell.Board.Cards.Select(card => card.Workstream), .. shell.Board.ArchivedWorkstreams];
+            var now = DateTimeOffset.Now;
+
+            return new Theseus.Core.Reporting.Time.TimeData(
+                Theseus.Core.Reporting.Time.TimeFactBuilder.Build(
+                    MeasuredTime(), workLog.Read(), Theseus.Core.Attention.LockWaits.From(lockHistory.Read(), cards), cards, shell.MemberOf,
+                    TimeZoneInfo.Local, now),
+                Theseus.Core.Reporting.Time.RunFactBuilder.Build(ledger.Read(), cards, TimeZoneInfo.Local),
+                Theseus.Core.Reporting.Time.OpenTimeBuilder.For(range.First, range.Last, runs.Read(), cards,
+                    sessionId => shell.Sessions.Snapshot.WithSessionId(sessionId).Count > 0, now),
+                gaps.Read(),
+                methods.Read());
+        };
+
         _mcp = new McpHttpServer(
             mcpHandler,
             Theseus.Core.Mcp.TheseusMcp.DefaultPort,

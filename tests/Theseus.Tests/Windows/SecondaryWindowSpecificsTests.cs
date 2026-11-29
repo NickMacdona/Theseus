@@ -83,6 +83,32 @@ public class SecondaryWindowSpecificsTests
     }
 
     [Test]
+    public void TheTimeWindow_RefreshesOnF5_ExportsOnCtrlE_AndIsCalledTime()
+    {
+        using OpenedWindow opened = OpenedWindow.Of("Time");
+        KeyBinding[] keys = [.. opened.Window.InputBindings.OfType<KeyBinding>()];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(keys.Any(key => key.Key == Key.F5 && key.Modifiers == ModifierKeys.None), Is.True, "F5 refreshes (W27)");
+            Assert.That(keys.Any(key => key.Key == Key.E && key.Modifiers == ModifierKeys.Control), Is.True, "Ctrl+E exports to Excel");
+            Assert.That(opened.Window.Title, Is.EqualTo("Time"), "the command's name (A30)");
+            Assert.That(opened.Named<Button>("OpenFolderButton").Style, Is.SameAs(opened.Window.FindResource("LinkButton")), "a link (W12)");
+            Assert.That(opened.Named<RadioButton>("SummaryTab").Style, Is.SameAs(opened.Window.FindResource("SelectorBarItem")), "tabs on the selector bar");
+        });
+    }
+
+    [Test]
+    public void TheTimeWindow_ShowsTheFourDefaultColumns_AfterTheTickAndTheGroup()
+    {
+        using OpenedWindow opened = OpenedWindow.Of("Time");
+        GridView grid = opened.Named<GridView>("SummaryGrid");
+
+        Assert.That(grid.Columns.Skip(2).Select(column => ((TextBlock)column.Header).Text),
+            Is.EqualTo(new[] { "Attended h", "Machine h", "Untracked h", "Coverage %" }));
+    }
+
+    [Test]
     public void TheArrangeWindow_IsCalledArrangeWindows()
     {
         using OpenedWindow opened = OpenedWindow.Of("Arrange");

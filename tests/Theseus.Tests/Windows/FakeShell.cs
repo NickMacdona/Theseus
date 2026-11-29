@@ -147,6 +147,8 @@ internal sealed class FakeShell : System.ComponentModel.INotifyPropertyChanged
     /// <summary>The day report.</summary>
     public FakeOpener DayReport { get; } = new();
 
+    /// <summary>The Time window.</summary>
+    public FakeOpener Time { get; } = new();
     /// <summary>The morning standup.</summary>
     public FakeOpener Standup { get; } = new();
 

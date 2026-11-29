@@ -92,7 +92,7 @@ off until it ends.
 
 | Menu | What is in it |
 |---|---|
-| File | New workstream, Day report, Exit |
+| File | New workstream, Time, Day report, Morning standup, Exit |
 | Edit | Select all, Select live, Invert selection, Unselect all, Properties |
 | View | The three panels, the archive, folding, Project view, the toolbar and status bar, Refresh |
 | Workstream | Start, Stop and Archive the selected cards, and mark them paused or blocked |

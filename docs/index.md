@@ -28,6 +28,7 @@ session can carry on where it left off.
   only a verdict.
 - [Duties and the overnight queue](duties.md): instructions Theseus gives cards on a cadence, and waking idle cards
   that still have work to do.
+- [Time](time.md): the time Theseus recorded, by range, project, card and clock, exported to Excel.
 - [Locks](locks.md): the machine's shared locks for test runs, the docker stack and the local model
   server.
 - [Updates](updates.md): how Theseus finds and installs a newer version.

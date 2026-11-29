@@ -429,6 +429,12 @@ public sealed partial class ShellViewModel : ObservableObject
             sessionId => Sessions.Snapshot.WithSessionId(sessionId).Count > 0);
         MakeStandup();
 
+        Time = new TimeViewModel(range => TimeSource?.Invoke(range) ?? Theseus.Core.Reporting.Time.TimeData.Empty,
+            () => DateOnly.FromDateTime(DateTime.Now))
+        {
+            ShowCard = key => Board.Select(Board.Cards.FirstOrDefault(card => string.Equals(card.Key, key, StringComparison.OrdinalIgnoreCase))),
+        };
+
         // Anything already delivered when the board opens is a stop nobody finished. Held back until
         // agreed to; anything asked for from now on runs its course as normal.
         foreach (var request in _stopRequests.Handed())
@@ -1403,6 +1409,15 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>What was worked on today, written to a file and shown.</summary>
     public DayReportViewModel DayReport { get; }
+
+    /// <summary>The Time window (7.4): every recorded minute, sliced and exported. Ctrl+J opens it.</summary>
+    public TimeViewModel Time { get; }
+
+    /// <summary>
+    /// Reads the time records for the Time window, set by the application once the record files are known. Until then
+    /// the window shows nothing rather than reading files of its own.
+    /// </summary>
+    public Func<Theseus.Core.Reporting.Time.TimeRange, Theseus.Core.Reporting.Time.TimeData>? TimeSource { get; set; }
 
     /// <summary>What a workstream's sessions read and can run.</summary>
     public InstructionsViewModel Instructions { get; }
