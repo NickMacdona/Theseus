@@ -27,7 +27,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     private static readonly StageAction[] BoxActionOrder =
     [
-        StageAction.OpenSpec, StageAction.AcceptSpec, StageAction.VerifyWithHoldouts, StageAction.Focus, StageAction.Start,
+        StageAction.OpenSpec, StageAction.AcceptSpec, StageAction.VerifyWithHoldouts, StageAction.CheckNow, StageAction.Focus, StageAction.Start,
         StageAction.Stop, StageAction.OpenRecords,
     ];
 
@@ -932,6 +932,8 @@ public sealed class ProjectViewModel : ObservableObject
             StageAction.AcceptSpec => (() => Run(spec, _actions.AcceptSpec), AcceptSpecToolTip),
             StageAction.VerifyWithHoldouts => (() => _actions.VerifyWithHoldouts(key),
                 $"Create a verifier card for {piece.Workstream}: it runs the holdout scenarios and reports only a verdict"),
+            StageAction.CheckNow => (() => _actions.CheckNow?.Invoke(key),
+                $"Take the next step of {piece.Workstream}'s independent check now, and say what was done"),
             StageAction.Focus => (() => _actions.Focus(key), "Bring its terminal forward"),
             StageAction.Start => (() => _actions.Start(key), $"Start {piece.Workstream}"),
             StageAction.Stop => (() => _actions.Stop(key), $"Ask {piece.Workstream} to write its handover and stop"),
@@ -1194,6 +1196,8 @@ public sealed class ProjectViewModel : ObservableObject
             (WaitAnswerAction.WayOn, _) when card is not null && _actions.WayOn?.Invoke(card, StageAction.VerifyWithHoldouts) is { } wayOn =>
                 wayOn.Command,
             (WaitAnswerAction.StartProject, _) when _actions.StartProject is { } start => new RelayCommand(_ => start()),
+            (WaitAnswerAction.RunAgain, _) when card is not null && _actions.RunWriterAgain is { } again => new RelayCommand(_ => again(card)),
+            (WaitAnswerAction.OpenCard, _) when card is not null && _actions.OpenCard is { } open => new RelayCommand(_ => open(card)),
             (WaitAnswerAction.AskLead, _) when _leadKey is { } lead && _actions.TellCard is { } tell => new RelayCommand(_ =>
             {
                 tell(lead, $"The owner asks you to chase this in {Title}: {question.Question} Record the answer with record_decision, "

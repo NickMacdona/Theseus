@@ -23,6 +23,59 @@ public sealed partial class ShellViewModel
     private readonly HashSet<string> _checksQueued = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, CheckPlan> _checkPlans = new(StringComparer.OrdinalIgnoreCase);
 
+    // Each project's built work no scenario names yet, as last refreshed: what a writer started now is told to write for.
+    private readonly Dictionary<string, IReadOnlyList<PieceOfWork>> _unnamedWork = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The run ledger, whose writer runs say how often Theseus has tried for the same work. Set by the app.</summary>
+    public IRunLedger? RunLedger { get; set; }
+
+    /// <summary>
+    /// For a scenario writer, the built work of its project no scenario names yet, by slug: what its run is for, kept with
+    /// the run so the retries follow its runs (checks-run-by-themselves, 2026-11-28). Empty for any other card.
+    /// </summary>
+    public IReadOnlyList<string> UnnamedWorkFor(Workstream workstream)
+    {
+        ArgumentNullException.ThrowIfNull(workstream);
+
+        return workstream.Role == WorkstreamRole.ScenarioWriter && WriterProject(workstream) is { } project
+                                                                 && _unnamedWork.TryGetValue(project, out var pieces)
+            ? [.. pieces.Select(piece => piece.Name)]
+            : [];
+    }
+
+    // Each project's writer's runs for each piece of its unnamed work, worked out once a refresh, so the start and the Waits
+    // question count the same pieces the same way.
+    private readonly Dictionary<string, IReadOnlyDictionary<string, int>> _writerTries = new(StringComparer.OrdinalIgnoreCase);
+
+    // The ledger as read at most once every few seconds: the board refreshes often, and the file only grows as runs end.
+    private (DateTimeOffset At, IReadOnlyList<RunRecord> Runs)? _ledgerRead;
+
+    private IReadOnlyList<RunRecord> LedgerRuns()
+    {
+        if (RunLedger is null)
+        {
+            return [];
+        }
+
+        if (_ledgerRead is not { } read || DateTimeOffset.UtcNow - read.At > TimeSpan.FromSeconds(5))
+        {
+            _ledgerRead = read = (DateTimeOffset.UtcNow, RunLedger.Read());
+        }
+
+        return read.Runs;
+    }
+
+    private IReadOnlyDictionary<string, int> WriterTriesOf(string project) =>
+        _writerTries.TryGetValue(project, out var tries) ? tries : new Dictionary<string, int>();
+
+    // The built pieces waiting for a check that no scenario names, none with a check standing or reported.
+    private List<PieceOfWork> UnnamedOf(IReadOnlyList<PieceOfWork> pieces) =>
+    [
+        .. pieces.Where(piece => piece is { IsCurrentPiece: true, Card: not null } && piece.Status.State == StageNodeState.HoldoutsNotRun
+                                 && piece.PendingVerifiers.Count == 0 && !IsChecked(piece.CardKey)
+                                 && Board.Card(piece.CardKey) is { } card && !_holdouts.IsNamed(card.Workstream)),
+    ];
+
     /// <summary>
     /// Whether Theseus makes and starts the checks itself, and ends finished sessions. Set by the app alone: a view model
     /// built by a test or a tool that reads the window never starts or ends a session.
@@ -48,6 +101,11 @@ public sealed partial class ShellViewModel
             isChecked: piece => IsChecked(piece.CardKey),
             isHeld: piece => Board.Card(piece.CardKey) is not { } card || IsHeld(card));
         _checkPlans[reading.Name] = plan;
+        var unnamed = UnnamedOf(pieces);
+        _unnamedWork[reading.Name] = unnamed;
+        _writerTries[reading.Name] = writers.FirstOrDefault() is { } writer && unnamed.Count > 0
+            ? WriterRetry.Fruitless(LedgerRuns(), writer.Key, [.. unnamed.Select(piece => piece.Name)])
+            : new Dictionary<string, int>();
 
         return plan;
     }
@@ -99,13 +157,13 @@ public sealed partial class ShellViewModel
         }
 
         var verify = plan.VerifyKeys.Where(key => Board.Card(key) is { } card && !_checksTried.Contains(Tried(card))).ToList();
-        var unnamed = pieces.Where(piece => piece is { IsCurrentPiece: true, Card: not null } && piece.Status.State == StageNodeState.HoldoutsNotRun
-                                            && piece.PendingVerifiers.Count == 0 && !IsChecked(piece.CardKey)
-                                            && Board.Card(piece.CardKey) is { } card && !_holdouts.IsNamed(card.Workstream))
-            .Select(piece => piece.CardKey).ToList();
-        var writerTry = WriterTry(reading.Name, unnamed);
-        var writeBeside = plan.MakeWriter && !_checksTried.Contains(writerTry) ? unnamed.FirstOrDefault() : null;
-        var startWriter = plan.StartWriter is { } idle && !_checksTried.Contains(writerTry) ? idle : null;
+        var unnamedPieces = UnnamedOf(pieces);
+        var unnamed = unnamedPieces.Select(piece => piece.CardKey).ToList();
+        var tries = WriterTriesOf(reading.Name);
+        var writerTry = WriterTry(reading.Name, unnamedPieces, tries);
+        var mayTry = MayTryWriter(reading.Name, unnamedPieces);
+        var writeBeside = plan.MakeWriter && mayTry ? unnamed.FirstOrDefault() : null;
+        var startWriter = plan.StartWriter is { } idle && mayTry ? idle : null;
 
         if (verify.Count == 0 && writeBeside is null && startWriter is null)
         {
@@ -131,7 +189,8 @@ public sealed partial class ShellViewModel
             if (startWriter is not null && Board.Card(startWriter) is { IsLive: false } writer && !IsHeld(writer)
                 && !_launcher.InFlight.IsInFlight(writer.Key))
             {
-                TheseusLog.Information("Starting the scenario writer {Writer} for {Project} itself: it stood and was not running", startWriter, reading.Name);
+                TheseusLog.Information("Starting the scenario writer {Writer} for {Project} itself, for {Work}: it stood and was not running; its runs for each so far: {Tries}",
+                    startWriter, reading.Name, string.Join(", ", unnamedPieces.Select(piece => piece.Name)), WriterRetry.Key(tries));
                 StartMany([writer.Workstream], explain: false);
             }
 
@@ -156,8 +215,18 @@ public sealed partial class ShellViewModel
 
     private const string WriterTryPrefix = "writer:";
 
-    private static string WriterTry(string project, IEnumerable<string> unnamed) =>
-        $"{WriterTryPrefix}{project}:{string.Join(",", unnamed.Order(StringComparer.OrdinalIgnoreCase))}";
+    // Keyed on the writer's runs for each piece, so each run that ends lets the next be tried, with no restart; with no runs
+    // counted (no ledger, or a writer run in a tab) it is the pieces alone, tried once while Theseus runs, as before.
+    private static string WriterTry(string project, IReadOnlyList<PieceOfWork> unnamed, IReadOnlyDictionary<string, int> tries) =>
+        $"{WriterTryPrefix}{project}:{(tries.Count > 0 ? WriterRetry.Key(tries) : string.Join(",", unnamed.Select(piece => piece.Name).Order(StringComparer.OrdinalIgnoreCase)))}";
+
+    // Whether Theseus may start the project's writer by itself now: some piece has tries left, and this count is untried.
+    private bool MayTryWriter(string project, IReadOnlyList<PieceOfWork> unnamed)
+    {
+        var tries = WriterTriesOf(project);
+
+        return (tries.Count == 0 || WriterRetry.MayStart(tries)) && !_checksTried.Contains(WriterTry(project, unnamed, tries));
+    }
 
     // A scenario writer whose breaker the owner reset is started again by Theseus, as the Waits line said it would be.
     private void ForgetWriterTries() => _checksTried.RemoveWhere(tried => tried.StartsWith(WriterTryPrefix, StringComparison.Ordinal));
@@ -185,6 +254,19 @@ public sealed partial class ShellViewModel
             piece => Board.Card(piece.CardKey) is { } card && _holdouts.IsNamed(card.Workstream), heldWriter?.Workstream, heldWriter is not null);
         List<WaitItem> held = hold is null ? [] : [hold];
 
+        // A writer that has had its tries for every piece is asked about, once, rather than started again: counted over the same
+        // pieces as its start, so the two never disagree and leave a build with nothing said.
+        var tries = WriterTriesOf(reading.Name);
+        var spent = WriterRetry.Spent(tries);
+
+        if (!busy && hold is null && tries.Count > 0 && !WriterRetry.MayStart(tries) && writers.FirstOrDefault(card => !IsHeld(card)) is { } writer
+            && waiting.Where(piece => spent.Contains(piece.Name, StringComparer.OrdinalIgnoreCase)).ToList() is { Count: > 0 } wroteNothing)
+        {
+            held.Add(WriterRetry.Question(reading.File?.Title ?? reading.Name, writer.Workstream, wroteNothing,
+                wroteNothing.Min(piece => tries[piece.Name])));
+            waiting = [.. waiting.Where(piece => !wroteNothing.Contains(piece))];
+        }
+
         var stuck = waiting
             .Where(piece => hold?.Pieces.Contains(piece.Name) != true)
             .Select(piece => (Piece: piece, Card: Board.Card(piece.CardKey)!))
@@ -197,9 +279,7 @@ public sealed partial class ShellViewModel
             return held;
         }
 
-        var unnamed = stuck.Where(each => !_holdouts.IsNamed(each.Card.Workstream)).Select(each => each.Card.Key);
-
-        if ((plan.MakeWriter || plan.StartWriter is not null) && !_checksTried.Contains(WriterTry(reading.Name, unnamed)))
+        if ((plan.MakeWriter || plan.StartWriter is not null) && MayTryWriter(reading.Name, UnnamedOf(pieces)))
         {
             return held;
         }
@@ -260,6 +340,128 @@ public sealed partial class ShellViewModel
     }
 
     private static string Sentence(string text) => text.EndsWith('.') ? text : text + ".";
+
+    /// <summary>
+    /// Check it now (Nigel, 2026-11-28: "how do I force the check to happen"): takes the next step of the independent check
+    /// of a card's current piece, whatever it is, and says what it did, or the one reason it cannot. A writer the owner
+    /// paused is asked about, never started over him.
+    /// </summary>
+    private void CheckItNow(string key)
+    {
+        if (Board.Card(key) is not { } card)
+        {
+            return;
+        }
+
+        RefreshStandingVerifiers();
+        var project = card.Workstream.Project;
+        var title = project is null ? "this card" : Readable(project)?.File?.Title ?? project;
+        var writers = project is null ? [] : WritersOf(project);
+        var location = project is null ? _holdouts.LocationOf(card.Workstream) : _holdouts.LocationOfProject(project);
+        var idleVerifier = _standingVerifiers.GetValueOrDefault(card.Key, []).FirstOrDefault(VerifierCards.NeedsAStart);
+        var verifiers = Board.Cards.Where(each => each.Workstream.Role == WorkstreamRole.Verifier && SubjectOf(each.Key) is { } subject
+                                                  && string.Equals(subject, card.Key, StringComparison.OrdinalIgnoreCase));
+        var facts = new CheckNowFacts
+        {
+            ProjectStopped = project is not null && ProjectIsStopped(project),
+            CheckRunning = verifiers.Any(each => each.IsLive || _launcher.InFlight.IsInFlight(each.Key)),
+            IsNamed = idleVerifier is not null || _holdouts.IsNamed(card.Workstream),
+            WhyNot = idleVerifier is not null ? null : WhyCannotVerify(card),
+            WhyNoWriter = string.IsNullOrWhiteSpace(location.Folder) || location.IsMissing
+                ? _holdouts.WhyCannotVerify(card.Workstream, card.Title) ?? "it has no folder to write in"
+                : null,
+            WriterStands = writers.Count > 0,
+            WriterRunning = writers.Any(each => each.IsLive || _launcher.InFlight.IsInFlight(each.Key)),
+            WriterHeld = writers.Count > 0 && writers.All(IsHeld),
+        };
+        var held = writers.Count > 0 && writers.All(IsHeld) ? writers.FirstOrDefault(each => each.Workstream.Breaker is not null) ?? writers[0] : null;
+        var step = CheckNowStep.For(card.Title, title, facts with { WriterHold = held is null ? null : HoldOf(held) });
+        TheseusLog.Information("Check it now on {Workstream}: {Kind}, {Sentence}", card.Key, step.Kind, step.Sentence);
+        var before = Notice;
+
+        switch (step.Kind)
+        {
+            case CheckNowKind.StartCheck when idleVerifier is not null && Board.Card(idleVerifier.Key) is { } verifier:
+                StartVerifier(verifier);
+                Said(Started(verifier.Key), step.Sentence, before);
+                break;
+            case CheckNowKind.StartCheck:
+                VerifyWithHoldouts(card);
+                RefreshStandingVerifiers();
+                Said(_standingVerifiers.GetValueOrDefault(card.Key, []).Any(each => Started(each.Key)), step.Sentence, before);
+                break;
+            case CheckNowKind.MakeWriter:
+                WriteScenarios(card, quietly: true);
+                Said(project is not null && WritersOf(project).Any(each => Started(each.Key)), step.Sentence, before);
+                break;
+            case CheckNowKind.StartWriter when writers.FirstOrDefault(each => !IsHeld(each)) is { } writer:
+                StartMany([writer.Workstream], trigger: nameof(CheckItNow));
+                Said(Started(writer.Key), step.Sentence, before);
+                break;
+            case CheckNowKind.AskToStartWriter when held is not null:
+                // A paused or blocked card's start asks about its mark itself; a breaker or the owner's stop is asked about here.
+                if (held.Workstream.Breaker is null && !_settings.Read().CardsStoppedByOwner.Contains(held.Key, StringComparer.OrdinalIgnoreCase)
+                    || ConfirmProjectCard?.Invoke(step.Sentence, "Start it") == true)
+                {
+                    RunWriterAgain(held.Key);
+                    Said(Started(held.Key), $"Started {held.Title}. The check of {card.Title} starts by itself once a test case names it.", before);
+                }
+
+                break;
+            case CheckNowKind.Underway:
+                Notice = step.Sentence;
+                break;
+            default:
+                Refuse($"Can't check {card.Title} yet", step.Sentence);
+                break;
+        }
+    }
+
+    // What a held writer's sentence says of it, from its actual mark.
+    private string HoldOf(WorkstreamCardViewModel writer) =>
+        writer.Workstream.Breaker is not null ? "stopped itself after runs that made no progress"
+        : writer.Workstream.IsBlocked ? "is marked blocked"
+        : writer.Workstream.IsPaused || writer.Workstream.PausedBy is not null ? "is paused"
+        : _settings.Read().CardsStoppedByOwner.Contains(writer.Key, StringComparer.OrdinalIgnoreCase) ? "was stopped by you"
+        : "is archived";
+
+    // Whether a card's session is now starting, queued or running.
+    private bool Started(string key) =>
+        Board.Card(key) is { IsLive: true } || _launcher.InFlight.IsInFlight(key) || Headless?.Holds(key) == true;
+
+    // Says what Check it now did only when it did it: a refused start has said why already, and is left to stand.
+    private void Said(bool started, string sentence, string? before)
+    {
+        if (started)
+        {
+            Notice = sentence;
+        }
+        else if (string.Equals(Notice, before, StringComparison.Ordinal))
+        {
+            Notice = "Check it now started nothing: the start was refused or cancelled.";
+        }
+    }
+
+    /// <summary>
+    /// Run it again, from the writer's question in Waits for you, or from Check it now once the owner said yes: starts the
+    /// project's scenario writer in a fresh session, its breaker reset first if it tripped.
+    /// </summary>
+    private void RunWriterAgain(string key)
+    {
+        if (Board.Card(key) is not { IsLive: false } writer)
+        {
+            return;
+        }
+
+        if (writer.Workstream.Breaker is not null)
+        {
+            ResetBreakerAndStart(key);
+
+            return;
+        }
+
+        StartMany([writer.Workstream], trigger: nameof(RunWriterAgain));
+    }
 
     // A build's check is tried once for the session that built it: reworked in a new session, it is checked again.
     private static string Tried(WorkstreamCardViewModel build) => $"verify:{build.Key}:{build.Workstream.LastSessionId}";

@@ -33,6 +33,14 @@ public class RunLedgerTests
     }
 
     [Test]
+    public void AWritersRun_KeepsTheWorkItWasFor_AcrossARestart()
+    {
+        new RunLedger(_path).Append(Run("writer") with { ForWork = ["pr-ci-status"] });
+
+        Assert.That(new RunLedger(_path).Read().Single().ForWork, Is.EqualTo(new[] { "pr-ci-status" }));
+    }
+
+    [Test]
     public void ADamagedLine_CostsOnlyThatRun()
     {
         var ledger = new RunLedger(_path);

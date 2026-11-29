@@ -424,6 +424,7 @@ public sealed class HeadlessRunner
             limits, submission.StopText)
         {
             Piece = submission.Piece,
+            ForWork = submission.ForWork,
             IsHandoffRun = isHandoffRun,
             OverTimeGrace = TimeSpan.FromMinutes(settings.Breakers.OverTimeGraceMinutes),
         };

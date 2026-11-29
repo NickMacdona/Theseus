@@ -114,6 +114,15 @@ public sealed record ProjectViewActions(
     /// <summary>Resets a card's tripped breaker and starts it, by key: the line's button for a card Theseus made.</summary>
     public Action<string>? ResetBreakerAndStart { get; init; }
 
+    /// <summary>Check it now, by card key: the next step of its piece's independent check (Nigel, 2026-11-28); null offers none.</summary>
+    public Action<string>? CheckNow { get; init; }
+
+    /// <summary>Starts a project's scenario writer again, by its key: the Waits question's Run it again.</summary>
+    public Action<string>? RunWriterAgain { get; init; }
+
+    /// <summary>Opens a card's Properties, by key: the Waits question's Open its card.</summary>
+    public Action<string>? OpenCard { get; init; }
+
     /// <summary>Opens Options, where the headless limits are raised.</summary>
     public Action? OpenOptions { get; init; }
 

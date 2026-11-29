@@ -79,6 +79,19 @@ it is not counted as waiting for you. A project you stopped starts
 nothing until you start it. You need not start a check: if Theseus could not start one, its line in **Waits for you**
 says why, with **Start again**. What waits for you is the report each check files, to confirm or reject.
 
+Each time the scenario writer starts, it is told which built work no scenario names yet, and to commit what it writes.
+If a run ends with that work still unnamed, Theseus starts the writer once more, in a fresh session. If that run also
+names nothing, **Waits for you** asks: "The session that writes the independent test cases for <project> ran twice and
+wrote nothing for <work>. Run it again, or look at it?", with **Run it again** and **Open its card**. Each piece of work
+has its tries of its own, so work built since is still written for. Theseus counts the writer's own headless runs, which
+is how a writer runs unless you set it to a tab, so this carries on across a restart of Theseus and never needs one. A
+writer set to run in a tab is started once for the same work while Theseus runs.
+
+**Check it now**, on a built piece's Verify stage, its folded box and its card on the projects kanban, takes the next
+step at once and says what it did: it starts the independent check when a scenario names the piece, or starts the
+scenario writer (making it first if the project has none) when none does. A writer you paused is asked about, never
+started over you. When nothing can be done, such as when the project is stopped, it says the one reason.
+
 1. To check one card by hand all the same, choose **Independent check…** from the card's menu, or tick the card and use
    **Workstream ▸ Independent check…**.
 2. A new card, **Verify: <card title>**, appears beside it, linked both ways. It runs in the checked card's folder, so

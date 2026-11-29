@@ -245,14 +245,16 @@ public class PieceStatusTests
     }
 
     [Test]
-    public void BuiltNotChecked_IsCheckedByTheseus_AndWaitsForNobody()
+    public void BuiltNotChecked_IsCheckedByTheseus_WaitsForNobody_AndOffersCheckItNow()
     {
         var status = StatusOf(BuildYourMarketPieces(_folder), "bym-mcp-identity");
 
         Assert.That(status.WhoActs, Is.EqualTo("Theseus checks it once a scenario names it; if it cannot, Waits for you says why."));
-        Assert.That(status.Action, Is.EqualTo(PieceAction.None), "Theseus starts the check; a folded box offers nothing to press (git-22, 2026-11-23)");
+        Assert.That(status.Action, Is.EqualTo(PieceAction.CheckNow),
+            "Nigel, 2026-11-28: \"how do I force the check to happen\": the folded box and the kanban card offer Check it now");
         Assert.That(status.WaitsForYou, Is.False, "git-22, 2026-11-23: nothing Theseus makes waits on the owner's press");
-        Assert.That(status.Meaning, Does.Contain("hidden from the builder (holdout scenarios)"));
+        Assert.That(status.Meaning, Does.Contain("Theseus starts it by itself once a test case names the work"));
+        Assert.That(status.Meaning, Does.Not.Contain("Only you start one"), "no longer true");
     }
 
     [Test]

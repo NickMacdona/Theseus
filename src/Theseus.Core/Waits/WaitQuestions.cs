@@ -77,6 +77,15 @@ public static class WaitQuestions
                 new("Let it run again", item.AndStart ? "It starts again now." : "It can be started again from its card.", WaitAnswerAction.LetItRun),
                 new("Leave it paused", "It stays paused, and this question is not asked again unless it is paused again.", WaitAnswerAction.LeavePaused),
             ]),
+            // Its words are already the question (checks-run-by-themselves, 2026-11-28); its answers are its two buttons.
+            WaitKind.WriterWroteNothing => new WaitQuestion(
+                item.Text.TrimEnd().EndsWith('?') ? PlainWords.Explain(item.Text)
+                    : $"The session that writes the independent test cases wrote nothing for {work}. Run it again?",
+                item.Text.TrimEnd().EndsWith('?') ? string.Empty : why,
+            [
+                new("Run it again", "A fresh session starts and writes independent test cases for the work.", WaitAnswerAction.RunAgain),
+                new("Open its card", "Its card shows its runs, what they cost and how each ended.", WaitAnswerAction.OpenCard),
+            ]),
             WaitKind.RaiseBudget => new WaitQuestion($"{work} stopped at its spending limit. Raise the limit?", why,
                 [new("Change the limit…", "Options opens at the spending limits; start it again once raised.", WaitAnswerAction.ChangeLimit)]),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Kind, "Every kind of wait needs its question."),

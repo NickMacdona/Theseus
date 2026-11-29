@@ -53,4 +53,10 @@ public enum WaitAnswerAction
 
     /// <summary>Gives the ask to the project's lead to chase.</summary>
     AskLead,
+
+    /// <summary>Starts the session that writes the independent test cases again, in a fresh session.</summary>
+    RunAgain,
+
+    /// <summary>Shows a card's runs, cost and how each ended, so it can be looked at before it is run again.</summary>
+    OpenCard,
 }
