@@ -193,6 +193,7 @@ public sealed class HeadlessRun
             outcome, CostUsd, Tokens)
         {
             Piece = Start.Piece,
+            ForWork = Start.ForWork.Count == 0 ? null : Start.ForWork,
             Limit = outcome == RunOutcome.StoppedAtLimit ? StoppedAt : null,
             LimitDetail = outcome == RunOutcome.StoppedAtLimit ? StopDetail : null,
             Error = error,

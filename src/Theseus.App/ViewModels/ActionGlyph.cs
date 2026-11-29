@@ -16,6 +16,7 @@ public static class ActionGlyph
         ("■ Stop", "\uE71A"),
         ("⧉ Focus", "\uE8A7"),
         ("Independent check", "\uE9D5"),
+        ("Check it now", "\uE945"),
         ("Accept spec", "\uE8FB"),
         ("View spec", "\uE8A5"),
         ("Open records", "\uE7C3"),

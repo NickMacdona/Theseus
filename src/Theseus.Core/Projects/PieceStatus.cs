@@ -185,8 +185,8 @@ public sealed record PieceStatus(StageNodeState State, string Text)
                 WhoActs = isWorking
                     ? "Theseus checks it once its session stops."
                     : "Theseus checks it once a scenario names it; if it cannot, Waits for you says why.",
-                // Theseus starts the check, so a folded box offers no button for it (git-22, 2026-11-23).
-                Action = PieceAction.None,
+                // Theseus starts the check itself; Check it now is there for the owner who will not wait (Nigel, 2026-11-28).
+                Action = piece.IsCurrentPiece && !isWorking ? PieceAction.CheckNow : PieceAction.None,
             };
         }
 
