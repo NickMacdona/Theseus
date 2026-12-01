@@ -11,16 +11,22 @@ namespace Theseus.Core.Domain;
 /// </summary>
 public sealed class WorkItemBook
 {
-    private readonly string _path;
+    private readonly GuardedFile _file;
     private readonly Lock _gate = new();
     private readonly List<WorkItem> _items;
 
-    /// <summary>Opens the book over its file.</summary>
-    public WorkItemBook(string path)
+    /// <summary>
+    /// Opens the book over its file. A file that is there but cannot be read opens with no items and is never saved over
+    /// until the owner chooses what to do (Nigel, 2026-12-01).
+    /// </summary>
+    public WorkItemBook(string path, StoreHealth? health = null)
     {
-        _path = path;
-        _items = [.. Load(path)];
+        _file = new GuardedFile(path, "the recorded Jira issues and pull requests", StoreFailureMode.ReadOnly, health);
+        _items = [.. _file.Open(text => JsonSerializer.Deserialize<List<WorkItem>>(text, TheseusJson.Readable)) ?? []];
     }
+
+    /// <summary>The book's file, with the owner's ways out when it cannot be read.</summary>
+    public GuardedFile File => _file;
 
     /// <summary>Raised after a change is saved, on the thread that made it.</summary>
     public event EventHandler? Changed;
@@ -108,36 +114,5 @@ public sealed class WorkItemBook
 
     private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
-    private static IReadOnlyList<WorkItem> Load(string path)
-    {
-        var text = AtomicFile.TryReadAllText(path);
-
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return [];
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<List<WorkItem>>(text, TheseusJson.Readable) ?? [];
-        }
-        catch (JsonException exception)
-        {
-            TheseusLog.Warning(exception, "The work items in {Path} could not be read, so none are shown", path);
-
-            return [];
-        }
-    }
-
-    private void Save()
-    {
-        try
-        {
-            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_items, TheseusJson.Readable));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TheseusLog.Warning(exception, "Could not save the work items to {Path}", _path);
-        }
-    }
+    private void Save() => _file.Write(JsonSerializer.Serialize(_items, TheseusJson.Readable));
 }

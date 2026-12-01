@@ -217,12 +217,15 @@ public class LinkBookTests
     }
 
     [Test]
-    public void Open_TreatsAnUnreadableFileAsEmpty()
+    public void Open_ShowsNoLinksFromAnUnreadableFile_AndNeverSavesOverIt()
     {
         Directory.CreateDirectory(_directory);
         File.WriteAllText(Path.Combine(_directory, "links.json"), "{ not json");
 
-        Assert.That(Open().All, Is.Empty);
+        LinkBook book = Open();
+        book.Add(LinkKind.HandsOver, "a", "b", output: @"C:\work\REPORT.md");
+
+        Assert.That(File.ReadAllText(Path.Combine(_directory, "links.json")), Is.EqualTo("{ not json"));
     }
 
     [Test]

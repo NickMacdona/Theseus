@@ -1,54 +1,37 @@
 using System.Text.Json;
-using Theseus.Core.Diagnostics;
 using Theseus.Core.Persistence;
 
 namespace Theseus.Core.Locks;
 
 /// <summary>
-/// <c>locks.json</c>: every ticket held or waiting, rewritten whole on each change, so a Theseus that
-/// restarts resumes exactly where it stopped (Nigel, 2026-10-06). A file that cannot be read is logged
-/// and treated as empty rather than failing the board.
+/// <c>locks.json</c>: every ticket held or waiting, rewritten whole on each change, so a Theseus that restarts resumes
+/// exactly where it stopped (Nigel, 2026-10-06). A file that is there but cannot be read fails closed: the book opens
+/// with every resource held by "unknown" until the owner releases it (Nigel, 2026-12-01).
 /// </summary>
 public sealed class LockStateStore
 {
-    /// <summary>Creates a store over a file.</summary>
-    public LockStateStore(string filePath) => FilePath = filePath;
+    private readonly GuardedFile _file;
 
-    /// <summary>Where the state is kept.</summary>
+    /// <summary>Creates a store over a file.</summary>
+    public LockStateStore(string filePath, StoreHealth? health = null)
+    {
+        FilePath = filePath;
+        _file = new GuardedFile(filePath, "the lock state", StoreFailureMode.FailClosed, health);
+    }
+
+    /// <summary>Where it is kept.</summary>
     public string FilePath { get; }
 
-    /// <summary>Every ticket in the file, in queue order.</summary>
-    public IReadOnlyList<LockTicket> Load()
-    {
-        var text = AtomicFile.TryReadAllText(FilePath);
+    /// <summary>The store's file, with the owner's ways out when it cannot be read.</summary>
+    public GuardedFile File => _file;
 
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return [];
-        }
+    /// <summary>Whether the file was there but could not be read, so the book must open with every resource held.</summary>
+    public bool WasUnreadable => _file.IsUnreadable;
 
-        try
-        {
-            return JsonSerializer.Deserialize<List<LockTicket>>(text, TheseusJson.Readable) ?? [];
-        }
-        catch (JsonException exception)
-        {
-            TheseusLog.Warning(exception, "The lock state in {Path} could not be read, so every lock starts free", FilePath);
+    /// <summary>Every ticket in the file, in queue order; none when it could not be read.</summary>
+    public IReadOnlyList<LockTicket> Load() =>
+        _file.Open(text => JsonSerializer.Deserialize<List<LockTicket>>(text, TheseusJson.Readable)) ?? [];
 
-            return [];
-        }
-    }
-
-    /// <summary>Replaces the file with these tickets.</summary>
-    public void Save(IReadOnlyList<LockTicket> tickets)
-    {
-        try
-        {
-            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(tickets, TheseusJson.Readable));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TheseusLog.Warning(exception, "Could not save the lock state to {Path}", FilePath);
-        }
-    }
+    /// <summary>Replaces the file with these tickets; whether it was saved.</summary>
+    public bool Save(IReadOnlyList<LockTicket> tickets) => _file.Write(JsonSerializer.Serialize(tickets, TheseusJson.Readable));
 }
