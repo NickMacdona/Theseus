@@ -1,0 +1,76 @@
+{
+  "RecordedOn": "2026-12-01",
+  "CalibrationMilliseconds": 5.999,
+  "Budgets": {
+    "board refresh": {
+      "Milliseconds": 56.266,
+      "Units": 5.972,
+      "AllocatedKilobytes": 4117,
+      "AllowedUnits": 7.1664,
+      "AllowedKilobytes": 5005
+    },
+    "card change": {
+      "Milliseconds": 64.804,
+      "Units": 11.6688,
+      "AllocatedKilobytes": 4125,
+      "AllowedUnits": 14.002559999999999,
+      "AllowedKilobytes": 5014
+    },
+    "project catalog": {
+      "Milliseconds": 47.907,
+      "Units": 8.0074,
+      "AllocatedKilobytes": 1266,
+      "AllowedUnits": 9.608880000000001,
+      "AllowedKilobytes": 1584
+    },
+    "project views": {
+      "Milliseconds": 109.738,
+      "Units": 16.8975,
+      "AllocatedKilobytes": 33554,
+      "AllowedUnits": 20.277,
+      "AllowedKilobytes": 40329
+    },
+    "runs read": {
+      "Milliseconds": 652.166,
+      "Units": 114.716,
+      "AllocatedKilobytes": 303742,
+      "AllowedUnits": 137.6592,
+      "AllowedKilobytes": 364555
+    },
+    "ledger read": {
+      "Milliseconds": 59.207,
+      "Units": 11.0655,
+      "AllocatedKilobytes": 39802,
+      "AllowedUnits": 13.278599999999999,
+      "AllowedKilobytes": 47827
+    },
+    "settings read x86": {
+      "Milliseconds": 26.865,
+      "Units": 4.7378,
+      "AllocatedKilobytes": 2662,
+      "AllowedUnits": 5.68536,
+      "AllowedKilobytes": 3259
+    },
+    "handoff search": {
+      "Milliseconds": 57.991,
+      "Units": 12.6149,
+      "AllocatedKilobytes": 456,
+      "AllowedUnits": 15.13788,
+      "AllowedKilobytes": 612
+    },
+    "mcp tool": {
+      "Milliseconds": 629.821,
+      "Units": 113.5426,
+      "AllocatedKilobytes": 303780,
+      "AllowedUnits": 136.25112,
+      "AllowedKilobytes": 364600
+    },
+    "lock check x200": {
+      "Milliseconds": 1.309,
+      "Units": 0.2609,
+      "AllocatedKilobytes": 998,
+      "AllowedUnits": 0.31308,
+      "AllowedKilobytes": 1262
+    }
+  }
+}
