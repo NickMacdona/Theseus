@@ -1,10 +1,10 @@
-using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Conventions;
 
@@ -324,8 +324,5 @@ public class SharedStylesTests
         (string?)style.Elements(Presentation + "Setter").FirstOrDefault(setter => (string?)setter.Attribute("Property") == property)?.Attribute("Value");
 
     private static string SourceFile(params string[] path) =>
-        Path.Combine([RepositoryRoot(), "src", "Theseus.App", .. path]);
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
+        new SourceTree().AppFile(path);
 }

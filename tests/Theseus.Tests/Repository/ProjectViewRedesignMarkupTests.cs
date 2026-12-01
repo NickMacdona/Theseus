@@ -1,6 +1,6 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -16,7 +16,7 @@ public partial class ProjectViewRedesignMarkupTests
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     private static XDocument Load(params string[] path) =>
-        XDocument.Load(Path.Combine([RepositoryRoot(), "src", "Theseus.App", .. path]));
+        XDocument.Load(new SourceTree().AppFile(path));
 
     private static XDocument View() => Load("Views", "ProjectView.xaml");
 
@@ -147,7 +147,4 @@ public partial class ProjectViewRedesignMarkupTests
 
     [GeneratedRegex(@"\{StaticResource (?<key>[A-Za-z]+)\}")]
     private static partial Regex StaticResource();
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

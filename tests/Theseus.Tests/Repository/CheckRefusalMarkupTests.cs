@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -15,7 +15,7 @@ public class CheckRefusalMarkupTests
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     private static XDocument Load(params string[] path) =>
-        XDocument.Load(Path.Combine([RepositoryRoot(), "src", "Theseus.App", .. path]));
+        XDocument.Load(new SourceTree().AppFile(path));
 
     private static XElement MenuItemFor(XDocument window, string command) =>
         window.Descendants(Presentation + "MenuItem").Single(item => (string?)item.Attribute("Command") == command);
@@ -65,7 +65,4 @@ public class CheckRefusalMarkupTests
         Assert.That(((string?)button.Attribute("ToolTip"), (string?)button.Attribute("ToolTipService.ShowOnDisabled")),
             Is.EqualTo(("{Binding Then}", "True")), "what the answer does next, shown on a disabled button too");
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

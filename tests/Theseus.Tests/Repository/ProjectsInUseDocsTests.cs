@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -6,7 +6,7 @@ namespace Theseus.Tests.Repository;
 [TestFixture]
 public class ProjectsInUseDocsTests
 {
-    private static string Doc(string name) => File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", name));
+    private static string Doc(string name) => File.ReadAllText(Path.Combine(new SourceTree().Root, "docs", name));
 
     [TestCase("board.md", "only along what you place by hand")]
     [TestCase("board.md", "cards move up and down between areas only")]
@@ -40,7 +40,4 @@ public class ProjectsInUseDocsTests
     {
         Assert.That(Doc(page), Does.Contain(part));
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

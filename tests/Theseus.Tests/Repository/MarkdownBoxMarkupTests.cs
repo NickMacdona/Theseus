@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -51,8 +51,5 @@ public class MarkdownBoxMarkupTests
     }
 
     private static XDocument Load(string window) =>
-        XDocument.Load(Path.Combine(RepositoryRoot(), "src", "Theseus.App", window));
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
+        XDocument.Load(Path.Combine(new SourceTree().App, window));
 }

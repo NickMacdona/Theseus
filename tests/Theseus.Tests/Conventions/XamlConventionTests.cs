@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Windows.Media;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Conventions;
 
@@ -378,10 +378,7 @@ public class XamlConventionTests
             .Where(path => !path.StartsWith("bin/", StringComparison.Ordinal) && !path.StartsWith("obj/", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal);
 
-    private static string AppRoot() => Path.Combine(RepositoryRoot(), "src", "Theseus.App");
+    private static string AppRoot() => new SourceTree().App;
 
-    private static string ConventionsRoot() => Path.Combine(RepositoryRoot(), "tests", "Theseus.Tests", "Conventions");
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
+    private static string ConventionsRoot() => Path.Combine(new SourceTree().Root, "tests", "Theseus.Tests", "Conventions");
 }

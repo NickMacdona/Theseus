@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
@@ -8,6 +7,7 @@ using Theseus.App.Controls;
 using Theseus.App.ViewModels;
 using Theseus.Core.Domain;
 using Theseus.Tests.Projects;
+using Theseus.Tests.Architecture;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
 namespace Theseus.Tests.Repository;
@@ -168,7 +168,7 @@ public class ProjectCardLayoutTests
 
     private static string HostMarkup()
     {
-        var window = XDocument.Load(Path.Combine(RepositoryRoot(), "src", "Theseus.App", "MainWindow.xaml"));
+        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
         var template = new XElement(window.Descendants(Presentation + "DataTemplate")
             .Single(element => (string?)element.Attribute(Xaml + "Key") == "ProjectCardTemplate"));
 
@@ -251,7 +251,4 @@ public class ProjectCardLayoutTests
             }
         }
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

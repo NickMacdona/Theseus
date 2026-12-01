@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -15,7 +15,7 @@ public class FocusLeadMarkupTests
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     private static XDocument Load(params string[] path) =>
-        XDocument.Load(Path.Combine([RepositoryRoot(), "src", "Theseus.App", .. path]));
+        XDocument.Load(new SourceTree().AppFile(path));
 
     [Test]
     public void TheWorkstreamMenu_HasFocusLeadSession_WithCtrlL()
@@ -43,17 +43,5 @@ public class FocusLeadMarkupTests
         Assert.That((string?)button.Attribute("ToolTip"), Is.EqualTo("{Binding FocusLeadIconToolTip}"));
         Assert.That((string?)button.Attribute("AutomationProperties.Name"), Is.EqualTo("Focus lead session"));
         Assert.That((string?)button.Attribute("Style"), Is.EqualTo("{StaticResource ToolbarIcon}"));
-    }
-
-    private static string RepositoryRoot([CallerFilePath] string path = "")
-    {
-        var at = new DirectoryInfo(Path.GetDirectoryName(path)!);
-
-        while (at is not null && !File.Exists(Path.Combine(at.FullName, "Theseus.slnx")))
-        {
-            at = at.Parent;
-        }
-
-        return at!.FullName;
     }
 }

@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -14,7 +14,7 @@ public class ProjectViewGroupingMarkupTests
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     private static XDocument Load(params string[] path) =>
-        XDocument.Load(Path.Combine([RepositoryRoot(), "src", "Theseus.App", .. path]));
+        XDocument.Load(new SourceTree().AppFile(path));
 
     private static XDocument View() => Load("Views", "ProjectView.xaml");
 
@@ -102,9 +102,6 @@ public class ProjectViewGroupingMarkupTests
         Assert.That(((string?)close.Attribute("Content"), (string?)close.Attribute("Command"), (string?)close.Attribute("ToolTip")),
             Is.EqualTo(("\uE8BB", "{Binding CloseOverlayCommand}", "Close Properties (Esc)")), "W25: E8BB closes");
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 
     [Test]
     public void PropertiesLabelsAreSemibold_AndARecordIsNamedOnce()

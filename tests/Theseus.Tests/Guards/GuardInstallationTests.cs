@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Theseus.Core.Guards;
 using Theseus.Core.Links;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Guards;
 
@@ -42,7 +43,7 @@ public class GuardInstallationTests
                      (GuardCatalog.TestsLock.Companions[0], Path.Combine("tools", "locks", "ndc-test-lock.sh")),
                  })
         {
-            Assert.That(guard.Version, Is.EqualTo(GuardFile.VersionOf(File.ReadAllText(Path.Combine(RepositoryRoot(), file)))), file);
+            Assert.That(guard.Version, Is.EqualTo(GuardFile.VersionOf(File.ReadAllText(Path.Combine(new SourceTree().Root, file)))), file);
         }
     }
 
@@ -256,7 +257,4 @@ public class GuardInstallationTests
             Assert.Ignore("Node is not installed here.");
         }
     }
-
-    private static string RepositoryRoot([System.Runtime.CompilerServices.CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

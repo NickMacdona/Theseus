@@ -10,6 +10,7 @@ using Theseus.App.Views;
 using Theseus.Tests.Projects;
 using Theseus.Tests.ViewModels;
 using Theseus.Tests.Windows;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -309,7 +310,7 @@ public class ProjectViewConventionsTests
 
     private static IEnumerable<char> MainWindowKeys()
     {
-        string window = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Theseus.App", "MainWindow.xaml"));
+        string window = File.ReadAllText(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
         int bar = window.IndexOf("<Menu DockPanel.Dock=\"Top\"", StringComparison.Ordinal);
         string menuBar = window[bar..window.IndexOf("</Menu>", bar, StringComparison.Ordinal)];
         string[] labels = [.. System.Text.RegularExpressions.Regex.Matches(menuBar, "(?m)^            <MenuItem Header=\"([^\"]*)\"")
@@ -320,9 +321,6 @@ public class ProjectViewConventionsTests
 
         return labels.Select(label => char.ToUpperInvariant(label[label.IndexOf('_') + 1]));
     }
-
-    private static string RepositoryRoot([System.Runtime.CompilerServices.CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 
     private ProjectView LaidOut(ProjectViewModel view)
     {

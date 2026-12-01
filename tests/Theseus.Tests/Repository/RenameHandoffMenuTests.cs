@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -12,7 +12,7 @@ public class RenameHandoffMenuTests
     [Test]
     public void TheCardsMenu_OffersRenameHandover_OnlyWhenOffered()
     {
-        var window = XDocument.Load(Path.Combine(RepositoryRoot(), "src", "Theseus.App", "MainWindow.xaml"));
+        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
         var cardMenu = window.Descendants(Presentation + "ContextMenu")
             .Single(menu => menu.Descendants(Presentation + "MenuItem")
                 .Any(item => (string?)item.Attribute("Command") == "{Binding SpawnFollowOnCommand}"));
@@ -23,7 +23,4 @@ public class RenameHandoffMenuTests
         Assert.That(rename, Is.Not.Null);
         Assert.That((string?)rename!.Attribute("Visibility"), Does.Contain("HandoffRenameTo"));
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

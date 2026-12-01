@@ -1,9 +1,9 @@
-using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Xml.Linq;
 using Theseus.App.ViewModels;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -18,7 +18,7 @@ public class ProjectViewMarkupTests
     private static readonly XNamespace Presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
 
     private static XDocument Window() =>
-        XDocument.Load(Path.Combine(RepositoryRoot(), "src", "Theseus.App", "MainWindow.xaml"));
+        XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
 
     private static XElement Menu(string header) =>
         Window().Descendants(Presentation + "MenuItem").Single(item => (string?)item.Attribute("Header") == header);
@@ -35,7 +35,7 @@ public class ProjectViewMarkupTests
 
         Assert.That((string?)view.Attribute("DataContext"), Is.EqualTo("{Binding ProjectView}"));
         Assert.That((string?)surface.Attribute("Visibility"), Is.EqualTo("{Binding IsBoardShown, Converter={StaticResource BoolToVisibility}}"));
-        Assert.That(File.Exists(Path.Combine(RepositoryRoot(), "src", "Theseus.App", "Views", "ProjectView.xaml")), Is.True);
+        Assert.That(File.Exists(Path.Combine(new SourceTree().App, "Views", "ProjectView.xaml")), Is.True);
     }
 
     [Test]
@@ -103,7 +103,4 @@ public class ProjectViewMarkupTests
         Assert.That((string?)strip.Attribute("ItemTemplate"), Is.EqualTo("{StaticResource ProjectCardTemplate}"));
         Assert.That(control.DesiredSize.Height, Is.Zero, "a board with no projects looks exactly as before (AC 22)");
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }
