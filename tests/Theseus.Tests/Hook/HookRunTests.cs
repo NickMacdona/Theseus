@@ -135,11 +135,10 @@ public sealed class HookRunTests
     private static (int Exit, string Output, string Error) Run(HookFolders folders, string input, DateTimeOffset? at = null)
     {
         DateTimeOffset now = at ?? Now;
-        using MemoryStream standardInput = new(Encoding.UTF8.GetBytes(input));
         using StringWriter output = new();
         using StringWriter error = new();
         int exit = new HookRun(folders, new HookFailureLog(folders.FailureLog, TimeSpan.FromMinutes(10)), () => now)
-            .Run([], standardInput, output, error);
+            .Run([], () => new MemoryStream(Encoding.UTF8.GetBytes(input)), output, error);
 
         return (exit, output.ToString(), error.ToString());
     }

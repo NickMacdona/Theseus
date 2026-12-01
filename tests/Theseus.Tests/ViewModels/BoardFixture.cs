@@ -90,6 +90,14 @@ internal sealed class BoardFixture
         return this;
     }
 
+    /// <summary>Takes a workstream's entry out of the board file, leaving its plan: as if the board had never saved it.</summary>
+    public BoardFixture Forget(string key)
+    {
+        _board.Write([.. _board.Read().Where(sidecar => !string.Equals(sidecar.Key, key, StringComparison.OrdinalIgnoreCase))]);
+
+        return this;
+    }
+
     /// <summary>Puts tags on a workstream in the board file.</summary>
     public BoardFixture Tag(string key, params string[] tags) => Sidecar(key, sidecar => sidecar with { Tags = tags });
 

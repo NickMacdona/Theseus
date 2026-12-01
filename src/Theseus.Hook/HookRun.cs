@@ -29,11 +29,13 @@ public sealed class HookRun
         _now = now;
     }
 
-    /// <summary>Reads the event from standard input, answers it, and returns the exit code.</summary>
-    public int Run(IReadOnlyList<string> args, Stream standardInput, TextWriter standardOutput, TextWriter standardError)
+    /// <summary>Opens standard input, reads the event from it, answers it, and returns the exit code.</summary>
+    public int Run(IReadOnlyList<string> args, Func<Stream> openInput, TextWriter standardOutput, TextWriter standardError)
     {
         try
         {
+            using Stream standardInput = openInput();
+
             return Answer(args, standardInput, standardOutput, standardError);
         }
         catch (Exception exception)
@@ -69,7 +71,7 @@ public sealed class HookRun
             return 0;
         }
 
-        // Registered with this argument only in an unattended card's own settings, on the question tool and on Stop (2.4 W2).
+        // Registered with this argument only in an unattended card's own settings, on the question tool and on Stop.
         // The user's own Stop hook runs beside it and does everything else, so this does nothing else; a turn that is being
         // asked to stop is left to that.
         if (args.Contains(UnattendedHook.Argument))
@@ -111,7 +113,7 @@ public sealed class HookRun
             return 0;
         }
 
-        // Registered only for the sessions Theseus launches, on the prompts that stop one: what is asked, for the board (1.6).
+        // Registered only for the sessions Theseus launches, on the prompts that stop one: what is asked, for the board.
         if (input.HookEventName == "Notification")
         {
             HookPrompt.OnEvent(input, new PermissionPromptStore(_folders.PermissionPrompts), _now());
@@ -119,14 +121,14 @@ public sealed class HookRun
             return 0;
         }
 
-        // A stop request first, else something the owner's board action tells it (1.1e AC 27), each decided before it is
+        // A stop request first, else something the owner's board action tells it, each decided before it is
         // claimed: claiming first and then declining, on a subagent's turn or one a stop hook already extended, would
         // consume it and leave the session that was meant to have it none the wiser.
         StopRequestStore tells = new(_folders.Tells);
         PendingStopRequest? request = HookTurn.Deliver(input, new StopRequestStore(_folders.StopRequests), tells, _now());
 
         // The owner typing answers the tab's open question; a turn ending on a question asked only in prose leaves a guess
-        // for the board (1.6). Kept apart so nothing it does can stop a delivery.
+        // for the board. Kept apart so nothing it does can stop a delivery.
         try
         {
             HookQuestion.OnEvent(input, new OwnerQuestionStore(_folders.OwnerQuestions), TranscriptTail.Read,

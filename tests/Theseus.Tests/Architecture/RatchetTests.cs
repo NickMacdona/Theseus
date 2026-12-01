@@ -56,6 +56,8 @@ public sealed class RatchetTests
                 public static class Sample
                 {
                     private static int _count;
+                    public static string Mode { get; set; } = "a";
+                    public static string Shown { get; } = "b";
                     public static readonly int Fixed = 1;
                     public static int Next() => _count++;
                     internal static string Upper(this string text) => text.ToUpperInvariant();
@@ -76,7 +78,7 @@ public sealed class RatchetTests
                 Assert.That(counts["static classes hiding a dependency, Sample"], Is.EqualTo(1), "it starts a process");
                 Assert.That(counts["static classes, other, Sample"], Is.Zero);
                 Assert.That(counts["non-private static methods, Sample"], Is.EqualTo(3), "Next, Upper and Open");
-                Assert.That(counts["static mutable fields, Sample"], Is.EqualTo(1), "_count; Fixed is read-only");
+                Assert.That(counts["static mutable fields and settable properties, Sample"], Is.EqualTo(2), "_count and Mode; Fixed and Shown are read-only");
                 Assert.That(counts["extension methods, Sample"], Is.EqualTo(1));
                 Assert.That(counts["Refresh() call sites"], Is.EqualTo(1), "the call, not the declaration or the comments");
                 Assert.That(counts["Process.Start calls"], Is.EqualTo(1));

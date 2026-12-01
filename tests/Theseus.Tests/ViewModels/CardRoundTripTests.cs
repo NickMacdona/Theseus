@@ -29,6 +29,13 @@ public sealed class CardRoundTripTests
     private static readonly string[] KnownLossOnSave = [nameof(Workstream.ColorIsManual)];
 
     /// <summary>
+    /// What saving a card with no board entry writes wrongly today: a fresh entry is always written as not archived and
+    /// as a colour chosen by hand, and as created now. Known, and kept here so the list can only shrink.
+    /// </summary>
+    private static readonly string[] KnownLossOnFreshEntry =
+        [nameof(WorkstreamSidecar.ColorIsManual), nameof(WorkstreamSidecar.CreatedUtc), nameof(WorkstreamSidecar.IsArchived)];
+
+    /// <summary>
     /// What archiving a card the board has never saved loses today: it writes a new board entry from a short list of
     /// fields. Known, and kept here so the list can only shrink; when one mapper carries every field it is empty.
     /// </summary>
@@ -90,7 +97,7 @@ public sealed class CardRoundTripTests
     }
 
     [Test]
-    public void EveryBoardFileProperty_IsReadIntoTheCard_AndWrittenBackUnchanged()
+    public void EveryBoardFileProperty_IsWrittenBackUnchanged_WhenTheEntryIsUpdated()
     {
         WorkstreamSidecar stored = FullSidecar();
         BoardFixture fixture = Shown(new BoardFixture().With(Key).Sidecar(Key, _ => stored).Plan(Key, PlanOf(Full())));
@@ -110,8 +117,30 @@ public sealed class CardRoundTripTests
         Assert.Multiple(() =>
         {
             Assert.That(unset, Is.Empty, "Give each new board-file property a value in FullSidecar()");
-            Assert.That(changed, Is.Empty, "Board-file properties not read into the card and written back");
+            Assert.That(changed, Is.Empty, "Board-file properties changed by saving the card over its entry");
         });
+    }
+
+    [Test]
+    public void EveryBoardFileProperty_IsReadIntoTheCard_AndWrittenToAFreshEntry_ButWhatIsKnown()
+    {
+        WorkstreamSidecar stored = FullSidecar() with { ColorIsManual = false };
+        BoardFixture fixture = Shown(new BoardFixture().With(Key).Sidecar(Key, _ => stored).Plan(Key, PlanOf(Full())));
+
+        fixture.Board.Refresh();
+        WorkstreamCardViewModel card = fixture.Card(Key)!;
+
+        fixture.Forget(Key);
+        fixture.Board.Persist(card);
+
+        WorkstreamSidecar written = fixture.Sidecars.Single();
+        IEnumerable<string> changed = Properties<WorkstreamSidecar>()
+            .Where(property => property.Name != nameof(WorkstreamSidecar.UpdatedUtc)
+                               && !Same(property.GetValue(stored), property.GetValue(written)))
+            .Select(property => property.Name);
+
+        Assert.That(changed, Is.EquivalentTo(KnownLossOnFreshEntry),
+            "Every board-file property must reach the card and come back from it; one that now does comes off the known list");
     }
 
     private static WorkstreamCardViewModel SaveThenArchive(BoardFixture fixture)

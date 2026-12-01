@@ -25,7 +25,7 @@ public sealed partial class RatchetMeasures
             counts[$"static classes, other, {name}"] = files.Sum(file => StaticClasses(file, Kind.Other));
             counts[$"static classes, P/Invoke, {name}"] = files.Sum(file => StaticClasses(file, Kind.PInvoke));
             counts[$"non-private static methods, {name}"] = files.Sum(file => Members(file).Count(member => member.Method));
-            counts[$"static mutable fields, {name}"] = files.Sum(file => Members(file).Count(member => member.MutableField));
+            counts[$"static mutable fields and settable properties, {name}"] = files.Sum(file => Members(file).Count(member => member.MutableField));
             counts[$"extension methods, {name}"] = files.Sum(file => ExtensionMethod().Count(file.Code));
         }
 
@@ -79,8 +79,9 @@ public sealed partial class RatchetMeasures
             bool method = MethodHead().IsMatch(head);
             bool field = !method && stop >= 0 && rest[stop] != '{' && !rest[stop..].StartsWith("=>", StringComparison.Ordinal)
                          && !modifiers.Contains("readonly") && !modifiers.Contains("const");
+            bool settable = !method && stop >= 0 && rest[stop] == '{' && SetAccessor().IsMatch(rest[stop..]);
 
-            yield return (method && exposed, field);
+            yield return (method && exposed, field || settable);
         }
     }
 
@@ -101,6 +102,9 @@ public sealed partial class RatchetMeasures
 
     [GeneratedRegex(@"\b\w+\s*(?:<[^()]*>)?\s*\(")]
     private static partial Regex MethodHead();
+
+    [GeneratedRegex(@"\b(?:set|init)\s*[;{]")]
+    private static partial Regex SetAccessor();
 
     [GeneratedRegex(@"\bstatic\b[^;{=\r\n]*\(\s*this\s+")]
     private static partial Regex ExtensionMethod();

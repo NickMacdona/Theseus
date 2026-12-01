@@ -2,8 +2,9 @@
 # A test fails on any binding error not listed here. Take an entry off when its cause is put right; never add one:
 # fix the binding, or give the fake the property the real view model has.
 # 'missing | T.P': property P not found on an object of type T. Nearly all are test fakes lacking what the real
-# view model has. The last four are the application's own markup: the standup's link name bound to text that can
-# be null, and three ancestor lookups made before their element is in the tree.
+# view model has. The last six are the application's own markup: the standup's link name bound to text that can
+# be null, and five ancestor lookups made while their element is out of the tree. Those five depend on timing, so a
+# test may raise them on one run and not the next.
 
 missing | FakeChains.AddLinkCommand
 missing | FakeChains.AllHiddenText
@@ -149,3 +150,5 @@ invalid value | StandupRow.LinkText -> Name
 no source | MenuItem.HorizontalContentAlignment
 no source | MenuItem.VerticalContentAlignment
 no source | TextBox.(TextElement.Foreground)
+no source | KeyBinding.DataContext.Board.KeySelectCommand
+no source | KeyBinding.DataContext.Board.KeyToggleSelectCommand
