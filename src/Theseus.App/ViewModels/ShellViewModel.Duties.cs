@@ -21,6 +21,8 @@ public sealed partial class ShellViewModel : IDutyDelivery
     private DispatcherTimer? _dutyTimer;
     private bool _dutyTicking;
     private IReadOnlyList<QueueCandidate> _queueCandidates = [];
+    private readonly QueueReasons _queueReasons = new();
+    private bool? _queueOn;
 
     /// <summary>The board's duties, set once at start-up; the timer starts with it.</summary>
     public DutyBook? Duties
@@ -250,8 +252,15 @@ public sealed partial class ShellViewModel : IDutyDelivery
     private void ResumeFromQueue(DutyBook book, TheseusSettings board, IReadOnlyDictionary<string, DutyCard> cards, HashSet<string> given)
     {
         var settings = board.Duties;
+        var on = settings.QueueProjects.Count > 0;
 
-        if (settings.QueueProjects.Count == 0)
+        if (_queueOn != on)
+        {
+            _queueOn = on;
+            TheseusLog.Information("Overnight queue: {State}", on ? $"on for {string.Join(", ", settings.QueueProjects)}" : "off for every project");
+        }
+
+        if (!on)
         {
             return;
         }
@@ -261,6 +270,14 @@ public sealed partial class ShellViewModel : IDutyDelivery
         IReadOnlyList<QueueCandidate> fresh = [.. _queueCandidates
             .Where(candidate => !given.Contains(candidate.Card.Key) && cards.ContainsKey(candidate.Card.Key))
             .Select(candidate => candidate with { Card = cards[candidate.Card.Key], StatusSinceUtc = cards[candidate.Card.Key].StatusSinceUtc })];
+
+        var today = DateOnly.FromDateTime(DateTime.Now);
+
+        foreach (var (card, why) in _queueReasons.Changed([.. fresh.Select(candidate => (candidate.Card.Key,
+                     OvernightQueue.Refusal(candidate, book.QueueRecordFor(candidate.Card.Key), settings, DateTimeOffset.UtcNow, today)))]))
+        {
+            TheseusLog.Information("Overnight queue: {Card}: {Why}", card, why);
+        }
 
         foreach (var resume in OvernightQueue.Choose(fresh, book.QueueRecordFor, settings, DateTimeOffset.UtcNow, TimeZoneInfo.Local))
         {
