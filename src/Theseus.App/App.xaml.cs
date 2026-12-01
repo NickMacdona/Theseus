@@ -36,6 +36,8 @@ public partial class App : Application
     private Timer? _lockSweep;
     private Timer? _staleStarts;
     private LocksViewModel? _locks;
+    private UiLagHeartbeat? _heartbeat;
+    private System.Windows.Threading.DispatcherTimer? _heartbeatTimer;
 
     /// <summary>Where Theseus keeps the state the plan files have no room for.</summary>
     public static string DataDirectory { get; } = Path.Combine(
@@ -48,6 +50,9 @@ public partial class App : Application
 
         Directory.CreateDirectory(DataDirectory);
         TheseusLog.Start(Path.Combine(DataDirectory, "logs"));
+
+        StepTimer steps = new(TimeProvider.System, new TheseusStepLog());
+        steps.Begin("Start-up");
 
         if (FocusRequest.SessionIdIn(e.Args) is { } wanted)
         {
@@ -71,6 +76,7 @@ public partial class App : Application
 
         var launcherPath = LauncherPath;
         LauncherClearUp.Run(Path.Combine(DataDirectory, "launcher"), launcherPath, DateTimeOffset.UtcNow);
+        steps.Mark("launcher clear-up");
 
         var settings = new SettingsStore(Path.Combine(DataDirectory, "settings.json"));
         var current = settings.Read();
@@ -83,6 +89,7 @@ public partial class App : Application
         // Before the board is built, not after: it reads the settings this may rewrite.
         BoardMigration.Run(settings, boardStore, plans);
         BoardMigration.Tidy(settings, boardStore);
+        steps.Mark("settings and migration");
 
         var board = new BoardViewModel(plans, boardStore, settings);
         var sessions = new SessionsViewModel(
@@ -106,7 +113,11 @@ public partial class App : Application
 
         var shell = new ShellViewModel(board, sessions, settings, _launcher, plans, runs,
             new SessionTodoReader(SessionTodoReader.DefaultDirectory), new TabColourAllocator(),
-            new RunEndings(DateTimeOffset.UtcNow));
+            new RunEndings(DateTimeOffset.UtcNow))
+        {
+            Steps = steps,
+        };
+        steps.Mark("shell built");
 
         // Sessions report on links from the MCP server's threads, so a change made off the UI thread
         // redraws the board. The board's own changes already refresh it.
@@ -221,6 +232,7 @@ public partial class App : Application
             TheseusLog.Warning("{Warning}", guardNotice);
             shell.Warn(guardNotice);
         }
+        steps.Mark("services wired");
         shell.Refresh();
         proposed.Update();
         shell.ApplyTheme();
@@ -507,12 +519,48 @@ public partial class App : Application
 
             return window.ShowDialog() == true ? window.Choice : null;
         };
+        steps.Mark("services started");
+        TimeColdStart(steps);
         MainWindow.Show();
+        steps.Mark("window shown");
 
         // A board with no projects folder is set up before anything is greyed out (Nigel, 2026-11-25); once the board is drawn.
         if (Theseus.Core.Setup.FirstRunSetup.ShowsAtStartup(settings.Read()))
         {
             Dispatcher.BeginInvoke(shell.FirstRun.Open, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+    }
+
+    /// <summary>
+    /// Marks the board visible when the window first renders and interactive when the dispatcher first goes idle, logs
+    /// both from the process start, then starts the heartbeat (architecture remediation R0.4, 2026-12-01).
+    /// </summary>
+    private void TimeColdStart(StepTimer steps)
+    {
+        DateTime processStart = System.Diagnostics.Process.GetCurrentProcess().StartTime;
+        double visible = 0;
+
+        MainWindow.ContentRendered += Rendered;
+
+        void Rendered(object? sender, EventArgs args)
+        {
+            MainWindow.ContentRendered -= Rendered;
+            visible = (DateTime.Now - processStart).TotalMilliseconds;
+            steps.Mark("board visible");
+            Dispatcher.BeginInvoke(Interactive, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
+        void Interactive()
+        {
+            steps.Mark("interactive");
+            steps.End();
+            TheseusLog.Information("Cold start: the board was visible {Visible:0} ms and interactive {Interactive:0} ms after the process started",
+                visible, (DateTime.Now - processStart).TotalMilliseconds);
+
+            TimeSpan interval = TimeSpan.FromMilliseconds(100);
+            _heartbeat = new UiLagHeartbeat(TimeProvider.System, steps, new TheseusStepLog(), interval, TimeSpan.FromMilliseconds(100));
+            _heartbeatTimer = new System.Windows.Threading.DispatcherTimer(interval, System.Windows.Threading.DispatcherPriority.Normal,
+                (_, _) => _heartbeat.Tick(), Dispatcher);
         }
     }
 
@@ -577,6 +625,12 @@ public partial class App : Application
     protected override async void OnExit(ExitEventArgs e)
     {
         TheseusLog.Information("Theseus is closing");
+        _heartbeatTimer?.Stop();
+
+        if (_heartbeat is not null)
+        {
+            TheseusLog.Information("The longest UI stall this run was {Milliseconds:0} ms", _heartbeat.Longest.TotalMilliseconds);
+        }
 
         if (Theseus.Core.Status.TheseusStatusFile.Read() is { } status && status.ProcessId == Environment.ProcessId)
         {
