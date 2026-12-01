@@ -49,14 +49,17 @@ public static class TheseusMcp
     public static string AllowedTools => string.Join(",", PreApproved.Select(tool => $"mcp__{ServerName}__{tool}"));
 
     /// <summary>
-    /// The endpoint for one session. The session is identified by its path rather than by anything it
-    /// says, so a session cannot record work against a workstream that is not its own.
+    /// The endpoint for one session. The session is named by its path and proved by its secret, so a session cannot
+    /// record work against a workstream that is not its own.
     /// </summary>
     public static string UrlFor(int port, string sessionId) =>
         $"http://localhost:{port}/mcp/{Uri.EscapeDataString(sessionId)}";
 
-    /// <summary>The <c>--mcp-config</c> value that points one session at the server.</summary>
-    public static string ConfigJson(int port, string sessionId) =>
+    /// <summary>
+    /// The <c>--mcp-config</c> value that points one session at the server, with the session's own secret as a bearer
+    /// header: the server refuses a request without it (Nigel, 2026-12-01).
+    /// </summary>
+    public static string ConfigJson(int port, string sessionId, string secret) =>
         new JsonObject
         {
             ["mcpServers"] = new JsonObject
@@ -65,6 +68,7 @@ public static class TheseusMcp
                 {
                     ["type"] = "http",
                     ["url"] = UrlFor(port, sessionId),
+                    ["headers"] = new JsonObject { ["Authorization"] = $"Bearer {secret}" },
                 },
             },
         }.ToJsonString();

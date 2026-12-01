@@ -30,7 +30,7 @@ public class UpdateDownloaderTests
     {
         var feed = new FakeFeed(Installer, $"{Hash(Installer)}  Theseus.msi");
 
-        var path = await UpdateDownloader.FetchAsync(feed, Release(), _directory, CancellationToken.None);
+        var path = await UpdateDownloader.FetchAsync(feed, Release(), _directory, new Signed(), CancellationToken.None);
 
         Assert.That(Path.GetFileName(path), Is.EqualTo("Theseus-2026.10.29.100.msi"));
         Assert.That(await File.ReadAllBytesAsync(path), Is.EqualTo(Installer));
@@ -41,7 +41,7 @@ public class UpdateDownloaderTests
     {
         var feed = new FakeFeed(Installer, $"{Hash(Encoding.ASCII.GetBytes("something else"))}  Theseus.msi");
 
-        Assert.ThrowsAsync<InvalidDataException>(() => UpdateDownloader.FetchAsync(feed, Release(), _directory, CancellationToken.None));
+        Assert.ThrowsAsync<InvalidDataException>(() => UpdateDownloader.FetchAsync(feed, Release(), _directory, new Signed(), CancellationToken.None));
         Assert.That(Directory.Exists(_directory), Is.False, "nothing is written when the check fails");
     }
 
@@ -51,7 +51,7 @@ public class UpdateDownloaderTests
         var feed = new FakeFeed(Installer, string.Empty);
 
         Assert.ThrowsAsync<InvalidDataException>(() =>
-            UpdateDownloader.FetchAsync(feed, Release() with { Checksums = null }, _directory, CancellationToken.None));
+            UpdateDownloader.FetchAsync(feed, Release() with { Checksums = null }, _directory, new Signed(), CancellationToken.None));
     }
 
     [Test]
@@ -75,5 +75,10 @@ public class UpdateDownloaderTests
 
         public Task<byte[]> DownloadAsync(Uri uri, CancellationToken cancellationToken) =>
             Task.FromResult(uri == Msi ? installer : Encoding.ASCII.GetBytes(sums));
+    }
+
+    private sealed class Signed : IInstallerSignature
+    {
+        public string? Refusal(string path) => null;
     }
 }

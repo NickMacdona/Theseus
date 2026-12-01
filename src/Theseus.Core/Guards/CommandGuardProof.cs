@@ -91,6 +91,7 @@ public static class CommandGuardProof
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
             WorkingDirectory = fixture,
@@ -111,6 +112,7 @@ public static class CommandGuardProof
         }));
         process.StandardInput.Close();
         var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
 
         if (!process.WaitForExit(timeout))
         {
@@ -119,8 +121,16 @@ public static class CommandGuardProof
             return null;
         }
 
-        return output.Result.Contains("\"deny\"", StringComparison.Ordinal) ? "deny"
-            : output.Result.Contains("\"ask\"", StringComparison.Ordinal) ? "ask"
-            : "allow";
+        LogErrors(guardPath, errors.Result);
+
+        return GuardVerdict.Parse(output.Result).Decision;
+    }
+
+    private static void LogErrors(string guardPath, string errors)
+    {
+        if (!string.IsNullOrWhiteSpace(errors))
+        {
+            Theseus.Core.Diagnostics.TheseusLog.Information("The guard {Guard} wrote to its error output: {Errors}", guardPath, errors.Trim());
+        }
     }
 }

@@ -100,6 +100,7 @@ public static class HoldoutGuardProof
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
         };
@@ -124,6 +125,7 @@ public static class HoldoutGuardProof
         }));
         process.StandardInput.Close();
         var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
 
         if (!process.WaitForExit(timeout))
         {
@@ -132,6 +134,11 @@ public static class HoldoutGuardProof
             return null;
         }
 
-        return output.Result.Contains("\"deny\"", StringComparison.Ordinal);
+        if (!string.IsNullOrWhiteSpace(errors.Result))
+        {
+            Theseus.Core.Diagnostics.TheseusLog.Information("The guard {Guard} wrote to its error output: {Errors}", guardPath, errors.Result.Trim());
+        }
+
+        return GuardVerdict.Parse(output.Result).Decision == GuardVerdict.Deny;
     }
 }

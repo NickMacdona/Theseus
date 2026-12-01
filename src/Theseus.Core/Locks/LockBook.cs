@@ -828,7 +828,7 @@ public sealed class LockBook
             : $"held by {holder.Who} for {holder.Purpose}, for {Say(now - holder.GrantedUtc!.Value)}";
 
         return new LockAnswer(LockStatus.Waiting, $"Waiting for the {ticket.Lock} lock, {Ordinal(position)} in the queue; {behind}.",
-            token, ticket.Lock, position, holder, Scope: ticket.Claims);
+            token, ticket.Lock, position, holder?.PublicView(), Scope: ticket.Claims);
     }
 
     private IEnumerable<LockTicket> Waiters(LockTicket ticket) =>

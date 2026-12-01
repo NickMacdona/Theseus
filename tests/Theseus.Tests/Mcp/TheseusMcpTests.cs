@@ -14,7 +14,7 @@ public class TheseusMcpTests
     [Test]
     public void ConfigJson_PointsTheSessionAtItsOwnEndpointOnLocalhost()
     {
-        var config = JsonNode.Parse(TheseusMcp.ConfigJson(47813, SessionId))!;
+        var config = JsonNode.Parse(TheseusMcp.ConfigJson(47813, SessionId, "secret"))!;
         var server = config["mcpServers"]![TheseusMcp.ServerName]!;
 
         Assert.That(server["type"]!.GetValue<string>(), Is.EqualTo("http"));
@@ -40,7 +40,7 @@ public class TheseusMcpTests
     {
         var spec = new LaunchSpec(SessionId, LaunchMode.FirstRun, @"C:\claude.exe", @"C:\work", "Name", "Carry on.", [])
         {
-            McpConfig = TheseusMcp.ConfigJson(47813, SessionId),
+            McpConfig = TheseusMcp.ConfigJson(47813, SessionId, "secret"),
         };
 
         var argv = ClaudeArgumentBuilder.Build(spec).ToList();
@@ -82,10 +82,10 @@ public class TheseusMcpTests
             1, "New", IsBlocked: false, ReopenTomorrow: true, IsArchived: false, SessionId, [], null, DateTimeOffset.UtcNow);
         var request = new WorkstreamLaunchRequest(workstream, "ticket", SessionId, LaunchMode.Resume, @"C:\claude.exe",
             @"C:\wt.exe", @"C:\Theseus.Launcher.exe", "Theseus.Launch", "theseus", "Carry on.",
-            TheseusMcp.ConfigJson(47813, SessionId));
+            TheseusMcp.ConfigJson(47813, SessionId, "secret"));
 
         var plan = WorkstreamLaunchPlanner.Plan(request, DateTimeOffset.UtcNow.AddMinutes(2));
 
-        Assert.That(plan.Ticket.Spec.McpConfig, Is.EqualTo(TheseusMcp.ConfigJson(47813, SessionId)));
+        Assert.That(plan.Ticket.Spec.McpConfig, Is.EqualTo(TheseusMcp.ConfigJson(47813, SessionId, "secret")));
     }
 }

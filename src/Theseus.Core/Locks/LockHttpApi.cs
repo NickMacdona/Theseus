@@ -126,11 +126,11 @@ public sealed class LockHttpApi
                 {
                     ["name"] = name,
                     ["guards"] = LockNames.Describe(name),
-                    ["holder"] = clashing.FirstOrDefault(ticket => ticket.IsHolder) is { } holder ? Public(holder) : null,
-                    ["waiting"] = new JsonArray([.. clashing.Where(ticket => !ticket.IsHolder).Select(ticket => (JsonNode?)Public(ticket))]),
+                    ["holder"] = clashing.FirstOrDefault(ticket => ticket.IsHolder) is { } holder ? Public(holder.PublicView()) : null,
+                    ["waiting"] = new JsonArray([.. clashing.Where(ticket => !ticket.IsHolder).Select(ticket => (JsonNode?)Public(ticket.PublicView()))]),
                 };
             })]),
-            ["tickets"] = new JsonArray([.. tickets.Select(ticket => (JsonNode?)Public(ticket))]),
+            ["tickets"] = new JsonArray([.. tickets.Select(ticket => (JsonNode?)Public(ticket.PublicView()))]),
             ["resources"] = new JsonArray([.. ResourceNames(tickets, table).Select(name => (JsonNode?)new JsonObject
             {
                 ["name"] = name,
@@ -184,21 +184,21 @@ public sealed class LockHttpApi
     private static JsonArray Names(IEnumerable<ResourceClaim> scope) =>
         new([.. scope.Select(claim => (JsonNode?)claim.ToString())]);
 
-    private static JsonObject Public(LockTicket ticket) => new()
+    private static JsonObject Public(LockHolder holder) => new()
     {
-        ["who"] = ticket.Who,
-        ["purpose"] = ticket.Purpose,
-        ["mode"] = ticket.Mode.ToString().ToLowerInvariant(),
-        ["requested"] = ticket.RequestedUtc.ToString("o", CultureInfo.InvariantCulture),
-        ["granted"] = ticket.GrantedUtc?.ToString("o", CultureInfo.InvariantCulture),
-        ["pid"] = ticket.ProcessId,
-        ["cwd"] = ticket.WorkingDirectory,
-        ["reason"] = ticket.Reason,
-        ["scope"] = Names(ticket.Claims),
-        ["card"] = ticket.Card,
-        ["commit"] = ticket.Commit,
-        ["command"] = ticket.Command,
-        ["overtaken"] = ticket.Overtaken,
+        ["who"] = holder.Who,
+        ["purpose"] = holder.Purpose,
+        ["mode"] = holder.Mode.ToString().ToLowerInvariant(),
+        ["requested"] = holder.RequestedUtc.ToString("o", CultureInfo.InvariantCulture),
+        ["granted"] = holder.GrantedUtc?.ToString("o", CultureInfo.InvariantCulture),
+        ["pid"] = holder.ProcessId,
+        ["cwd"] = holder.WorkingDirectory,
+        ["reason"] = holder.Reason,
+        ["scope"] = Names(holder.Claims),
+        ["card"] = holder.Card,
+        ["commit"] = holder.Commit,
+        ["command"] = holder.Command,
+        ["overtaken"] = holder.Overtaken,
     };
 
     private static JsonObject Problem(string detail) =>

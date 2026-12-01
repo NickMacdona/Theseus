@@ -19,6 +19,7 @@ namespace Theseus.Tests.Locks;
 public class LockScriptTests
 {
     private const string GitBash = @"C:\Program Files\Git\bin\bash.exe";
+    private const string LockSecret = "lock-script-test-secret";
 
     private string _directory = string.Empty;
     private McpHttpServer _server = null!;
@@ -43,7 +44,8 @@ public class LockScriptTests
         var port = FreePort();
         var handler = new McpHandler(new WorkLog(Path.Combine(_directory, "work.jsonl")), () => [], _ => null, () => DateTimeOffset.UtcNow);
 
-        _server = new McpHttpServer(handler, port, new LockHttpApi(_book, () => DateTimeOffset.UtcNow));
+        _server = new McpHttpServer(handler, port, new LocalRequestGate(new SessionSecrets(new byte[32]), _ => false, LockSecret),
+            new LockHttpApi(_book, () => DateTimeOffset.UtcNow));
         Assert.That(_server.Start(), Is.True);
         _url = $"http://localhost:{port}/locks";
     }
@@ -297,6 +299,7 @@ public class LockScriptTests
         start.ArgumentList.Add("-c");
         start.ArgumentList.Add(commandLine);
         start.Environment["THESEUS_LOCKS_URL"] = _url;
+        start.Environment["THESEUS_LOCKS_SECRET"] = LockSecret;
         start.Environment["NDC_TEST_LOCK_DIR"] = LegacyLockDirectory.Replace('\\', '/');
 
         foreach (var (name, value) in environment ?? new Dictionary<string, string>())

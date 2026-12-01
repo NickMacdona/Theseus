@@ -12,8 +12,22 @@ const http = require('http');
 
 const LOCKS_URL = process.env.THESEUS_LOCKS_URL || 'http://localhost:47813/locks';
 
+// Theseus refuses every lock call without the lock secret it writes to its data folder at each start.
+function lockSecret() {
+  if (process.env.THESEUS_LOCKS_SECRET) {
+    return process.env.THESEUS_LOCKS_SECRET;
+  }
+  const local = process.env.LOCALAPPDATA || require('path').join(require('os').homedir(), 'AppData', 'Local');
+  try {
+    return require('fs').readFileSync(require('path').join(local, 'Theseus', 'locks.secret'), 'utf8').trim();
+  } catch {
+    return '';
+  }
+}
+
 function listing(done) {
-  const request = http.get(`${LOCKS_URL}/`, { timeout: 1500 }, response => {
+  const headers = { Authorization: `Bearer ${lockSecret()}` };
+  const request = http.get(`${LOCKS_URL}/`, { timeout: 1500, headers }, response => {
     let body = '';
     response.on('data', chunk => { body += chunk; });
     response.on('end', () => {

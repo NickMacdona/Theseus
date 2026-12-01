@@ -324,14 +324,16 @@ public partial class App : Application
         IReadOnlyList<Theseus.Core.Attention.AttentionInterval> MeasuredTime() =>
             Theseus.Core.Attention.MachineTime.Merge(attention.Read(), ledger.Read());
 
+        Theseus.Core.Mcp.McpSession? LaunchedSession(string sessionId) => runs.Read()
+            .Where(run => string.Equals(run.ClaudeSessionId, sessionId, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(run => run.StartedUtc)
+            .Select(run => new Theseus.Core.Mcp.McpSession(run.ClaudeSessionId, run.WorkstreamKey, run.TabTitle))
+            .FirstOrDefault();
+
         var mcpHandler = new Theseus.Core.Mcp.McpHandler(
                 workLog,
                 MeasuredTime,
-                sessionId => runs.Read()
-                    .Where(run => string.Equals(run.ClaudeSessionId, sessionId, StringComparison.OrdinalIgnoreCase))
-                    .OrderByDescending(run => run.StartedUtc)
-                    .Select(run => new Theseus.Core.Mcp.McpSession(run.ClaudeSessionId, run.WorkstreamKey, run.TabTitle))
-                    .FirstOrDefault(),
+                LaunchedSession,
                 () => DateTimeOffset.UtcNow,
                 locks: locks,
                 links: links,
@@ -396,15 +398,19 @@ public partial class App : Application
                 methods.Read());
         };
 
+        // A session's secret must survive restarts and updates; the lock secret is new at every start.
+        Theseus.Core.Mcp.SessionSecrets sessionSecrets = new Theseus.Core.Mcp.SessionSecrets(new Theseus.Core.Mcp.SecretFile(Path.Combine(DataDirectory, "mcp.key")).ReadOrCreate());
         _mcp = new McpHttpServer(
             mcpHandler,
             Theseus.Core.Mcp.TheseusMcp.DefaultPort,
+            new Theseus.Core.Mcp.LocalRequestGate(sessionSecrets, sessionId => LaunchedSession(sessionId) is not null,
+                new Theseus.Core.Mcp.SecretFile(Path.Combine(DataDirectory, "locks.secret")).Renew()),
             new LockHttpApi(locks, () => DateTimeOffset.UtcNow));
 
         if (_mcp.Start() && _launcher is not null)
         {
             var port = _mcp.Port;
-            _launcher.McpConfigFor = sessionId => Theseus.Core.Mcp.TheseusMcp.ConfigJson(port, sessionId);
+            _launcher.McpConfigFor = sessionId => Theseus.Core.Mcp.TheseusMcp.ConfigJson(port, sessionId, sessionSecrets.For(sessionId));
 
             // Sessions learn from a file, not an event, that Theseus has stopped or restarted: once it
             // has gone it can tell them nothing (Nigel, 2026-10-30).
