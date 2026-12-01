@@ -42,6 +42,14 @@ public class PerformanceBaselineTests
         using SyntheticDataFolder? synthetic = string.IsNullOrWhiteSpace(copy) ? SyntheticDataFolder.Create() : null;
         DataFolderPaths paths = synthetic?.Paths
             ?? DataFolderPaths.In(copy!, Path.Combine(copy!, "plans"), Path.Combine(copy!, "projects"));
+
+        if (synthetic is null)
+        {
+            // The copy's settings still name the live plans and projects; they are pointed at the copied ones first.
+            SettingsStore settings = new(paths.Settings);
+            settings.Write(settings.Read() with { PlanDirectory = paths.Plans, ProjectsFolder = paths.Projects });
+        }
+
         PerformanceMeasures measures = new(paths);
 
         _table.AppendLine($"Data: {(synthetic is null ? "a copy of a real data folder" : "the synthetic fixture")}, "

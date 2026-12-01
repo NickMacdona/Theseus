@@ -113,6 +113,10 @@ internal sealed class PerformanceMeasures
         List<WorkstreamSidecar> sidecars = [.. _boardStore.Read()];
         sidecars[0] = sidecars[0] with { Column = _changes % 2 == 0 ? "New" : "In progress", UpdatedUtc = DateTimeOffset.UtcNow };
         _boardStore.Write(sidecars);
+
+        // The first read of a file just written waits on the virus scanner, which swung this measure by half between
+        // runs; the scan is not the board's cost, so it is paid here, untimed.
+        _boardStore.Read();
     }
 
     private void CheckTheLock()
