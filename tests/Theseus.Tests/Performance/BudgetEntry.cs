@@ -2,8 +2,8 @@ namespace Theseus.Tests.Performance;
 
 /// <summary>
 /// One measure's baseline: its fastest time when recorded, its time in calibration units, and the bytes one run
-/// allocated. A measure fails when it is more than 20% over either the units or the bytes (architecture remediation
-/// R0.4, 2026-12-01).
+/// allocated. A measure fails when it is more than 20% over either the units or the bytes (Nigel,
+/// 2026-12-01).
 /// </summary>
 internal sealed record BudgetEntry(double Milliseconds, double Units, long AllocatedKilobytes)
 {

@@ -110,6 +110,33 @@ public class StepTimerTests
     }
 
     [Test]
+    public void ANamedPass_EndedWhileAnotherIsOpenInsideIt_LeavesTheInnerPassToEndItself()
+    {
+        StepTimer timer = Timer();
+
+        timer.Begin("Start-up");
+        timer.Begin("Refresh");
+        _time.Advance(30);
+        timer.Mark("interactive", "Start-up");
+        timer.End("Start-up");
+        timer.Time("board", () => _time.Advance(20));
+        IReadOnlyList<StepTime> refresh = timer.End();
+
+        Assert.That(_log.Passes.Select(pass => pass.Pass), Is.EqualTo(new[] { "Start-up", "Refresh" }));
+        Assert.That(refresh.Select(step => step.Name), Is.EqualTo(new[] { "board" }));
+        Assert.That(_log.Passes[0].Steps.Select(step => step.Name), Is.EqualTo(new[] { "interactive" }));
+    }
+
+    [Test]
+    public void End_OfAPassNotOpen_IsRefused()
+    {
+        StepTimer timer = Timer();
+        timer.Begin("Refresh");
+
+        Assert.Throws<InvalidOperationException>(() => timer.End("Start-up"));
+    }
+
+    [Test]
     public void End_WithNoPassBegun_IsRefused()
     {
         Assert.Throws<InvalidOperationException>(() => Timer().End());

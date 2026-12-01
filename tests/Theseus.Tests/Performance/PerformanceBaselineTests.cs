@@ -21,7 +21,7 @@ using Theseus.Tests.Architecture;
 namespace Theseus.Tests.Performance;
 
 /// <summary>
-/// The measured baseline for the plan's speed rows and hot spots (architecture remediation R0.4, 2026-12-01), written as
+/// The measured baseline for the plan's speed rows and hot spots (Nigel, 2026-12-01), written as
 /// a Markdown table. It runs on the synthetic fixture, or, when <c>THESEUS_PERF_DATA</c> names one, on a copy of a real
 /// data folder laid out with its plans in <c>plans</c> and its projects in <c>projects</c>. Never point it at the live
 /// folder: the lock and MCP measures write to what they are given. The table goes to <c>THESEUS_PERF_REPORT</c> if set.
@@ -140,13 +140,27 @@ public class PerformanceBaselineTests
 
     private static async Task<Timing> PollLocks(DataFolderPaths paths, TimeSpan cleanUp)
     {
-        string folder = Path.Combine(paths.Root, $"locks-{Guid.NewGuid():N}");
+        string folder = Path.Combine(Path.GetTempPath(), $"theseus-perf-locks-{Guid.NewGuid():N}");
         SwitchableLiveness liveness = new();
         SlowCleaner cleaner = new(cleanUp);
         LockBook book = new(new LockStateStore(Path.Combine(folder, "locks.json")), new LockHistory(Path.Combine(folder, "history.jsonl")),
             liveness, new SystemClock(), cleaner: cleaner);
         McpHandler handler = new(new WorkLog(Path.Combine(folder, "work.jsonl")), () => [],
             sessionId => new McpSession(sessionId, "card-000", "Workstream 0"), () => DateTimeOffset.UtcNow);
+
+        try
+        {
+            return await Poll(handler, book, liveness, cleaner, cleanUp);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static async Task<Timing> Poll(McpHandler handler, LockBook book, SwitchableLiveness liveness, SlowCleaner cleaner,
+        TimeSpan cleanUp)
+    {
         int port = FreePort();
 
         await using McpHttpServer server = new(handler, port, new LockHttpApi(book, () => DateTimeOffset.UtcNow));
@@ -223,7 +237,6 @@ public class PerformanceBaselineTests
             {
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
-                RedirectStandardError = true,
                 UseShellExecute = false,
                 CreateNoWindow = true,
             })!;

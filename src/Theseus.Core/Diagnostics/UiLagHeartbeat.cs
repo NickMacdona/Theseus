@@ -2,7 +2,7 @@ namespace Theseus.Core.Diagnostics;
 
 /// <summary>
 /// Ticked by a timer on the UI thread: a tick later than its interval by more than the threshold means the thread was
-/// busy, and is logged with the step that held it (architecture remediation R0.4, 2026-12-01). The board froze for
+/// busy, and is logged with the step that held it (Nigel, 2026-12-01). The board froze for
 /// seconds at a time with nothing in the log to say why.
 /// </summary>
 public sealed class UiLagHeartbeat
@@ -26,6 +26,12 @@ public sealed class UiLagHeartbeat
 
     /// <summary>The longest lag seen since the heartbeat began.</summary>
     public TimeSpan Longest { get; private set; }
+
+    /// <summary>
+    /// Forgets the last tick, so the next only starts the clock again: called when the machine resumes from sleep, which
+    /// would otherwise read as a stall as long as the sleep.
+    /// </summary>
+    public void Resume() => _last = null;
 
     /// <summary>Called by the timer on each tick.</summary>
     public void Tick()

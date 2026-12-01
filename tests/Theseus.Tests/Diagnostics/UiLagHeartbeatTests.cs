@@ -81,6 +81,22 @@ public class UiLagHeartbeatTests
     }
 
     [Test]
+    public void ATickAfterTheMachineResumes_IsNotAStall()
+    {
+        (UiLagHeartbeat heartbeat, _) = Make();
+
+        heartbeat.Tick();
+        _time.Advance(TimeSpan.FromHours(8));
+        heartbeat.Resume();
+        heartbeat.Tick();
+        _time.Advance(Interval);
+        heartbeat.Tick();
+
+        Assert.That(_log.Stalls, Is.Empty);
+        Assert.That(heartbeat.Longest, Is.EqualTo(TimeSpan.Zero));
+    }
+
+    [Test]
     public void TheFirstTick_OnlyStartsTheClock()
     {
         (UiLagHeartbeat heartbeat, _) = Make();

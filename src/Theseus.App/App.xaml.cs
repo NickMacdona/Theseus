@@ -36,6 +36,8 @@ public partial class App : Application
     private Timer? _lockSweep;
     private Timer? _staleStarts;
     private LocksViewModel? _locks;
+    private const string StartUp = "Start-up";
+
     private UiLagHeartbeat? _heartbeat;
     private System.Windows.Threading.DispatcherTimer? _heartbeatTimer;
     private DataSnapshots? _snapshots;
@@ -54,7 +56,7 @@ public partial class App : Application
 
         StepLog stepLog = new(TheseusLog.Debug, TheseusLog.Information);
         StepTimer steps = new(TimeProvider.System, stepLog);
-        steps.Begin("Start-up");
+        steps.Begin(StartUp);
 
         if (FocusRequest.SessionIdIn(e.Args) is { } wanted)
         {
@@ -80,12 +82,12 @@ public partial class App : Application
         _snapshots = new DataSnapshots(DataDirectory);
         string? restored = _snapshots.ApplyPendingRestore();
         _snapshots.Take("start-up");
-        steps.Mark("snapshot");
+        steps.Mark("snapshot", StartUp);
         StoreHealth storeHealth = new();
 
         var launcherPath = LauncherPath;
         LauncherClearUp.Run(Path.Combine(DataDirectory, "launcher"), launcherPath, DateTimeOffset.UtcNow);
-        steps.Mark("launcher clear-up");
+        steps.Mark("launcher clear-up", StartUp);
 
         var settings = new SettingsStore(Path.Combine(DataDirectory, "settings.json"), storeHealth);
         var current = settings.Read();
@@ -98,7 +100,7 @@ public partial class App : Application
         // Before the board is built, not after: it reads the settings this may rewrite.
         BoardMigration.Run(settings, boardStore, plans);
         BoardMigration.Tidy(settings, boardStore);
-        steps.Mark("settings and migration");
+        steps.Mark("settings and migration", StartUp);
 
         var board = new BoardViewModel(plans, boardStore, settings);
         var sessions = new SessionsViewModel(
@@ -126,7 +128,7 @@ public partial class App : Application
         {
             Steps = steps,
         };
-        steps.Mark("shell built");
+        steps.Mark("shell built", StartUp);
 
         // Sessions report on links from the MCP server's threads, so a change made off the UI thread
         // redraws the board. The board's own changes already refresh it.
@@ -249,7 +251,7 @@ public partial class App : Application
             TheseusLog.Warning("{Warning}", guardNotice);
             shell.Warn(guardNotice);
         }
-        steps.Mark("services wired");
+        steps.Mark("services wired", StartUp);
         shell.Refresh();
         proposed.Update();
         shell.ApplyTheme();
@@ -537,10 +539,10 @@ public partial class App : Application
 
             return window.ShowDialog() == true ? window.Choice : null;
         };
-        steps.Mark("services started");
+        steps.Mark("services started", StartUp);
         TimeColdStart(steps, stepLog);
         MainWindow.Show();
-        steps.Mark("window shown");
+        steps.Mark("window shown", StartUp);
 
         // A board with no projects folder is set up before anything is greyed out (Nigel, 2026-11-25); once the board is drawn.
         if (Theseus.Core.Setup.FirstRunSetup.ShowsAtStartup(settings.Read()))
@@ -551,7 +553,7 @@ public partial class App : Application
 
     /// <summary>
     /// Marks the board visible when the window first renders and interactive when the dispatcher first goes idle, logs
-    /// both from the process start, then starts the heartbeat (architecture remediation R0.4, 2026-12-01).
+    /// both from the process start, then starts the heartbeat (Nigel, 2026-12-01).
     /// </summary>
     private void TimeColdStart(StepTimer steps, StepLog stepLog)
     {
@@ -564,14 +566,14 @@ public partial class App : Application
         {
             MainWindow.ContentRendered -= Rendered;
             visible = (DateTime.Now - processStart).TotalMilliseconds;
-            steps.Mark("board visible");
+            steps.Mark("board visible", StartUp);
             Dispatcher.BeginInvoke(Interactive, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         void Interactive()
         {
-            steps.Mark("interactive");
-            steps.End();
+            steps.Mark("interactive", StartUp);
+            steps.End(StartUp);
             TheseusLog.Information("Cold start: the board was visible {Visible:0} ms and interactive {Interactive:0} ms after the process started",
                 visible, (DateTime.Now - processStart).TotalMilliseconds);
 
@@ -579,6 +581,15 @@ public partial class App : Application
             _heartbeat = new UiLagHeartbeat(TimeProvider.System, steps, stepLog, interval, TimeSpan.FromMilliseconds(100));
             _heartbeatTimer = new System.Windows.Threading.DispatcherTimer(interval, System.Windows.Threading.DispatcherPriority.Normal,
                 (_, _) => _heartbeat.Tick(), Dispatcher);
+            Microsoft.Win32.SystemEvents.PowerModeChanged += PowerModeChanged;
+        }
+    }
+
+    private void PowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs args)
+    {
+        if (args.Mode == Microsoft.Win32.PowerModes.Resume)
+        {
+            Dispatcher.BeginInvoke(() => _heartbeat?.Resume());
         }
     }
 
@@ -663,6 +674,7 @@ public partial class App : Application
     {
         TheseusLog.Information("Theseus is closing");
         _heartbeatTimer?.Stop();
+        Microsoft.Win32.SystemEvents.PowerModeChanged -= PowerModeChanged;
 
         if (_heartbeat is not null)
         {

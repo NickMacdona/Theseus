@@ -9,7 +9,7 @@ using Theseus.Tests.Projects;
 namespace Theseus.Tests.Performance;
 
 /// <summary>
-/// The performance fixture (architecture remediation R0.4, 2026-12-01): 50 live cards, 200 archived, 10 projects and a
+/// The performance fixture (Nigel, 2026-12-01): 50 live cards, 200 archived, 10 projects and a
 /// 100,000-line runs.jsonl, written once to a temporary folder through the stores' own formats. Every card has a working
 /// folder with a few subfolders, so the handover search has something to scan, as it has on a real machine.
 /// </summary>

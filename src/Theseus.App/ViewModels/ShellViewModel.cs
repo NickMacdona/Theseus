@@ -1537,7 +1537,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>
     /// Times start-up and every step of a refresh, and tells the UI-lag heartbeat which step held the thread; set by the
-    /// app, so the heartbeat and start-up share it (architecture remediation R0.4, 2026-12-01).
+    /// app, so the heartbeat and start-up share it (Nigel, 2026-12-01).
     /// </summary>
     public StepTimer Steps { get; set; } = new(TimeProvider.System, new StepLog(TheseusLog.Debug, TheseusLog.Information));
 

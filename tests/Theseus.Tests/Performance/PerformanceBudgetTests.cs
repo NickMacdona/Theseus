@@ -1,10 +1,12 @@
 namespace Theseus.Tests.Performance;
 
 /// <summary>
-/// The speed budgets (architecture remediation R0.4, 2026-12-01): each measure on the synthetic fixture fails when it is
+/// The speed budgets (Nigel, 2026-12-01): each measure on the synthetic fixture fails when it is
 /// more than 20% over the checked-in baseline, in calibration units or in bytes allocated, so no change makes Theseus
 /// slower unnoticed. Time is compared as a ratio to a calibration run beside it, so a slower or busier machine, such as a
-/// CI runner, is held to the same budget. To record a new baseline after a change meant to move one, run these with
+/// CI runner, is held to the same budget. The ratio still depends on the processor, the disk and the virus scanner, so
+/// time is compared only on the machine that recorded the baseline; bytes allocated are the same anywhere for the same
+/// code and data, and are compared everywhere, CI included. To record a new baseline after a change meant to move one, run these with
 /// <c>THESEUS_BUDGETS_RECORD=1</c> as part of the whole suite, as CI runs them, and commit budgets.json: run alone, the
 /// board refresh measured half what it does after the suite's window tests.
 /// </summary>
@@ -40,8 +42,16 @@ public class PerformanceBudgetTests
     {
         if (Recording && _measured.Count > 0)
         {
-            new BudgetFile(DateTimeOffset.UtcNow.ToString("yyyy-MM-dd"),
-                Math.Round(Timing.Of(PerformanceMeasures.Calibration(), Runs).Fastest, 3), _measured).Write();
+            // A recording of some measures keeps the others' baselines rather than dropping them.
+            Dictionary<string, BudgetEntry> budgets = new(_baseline?.Budgets ?? []);
+
+            foreach ((string name, BudgetEntry entry) in _measured)
+            {
+                budgets[name] = entry;
+            }
+
+            new BudgetFile(DateTimeOffset.UtcNow.ToString("yyyy-MM-dd"), BudgetFile.ThisMachine(),
+                Math.Round(Timing.Of(PerformanceMeasures.Calibration(), Runs).Fastest, 3), budgets).Write();
         }
 
         _fixture.Dispose();
@@ -75,9 +85,10 @@ public class PerformanceBudgetTests
         BudgetEntry budget = _baseline?.Budgets.GetValueOrDefault(name)
             ?? throw new AssertionException($"budgets.json has no baseline for {name}.");
         double units = timing.Units;
+        bool timed = _baseline!.IsThisMachine;
 
         // A busy machine disturbs one burst of runs, not two: only a measure over budget twice running fails.
-        if (units > budget.AllowedUnits)
+        if (timed && units > budget.AllowedUnits)
         {
             double again = Timing.Against(measure, PerformanceMeasures.Calibration(), Runs * 2).Units;
 
@@ -87,9 +98,17 @@ public class PerformanceBudgetTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(units, Is.LessThanOrEqualTo(budget.AllowedUnits),
-                $"{name} took {units:0.000} calibration units, {units / budget.Units - 1:P0} over its baseline of "
-                + $"{budget.Units:0.000} ({budget.Milliseconds:0.00} ms when recorded); the budget allows 20%.");
+            if (timed)
+            {
+                Assert.That(units, Is.LessThanOrEqualTo(budget.AllowedUnits),
+                    $"{name} took {units:0.000} calibration units, {units / budget.Units - 1:P0} over its baseline of "
+                    + $"{budget.Units:0.000} ({budget.Milliseconds:0.00} ms when recorded); the budget allows 20%.");
+            }
+            else
+            {
+                TestContext.Out.WriteLine($"{name}: time not compared; budgets.json was recorded on another machine.");
+            }
+
             Assert.That(timing.AllocatedBytes / 1024, Is.LessThanOrEqualTo(budget.AllowedKilobytes),
                 $"{name} allocated {timing.AllocatedBytes / 1024} KB against a baseline of {budget.AllocatedKilobytes} KB; "
                 + "the budget allows 20%.");

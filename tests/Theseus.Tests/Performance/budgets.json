@@ -1,5 +1,6 @@
 {
   "RecordedOn": "2026-12-01",
+  "Machine": "31758591DCBDBC31",
   "CalibrationMilliseconds": 6.087,
   "Budgets": {
     "board refresh": {

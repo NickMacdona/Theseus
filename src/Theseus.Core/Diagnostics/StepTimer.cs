@@ -2,7 +2,7 @@ namespace Theseus.Core.Diagnostics;
 
 /// <summary>
 /// Times the steps of a pass, such as a refresh or start-up, and knows which step is running, so the UI-lag heartbeat
-/// can name what held the thread (architecture remediation R0.4, 2026-12-01). A pass begun inside another counts as
+/// can name what held the thread (Nigel, 2026-12-01). A pass begun inside another counts as
 /// one step of it. Meant for the UI thread; the gate only keeps a reader on another thread from seeing a torn list.
 /// </summary>
 public sealed class StepTimer
@@ -11,7 +11,7 @@ public sealed class StepTimer
     private readonly IStepLog _log;
     private readonly Lock _gate = new();
     private readonly List<Frame> _running = [];
-    private readonly Stack<OpenPass> _passes = new();
+    private readonly List<OpenPass> _passes = [];
     private StepTime? _longest;
 
     /// <summary>Creates a timer that reads the given clock and writes to the given log.</summary>
@@ -69,7 +69,7 @@ public sealed class StepTimer
         }
         finally
         {
-            End();
+            End(pass);
         }
     }
 
@@ -79,19 +79,23 @@ public sealed class StepTimer
         lock (_gate)
         {
             long now = _time.GetTimestamp();
-            _passes.Push(new OpenPass(pass, now, _running.Count) { LastEnd = now });
+            _passes.Add(new OpenPass(pass, now, _running.Count) { LastEnd = now });
         }
     }
 
-    /// <summary>Records the phase that has just finished: the time since the pass began or since its last step or phase.</summary>
-    public void Mark(string phase)
+    /// <summary>
+    /// Records the phase that has just finished in the named pass, or the innermost: the time since the pass began or
+    /// since its last step or phase. A phase marked from the dispatcher may arrive while another pass is open inside a
+    /// dialog's message loop, so it names its pass.
+    /// </summary>
+    public void Mark(string phase, string? passName = null)
     {
         StepTime done;
         string pass;
 
         lock (_gate)
         {
-            OpenPass open = _passes.Count == 0 ? throw new InvalidOperationException("No pass has begun.") : _passes.Peek();
+            OpenPass open = _passes[Find(passName)];
             long now = _time.GetTimestamp();
 
             done = new StepTime(phase, _time.GetElapsedTime(open.LastEnd, now));
@@ -103,20 +107,22 @@ public sealed class StepTimer
         _log.Step(pass, done);
     }
 
-    /// <summary>Ends the innermost pass, logs it, and gives its steps.</summary>
-    public IReadOnlyList<StepTime> End()
+    /// <summary>Ends the named pass, or the innermost, logs it, and gives its steps; a pass open inside it stays open.</summary>
+    public IReadOnlyList<StepTime> End(string? passName = null)
     {
         OpenPass ended;
         TimeSpan took;
 
         lock (_gate)
         {
-            ended = _passes.Count == 0 ? throw new InvalidOperationException("No pass has begun.") : _passes.Pop();
+            int index = Find(passName);
+            ended = _passes[index];
+            _passes.RemoveAt(index);
 
             long now = _time.GetTimestamp();
             took = _time.GetElapsedTime(ended.Start, now);
 
-            if (_passes.TryPeek(out OpenPass? outer) && outer.Depth == ended.Depth)
+            if (index > 0 && _passes[index - 1] is { } outer && outer.Depth == ended.Depth)
             {
                 outer.Steps.Add(new StepTime(ended.Name, took));
                 outer.LastEnd = now;
@@ -143,6 +149,15 @@ public sealed class StepTimer
         }
     }
 
+    private int Find(string? passName)
+    {
+        int index = passName is null ? _passes.Count - 1 : _passes.FindLastIndex(pass => pass.Name == passName);
+
+        return index >= 0
+            ? index
+            : throw new InvalidOperationException(passName is null ? "No pass has begun." : $"No {passName} pass is open.");
+    }
+
     private void Finish(Frame frame)
     {
         long now = _time.GetTimestamp();
@@ -165,7 +180,7 @@ public sealed class StepTimer
                 _longest = new StepTime(frame.Path, own);
             }
 
-            if (_passes.TryPeek(out OpenPass? open))
+            if (_passes.Count > 0 && _passes[^1] is { } open)
             {
                 pass = open.Name;
 
