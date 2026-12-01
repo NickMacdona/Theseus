@@ -21,8 +21,6 @@ public sealed class ProposalStateStore
     /// <summary>Where it is kept.</summary>
     public string FilePath { get; }
 
-    /// <summary>The store's file, with the owner's ways out when it cannot be read.</summary>
-    public GuardedFile File => _file;
 
     /// <summary>Every proposal in the file.</summary>
     public IReadOnlyList<WorkstreamProposal> Load() =>

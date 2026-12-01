@@ -15,8 +15,6 @@ public sealed class SettingsStore : ISettingsStore
     public SettingsStore(string path, StoreHealth? health = null) =>
         _file = new GuardedFile(path, "your preferences", StoreFailureMode.Defaults, health);
 
-    /// <summary>The store's file, with the owner's ways out when it cannot be read.</summary>
-    public GuardedFile File => _file;
 
     /// <inheritdoc />
     public TheseusSettings Read() =>

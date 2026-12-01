@@ -25,8 +25,6 @@ public sealed class WorkItemBook
         _items = [.. _file.Open(text => JsonSerializer.Deserialize<List<WorkItem>>(text, TheseusJson.Readable)) ?? []];
     }
 
-    /// <summary>The book's file, with the owner's ways out when it cannot be read.</summary>
-    public GuardedFile File => _file;
 
     /// <summary>Raised after a change is saved, on the thread that made it.</summary>
     public event EventHandler? Changed;

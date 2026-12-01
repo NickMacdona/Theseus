@@ -22,8 +22,6 @@ public sealed class LockStateStore
     /// <summary>Where it is kept.</summary>
     public string FilePath { get; }
 
-    /// <summary>The store's file, with the owner's ways out when it cannot be read.</summary>
-    public GuardedFile File => _file;
 
     /// <summary>Whether the file was there but could not be read, so the book must open with every resource held.</summary>
     public bool WasUnreadable => _file.IsUnreadable;

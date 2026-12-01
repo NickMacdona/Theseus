@@ -22,8 +22,6 @@ public sealed class DutyStore
     /// <summary>Where it is kept.</summary>
     public string FilePath { get; }
 
-    /// <summary>The store's file, with the owner's ways out when it cannot be read.</summary>
-    public GuardedFile File => _file;
 
     /// <summary>What the file holds.</summary>
     public DutyFile Load() =>

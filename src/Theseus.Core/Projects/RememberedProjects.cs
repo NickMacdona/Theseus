@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Theseus.Core.Diagnostics;
 using Theseus.Core.Persistence;
 
 namespace Theseus.Core.Projects;
@@ -13,51 +12,33 @@ namespace Theseus.Core.Projects;
 /// </summary>
 public sealed class RememberedProjects
 {
+    private readonly GuardedFile _file;
+
     /// <summary>Creates a store over a file.</summary>
-    public RememberedProjects(string filePath) => FilePath = filePath;
+    public RememberedProjects(string filePath, StoreHealth? health = null)
+    {
+        FilePath = filePath;
+        _file = new GuardedFile(filePath, "the remembered project members", StoreFailureMode.ReadOnly, health);
+    }
 
     /// <summary>Where the members are kept.</summary>
     public string FilePath { get; }
 
     /// <summary>The members last remembered.</summary>
-    public ProjectMembers Load()
-    {
-        var text = AtomicFile.TryReadAllText(FilePath);
-
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return ProjectMembers.None;
-        }
-
-        try
-        {
-            return ProjectMembers.Remembered(
-                JsonSerializer.Deserialize<Dictionary<string, ProjectMember>>(text, TheseusJson.Readable) ?? []);
-        }
-        catch (JsonException exception)
-        {
-            TheseusLog.Warning(exception, "The remembered project members in {Path} could not be read", FilePath);
-
-            return ProjectMembers.None;
-        }
-    }
+    public ProjectMembers Load() =>
+        _file.Open(text => JsonSerializer.Deserialize<Dictionary<string, ProjectMember>>(text, TheseusJson.Readable)) is { } members
+            ? ProjectMembers.Remembered(members)
+            : ProjectMembers.None;
 
     /// <summary>Remembers these members, replacing the last.</summary>
-    public void Remember(ProjectMembers members)
+    public bool Remember(ProjectMembers members)
     {
         ArgumentNullException.ThrowIfNull(members);
 
-        try
-        {
-            var ordered = members.ByCard
-                .OrderBy(member => member.Key, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(member => member.Key, member => member.Value);
+        Dictionary<string, ProjectMember> ordered = members.ByCard
+            .OrderBy(member => member.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(member => member.Key, member => member.Value);
 
-            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(ordered, TheseusJson.Readable));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TheseusLog.Warning(exception, "Could not remember the project members in {Path}", FilePath);
-        }
+        return _file.Write(JsonSerializer.Serialize(ordered, TheseusJson.Readable));
     }
 }

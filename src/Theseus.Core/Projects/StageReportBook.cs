@@ -10,18 +10,18 @@ namespace Theseus.Core.Projects;
 /// </summary>
 public sealed class StageReportBook
 {
-    private readonly string _skipsFile;
+    private readonly GuardedFile _file;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, SessionStageReport> _nowAt = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<StageSkip> _skips;
 
     /// <summary>Opens the book, reading the skips already said from <paramref name="skipsFile"/>.</summary>
-    public StageReportBook(string skipsFile)
+    public StageReportBook(string skipsFile, StoreHealth? health = null)
     {
         ArgumentNullException.ThrowIfNull(skipsFile);
 
-        _skipsFile = skipsFile;
-        _skips = Load(skipsFile);
+        _file = new GuardedFile(skipsFile, "the stages sessions said they skipped", StoreFailureMode.ReadOnly, health);
+        _skips = _file.Open(text => JsonSerializer.Deserialize<List<StageSkip>>(text, TheseusJson.Readable)) ?? [];
     }
 
     /// <summary>Raised after a report or a skip is recorded, on the thread that recorded it.</summary>
@@ -48,7 +48,7 @@ public sealed class StageReportBook
         {
             _skips.RemoveAll(skip => Same(skip.Project, project) && Same(skip.Piece, piece) && skip.Stage == stage);
             _skips.Add(new StageSkip(project, piece, stage, reason, at));
-            AtomicFile.WriteAllText(_skipsFile, JsonSerializer.Serialize(_skips, TheseusJson.Readable));
+            _file.Write(JsonSerializer.Serialize(_skips, TheseusJson.Readable));
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
@@ -79,20 +79,6 @@ public sealed class StageReportBook
         {
             return _skips.Where(skip => Same(skip.Project, project) && Same(skip.Piece, piece))
                 .ToDictionary(skip => skip.Stage, skip => skip.Reason);
-        }
-    }
-
-    private static List<StageSkip> Load(string file)
-    {
-        try
-        {
-            return File.Exists(file) ? JsonSerializer.Deserialize<List<StageSkip>>(File.ReadAllText(file), TheseusJson.Readable) ?? [] : [];
-        }
-        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
-        {
-            Diagnostics.TheseusLog.Warning(exception, "The stage skips in {File} could not be read; starting with none", file);
-
-            return [];
         }
     }
 

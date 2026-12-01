@@ -23,8 +23,6 @@ public sealed class LinkStateStore
     /// <summary>Where it is kept.</summary>
     public string FilePath { get; }
 
-    /// <summary>The store's file, with the owner's ways out when it cannot be read.</summary>
-    public GuardedFile File => _file;
 
     /// <summary>Every link in the file.</summary>
     public IReadOnlyList<Link> Load() => _file.Open(Parse) ?? [];

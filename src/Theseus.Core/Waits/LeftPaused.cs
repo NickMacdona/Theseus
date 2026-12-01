@@ -9,11 +9,12 @@ namespace Theseus.Core.Waits;
 /// </summary>
 public sealed class LeftPaused
 {
-    private readonly string _path;
+    private readonly GuardedFile _file;
     private Dictionary<string, DateTimeOffset>? _left;
 
     /// <summary>Creates the record over its file, read when first asked.</summary>
-    public LeftPaused(string path) => _path = path;
+    public LeftPaused(string path, StoreHealth? health = null) =>
+        _file = new GuardedFile(path, "the pauses you chose to leave", StoreFailureMode.ReadOnly, health);
 
     /// <summary>Whether the owner left this card's pause, the one that began at this time or a later one.</summary>
     public bool IsLeft(string cardKey, DateTimeOffset pausedUtc) => Left().TryGetValue(cardKey, out var at) && at >= pausedUtc;
@@ -23,27 +24,11 @@ public sealed class LeftPaused
     {
         var left = Left();
         left[cardKey] = pausedUtc;
-        AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(left));
+        _file.Write(JsonSerializer.Serialize(left));
     }
 
-    private Dictionary<string, DateTimeOffset> Left()
-    {
-        if (_left is not null)
-        {
-            return _left;
-        }
-
-        Dictionary<string, DateTimeOffset> read;
-
-        try
-        {
-            read = AtomicFile.TryReadAllText(_path) is { } text ? JsonSerializer.Deserialize<Dictionary<string, DateTimeOffset>>(text) ?? [] : [];
-        }
-        catch (JsonException)
-        {
-            read = [];
-        }
-
-        return _left = new Dictionary<string, DateTimeOffset>(read, StringComparer.OrdinalIgnoreCase);
-    }
+    private Dictionary<string, DateTimeOffset> Left() =>
+        _left ??= new Dictionary<string, DateTimeOffset>(
+            _file.Open(text => JsonSerializer.Deserialize<Dictionary<string, DateTimeOffset>>(text)) ?? [],
+            StringComparer.OrdinalIgnoreCase);
 }

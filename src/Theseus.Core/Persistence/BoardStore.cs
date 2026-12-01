@@ -13,8 +13,6 @@ public sealed class BoardStore : IBoardStore
     public BoardStore(string path, StoreHealth? health = null) =>
         _file = new GuardedFile(path, "the board's card placements", StoreFailureMode.ReadOnly, health);
 
-    /// <summary>The store's file, with the owner's ways out when it cannot be read.</summary>
-    public GuardedFile File => _file;
 
     /// <inheritdoc />
     public IReadOnlyList<WorkstreamSidecar> Read() =>

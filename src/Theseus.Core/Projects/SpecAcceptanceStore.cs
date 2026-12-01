@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Theseus.Core.Diagnostics;
 using Theseus.Core.Persistence;
 
 namespace Theseus.Core.Projects;
@@ -11,33 +10,21 @@ namespace Theseus.Core.Projects;
 /// </summary>
 public sealed class SpecAcceptanceStore
 {
+    private readonly GuardedFile _file;
+
     /// <summary>Creates a store over a file.</summary>
-    public SpecAcceptanceStore(string filePath) => FilePath = filePath;
+    public SpecAcceptanceStore(string filePath, StoreHealth? health = null)
+    {
+        FilePath = filePath;
+        _file = new GuardedFile(filePath, "the spec acceptances", StoreFailureMode.ReadOnly, health);
+    }
 
     /// <summary>Where the acceptances are kept.</summary>
     public string FilePath { get; }
 
     /// <summary>Every acceptance in the file, oldest first.</summary>
-    public IReadOnlyList<SpecAcceptance> Load()
-    {
-        var text = AtomicFile.TryReadAllText(FilePath);
-
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return [];
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<List<SpecAcceptance>>(text, TheseusJson.Readable) ?? [];
-        }
-        catch (JsonException exception)
-        {
-            TheseusLog.Warning(exception, "The spec acceptances in {Path} could not be read, so every spec shows as waiting", FilePath);
-
-            return [];
-        }
-    }
+    public IReadOnlyList<SpecAcceptance> Load() =>
+        _file.Open(text => JsonSerializer.Deserialize<List<SpecAcceptance>>(text, TheseusJson.Readable)) ?? [];
 
     /// <summary>The latest acceptance of a workstream's spec, or null when the owner has accepted none.</summary>
     public SpecAcceptance? Latest(string project, string slug) =>
@@ -93,15 +80,9 @@ public sealed class SpecAcceptanceStore
             .Append(acceptance)
             .ToList();
 
-        try
+        if (!_file.Write(JsonSerializer.Serialize(kept, TheseusJson.Readable)))
         {
-            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(kept, TheseusJson.Readable));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TheseusLog.Warning(exception, "Could not save the spec acceptances to {Path}", FilePath);
-
-            throw;
+            throw new IOException($"The spec acceptances could not be saved to {FilePath}.");
         }
     }
 
