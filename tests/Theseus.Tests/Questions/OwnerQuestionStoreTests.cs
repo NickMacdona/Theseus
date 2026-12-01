@@ -156,12 +156,14 @@ public class OwnerQuestionStoreTests
     [Test]
     public void RemoveExcept_KeepsAnAnswerWaitingToBeDelivered()
     {
-        _store.Ask(new OwnerQuestion(SessionId, "Push now?", IsGuess: false, Nine));
-        _store.RecordAnswer(SessionId, "Yes", Nine);
+        // Answered now, not on the fixed date the others use: an answer is kept only for AnswerKept, and the sweep runs at now.
+        var answered = DateTimeOffset.UtcNow;
+        _store.Ask(new OwnerQuestion(SessionId, "Push now?", IsGuess: false, answered));
+        _store.RecordAnswer(SessionId, "Yes", answered);
 
         for (var sweep = 0; sweep < OwnerQuestionStore.SweepsMissing; sweep++)
         {
-            _store.RemoveExcept([], DateTimeOffset.UtcNow.AddMinutes(1));
+            _store.RemoveExcept([], answered.AddMinutes(1));
         }
 
         Assert.That(_store.Read(SessionId)!.Answer, Is.EqualTo("Yes"));
