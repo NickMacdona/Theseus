@@ -1,48 +1,32 @@
 using System.Text.Json;
-using Theseus.Core.Diagnostics;
 using Theseus.Core.Persistence;
 
 namespace Theseus.Core.Settings;
 
 /// <summary>
-/// A settings file that can always be read. A corrupted or partial file falls back to the defaults
-/// rather than stopping the application, because there is no board at all until this succeeds.
+/// A settings file that can always be read. A file that is there but cannot be read leaves the defaults in force in memory
+/// and is never written over, because there is no board at all until this succeeds (Nigel, 2026-12-01).
 /// </summary>
 public sealed class SettingsStore : ISettingsStore
 {
-    private readonly string _path;
+    private readonly GuardedFile _file;
 
     /// <summary>Creates a store over a <c>settings.json</c> file.</summary>
-    public SettingsStore(string path) => _path = path;
+    public SettingsStore(string path, StoreHealth? health = null) =>
+        _file = new GuardedFile(path, "your preferences", StoreFailureMode.Defaults, health);
+
 
     /// <inheritdoc />
-    public TheseusSettings Read()
-    {
-        var text = AtomicFile.TryReadAllText(_path);
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return TheseusSettings.Default;
-        }
-
-        try
-        {
-            var settings = JsonSerializer.Deserialize<TheseusSettings>(LimitUpgrade.Apply(text), TheseusJson.Readable);
-
-            return settings is null ? TheseusSettings.Default : Complete(settings);
-        }
-        catch (JsonException exception)
-        {
-            TheseusLog.Error(exception, "Settings at {Path} could not be read, so the defaults are in force", _path);
-
-            return TheseusSettings.Default;
-        }
-    }
+    public TheseusSettings Read() =>
+        _file.Open(text => JsonSerializer.Deserialize<TheseusSettings>(LimitUpgrade.Apply(text), TheseusJson.Readable)) is { } settings
+            ? Complete(settings)
+            : TheseusSettings.Default;
 
     /// <inheritdoc />
     public void Write(TheseusSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(settings, TheseusJson.Readable));
+        _file.Write(JsonSerializer.Serialize(settings, TheseusJson.Readable));
     }
 
     private static TheseusSettings Complete(TheseusSettings settings) => settings with

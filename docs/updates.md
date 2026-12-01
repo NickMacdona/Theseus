@@ -36,3 +36,7 @@ inside Theseus refuses an unsigned installer, so a release that is not signed ca
 **Help > About** shows where Theseus is installed and where it keeps its board, settings, runs and
 logs. **Tools > Open data folder** and **Open logs folder** open them. The installer neither writes nor
 removes your data.
+
+The hook that every Claude Code session runs never tells a session when it fails. It writes the failure to
+`hook-failures.log` in the logs folder instead, at most one line every ten minutes, so a broken install can be told
+apart from one with nothing to say.

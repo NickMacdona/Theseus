@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
-using System.Runtime.CompilerServices;
 using Theseus.App.Services;
 using Theseus.Core.Abstractions;
 using Theseus.Core.Attention;
 using Theseus.Core.Locks;
 using Theseus.Core.Mcp;
 using Theseus.Core.Sessions;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Locks;
 
@@ -251,7 +251,7 @@ public class LockScriptTests
     public void InterruptingAWait_GivesThePlaceUp()
     {
         HoldTestsLock();
-        var script = Path.Combine(RepositoryRoot(), "tools", "locks", "ndc-test-lock.sh").Replace('\\', '/');
+        var script = Path.Combine(new SourceTree().Root, "tools", "locks", "ndc-test-lock.sh").Replace('\\', '/');
 
         var (code, output) = Bash(
             $"out=$(mktemp); \"{script}\" wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 120 >\"$out\" 2>&1 & waiter=$!; " +
@@ -332,7 +332,7 @@ public class LockScriptTests
 
     private (int ExitCode, string Output) Script(string arguments, IReadOnlyDictionary<string, string>? environment = null)
     {
-        var script = Path.Combine(RepositoryRoot(), "tools", "locks", "ndc-test-lock.sh").Replace('\\', '/');
+        var script = Path.Combine(new SourceTree().Root, "tools", "locks", "ndc-test-lock.sh").Replace('\\', '/');
 
         return Bash($"\"{script}\" {arguments}", environment);
     }
@@ -367,9 +367,6 @@ public class LockScriptTests
 
         return (process.ExitCode, output.Result + error.Result);
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 
     private static int FreePort()
     {

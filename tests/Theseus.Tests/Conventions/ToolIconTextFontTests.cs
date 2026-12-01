@@ -1,8 +1,8 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using Theseus.App.Controls;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Conventions;
 
@@ -170,6 +170,5 @@ public class ToolIconTextFontTests
             .Order(StringComparer.Ordinal)
             .Select(path => (path, XDocument.Load(Path.Combine(AppRoot(), path), LoadOptions.SetLineInfo)));
 
-    private static string AppRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "..", "src", "Theseus.App"));
+    private static string AppRoot() => new SourceTree().App;
 }

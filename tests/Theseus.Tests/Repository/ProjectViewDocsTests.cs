@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -9,7 +9,7 @@ namespace Theseus.Tests.Repository;
 [TestFixture]
 public class ProjectViewDocsTests
 {
-    private static string Doc(string name) => File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", name));
+    private static string Doc(string name) => File.ReadAllText(Path.Combine(new SourceTree().Root, "docs", name));
 
     [Test]
     public void TheProjectViewPage_IsLinkedFromTheHelpHome()
@@ -43,7 +43,4 @@ public class ProjectViewDocsTests
     {
         Assert.That(Doc("shortcuts.md"), Does.Contain("| Alt+Left |"));
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

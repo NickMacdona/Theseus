@@ -1,4 +1,5 @@
 using Theseus.Core.Projects;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Projects;
 
@@ -102,8 +103,7 @@ public class ProjectCatalogTests
     [Test]
     public void Reading_StartsNoProcess()
     {
-        var output = Path.GetDirectoryName(typeof(ProjectCatalog).Assembly.Location)!;
-        var source = Path.GetFullPath(Path.Combine(output, "..", "..", "..", "..", "..", "src", "Theseus.Core", "Projects"));
+        var source = Path.Combine(new SourceTree().Core, "Projects");
 
         Assert.That(Directory.Exists(source), Is.True, $"the source folder is not at {source}: this test would guard nothing");
 

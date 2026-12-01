@@ -26,6 +26,11 @@ namespace Theseus.Core.Locks;
 /// <param name="Command">The command line it runs, as sent.</param>
 /// <param name="Commit">The repository's commit when it was asked for.</param>
 /// <param name="Overtaken">How many later requests have been granted ahead of it on something it needs.</param>
+/// <param name="HeldAlone">Held clashing with every other hold.</param>
+/// <param name="HeldUntilReleased">
+/// Held by nobody known, because the lock state could not be read: it never ends by itself, only when the owner releases
+/// it (Nigel, 2026-12-01).
+/// </param>
 public sealed record LockTicket(
     string Token,
     string Lock,
@@ -49,7 +54,8 @@ public sealed record LockTicket(
     string? Command = null,
     string? Commit = null,
     int Overtaken = 0,
-    bool HeldAlone = false)
+    bool HeldAlone = false,
+    bool HeldUntilReleased = false)
 {
     private const string AloneKind = "held-alone:";
 

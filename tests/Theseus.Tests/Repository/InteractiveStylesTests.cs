@@ -1,9 +1,9 @@
-using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Markup;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -200,8 +200,5 @@ public class InteractiveStylesTests
     private static object? ResourceKey(object? value) => (value as DynamicResourceExtension)?.ResourceKey;
 
     private static string SourceFile(params string[] path) =>
-        Path.Combine([RepositoryRoot(), "src", "Theseus.App", .. path]);
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
+        new SourceTree().AppFile(path);
 }

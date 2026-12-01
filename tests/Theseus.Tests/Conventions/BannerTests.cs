@@ -27,6 +27,7 @@ public class BannerTests
     private static readonly (string File, string Name)[] KnownBanners =
     [
         ("MainWindow.xaml", "UpdateBar"),
+        ("MainWindow.xaml", "StoreHealthBar"),
         ("MainWindow.xaml", "UnconfirmedStopsBar"),
         ("MainWindow.xaml", "HeldForInputsBar"),
         ("MainWindow.xaml", "FilteredLine"),

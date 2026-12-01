@@ -31,6 +31,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Theseus.Core\Theseus.Core.csproj" />
     <ProjectReference Include="..\..\src\Theseus.Launcher\Theseus.Launcher.csproj" />
+    <ProjectReference Include="..\..\src\Theseus.Hook\Theseus.Hook.csproj" />
     <ProjectReference Include="..\..\src\Theseus.App\Theseus.App.csproj" />
   </ItemGroup>
 

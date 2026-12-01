@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
@@ -7,6 +6,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Xml.Linq;
 using Theseus.App.ViewModels;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -61,7 +61,7 @@ public class ChainsReadyListTests
     // The Ready list exactly as MainWindow.xaml has it, inside a scroll viewer with the panel's attributes.
     private static string PanelMarkup()
     {
-        var window = XDocument.Load(Path.Combine(RepositoryRoot(), "src", "Theseus.App", "MainWindow.xaml"));
+        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
         var list = window.Descendants(Presentation + "ItemsControl")
             .Single(element => (string?)element.Attribute("ItemsSource") == "{Binding Chains.ShownReady}");
         var panelScroller = list.Ancestors(Presentation + "ScrollViewer").First();
@@ -108,9 +108,6 @@ public class ChainsReadyListTests
             }
         }
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 
     private sealed record Board(Chains Chains);
 
