@@ -3515,6 +3515,43 @@
         <Grid>
             <DockPanel Margin="8,0,8,8">
                 <!--
+                    A store whose file could not be read or saved (Nigel, 2026-12-01). It shows first and on the critical red,
+                    because until it is answered that store's changes are not being kept.
+                -->
+                <Border x:Name="StoreHealthBar" DockPanel.Dock="Top" Margin="4,0,4,8" Padding="12,8" CornerRadius="4"
+                        controls:Banner.IsBanner="True"
+                        DataContext="{Binding StoreHealth}"
+                        Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                        BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        Visibility="{Binding IsShown, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                                    VerticalAlignment="Center" Margin="12,0,0,0">
+                            <Button Style="{StaticResource CommandButton}" Content="Restart and _read again"
+                                    Margin="0,0,8,0"
+                                    Visibility="{Binding HasRecoverable, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="Restart Theseus, which reads each file again. Use this when something else had the file open."
+                                    Command="{Binding RestartCommand}" />
+                            <Button Style="{StaticResource CommandButton}" Content="Restore _backup"
+                                    Margin="0,0,8,0"
+                                    Visibility="{Binding HasRecoverable, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="Put back the version saved before the last one, keep the unreadable file aside, and restart."
+                                    Command="{Binding RestoreCommand}" />
+                            <Button Style="{StaticResource CommandButton}" Content="Start _empty…"
+                                    Visibility="{Binding HasRecoverable, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="After asking, start with nothing in it, keeping the unreadable file beside it, and restart."
+                                    Command="{Binding StartEmptyCommand}" />
+                            <Button Style="{StaticResource BannerCopyButton}" Margin="8,0,0,0" />
+                        </StackPanel>
+
+                        <TextBox Text="{Binding Summary, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="14"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    </DockPanel>
+                </Border>
+
+                <!--
                     Stops asked for before this Theseus opened wait for an answer here.
 
                     A request survives the board being closed on purpose - the session was asked to

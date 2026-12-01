@@ -134,6 +134,7 @@ public class ProjectDialogsTests
                     new Theseus.Core.Trust.BaseFolderTrust(new Theseus.Core.Trust.ClaudeFolderTrust(Path.Combine(folder, ".claude.json"), Path.Combine(folder, "undo.json")),
                     new Theseus.Core.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => [])),
                 Tags = null,
+                Snapshots = new SnapshotsViewModel(new Theseus.Core.Persistence.DataSnapshots(folder), (_, _, _) => false, () => { }),
             };
             settings.OpenCommand.Execute(null);
             settings.HoldoutEntries = [new("theseus", folder, Theseus.Core.Links.HoldoutSource.Recorded)];
