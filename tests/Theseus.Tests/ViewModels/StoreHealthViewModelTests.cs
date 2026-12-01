@@ -13,6 +13,7 @@ public class StoreHealthViewModelTests
     private StoreHealth _health = null!;
     private int _restarts;
     private bool _answer;
+    private string? _said;
 
     [SetUp]
     public void SetUp()
@@ -22,6 +23,7 @@ public class StoreHealthViewModelTests
         _health = new StoreHealth();
         _restarts = 0;
         _answer = true;
+        _said = null;
     }
 
     [TearDown]
@@ -84,6 +86,19 @@ public class StoreHealthViewModelTests
     }
 
     [Test]
+    public void AWayOutThatFails_IsSaid_AndTheseusDoesNotRestart()
+    {
+        StoreHealthViewModel notice = Notice();
+        string path = Unreadable("links.json", "the links between cards", withBackup: false);
+        using FileStream held = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        notice.StartEmptyCommand.Execute(null);
+
+        Assert.That(_restarts, Is.Zero);
+        Assert.That(_said, Does.StartWith("The links between cards could not be set aside"));
+    }
+
+    [Test]
     public void AnUnreadableLockState_IsShown_ButOffersNoWayOutHere_BecauseItIsClearedFromLocks()
     {
         StoreHealthViewModel notice = Notice();
@@ -97,7 +112,7 @@ public class StoreHealthViewModelTests
     }
 
     private StoreHealthViewModel Notice() =>
-        new(_health, action => action(), (_, _, _) => _answer, () => _restarts++);
+        new(_health, action => action(), (_, _, _) => _answer, () => _restarts++, text => _said = text);
 
     private string Unreadable(string name, string what, bool withBackup)
     {

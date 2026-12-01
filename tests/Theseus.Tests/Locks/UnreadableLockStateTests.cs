@@ -77,6 +77,21 @@ public class UnreadableLockStateTests
             Is.EqualTo(new[] { "[ { \"Token\": " }));
     }
 
+    [Test]
+    public void TheLastGoodBackup_SurvivesTheFirstSaveAfterTheStateWasFoundUnreadable()
+    {
+        File.Delete(_path);
+        LockStateStore good = new(_path);
+        good.Save([]);
+        good.Save([]);
+        string backup = File.ReadAllText(AtomicFile.BackupOf(_path));
+        File.WriteAllText(_path, "[ { \"Token\": ");
+
+        Ask(Open());
+
+        Assert.That(File.ReadAllText(AtomicFile.BackupOf(_path)), Is.EqualTo(backup));
+    }
+
     private static LockAnswer Ask(LockBook book) =>
         book.Request(new LockRequest(LockNames.Tests, "A test run", "PersistenceTests", HoldMode.Process, @"C:\dev\work"));
 

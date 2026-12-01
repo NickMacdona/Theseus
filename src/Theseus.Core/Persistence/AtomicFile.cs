@@ -53,6 +53,8 @@ public static class AtomicFile
 
     private static void Replace(string path, string contents, string temporary, string backup)
     {
+        bool replacing = false;
+
         try
         {
             using (FileStream stream = new(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -65,6 +67,7 @@ public static class AtomicFile
             {
                 if (File.Exists(path))
                 {
+                    replacing = true;
                     File.Replace(temporary, path, backup, ignoreMetadataErrors: true);
                 }
                 else
@@ -78,7 +81,7 @@ public static class AtomicFile
             TryDelete(temporary);
 
             // File.Replace can fail after moving the old version to the backup and before putting the new one in place.
-            if (!File.Exists(path) && File.Exists(backup))
+            if (replacing && !File.Exists(path) && File.Exists(backup))
             {
                 File.Copy(backup, path);
             }
@@ -179,8 +182,8 @@ public static class AtomicFile
     }
 
     private static bool IsContention(Exception exception) =>
-        exception is UnauthorizedAccessException or FileNotFoundException
-        || (exception is IOException and not DirectoryNotFoundException
+        exception is UnauthorizedAccessException
+        || (exception is IOException and not FileNotFoundException and not DirectoryNotFoundException
             && (exception.HResult & 0xFFFF) is SharingViolation or LockViolation or AccessDenied or FileExists or AlreadyExists
                 or UnableToRemoveReplaced or UnableToMoveReplacement or UnableToMoveReplacementBack);
 

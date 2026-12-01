@@ -13,14 +13,18 @@ public sealed class StoreHealthViewModel : ObservableObject
     private readonly StoreHealth _health;
     private readonly Func<string, string, string, bool> _confirm;
     private readonly Action _restart;
+    private readonly Action<string> _say;
     private IReadOnlyList<StoreProblem> _problems = [];
 
     /// <param name="health">The problems the stores report.</param>
     /// <param name="dispatch">Runs an update on the UI thread; a store reports from whichever thread saved it.</param>
     /// <param name="confirm">Asks the owner a question with a title, the question and the action's label.</param>
     /// <param name="restart">Closes Theseus and starts it again.</param>
-    public StoreHealthViewModel(StoreHealth health, Action<Action> dispatch, Func<string, string, string, bool> confirm, Action restart)
+    /// <param name="say">Tells the owner why a way out could not be taken; Theseus then does not restart.</param>
+    public StoreHealthViewModel(StoreHealth health, Action<Action> dispatch, Func<string, string, string, bool> confirm, Action restart,
+        Action<string> say)
     {
+        _say = say;
         _health = health;
         _confirm = confirm;
         _restart = restart;
@@ -72,9 +76,18 @@ public sealed class StoreHealthViewModel : ObservableObject
             return;
         }
 
-        foreach (StoreProblem problem in restorable)
+        Finish([.. restorable.Select(problem => problem.File.RestoreBackup())]);
+    }
+
+    private void Finish(IReadOnlyList<string?> outcomes)
+    {
+        IReadOnlyList<string> failures = [.. outcomes.OfType<string>()];
+
+        if (failures.Count > 0)
         {
-            problem.File.RestoreBackup();
+            _say(string.Join(" ", failures));
+
+            return;
         }
 
         _restart();
@@ -92,11 +105,6 @@ public sealed class StoreHealthViewModel : ObservableObject
             return;
         }
 
-        foreach (StoreProblem problem in recoverable)
-        {
-            problem.File.StartEmpty();
-        }
-
-        _restart();
+        Finish([.. recoverable.Select(problem => problem.File.StartEmpty())]);
     }
 }

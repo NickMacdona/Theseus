@@ -104,7 +104,8 @@ public sealed class GuardedFile
     }
 
     /// <summary>
-    /// Saves the file whole; whether it was saved. A refused or failed save is shown on the board, never only logged.
+    /// Saves the file whole; whether it was saved. A failed save is shown on the board; a refused one is what the board's
+    /// notice for the unreadable file already says.
     /// </summary>
     public bool Write(string contents)
     {
@@ -119,6 +120,12 @@ public sealed class GuardedFile
 
             try
             {
+                // The unreadable file is kept aside already; replacing it would rotate it over the last good backup.
+                if (IsUnreadable && KeptAside is not null && File.Exists(Path))
+                {
+                    File.Delete(Path);
+                }
+
                 AtomicFile.WriteAllText(Path, contents);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

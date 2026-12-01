@@ -130,7 +130,7 @@ public partial class App : Application
             key => shell.ShowCardLinksCommand.Execute(shell.Board.Card(key)));
 
         shell.Chains = chains;
-        shell.StoreHealth = new StoreHealthViewModel(storeHealth, action => Dispatcher.BeginInvoke(action), Confirm, () => Restart(shell));
+        shell.StoreHealth = new StoreHealthViewModel(storeHealth, action => Dispatcher.BeginInvoke(action), Confirm, () => Restart(shell), shell.Warn);
         shell.Settings.Snapshots = new SnapshotsViewModel(_snapshots, Confirm, () => Restart(shell));
 
         if (restored is not null)

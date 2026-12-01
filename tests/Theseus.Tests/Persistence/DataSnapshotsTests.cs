@@ -82,6 +82,49 @@ public class DataSnapshotsTests
     }
 
     [Test]
+    public void RestoringTheOldestKept_Works_AndItIsNotPrunedToMakeRoom()
+    {
+        Write("links.json", "[\"oldest\"]");
+
+        for (int day = 0; day < DataSnapshots.Kept; day++)
+        {
+            Snapshots().Take("start-up");
+            _now = _now.AddDays(1);
+            Write("links.json", "[\"later\"]");
+        }
+
+        Snapshots().RequestRestore(Snapshots().List()[^1]);
+
+        Assert.That(Snapshots().ApplyPendingRestore(), Does.StartWith("Restored"));
+        Assert.That(File.ReadAllText(Path.Combine(_data, "links.json")), Is.EqualTo("[\"oldest\"]"));
+    }
+
+    [Test]
+    public void ARestore_RemovesStateTheSnapshotDidNotHave()
+    {
+        Write("board.json", "[]");
+        Snapshots().Take("start-up");
+        Write("proposals.json", "[\"made later\"]");
+        Snapshots().RequestRestore(Snapshots().List().Single());
+        _now = _now.AddMinutes(1);
+
+        Snapshots().ApplyPendingRestore();
+
+        Assert.That(File.Exists(Path.Combine(_data, "proposals.json")), Is.False);
+        Assert.That(File.Exists(Path.Combine(_data, "board.json")), Is.True);
+    }
+
+    [Test]
+    public void ASnapshotThatFailsPartWay_LeavesNothingThatLooksLikeASnapshot()
+    {
+        Write("board.json", "[]");
+        using FileStream held = new(Path.Combine(_data, "board.json"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        Assert.That(Snapshots().Take("start-up"), Is.Null);
+        Assert.That(Directory.GetFiles(Snapshots().Folder), Is.Empty);
+    }
+
+    [Test]
     public void ApplyPendingRestore_DoesNothing_WhenNoneWasAskedFor()
     {
         Write("links.json", "[1]");
