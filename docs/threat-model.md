@@ -32,7 +32,7 @@ Neither secret unlocks anything outside this machine, and nothing needs a token 
 | A web page in your browser | Reach the local server by DNS rebinding or a cross-site request | Every request with an `Origin` header is refused: no client of this server is a browser. A page cannot read the secrets, and cannot send the header that carries them without a preflight the server never answers |
 | Another Windows user, or a service, on the machine | Call the server on `localhost`, which every account can reach | Every tool call needs the session's secret, and every lock call the lock secret. Both are in your profile |
 | A session acting as another | Use another session's id, which appears in tool output | A session's tools answer only with that session's own secret, which Theseus gives it in its MCP settings and never prints. An id Theseus never launched is refused, whatever it carries |
-| A lock caller | Read another requester's token from an answer | Answers about anyone else's ticket carry a view with no token. A token is only ever returned to the request that created it |
+| A lock caller | Read another requester's token from an answer, or ask again in another requester's name | Answers about anyone else's ticket carry a view with no token. A token is only ever returned to the request that created it: asking again with the same names keeps the place but returns no token, because the names are public. The lock script keeps its own token, so a wait run again still finds it |
 | Whoever can change a release | Replace the installer and its checksum together | The installer must carry a valid Authenticode signature whose signer is the publisher Theseus expects, checked before it is handed to the installer service. Otherwise it is refused, and the bar says why |
 | A guard's own reason text | Quote "deny" inside an allow, or the other way round | The verdict is read from the hook's `permissionDecision` field. What a guard writes to its error output is logged |
 
@@ -44,6 +44,11 @@ Neither secret unlocks anything outside this machine, and nothing needs a token 
   keeps its tools to its own card when it follows the tool output it is given. It is not a sandbox.
 - **A stolen signing certificate.** A release signed with the publisher's own certificate is trusted. Its protection
   is where the certificate is kept.
+- **Another certificate in the same name.** The publisher is checked by the name on a certificate that Windows trusts,
+  not by one particular certificate, so a certificate issued by a trusted authority to someone else of the same name
+  would pass.
+- **An update with no network.** Windows checks that the signing certificate has not been revoked. When it cannot
+  reach the authority to ask, the installer is refused rather than trusted.
 
 ## After the update that brought these checks
 

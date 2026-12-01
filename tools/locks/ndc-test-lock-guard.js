@@ -55,6 +55,8 @@ function announceWaitIfHeldByAnother(command, finish) {
       process.stdout.write(JSON.stringify({
         systemMessage: `Theseus is not reachable, so the ${wanted} lock cannot be granted to "${request[3]}" until it is running.`,
       }));
+    } else if (state.status === 'refused') {
+      process.stdout.write(JSON.stringify({ systemMessage: `Theseus refused the lock listing: ${state.detail}` }));
     } else if (lock && lock.holder && lock.holder.who !== request[2]) {
       const waits = request[1] === 'wait' || /NDC_TEST_LOCK_WAIT=[1-9]\d*/.test(command);
       const queued = (lock.waiting || []).length;

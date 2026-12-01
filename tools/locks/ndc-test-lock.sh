@@ -154,9 +154,17 @@ wait_for_legacy_holder() {
   done
 }
 
+# Theseus hands a ticket's token only to the request that created it: asking again with the same names keeps the place
+# but returns no token, because the names are public. So a wait run again finds its token here, kept from the first ask.
+token_file() {
+  local folder="${THESEUS_LOCK_TOKENS_DIR:-${LOCALAPPDATA:-$HOME/AppData/Local}/Theseus/lock-tokens}"
+  mkdir -p "$folder" 2>/dev/null
+  printf '%s/%s' "$folder" "$(printf '%s' "$1" | sha1sum | cut -c1-40)"
+}
+
 # Queues for a lock until granted or the budget runs out. Leaves TOKEN set either way.
 queue() {
-  local lock="$1" who="$2" label="$3" budget="$4" last="" status detail
+  local lock="$1" who="$2" label="$3" budget="$4" last="" status detail kept
   local body
   if [ -z "$lock" ] && [ -z "$scope_option" ] && [ -z "$command_text" ]; then
     lock="tests"
@@ -171,6 +179,15 @@ queue() {
   WAIT_LEFT="$budget"
   call_waiting request "$body" "$WAIT_LEFT" || return 1
   TOKEN=$(field token)
+  kept=$(token_file "$lock|$scope_option|$command_text|$who|$label|$(pwd -W 2>/dev/null || pwd)")
+  if [ -n "$TOKEN" ]; then
+    printf '%s' "$TOKEN" > "$kept" 2>/dev/null
+  elif [ -r "$kept" ]; then
+    TOKEN=$(cat "$kept")
+  elif [ "$(field status)" = "waiting" ] || [ "$(field status)" = "granted" ]; then
+    echo "LOCK REFUSED: a request with this name and label from this folder is already queued, and only whoever asked first has its token. Use another label, or wait for it to finish." >&2
+    return 2
+  fi
   if [ "$(field status)" = "waiting" ] && [ "$budget" -gt 0 ]; then
     echo "QUEUED for the $(field lock) lock. Token: $TOKEN"
     echo "To leave the queue: ndc-test-lock.sh release $TOKEN   (or: ndc-test-lock.sh leave \"$who\" \"$label\")"
