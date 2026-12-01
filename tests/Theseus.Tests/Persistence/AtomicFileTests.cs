@@ -23,7 +23,7 @@ public class AtomicFileTests
     [Test]
     public void Read_SaysMissing_WhenThereIsNoFile()
     {
-        Assert.That(AtomicFile.Read(_path).Outcome, Is.EqualTo(FileReadOutcome.Missing));
+        Assert.That(new GuardedFile(_path, "the things", StoreFailureMode.ReadOnly).Read().Outcome, Is.EqualTo(FileReadOutcome.Missing));
     }
 
     [Test]
@@ -31,7 +31,7 @@ public class AtomicFileTests
     {
         File.WriteAllText(_path, "[1]");
 
-        FileReading reading = AtomicFile.Read(_path);
+        FileReading reading = new GuardedFile(_path, "the things", StoreFailureMode.ReadOnly).Read();
 
         Assert.That((reading.Outcome, reading.Text), Is.EqualTo((FileReadOutcome.Read, "[1]")));
     }
@@ -42,7 +42,7 @@ public class AtomicFileTests
         File.WriteAllText(_path, "[1]");
         using FileStream held = new(_path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-        FileReading reading = AtomicFile.Read(_path);
+        FileReading reading = new GuardedFile(_path, "the things", StoreFailureMode.ReadOnly).Read();
 
         Assert.That(reading.Outcome, Is.EqualTo(FileReadOutcome.Unreadable));
         Assert.That(reading.Problem, Is.Not.Empty);
@@ -54,7 +54,7 @@ public class AtomicFileTests
         AtomicFile.WriteAllText(_path, "first");
         AtomicFile.WriteAllText(_path, "second");
 
-        Assert.That((File.ReadAllText(_path), File.ReadAllText(AtomicFile.BackupOf(_path))), Is.EqualTo(("second", "first")));
+        Assert.That((File.ReadAllText(_path), File.ReadAllText(_path + ".bak")), Is.EqualTo(("second", "first")));
     }
 
     [Test]
@@ -91,7 +91,7 @@ public class AtomicFileTests
         {
             while (Volatile.Read(ref writing))
             {
-                if (AtomicFile.Read(_path) is { Outcome: FileReadOutcome.Read, Text: { } text })
+                if (new GuardedFile(_path, "the things", StoreFailureMode.ReadOnly).Read() is { Outcome: FileReadOutcome.Read, Text: { } text })
                 {
                     try
                     {

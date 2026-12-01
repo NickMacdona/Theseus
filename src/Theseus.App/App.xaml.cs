@@ -130,7 +130,7 @@ public partial class App : Application
             key => shell.ShowCardLinksCommand.Execute(shell.Board.Card(key)));
 
         shell.Chains = chains;
-        shell.StoreHealth = new StoreHealthViewModel(storeHealth, action => Dispatcher.BeginInvoke(action), Confirm, () => Restart(shell), shell.Warn);
+        StoreHealthViewModel storeNotice = new(storeHealth, action => Dispatcher.BeginInvoke(action), Confirm, () => Restart(shell), shell.Warn);
         shell.Settings.Snapshots = new SnapshotsViewModel(_snapshots, Confirm, () => Restart(shell));
 
         if (restored is not null)
@@ -446,6 +446,7 @@ public partial class App : Application
         shell.SyncPullRequests();
 
         MainWindow = new MainWindow { DataContext = shell };
+        ((MainWindow)MainWindow).StoreHealthBar.DataContext = storeNotice;
         // The buttons say what they do (baseline A3, W17): Start only the others only when there are others; Cancel starts nothing.
         shell.ConfirmFlaggedStart = (question, hasOthers) =>
             new QuestionWindow("Start paused or blocked work?", question, "_Clear marks and start",

@@ -84,12 +84,12 @@ public class UnreadableLockStateTests
         LockStateStore good = new(_path);
         good.Save([]);
         good.Save([]);
-        string backup = File.ReadAllText(AtomicFile.BackupOf(_path));
+        string backup = File.ReadAllText(_path + ".bak");
         File.WriteAllText(_path, "[ { \"Token\": ");
 
         Ask(Open());
 
-        Assert.That(File.ReadAllText(AtomicFile.BackupOf(_path)), Is.EqualTo(backup));
+        Assert.That(File.ReadAllText(_path + ".bak"), Is.EqualTo(backup));
     }
 
     private static LockAnswer Ask(LockBook book) =>

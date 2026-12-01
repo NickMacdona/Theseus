@@ -523,9 +523,6 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>The links between workstreams: the Chains tab, the cards' link lines and the drawer's Related section.</summary>
     public ChainsViewModel? Chains { get; set; }
 
-    /// <summary>The notice for a store whose file could not be read or saved.</summary>
-    public StoreHealthViewModel? StoreHealth { get; set; }
-
     /// <summary>Where the board publishes itself at the end of each refresh, for the session tools to read.</summary>
     public BoardSnapshotSource? Snapshots { get; set; }
 

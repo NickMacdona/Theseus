@@ -11,6 +11,8 @@ namespace Theseus.Core.Persistence;
 /// </summary>
 public sealed class GuardedFile
 {
+    private static readonly TimeSpan[] ReadRetryWaits = [TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(250)];
+
     private readonly StoreHealth? _health;
     private readonly Lock _gate = new();
     private Func<string, bool>? _parses;
@@ -46,6 +48,15 @@ public sealed class GuardedFile
     /// <summary>The copy of the unreadable file kept aside, when one could be made.</summary>
     public string? KeptAside { get; private set; }
 
+    /// <summary>The version the last save replaced, which every save keeps.</summary>
+    public string BackupPath => Path + ".bak";
+
+    /// <summary>
+    /// Reads the file, telling a missing file from one that could not be read. A file locked by another process is tried
+    /// again briefly before it is called unreadable.
+    /// </summary>
+    public FileReading Read() => ReadAt(Path);
+
     /// <summary>
     /// Reads and parses the file. Null when there is no file yet, and null when it is unreadable: the store then opens
     /// in its failure mode, which <see cref="IsUnreadable"/> tells it to. Anything <paramref name="parse"/> throws, an
@@ -64,7 +75,7 @@ public sealed class GuardedFile
                 return null;
             }
 
-            FileReading reading = AtomicFile.Read(Path);
+            FileReading reading = Read();
 
             if (reading.Outcome == FileReadOutcome.Missing)
             {
@@ -148,8 +159,7 @@ public sealed class GuardedFile
     {
         get
         {
-            string backup = AtomicFile.BackupOf(Path);
-            FileReading reading = AtomicFile.Read(backup);
+            FileReading reading = ReadAt(BackupPath);
 
             if (reading.Outcome != FileReadOutcome.Read || string.IsNullOrWhiteSpace(reading.Text) || _parses is null)
             {
@@ -181,7 +191,7 @@ public sealed class GuardedFile
         try
         {
             KeepAside();
-            File.Copy(AtomicFile.BackupOf(Path), Path, overwrite: true);
+            File.Copy(BackupPath, Path, overwrite: true);
             TheseusLog.Information("Restored {Path} from its backup", Path);
 
             return null;
@@ -269,6 +279,37 @@ public sealed class GuardedFile
         }
 
         return name;
+    }
+
+    private static FileReading ReadAt(string path)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using StreamReader reader = new(stream, detectEncodingFromByteOrderMarks: true);
+
+                return new FileReading(FileReadOutcome.Read, reader.ReadToEnd(), null);
+            }
+            catch (FileNotFoundException)
+            {
+                return new FileReading(FileReadOutcome.Missing, null, null);
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return new FileReading(FileReadOutcome.Missing, null, null);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                if (attempt >= ReadRetryWaits.Length)
+                {
+                    return new FileReading(FileReadOutcome.Unreadable, null, exception.Message);
+                }
+
+                Thread.Sleep(ReadRetryWaits[attempt]);
+            }
+        }
     }
 
     private static string Capitalised(string text) =>

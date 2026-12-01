@@ -69,7 +69,7 @@ public sealed class DataSnapshots
     /// </summary>
     public string? ApplyPendingRestore()
     {
-        if (AtomicFile.Read(PendingPath) is not { Outcome: FileReadOutcome.Read, Text: { } text })
+        if (new GuardedFile(PendingPath, "the snapshot to restore", StoreFailureMode.ReadOnly).Read() is not { Outcome: FileReadOutcome.Read, Text: { } text })
         {
             return null;
         }

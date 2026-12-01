@@ -121,7 +121,7 @@ public class GuardedFileTests
     [Test]
     public void RestoreBackup_IsNotOffered_WhenTheBackupDoesNotParseEither()
     {
-        File.WriteAllText(AtomicFile.BackupOf(_path), Bad);
+        File.WriteAllText(_path + ".bak", Bad);
         File.WriteAllText(_path, Bad);
         GuardedFile file = Guarded(StoreFailureMode.ReadOnly);
         file.Open(Parse);

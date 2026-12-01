@@ -3516,11 +3516,12 @@
             <DockPanel Margin="8,0,8,8">
                 <!--
                     A store whose file could not be read or saved (Nigel, 2026-12-01). It shows first and on the critical red,
-                    because until it is answered that store's changes are not being kept.
+                    because until it is answered that store's changes are not being kept. Its view model is set by the
+                    application rather than read from the shell, so the shell does not grow.
                 -->
                 <Border x:Name="StoreHealthBar" DockPanel.Dock="Top" Margin="4,0,4,8" Padding="12,8" CornerRadius="4"
                         controls:Banner.IsBanner="True"
-                        DataContext="{Binding StoreHealth}"
+                        DataContext="{x:Null}"
                         Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
                         BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"
                         BorderThickness="1"

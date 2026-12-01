@@ -23,14 +23,10 @@ public static class AtomicFile
     private static readonly UTF8Encoding Encoding = new(encoderShouldEmitUTF8Identifier: false);
     private static readonly ConcurrentDictionary<string, Lock> Writing = new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan WriteRetryLimit = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan[] ReadRetryWaits = [TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(250)];
-
-    /// <summary>The backup a write keeps of the version it replaced.</summary>
-    public static string BackupOf(string path) => path + ".bak";
 
     /// <summary>
     /// Writes <paramref name="contents"/> to <paramref name="path"/>, replacing it wholesale, and keeps the version it
-    /// replaced as <see cref="BackupOf"/>. The text is flushed to disk before it takes the file's place, so a crash leaves
+    /// replaced as <c>&lt;name&gt;.bak</c>. The text is flushed to disk before it takes the file's place, so a crash leaves
     /// either the old version or the new one. Throws when it could not be written: a caller is always told.
     /// </summary>
     public static void WriteAllText(string path, string contents)
@@ -42,7 +38,7 @@ public static class AtomicFile
         }
 
         string temporary = Path.Combine(directory ?? string.Empty, $"{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
-        string backup = BackupOf(path);
+        string backup = path + ".bak";
 
         // Two Replace calls on one file race between moving the old version to the backup and moving the new one in.
         lock (Writing.GetOrAdd(Path.GetFullPath(path), _ => new Lock()))
@@ -91,40 +87,8 @@ public static class AtomicFile
     }
 
     /// <summary>
-    /// Reads a stored file, telling a missing file from one that could not be read. A file locked by another process is
-    /// tried again briefly before it is called unreadable.
-    /// </summary>
-    public static FileReading Read(string path)
-    {
-        for (int attempt = 0; ; attempt++)
-        {
-            try
-            {
-                return new FileReading(FileReadOutcome.Read, ReadShared(path), null);
-            }
-            catch (FileNotFoundException)
-            {
-                return new FileReading(FileReadOutcome.Missing, null, null);
-            }
-            catch (DirectoryNotFoundException)
-            {
-                return new FileReading(FileReadOutcome.Missing, null, null);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                if (attempt >= ReadRetryWaits.Length)
-                {
-                    return new FileReading(FileReadOutcome.Unreadable, null, exception.Message);
-                }
-
-                Thread.Sleep(ReadRetryWaits[attempt]);
-            }
-        }
-    }
-
-    /// <summary>
     /// Reads a file without blocking a concurrent writer, returning null if it is missing or locked. For logs and files
-    /// other processes own; a store reads with <see cref="Read"/>, which tells the two apart.
+    /// other processes own; a store reads through <see cref="GuardedFile"/>, which tells the two apart.
     /// </summary>
     public static string? TryReadAllText(string path)
     {

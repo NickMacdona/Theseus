@@ -120,7 +120,7 @@ public class StoreHealthViewModelTests
 
         if (withBackup)
         {
-            File.WriteAllText(AtomicFile.BackupOf(path), "[1]");
+            File.WriteAllText(path + ".bak", "[1]");
         }
 
         File.WriteAllText(path, Bad);
