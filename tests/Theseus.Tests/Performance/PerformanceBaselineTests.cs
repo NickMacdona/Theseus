@@ -16,6 +16,7 @@ using Theseus.Core.Persistence;
 using Theseus.Core.Projects;
 using Theseus.Core.Running;
 using Theseus.Core.Settings;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Performance;
 
@@ -85,7 +86,7 @@ public class PerformanceBaselineTests
             File.WriteAllText(plans.PathFor("broken"), "{ not json");
             Row("hot spot: PlanStore retries on one unreadable plan", Timing.Of(new Measure("plan", () => plans.TryRead("broken")), 5));
 
-            string repository = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(BudgetFile.SourcePath())!, "..", "..", ".."));
+            string repository = new SourceTree().Root;
             Row("hot spot: git rev-parse at run start, one folder", Timing.Of(new Measure("git", () => RunProgress.Heads([repository])), 10));
 
             NewWorkstreamViewModel composer = new(new PlanStore(paths.Plans), new TabColourAllocator(), () => ["New"], () => ["Dev"],
@@ -201,8 +202,7 @@ public class PerformanceBaselineTests
 
     private static Timing Hook(string input)
     {
-        string hook = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(BudgetFile.SourcePath())!, "..", "..", "..",
-            "src", "Theseus.Hook", "bin", "Debug", "net11.0", "Theseus.Hook.exe"));
+        string hook = Path.Combine(new SourceTree().Hook, "bin", "Debug", "net11.0", "Theseus.Hook.exe");
 
         if (!File.Exists(hook))
         {

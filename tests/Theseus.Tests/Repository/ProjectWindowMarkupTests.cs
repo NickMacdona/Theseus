@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -14,7 +14,7 @@ public class ProjectWindowMarkupTests
     private static readonly XName ShowOnDisabled = XName.Get("ToolTipService.ShowOnDisabled");
 
     private static XDocument Load(params string[] path) =>
-        XDocument.Load(Path.Combine([RepositoryRoot(), "src", "Theseus.App", .. path]));
+        XDocument.Load(new SourceTree().AppFile(path));
 
     // Changed by 1.1d AC 16: the header's Bring window forward button is removed; View › Bring project window forward stays.
     [Test]
@@ -39,7 +39,4 @@ public class ProjectWindowMarkupTests
         Assert.That((string?)item.Attribute("ToolTip"), Is.EqualTo("{Binding ProjectWindowTooltip}"));
         Assert.That((string?)item.Attribute(ShowOnDisabled), Is.EqualTo("True"));
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

@@ -38,6 +38,7 @@ public partial class App : Application
     private LocksViewModel? _locks;
     private UiLagHeartbeat? _heartbeat;
     private System.Windows.Threading.DispatcherTimer? _heartbeatTimer;
+    private DataSnapshots? _snapshots;
 
     /// <summary>Where Theseus keeps the state the plan files have no room for.</summary>
     public static string DataDirectory { get; } = Path.Combine(
@@ -51,7 +52,8 @@ public partial class App : Application
         Directory.CreateDirectory(DataDirectory);
         TheseusLog.Start(Path.Combine(DataDirectory, "logs"));
 
-        StepTimer steps = new(TimeProvider.System, new TheseusStepLog());
+        StepLog stepLog = new(TheseusLog.Debug, TheseusLog.Information);
+        StepTimer steps = new(TimeProvider.System, stepLog);
         steps.Begin("Start-up");
 
         if (FocusRequest.SessionIdIn(e.Args) is { } wanted)
@@ -74,17 +76,24 @@ public partial class App : Application
             args.Handled = false;
         };
 
+        // Before any store opens or anything is written: a restore asked for in Options, then the start-up snapshot.
+        _snapshots = new DataSnapshots(DataDirectory);
+        string? restored = _snapshots.ApplyPendingRestore();
+        _snapshots.Take("start-up");
+        steps.Mark("snapshot");
+        StoreHealth storeHealth = new();
+
         var launcherPath = LauncherPath;
         LauncherClearUp.Run(Path.Combine(DataDirectory, "launcher"), launcherPath, DateTimeOffset.UtcNow);
         steps.Mark("launcher clear-up");
 
-        var settings = new SettingsStore(Path.Combine(DataDirectory, "settings.json"));
+        var settings = new SettingsStore(Path.Combine(DataDirectory, "settings.json"), storeHealth);
         var current = settings.Read();
 
         Directory.CreateDirectory(current.PlanDirectory);
 
         var plans = new PlanStore(current.PlanDirectory);
-        var boardStore = new BoardStore(Path.Combine(DataDirectory, "board.json"));
+        var boardStore = new BoardStore(Path.Combine(DataDirectory, "board.json"), storeHealth);
 
         // Before the board is built, not after: it reads the settings this may rewrite.
         BoardMigration.Run(settings, boardStore, plans);
@@ -121,7 +130,7 @@ public partial class App : Application
 
         // Sessions report on links from the MCP server's threads, so a change made off the UI thread
         // redraws the board. The board's own changes already refresh it.
-        var links = new LinkBook(new LinkStateStore(Path.Combine(DataDirectory, "links.json")), new SystemClock())
+        var links = new LinkBook(new LinkStateStore(Path.Combine(DataDirectory, "links.json"), storeHealth), new SystemClock())
         {
             CurrentPieceOf = shell.CurrentPieceOf,
         };
@@ -134,6 +143,14 @@ public partial class App : Application
             key => shell.ShowCardLinksCommand.Execute(shell.Board.Card(key)));
 
         shell.Chains = chains;
+        StoreHealthViewModel storeNotice = new(storeHealth, action => Dispatcher.BeginInvoke(action), Confirm, () => Restart(shell), shell.Warn);
+        shell.Settings.Snapshots = new SnapshotsViewModel(_snapshots, Confirm, () => Restart(shell));
+
+        if (restored is not null)
+        {
+            shell.Warn(restored);
+        }
+
         shell.Snapshots = snapshots;
         chains.ReportArrived = shell.Say;
         chains.FocusCard = key => shell.FocusCardCommand.Execute(shell.Board.Card(key));
@@ -142,11 +159,11 @@ public partial class App : Application
         chains.StartAsked = key => shell.StartRequests.Pending.Any(request => string.Equals(request.CardKey, key, StringComparison.OrdinalIgnoreCase));
         chains.Settings = settings;
 
-        var workItems = new WorkItemBook(Path.Combine(DataDirectory, "work-items.json"));
+        var workItems = new WorkItemBook(Path.Combine(DataDirectory, "work-items.json"), storeHealth);
         shell.WorkItems = workItems;
         workItems.Changed += (_, _) => Dispatcher.BeginInvoke(shell.SyncPullRequests);
         var proposals = new Theseus.Core.Proposals.ProposalBook(
-            new Theseus.Core.Proposals.ProposalStateStore(Path.Combine(DataDirectory, "proposals.json")), new SystemClock());
+            new Theseus.Core.Proposals.ProposalStateStore(Path.Combine(DataDirectory, "proposals.json"), storeHealth), new SystemClock());
         var proposed = new ProposalsViewModel(proposals, () => [.. shell.Board.Cards], shell.ReviewProposal)
         {
             Arrived = shell.Say,
@@ -265,14 +282,14 @@ public partial class App : Application
         var testContainers = new DockerTestContainers();
         var lockHistory = new LockHistory(Path.Combine(DataDirectory, "locks-history.jsonl"));
         var locks = new LockBook(
-            new LockStateStore(Path.Combine(DataDirectory, "locks.json")),
+            new LockStateStore(Path.Combine(DataDirectory, "locks.json"), storeHealth),
             lockHistory,
             new RegistryLockLiveness(new ProcessProbe(), new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe()), clock),
             clock,
             new WindowsProcessTree(new ProcessProbe()),
             OrphanCleaner.ForThisMachine(new ProcessProbe(), testContainers),
             cardFamily: card => Theseus.Core.Links.RunFamily.Of(card, snapshots.Current, links.Active),
-            tableStore: new ResourceTableStore(Path.Combine(DataDirectory, "resources.json")));
+            tableStore: new ResourceTableStore(Path.Combine(DataDirectory, "resources.json"), storeHealth));
 
         _lockSweep = new Timer(_ => locks.Sweep(), null, TimeSpan.Zero, TimeSpan.FromSeconds(15));
         _locks = new LocksViewModel(locks, () => DateTimeOffset.UtcNow, ticket => LockColours.For(ticket, shell.Board.Cards), testContainers,
@@ -297,7 +314,7 @@ public partial class App : Application
             }
         };
 
-        var stageReports = new Theseus.Core.Projects.StageReportBook(Path.Combine(DataDirectory, "stage-skips.json"));
+        var stageReports = new Theseus.Core.Projects.StageReportBook(Path.Combine(DataDirectory, "stage-skips.json"), storeHealth);
         shell.StageReports = stageReports.Reports;
         stageReports.Changed += (_, _) => Dispatcher.BeginInvoke(shell.Refresh);
 
@@ -319,7 +336,7 @@ public partial class App : Application
 
         // Duties are kept here, so they survive a restart of Theseus or of the machine.
         var duties = new Theseus.Core.Duties.DutyBook(
-            new Theseus.Core.Duties.DutyStore(Path.Combine(DataDirectory, "duties.json")), clock);
+            new Theseus.Core.Duties.DutyStore(Path.Combine(DataDirectory, "duties.json"), storeHealth), clock);
         shell.Duties = duties;
         shell.ShowDutiesWindow = model =>
             new DutiesWindow(model) { Owner = Windows.OfType<Window>().FirstOrDefault(window => window.IsActive) ?? MainWindow }.ShowDialog();
@@ -443,6 +460,7 @@ public partial class App : Application
         shell.SyncPullRequests();
 
         MainWindow = new MainWindow { DataContext = shell };
+        ((MainWindow)MainWindow).StoreHealthBar.DataContext = storeNotice;
         // The buttons say what they do (baseline A3, W17): Start only the others only when there are others; Cancel starts nothing.
         shell.ConfirmFlaggedStart = (question, hasOthers) =>
             new QuestionWindow("Start paused or blocked work?", question, "_Clear marks and start",
@@ -520,7 +538,7 @@ public partial class App : Application
             return window.ShowDialog() == true ? window.Choice : null;
         };
         steps.Mark("services started");
-        TimeColdStart(steps);
+        TimeColdStart(steps, stepLog);
         MainWindow.Show();
         steps.Mark("window shown");
 
@@ -535,7 +553,7 @@ public partial class App : Application
     /// Marks the board visible when the window first renders and interactive when the dispatcher first goes idle, logs
     /// both from the process start, then starts the heartbeat (architecture remediation R0.4, 2026-12-01).
     /// </summary>
-    private void TimeColdStart(StepTimer steps)
+    private void TimeColdStart(StepTimer steps, StepLog stepLog)
     {
         DateTime processStart = System.Diagnostics.Process.GetCurrentProcess().StartTime;
         double visible = 0;
@@ -558,10 +576,27 @@ public partial class App : Application
                 visible, (DateTime.Now - processStart).TotalMilliseconds);
 
             TimeSpan interval = TimeSpan.FromMilliseconds(100);
-            _heartbeat = new UiLagHeartbeat(TimeProvider.System, steps, new TheseusStepLog(), interval, TimeSpan.FromMilliseconds(100));
+            _heartbeat = new UiLagHeartbeat(TimeProvider.System, steps, stepLog, interval, TimeSpan.FromMilliseconds(100));
             _heartbeatTimer = new System.Windows.Threading.DispatcherTimer(interval, System.Windows.Threading.DispatcherPriority.Normal,
                 (_, _) => _heartbeat.Tick(), Dispatcher);
         }
+    }
+
+    private bool Confirm(string title, string question, string action) =>
+        new QuestionWindow(title, question, action) { Owner = ActiveWindow }.Ask() == true;
+
+    /// <summary>Restarts Theseus, so every store is read again; says why not when the helper could not start.</summary>
+    private void Restart(ShellViewModel shell)
+    {
+        if (new TheseusRestart().Start(Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Theseus.exe"),
+                Environment.ProcessId) is { } notStarted)
+        {
+            shell.Warn(notStarted);
+
+            return;
+        }
+
+        MainWindow?.Close();
     }
 
     /// <summary>The window a dialog is asked from, which owns it (baseline W8, A6); the main window when none is active.</summary>
@@ -578,6 +613,8 @@ public partial class App : Application
         UpdateViewModel? updates = null;
         updates = new UpdateViewModel(_releases, AppVersion.Current, Path.Combine(DataDirectory, "updates"), msi =>
         {
+            _snapshots?.Take("update");
+
             if (UpdateInstaller.Start(msi, Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Theseus.exe"),
                     Environment.ProcessId) is { } notStarted)
             {

@@ -113,6 +113,20 @@ public class PieceIdBookTests
         Assert.That(members.Of("card-a")?.PieceId, Is.EqualTo("id-1"));
     }
 
+    [Test]
+    public void AnUnreadableFile_IsNeverSavedOver_WhenNewPiecesAreSeen()
+    {
+        File.WriteAllText(_path, "[ { \"Id\": ");
+
+        Book().Update([Reading(("card-a", "slug-a"))]);
+
+        Assert.That(File.ReadAllText(_path), Is.EqualTo("[ { \"Id\": "));
+        foreach (string aside in Directory.GetFiles(Path.GetDirectoryName(_path)!, Path.GetFileName(_path) + ".unreadable-*"))
+        {
+            File.Delete(aside);
+        }
+    }
+
     private static ProjectMember? MemberOf(string card) => card == "card-a" ? new ProjectMember("p", "slug-a") : null;
 
     private PieceIdBook Book() => new(_path, () => $"id-{++_next}");

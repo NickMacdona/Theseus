@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Performance;
 
@@ -13,8 +13,7 @@ internal sealed record BudgetFile(string RecordedOn, double CalibrationMilliseco
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     /// <summary>The baseline's path in the source tree.</summary>
-    public static string SourcePath([CallerFilePath] string thisFile = "") =>
-        Path.Combine(Path.GetDirectoryName(thisFile)!, "budgets.json");
+    public static string SourcePath() => Path.Combine(new SourceTree().Tests, "Performance", "budgets.json");
 
     /// <summary>Reads the baseline, or null when there is none yet.</summary>
     public static BudgetFile? Read() =>

@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -53,6 +53,5 @@ public class OptionsMarkupTests
 
     private static XDocument Options() => XDocument.Load(Path.Combine(AppFolder(), "SettingsWindow.xaml"));
 
-    private static string AppFolder([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "..", "src", "Theseus.App"));
+    private static string AppFolder() => new SourceTree().App;
 }

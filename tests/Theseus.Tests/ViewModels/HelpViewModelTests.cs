@@ -1,4 +1,5 @@
 using Theseus.App.ViewModels;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -25,6 +26,5 @@ public class HelpViewModelTests
         }
     }
 
-    private static string Docs([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "..", "docs"));
+    private static string Docs() => Path.Combine(new SourceTree().Root, "docs");
 }

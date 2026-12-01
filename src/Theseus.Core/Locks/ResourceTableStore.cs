@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Theseus.Core.Diagnostics;
 using Theseus.Core.Persistence;
 
 namespace Theseus.Core.Locks;
@@ -10,47 +9,40 @@ namespace Theseus.Core.Locks;
 /// </summary>
 public sealed class ResourceTableStore
 {
-    public ResourceTableStore(string filePath) => FilePath = filePath;
+    private readonly GuardedFile _file;
+
+    /// <summary>Creates a store over a file. Unreadable, the seeded table is used and nothing is saved over it.</summary>
+    public ResourceTableStore(string filePath, StoreHealth? health = null)
+    {
+        FilePath = filePath;
+        _file = new GuardedFile(filePath, "the lock resource table", StoreFailureMode.ReadOnly, health);
+    }
 
     public string FilePath { get; }
 
     public ResourceTable Load()
     {
-        string? text = AtomicFile.TryReadAllText(FilePath);
+        List<ResourceRule>? rules = _file.Open(text => JsonSerializer.Deserialize<List<ResourceRule>>(text, TheseusJson.Readable));
 
-        if (string.IsNullOrWhiteSpace(text))
+        if (rules is not null)
         {
-            ResourceTable seeded = ResourceTable.Seeded();
-            Save(seeded);
-
-            return seeded;
-        }
-
-        try
-        {
-            List<ResourceRule> rules = JsonSerializer.Deserialize<List<ResourceRule>>(text, TheseusJson.Readable) ?? [];
-
             return new ResourceTable(rules);
         }
-        catch (JsonException exception)
-        {
-            TheseusLog.Warning(exception, "The resource table in {Path} could not be read, so the seeded table is used", FilePath);
 
-            return ResourceTable.Seeded();
+        ResourceTable seeded = ResourceTable.Seeded();
+
+        if (!_file.IsUnreadable)
+        {
+            Save(seeded);
         }
+
+        return seeded;
     }
 
-    public void Save(ResourceTable table)
+    public bool Save(ResourceTable table)
     {
         ArgumentNullException.ThrowIfNull(table);
 
-        try
-        {
-            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(table.Rules, TheseusJson.Readable));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TheseusLog.Warning(exception, "Could not save the resource table to {Path}", FilePath);
-        }
+        return _file.Write(JsonSerializer.Serialize(table.Rules, TheseusJson.Readable));
     }
 }

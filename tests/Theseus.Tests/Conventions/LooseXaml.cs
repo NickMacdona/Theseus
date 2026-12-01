@@ -1,6 +1,6 @@
-using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Markup;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Conventions;
 
@@ -20,8 +20,5 @@ public static class LooseXaml
     }
 
     /// <summary>A file of the app's source tree.</summary>
-    public static string SourceFile(params string[] path) => Path.Combine([RepositoryRoot(), "src", "Theseus.App", .. path]);
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
+    public static string SourceFile(params string[] path) => new SourceTree().AppFile(path);
 }

@@ -1,4 +1,5 @@
 using Theseus.Core.Projects;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Projects;
 
@@ -20,7 +21,7 @@ public class ProjectStarterTests
     [Test]
     public void TheShippedStarter_IsTheRepositorysStarter()
     {
-        var repository = File.ReadAllText(Path.Combine(RepositoryRoot(), "method", "starter", "project.md"));
+        var repository = File.ReadAllText(Path.Combine(new SourceTree().Root, "method", "starter", "project.md"));
 
         Assert.That(ProjectStarter.StarterText(), Is.EqualTo(repository));
     }
@@ -105,7 +106,4 @@ public class ProjectStarterTests
         Assert.That(ProjectStarter.Refusal("", "my-project"), Is.EqualTo("Set the projects folder in Tools > Options first."));
         Assert.That(ProjectStarter.Refusal(Path.Combine(_projects.Folder, "absent"), "my-project"), Does.EndWith("does not exist."));
     }
-
-    private static string RepositoryRoot([System.Runtime.CompilerServices.CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

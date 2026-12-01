@@ -1,4 +1,5 @@
 using Theseus.Core.Projects;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Projects;
 
@@ -49,12 +50,9 @@ public class KitVersionsReadTests
     [Test]
     public void TheMethodsOwnVersion_IsOneTheseusReads()
     {
-        var readme = System.IO.File.ReadAllText(Path.Combine(RepositoryRoot(), "method", "README.md"));
+        var readme = System.IO.File.ReadAllText(Path.Combine(new SourceTree().Root, "method", "README.md"));
         var version = System.Text.RegularExpressions.Regex.Match(readme, @"\*\*Version:\*\* `([^`]+)`").Groups[1].Value;
 
         Assert.That(MethodKits.Readable(version), Is.EqualTo(version));
     }
-
-    private static string RepositoryRoot([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", ".."));
 }

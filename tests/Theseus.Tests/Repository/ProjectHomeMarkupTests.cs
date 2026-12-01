@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -62,13 +62,10 @@ public class ProjectHomeMarkupTests
             .Single(item => (string?)item.Attribute("Header") == "How your work is _laid out");
 
         Assert.That((string?)help.Attribute("CommandParameter"), Is.EqualTo("project-layout"));
-        Assert.That(File.Exists(Path.Combine(RepositoryRoot(), "docs", "project-layout.md")), Is.True);
-        Assert.That(File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "index.md")), Does.Contain("(project-layout.md)"));
+        Assert.That(File.Exists(Path.Combine(new SourceTree().Root, "docs", "project-layout.md")), Is.True);
+        Assert.That(File.ReadAllText(Path.Combine(new SourceTree().Root, "docs", "index.md")), Does.Contain("(project-layout.md)"));
     }
 
     private static XDocument Load(string file) =>
-        XDocument.Load(Path.Combine(RepositoryRoot(), "src", "Theseus.App", file));
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
+        XDocument.Load(Path.Combine(new SourceTree().App, file));
 }

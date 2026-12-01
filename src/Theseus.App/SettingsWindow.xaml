@@ -514,6 +514,23 @@
                                     AutomationProperties.Name="Change the holdout remote address" />
                         </controls:SettingRow>
 
+                        <!-- The data folder is zipped at each start and before each update; one is restored at the next start (Nigel, 2026-12-01). -->
+                        <StackPanel DataContext="{Binding Snapshots}">
+                            <controls:SettingRow Label="Restore from snapshot" Value="{Binding Described}"
+                                                 Explanation="Theseus keeps a copy of its data folder from each start and each update, the newest fourteen. Restoring one puts the board, links, locks and everything else back as they were then, and restarts Theseus.">
+                                <ComboBox x:Name="SnapshotBox" ItemsSource="{Binding All}" SelectedItem="{Binding Chosen, Mode=TwoWay}"
+                                          DisplayMemberPath="Label" Width="300" AutomationProperties.Name="Snapshot to restore">
+                                    <ComboBox.ItemContainerStyle>
+                                        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                                        </Style>
+                                    </ComboBox.ItemContainerStyle>
+                                </ComboBox>
+                                <Button Content="_Restore and restart…" Style="{StaticResource Action}" Command="{Binding RestoreCommand}"
+                                        AutomationProperties.Name="Restore the chosen snapshot and restart" />
+                            </controls:SettingRow>
+                        </StackPanel>
+
                         <!-- About, at the foot of the last tab rather than an eighth one (W7, W53, G143). -->
                         <StackPanel x:Name="AboutSection" Margin="0,8,0,0">
                             <TextBlock Text="About" Style="{DynamicResource BodyStrongText}" />

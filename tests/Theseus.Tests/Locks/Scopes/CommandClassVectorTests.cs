@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Theseus.Core.Locks;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Locks.Scopes;
 
@@ -79,8 +79,7 @@ public class CommandClassVectorTests
             Has.Member(new ResourceClaim("compose:members-hub", 1)));
     }
 
-    private static string LocksFolder([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "..", "..", "tools", "locks"));
+    private static string LocksFolder() => Path.Combine(new SourceTree().Root, "tools", "locks");
 
     private sealed record VectorCase(string Command, string[] Classes);
 }

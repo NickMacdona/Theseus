@@ -88,7 +88,33 @@ public sealed class LockBook
             .Where(ticket => ticket.Claims.Count > 0)
             .Select(ticket => Resumed(ticket, now))
             .ToList();
+
+        if (store.WasUnreadable)
+        {
+            _tickets.AddRange(HeldByUnknown(_table, now));
+            TheseusLog.Warning("The lock state in {Path} could not be read, so every lock is held by \"unknown\" until released from the board",
+                store.FilePath);
+        }
     }
+
+    /// <summary>Who holds every lock while the lock state cannot be read.</summary>
+    public const string Unknown = "unknown";
+
+    /// <summary>
+    /// One hold per named resource, each clashing with every other request, so nothing is granted until the owner has
+    /// released them all: a lost lock state may hide a test run still holding its containers (Nigel, 2026-12-01).
+    /// </summary>
+    private static IEnumerable<LockTicket> HeldByUnknown(ResourceTable table, DateTimeOffset now) =>
+        table.Rules
+            .Where(rule => !rule.Name.EndsWith('*'))
+            .Select(rule =>
+            {
+                string token = $"unknown-{Guid.NewGuid():N}";
+
+                return new LockTicket(token, rule.Name, Unknown, "The lock state could not be read, so this is held until you release it.",
+                    HoldMode.Process, token, now, now, GrantedUtc: now,
+                    Scope: [new ResourceClaim(rule.Name, rule.Capacity)], HeldAlone: true, HeldUntilReleased: true);
+            });
 
     /// <summary>The resource table requests are granted under.</summary>
     public ResourceTable Table
@@ -682,6 +708,11 @@ public sealed class LockBook
 
     private (LockEventKind Kind, string Detail)? Ending(LockTicket ticket, DateTimeOffset now, IReadOnlyDictionary<string, bool> gone)
     {
+        if (ticket.HeldUntilReleased)
+        {
+            return null;
+        }
+
         if (ticket.Mode == HoldMode.Session)
         {
             return gone[ticket.SessionId!]
@@ -903,6 +934,11 @@ public sealed class LockBook
 
     private static LockTicket Resumed(LockTicket ticket, DateTimeOffset now)
     {
+        if (ticket.HeldUntilReleased)
+        {
+            return ticket;
+        }
+
         if (!ticket.IsHolder)
         {
             return ticket with { LastSeenUtc = now };

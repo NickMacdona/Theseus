@@ -1,0 +1,33 @@
+# Ratchets: each number may only go down. The test fails if one rises, and fails if one falls until this file
+# is lowered to match in the same commit. Counted from the code with comments removed (RatchetMeasures.cs).
+# Measured at the merge base of nigel/guard-rail-tests, 2026-12-01.
+
+Process.Start calls = 32
+Refresh() call sites = 52
+Theseus.Core namespaces in a cycle = 24
+extension methods, Theseus.App = 0
+extension methods, Theseus.Core = 1
+extension methods, Theseus.Hook = 0
+extension methods, Theseus.Launcher = 0
+files calling TheseusLog = 116
+lines in ShellViewModel*.cs = 8464
+non-private static methods, Theseus.App = 163
+non-private static methods, Theseus.Core = 710
+non-private static methods, Theseus.Hook = 0
+non-private static methods, Theseus.Launcher = 3
+static classes hiding a dependency, Theseus.App = 11
+static classes hiding a dependency, Theseus.Core = 41
+static classes hiding a dependency, Theseus.Hook = 0
+static classes hiding a dependency, Theseus.Launcher = 0
+static classes, P/Invoke, Theseus.App = 7
+static classes, P/Invoke, Theseus.Core = 5
+static classes, P/Invoke, Theseus.Hook = 0
+static classes, P/Invoke, Theseus.Launcher = 0
+static classes, other, Theseus.App = 42
+static classes, other, Theseus.Core = 234
+static classes, other, Theseus.Hook = 0
+static classes, other, Theseus.Launcher = 1
+static mutable fields and settable properties, Theseus.App = 6
+static mutable fields and settable properties, Theseus.Core = 3
+static mutable fields and settable properties, Theseus.Hook = 0
+static mutable fields and settable properties, Theseus.Launcher = 0

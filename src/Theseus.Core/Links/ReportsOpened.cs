@@ -10,11 +10,12 @@ namespace Theseus.Core.Links;
 /// </summary>
 public sealed class ReportsOpened
 {
-    private readonly string _path;
+    private readonly GuardedFile _file;
     private Dictionary<string, DateTimeOffset>? _opened;
 
     /// <summary>Creates the record over its file, read when first asked.</summary>
-    public ReportsOpened(string path) => _path = path;
+    public ReportsOpened(string path, StoreHealth? health = null) =>
+        _file = new GuardedFile(path, "the reports you have opened", StoreFailureMode.ReadOnly, health);
 
     /// <summary>Whether the owner has opened this report, or one filed after it, on this link.</summary>
     public bool HasOpened(string linkId, DateTimeOffset reportAtUtc) =>
@@ -31,29 +32,11 @@ public sealed class ReportsOpened
         }
 
         opened[linkId] = reportAtUtc;
-        AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(opened));
+        _file.Write(JsonSerializer.Serialize(opened));
     }
 
-    private Dictionary<string, DateTimeOffset> Opened()
-    {
-        if (_opened is not null)
-        {
-            return _opened;
-        }
-
-        try
-        {
-            _opened = AtomicFile.TryReadAllText(_path) is { } text
-                ? JsonSerializer.Deserialize<Dictionary<string, DateTimeOffset>>(text) ?? []
-                : [];
-        }
-        catch (JsonException)
-        {
-            _opened = [];
-        }
-
-        _opened = new Dictionary<string, DateTimeOffset>(_opened, StringComparer.OrdinalIgnoreCase);
-
-        return _opened;
-    }
+    private Dictionary<string, DateTimeOffset> Opened() =>
+        _opened ??= new Dictionary<string, DateTimeOffset>(
+            _file.Open(text => JsonSerializer.Deserialize<Dictionary<string, DateTimeOffset>>(text)) ?? [],
+            StringComparer.OrdinalIgnoreCase);
 }

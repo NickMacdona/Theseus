@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -9,7 +9,7 @@ namespace Theseus.Tests.Repository;
 [TestFixture]
 public class ProjectViewGroupingDocsTests
 {
-    private static string Doc(string name) => File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", name));
+    private static string Doc(string name) => File.ReadAllText(Path.Combine(new SourceTree().Root, "docs", name));
 
     [TestCase("## Group by")]
     [TestCase("**Rounds and work | Objectives only**")]
@@ -31,7 +31,4 @@ public class ProjectViewGroupingDocsTests
     {
         Assert.That(Doc("shortcuts.md"), Does.Contain("| Esc | Clear the selection; in a project's view, first closes Properties"));
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

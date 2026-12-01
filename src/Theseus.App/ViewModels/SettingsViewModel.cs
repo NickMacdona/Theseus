@@ -664,6 +664,7 @@ public sealed class SettingsViewModel : ObservableObject
         AutoMode?.Load();
         LockTools?.Load();
         FolderTrust?.Load();
+        Snapshots?.Load();
         IsOpen = true;
     }
 
@@ -684,6 +685,9 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>Options › Folders, the base folders Theseus keeps trusted in Claude Code; acts at once. Set by the shell.</summary>
     public FolderTrustViewModel? FolderTrust { get; set; }
+
+    /// <summary>Options › Advanced, Restore from snapshot. Set by the application.</summary>
+    public SnapshotsViewModel? Snapshots { get; set; }
 
     private void Load(TheseusSettings settings)
     {

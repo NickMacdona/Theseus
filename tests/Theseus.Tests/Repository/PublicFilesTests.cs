@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -46,7 +46,7 @@ public class PublicFilesTests
     [Test]
     public void TheMethodsRecords_CarryNoMachinePathsOrCardIds()
     {
-        var root = RepositoryRoot();
+        var root = new SourceTree().Root;
 
         var found = Folders
             .Select(folder => Path.Combine(root, folder))
@@ -60,7 +60,4 @@ public class PublicFilesTests
 
         Assert.That(found, Is.Empty, "use a placeholder such as <scratch> or <worktree>, or a description");
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

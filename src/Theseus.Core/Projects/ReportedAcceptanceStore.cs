@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Theseus.Core.Diagnostics;
 using Theseus.Core.Persistence;
 
 namespace Theseus.Core.Projects;
@@ -10,33 +9,21 @@ namespace Theseus.Core.Projects;
 /// </summary>
 public sealed class ReportedAcceptanceStore
 {
+    private readonly GuardedFile _file;
+
     /// <summary>Creates a store over a file.</summary>
-    public ReportedAcceptanceStore(string filePath) => FilePath = filePath;
+    public ReportedAcceptanceStore(string filePath, StoreHealth? health = null)
+    {
+        FilePath = filePath;
+        _file = new GuardedFile(filePath, "the reported acceptances", StoreFailureMode.ReadOnly, health);
+    }
 
     /// <summary>Where the reports are kept.</summary>
     public string FilePath { get; }
 
     /// <summary>Every report waiting, oldest first.</summary>
-    public IReadOnlyList<ReportedAcceptance> Load()
-    {
-        var text = AtomicFile.TryReadAllText(FilePath);
-
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return [];
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<List<ReportedAcceptance>>(text, TheseusJson.Readable) ?? [];
-        }
-        catch (JsonException exception)
-        {
-            TheseusLog.Warning(exception, "The reported acceptances in {Path} could not be read", FilePath);
-
-            return [];
-        }
-    }
+    public IReadOnlyList<ReportedAcceptance> Load() =>
+        _file.Open(text => JsonSerializer.Deserialize<List<ReportedAcceptance>>(text, TheseusJson.Readable)) ?? [];
 
     /// <summary>The report waiting for a workstream, if any.</summary>
     public ReportedAcceptance? For(string project, string slug) =>
@@ -53,17 +40,8 @@ public sealed class ReportedAcceptanceStore
     public void Remove(string project, string slug) =>
         Write([.. Load().Where(existing => !Matches(existing, project, slug))]);
 
-    private void Write(IReadOnlyList<ReportedAcceptance> reports)
-    {
-        try
-        {
-            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(reports, TheseusJson.Readable));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TheseusLog.Warning(exception, "The reported acceptances could not be written to {Path}", FilePath);
-        }
-    }
+    private void Write(IReadOnlyList<ReportedAcceptance> reports) =>
+        _file.Write(JsonSerializer.Serialize(reports, TheseusJson.Readable));
 
     private static bool Matches(ReportedAcceptance report, string project, string slug) =>
         string.Equals(report.Project, project, StringComparison.OrdinalIgnoreCase)

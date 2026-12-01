@@ -68,11 +68,13 @@ public class BoardStoreTests
     }
 
     [Test]
-    public void Read_FallsBackToAnEmptyBoardRatherThanCrashingOnACorruptedFile()
+    public void ACorruptedFile_ShowsNoPlacements_AndIsNeverSavedOver()
     {
         File.WriteAllText(_path, "{ this is not the board");
 
         Assert.That(_store.Read(), Is.Empty);
+        _store.Write([Sidecar("contact-forms")]);
+        Assert.That(File.ReadAllText(_path), Is.EqualTo("{ this is not the board"));
     }
 
     [Test]

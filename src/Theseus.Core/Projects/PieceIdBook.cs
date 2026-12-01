@@ -19,7 +19,7 @@ namespace Theseus.Core.Projects;
 /// </summary>
 public sealed class PieceIdBook
 {
-    private readonly string _filePath;
+    private readonly GuardedFile _file;
     private readonly Func<string> _newId;
     private readonly Lock _gate = new();
     private readonly List<PieceIdEntry> _pieces;
@@ -27,11 +27,12 @@ public sealed class PieceIdBook
     /// <summary>Opens the book over a file.</summary>
     /// <param name="filePath">Where it is kept.</param>
     /// <param name="newId">Makes a new id; a short random one when null.</param>
-    public PieceIdBook(string filePath, Func<string>? newId = null)
+    /// <param name="health">Where an unreadable or unsaved file is shown to the owner.</param>
+    public PieceIdBook(string filePath, Func<string>? newId = null, StoreHealth? health = null)
     {
-        _filePath = filePath;
+        _file = new GuardedFile(filePath, "the piece ids", StoreFailureMode.ReadOnly, health);
         _newId = newId ?? (() => Guid.NewGuid().ToString("N")[..12]);
-        _pieces = Load(filePath);
+        _pieces = _file.Open(text => JsonSerializer.Deserialize<List<PieceIdEntry>>(text, TheseusJson.Readable)) ?? [];
     }
 
     /// <summary>Every piece known.</summary>
@@ -190,38 +191,7 @@ public sealed class PieceIdBook
 
     private void Replace(PieceIdEntry old, PieceIdEntry updated) => _pieces[_pieces.IndexOf(old)] = updated;
 
-    private void Save()
-    {
-        try
-        {
-            AtomicFile.WriteAllText(_filePath, JsonSerializer.Serialize(_pieces, TheseusJson.Readable));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TheseusLog.Warning(exception, "Could not save the piece ids to {Path}", _filePath);
-        }
-    }
-
-    private static List<PieceIdEntry> Load(string filePath)
-    {
-        var text = AtomicFile.TryReadAllText(filePath);
-
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return [];
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<List<PieceIdEntry>>(text, TheseusJson.Readable) ?? [];
-        }
-        catch (JsonException exception)
-        {
-            TheseusLog.Warning(exception, "The piece ids in {Path} could not be read; ids will be given again", filePath);
-
-            return [];
-        }
-    }
+    private void Save() => _file.Write(JsonSerializer.Serialize(_pieces, TheseusJson.Readable));
 
     private static bool Same(string? left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 }

@@ -168,11 +168,14 @@ public class DutyBookTests
     }
 
     [Test]
-    public void AFileThatCannotBeRead_IsTreatedAsEmpty()
+    public void AFileThatCannotBeRead_RunsNoDuty_AndIsNeverSavedOver()
     {
         File.WriteAllText(_path, "{ not json");
 
-        Assert.That(Book().All, Is.Empty);
+        DutyBook book = Book();
+        book.Set("card", "Check", "do the check", Twenty, DutyEnd.Never, null);
+
+        Assert.That(File.ReadAllText(_path), Is.EqualTo("{ not json"));
     }
 
     [Test]
