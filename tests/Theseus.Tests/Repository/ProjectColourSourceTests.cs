@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -80,6 +80,5 @@ public partial class ProjectColourSourceTests
 
     private static string Source(params string[] path) => File.ReadAllText(Path.Combine([AppRoot(), .. path]));
 
-    private static string AppRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "..", "src", "Theseus.App"));
+    private static string AppRoot() => new SourceTree().App;
 }

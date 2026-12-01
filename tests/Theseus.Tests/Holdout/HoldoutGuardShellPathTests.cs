@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Holdout;
 
@@ -224,7 +224,7 @@ public class HoldoutGuardShellPathTests
             settings ?? JsonSerializer.Serialize(new { holdoutFolder = Folder, holdoutRemote = "example.com/owner/holdout" }),
             new UTF8Encoding(false));
 
-        var script = Path.Combine(RepositoryRoot(), "tools", "holdout", "holdout-guard.js");
+        var script = Path.Combine(new SourceTree().Root, "tools", "holdout", "holdout-guard.js");
         var start = new ProcessStartInfo(node!, $"\"{script}\"")
         {
             RedirectStandardInput = true,
@@ -265,7 +265,4 @@ public class HoldoutGuardShellPathTests
             .Split(Path.PathSeparator)
             .Select(directory => Path.Combine(directory, "node.exe"))
             .FirstOrDefault(File.Exists);
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

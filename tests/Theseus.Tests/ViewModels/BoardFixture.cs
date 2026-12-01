@@ -56,6 +56,14 @@ internal sealed class BoardFixture
         return this;
     }
 
+    /// <summary>Writes a workstream's plan file as given, leaving the board file alone: a card the board has never saved.</summary>
+    public BoardFixture Plan(string key, SessionPlan plan)
+    {
+        _plans.Add(key, plan);
+
+        return this;
+    }
+
     /// <summary>Gives a workstream's plan a new title, the way a session rewriting its plan would.</summary>
     public BoardFixture Retitle(string key, string title)
     {

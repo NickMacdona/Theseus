@@ -1,11 +1,11 @@
 using System.Collections.ObjectModel;
-using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Xml.Linq;
 using Theseus.App.ViewModels;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -72,7 +72,7 @@ public class ChainsTreeLayoutTests
     // declared as App.xaml declares them.
     private static string PanelMarkup()
     {
-        var window = XDocument.Load(Path.Combine(RepositoryRoot(), "src", "Theseus.App", "MainWindow.xaml"));
+        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
         var tree = window.Descendants(Presentation + "TreeView")
             .Single(element => (string?)element.Attribute("ItemsSource") == "{Binding Chains.Roots}");
         tree.Attribute("PreviewMouseWheel")?.Remove(); // a code-behind handler, which a parsed fragment cannot hold
@@ -133,9 +133,6 @@ public class ChainsTreeLayoutTests
             }
         }
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 
     private sealed record Board(Chains Chains);
 

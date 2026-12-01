@@ -1,7 +1,7 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using Theseus.Core.Kanban;
 using Theseus.Core.Projects;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Conventions;
 
@@ -58,6 +58,5 @@ public class KanbanKindsAndStagesTests
         XDocument.Load(Path.Combine(AppRoot(), "Views", "KanbanView.xaml")).Descendants(Presentation + "Style")
             .Single(style => (string?)style.Attribute(Xaml + "Key") == key);
 
-    private static string AppRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "..", "src", "Theseus.App"));
+    private static string AppRoot() => new SourceTree().App;
 }

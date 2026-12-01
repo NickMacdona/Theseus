@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Accessibility;
 
@@ -33,6 +33,5 @@ public class FoldHeadingMarkupTests
         Assert.That(style.ToString(), Does.Not.Contain("Accent"));
     }
 
-    private static string AppRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "..", "src", "Theseus.App"));
+    private static string AppRoot() => new SourceTree().App;
 }

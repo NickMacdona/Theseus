@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Plugin;
 
@@ -178,8 +178,5 @@ public class PluginTests
 
     private static JsonDocument Json(params string[] parts) => JsonDocument.Parse(File.ReadAllText(Full(Path.Combine(parts))));
 
-    private static string Full(string relative) => Path.GetFullPath(Path.Combine(RepositoryRoot(), relative));
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
+    private static string Full(string relative) => Path.GetFullPath(Path.Combine(new SourceTree().Root, relative));
 }

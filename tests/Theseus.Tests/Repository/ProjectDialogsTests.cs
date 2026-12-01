@@ -7,6 +7,7 @@ using Theseus.Core.Colour;
 using Theseus.Core.Domain;
 using Theseus.Core.Projects;
 using Theseus.Tests.Projects;
+using Theseus.Tests.Architecture;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
 namespace Theseus.Tests.Repository;
@@ -172,13 +173,10 @@ public class ProjectDialogsTests
     [Test]
     public void NoOptionReachesEveryProject()
     {
-        var options = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Theseus.App", "SettingsWindow.xaml"));
+        var options = File.ReadAllText(Path.Combine(new SourceTree().App, "SettingsWindow.xaml"));
 
         Assert.That(options, Does.Not.Contain("for every project"), "a project's holdout folder is its own (options-made-clear item 1)");
     }
-
-    private static string RepositoryRoot([System.Runtime.CompilerServices.CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject

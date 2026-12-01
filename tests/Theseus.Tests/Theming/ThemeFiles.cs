@@ -1,6 +1,6 @@
-using System.Runtime.CompilerServices;
 using System.Windows.Media;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Theming;
 
@@ -15,7 +15,7 @@ internal static class ThemeFiles
 
     public static string Text(string file) => File.ReadAllText(PathOf(file));
 
-    public static XDocument App() => XDocument.Load(Path.Combine(RepositoryRoot(), "src", "Theseus.App", "App.xaml"));
+    public static XDocument App() => XDocument.Load(Path.Combine(new SourceTree().App, "App.xaml"));
 
     /// <summary>Every keyed entry of a theme dictionary: key to element.</summary>
     public static Dictionary<string, XElement> Entries(string file) =>
@@ -62,8 +62,5 @@ internal static class ThemeFiles
         return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
     }
 
-    private static string PathOf(string file) => Path.Combine(RepositoryRoot(), "src", "Theseus.App", "Themes", file);
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
+    private static string PathOf(string file) => Path.Combine(new SourceTree().App, "Themes", file);
 }

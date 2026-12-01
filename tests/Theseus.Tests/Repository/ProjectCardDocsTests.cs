@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -9,7 +9,7 @@ namespace Theseus.Tests.Repository;
 [TestFixture]
 public class ProjectCardDocsTests
 {
-    private static string Doc(string name) => File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", name));
+    private static string Doc(string name) => File.ReadAllText(Path.Combine(new SourceTree().Root, "docs", name));
 
     [TestCase("**PROJECT**")]
     [TestCase("stacked-card mark")]
@@ -42,7 +42,4 @@ public class ProjectCardDocsTests
     {
         Assert.That(Doc("cards.md"), Does.Not.Match("(?i)slug|work item"));
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

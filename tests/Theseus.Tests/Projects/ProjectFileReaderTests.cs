@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using Theseus.Core.Projects;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Projects;
 
@@ -169,7 +169,7 @@ public class ProjectFileReaderTests
     [Test]
     public void TheStarterProjectFile_IsReadable_AsANewProjectGetsIt()
     {
-        var path = Path.Combine(RepositoryRoot(), "method", "starter", "project.md");
+        var path = Path.Combine(new SourceTree().Root, "method", "starter", "project.md");
         var reading = ProjectFileReader.Read("a-project", System.IO.File.ReadAllText(path));
 
         Assert.That(reading.Reason, Is.Null, "a new project starts readable (1.1b AC 7 and 8)");
@@ -260,7 +260,4 @@ public class ProjectFileReaderTests
         Assert.That(named.BeforeKit, Is.Empty);
         Assert.That(listed.BeforeKit, Is.EquivalentTo(new[] { "old-one", "old-two" }));
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

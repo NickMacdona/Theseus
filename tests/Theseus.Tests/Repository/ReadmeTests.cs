@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -14,8 +14,8 @@ public class ReadmeTests
     [Test]
     public void TheRuntimeTheReadmeAsksFor_IsTheOneTheAppTargets()
     {
-        var root = RepositoryRoot();
-        var project = File.ReadAllText(Path.Combine(root, "src", "Theseus.App", "Theseus.App.csproj"));
+        var root = new SourceTree().Root;
+        var project = File.ReadAllText(new SourceTree().AppProjectFile);
         var readme = File.ReadAllText(Path.Combine(root, "README.md"));
 
         var targeted = Regex.Match(project, @"<TargetFramework>net(\d+)\.0-windows</TargetFramework>").Groups[1].Value;
@@ -26,7 +26,4 @@ public class ReadmeTests
         Assert.That(named, Is.EqualTo(targeted), "the runtime the README names");
         Assert.That(linked, Is.EqualTo(targeted), "the runtime the README links to");
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }

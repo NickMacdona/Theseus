@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Repository;
 
@@ -15,7 +15,7 @@ public class ProjectCardMarkupTests
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     private static XDocument Window() =>
-        XDocument.Load(Path.Combine(RepositoryRoot(), "src", "Theseus.App", "MainWindow.xaml"));
+        XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
 
     private static XElement Face() =>
         Window().Descendants(Presentation + "Border").Single(border => (string?)border.Attribute(Xaml + "Name") == "ProjectFace");
@@ -82,7 +82,4 @@ public class ProjectCardMarkupTests
                 ("{Binding VerifySelectedToolTip}", "True"),
             }));
     }
-
-    private static string RepositoryRoot([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", ".."));
 }
