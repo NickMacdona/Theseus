@@ -7,9 +7,7 @@ namespace Theseus.Core.Guards;
 /// 2026-12-01). A reason may quote any word, so a word found in the output proves nothing. A guard that wrote no
 /// decision decided nothing, and the call goes ahead.
 /// </summary>
-/// <param name="Decision">One of <see cref="Allow"/>, <see cref="Ask"/> or <see cref="Deny"/>.</param>
-/// <param name="Reason">The guard's reason, when it gave one.</param>
-public sealed record GuardVerdict(string Decision, string? Reason)
+public sealed class GuardVerdict
 {
     public const string Allow = "allow";
 
@@ -18,7 +16,15 @@ public sealed record GuardVerdict(string Decision, string? Reason)
     public const string Deny = "deny";
 
     /// <summary>Reads a guard's standard output.</summary>
-    public static GuardVerdict Parse(string output)
+    public GuardVerdict(string output) => (Decision, Reason) = Read(output);
+
+    /// <summary>One of <see cref="Allow"/>, <see cref="Ask"/> or <see cref="Deny"/>.</summary>
+    public string Decision { get; }
+
+    /// <summary>The guard's reason, when it gave one.</summary>
+    public string? Reason { get; }
+
+    private static (string Decision, string? Reason) Read(string output)
     {
         try
         {
@@ -35,7 +41,7 @@ public sealed record GuardVerdict(string Decision, string? Reason)
                     ? said.GetString()
                     : null;
 
-                return new GuardVerdict(decision.GetString()!, reason);
+                return (decision.GetString()!, reason);
             }
         }
         catch (JsonException)
@@ -43,6 +49,6 @@ public sealed record GuardVerdict(string Decision, string? Reason)
             // Output that is not the hook's JSON carries no decision.
         }
 
-        return new GuardVerdict(Allow, null);
+        return (Allow, null);
     }
 }

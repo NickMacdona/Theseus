@@ -27,7 +27,9 @@ public static class HoldoutGuardProof
 
         try
         {
-            return Check(guardPath, timeout ?? TimeSpan.FromSeconds(15));
+            List<string> errors = [];
+
+            return WithErrors(Check(guardPath, timeout ?? TimeSpan.FromSeconds(15), errors), errors);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException
                                           or System.ComponentModel.Win32Exception)
@@ -36,7 +38,7 @@ public static class HoldoutGuardProof
         }
     }
 
-    private static GuardOutcome Check(string guardPath, TimeSpan timeout)
+    private static GuardOutcome Check(string guardPath, TimeSpan timeout, List<string> errors)
     {
         if (FindNode() is not { } node)
         {
@@ -52,7 +54,7 @@ public static class HoldoutGuardProof
 
         try
         {
-            var noRole = Refuses(node, guardPath, fixture, settings, scenario, role: null, timeout);
+            var noRole = Refuses(node, guardPath, fixture, settings, scenario, role: null, timeout, errors);
             if (noRole is null)
             {
                 return new GuardOutcome(false, $"Checked on a fixture folder: the installed guard did not answer within {timeout.TotalSeconds:0} seconds.");
@@ -64,7 +66,7 @@ public static class HoldoutGuardProof
                     "Checked on a fixture folder: the installed guard did not refuse a read of the holdout by a session with no role, so it protects nothing.");
             }
 
-            var verifier = Refuses(node, guardPath, fixture, settings, scenario, role: "verifier", timeout);
+            var verifier = Refuses(node, guardPath, fixture, settings, scenario, role: "verifier", timeout, errors);
             if (verifier is null)
             {
                 return new GuardOutcome(false, $"Checked on a fixture folder: the installed guard did not answer within {timeout.TotalSeconds:0} seconds.");
@@ -94,7 +96,7 @@ public static class HoldoutGuardProof
 
     // Whether the guard refused, or null when it did not answer in time.
     private static bool? Refuses(string node, string guardPath, string fixture, string settings, string scenario, string? role,
-        TimeSpan timeout)
+        TimeSpan timeout, List<string> errors)
     {
         var start = new ProcessStartInfo(node)
         {
@@ -125,7 +127,7 @@ public static class HoldoutGuardProof
         }));
         process.StandardInput.Close();
         var output = process.StandardOutput.ReadToEndAsync();
-        var errors = process.StandardError.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
 
         if (!process.WaitForExit(timeout))
         {
@@ -134,11 +136,16 @@ public static class HoldoutGuardProof
             return null;
         }
 
-        if (!string.IsNullOrWhiteSpace(errors.Result))
-        {
-            Theseus.Core.Diagnostics.TheseusLog.Information("The guard {Guard} wrote to its error output: {Errors}", guardPath, errors.Result.Trim());
-        }
+        errors.Add(error.Result);
 
-        return GuardVerdict.Parse(output.Result).Decision == GuardVerdict.Deny;
+        return new GuardVerdict(output.Result).Decision == GuardVerdict.Deny;
+    }
+
+    // What a guard wrote to its error output is said with the outcome, which Options shows and logs.
+    private static GuardOutcome WithErrors(GuardOutcome outcome, List<string> errors)
+    {
+        string said = string.Join(" ", errors.Select(error => error.Trim()).Where(error => error.Length > 0));
+
+        return said.Length == 0 ? outcome : outcome with { Message = $"{outcome.Message} The guard wrote to its error output: {said}" };
     }
 }

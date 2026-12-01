@@ -11,7 +11,7 @@ public class GuardVerdictTests
     {
         const string output = """{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"Not \"deny\": a unit test run."}}""";
 
-        Assert.That(GuardVerdict.Parse(output).Decision, Is.EqualTo(GuardVerdict.Allow));
+        Assert.That(new GuardVerdict(output).Decision, Is.EqualTo(GuardVerdict.Allow));
     }
 
     [Test]
@@ -19,7 +19,7 @@ public class GuardVerdictTests
     {
         const string output = """{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Use the lock."}}""";
 
-        Assert.That(GuardVerdict.Parse(output).Decision, Is.EqualTo(GuardVerdict.Deny));
+        Assert.That(new GuardVerdict(output).Decision, Is.EqualTo(GuardVerdict.Deny));
     }
 
     [Test]
@@ -27,18 +27,18 @@ public class GuardVerdictTests
     {
         const string output = """{"hookSpecificOutput":{"permissionDecision":"ask","permissionDecisionReason":"A branch is deleted."}}""";
 
-        Assert.That(GuardVerdict.Parse(output).Decision, Is.EqualTo(GuardVerdict.Ask));
+        Assert.That(new GuardVerdict(output).Decision, Is.EqualTo(GuardVerdict.Ask));
     }
 
     [Test]
     public void NoOutput_ReadsAsAllow_BecauseTheGuardDecidedNothing()
     {
-        Assert.That(GuardVerdict.Parse(string.Empty).Decision, Is.EqualTo(GuardVerdict.Allow));
+        Assert.That(new GuardVerdict(string.Empty).Decision, Is.EqualTo(GuardVerdict.Allow));
     }
 
     [Test]
     public void TextThatIsNotJson_ButMentionsDeny_ReadsAsAllow()
     {
-        Assert.That(GuardVerdict.Parse("would \"deny\" this if it could").Decision, Is.EqualTo(GuardVerdict.Allow));
+        Assert.That(new GuardVerdict("would \"deny\" this if it could").Decision, Is.EqualTo(GuardVerdict.Allow));
     }
 }

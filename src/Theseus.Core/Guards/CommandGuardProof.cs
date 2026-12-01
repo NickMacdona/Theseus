@@ -21,7 +21,9 @@ public static class CommandGuardProof
 
         try
         {
-            return Check(guardPath, check, timeout ?? TimeSpan.FromSeconds(15));
+            List<string> errors = [];
+
+            return WithErrors(Check(guardPath, check, timeout ?? TimeSpan.FromSeconds(15), errors), errors);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException
                                           or System.ComponentModel.Win32Exception)
@@ -30,7 +32,7 @@ public static class CommandGuardProof
         }
     }
 
-    private static GuardOutcome Check(string guardPath, CommandGuardCheck check, TimeSpan timeout)
+    private static GuardOutcome Check(string guardPath, CommandGuardCheck check, TimeSpan timeout, List<string> errors)
     {
         if (HoldoutGuardProof.FindNode() is not { } node)
         {
@@ -42,7 +44,7 @@ public static class CommandGuardProof
 
         try
         {
-            var refused = Decision(node, guardPath, fixture, check.Refused, check.Environment, timeout);
+            var refused = Decision(node, guardPath, fixture, check.Refused, check.Environment, timeout, errors);
             if (refused is null)
             {
                 return NoAnswer(timeout);
@@ -53,7 +55,7 @@ public static class CommandGuardProof
                 return new GuardOutcome(false, $"Checked on a fixture folder: the installed guard did not refuse {check.RefusedSaid}, so it protects nothing.");
             }
 
-            var passed = Decision(node, guardPath, fixture, check.Passed, check.Environment, timeout);
+            var passed = Decision(node, guardPath, fixture, check.Passed, check.Environment, timeout, errors);
             if (passed is null)
             {
                 return NoAnswer(timeout);
@@ -85,7 +87,7 @@ public static class CommandGuardProof
     // What the guard decided for a Bash call of the command: deny, ask, or allow when it said neither; null when it did
     // not answer in time.
     private static string? Decision(string node, string guardPath, string fixture, string command,
-        IReadOnlyDictionary<string, string> environment, TimeSpan timeout)
+        IReadOnlyDictionary<string, string> environment, TimeSpan timeout, List<string> errors)
     {
         var start = new ProcessStartInfo(node)
         {
@@ -112,7 +114,7 @@ public static class CommandGuardProof
         }));
         process.StandardInput.Close();
         var output = process.StandardOutput.ReadToEndAsync();
-        var errors = process.StandardError.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
 
         if (!process.WaitForExit(timeout))
         {
@@ -121,16 +123,16 @@ public static class CommandGuardProof
             return null;
         }
 
-        LogErrors(guardPath, errors.Result);
+        errors.Add(error.Result);
 
-        return GuardVerdict.Parse(output.Result).Decision;
+        return new GuardVerdict(output.Result).Decision;
     }
 
-    private static void LogErrors(string guardPath, string errors)
+    // What a guard wrote to its error output is said with the outcome, which Options shows and logs.
+    private static GuardOutcome WithErrors(GuardOutcome outcome, List<string> errors)
     {
-        if (!string.IsNullOrWhiteSpace(errors))
-        {
-            Theseus.Core.Diagnostics.TheseusLog.Information("The guard {Guard} wrote to its error output: {Errors}", guardPath, errors.Trim());
-        }
+        string said = string.Join(" ", errors.Select(error => error.Trim()).Where(error => error.Length > 0));
+
+        return said.Length == 0 ? outcome : outcome with { Message = $"{outcome.Message} The guard wrote to its error output: {said}" };
     }
 }
