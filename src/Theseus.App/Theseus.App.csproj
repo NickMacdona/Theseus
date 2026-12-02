@@ -23,6 +23,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="Theseus.ViewModels.Primitives" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="Assets\theseus.ico" />
   </ItemGroup>
 

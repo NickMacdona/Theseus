@@ -3,6 +3,7 @@ using Theseus.Model.Domain;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -233,7 +234,7 @@ public class ProjectViewModelTests
         WriteTheseus(_folder);
 
         var tabs = ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), "elsewhere",
-            name => new RelayCommand(_ => opened.Add(name)));
+            name => new Command(_ => opened.Add(name)));
         tabs.Single().OpenCommand!.Execute(null);
 
         Assert.That(opened, Is.EqualTo(new[] { TheseusProject }));

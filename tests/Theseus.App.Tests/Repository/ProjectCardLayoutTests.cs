@@ -9,6 +9,7 @@ using Theseus.Model.Domain;
 using Theseus.Tests.Projects;
 using Theseus.Tests.Architecture;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Repository;
 
@@ -139,7 +140,7 @@ public class ProjectCardLayoutTests
     {
         var opened = 0;
         var card = Theseus();
-        card.OpenCommand = new RelayCommand(_ => opened++);
+        card.OpenCommand = new Command(_ => opened++);
         var face = LaidOut(card);
         var buttons = Descendants<Button>(Named<StackPanel>(face, "ProjectButtons")).Select(button => button.Name);
         var open = Named<Button>(face, "ProjectOpen");

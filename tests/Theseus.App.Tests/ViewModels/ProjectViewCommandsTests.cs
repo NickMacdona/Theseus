@@ -3,6 +3,7 @@ using Theseus.Model.Domain;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -30,14 +31,14 @@ public class ProjectViewCommandsTests
         _notices.Clear();
         _git22 = new WorkstreamCardViewModel(ProjectCards.Card(Git22))
         {
-            VerifyWithHoldoutsCommand = new RelayCommand(parameter => _ran.Add($"Verify:{parameter ?? "no parameter"}")),
+            VerifyWithHoldoutsCommand = new Command(parameter => _ran.Add($"Verify:{parameter ?? "no parameter"}")),
         };
     }
 
     [TearDown]
     public void TearDown() => _folder.Dispose();
 
-    private RelayCommand Recording(string name) =>
+    private Command Recording(string name) =>
         new(parameter => _ran.Add($"{name}:{(parameter as WorkstreamCardViewModel)?.Key}"), _ => _canRun);
 
     private ProjectViewActions Actions() => ProjectViewCommands.For(key => key == Git22 ? _git22 : null,

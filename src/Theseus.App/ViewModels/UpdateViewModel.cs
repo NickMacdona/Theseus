@@ -2,7 +2,6 @@ using System.IO;
 using System.Net.Http;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Updates;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

@@ -1,5 +1,4 @@
 using System.Windows.Input;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

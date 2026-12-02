@@ -6,6 +6,7 @@ using Theseus.App.Views;
 using Theseus.Tests.Projects;
 using Theseus.Tests.ViewModels;
 using Theseus.Tests.Windows;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Accessibility;
 
@@ -199,7 +200,7 @@ public class AutomationTreeTests
     }
 
     private static ChainNodeViewModel Chain(string key, string title) =>
-        new(key, title, "#C0392B", "waiting", IsReady: false, string.Empty, string.Empty, new RelayCommand(_ => { }));
+        new(key, title, "#C0392B", "waiting", IsReady: false, string.Empty, string.Empty, new Command(_ => { }));
 
     // The window is never shown, so Loaded never comes: the toolbar names its overflow button then, so it is raised here.
     private static void Relayout(MainWindow window)

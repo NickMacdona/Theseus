@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using Theseus.Model.Settings;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

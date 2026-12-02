@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Theseus.Model.Duties;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

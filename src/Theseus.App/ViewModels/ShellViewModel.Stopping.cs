@@ -35,9 +35,9 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void WireStopping(ProjectCardViewModel card, Func<bool> canLaunch)
     {
-        card.StopCommand ??= new RelayCommand(_ => Stopper.Stop(card), _ => _canStop.Contains(card.Name));
-        card.StartCommand ??= new RelayCommand(_ => Runner.Start(card),
-            _ => (card.StartPlan is { CanStart: true } && canLaunch()) || _stopped.Contains(card.Name));
+        card.StopCommand ??= _commands.Track(new Command(_ => Stopper.Stop(card), _ => _canStop.Contains(card.Name), card));
+        card.StartCommand ??= _commands.Track(new Command(_ => Runner.Start(card),
+            _ => (card.StartPlan is { CanStart: true } && canLaunch()) || _stopped.Contains(card.Name), card));
     }
 
     /// <summary>
@@ -61,6 +61,6 @@ public sealed partial class ShellViewModel
 
         _stopped = [.. projects.Where(project => ProjectStops.IsStopped(settings, project.Name)).Select(project => project.Name)];
         _canStop = [.. projects.Where(stopper.CanStop).Select(project => project.Name)];
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        _commands.RaiseAll();
     }
 }

@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Theseus.App;
 using Theseus.App.ViewModels;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Windows;
 
@@ -131,5 +132,5 @@ public class ChainsPanelWheelTests
     }
 
     private static ChainNodeViewModel Node(string title) =>
-        new(title.Replace(' ', '-'), title, "#C0392B", "Ready", IsReady: true, string.Empty, string.Empty, new RelayCommand(_ => { }));
+        new(title.Replace(' ', '-'), title, "#C0392B", "Ready", IsReady: true, string.Empty, string.Empty, new Command(_ => { }));
 }

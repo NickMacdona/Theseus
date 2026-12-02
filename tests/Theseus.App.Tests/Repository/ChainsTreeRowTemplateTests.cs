@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Xml.Linq;
 using Theseus.App.ViewModels;
 using Theseus.Tests.Architecture;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Repository;
 
@@ -84,7 +85,7 @@ public class ChainsTreeRowTemplateTests
     }
 
     private static ChainNodeViewModel Node(string title) =>
-        new(title, title, "#C0392B", "waiting", IsReady: false, string.Empty, string.Empty, new RelayCommand(_ => { }));
+        new(title, title, "#C0392B", "waiting", IsReady: false, string.Empty, string.Empty, new Command(_ => { }));
 
     private static string PanelMarkup()
     {

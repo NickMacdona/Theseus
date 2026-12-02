@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Xml.Linq;
 using Theseus.App.ViewModels;
 using Theseus.Tests.Architecture;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Repository;
 
@@ -70,7 +71,7 @@ public class ChainsTreeTitleTests
     private static TreeView LaidOut()
     {
         var node = new ChainNodeViewModel("long", LongTitle, "#C0392B", "waiting", IsReady: false,
-            string.Empty, string.Empty, new RelayCommand(_ => { }))
+            string.Empty, string.Empty, new Command(_ => { }))
         {
             RowState = Theseus.Model.Links.ChainRowState.WaitingOnInputs,
         };

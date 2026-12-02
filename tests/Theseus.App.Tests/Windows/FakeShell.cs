@@ -1,5 +1,6 @@
 using Theseus.App.ViewModels;
 using Theseus.Model.Abstractions;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Windows;
 
@@ -109,7 +110,7 @@ internal sealed class FakeShell : System.ComponentModel.INotifyPropertyChanged
     public RefreshRun Refreshing { get; }
 
     /// <summary>Refresh (F5, the toolbar and View › Refresh).</summary>
-    public RelayCommand RefreshCommand => Refreshing.Command;
+    public Command RefreshCommand => Refreshing.Command;
 
     /// <summary>The detail drawer, closed until a test shows a card in it.</summary>
     public DetailDrawerViewModel Drawer { get; }

@@ -1,5 +1,4 @@
 using Theseus.Model.Projects;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

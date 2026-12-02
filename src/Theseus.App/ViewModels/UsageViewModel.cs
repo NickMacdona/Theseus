@@ -2,7 +2,6 @@ using System.Windows.Threading;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Usage;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

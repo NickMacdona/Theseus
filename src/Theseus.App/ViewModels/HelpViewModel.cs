@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.IO;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Stopping;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

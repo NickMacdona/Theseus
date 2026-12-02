@@ -1,6 +1,5 @@
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Trust;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

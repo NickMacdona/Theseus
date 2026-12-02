@@ -54,10 +54,10 @@ public sealed partial class ShellViewModel : IDutyDelivery
     public Func<string, bool>? ConfirmDutyDelete { get; set; }
 
     /// <summary>Tools › Duties…: every duty on the board.</summary>
-    public RelayCommand OpenDutiesCommand => _openDuties ??= new RelayCommand(_ => OpenDuties("the board", _ => true, null),
-        _ => _duties is not null);
+    public Command OpenDutiesCommand => _openDuties ??= _commands.Track(new Command(_ => OpenDuties("the board", _ => true, null),
+        _ => _duties is not null, this));
 
-    private RelayCommand? _openDuties;
+    private Command? _openDuties;
 
     /// <summary>Opens the duties checklist over the duties <paramref name="shows"/> picks.</summary>
     private void OpenDuties(string scope, Func<Duty, bool> shows, string? card)
@@ -387,7 +387,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
             card.DutyToolTip = DutyFace.ToolTip(mine, key => TitleOf(key));
             var key = card.Key;
             var title = card.Title;
-            card.DutiesCommand ??= new RelayCommand(_ =>
+            card.DutiesCommand ??= new Command(_ =>
                 OpenDuties(title, duty => string.Equals(duty.Card, key, StringComparison.OrdinalIgnoreCase), key));
         }
 
@@ -396,7 +396,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
         foreach (var project in Board.ProjectCards)
         {
             var name = project.Name;
-            project.DutiesCommand ??= new RelayCommand(_ => OpenDuties(name, duty =>
+            project.DutiesCommand ??= new Command(_ => OpenDuties(name, duty =>
                 string.Equals(Board.Card(duty.Card)?.Workstream.Project, name, StringComparison.OrdinalIgnoreCase), null));
         }
     }

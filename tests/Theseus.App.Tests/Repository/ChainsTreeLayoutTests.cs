@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Xml.Linq;
 using Theseus.App.ViewModels;
 using Theseus.Tests.Architecture;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Repository;
 
@@ -105,7 +106,7 @@ public class ChainsTreeLayoutTests
     private static ChainNodeViewModel Node(string title, params ChainNodeViewModel[] children)
     {
         var node = new ChainNodeViewModel(title.Replace(' ', '-'), title, "#C0392B", "Ready", IsReady: true,
-            string.Empty, string.Empty, new RelayCommand(_ => { }));
+            string.Empty, string.Empty, new Command(_ => { }));
 
         foreach (var child in children)
         {

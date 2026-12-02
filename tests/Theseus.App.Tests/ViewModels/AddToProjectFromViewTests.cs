@@ -2,6 +2,7 @@ using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -64,7 +65,7 @@ public class AddToProjectFromViewTests
         var asked = new List<string>();
         var notices = new List<string>();
         var actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
-            new RelayCommand(_ => { }), new RelayCommand(_ => { }), new RelayCommand(_ => { }),
+            new Command(_ => { }), new Command(_ => { }), new Command(_ => { }),
             _ => { }, _ => { }, _ => { }, notices.Add, (chosen, project) => asked.Add($"{chosen.Key}:{project}"));
 
         actions.AddToProject!(TheseusProject, Git22);

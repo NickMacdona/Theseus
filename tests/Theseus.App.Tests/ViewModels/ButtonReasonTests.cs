@@ -2,6 +2,7 @@ using Theseus.App.ViewModels;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -67,7 +68,7 @@ public class ButtonReasonTests
     {
         var card = new WorkstreamCardViewModel(ProjectCards.Card(Git22));
         var actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
-            new RelayCommand(_ => { }), new RelayCommand(_ => { }), new RelayCommand(_ => { }),
+            new Command(_ => { }), new Command(_ => { }), new Command(_ => { }),
             _ => { }, _ => { }, _ => { }, _ => { }, null,
             (asked, action) => $"{asked.Key}:{action}", (_, _) => null);
 

@@ -6,6 +6,7 @@ using Theseus.App.ViewModels;
 using Theseus.Model.Layout;
 using Theseus.Model.Projects;
 using Theseus.Model.Proposals;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Windows;
 
@@ -98,7 +99,7 @@ public static class SecondaryWindows
         var question = Theseus.Model.Waits.WaitQuestions.For(item)!;
 
         return new WaitItemViewModel(item, question,
-            [.. question.Answers.Select(answer => new WaitAnswerViewModel(answer.Label, answer.Then, new RelayCommand(_ => { })))]);
+            [.. question.Answers.Select(answer => new WaitAnswerViewModel(answer.Label, answer.Then, new Command(_ => { })))]);
     }
 
     /// <summary>The first-run setup over a scratch Claude Code folder, open on its folder step, with nothing read from this machine.</summary>

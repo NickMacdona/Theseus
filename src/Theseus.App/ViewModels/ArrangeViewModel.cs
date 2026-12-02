@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using Theseus.App.Services;
 using Theseus.Model.Layout;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

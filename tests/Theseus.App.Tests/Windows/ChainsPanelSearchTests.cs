@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using Theseus.App.ViewModels;
 using Theseus.Tests.Accessibility;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Windows;
 
@@ -80,8 +81,8 @@ public class ChainsPanelSearchTests
     public void ThePanel_WithItsNewControls_HasNoUnnamedControl() =>
         MainWindowFixture.Run((window, shell) =>
         {
-            var root = new ChainNodeViewModel("lead", "Lead", "#C0392B", string.Empty, false, string.Empty, string.Empty, new RelayCommand(_ => { }));
-            root.Children.Add(new ChainNodeViewModel("child", "Child", "#C0392B", string.Empty, false, string.Empty, string.Empty, new RelayCommand(_ => { })));
+            var root = new ChainNodeViewModel("lead", "Lead", "#C0392B", string.Empty, false, string.Empty, string.Empty, new Command(_ => { }));
+            root.Children.Add(new ChainNodeViewModel("child", "Child", "#C0392B", string.Empty, false, string.Empty, string.Empty, new Command(_ => { })));
             shell.Chains.Roots.Add(root);
             var pane = (FrameworkElement)window.FindName("ChainsPane");
             pane.Visibility = Visibility.Visible;

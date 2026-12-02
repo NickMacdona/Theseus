@@ -14,10 +14,10 @@ public sealed partial class ShellViewModel
     private readonly HashSet<string> _handoffWriteFailures = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Opens a Jira issue in the browser.</summary>
-    public RelayCommand OpenJiraCommand { get; }
+    public Command OpenJiraCommand { get; }
 
     /// <summary>Opens a pull request in the browser.</summary>
-    public RelayCommand OpenPullRequestCommand { get; }
+    public Command OpenPullRequestCommand { get; }
 
     /// <summary>Archives the ticked cards that have no session running; not while the archive is showing (W27, B6).</summary>
     public ReasonedCommand ArchiveSelectedCommand { get; }
@@ -47,13 +47,13 @@ public sealed partial class ShellViewModel
     public ReasonedCommand ClearSelectedMarksCommand { get; }
 
     /// <summary>Opens a card in the detail drawer.</summary>
-    public RelayCommand SelectCardCommand { get; }
+    public Command SelectCardCommand { get; }
 
     /// <summary>Opens a card's details on its Links tab, from its link line or the Chains panel.</summary>
-    public RelayCommand ShowCardLinksCommand { get; }
+    public Command ShowCardLinksCommand { get; }
 
     /// <summary>Puts one workstream away from the card itself, or brings it back.</summary>
-    public RelayCommand ArchiveCardCommand { get; }
+    public Command ArchiveCardCommand { get; }
 
     /// <summary>
     /// Archives each ticked card that has no session, or restores it when the archive is showing.

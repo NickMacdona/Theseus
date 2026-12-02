@@ -1,7 +1,6 @@
 using Theseus.Model.Abstractions;
 using Theseus.Model.Finding;
 using Theseus.Model.Settings;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

@@ -3,7 +3,6 @@ using System.Collections.ObjectModel;
 using Theseus.App.Services;
 using Theseus.Model.Sessions;
 using Theseus.Model.Diagnostics;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

@@ -46,7 +46,7 @@ public sealed partial class ShellViewModel
                 }
 
                 WireProjectChoices();
-                CommandManager.InvalidateRequerySuggested();
+                _commands.RaiseAll();
             }
         }
     }
@@ -84,14 +84,14 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>Opens the All projects tab (Ctrl+0); off while 1.5b's kanban is not there.</summary>
-    public ReasonedCommand OpenAllProjectsCommand => _openAllProjects ??= new ReasonedCommand(_ => OpenAllProjects(),
-        _ => _allProjectsView is null ? "There is no All projects view" : IsAllProjectsOpen ? "All projects is open" : null);
+    public ReasonedCommand OpenAllProjectsCommand => _openAllProjects ??= _commands.Track(new ReasonedCommand(_ => OpenAllProjects(),
+        _ => _allProjectsView is null ? "There is no All projects view" : IsAllProjectsOpen ? "All projects is open" : null, this));
 
     /// <summary>The toolbar's one Board / Projects toggle, and Ctrl+B.</summary>
-    public ReasonedCommand ToggleViewCommand => _toggleView ??= new ReasonedCommand(_ => ToggleView(),
+    public ReasonedCommand ToggleViewCommand => _toggleView ??= _commands.Track(new ReasonedCommand(_ => ToggleView(),
         _ => IsProjectViewShown || ToggleTarget() is not null
             ? null
-            : "No project can be opened. Projects are read from the projects folder set in Tools › Options.");
+            : "No project can be opened. Projects are read from the projects folder set in Tools › Options.", this));
 
     /// <summary>The toggle's words: Projects on the board, Board in the view.</summary>
     public string ToggleViewText => ViewToggle.Text(IsProjectViewShown);
@@ -103,12 +103,12 @@ public sealed partial class ShellViewModel
     public string ToggleViewToolTip => ViewToggle.ToolTip(IsProjectViewShown);
 
     /// <summary>New on the toolbar and Ctrl+N: a workstream, made in the open project when a project's tab is shown.</summary>
-    public ReasonedCommand NewInContextCommand => _newInContext ??= new ReasonedCommand(_ =>
+    public ReasonedCommand NewInContextCommand => _newInContext ??= _commands.Track(new ReasonedCommand(_ =>
         {
             _newOpening = IsProjectOpen ? _openProjectName : null;
             NewWorkstream.OpenCommand.Execute(null);
         },
-        _ => NewWorkstream.OpenCommand.CanExecute(null) ? null : "New workstream is open");
+        _ => NewWorkstream.OpenCommand.CanExecute(null) ? null : "New workstream is open", this));
 
     /// <summary>New's words on the toolbar.</summary>
     public string NewInContextToolTip => IsProjectOpen
@@ -140,17 +140,17 @@ public sealed partial class ShellViewModel
         card => card.FocusLeadToolTip);
 
     /// <summary>New workstream in this project…, on the Project menu.</summary>
-    public ReasonedCommand ProjectNewWorkstreamCommand => _projectNew ??= new ReasonedCommand(_ => NewInContextCommand.Execute(null),
+    public ReasonedCommand ProjectNewWorkstreamCommand => _projectNew ??= _commands.Track(new ReasonedCommand(_ => NewInContextCommand.Execute(null),
         _ => ViewToggle.WhyNoProject(IsProjectViewShown, IsAllProjectsOpen)
-             ?? (NewWorkstream.OpenCommand.CanExecute(null) ? null : "New workstream is open"));
+             ?? (NewWorkstream.OpenCommand.CanExecute(null) ? null : "New workstream is open"), this));
 
     /// <summary>Fold all, on the toolbar in a project: every piece of work and heading.</summary>
-    public ReasonedCommand ProjectFoldAllCommand => _projectFoldAll ??= new ReasonedCommand(_ => ProjectView?.CollapseAllCommand.Execute(null),
-        _ => ViewToggle.WhyNoProject(IsProjectViewShown, IsAllProjectsOpen));
+    public ReasonedCommand ProjectFoldAllCommand => _projectFoldAll ??= _commands.Track(new ReasonedCommand(_ => ProjectView?.CollapseAllCommand.Execute(null),
+        _ => ViewToggle.WhyNoProject(IsProjectViewShown, IsAllProjectsOpen), this));
 
     /// <summary>Unfold all, on the toolbar in a project.</summary>
-    public ReasonedCommand ProjectUnfoldAllCommand => _projectUnfoldAll ??= new ReasonedCommand(_ => ProjectView?.ExpandAllCommand.Execute(null),
-        _ => ViewToggle.WhyNoProject(IsProjectViewShown, IsAllProjectsOpen));
+    public ReasonedCommand ProjectUnfoldAllCommand => _projectUnfoldAll ??= _commands.Track(new ReasonedCommand(_ => ProjectView?.ExpandAllCommand.Execute(null),
+        _ => ViewToggle.WhyNoProject(IsProjectViewShown, IsAllProjectsOpen), this));
 
 
     /// <summary>The open project's card, or null on the board and on All projects.</summary>
@@ -240,7 +240,7 @@ public sealed partial class ShellViewModel
         Raise(nameof(ToggleViewToolTip));
         Raise(nameof(NewInContextToolTip));
         Raise(nameof(OpenProjectTab));
-        CommandManager.InvalidateRequerySuggested();
+        _commands.RaiseAll();
     }
 
     /// <summary>The strip's tabs from the project tabs just built, with All projects first when it exists.</summary>

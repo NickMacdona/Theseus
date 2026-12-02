@@ -3,6 +3,7 @@ using Theseus.Model.Domain;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -70,10 +71,10 @@ public class CheckRefusalInPlainViewTests
         var notices = new List<string>();
         var card = new WorkstreamCardViewModel(ProjectCards.Card(Git22))
         {
-            VerifyWithHoldoutsCommand = new RelayCommand(_ => { }, _ => false),
+            VerifyWithHoldoutsCommand = new Command(_ => { }, _ => false),
         };
         var actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
-            new RelayCommand(_ => { }), new RelayCommand(_ => { }), new RelayCommand(_ => { }),
+            new Command(_ => { }), new Command(_ => { }), new Command(_ => { }),
             _ => { }, _ => { }, _ => { }, notices.Add, null, (_, _) => NoScenarios, (_, _) => null,
             (title, text) => _explained.Add($"{title}: {text}"));
 

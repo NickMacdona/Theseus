@@ -14,14 +14,14 @@ public sealed partial class ShellViewModel : IRunRequests
     public const string BreakerPauser = "breaker";
 
     private string _headlessCounts = string.Empty;
-    private RelayCommand? _resetBreakerCommand;
-    private RelayCommand? _trippedBreakersCommand;
-    private RelayCommand? _runInTabCommand;
-    private RelayCommand? _runHeadlessCommand;
+    private Command? _resetBreakerCommand;
+    private Command? _trippedBreakersCommand;
+    private Command? _runInTabCommand;
+    private Command? _runHeadlessCommand;
     private HashSet<string> _headlessHeld = new(StringComparer.OrdinalIgnoreCase);
-    private RelayCommand? _runByDefaultCommand;
-    private RelayCommand? _openInTabCommand;
-    private RelayCommand? _showOutputCommand;
+    private Command? _runByDefaultCommand;
+    private Command? _openInTabCommand;
+    private Command? _showOutputCommand;
 
     /// <summary>The runner that runs headless cards, or null when every card runs in a tab.</summary>
     public HeadlessRunner? Headless { get; set; }
@@ -37,29 +37,29 @@ public sealed partial class ShellViewModel : IRunRequests
     }
 
     /// <summary>Resets a card's breaker (card menu).</summary>
-    public RelayCommand ResetBreakerCommand => _resetBreakerCommand ??= new RelayCommand(
+    public Command ResetBreakerCommand => _resetBreakerCommand ??= _commands.Track(new Command(
         parameter => { if (parameter is WorkstreamCardViewModel card) { ResetBreakers([card.Key]); } },
-        parameter => parameter is WorkstreamCardViewModel { IsBreakerTripped: true });
+        parameter => parameter is WorkstreamCardViewModel { IsBreakerTripped: true }, this));
 
     /// <summary>Tools › Tripped breakers…: every tripped card, ticked, with one Reset command.</summary>
-    public RelayCommand TrippedBreakersCommand => _trippedBreakersCommand ??= new RelayCommand(_ => TrippedBreakers());
+    public Command TrippedBreakersCommand => _trippedBreakersCommand ??= new Command(_ => TrippedBreakers());
 
     /// <summary>Runs a card in a tab from now on.</summary>
-    public RelayCommand RunInTabCommand => _runInTabCommand ??= new RelayCommand(parameter => SetRunMode(parameter, RunMode.Tab));
+    public Command RunInTabCommand => _runInTabCommand ??= new Command(parameter => SetRunMode(parameter, RunMode.Tab));
 
     /// <summary>Runs a card headless from now on.</summary>
-    public RelayCommand RunHeadlessCommand => _runHeadlessCommand ??= new RelayCommand(parameter => SetRunMode(parameter, RunMode.Headless));
+    public Command RunHeadlessCommand => _runHeadlessCommand ??= new Command(parameter => SetRunMode(parameter, RunMode.Headless));
 
     /// <summary>Gives a card its project's or its role's mode again.</summary>
-    public RelayCommand RunByDefaultCommand => _runByDefaultCommand ??= new RelayCommand(parameter => SetRunMode(parameter, null));
+    public Command RunByDefaultCommand => _runByDefaultCommand ??= new Command(parameter => SetRunMode(parameter, null));
 
     /// <summary>Ends a card's headless run and resumes its conversation in a tab.</summary>
-    public RelayCommand OpenInTabCommand => _openInTabCommand ??= new RelayCommand(
+    public Command OpenInTabCommand => _openInTabCommand ??= _commands.Track(new Command(
         parameter => { if (parameter is WorkstreamCardViewModel card) { _ = OpenInTab(card); } },
-        parameter => parameter is WorkstreamCardViewModel card && Headless?.StateOf(card.Key) is not null);
+        parameter => parameter is WorkstreamCardViewModel card && Headless?.StateOf(card.Key) is not null, this));
 
     /// <summary>Shows a card's headless run's output.</summary>
-    public RelayCommand ShowOutputCommand => _showOutputCommand ??= new RelayCommand(
+    public Command ShowOutputCommand => _showOutputCommand ??= _commands.Track(new Command(
         parameter =>
         {
             if (parameter is WorkstreamCardViewModel card && Headless?.StateOf(card.Key)?.LogPath is { } log)
@@ -67,7 +67,7 @@ public sealed partial class ShellViewModel : IRunRequests
                 ShowRunOutput?.Invoke(card.Title, log);
             }
         },
-        parameter => parameter is WorkstreamCardViewModel card && Headless?.StateOf(card.Key)?.LogPath is not null);
+        parameter => parameter is WorkstreamCardViewModel card && Headless?.StateOf(card.Key)?.LogPath is not null, this));
 
     /// <summary>Brings every card's headless line and the status bar's counts up to date.</summary>
     public void SyncHeadless()

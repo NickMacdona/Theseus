@@ -6,7 +6,6 @@ using Theseus.Model.Domain;
 using Theseus.Model.Launching;
 using Theseus.Model.Sessions;
 using Theseus.Model.Stopping;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

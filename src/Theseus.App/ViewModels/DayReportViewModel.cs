@@ -4,7 +4,6 @@ using Theseus.Model.Abstractions;
 using Theseus.Model.Domain;
 using Theseus.Model.Reporting;
 using Theseus.Model.Stopping;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

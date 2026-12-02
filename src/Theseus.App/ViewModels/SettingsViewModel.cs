@@ -4,7 +4,6 @@ using Theseus.Model.Launching;
 using Theseus.Model.Projects;
 using Theseus.Model.Settings;
 using Theseus.Model.Terminal;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

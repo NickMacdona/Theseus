@@ -51,10 +51,10 @@ public sealed partial class ShellViewModel
     private bool _heldForInputsChosenOnTheCard;
 
     /// <summary>Starts the held-back waiting cards anyway, without their inputs.</summary>
-    public RelayCommand StartWithoutInputsCommand { get; }
+    public Command StartWithoutInputsCommand { get; }
 
     /// <summary>Leaves the waiting cards unstarted.</summary>
-    public RelayCommand SkipWaitingCommand { get; }
+    public Command SkipWaitingCommand { get; }
 
     /// <summary>Whether a Start is waiting on an answer about cards whose inputs are not accepted yet.</summary>
     public bool HasHeldForInputs => _heldForInputs.Count > 0;
@@ -63,16 +63,16 @@ public sealed partial class ShellViewModel
     public string HeldForInputsSummary => Chains?.WaitingSummary(_heldForInputs) ?? string.Empty;
 
     /// <summary>Starts one workstream.</summary>
-    public RelayCommand StartCardCommand { get; }
+    public Command StartCardCommand { get; }
 
     /// <summary>Starts the ticked cards that can be started.</summary>
     public ReasonedCommand StartSelectedCommand { get; }
 
     /// <summary>Goes ahead with the stops that were asked for before the board opened.</summary>
-    public RelayCommand ConfirmStopsCommand { get; }
+    public Command ConfirmStopsCommand { get; }
 
     /// <summary>Drops them, leaving the sessions running.</summary>
-    public RelayCommand AbandonStopsCommand { get; }
+    public Command AbandonStopsCommand { get; }
 
     /// <summary>Whether there are unfinished stops waiting to be agreed to.</summary>
     public bool HasUnconfirmedStops => UnconfirmedStops().Count > 0;
@@ -240,13 +240,13 @@ public sealed partial class ShellViewModel
     public ArrangeViewModel Arrange { get; } = new();
 
     /// <summary>Asks one workstream session to write a handoff and exit.</summary>
-    public RelayCommand StopCardCommand { get; }
+    public Command StopCardCommand { get; }
 
     /// <summary>Asks the ticked cards' running sessions to write a handoff and exit.</summary>
     public ReasonedCommand StopSelectedCommand { get; }
 
     /// <summary>Folds the live sessions panel away, or brings it back.</summary>
-    public RelayCommand ToggleSessionsPanelCommand { get; }
+    public Command ToggleSessionsPanelCommand { get; }
 
     /// <summary>Whether the live sessions panel is showing. Remembered between runs.</summary>
     public bool IsSessionsPanelOpen
@@ -799,48 +799,48 @@ public sealed partial class ShellViewModel
             // caller's own name here would be this method's, which says nothing about the gesture.
             // The card's menu acts on the whole selection when the card is part of it, as a
             // right-click does in Explorer (Nigel, 2026-10-30); otherwise on this card alone.
-            card.ResumeCommand ??= new RelayCommand(
+            card.ResumeCommand ??= _commands.Track(new Command(
                 _ => StartChosen(card, StartMode.Resume, "ResumeCard"),
-                _ => Targets(card).Any(target => CanStartCard(target) && target.CanResume));
-            card.StartFreshCommand ??= new RelayCommand(
+                _ => Targets(card).Any(target => CanStartCard(target) && target.CanResume), card));
+            card.StartFreshCommand ??= _commands.Track(new Command(
                 _ => StartChosen(card, StartMode.Fresh, "StartFreshCard"),
-                _ => Targets(card).Any(CanStartCard));
+                _ => Targets(card).Any(CanStartCard), card));
 
             // The card's menu carries the flags and Spawn follow-on, so a visit to the details is not
             // needed for them. A context menu cannot reach the window's commands, so these are the card's.
-            card.ToggleBlockedCommand ??= new RelayCommand(_ =>
+            card.ToggleBlockedCommand ??= new Command(_ =>
             {
                 var blocked = !card.Workstream.IsBlocked;
                 SetFlagsOn(Targets(card), workstream => workstream with { IsBlocked = blocked });
             });
-            card.TogglePausedCommand ??= new RelayCommand(_ => SetFlags(card,
+            card.TogglePausedCommand ??= new Command(_ => SetFlags(card,
                 card.Workstream with { IsPaused = !card.Workstream.IsPaused }));
-            card.ToggleReopenTomorrowCommand ??= new RelayCommand(_ =>
+            card.ToggleReopenTomorrowCommand ??= new Command(_ =>
             {
                 var reopen = !card.Workstream.ReopenTomorrow;
                 SetFlagsOn(Targets(card), workstream => workstream with { ReopenTomorrow = reopen });
             });
-            card.SpawnFollowOnCommand ??= new RelayCommand(
+            card.SpawnFollowOnCommand ??= _commands.Track(new Command(
                 _ => SpawnFollowOnCommand.Execute(card),
-                _ => Targets(card).Count == 1 && SpawnFollowOnCommand.CanExecute(card));
-            card.PauseCommand ??= new RelayCommand(_ => Pause(card));
-            card.CloseNowCommand ??= new RelayCommand(_ => CloseNow(card), _ => card.CanCloseNow);
-            card.MenuPauseCommand ??= new RelayCommand(_ => PauseAll(Targets(card), pause: !card.IsPaused));
-            card.PropertiesCommand ??= new RelayCommand(_ => ShowCard(card));
-            card.VerifyWithHoldoutsCommand ??= new RelayCommand(_ => VerifyWithHoldouts(card), _ => CanVerify(card));
-            card.AddToProjectCommand ??= new RelayCommand(_ => AddToProject(card),
-                _ => _hasProjectsFolder && card.Workstream.Project is null && card.Workstream.Role == WorkstreamRole.None);
-            card.RemoveFromProjectCommand ??= new RelayCommand(_ => RemoveFromProject(card),
-                _ => card.Workstream.Project is not null && card.Workstream.Role == WorkstreamRole.None);
-            card.ConvertToProjectCommand ??= new RelayCommand(_ => ConvertToProject(card),
-                _ => _hasProjectsFolder && card.Workstream.Project is null && card.Workstream.Role == WorkstreamRole.None);
-            card.RenameHandoffCommand ??= new RelayCommand(_ => RenameHandoff(card), _ => card.HandoffRenameTo.Length > 0);
-            card.RunInTabCommand ??= new RelayCommand(_ => RunInTabCommand.Execute(card));
-            card.RunHeadlessCommand ??= new RelayCommand(_ => RunHeadlessCommand.Execute(card));
-            card.RunByDefaultCommand ??= new RelayCommand(_ => RunByDefaultCommand.Execute(card));
-            card.OpenInTabCommand ??= new RelayCommand(_ => OpenInTabCommand.Execute(card), _ => OpenInTabCommand.CanExecute(card));
-            card.ShowOutputCommand ??= new RelayCommand(_ => ShowOutputCommand.Execute(card), _ => ShowOutputCommand.CanExecute(card));
-            card.ResetBreakerCommand ??= new RelayCommand(_ => ResetBreakerCommand.Execute(card), _ => card.IsBreakerTripped);
+                _ => Targets(card).Count == 1 && SpawnFollowOnCommand.CanExecute(card), card));
+            card.PauseCommand ??= new Command(_ => Pause(card));
+            card.CloseNowCommand ??= _commands.Track(new Command(_ => CloseNow(card), _ => card.CanCloseNow, card));
+            card.MenuPauseCommand ??= new Command(_ => PauseAll(Targets(card), pause: !card.IsPaused));
+            card.PropertiesCommand ??= new Command(_ => ShowCard(card));
+            card.VerifyWithHoldoutsCommand ??= _commands.Track(new Command(_ => VerifyWithHoldouts(card), _ => CanVerify(card), card));
+            card.AddToProjectCommand ??= _commands.Track(new Command(_ => AddToProject(card),
+                _ => _hasProjectsFolder && card.Workstream.Project is null && card.Workstream.Role == WorkstreamRole.None, card));
+            card.RemoveFromProjectCommand ??= _commands.Track(new Command(_ => RemoveFromProject(card),
+                _ => card.Workstream.Project is not null && card.Workstream.Role == WorkstreamRole.None, card));
+            card.ConvertToProjectCommand ??= _commands.Track(new Command(_ => ConvertToProject(card),
+                _ => _hasProjectsFolder && card.Workstream.Project is null && card.Workstream.Role == WorkstreamRole.None, card));
+            card.RenameHandoffCommand ??= _commands.Track(new Command(_ => RenameHandoff(card), _ => card.HandoffRenameTo.Length > 0, card));
+            card.RunInTabCommand ??= new Command(_ => RunInTabCommand.Execute(card));
+            card.RunHeadlessCommand ??= new Command(_ => RunHeadlessCommand.Execute(card));
+            card.RunByDefaultCommand ??= new Command(_ => RunByDefaultCommand.Execute(card));
+            card.OpenInTabCommand ??= _commands.Track(new Command(_ => OpenInTabCommand.Execute(card), _ => OpenInTabCommand.CanExecute(card), card));
+            card.ShowOutputCommand ??= _commands.Track(new Command(_ => ShowOutputCommand.Execute(card), _ => ShowOutputCommand.CanExecute(card), card));
+            card.ResetBreakerCommand ??= _commands.Track(new Command(_ => ResetBreakerCommand.Execute(card), _ => card.IsBreakerTripped, card));
         }
 
         // After the lifecycles above, so a verifier that has just ended no longer stands (review of 72ec6d7).
@@ -1062,7 +1062,7 @@ public sealed partial class ShellViewModel
             card.CanCloseNow = view?.CanCloseNow == true;
         }
 
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        _commands.RaiseAll();
     }
 
     private StopView? StopViewOf(WorkstreamCardViewModel card)
@@ -1530,7 +1530,7 @@ public sealed partial class ShellViewModel
             var target = card;
 
             card.LostSessionName = found.SessionName;
-            card.AdoptLostCommand = new RelayCommand(_ =>
+            card.AdoptLostCommand = new Command(_ =>
             {
                 if (Sessions.Find(found.SessionId) is { } session)
                 {
@@ -1556,7 +1556,7 @@ public sealed partial class ShellViewModel
 
             session.AdoptTargets.Add(new AdoptTarget(
                 "New workstream from this session",
-                new RelayCommand(_ => CreateFrom(running))));
+                new Command(_ => CreateFrom(running))));
 
             foreach (var card in cards)
             {
@@ -1564,7 +1564,7 @@ public sealed partial class ShellViewModel
 
                 session.AdoptTargets.Add(new AdoptTarget(
                     card.Title,
-                    new RelayCommand(_ => Adopt(running, target))));
+                    new Command(_ => Adopt(running, target))));
             }
         }
     }

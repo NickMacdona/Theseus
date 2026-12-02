@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Theseus.App.ViewModels;
 using Theseus.Tests.Conventions;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Windows;
 

@@ -35,13 +35,13 @@ public sealed partial class ShellViewModel
     private string _projectSummary = string.Empty;
 
     /// <summary>Ctrl+1 to Ctrl+9: opens the project tab of that number, Ctrl+9 the last (W27).</summary>
-    public RelayCommand SelectProjectTabCommand { get; }
+    public Command SelectProjectTabCommand { get; }
 
     /// <summary>Ctrl+Tab: opens the next project tab, while a project is open.</summary>
-    public RelayCommand NextProjectTabCommand { get; }
+    public Command NextProjectTabCommand { get; }
 
     /// <summary>Ctrl+Shift+Tab: opens the previous project tab, while a project is open.</summary>
-    public RelayCommand PreviousProjectTabCommand { get; }
+    public Command PreviousProjectTabCommand { get; }
 
     // The tabs' order: the readable projects, as ProjectTabViewModel.For lists them.
     private List<string> TabNames() => [.. _projectReads.Current.Where(reading => reading.IsReadable).Select(reading => reading.Name)];
@@ -500,7 +500,7 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>Creates a verifier card for the one ticked card (verifier-card AC 9).</summary>
-    public RelayCommand VerifySelectedWithHoldoutsCommand { get; }
+    public Command VerifySelectedWithHoldoutsCommand { get; }
 
     private bool CanVerify(WorkstreamCardViewModel card) => WhyCannotVerify(card) is null;
 
@@ -948,7 +948,7 @@ public sealed partial class ShellViewModel
     public FirstRunViewModel FirstRun { get; }
 
     /// <summary>New project…: a project home from the starter, with what the owner gives (1.1b AC 7; 1.1c AC 6).</summary>
-    public RelayCommand NewProjectCommand { get; }
+    public Command NewProjectCommand { get; }
 
     /// <summary>Asks for a new project's details, starting from a name and title; null when cancelled. Set by the app.</summary>
     public Func<string, string, NewProjectDetails?>? AskNewProject { get; set; }
@@ -1520,12 +1520,12 @@ public sealed partial class ShellViewModel
             projectCard.Title = file.Title;
             var name = reading.Name;
 
-            projectCard.OpenCommand ??= new RelayCommand(_ => OpenProject(name));
+            projectCard.OpenCommand ??= new Command(_ => OpenProject(name));
             projectCard.Warning = _projectReads.Members.Clashes.Contains(name, StringComparer.OrdinalIgnoreCase)
                 ? $"A card this project names is also named by another project ({string.Join(", ", _projectReads.Members.Clashes.Where(other => !string.Equals(other, name, StringComparison.OrdinalIgnoreCase)))}); it shows in the first by name."
                 : null;
-            projectCard.OpenFileCommand ??= new RelayCommand(_ => OpenFile(Path.Combine(reading.Folder!, ProjectCatalog.ProjectFileName)));
-            projectCard.AddObjectiveCommand ??= new RelayCommand(_ =>
+            projectCard.OpenFileCommand ??= new Command(_ => OpenFile(Path.Combine(reading.Folder!, ProjectCatalog.ProjectFileName)));
+            projectCard.AddObjectiveCommand ??= new Command(_ =>
                 AddObjective(name, Readable(name)?.File?.CurrentPhase?.Number ?? Readable(name)?.File?.Phases.LastOrDefault()?.Number ?? 0));
             projectCard.PhaseText = file.CurrentPhase is { } phase ? $"Phase {phase.Number}: {phase.Name}" : "Every objective done";
             projectCard.ObjectivesText = $"{file.ObjectivesDone} of {file.Objectives.Count} objectives met";
@@ -1535,12 +1535,12 @@ public sealed partial class ShellViewModel
             projectCard.FocusLeadToolTip = leadCard is null
                 ? "This project has no lead card on the board"
                 : FocusCardCommand.CanExecute(leadCard) ? $"Bring {leadCard.Title}'s terminal forward" : $"{leadCard.Title} has no session: start it first";
-            projectCard.FocusLeadCommand = new RelayCommand(_ => FocusCardCommand.Execute(leadCard), _ => leadCard is not null && FocusCardCommand.CanExecute(leadCard));
+            projectCard.FocusLeadCommand = _commands.Track(new Command(_ => FocusCardCommand.Execute(leadCard), _ => leadCard is not null && FocusCardCommand.CanExecute(leadCard), projectCard));
 
             if (ProjectCardFace.Fill(projectCard, pieces, _settings.Read().ProjectRunStates.GetValueOrDefault(name),
                     _settings.Read().CardsStoppedByOwner, overview, lead, others))
             {
-                System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+                _commands.RaiseAll();
             }
 
             WireStopping(projectCard, () => _launcher.CanLaunch);
@@ -1580,10 +1580,10 @@ public sealed partial class ShellViewModel
             .Select(reading => new KanbanProjectRead(reading, null, null, null))]);
 
         var tabs = ProjectTabViewModel.For(readable.Where(reading => !IsProjectClosed(reading.Name)), _openProjectName,
-            name => new RelayCommand(_ => OpenProject(name)),
+            name => new Command(_ => OpenProject(name)),
             name => ProjectColours.Of(colours, name), name => waitsByProject.GetValueOrDefault(name),
-            name => new RelayCommand(_ => PutProjectAway(name, ProjectClosureKind.Closed)),
-            name => new RelayCommand(_ => PutProjectAway(name, ProjectClosureKind.Archived)),
+            name => new Command(_ => PutProjectAway(name, ProjectClosureKind.Closed)),
+            name => new Command(_ => PutProjectAway(name, ProjectClosureKind.Archived)),
             name => projectCards.FirstOrDefault(card => string.Equals(card.Name, name, StringComparison.OrdinalIgnoreCase))?.StartCommand,
             name => projectCards.FirstOrDefault(card => string.Equals(card.Name, name, StringComparison.OrdinalIgnoreCase))?.StopCommand);
         SetProjectTabs(tabs);
@@ -1624,9 +1624,9 @@ public sealed partial class ShellViewModel
             var name = reading.Name;
             var problem = ProblemOf(reading);
 
-            projectCard.OpenCommand ??= new RelayCommand(_ => UpdateProjectFile(name));
+            projectCard.OpenCommand ??= new Command(_ => UpdateProjectFile(name));
             projectCard.OpenFileCommand = null;
-            projectCard.HideCommand ??= new RelayCommand(_ => HideProjectFolder(name));
+            projectCard.HideCommand ??= new Command(_ => HideProjectFolder(name));
             projectCard.Problem = problem;
             projectCard.PhaseText = ProjectUpdaterCard.Face(updater is { IsLive: true }, _settings.Read().ProjectUpdaterRuns.ContainsKey(name));
             projectCard.ObjectivesText = string.Empty;
@@ -1684,7 +1684,7 @@ public sealed partial class ShellViewModel
     {
         card.ColourHex = ProjectColours.Of(colours, reading.Name) ?? ProjectCardViewModel.NoColour;
         card.ProjectFile = Path.Combine(reading.Folder ?? string.Empty, ProjectCatalog.ProjectFileName);
-        card.PropertiesCommand ??= new RelayCommand(_ => ShowProjectProperties(card));
+        card.PropertiesCommand ??= new Command(_ => ShowProjectProperties(card));
         card.SelectionChanged = SelectionMoved;
     }
 
@@ -1707,12 +1707,12 @@ public sealed partial class ShellViewModel
         {
             _projectWindow = target;
             Raise(nameof(ProjectWindowTooltip));
-            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+            _commands.RaiseAll();
         }
     }
 
     /// <summary>Brings the open project's terminal window forward, through one of its live sessions (AC 21).</summary>
-    public RelayCommand BringProjectWindowForwardCommand { get; }
+    public Command BringProjectWindowForwardCommand { get; }
 
     /// <summary>What Bring the window forward does, or why it cannot, for its tooltip.</summary>
     public string ProjectWindowTooltip => _projectWindow.Reason;
@@ -1842,9 +1842,9 @@ public sealed partial class ShellViewModel
     private void WireSpecChoices()
     {
         var specs = ProjectView?.WaitingSpecs ?? [];
-        var open = specs.Select(spec => new ProjectChoice(spec.Slug, false, new RelayCommand(_ => OpenSpec(spec)), [],
+        var open = specs.Select(spec => new ProjectChoice(spec.Slug, false, new Command(_ => OpenSpec(spec)), [],
             $"View the spec of {spec.Slug}, drawn, in its window; Accept spec… or Reject… there decides on the version on screen") { ShowsTick = false }).ToList();
-        var accept = specs.Select(spec => new ProjectChoice(spec.Slug, false, new RelayCommand(_ => AcceptSpec(spec)), [],
+        var accept = specs.Select(spec => new ProjectChoice(spec.Slug, false, new Command(_ => AcceptSpec(spec)), [],
             $"Accept the spec of {spec.Slug}, version {spec.ShortVersion}, after a confirmation") { ShowsTick = false }).ToList();
 
         if (!open.SequenceEqual(OpenSpecChoices))
@@ -1863,8 +1863,8 @@ public sealed partial class ShellViewModel
     /// Focus lead session, on the Workstream menu and Ctrl+L: brings the open project's lead terminal forward, as the
     /// header's Focus does (git-22, 2026-11-24: it was easy to miss). Disabled with no project open or no lead session.
     /// </summary>
-    public System.Windows.Input.ICommand FocusLeadCommand => _focusLead ??= new RelayCommand(
-        _ => ProjectView?.FocusLeadCommand?.Execute(null), _ => ProjectView?.FocusLeadCommand?.CanExecute(null) == true);
+    public System.Windows.Input.ICommand FocusLeadCommand => _focusLead ??= _commands.Track(new Command(
+        _ => ProjectView?.FocusLeadCommand?.Execute(null), _ => ProjectView?.FocusLeadCommand?.CanExecute(null) == true, this));
 
     /// <summary>The menu item's tooltip: what it would focus, or why it cannot.</summary>
     public string FocusLeadToolTip => ProjectView is { } view
@@ -1940,7 +1940,7 @@ public sealed partial class ShellViewModel
     public bool IsProjectOpen => _openProjectName is not null && _projectView is not null;
 
     /// <summary>Back to the board (AC 14).</summary>
-    public RelayCommand CloseProjectCommand { get; }
+    public Command CloseProjectCommand { get; }
 
 
     /// <summary>View › Open project: one item per readable project.</summary>

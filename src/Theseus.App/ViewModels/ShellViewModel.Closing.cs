@@ -51,9 +51,9 @@ public sealed partial class ShellViewModel
     /// </summary>
     private bool WireClosure(ProjectCardViewModel card, string name)
     {
-        card.CloseCommand ??= new RelayCommand(_ => PutProjectAway(name, ProjectClosureKind.Closed), _ => card.IsOpenProject);
-        card.ArchiveCommand ??= new RelayCommand(_ => PutProjectAway(name, ProjectClosureKind.Archived), _ => card.IsOpenProject);
-        card.ReopenCommand ??= new RelayCommand(_ => Closer.Reopen(name, card.Title), _ => card.IsPutAway);
+        card.CloseCommand ??= _commands.Track(new Command(_ => PutProjectAway(name, ProjectClosureKind.Closed), _ => card.IsOpenProject, card));
+        card.ArchiveCommand ??= _commands.Track(new Command(_ => PutProjectAway(name, ProjectClosureKind.Archived), _ => card.IsOpenProject, card));
+        card.ReopenCommand ??= _commands.Track(new Command(_ => Closer.Reopen(name, card.Title), _ => card.IsPutAway, card));
         card.Closure = ProjectClosures.Of(_settings.Read(), name);
 
         if (card.Closure is null)

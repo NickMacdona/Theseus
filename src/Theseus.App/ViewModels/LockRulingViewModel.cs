@@ -1,5 +1,3 @@
-using Theseus.ViewModels.Primitives;
-
 namespace Theseus.App.ViewModels;
 
 /// <summary>A ruling on a resource, made by the arbiter or by Nigel, with Nigel's overturn.</summary>

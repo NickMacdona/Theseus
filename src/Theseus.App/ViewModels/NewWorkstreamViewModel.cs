@@ -5,7 +5,6 @@ using Theseus.Model.Abstractions;
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using Theseus.Model.Proposals;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

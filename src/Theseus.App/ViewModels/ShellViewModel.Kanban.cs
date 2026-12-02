@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Windows.Threading;
-using System.Windows.Input;
 using Theseus.Model.Colour;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Projects;
@@ -15,12 +14,12 @@ namespace Theseus.App.ViewModels;
 public sealed partial class ShellViewModel
 {
     private IReadOnlyList<KanbanProjectRead> _kanbanReads = [];
-    private RelayCommand? _kanbanShowsClosed;
-    private RelayCommand? _kanbanFoldAll;
-    private RelayCommand? _kanbanUnfoldAll;
+    private Command? _kanbanShowsClosed;
+    private Command? _kanbanFoldAll;
+    private Command? _kanbanUnfoldAll;
 
     /// <summary>View › Show closed projects: closed and archived projects get rows of their own on All projects.</summary>
-    public RelayCommand KanbanShowsClosedCommand => _kanbanShowsClosed ??= new RelayCommand(_ =>
+    public Command KanbanShowsClosedCommand => _kanbanShowsClosed ??= _commands.Track(new Command(_ =>
         {
             if (AllProjectsView is KanbanViewModel kanban)
             {
@@ -28,18 +27,18 @@ public sealed partial class ShellViewModel
                 Raise(nameof(KanbanShowsClosed));
                 BuildKanban(force: true);
             }
-        }, _ => IsAllProjectsOpen);
+        }, _ => IsAllProjectsOpen, this));
 
     /// <summary>Whether All projects shows closed and archived projects, for the menu item's tick.</summary>
     public bool KanbanShowsClosed => _settings.Read().KanbanShowsClosed;
 
     /// <summary>View › Fold all rows, on All projects.</summary>
-    public RelayCommand KanbanFoldAllCommand => _kanbanFoldAll ??= new RelayCommand(
-        _ => (AllProjectsView as KanbanViewModel)?.FoldAllCommand.Execute(null), _ => IsAllProjectsOpen);
+    public Command KanbanFoldAllCommand => _kanbanFoldAll ??= _commands.Track(new Command(
+        _ => (AllProjectsView as KanbanViewModel)?.FoldAllCommand.Execute(null), _ => IsAllProjectsOpen, this));
 
     /// <summary>View › Unfold all rows, on All projects.</summary>
-    public RelayCommand KanbanUnfoldAllCommand => _kanbanUnfoldAll ??= new RelayCommand(
-        _ => (AllProjectsView as KanbanViewModel)?.UnfoldAllCommand.Execute(null), _ => IsAllProjectsOpen);
+    public Command KanbanUnfoldAllCommand => _kanbanUnfoldAll ??= _commands.Track(new Command(
+        _ => (AllProjectsView as KanbanViewModel)?.UnfoldAllCommand.Execute(null), _ => IsAllProjectsOpen, this));
 
     /// <summary>Keeps this refresh's reading of every project, and redraws the kanban if its tab is open.</summary>
     private void RefreshKanban(IReadOnlyList<KanbanProjectRead> reads)
@@ -124,7 +123,7 @@ public sealed partial class ShellViewModel
             _dispatcher.Post(CloseProject);
         }
 
-        CommandManager.InvalidateRequerySuggested();
+        _commands.RaiseAll();
     }
 
     // A closed project has no tab to open until it is reopened.

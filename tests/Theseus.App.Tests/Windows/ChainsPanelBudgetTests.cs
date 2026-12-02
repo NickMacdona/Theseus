@@ -4,6 +4,7 @@ using Theseus.App.ViewModels;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Windows;
 
@@ -118,7 +119,7 @@ public class ChainsPanelBudgetTests
     }
 
     private static ChainNodeViewModel Node(string title) =>
-        new(title.Replace(' ', '-'), title, "#C0392B", string.Empty, false, string.Empty, string.Empty, new RelayCommand(_ => { }))
+        new(title.Replace(' ', '-'), title, "#C0392B", string.Empty, false, string.Empty, string.Empty, new Command(_ => { }))
         {
             RowState = ChainRowState.Running,
         };

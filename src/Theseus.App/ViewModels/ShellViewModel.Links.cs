@@ -16,7 +16,7 @@ public sealed partial class ShellViewModel
     public Theseus.Model.Questions.PermissionPromptStore Prompts => _stores.Prompts;
 
     /// <summary>Opens the New dialog for a follow-on spawned from a card.</summary>
-    public RelayCommand SpawnFollowOnCommand { get; }
+    public Command SpawnFollowOnCommand { get; }
 
     /// <summary>
     /// Tells a card's session of something the owner did on the board (1.1e AC 27a): logged for events(), and given to a

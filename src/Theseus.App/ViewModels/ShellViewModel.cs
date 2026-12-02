@@ -92,18 +92,18 @@ public sealed partial class ShellViewModel : ObservableObject
             _projectReads.MarkStale();
             WireProjects();
         }), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1.5));
-        CloseProjectCommand = new RelayCommand(_ => CloseProject(), _ => IsProjectViewShown);
+        CloseProjectCommand = _commands.Track(new Command(_ => CloseProject(), _ => IsProjectViewShown, this));
         // With no projects folder, New project opens the setup's folder step rather than sitting greyed out (first-run-setup),
         // and goes on to New project once the setup closes with a folder chosen.
-        NewProjectCommand = new RelayCommand(_ =>
+        NewProjectCommand = new Command(_ =>
         {
             if (!FirstRun!.OpenForNewProject() || !string.IsNullOrWhiteSpace(_settings.Read().ProjectsFolder))
             {
                 NewProject();
             }
         });
-        BringProjectWindowForwardCommand = new RelayCommand(_ => BringProjectWindowForward(),
-            _ => IsProjectOpen && _projectWindow.SessionId is not null && Sessions.Find(_projectWindow.SessionId) is not null);
+        BringProjectWindowForwardCommand = _commands.Track(new Command(_ => BringProjectWindowForward(),
+            _ => IsProjectOpen && _projectWindow.SessionId is not null && Sessions.Find(_projectWindow.SessionId) is not null, this));
         launcher.ReadableProjects = () => _projectReads.ReadableNames;
         // Asked at each start, from the settings as they are then; the card's own branch is named after its records folder
         // (review of PR 2c, finding 1). A card with a role of its own, or whose row's branch is none, gets none: Theseus
@@ -134,37 +134,36 @@ public sealed partial class ShellViewModel : ObservableObject
             () => Notice,
             text => SetNotice(string.Equals(text, RefreshRun.Started, StringComparison.Ordinal) ? NoticeSeverity.Information : NoticeSeverity, text),
             async () => await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background));
-        RefreshCommand = Refreshing.Command;
-        FocusCardCommand = new RelayCommand(FocusCard, CanFocusCard);
-        OpenJiraCommand = new RelayCommand(OpenJira, parameter => parameter is string);
-        OpenPullRequestCommand = new RelayCommand(OpenPullRequest,
-            parameter => parameter is PullRequestLink { Url: not null });
+        FocusCardCommand = _commands.Track(new Command(FocusCard, CanFocusCard, this));
+        OpenJiraCommand = _commands.Track(new Command(OpenJira, parameter => parameter is string, this));
+        OpenPullRequestCommand = _commands.Track(new Command(OpenPullRequest,
+            parameter => parameter is PullRequestLink { Url: not null }, this));
 
-        StartCardCommand = new RelayCommand(StartCard, CanStartCard);
-        SelectCardCommand = new RelayCommand(ShowCard);
-        ShowCardLinksCommand = new RelayCommand(parameter => ShowCard(parameter, DrawerTab.Links));
-        ToggleSessionsPanelCommand = new RelayCommand(_ => IsSessionsPanelOpen = !IsSessionsPanelOpen);
-        StopCardCommand = new RelayCommand(StopCard, parameter => CardSteps(parameter).Count > 0);
+        StartCardCommand = _commands.Track(new Command(StartCard, CanStartCard, this));
+        SelectCardCommand = new Command(ShowCard);
+        ShowCardLinksCommand = new Command(parameter => ShowCard(parameter, DrawerTab.Links));
+        ToggleSessionsPanelCommand = new Command(_ => IsSessionsPanelOpen = !IsSessionsPanelOpen);
+        StopCardCommand = _commands.Track(new Command(StopCard, parameter => CardSteps(parameter).Count > 0, this));
 
-        StartSelectedCommand = new ReasonedCommand(_ => StartSelected(), _ => SelectionReasons.Start(
+        StartSelectedCommand = _commands.Track(new ReasonedCommand(_ => StartSelected(), _ => SelectionReasons.Start(
             Chosen().Count + Board.ChosenProjects.Count,
-            ChosenToStart().Count + (_launcher.CanLaunch ? Board.ChosenProjects.Count(project => project.StartPlan is { CanStart: true }) : 0)));
-        StopSelectedCommand = new ReasonedCommand(_ => StopSelected(),
+            ChosenToStart().Count + (_launcher.CanLaunch ? Board.ChosenProjects.Count(project => project.StartPlan is { CanStart: true }) : 0)), this));
+        StopSelectedCommand = _commands.Track(new ReasonedCommand(_ => StopSelected(),
             _ => SelectionReasons.Stop(Chosen().Count + Board.ChosenProjects.Count,
-                ChosenSteps().Count + Board.ChosenProjects.Count(project => _canStop.Contains(project.Name))));
-        SelectAllCommand = new RelayCommand(_ => ChooseAll(true), _ => Board.ShownItems.Any(item => !item.IsSelected));
-        ClearSelectionCommand = new RelayCommand(_ =>
+                ChosenSteps().Count + Board.ChosenProjects.Count(project => _canStop.Contains(project.Name))), this));
+        SelectAllCommand = _commands.Track(new Command(_ => ChooseAll(true), _ => Board.ShownItems.Any(item => !item.IsSelected), this));
+        ClearSelectionCommand = _commands.Track(new Command(_ =>
         {
             if (!ProjectViewHost.ClearViewSelection(ProjectView))
             {
                 ChooseAll(false);
             }
-        }, _ => _viewHost.CanClearSelection(ProjectView));
-        InvertSelectionCommand = new RelayCommand(_ => Invert(), _ => Board.ShownItems.Any());
-        NextMatchCommand = new RelayCommand(_ => StepMatch(forward: true), _ => Board.Search.IsOn && IsBoardShown);
-        PreviousMatchCommand = new RelayCommand(_ => StepMatch(forward: false), _ => Board.Search.IsOn && IsBoardShown);
-        OpenMatchCommand = new RelayCommand(_ => OpenMatch(), _ => Board.CurrentMatch is not null && IsBoardShown);
-        IncludeArchivedCommand = new RelayCommand(_ => Board.IncludeArchived(), _ => Board.Search.ShowsIncludeArchived);
+        }, _ => _viewHost.CanClearSelection(ProjectView), this));
+        InvertSelectionCommand = _commands.Track(new Command(_ => Invert(), _ => Board.ShownItems.Any(), this));
+        NextMatchCommand = _commands.Track(new Command(_ => StepMatch(forward: true), _ => Board.Search.IsOn && IsBoardShown, this));
+        PreviousMatchCommand = _commands.Track(new Command(_ => StepMatch(forward: false), _ => Board.Search.IsOn && IsBoardShown, this));
+        OpenMatchCommand = _commands.Track(new Command(_ => OpenMatch(), _ => Board.CurrentMatch is not null && IsBoardShown, this));
+        IncludeArchivedCommand = _commands.Track(new Command(_ => Board.IncludeArchived(), _ => Board.Search.ShowsIncludeArchived, this));
         Board.Search.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(BoardSearchViewModel.Filter))
@@ -172,39 +171,39 @@ public sealed partial class ShellViewModel : ObservableObject
                 CarrySearch(ProjectView);
             }
         };
-        SelectLiveCommand = new ReasonedCommand(_ => SelectLive(), _ => SelectionReasons.SelectLive(Board.ShownItems.Count(item => item.IsLive)));
-        ArchiveSelectedCommand = new ReasonedCommand(_ => ArchiveSelected(),
-            _ => SelectionReasons.Archive(Board.ShowArchived, Chosen().Count, Chosen().Count(card => !card.IsLive)));
-        RestoreSelectedCommand = new ReasonedCommand(_ => ArchiveSelected(), _ => SelectionReasons.Restore(Board.ShowArchived, Chosen().Count));
-        VerifySelectedWithHoldoutsCommand = new RelayCommand(_ =>
+        SelectLiveCommand = _commands.Track(new ReasonedCommand(_ => SelectLive(), _ => SelectionReasons.SelectLive(Board.ShownItems.Count(item => item.IsLive)), this));
+        ArchiveSelectedCommand = _commands.Track(new ReasonedCommand(_ => ArchiveSelected(),
+            _ => SelectionReasons.Archive(Board.ShowArchived, Chosen().Count, Chosen().Count(card => !card.IsLive)), this));
+        RestoreSelectedCommand = _commands.Track(new ReasonedCommand(_ => ArchiveSelected(), _ => SelectionReasons.Restore(Board.ShowArchived, Chosen().Count), this));
+        VerifySelectedWithHoldoutsCommand = _commands.Track(new Command(_ =>
             {
                 VerifyWithHoldouts(Chosen()[0]);
                 SaySkipped();
             },
-            _ => Chosen() is [var only] && CanVerify(only));
-        MarkSelectedPausedCommand = new ReasonedCommand(_ => MarkSelected(workstream => workstream with { IsPaused = true }, "paused"),
-            _ => SelectionReasons.Mark(Chosen().Count, Chosen().Count(card => !card.IsPaused), "paused"));
-        MarkSelectedBlockedCommand = new ReasonedCommand(_ => MarkSelected(workstream => workstream with { IsBlocked = true }, "blocked"),
-            _ => SelectionReasons.Mark(Chosen().Count, Chosen().Count(card => !card.IsBlocked), "blocked"));
-        ClearSelectedMarksCommand = new ReasonedCommand(_ => MarkSelected(FlaggedStart.Cleared, "unmarked"),
-            _ => SelectionReasons.ClearMarks(Chosen().Count, Chosen().Count(card => card.IsPaused || card.IsBlocked)));
-        FoldAllCommand = new RelayCommand(_ => FoldEvery(), _ => Board.Cards.Any(card => !card.IsCollapsed));
-        UnfoldGridCommand = new RelayCommand(_ => Board.UnfoldGrid(),
-            _ => Board.Rows.Any(row => row.IsCollapsed) || Board.StageHeaders.Any(header => header.IsCollapsed));
-        PropertiesCommand = new RelayCommand(_ =>
+            _ => Chosen() is [var only] && CanVerify(only), this));
+        MarkSelectedPausedCommand = _commands.Track(new ReasonedCommand(_ => MarkSelected(workstream => workstream with { IsPaused = true }, "paused"),
+            _ => SelectionReasons.Mark(Chosen().Count, Chosen().Count(card => !card.IsPaused), "paused"), this));
+        MarkSelectedBlockedCommand = _commands.Track(new ReasonedCommand(_ => MarkSelected(workstream => workstream with { IsBlocked = true }, "blocked"),
+            _ => SelectionReasons.Mark(Chosen().Count, Chosen().Count(card => !card.IsBlocked), "blocked"), this));
+        ClearSelectedMarksCommand = _commands.Track(new ReasonedCommand(_ => MarkSelected(FlaggedStart.Cleared, "unmarked"),
+            _ => SelectionReasons.ClearMarks(Chosen().Count, Chosen().Count(card => card.IsPaused || card.IsBlocked)), this));
+        FoldAllCommand = _commands.Track(new Command(_ => FoldEvery(), _ => Board.Cards.Any(card => !card.IsCollapsed), this));
+        UnfoldGridCommand = _commands.Track(new Command(_ => Board.UnfoldGrid(),
+            _ => Board.Rows.Any(row => row.IsCollapsed) || Board.StageHeaders.Any(header => header.IsCollapsed), this));
+        PropertiesCommand = _commands.Track(new Command(_ =>
         {
             ShowCard(ProjectSelection.OneCard(Board));
             SaySkipped();
-        }, _ => ProjectSelection.OneCard(Board) is not null);
-        OpenLogsFolderCommand = new RelayCommand(_ => OpenFolder(Path.Combine(_folders.Data, "logs")));
-        OpenDataFolderCommand = new RelayCommand(_ => OpenFolder(_folders.Data));
+        }, _ => ProjectSelection.OneCard(Board) is not null, this));
+        OpenLogsFolderCommand = new Command(_ => OpenFolder(Path.Combine(_folders.Data, "logs")));
+        OpenDataFolderCommand = new Command(_ => OpenFolder(_folders.Data));
 
         // Archive is on the card as well as in the details; deleting is not. One is reversible and
         // the everyday way to clear finished work off the board, and the other destroys a plan file
         // with no undo. A destructive button one click from Start, on a card somebody is scanning
         // past, is not a button - it is a trap.
-        ArchiveCardCommand = new RelayCommand(ArchiveCard,
-            parameter => parameter is WorkstreamCardViewModel { IsLive: false });
+        ArchiveCardCommand = _commands.Track(new Command(ArchiveCard,
+            parameter => parameter is WorkstreamCardViewModel { IsLive: false }, this));
 
         Drawer = new DetailDrawerViewModel(plans, runs, _stores.WorkflowRuns,
             card =>
@@ -346,9 +345,9 @@ public sealed partial class ShellViewModel : ObservableObject
             () => _settings.Read().BriefFolderName);
 
         NewWorkstream.PropertyChanged += OnNewWorkstreamChanged;
-        SpawnFollowOnCommand = new RelayCommand(
+        SpawnFollowOnCommand = _commands.Track(new Command(
             parameter => NewWorkstream.OpenFollowOn(((WorkstreamCardViewModel)parameter!).Workstream),
-            parameter => parameter is WorkstreamCardViewModel { IsArchived: false });
+            parameter => parameter is WorkstreamCardViewModel { IsArchived: false }, this));
 
         Instructions = new InstructionsViewModel();
 
@@ -369,10 +368,10 @@ public sealed partial class ShellViewModel : ObservableObject
             _unconfirmed.Add(request.SessionId);
         }
 
-        ConfirmStopsCommand = new RelayCommand(_ => ConfirmStops());
-        AbandonStopsCommand = new RelayCommand(_ => AbandonStops());
+        ConfirmStopsCommand = new Command(_ => ConfirmStops());
+        AbandonStopsCommand = new Command(_ => AbandonStops());
 
-        StartWithoutInputsCommand = new RelayCommand(_ =>
+        StartWithoutInputsCommand = new Command(_ =>
         {
             var held = _heldForInputs;
             var mode = _heldForInputsMode;
@@ -383,7 +382,7 @@ public sealed partial class ShellViewModel : ObservableObject
             StartMany(held, evenIfWaiting: true, startMode: mode, chosenOnTheCard: chosenOnTheCard, trigger: "StartWithoutInputs");
         });
 
-        SkipWaitingCommand = new RelayCommand(_ =>
+        SkipWaitingCommand = new Command(_ =>
         {
             var count = _heldForInputs.Count;
 
@@ -392,22 +391,22 @@ public sealed partial class ShellViewModel : ObservableObject
             Notice = count == 1 ? "Left the waiting card unstarted." : $"Left {count} waiting cards unstarted.";
         });
 
-        CollapseInactiveCommand = new ReasonedCommand(_ => Collapse(true),
+        CollapseInactiveCommand = _commands.Track(new ReasonedCommand(_ => Collapse(true),
             _ => SelectionReasons.FoldInactive(Board.Cards.Count(card => !card.IsLive && !card.IsCollapsed)
-                + Board.ProjectCards.Count(project => Board.FoldsWhenInactive(project) && !project.IsCollapsed)));
-        ExpandAllCommand = new ReasonedCommand(_ => Collapse(false), _ => SelectionReasons.UnfoldAll(Board.Cards.Count(card => card.IsCollapsed)
-            + Board.ProjectCards.Count(project => project.IsCollapsed)));
+                + Board.ProjectCards.Count(project => Board.FoldsWhenInactive(project) && !project.IsCollapsed)), this));
+        ExpandAllCommand = _commands.Track(new ReasonedCommand(_ => Collapse(false), _ => SelectionReasons.UnfoldAll(Board.Cards.Count(card => card.IsCollapsed)
+            + Board.ProjectCards.Count(project => project.IsCollapsed)), this));
 
-        SelectProjectTabCommand = new RelayCommand(number => OpenTab(ProjectTabKeys.Numbered(number, TabNames().Count)),
-            number => ProjectTabKeys.Numbered(number, TabNames().Count) is not null);
-        NextProjectTabCommand = new RelayCommand(_ => OpenTab(ProjectTabKeys.Step(OpenTabIndex(), TabNames().Count, forward: true)),
-            _ => ProjectTabKeys.Step(OpenTabIndex(), TabNames().Count, forward: true) is not null);
-        PreviousProjectTabCommand = new RelayCommand(_ => OpenTab(ProjectTabKeys.Step(OpenTabIndex(), TabNames().Count, forward: false)),
-            _ => ProjectTabKeys.Step(OpenTabIndex(), TabNames().Count, forward: false) is not null);
-        MakeLanesEvenCommand = new ReasonedCommand(_ => MakeLanesEven(),
+        SelectProjectTabCommand = _commands.Track(new Command(number => OpenTab(ProjectTabKeys.Numbered(number, TabNames().Count)),
+            number => ProjectTabKeys.Numbered(number, TabNames().Count) is not null, this));
+        NextProjectTabCommand = _commands.Track(new Command(_ => OpenTab(ProjectTabKeys.Step(OpenTabIndex(), TabNames().Count, forward: true)),
+            _ => ProjectTabKeys.Step(OpenTabIndex(), TabNames().Count, forward: true) is not null, this));
+        PreviousProjectTabCommand = _commands.Track(new Command(_ => OpenTab(ProjectTabKeys.Step(OpenTabIndex(), TabNames().Count, forward: false)),
+            _ => ProjectTabKeys.Step(OpenTabIndex(), TabNames().Count, forward: false) is not null, this));
+        MakeLanesEvenCommand = _commands.Track(new ReasonedCommand(_ => MakeLanesEven(),
             _ => Board.StageHeaders.Any(header => Math.Abs(header.Weight - 1) > 0.001) || Board.Rows.Any(row => !double.IsNaN(row.Height))
                 ? null
-                : "The lanes are already even.");
+                : "The lanes are already even.", this));
 
         WireLanes();
         Board.LanesChanged += (_, _) => WireLanes();
@@ -424,10 +423,10 @@ public sealed partial class ShellViewModel : ObservableObject
     public ChainsViewModel? Chains { get; set; }
 
     /// <summary>Brings a card's session to the front.</summary>
-    public RelayCommand FocusCardCommand { get; }
+    public Command FocusCardCommand { get; }
 
     /// <summary>Opens the properties of the one selected card: Alt+Enter, as everywhere in Windows.</summary>
-    public RelayCommand PropertiesCommand { get; }
+    public Command PropertiesCommand { get; }
 
     /// <summary>
     /// Asks before one card of a running project is stopped or started by hand (1.1e AC 10): the question and the action

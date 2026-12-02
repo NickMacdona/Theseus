@@ -1,6 +1,5 @@
 using System.Windows.Input;
 using Theseus.Model.Persistence;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

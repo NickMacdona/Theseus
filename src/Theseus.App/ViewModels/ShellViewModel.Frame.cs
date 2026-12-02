@@ -11,6 +11,7 @@ namespace Theseus.App.ViewModels;
 
 public sealed partial class ShellViewModel
 {
+    private readonly CommandSet _commands = new();
     private readonly GitRemoteReader _remotes = new();
     private CiStatusViewModel? _ciStatus;
     private readonly ClaudeAccountSource _account = new();
@@ -32,16 +33,16 @@ public sealed partial class ShellViewModel
     public UpdateViewModel? Updates { get; set; }
 
     /// <summary>Re-reads everything on disk, and checks for a new version; disabled while it runs.</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand => Refreshing.Command;
 
     /// <summary>Refresh as it runs: busy while the owner waits on it, for the busy cursor (board-small-changes item 1).</summary>
     public RefreshRun Refreshing { get; }
 
     /// <summary>Opens the folder Theseus writes its logs to.</summary>
-    public RelayCommand OpenLogsFolderCommand { get; }
+    public Command OpenLogsFolderCommand { get; }
 
     /// <summary>Opens the folder Theseus keeps its board, settings and runs in.</summary>
-    public RelayCommand OpenDataFolderCommand { get; }
+    public Command OpenDataFolderCommand { get; }
 
     /// <summary>The board's recent notices, for the status bar's list.</summary>
     public NoticeLog Notices { get; } = new();
@@ -91,7 +92,7 @@ public sealed partial class ShellViewModel
     public string DataFolder => _folders.Data;
 
     /// <summary>Opens the release page of the running version, which says what changed in it.</summary>
-    public RelayCommand OpenReleaseNotesCommand { get; } = new(_ => Process.Start(new ProcessStartInfo(
+    public Command OpenReleaseNotesCommand { get; } = new(_ => Process.Start(new ProcessStartInfo(
         $"https://github.com/nigelbasel/Theseus/releases/tag/v{AppVersion.Current}") { UseShellExecute = true }));
 
     /// <summary>The same, with the build time spelled out.</summary>
@@ -255,10 +256,10 @@ public sealed partial class ShellViewModel
     // The project view's refusals come through ProjectViewCommands without a title, so they get a general one.
     private void Refuse(string text) => Refuse("Can't do that yet", text);
 
-    public System.Windows.Input.ICommand GoBackCommand => _goBack ??= new RelayCommand(_ => GoTo(History.Back()), _ => History.CanGoBack);
+    public System.Windows.Input.ICommand GoBackCommand => _goBack ??= _commands.Track(new Command(_ => GoTo(History.Back()), _ => History.CanGoBack, this));
 
     /// <summary>Forward ▶, Alt+Right and the mouse's forward button.</summary>
-    public System.Windows.Input.ICommand GoForwardCommand => _goForward ??= new RelayCommand(_ => GoTo(History.Forward()), _ => History.CanGoForward);
+    public System.Windows.Input.ICommand GoForwardCommand => _goForward ??= _commands.Track(new Command(_ => GoTo(History.Forward()), _ => History.CanGoForward, this));
 
     private System.Windows.Input.ICommand? _goBack;
     private System.Windows.Input.ICommand? _goForward;
@@ -269,7 +270,7 @@ public sealed partial class ShellViewModel
         if (!_goingTo && _openProjectName is { } project)
         {
             History.Jump(new ViewPlace(project, ProjectView?.Grouping.ToString(), selection));
-            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+            _commands.RaiseAll();
         }
     }
 
@@ -302,7 +303,7 @@ public sealed partial class ShellViewModel
         finally
         {
             _goingTo = false;
-            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+            _commands.RaiseAll();
         }
     }
 

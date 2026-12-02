@@ -1,5 +1,4 @@
 using Theseus.Model.Finding;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

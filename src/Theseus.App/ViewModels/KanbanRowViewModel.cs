@@ -1,7 +1,6 @@
 using System.Windows.Input;
 using Theseus.Model.Kanban;
 using Theseus.Model.Projects;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

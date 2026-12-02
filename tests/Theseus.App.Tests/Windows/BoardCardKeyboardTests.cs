@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Theseus.App;
 using Theseus.App.ViewModels;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Windows;
 
@@ -74,7 +75,7 @@ public class BoardCardKeyboardTests
             {
                 WorkstreamCardViewModel alpha = shell.Board.Cards.Single(card => card.Key == "alpha");
                 int opened = 0;
-                alpha.PropertiesCommand = new RelayCommand(_ => opened++);
+                alpha.PropertiesCommand = new Command(_ => opened++);
                 Border face = Face(window, "CardFace", "alpha");
 
                 foreach (InputBinding binding in face.InputBindings)

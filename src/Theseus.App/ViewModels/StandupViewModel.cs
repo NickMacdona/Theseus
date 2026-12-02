@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.IO;
 using Theseus.App.Services;
 using Theseus.Model.Reporting;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

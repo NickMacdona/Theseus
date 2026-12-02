@@ -1,5 +1,3 @@
-using Theseus.ViewModels.Primitives;
-
 namespace Theseus.App.ViewModels;
 
 /// <summary>A Testcontainers container no lock holder accounts for, as the locks panel lists it.</summary>

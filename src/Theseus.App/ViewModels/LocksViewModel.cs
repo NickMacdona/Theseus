@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Windows.Threading;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Locks;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

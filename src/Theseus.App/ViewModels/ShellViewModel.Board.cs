@@ -19,27 +19,27 @@ public sealed partial class ShellViewModel
         foreach (var row in Board.Rows)
         {
             var captured = row;
-            captured.ToggleCommand = new RelayCommand(_ => Board.ToggleRow(captured));
+            captured.ToggleCommand = new Command(_ => Board.ToggleRow(captured));
         }
     }
 
     /// <summary>Ticks every card shown: the board's, or the open project view's.</summary>
-    public RelayCommand SelectAllCommand { get; }
+    public Command SelectAllCommand { get; }
 
     /// <summary>Unticks every card.</summary>
-    public RelayCommand ClearSelectionCommand { get; }
+    public Command ClearSelectionCommand { get; }
 
     /// <summary>Enter or F3 in the search: selects the next match (card-search-and-tags item 6).</summary>
-    public RelayCommand NextMatchCommand { get; }
+    public Command NextMatchCommand { get; }
 
     /// <summary>Shift+F3: selects the match before (item 6).</summary>
-    public RelayCommand PreviousMatchCommand { get; }
+    public Command PreviousMatchCommand { get; }
 
     /// <summary>Ctrl+Enter: opens the match the keys moved to, its drawer or its project view (item 6).</summary>
-    public RelayCommand OpenMatchCommand { get; }
+    public Command OpenMatchCommand { get; }
 
     /// <summary>Include archived, offered when only an archived card matches (item 5).</summary>
-    public RelayCommand IncludeArchivedCommand { get; }
+    public Command IncludeArchivedCommand { get; }
 
     /// <summary>A match the keys moved to, for the window to scroll into view (item 6).</summary>
     public event Action<IBoardCard>? MatchShown;
@@ -90,7 +90,7 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>Ticks what is not ticked and unticks what is.</summary>
-    public RelayCommand InvertSelectionCommand { get; }
+    public Command InvertSelectionCommand { get; }
 
     /// <summary>Folds every card with no live session down to its title.</summary>
     public ReasonedCommand CollapseInactiveCommand { get; }
@@ -126,10 +126,10 @@ public sealed partial class ShellViewModel
     public ReasonedCommand SelectLiveCommand { get; }
 
     /// <summary>Folds every card down to its title, live or not.</summary>
-    public RelayCommand FoldAllCommand { get; }
+    public Command FoldAllCommand { get; }
 
     /// <summary>Opens every folded row and stage.</summary>
-    public RelayCommand UnfoldGridCommand { get; }
+    public Command UnfoldGridCommand { get; }
 
     /// <summary>Says in the status bar why a drag could not be dropped (1.1d AC 42).</summary>
     public void DropRefused(string reason) => Warn(reason);
@@ -148,7 +148,7 @@ public sealed partial class ShellViewModel
     private void FoldEvery()
     {
         Board.FoldAll();
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        _commands.RaiseAll();
     }
 
     /// <summary>Whether the board fills the main area.</summary>
@@ -187,7 +187,7 @@ public sealed partial class ShellViewModel
         Raise(nameof(PropertiesToolTip));
         Raise(nameof(VerifySelectedToolTip));
         Raise(nameof(VerifySelectedOffReason));
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        _commands.RaiseAll();
     }
 
     private void ForgetPublished() => _published = null;
@@ -236,7 +236,7 @@ public sealed partial class ShellViewModel
             Board.UnfoldAll();
         }
 
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        _commands.RaiseAll();
     }
 
     // With a project open, the main menu's selection commands act on the card of the box selected in the view (Nigel,

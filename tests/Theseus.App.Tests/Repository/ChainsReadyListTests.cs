@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Xml.Linq;
 using Theseus.App.ViewModels;
 using Theseus.Tests.Architecture;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Repository;
 
@@ -45,7 +46,7 @@ public class ChainsReadyListTests
     private static ItemsControl LaidOut()
     {
         var node = new ChainNodeViewModel("long", LongTitle, "#C0392B", "Ready", IsReady: true, "waits on nothing",
-            string.Empty, new RelayCommand(_ => { }));
+            string.Empty, new Command(_ => { }));
 
         var host = (Border)XamlReader.Parse(PanelMarkup());
         host.DataContext = new Board(new Chains(new ObservableCollection<ChainNodeViewModel>([node])));

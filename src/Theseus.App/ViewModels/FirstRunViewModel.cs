@@ -2,7 +2,6 @@ using Theseus.Model.Diagnostics;
 using Theseus.Model.Projects;
 using Theseus.Model.Settings;
 using Theseus.Model.Setup;
-using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 

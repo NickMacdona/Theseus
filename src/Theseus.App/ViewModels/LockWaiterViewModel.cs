@@ -1,5 +1,3 @@
-using Theseus.ViewModels.Primitives;
-
 namespace Theseus.App.ViewModels;
 
 /// <summary>One request waiting for a lock, as the board's lock strip shows it.</summary>
