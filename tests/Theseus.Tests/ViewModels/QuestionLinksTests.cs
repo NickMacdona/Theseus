@@ -167,6 +167,6 @@ public class QuestionLinksTests
         ProjectOverview overview = ProjectOverview.For(reading.File!, pieces, [], [], 0, others: [asker]);
 
         return ProjectViewModel.Build(reading, pieces, LinksOn([], board), _views.Tabs(project), new MemorySettingsStore(),
-            _views.Actions with { GoToPlace = _places.Add }, overview: overview);
+            _views.Actions with { GoToPlace = _places.Add }, edits: _views.Edits, overview: overview);
     }
 }
