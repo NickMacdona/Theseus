@@ -57,7 +57,7 @@ public sealed class UpdateViewModel : ObservableObject
         CancelDownloadCommand = new Command(_ =>
         {
             _download?.Cancel();
-            CancelDownloadCommand.RaiseCanExecuteChanged();
+            CancelDownloadCommand!.RaiseCanExecuteChanged();
         }, _ => _download is { IsCancellationRequested: false }, this);
     }
 
