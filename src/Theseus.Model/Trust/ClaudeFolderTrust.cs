@@ -56,7 +56,7 @@ public sealed class ClaudeFolderTrust
     /// Claude Code honours it for a linked worktree without trusting the main clone the worktree belongs to (measured in
     /// 2.1.334, 2026-12-02).
     /// </summary>
-    public static string OwnKeyOf(string folder) => Spelled(RepositoryRoot.WorkingTreeOf(folder) ?? Path.GetFullPath(folder));
+    public string OwnKeyOf(string folder) => Spelled(RepositoryRoot.WorkingTreeOf(folder) ?? Path.GetFullPath(folder));
 
     /// <summary>
     /// The folders Claude Code will ask about, one need per record, in the order given. A folder counts as trusted when

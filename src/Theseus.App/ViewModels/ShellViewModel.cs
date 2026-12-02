@@ -181,7 +181,6 @@ public sealed partial class ShellViewModel : ObservableObject
         // Asked at each start, from the settings as they are then; the card's own branch is named after its records folder
         // (review of PR 2c, finding 1). A card with a role of its own, or whose row's branch is none, gets none: Theseus
         // wrote it no branch to make (review of 1.1e PR 6, finding 7).
-        launcher.TrustFolders = folders => Settings?.FolderTrust?.KeepLaunch(folders);
         launcher.BranchRulesFor = workstream =>
             workstream.Role == WorkstreamRole.None
             && !string.Equals(RowBranchOf(workstream), Theseus.Model.Proposals.ProposalRow.NoBranch, StringComparison.OrdinalIgnoreCase)

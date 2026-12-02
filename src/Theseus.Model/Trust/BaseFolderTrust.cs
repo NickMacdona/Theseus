@@ -7,10 +7,9 @@ namespace Theseus.Model.Trust;
 /// The base folders Theseus keeps trusted, one plain-folder record each (objective 1.3f, Nigel 2026-11-27: "Having a setting
 /// that requires adding more and more trusted directories really does not work"). Claude Code walks up from a plain start
 /// folder to the first trusted one, so a card that starts in a plain folder under a base folder is never asked; a card with
-/// worktrees starts in its workstream folder for that reason, and each repository a launch starts in or adds gets its own record
-/// (<see cref="KeepLaunch"/>). A base folder
-/// whose key is not the folder itself (one inside a repository, or a worktree) is refused, as are a home folder, a drive's
-/// root and a holdout.
+/// worktrees starts in its workstream folder for that reason, and each repository a launch starts in or adds gets its own
+/// record (<see cref="KeepLaunch"/>). A base folder whose key is not the folder itself (one inside a repository, or a
+/// worktree) is refused, as are a home folder, a drive's root and a holdout.
 /// </summary>
 public sealed class BaseFolderTrust
 {
@@ -193,11 +192,11 @@ public sealed class BaseFolderTrust
             .Where(folder => !string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder))
             .Select(Full)
             .Where(folder => bases.Any(baseFolder => Within(folder, baseFolder)))
-            .Where(folder => Guarded(folder) is null && Guarded(Full(ClaudeFolderTrust.OwnKeyOf(folder))) is null)
+            .Where(folder => Guarded(folder) is null && Guarded(Full(_trust.OwnKeyOf(folder))) is null)
             .ToList();
 
         var needs = _trust.Needs(candidates)
-            .Select(need => new FolderTrustNeed(need.Folder, ClaudeFolderTrust.OwnKeyOf(need.Folder)))
+            .Select(need => new FolderTrustNeed(need.Folder, _trust.OwnKeyOf(need.Folder)))
             .DistinctBy(need => need.Key, StringComparer.Ordinal)
             .ToList();
 
