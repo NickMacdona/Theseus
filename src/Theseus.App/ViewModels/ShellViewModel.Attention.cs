@@ -10,7 +10,7 @@ namespace Theseus.App.ViewModels;
 public sealed partial class ShellViewModel
 {
     /// <summary>The pieces' stable ids (7.3), given as each read of the projects lands.</summary>
-    public PieceIdBook PieceIds { get; } = new(System.IO.Path.Combine(App.DataDirectory, "piece-ids.json"));
+    public PieceIdBook PieceIds => _stores.PieceIds;
 
     /// <summary>Where the owner's spec acceptances, ticks and report confirmations are recorded against their piece (7.3); null for nowhere.</summary>
     public PieceEvents? PieceEvents { get; set; }

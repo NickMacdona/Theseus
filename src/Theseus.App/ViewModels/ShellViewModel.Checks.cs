@@ -14,9 +14,6 @@ namespace Theseus.App.ViewModels;
 /// </summary>
 public sealed partial class ShellViewModel
 {
-    // The dispatcher the view model was made on, the window's: the steps are queued there, after the board is drawn.
-    private readonly Dispatcher _checksDispatcher = Dispatcher.CurrentDispatcher;
-
     // Each step is tried once for a build's session, or a project's set of unnamed builds, so one that cannot be taken is not
     // tried on every refresh, while a build reworked in a new session is checked again.
     private readonly HashSet<string> _checksTried = new(StringComparer.OrdinalIgnoreCase);
@@ -57,9 +54,9 @@ public sealed partial class ShellViewModel
             return [];
         }
 
-        if (_ledgerRead is not { } read || DateTimeOffset.UtcNow - read.At > TimeSpan.FromSeconds(5))
+        if (_ledgerRead is not { } read || _clock.UtcNow - read.At > TimeSpan.FromSeconds(5))
         {
-            _ledgerRead = read = (DateTimeOffset.UtcNow, RunLedger.Read());
+            _ledgerRead = read = (_clock.UtcNow, RunLedger.Read());
         }
 
         return read.Runs;
@@ -171,7 +168,7 @@ public sealed partial class ShellViewModel
         }
 
         _checksQueued.Add(reading.Name);
-        _checksDispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        _dispatcher.PostWhenIdle(() =>
         {
             _checksQueued.Remove(reading.Name);
 
@@ -298,7 +295,6 @@ public sealed partial class ShellViewModel
         ];
     }
 
-    private readonly Theseus.Model.Waits.LeftPaused _leftPaused = new(System.IO.Path.Combine(App.DataDirectory, "left-paused.json"));
 
     /// <summary>"Let it run again" on a card the owner paused that Theseus made: unpaused and started (review of 1.6b, finding 3).</summary>
     public void UnpauseAndStart(string cardKey)
@@ -319,8 +315,8 @@ public sealed partial class ShellViewModel
     /// <summary>"Leave it paused" on a paused card's question: recorded, and the question is not asked again for this pause (1.6b).</summary>
     public void LeavePaused(string cardKey, DateTimeOffset pausedUtc)
     {
-        _leftPaused.Leave(cardKey, pausedUtc);
-        _ownerEvents.Add(new OwnerEvent(cardKey, "The owner chose to leave you paused.", DateTimeOffset.UtcNow));
+        _stores.LeftPaused.Leave(cardKey, pausedUtc);
+        _stores.OwnerEvents.Add(new OwnerEvent(cardKey, "The owner chose to leave you paused.", _clock.UtcNow));
         Notice = $"{Board.Card(cardKey)?.Title ?? cardKey} stays paused.";
         Refresh();
     }
@@ -336,7 +332,7 @@ public sealed partial class ShellViewModel
 
         // A pause the owner chose to leave is not asked about again until the card is paused again (1.6b).
         return [.. cannotRun.Concat(headless).Where(wait => !(wait is { Kind: WaitKind.ResetBreaker or WaitKind.CheckCannotRun, CardKey: { } key, Since: { } since }
-                                                               && _leftPaused.IsLeft(key, since)))];
+                                                               && _stores.LeftPaused.IsLeft(key, since)))];
     }
 
     private static string Sentence(string text) => text.EndsWith('.') ? text : text + ".";

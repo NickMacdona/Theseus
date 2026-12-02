@@ -17,7 +17,7 @@ public sealed partial class ShellViewModel
 
     private ProjectStopper Stopper => new(_settings, Board.Card, project => Runner.Stop(project), Duties,
         (caption, question, action) => ConfirmProjectClose?.Invoke(caption, question, action) == true,
-        text => Notice = text, () => DateTimeOffset.UtcNow)
+        text => Notice = text, () => _clock.UtcNow)
     {
         Changed = Refresh,
         OthersOf = name => [.. Board.Cards.Where(card => string.Equals(card.Workstream.Project, name, StringComparison.OrdinalIgnoreCase))

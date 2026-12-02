@@ -40,7 +40,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
             _dutyTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = DutyLook };
             _dutyTimer.Tick += (_, _) => TickDuties();
             _dutyTimer.Start();
-            value.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(ShowDuties);
+            value.Changed += (_, _) => _dispatcher.Post(ShowDuties);
         }
     }
 
@@ -73,7 +73,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
             .OrderBy(each => each.Title, StringComparer.CurrentCultureIgnoreCase)];
         var actions = new DutiesActions(book, TitleOf, RecordDutyEvent, model => AskDuty?.Invoke(model) == true,
             text => ConfirmDutyDelete?.Invoke(text) == true, cards, TickDuties,
-            (key, name) => [.. _cardEvents.For(key)
+            (key, name) => [.. _stores.CardEvents.For(key)
                 .Where(each => each.Text.StartsWith($"Duty \"{name}\"", StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(each => each.AtUtc)
                 .Take(20)
@@ -85,7 +85,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
     /// <summary>Keeps a change to a card's duties in its History and in the log, as an MCP call or a window makes it.</summary>
     public void RecordDutyEvent(string card, string text)
     {
-        _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, card, text));
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card, text));
         TheseusLog.Information("Duty on {Card}: {What}", card, text);
     }
 
@@ -115,7 +115,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
             var given = book.Live.Where(duty => duty.State is { DeliveredUtc: not null, SeenWorking: false })
                 .Select(duty => duty.Card).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var decision in DutyScheduler.Decide(book.Live, cards, settings, DateTimeOffset.UtcNow, TimeZoneInfo.Local, CriterionTicked))
+            foreach (var decision in DutyScheduler.Decide(book.Live, cards, settings, _clock.UtcNow, TimeZoneInfo.Local, CriterionTicked))
             {
                 if (decision.Action == DutyAction.Run && !given.Add(decision.Duty.Card))
                 {
@@ -170,7 +170,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
     {
         foreach (var duty in book.Live.Where(duty => duty.State.DeliveredUtc is not null))
         {
-            var (outcome, detail, seen) = DutyScheduler.Observe(duty, cards.GetValueOrDefault(duty.Card), DateTimeOffset.UtcNow);
+            var (outcome, detail, seen) = DutyScheduler.Observe(duty, cards.GetValueOrDefault(duty.Card), _clock.UtcNow);
 
             if (outcome is null)
             {
@@ -224,7 +224,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
     private void Run(DutyBook book, Duty duty, int missed)
     {
         var since = duty.State.LastRunUtc ?? duty.SetUtc;
-        IReadOnlyList<string> changes = [.. _cardEvents.For(duty.Card)
+        IReadOnlyList<string> changes = [.. _stores.CardEvents.For(duty.Card)
             .Where(each => each.AtUtc > since && !each.Text.StartsWith("Duty ", StringComparison.Ordinal))
             .Select(each => $"{each.AtUtc.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)} {each.Text}")];
         var text = DutyPrompt.For(duty, changes, missed, TimeZoneInfo.Local);
@@ -271,15 +271,15 @@ public sealed partial class ShellViewModel : IDutyDelivery
             .Where(candidate => !given.Contains(candidate.Card.Key) && cards.ContainsKey(candidate.Card.Key))
             .Select(candidate => candidate with { Card = cards[candidate.Card.Key], StatusSinceUtc = cards[candidate.Card.Key].StatusSinceUtc })];
 
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = DateOnly.FromDateTime(_clock.UtcNow.LocalDateTime);
 
         foreach (var (card, why) in _queueReasons.Changed([.. fresh.Select(candidate => (candidate.Card.Key,
-                     OvernightQueue.Refusal(candidate, book.QueueRecordFor(candidate.Card.Key), settings, DateTimeOffset.UtcNow, today)))]))
+                     OvernightQueue.Refusal(candidate, book.QueueRecordFor(candidate.Card.Key), settings, _clock.UtcNow, today)))]))
         {
             TheseusLog.Information("Overnight queue: {Card}: {Why}", card, why);
         }
 
-        foreach (var resume in OvernightQueue.Choose(fresh, book.QueueRecordFor, settings, DateTimeOffset.UtcNow, TimeZoneInfo.Local))
+        foreach (var resume in OvernightQueue.Choose(fresh, book.QueueRecordFor, settings, _clock.UtcNow, TimeZoneInfo.Local))
         {
             var delivery = SafeDeliver(resume.Card, DutyRunReason.Queue, resume.Instruction);
             var said = delivery.Kind == DutyDeliveryKind.Delivered
@@ -352,7 +352,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
             StoppedByOwner = settings.CardsStoppedByOwner.Contains(card.Key, StringComparer.OrdinalIgnoreCase)
                              || (workstream.Project is { } project && settings.ProjectRunStates.ContainsKey(project)),
             IsAsking = card.Question is not null,
-            IsStopping = step is not null && _stopRequests.Waiting(step.SessionId) is not null,
+            IsStopping = step is not null && _stores.StopRequests.Waiting(step.SessionId) is not null,
             StatusSinceUtc = card.LifecycleSinceUtc,
             TellWaiting = step is not null && Tells.Waiting.Waiting(step.SessionId) is not null,
         };
@@ -450,7 +450,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
 
     private void Record(Duty duty, string what)
     {
-        _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, duty.Card, $"Duty \"{duty.Name}\" {what}"));
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, duty.Card, $"Duty \"{duty.Name}\" {what}"));
         TheseusLog.Information("Duty {Id} \"{Name}\" on {Card}: {What}", duty.Id, duty.Name, duty.Card, what);
     }
 
@@ -472,7 +472,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
             return "it has no session to hand it to";
         }
 
-        if (!Tells.Queue(card.Key, card.Title, step.SessionId, instruction, DateTimeOffset.UtcNow))
+        if (!Tells.Queue(card.Key, card.Title, step.SessionId, instruction, _clock.UtcNow))
         {
             return "its instruction could not be left for it";
         }

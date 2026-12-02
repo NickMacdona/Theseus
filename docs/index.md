@@ -36,6 +36,7 @@ session can carry on where it left off.
   what none of it protects against.
 - [Architecture](architecture.md): for anyone changing Theseus: its layers and features, and where each piece of new
   work belongs.
+- [The shell's partials](shell-shared-fields.md): which feature owns each file of the main view model, and the fields they share.
 - [Keyboard shortcuts](shortcuts.md).
 
 Press **F1** in Theseus, or choose **Help > View help**, to open these pages.

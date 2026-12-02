@@ -87,7 +87,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var outcome = Answering.Answer(new OwnerAnswerTarget(card.Key, card.Title, sessionId, reach), answer, DateTimeOffset.UtcNow,
+        var outcome = Answering.Answer(new OwnerAnswerTarget(card.Key, card.Title, sessionId, reach), answer, _clock.UtcNow,
             wake: () => StepsFor([card]).FirstOrDefault() is { } step && Wake(step, HandInMarker) == ConsoleTypingOutcome.Sent,
             resume: () =>
             {
@@ -97,7 +97,7 @@ public sealed partial class ShellViewModel
             });
 
         TheseusLog.Information("Answered {Workstream}'s question on the board: {Route}", card.Key, outcome.Route);
-        _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, card.Key, outcome.Said));
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, outcome.Said));
         Notice = outcome.Said;
         SyncLifecycles();
     }

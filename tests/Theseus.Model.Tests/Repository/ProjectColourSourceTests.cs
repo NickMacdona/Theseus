@@ -15,7 +15,7 @@ public partial class ProjectColourSourceTests
     [Test]
     public void TheBoardCard_TheTab_AndTheKanbanRow_TakeTheirColourFromProjectColoursOf()
     {
-        var shell = Source("ViewModels", "ShellViewModel.cs");
+        var shell = Source("ViewModels", "ShellViewModel.Projects.cs");
         var kanban = Source("ViewModels", "ShellViewModel.Kanban.cs");
 
         Assert.Multiple(() =>
@@ -31,7 +31,7 @@ public partial class ProjectColourSourceTests
     [Test]
     public void EveryColoursDictionary_ThoseThreeRead_ComesFromProjectColoursFor()
     {
-        var shell = Source("ViewModels", "ShellViewModel.cs") + Source("ViewModels", "ShellViewModel.Kanban.cs");
+        var shell = Source("ViewModels", "ShellViewModel.Projects.cs") + Source("ViewModels", "ShellViewModel.Kanban.cs");
         var colourDictionaries = Regex.Matches(shell, @"var colours = (?<from>[^;]+);").Select(match => match.Groups["from"].Value);
 
         // Project properties writes a newly chosen colour into the saved colours, which is the source itself.
@@ -50,7 +50,7 @@ public partial class ProjectColourSourceTests
         {
             "NewWorkstreamViewModel.cs: ColourHex = _colours.Allocate(new ColourAllocationState(ColoursInUse(), []))",
             "ProjectTabViewModel.cs: ColourHex = colourOf?.Invoke(reading.Name)",
-            "ShellViewModel.cs: card.ColourHex = ProjectColours.Of(colours, reading.Name) ?? ProjectCardViewModel.NoColour",
+            "ShellViewModel.Projects.cs: card.ColourHex = ProjectColours.Of(colours, reading.Name) ?? ProjectCardViewModel.NoColour",
             "ShellViewModel.Kanban.cs: ColourHex = colour",
             "ShellViewModel.Kanban.cs: ColourHex = colour",
             "TagFilterRowViewModel.cs: ColourHex = colourHex",

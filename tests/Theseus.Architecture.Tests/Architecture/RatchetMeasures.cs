@@ -43,12 +43,15 @@ public sealed partial class RatchetMeasures
             counts["package references, Theseus.Model"] = RuntimePackage().Count(File.ReadAllText(model));
         }
 
-        counts["lines in ShellViewModel*.cs"] = everything
-            .Where(file => Path.GetFileName(file.Path).StartsWith("ShellViewModel", StringComparison.Ordinal))
-            .Sum(file => file.Text.Split('\n').Length);
+        // The shell is one class cut into partials, so it is measured as one: the lines inside its class bodies, and one
+        // file however many partials call the log.
+        List<CSharpCode> shell = [.. everything.Where(file => Path.GetFileName(file.Path).StartsWith("ShellViewModel", StringComparison.Ordinal))];
+        counts["lines in ShellViewModel*.cs"] = shell.Sum(file => ClassBodyLines(file.Text));
         counts["Refresh() call sites"] = everything.Sum(file => RefreshCall().Count(file.Code));
         counts["files calling TheseusLog"] = everything
-            .Count(file => Path.GetFileName(file.Path) != "TheseusLog.cs" && TheseusLogCall().IsMatch(file.Code));
+            .Where(file => !shell.Contains(file))
+            .Count(file => Path.GetFileName(file.Path) != "TheseusLog.cs" && TheseusLogCall().IsMatch(file.Code))
+            + (shell.Any(file => TheseusLogCall().IsMatch(file.Code)) ? 1 : 0);
         counts["Process.Start calls"] = everything.Sum(file => ProcessStart().Count(file.Code));
         counts["Theseus.Model namespaces in a cycle"] = new NamespaceGraph(source.Core, "Theseus.Model").InCycles().Count;
 
@@ -64,6 +67,15 @@ public sealed partial class RatchetMeasures
 
     /// <summary>Each measure by name, in name order.</summary>
     public IReadOnlyDictionary<string, int> Counts { get; }
+
+    private static int ClassBodyLines(string text)
+    {
+        string[] lines = text.Split('\n');
+        int open = Array.FindIndex(lines, line => line.TrimEnd() == "{");
+        int close = Array.FindLastIndex(lines, line => line.TrimEnd() == "}");
+
+        return open < 0 || close <= open ? lines.Length : close - open - 1;
+    }
 
     private static int StaticClasses(CSharpCode file, Kind kind)
     {

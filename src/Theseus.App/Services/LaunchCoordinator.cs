@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Diagnostics;
@@ -28,6 +27,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     private readonly string _launcherPath;
     private readonly ISettingsStore _settings;
     private readonly IClock _clock;
+    private readonly IProcessRunner _processes;
     private readonly Action<string, string, Guid>? _ticketIssued;
 
     /// <summary>Creates the coordinator and starts listening for shims.</summary>
@@ -41,6 +41,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         string pipeName,
         string launcherPath,
         ISettingsStore settings,
+        IProcessRunner processes,
         Action<string, string, Guid>? ticketIssued = null)
     {
         _sink = sink;
@@ -52,6 +53,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         _launcherPath = launcherPath;
         _settings = settings;
         _clock = clock;
+        _processes = processes;
         _ticketIssued = ticketIssued;
 
         _pipe = new LaunchPipeServer(pipeName, sink, clock);
@@ -275,7 +277,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             Settings = SettingsFor(workstream, sessionId, memory),
         };
 
-        var plan = WorkstreamLaunchPlanner.Plan(request, DateTimeOffset.UtcNow.AddMinutes(2));
+        var plan = WorkstreamLaunchPlanner.Plan(request, _clock.UtcNow.AddMinutes(2));
 
         var runId = Guid.NewGuid();
 
@@ -312,7 +314,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
 
         _runs.Append(new SessionRun(runId, sessionId, workstream.Key, launching.WorkingDirectory,
             null, resume ? SessionLaunchMode.Resume : SessionLaunchMode.FirstRun, workstream.Prompt,
-            workstream.Title, workstream.ColorHex, DateTimeOffset.UtcNow, null, null, null, null,
+            workstream.Title, workstream.ColorHex, _clock.UtcNow, null, null, null, null,
             SessionExitReason.Unknown)
         {
             WindowName = windowName,
@@ -349,7 +351,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             Settings = SettingsFor(workstream, sessionId, memory),
         };
 
-        var spec = WorkstreamLaunchPlanner.Plan(request, DateTimeOffset.UtcNow).Ticket.Spec;
+        var spec = WorkstreamLaunchPlanner.Plan(request, _clock.UtcNow).Ticket.Spec;
         var stopText = StopRequest.For(settings.StopPrompt, new StopTarget(workstream.Title, handoff));
         var runId = Guid.NewGuid();
 
@@ -360,7 +362,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
 
         _runs.Append(new SessionRun(runId, sessionId, workstream.Key, launching.WorkingDirectory,
             null, mode == LaunchMode.Resume ? SessionLaunchMode.Resume : SessionLaunchMode.FirstRun, workstream.Prompt,
-            workstream.Title, workstream.ColorHex, DateTimeOffset.UtcNow, null, null, null, null,
+            workstream.Title, workstream.ColorHex, _clock.UtcNow, null, null, null, null,
             SessionExitReason.Unknown));
 
         Headless!.Submit(new HeadlessSubmission(workstream, spec, reason, stopText) { Piece = PieceFor?.Invoke(workstream), ForWork = ForWorkOf?.Invoke(workstream) ?? [] });
@@ -419,22 +421,11 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         }
     }
 
-    private static void Start(WorkstreamLaunchPlan plan)
+    private void Start(WorkstreamLaunchPlan plan)
     {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = plan.TerminalExecutablePath,
-            UseShellExecute = false,
-        };
-
-        foreach (var argument in plan.TerminalArguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        var terminal = Process.Start(startInfo);
+        using IProcessHandle terminal = _processes.Start(new ProcessStartRequest(plan.TerminalExecutablePath, plan.TerminalArguments, string.Empty));
 
         TheseusLog.Debug("Started {Terminal} (process {Process}) with {Arguments}", plan.TerminalExecutablePath,
-            terminal?.Id, string.Join(" | ", plan.TerminalArguments));
+            terminal.ProcessId, string.Join(" | ", plan.TerminalArguments));
     }
 }
