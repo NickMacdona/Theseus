@@ -59,6 +59,10 @@ public sealed record LockTicket(
 {
     private const string AloneKind = "held-alone:";
 
+    /// <summary>This ticket as anyone but its requester may see it: without its token.</summary>
+    public LockHolder PublicView() =>
+        new(Who, Purpose, Mode, RequestedUtc, GrantedUtc, ProcessId, WorkingDirectory, Reason, Claims, Card, Commit, Command, Overtaken);
+
     /// <summary>Whether this ticket holds its lock.</summary>
     public bool IsHolder => GrantedUtc is not null;
 

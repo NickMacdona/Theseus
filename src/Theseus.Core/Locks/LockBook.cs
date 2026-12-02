@@ -268,9 +268,10 @@ public sealed class LockBook
             var key = KeyFor(label, request);
             var index = _tickets.FindIndex(ticket => string.Equals(ticket.RequesterKey, key, StringComparison.Ordinal));
             var changed = false;
+            var askedAgain = index >= 0;
             string token;
 
-            if (index >= 0)
+            if (askedAgain)
             {
                 var existing = _tickets[index];
                 token = existing.Token;
@@ -321,7 +322,11 @@ public sealed class LockBook
 
             changed |= Promote(now);
 
-            return (Answer(token, now), changed);
+            // Who, purpose and folder are public in the listing, so asking again proves nothing: the place is kept, the
+            // token stays with whoever first asked.
+            LockAnswer answer = Answer(token, now);
+
+            return (askedAgain ? answer with { Token = null } : answer, changed);
         });
     }
 
@@ -432,7 +437,7 @@ public sealed class LockBook
             {
                 return (new LockAnswer(LockStatus.Refused,
                     $"{request.Who} holds the {name} lock for {request.Purpose}; it is released when that run exits, not by leaving.",
-                    ticket.Token, name), false);
+                    Lock: name), false);
             }
 
             End(index, now, LockEventKind.WaiterDropped, "Left the queue.", "Left the queue.");
@@ -859,7 +864,7 @@ public sealed class LockBook
             : $"held by {holder.Who} for {holder.Purpose}, for {Say(now - holder.GrantedUtc!.Value)}";
 
         return new LockAnswer(LockStatus.Waiting, $"Waiting for the {ticket.Lock} lock, {Ordinal(position)} in the queue; {behind}.",
-            token, ticket.Lock, position, holder, Scope: ticket.Claims);
+            token, ticket.Lock, position, holder?.PublicView(), Scope: ticket.Claims);
     }
 
     private IEnumerable<LockTicket> Waiters(LockTicket ticket) =>

@@ -32,6 +32,8 @@ session can carry on where it left off.
 - [Locks](locks.md): the machine's shared locks for test runs, the docker stack and the local model
   server.
 - [Updates](updates.md): how Theseus finds and installs a newer version.
+- [Threat model](threat-model.md): what Theseus's local server trusts and refuses, how an update is checked, and
+  what none of it protects against.
 - [Keyboard shortcuts](shortcuts.md).
 
 Press **F1** in Theseus, or choose **Help > View help**, to open these pages.

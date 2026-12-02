@@ -58,13 +58,24 @@ field() {
   printf '%s' "$RESPONSE" | node -e 'let s = ""; process.stdin.on("data", c => s += c).on("end", () => { try { const v = JSON.parse(s)[process.argv[1]]; process.stdout.write(v == null ? "" : String(v)); } catch { } })' "$1" 2>/dev/null
 }
 
+# Theseus refuses every lock call without its lock secret, which it writes to its data folder at each start. It goes to
+# curl on stdin, never on a command line another process could read.
+secret_config() {
+  local file="${LOCALAPPDATA:-$HOME/AppData/Local}/Theseus/locks.secret" secret="${THESEUS_LOCKS_SECRET:-}"
+  if [ -z "$secret" ] && [ -r "$file" ]; then
+    secret=$(tr -d '\r\n' < "$file")
+  fi
+  printf 'header = "Authorization: Bearer %s"\n' "$secret"
+}
+
 call() {
   local verb="$1" body="$2" code
-  RESPONSE=$(curl -s -m 10 -o - -w '\n%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary "$body" "$URL/$verb" 2>/dev/null)
+  RESPONSE=$(secret_config | curl -K - -s -m 10 -o - -w '\n%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary "$body" "$URL/$verb" 2>/dev/null)
   code="${RESPONSE##*$'\n'}"
   RESPONSE="${RESPONSE%$'\n'*}"
   case "$code" in
     200|400) [ "$(field status)" != "" ] ;;
+    403) echo "REFUSED by Theseus: $(field detail)" >&2; return 1 ;;
     *) return 1 ;;
   esac
 }
@@ -143,9 +154,17 @@ wait_for_legacy_holder() {
   done
 }
 
+# Theseus hands a ticket's token only to the request that created it: asking again with the same names keeps the place
+# but returns no token, because the names are public. So a wait run again finds its token here, kept from the first ask.
+token_file() {
+  local folder="${THESEUS_LOCK_TOKENS_DIR:-${LOCALAPPDATA:-$HOME/AppData/Local}/Theseus/lock-tokens}"
+  mkdir -p "$folder" 2>/dev/null
+  printf '%s/%s' "$folder" "$(printf '%s' "$1" | sha1sum | cut -c1-40)"
+}
+
 # Queues for a lock until granted or the budget runs out. Leaves TOKEN set either way.
 queue() {
-  local lock="$1" who="$2" label="$3" budget="$4" last="" status detail
+  local lock="$1" who="$2" label="$3" budget="$4" last="" status detail kept
   local body
   if [ -z "$lock" ] && [ -z "$scope_option" ] && [ -z "$command_text" ]; then
     lock="tests"
@@ -160,6 +179,15 @@ queue() {
   WAIT_LEFT="$budget"
   call_waiting request "$body" "$WAIT_LEFT" || return 1
   TOKEN=$(field token)
+  kept=$(token_file "$lock|$scope_option|$command_text|$who|$label|$(pwd -W 2>/dev/null || pwd)")
+  if [ -n "$TOKEN" ]; then
+    printf '%s' "$TOKEN" > "$kept" 2>/dev/null
+  elif [ -r "$kept" ]; then
+    TOKEN=$(cat "$kept")
+  elif [ "$(field status)" = "waiting" ] || [ "$(field status)" = "granted" ]; then
+    echo "LOCK REFUSED: a request with this name and label from this folder is already queued, and only whoever asked first has its token. Use another label, or wait for it to finish." >&2
+    return 2
+  fi
   if [ "$(field status)" = "waiting" ] && [ "$budget" -gt 0 ]; then
     echo "QUEUED for the $(field lock) lock. Token: $TOKEN"
     echo "To leave the queue: ndc-test-lock.sh release $TOKEN   (or: ndc-test-lock.sh leave \"$who\" \"$label\")"
@@ -299,9 +327,11 @@ case "${1:-status}" in
     exit "$result"
     ;;
   status)
-    listing=$(curl -s -m 10 "$URL/" 2>/dev/null)
+    listing=$(secret_config | curl -K - -s -m 10 "$URL/" 2>/dev/null)
     if [ -z "$listing" ]; then
       echo "THESEUS NOT REACHABLE at $URL - no lock can be granted until it is running."
+    elif RESPONSE="$listing" && [ "$(field status)" = "refused" ]; then
+      echo "REFUSED by Theseus: $(field detail)"
     else
       printf '%s' "$listing" | node -e '
         let s = ""; process.stdin.on("data", c => s += c).on("end", () => {

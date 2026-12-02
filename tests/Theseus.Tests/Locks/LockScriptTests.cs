@@ -19,6 +19,7 @@ namespace Theseus.Tests.Locks;
 public class LockScriptTests
 {
     private const string GitBash = @"C:\Program Files\Git\bin\bash.exe";
+    private const string LockSecret = "lock-script-test-secret";
 
     private string _directory = string.Empty;
     private McpHttpServer _server = null!;
@@ -43,7 +44,8 @@ public class LockScriptTests
         var port = FreePort();
         var handler = new McpHandler(new WorkLog(Path.Combine(_directory, "work.jsonl")), () => [], _ => null, () => DateTimeOffset.UtcNow);
 
-        _server = new McpHttpServer(handler, port, new LockHttpApi(_book, () => DateTimeOffset.UtcNow));
+        _server = new McpHttpServer(handler, port, new LocalRequestGate(new SessionSecrets(new byte[32]), _ => false, LockSecret),
+            new LockHttpApi(_book, () => DateTimeOffset.UtcNow));
         Assert.That(_server.Start(), Is.True);
         _url = $"http://localhost:{port}/locks";
     }
@@ -182,6 +184,57 @@ public class LockScriptTests
     }
 
     [Test]
+    public void AWaitRunAgain_KeepsItsPlace_WithTheTokenItWasFirstGiven()
+    {
+        HoldTestsLock();
+        (int _, string first) = Script("wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 1");
+        string token = first.Split("Token: ")[1].Split('\n')[0].Trim();
+
+        (int code, string again) = Script("wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 1");
+
+        Assert.That(code, Is.EqualTo(1), again);
+        Assert.That(again, Does.Contain($"Token: {token}"));
+        Assert.That(_book.Snapshot(), Has.Count.EqualTo(2), "still one place, not two");
+    }
+
+    [Test]
+    public void AnotherCaller_AskingWithTheSameNames_IsNotGivenTheToken()
+    {
+        HoldTestsLock();
+        Script("wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 1");
+        string elsewhere = Path.Combine(_directory, "other-tokens").Replace('\\', '/');
+
+        (int code, string output) = Script("wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 1",
+            new Dictionary<string, string> { ["THESEUS_LOCK_TOKENS_DIR"] = elsewhere });
+
+        Assert.That(code, Is.EqualTo(2), output);
+        Assert.That(output, Does.Contain("only whoever asked first has its token"));
+    }
+
+    [Test]
+    public void TheLockSecret_IsReadFromTheseusDataFolder_WhenNoVariableGivesIt()
+    {
+        string local = Path.Combine(_directory, "local");
+        Directory.CreateDirectory(Path.Combine(local, "Theseus"));
+        File.WriteAllText(Path.Combine(local, "Theseus", "locks.secret"), LockSecret + "\r\n");
+
+        (int code, string output) = Script("run \"KITE-1190\" \"Api.Contacts.Tests\" -- true",
+            new Dictionary<string, string> { ["THESEUS_LOCKS_SECRET"] = string.Empty, ["LOCALAPPDATA"] = local });
+
+        Assert.That(code, Is.Zero, output);
+    }
+
+    [Test]
+    public void WithoutTheLockSecret_TheScriptSaysTheseusRefusedIt()
+    {
+        (int code, string output) = Script("run \"KITE-1190\" \"Api.Contacts.Tests\" -- true",
+            new Dictionary<string, string> { ["THESEUS_LOCKS_SECRET"] = "wrong", ["NDC_TEST_LOCK_WAIT"] = "0" });
+
+        Assert.That(code, Is.Not.Zero, output);
+        Assert.That(output, Does.Contain("REFUSED by Theseus"));
+    }
+
+    [Test]
     public void AQueuedWait_ReleasedByItsToken_LeavesTheQueue()
     {
         HoldTestsLock();
@@ -297,6 +350,8 @@ public class LockScriptTests
         start.ArgumentList.Add("-c");
         start.ArgumentList.Add(commandLine);
         start.Environment["THESEUS_LOCKS_URL"] = _url;
+        start.Environment["THESEUS_LOCKS_SECRET"] = LockSecret;
+        start.Environment["THESEUS_LOCK_TOKENS_DIR"] = Path.Combine(_directory, "lock-tokens").Replace('\\', '/');
         start.Environment["NDC_TEST_LOCK_DIR"] = LegacyLockDirectory.Replace('\\', '/');
 
         foreach (var (name, value) in environment ?? new Dictionary<string, string>())

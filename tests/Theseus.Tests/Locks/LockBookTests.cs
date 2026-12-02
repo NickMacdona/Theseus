@@ -54,16 +54,39 @@ public class LockBookTests
     }
 
     [Test]
-    public void Request_AskedAgainBySameRequester_KeepsItsPlaceAndToken()
+    public void Request_AskedAgainWithTheSameNames_KeepsItsPlace_ButNotItsToken()
     {
         Ask("Legacy job migration", "PersistenceTests.Jobs");
-        var first = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer first = Ask("KITE-1190", "Api.Contacts.Tests");
         Ask("LEDGER", "Api.Ledger.Tests");
 
-        var again = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer again = Ask("KITE-1190", "Api.Contacts.Tests");
 
-        Assert.That(again.Token, Is.EqualTo(first.Token));
+        Assert.That(again.Token, Is.Null, "who, purpose and folder are public, so asking again proves nothing");
         Assert.That(again.Position, Is.EqualTo(1));
+        Assert.That(_book.Check(first.Token!).Position, Is.EqualTo(1), "the first asker's token still holds the place");
+    }
+
+    [Test]
+    public void Request_NamingAnotherSessionsHold_IsNotGivenItsToken()
+    {
+        LockAnswer held = _book.Request(new LockRequest(LockNames.DevStack, "KITE-679", "WREN editor", HoldMode.Session, SessionId: "s-1"));
+
+        LockAnswer forged = _book.Request(new LockRequest(LockNames.DevStack, "Anyone", "anything", HoldMode.Session, SessionId: "s-1"));
+
+        Assert.That(held.Token, Is.Not.Null);
+        Assert.That(forged.Token, Is.Null);
+    }
+
+    [Test]
+    public void Leave_OfAHeldTicket_IsRefused_WithoutItsToken()
+    {
+        Ask("KITE-1190", "Api.Contacts.Tests");
+
+        LockAnswer refused = _book.Leave(new LockRequest(LockNames.Tests, "KITE-1190", "Api.Contacts.Tests", HoldMode.Process, @"C:\dev\work"));
+
+        Assert.That(refused.Status, Is.EqualTo(LockStatus.Refused));
+        Assert.That(refused.Token, Is.Null);
     }
 
     [Test]

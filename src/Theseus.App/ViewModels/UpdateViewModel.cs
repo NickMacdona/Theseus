@@ -17,6 +17,7 @@ public sealed class UpdateViewModel : ObservableObject
     private readonly string _currentVersion;
     private readonly string _downloadDirectory;
     private readonly Action<string> _install;
+    private readonly IInstallerSignature _signature;
     private AvailableRelease? _offer;
     private string? _putAside;
     private string _status = string.Empty;
@@ -30,8 +31,11 @@ public sealed class UpdateViewModel : ObservableObject
     /// <param name="currentVersion">The running build's stamp.</param>
     /// <param name="downloadDirectory">Where a verified installer is saved before it runs.</param>
     /// <param name="install">Runs a verified installer and closes Theseus, given its path.</param>
-    public UpdateViewModel(IReleaseFeed feed, string currentVersion, string downloadDirectory, Action<string> install)
+    /// <param name="signature">Checks the installer's signature before it runs; Theseus's own publisher unless a test says otherwise.</param>
+    public UpdateViewModel(IReleaseFeed feed, string currentVersion, string downloadDirectory, Action<string> install,
+        IInstallerSignature? signature = null)
     {
+        _signature = signature ?? new AuthenticodeSignature(AuthenticodeSignature.TheseusPublisher);
         _feed = feed;
         _currentVersion = currentVersion;
         _downloadDirectory = downloadDirectory;
@@ -266,7 +270,7 @@ public sealed class UpdateViewModel : ObservableObject
 
         try
         {
-            string path = await UpdateDownloader.FetchAsync(_feed, release, _downloadDirectory, download.Token, new Reporter(this));
+            string path = await UpdateDownloader.FetchAsync(_feed, release, _downloadDirectory, _signature, download.Token, new Reporter(this));
 
             EndDownload();
             Status = "Installing: Windows will ask for permission, then Theseus restarts.";
