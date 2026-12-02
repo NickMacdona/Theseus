@@ -12,11 +12,11 @@ namespace Theseus.App.ViewModels;
 public sealed class BoardTags
 {
     private readonly BoardViewModel _board;
-    private readonly IBoardStore _store;
+    private readonly IBoardRepository _store;
     private readonly ISettingsStore _settings;
 
     /// <summary>Creates the tags over the board and its stores.</summary>
-    internal BoardTags(BoardViewModel board, IBoardStore store, ISettingsStore settings)
+    internal BoardTags(BoardViewModel board, IBoardRepository store, ISettingsStore settings)
     {
         _board = board;
         _store = store;

@@ -82,7 +82,7 @@ public class StartRequestBookTests
 
     private StartRequestBook Book() => new(new StartRequestStore(_path), new FixedClock(Nine));
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

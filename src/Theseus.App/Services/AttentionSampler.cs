@@ -36,7 +36,7 @@ public sealed class AttentionSampler : IDisposable
     public static readonly TimeSpan IdleAfter = TimeSpan.FromMinutes(5);
 
     private readonly Func<IReadOnlyList<Workstream>> _workstreams;
-    private readonly ISessionRegistryReader _registry;
+    private readonly IClaudeSessionRegistry _registry;
     private readonly AttentionLog _log;
     private readonly AttentionCheckpoint _checkpoint;
     private readonly JsonLinesFile<AttentionGap> _gaps;
@@ -57,7 +57,7 @@ public sealed class AttentionSampler : IDisposable
     /// <param name="sessionCards">Every session the run log knows, with its card.</param>
     /// <param name="theseus">What one of Theseus's windows shows, by its handle, or null when the handle is not Theseus's.</param>
     /// <param name="stampOf">What a card is part of now.</param>
-    public AttentionSampler(Func<IReadOnlyList<Workstream>> workstreams, ISessionRegistryReader registry, AttentionLog log,
+    public AttentionSampler(Func<IReadOnlyList<Workstream>> workstreams, IClaudeSessionRegistry registry, AttentionLog log,
         AttentionCheckpoint checkpoint, JsonLinesFile<AttentionGap> gaps, SessionCards sessionCards, Func<nint, TheseusFocus?> theseus,
         Func<Workstream, AttentionStamp?> stampOf)
     {

@@ -13,14 +13,14 @@ public sealed class RegistryLockLiveness : ILockLiveness
     private static readonly TimeSpan RegistryFreshFor = TimeSpan.FromSeconds(5);
 
     private readonly IProcessProbe _probe;
-    private readonly ISessionRegistryReader _registry;
-    private readonly ISystemClock _clock;
+    private readonly IClaudeSessionRegistry _registry;
+    private readonly IClock _clock;
     private readonly Lock _gate = new();
     private SessionRegistrySnapshot _snapshot = SessionRegistrySnapshot.Empty;
     private DateTimeOffset _readUtc = DateTimeOffset.MinValue;
 
     /// <summary>Creates liveness over the process probe and the session registry.</summary>
-    public RegistryLockLiveness(IProcessProbe probe, ISessionRegistryReader registry, ISystemClock clock)
+    public RegistryLockLiveness(IProcessProbe probe, IClaudeSessionRegistry registry, IClock clock)
     {
         _probe = probe;
         _registry = registry;

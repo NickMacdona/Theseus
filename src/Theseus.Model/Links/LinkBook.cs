@@ -18,12 +18,12 @@ public sealed class LinkBook
     public const string ConfirmedReport = "report confirmed";
 
     private readonly LinkStateStore _store;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private readonly List<Link> _links;
     private readonly Lock _gate = new();
 
     /// <summary>Opens the book from its saved state.</summary>
-    public LinkBook(LinkStateStore store, ISystemClock clock)
+    public LinkBook(LinkStateStore store, IClock clock)
     {
         _store = store;
         _clock = clock;

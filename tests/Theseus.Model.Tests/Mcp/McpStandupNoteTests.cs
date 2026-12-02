@@ -151,7 +151,7 @@ public class McpStandupNoteTests
 
     private static string Text(JsonNode result) => result["content"]![0]!["text"]!.GetValue<string>();
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

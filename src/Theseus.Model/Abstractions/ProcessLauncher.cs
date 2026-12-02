@@ -6,7 +6,7 @@ namespace Theseus.Model.Abstractions;
 /// Starts a child process that shares the caller's console. No stream is redirected: redirection
 /// would replace the child's console with a pipe and Claude Code would lose its interactive terminal.
 /// </summary>
-public sealed class ProcessLauncher : IProcessLauncher
+public sealed class ProcessLauncher : IProcessRunner
 {
     /// <inheritdoc />
     public IProcessHandle Start(ProcessStartRequest request)

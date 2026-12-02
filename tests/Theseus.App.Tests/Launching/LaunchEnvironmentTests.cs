@@ -62,7 +62,7 @@ public class LaunchEnvironmentTests
         return WorkstreamLaunchPlanner.Plan(request, Expiry);
     }
 
-    private sealed class RecordingLauncher : IProcessLauncher
+    private sealed class RecordingLauncher : IProcessRunner
     {
         public List<ProcessStartRequest> Requests { get; } = [];
 
@@ -90,7 +90,7 @@ public class LaunchEnvironmentTests
         public string Create() => "minted";
     }
 
-    private sealed class FixedClock : ISystemClock
+    private sealed class FixedClock : IClock
     {
         public DateTimeOffset UtcNow => Expiry;
     }

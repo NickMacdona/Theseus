@@ -353,7 +353,7 @@ public class LockScriptTests
         return port;
     }
 
-    private sealed class NoSessions : ISessionRegistryReader
+    private sealed class NoSessions : IClaudeSessionRegistry
     {
         public SessionRegistrySnapshot Read() => SessionRegistrySnapshot.Empty;
     }

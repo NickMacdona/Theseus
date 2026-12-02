@@ -101,7 +101,7 @@ public class UsagePollScheduleTests
         Assert.That(UsagePollSchedule.MinimumInterval, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(180)));
     }
 
-    private sealed class MovableClock : ISystemClock
+    private sealed class MovableClock : IClock
     {
         public MovableClock(DateTimeOffset now) => UtcNow = now;
 

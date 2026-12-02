@@ -291,7 +291,7 @@ public class McpLinkToolsTests
         return char.ToUpperInvariant(words[0]) + words[1..];
     }
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

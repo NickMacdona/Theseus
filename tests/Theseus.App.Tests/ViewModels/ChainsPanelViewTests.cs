@@ -362,7 +362,7 @@ public class ChainsPanelViewTests
         new(new Workstream(key, key, "#208DD7", false, @"C:\work", [], "Carry on.", 0, "New", false, false,
             false, null, [], null, Nine));
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

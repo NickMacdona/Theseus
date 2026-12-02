@@ -384,7 +384,7 @@ public class LockBookTests
             _liveness,
             _clock);
 
-    private sealed class MovableClock(DateTimeOffset start) : ISystemClock
+    private sealed class MovableClock(DateTimeOffset start) : IClock
     {
         public DateTimeOffset UtcNow { get; private set; } = start;
 

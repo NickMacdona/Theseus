@@ -317,7 +317,7 @@ public class McpHandlerTests
         public bool IsSessionAlive(string sessionId) => true;
     }
 
-    private sealed class HandlerClock(Func<DateTimeOffset> now) : ISystemClock
+    private sealed class HandlerClock(Func<DateTimeOffset> now) : IClock
     {
         public DateTimeOffset UtcNow => now();
     }

@@ -143,7 +143,7 @@ internal sealed class BoardFixture
         public void Delete(string key) => _plans.Remove(key);
     }
 
-    private sealed class FakeBoardStore : IBoardStore
+    private sealed class FakeBoardStore : IBoardRepository
     {
         private List<WorkstreamSidecar> _sidecars = [];
 

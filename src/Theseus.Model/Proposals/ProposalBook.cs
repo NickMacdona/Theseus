@@ -18,12 +18,12 @@ public sealed class ProposalBook
     public const int MaximumPending = 3;
 
     private readonly ProposalStateStore _store;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private readonly List<WorkstreamProposal> _proposals;
     private readonly Lock _gate = new();
 
     /// <summary>Opens the book from its saved state.</summary>
-    public ProposalBook(ProposalStateStore store, ISystemClock clock)
+    public ProposalBook(ProposalStateStore store, IClock clock)
     {
         _store = store;
         _clock = clock;

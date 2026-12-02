@@ -67,7 +67,7 @@ public class SleepTests
     private LockAnswer Ask(string who) =>
         _book.Request(new LockRequest(LockNames.Tests, who, $"{who} suite", HoldMode.Process));
 
-    private sealed class SleepClock(DateTimeOffset start) : ISystemClock
+    private sealed class SleepClock(DateTimeOffset start) : IClock
     {
         public DateTimeOffset UtcNow { get; private set; } = start;
 

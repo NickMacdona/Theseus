@@ -123,7 +123,7 @@ public class ChainsPanelBudgetTests
             RowState = ChainRowState.Running,
         };
 
-    private sealed class FixedClock : ISystemClock
+    private sealed class FixedClock : IClock
     {
         public DateTimeOffset UtcNow => new(2026, 11, 25, 9, 0, 0, TimeSpan.Zero);
     }

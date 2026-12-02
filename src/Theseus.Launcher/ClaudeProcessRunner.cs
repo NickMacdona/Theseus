@@ -14,12 +14,12 @@ public sealed class ClaudeProcessRunner
     /// <summary>How quickly a resume must fail to be treated as an unusable identifier rather than a real session ending.</summary>
     public static readonly TimeSpan RemintWindow = TimeSpan.FromSeconds(5);
 
-    private readonly IProcessLauncher _launcher;
+    private readonly IProcessRunner _launcher;
     private readonly ISessionIdFactory _sessionIds;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
 
     /// <summary>Creates the runner.</summary>
-    public ClaudeProcessRunner(IProcessLauncher launcher, ISessionIdFactory sessionIds, ISystemClock clock)
+    public ClaudeProcessRunner(IProcessRunner launcher, ISessionIdFactory sessionIds, IClock clock)
     {
         _launcher = launcher;
         _sessionIds = sessionIds;

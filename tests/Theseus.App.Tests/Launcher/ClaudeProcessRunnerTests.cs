@@ -166,7 +166,7 @@ public class ClaudeProcessRunnerTests
         new(SessionId, mode, @"C:\claude.cmd", @"C:\work\repo", "Contact form validation",
             "Carry on.", addDirectories ?? []);
 
-    private sealed class FakeProcessLauncher : IProcessLauncher
+    private sealed class FakeProcessLauncher : IProcessRunner
     {
         private readonly Queue<int> _exitCodes;
         private readonly Queue<int> _processIds;
@@ -205,7 +205,7 @@ public class ClaudeProcessRunnerTests
         }
     }
 
-    private sealed class StubClock : ISystemClock
+    private sealed class StubClock : IClock
     {
         private readonly TimeSpan _step;
         private DateTimeOffset _now = new(2026, 8, 26, 9, 0, 0, TimeSpan.Zero);

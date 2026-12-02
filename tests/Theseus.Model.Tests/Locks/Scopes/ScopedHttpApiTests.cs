@@ -142,7 +142,7 @@ public class ScopedHttpApiTests
 
     private sealed record McpResponseShape(int Status, string Body);
 
-    private sealed class HttpClock(DateTimeOffset start) : ISystemClock
+    private sealed class HttpClock(DateTimeOffset start) : IClock
     {
         public DateTimeOffset UtcNow { get; private set; } = start;
 

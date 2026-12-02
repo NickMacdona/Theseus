@@ -18,12 +18,12 @@ public sealed class UsagePollSchedule
     /// <summary>The longest the backoff is allowed to grow.</summary>
     public static readonly TimeSpan MaximumBackoff = TimeSpan.FromMinutes(30);
 
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private DateTimeOffset _nextAllowed = DateTimeOffset.MinValue;
     private TimeSpan _backoff = TimeSpan.Zero;
 
     /// <summary>Creates a schedule.</summary>
-    public UsagePollSchedule(ISystemClock clock) => _clock = clock;
+    public UsagePollSchedule(IClock clock) => _clock = clock;
 
     /// <summary>Whether a read is allowed right now.</summary>
     public bool MayPollNow => _clock.UtcNow >= _nextAllowed;

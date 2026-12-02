@@ -5,7 +5,7 @@ using Theseus.Model.Domain;
 namespace Theseus.Model.Persistence;
 
 /// <inheritdoc />
-public sealed class BoardStore : IBoardStore
+public sealed class BoardStore : IBoardRepository
 {
     private readonly GuardedFile _file;
 

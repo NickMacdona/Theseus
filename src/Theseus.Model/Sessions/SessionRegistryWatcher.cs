@@ -10,7 +10,7 @@ namespace Theseus.Model.Sessions;
 /// </summary>
 public sealed class SessionRegistryWatcher : IDisposable
 {
-    private readonly ISessionRegistryReader _reader;
+    private readonly IClaudeSessionRegistry _reader;
     private readonly FileSystemWatcher? _watcher;
     private readonly System.Timers.Timer _settle;
 
@@ -18,7 +18,7 @@ public sealed class SessionRegistryWatcher : IDisposable
     /// <param name="directory">The registry directory to watch.</param>
     /// <param name="reader">How the snapshot is read once the directory settles.</param>
     /// <param name="debounce">How long to wait for further writes before reading.</param>
-    public SessionRegistryWatcher(string directory, ISessionRegistryReader reader, TimeSpan? debounce = null)
+    public SessionRegistryWatcher(string directory, IClaudeSessionRegistry reader, TimeSpan? debounce = null)
     {
         _reader = reader;
 

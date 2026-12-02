@@ -111,7 +111,7 @@ public class LeastScopeAndDuplicateTests
     private string[] Scope(LockAnswer answer) =>
         [.. _book.Snapshot().Single(ticket => ticket.Token == answer.Token).Claims.Select(claim => claim.Resource)];
 
-    private sealed class LeastClock : ISystemClock
+    private sealed class LeastClock : IClock
     {
         public DateTimeOffset UtcNow => new(2026, 11, 26, 9, 0, 0, TimeSpan.Zero);
     }

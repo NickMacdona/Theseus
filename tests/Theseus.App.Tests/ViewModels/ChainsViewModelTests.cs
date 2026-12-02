@@ -307,7 +307,7 @@ public class ChainsViewModelTests
 
         Assert.That(dependencies, Has.None.AssignableTo(typeof(LaunchCoordinator))
             .And.None.EqualTo(typeof(ShellViewModel))
-            .And.None.AssignableTo(typeof(IProcessLauncher)));
+            .And.None.AssignableTo(typeof(IProcessRunner)));
     }
 
     [Test]
@@ -557,7 +557,7 @@ public class ChainsViewModelTests
         new(new Workstream(key, key, "#208DD7", false, @"C:\work", [], "Carry on.", 0, "New", false, false,
             false, null, [], null, Nine));
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

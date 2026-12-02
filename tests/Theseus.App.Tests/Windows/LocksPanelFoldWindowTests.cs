@@ -159,7 +159,7 @@ public class LocksPanelFoldWindowTests
         content.UpdateLayout();
     }
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

@@ -112,7 +112,7 @@ public class ScopedMcpToolTests
         public bool IsSessionAlive(string sessionId) => true;
     }
 
-    private sealed class McpClock : ISystemClock
+    private sealed class McpClock : IClock
     {
         public DateTimeOffset UtcNow => Nine;
     }

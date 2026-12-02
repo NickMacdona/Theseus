@@ -78,7 +78,7 @@ public class CachedTerminalResolverTests
         }
     }
 
-    private sealed class MovableClock : ISystemClock
+    private sealed class MovableClock : IClock
     {
         public MovableClock(DateTimeOffset now) => UtcNow = now;
 

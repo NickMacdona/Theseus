@@ -315,7 +315,7 @@ public class McpProposalToolsTests
                 false, null, [], null, Nine),
             Path.Combine(_directory, $"HANDOFF-{key}.md"), SessionLifecycle.Running, true, false, null, false);
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

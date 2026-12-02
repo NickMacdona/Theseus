@@ -44,7 +44,7 @@ public sealed class LockBook
     private readonly LockStateStore _store;
     private readonly LockHistory _history;
     private readonly ILockLiveness _liveness;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private readonly IProcessTree? _tree;
     private readonly IOrphanCleaner? _cleaner;
     private ResourceTable _table;
@@ -63,7 +63,7 @@ public sealed class LockBook
         LockStateStore store,
         LockHistory history,
         ILockLiveness liveness,
-        ISystemClock clock,
+        IClock clock,
         IProcessTree? tree = null,
         IOrphanCleaner? cleaner = null,
         ResourceTable? table = null,

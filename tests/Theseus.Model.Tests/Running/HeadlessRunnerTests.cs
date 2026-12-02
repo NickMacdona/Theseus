@@ -360,7 +360,7 @@ public class HeadlessRunnerTests
         public IReadOnlyList<RunRecord> Read() => [];
     }
 
-    private sealed class MovingClock(DateTimeOffset start) : ISystemClock
+    private sealed class MovingClock(DateTimeOffset start) : IClock
     {
         public DateTimeOffset UtcNow { get; private set; } = start;
 

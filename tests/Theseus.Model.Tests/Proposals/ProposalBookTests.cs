@@ -216,7 +216,7 @@ public class ProposalBookTests
     private static ProposalRequest Request(string title) =>
         new(title, @"C:\work\proposals\cache-spike\BRIEF.md", true, null, "A verdict.", [], null);
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

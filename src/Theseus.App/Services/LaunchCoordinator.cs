@@ -27,7 +27,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     private readonly string _pipeName;
     private readonly string _launcherPath;
     private readonly ISettingsStore _settings;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private readonly Action<string, string, Guid>? _ticketIssued;
 
     /// <summary>Creates the coordinator and starts listening for shims.</summary>
@@ -37,7 +37,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         IClaudeLocator claude,
         ISessionIdFactory sessionIds,
         IRunLog runs,
-        ISystemClock clock,
+        IClock clock,
         string pipeName,
         string launcherPath,
         ISettingsStore settings,

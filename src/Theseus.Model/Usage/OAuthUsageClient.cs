@@ -18,13 +18,13 @@ public sealed class OAuthUsageClient : IUsageClient, IDisposable
 
     private readonly HttpClient _http;
     private readonly ICredentialSource _credentials;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
 
     /// <summary>Creates the client.</summary>
     /// <param name="credentials">Where the bearer token comes from, read fresh on every call.</param>
     /// <param name="clock">Used only to decide whether a token has expired.</param>
     /// <param name="claudeCodeVersion">The version to present as, which the endpoint requires.</param>
-    public OAuthUsageClient(ICredentialSource credentials, ISystemClock clock, string claudeCodeVersion)
+    public OAuthUsageClient(ICredentialSource credentials, IClock clock, string claudeCodeVersion)
     {
         _credentials = credentials;
         _clock = clock;

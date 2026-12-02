@@ -11,7 +11,7 @@ namespace Theseus.App.ViewModels;
 public sealed class BoardViewModel : ObservableObject
 {
     private readonly IPlanStore _plans;
-    private readonly IBoardStore _board;
+    private readonly IBoardRepository _board;
     private readonly ISettingsStore _settings;
     private string _status = string.Empty;
     private WorkstreamCardViewModel? _selectedCard;
@@ -32,7 +32,7 @@ public sealed class BoardViewModel : ObservableObject
     private IBoardCard? _current;
 
     /// <summary>Creates the board over its stores.</summary>
-    public BoardViewModel(IPlanStore plans, IBoardStore board, ISettingsStore settings)
+    public BoardViewModel(IPlanStore plans, IBoardRepository board, ISettingsStore settings)
     {
         _plans = plans;
         _board = board;

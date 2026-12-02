@@ -116,7 +116,7 @@ public class CardLocksTests
         _book.Request(new LockRequest(name, card, "Work", HoldMode.Session, SessionId: session, Card: card));
     }
 
-    private sealed class Clock : ISystemClock
+    private sealed class Clock : IClock
     {
         public DateTimeOffset UtcNow => Nine;
     }

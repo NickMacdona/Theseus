@@ -513,7 +513,7 @@ public class McpProjectWorkstreamToolsTests
 
     private static bool IsError(JsonNode result) => result["isError"]!.GetValue<bool>();
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

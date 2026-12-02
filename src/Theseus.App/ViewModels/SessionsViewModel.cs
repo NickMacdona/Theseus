@@ -14,13 +14,13 @@ public sealed class SessionsViewModel : ObservableObject
 {
     private static readonly TimeSpan SlowTitle = TimeSpan.FromSeconds(1);
 
-    private readonly ISessionRegistryReader _registry;
+    private readonly IClaudeSessionRegistry _registry;
     private readonly IConsoleTitleReader _titles;
     private int _corpses = -1;
     private string _status = string.Empty;
 
     /// <summary>Creates the panel over the session registry.</summary>
-    public SessionsViewModel(ISessionRegistryReader registry, IConsoleTitleReader titles)
+    public SessionsViewModel(IClaudeSessionRegistry registry, IConsoleTitleReader titles)
     {
         _registry = registry;
         _titles = titles;

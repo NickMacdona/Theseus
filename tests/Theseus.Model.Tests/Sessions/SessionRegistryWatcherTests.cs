@@ -139,7 +139,7 @@ public class SessionRegistryWatcherTests
         return condition();
     }
 
-    private sealed class CountingReader : ISessionRegistryReader
+    private sealed class CountingReader : IClaudeSessionRegistry
     {
         private int _reads;
 

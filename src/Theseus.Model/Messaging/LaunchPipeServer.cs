@@ -15,7 +15,7 @@ public sealed class LaunchPipeServer : IAsyncDisposable
 {
     private readonly string _pipeName;
     private readonly ILaunchEventSink _sink;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private readonly ConcurrentDictionary<string, LaunchTicket> _tickets = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -38,7 +38,7 @@ public sealed class LaunchPipeServer : IAsyncDisposable
     public static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(15);
 
     /// <summary>Creates a server that has not yet started listening.</summary>
-    public LaunchPipeServer(string pipeName, ILaunchEventSink sink, ISystemClock clock)
+    public LaunchPipeServer(string pipeName, ILaunchEventSink sink, IClock clock)
     {
         _pipeName = pipeName;
         _sink = sink;

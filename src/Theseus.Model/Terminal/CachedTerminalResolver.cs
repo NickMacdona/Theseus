@@ -11,7 +11,7 @@ namespace Theseus.Model.Terminal;
 public sealed class CachedTerminalResolver : ITerminalResolver
 {
     private readonly ITerminalResolver _inner;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private readonly TimeSpan _lifetime;
 
     private TerminalResolution? _cached;
@@ -19,7 +19,7 @@ public sealed class CachedTerminalResolver : ITerminalResolver
     private string? _reported;
 
     /// <summary>Creates a resolver that caches the inner resolver's answer.</summary>
-    public CachedTerminalResolver(ITerminalResolver inner, ISystemClock clock, TimeSpan? lifetime = null)
+    public CachedTerminalResolver(ITerminalResolver inner, IClock clock, TimeSpan? lifetime = null)
     {
         _inner = inner;
         _clock = clock;

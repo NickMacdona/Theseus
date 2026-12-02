@@ -11,12 +11,12 @@ namespace Theseus.Model.Projects;
 public sealed class StartRequestBook
 {
     private readonly StartRequestStore _store;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private readonly List<StartRequest> _requests;
     private readonly Lock _gate = new();
 
     /// <summary>Opens the book from its saved state.</summary>
-    public StartRequestBook(StartRequestStore store, ISystemClock clock)
+    public StartRequestBook(StartRequestStore store, IClock clock)
     {
         _store = store;
         _clock = clock;

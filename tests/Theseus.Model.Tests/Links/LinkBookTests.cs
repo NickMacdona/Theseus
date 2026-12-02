@@ -282,7 +282,7 @@ public class LinkBookTests
 
     private LinkBook Open() => new(new LinkStateStore(Path.Combine(_directory, "links.json")), _clock);
 
-    private sealed class MovableClock(DateTimeOffset start) : ISystemClock
+    private sealed class MovableClock(DateTimeOffset start) : IClock
     {
         public DateTimeOffset UtcNow { get; private set; } = start;
 

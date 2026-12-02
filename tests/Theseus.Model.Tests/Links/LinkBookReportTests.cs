@@ -212,7 +212,7 @@ public class LinkBookReportTests
 
     private LinkBook Open() => new(new LinkStateStore(Path.Combine(_directory, "links.json")), new FixedClock(Nine));
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

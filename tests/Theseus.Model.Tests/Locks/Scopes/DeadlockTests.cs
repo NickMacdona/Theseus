@@ -196,7 +196,7 @@ public class DeadlockTests
             _clock,
             table: table ?? ResourceTable.Seeded());
 
-    private sealed class DeadlockClock(DateTimeOffset start) : ISystemClock
+    private sealed class DeadlockClock(DateTimeOffset start) : IClock
     {
         public DateTimeOffset UtcNow { get; private set; } = start;
     }

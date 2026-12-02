@@ -98,7 +98,7 @@ public class LocksPanelFoldTests
     private static IEnumerable<FoldState> Sections(LocksViewModel locks) =>
         [locks.NeedsRulingFold, locks.RulingsFold, locks.DeadlocksFold, locks.UnownedFold];
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

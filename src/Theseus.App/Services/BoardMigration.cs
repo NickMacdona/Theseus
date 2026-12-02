@@ -17,7 +17,7 @@ namespace Theseus.App.Services;
 public static class BoardMigration
 {
     /// <summary>Splits the board if it has not been split, and says whether it did.</summary>
-    public static bool Run(ISettingsStore settings, IBoardStore board, IPlanStore plans)
+    public static bool Run(ISettingsStore settings, IBoardRepository board, IPlanStore plans)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(board);
@@ -65,7 +65,7 @@ public static class BoardMigration
     /// Tidies the grid once (<see cref="BoardTidy"/>): Paused becomes a mark on the card, and the
     /// columns and rows Nigel agreed on 2026-10-30 replace the old ones. Says whether it ran.
     /// </summary>
-    public static bool Tidy(ISettingsStore settings, IBoardStore board)
+    public static bool Tidy(ISettingsStore settings, IBoardRepository board)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(board);

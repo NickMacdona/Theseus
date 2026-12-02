@@ -12,14 +12,14 @@ public sealed class DutyBook
     public static readonly TimeSpan EndedKeptFor = TimeSpan.FromDays(30);
 
     private readonly DutyStore _store;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private readonly TimeZoneInfo _zone;
     private readonly object _gate = new();
     private List<Duty> _duties;
     private List<QueueRecord> _queue;
 
     /// <summary>Opens the book over its store, dropping duties ended longer ago than <see cref="EndedKeptFor"/>.</summary>
-    public DutyBook(DutyStore store, ISystemClock clock, TimeZoneInfo? zone = null)
+    public DutyBook(DutyStore store, IClock clock, TimeZoneInfo? zone = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(clock);

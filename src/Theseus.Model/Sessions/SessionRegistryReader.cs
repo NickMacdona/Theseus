@@ -4,7 +4,7 @@ using Theseus.Model.Diagnostics;
 namespace Theseus.Model.Sessions;
 
 /// <inheritdoc />
-public sealed class SessionRegistryReader : ISessionRegistryReader
+public sealed class SessionRegistryReader : IClaudeSessionRegistry
 {
     private static readonly JsonSerializerOptions SerialiserOptions = new()
     {

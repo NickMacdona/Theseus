@@ -64,7 +64,7 @@ public class LinkBookParentPieceTests
         Assert.That(Open(_ => null).Add(LinkKind.HandsOver, "a", "b").Link!.ParentPiece, Is.Null);
     }
 
-    private sealed class FixedClock : ISystemClock
+    private sealed class FixedClock : IClock
     {
         public DateTimeOffset UtcNow => new(2026, 11, 22, 9, 0, 0, TimeSpan.Zero);
     }

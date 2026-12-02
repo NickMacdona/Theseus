@@ -97,7 +97,7 @@ public class LockHttpApiTests
 
     private JsonNode Post(string verb, string body) => JsonNode.Parse(_api.Handle("POST", verb, body).Body!)!;
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow { get; } = now;
     }

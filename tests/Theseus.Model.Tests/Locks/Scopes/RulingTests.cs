@@ -95,7 +95,7 @@ public class RulingTests
             new RulingClock(),
             tableStore: new ResourceTableStore(Path.Combine(_directory, "resources.json")));
 
-    private sealed class RulingClock : ISystemClock
+    private sealed class RulingClock : IClock
     {
         public DateTimeOffset UtcNow => new(2026, 11, 26, 9, 0, 0, TimeSpan.Zero);
     }

@@ -78,7 +78,7 @@ public class LinkBookLoggingTests
             Directory.GetFiles(Path.Combine(_directory, "logs")).Select(File.ReadAllText));
     }
 
-    private sealed class FixedClock(DateTimeOffset now) : ISystemClock
+    private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;
     }

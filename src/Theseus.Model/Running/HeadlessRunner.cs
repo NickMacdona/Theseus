@@ -21,7 +21,7 @@ public sealed class HeadlessRunner
 
     private readonly IRunLedger _ledger;
     private readonly Func<TheseusSettings> _settings;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private readonly Func<ProcessStartRequest, Action<string>, Action<int>, IHeadlessProcess> _start;
     private readonly string _logFolder;
     private readonly TimeZoneInfo _zone;
@@ -47,7 +47,7 @@ public sealed class HeadlessRunner
     public HeadlessRunner(
         IRunLedger ledger,
         Func<TheseusSettings> settings,
-        ISystemClock clock,
+        IClock clock,
         Func<ProcessStartRequest, Action<string>, Action<int>, IHeadlessProcess> start,
         string logFolder,
         TimeZoneInfo? zone = null)

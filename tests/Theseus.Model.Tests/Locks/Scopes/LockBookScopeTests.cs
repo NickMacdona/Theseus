@@ -174,7 +174,7 @@ public class LockBookScopeTests
             _clock,
             table: table ?? ResourceTable.Seeded());
 
-    private sealed class ScopeClock(DateTimeOffset start) : ISystemClock
+    private sealed class ScopeClock(DateTimeOffset start) : IClock
     {
         public DateTimeOffset UtcNow { get; private set; } = start;
 

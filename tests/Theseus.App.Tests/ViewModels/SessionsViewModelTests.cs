@@ -101,7 +101,7 @@ public class SessionsViewModelTests
     private static LiveSession Session(int pid, string id, int minutes, string status = "idle") =>
         new(pid, id, @"C:\work", $"session {id}", status, "cli", Morning.AddMinutes(minutes));
 
-    private sealed class FakeRegistry(params LiveSession[] live) : ISessionRegistryReader
+    private sealed class FakeRegistry(params LiveSession[] live) : IClaudeSessionRegistry
     {
         public IReadOnlyList<LiveSession> Live { get; set; } = live;
 

@@ -14,7 +14,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
 {
     private readonly IUsageClient _client;
     private readonly UsagePollSchedule _schedule;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private readonly DispatcherTimer _timer;
     private readonly CancellationTokenSource _stopping = new();
 
@@ -23,7 +23,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
     private bool _isReading;
 
     /// <summary>Creates the status bar's usage reading and begins polling.</summary>
-    public UsageViewModel(IUsageClient client, UsagePollSchedule schedule, ISystemClock clock)
+    public UsageViewModel(IUsageClient client, UsagePollSchedule schedule, IClock clock)
     {
         _client = client;
         _schedule = schedule;

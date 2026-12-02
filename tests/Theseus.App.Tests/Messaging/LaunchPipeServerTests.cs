@@ -196,7 +196,7 @@ public class LaunchPipeServerTests
         return condition();
     }
 
-    private sealed class FixedClock : ISystemClock
+    private sealed class FixedClock : IClock
     {
         public FixedClock(DateTimeOffset now) => UtcNow = now;
 
