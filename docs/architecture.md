@@ -32,6 +32,7 @@ those tests, so changing one of them here changes what the tests require.
 
 ### Which project may reference which
 
+<!-- references: read by the placement tests -->
 | Project | May reference | Must never reference |
 |---|---|---|
 | Model | Contracts | any other Theseus project; files, directories, processes, HTTP, the clock, the machine's time zone, the environment, `Thread.Sleep`, WPF, any package not on its allow-list |
@@ -40,6 +41,7 @@ those tests, so changing one of them here changes what the tests require.
 | Server | Model, Contracts | ViewModels, App, Infrastructure, WPF |
 | App | ViewModels, Model, Contracts; Infrastructure and Server only in `App/Composition` | anything else |
 | Hook, Launcher | Contracts, Model | Infrastructure, ViewModels, Server, App |
+<!-- /references -->
 
 The project references are the compile-time wall. Model's and ViewModels' banned calls are listed in each project's
 `BannedSymbols.txt` and enforced by the banned-API analyzer, with warnings as errors. Files that still make a banned

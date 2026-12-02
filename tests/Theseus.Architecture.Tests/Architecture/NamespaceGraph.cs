@@ -161,7 +161,7 @@ public sealed partial class NamespaceGraph
         }
     }
 
-    private string Short(string name) => name[(_root.Length + 1)..];
+    private string Short(string name) => name.Length == _root.Length ? string.Empty : name[(_root.Length + 1)..];
 
     [GeneratedRegex(@"^\s*namespace\s+([\w.]+)", RegexOptions.Multiline)]
     private static partial Regex DeclaredNamespace();
