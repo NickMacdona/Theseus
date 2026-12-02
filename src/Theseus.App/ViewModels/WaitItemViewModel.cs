@@ -1,5 +1,7 @@
+using System.Text.RegularExpressions;
 using System.Windows.Input;
 using Theseus.Core.Projects;
+using Theseus.Core.Questions;
 using Theseus.Core.Waits;
 
 namespace Theseus.App.ViewModels;
@@ -16,12 +18,19 @@ public sealed class WaitItemViewModel : ObservableObject
     /// <param name="item">The wait.</param>
     /// <param name="question">Its question.</param>
     /// <param name="answers">Its answers that this view can carry out, in the question's order.</param>
-    internal WaitItemViewModel(WaitItem item, WaitQuestion question, IReadOnlyList<WaitAnswerViewModel> answers)
+    /// <param name="codes">For a session's question, which cards its codes name; null for the other waits.</param>
+    /// <param name="links">For a session's question, where each code in it leads; null for the other waits.</param>
+    internal WaitItemViewModel(WaitItem item, WaitQuestion question, IReadOnlyList<WaitAnswerViewModel> answers,
+        QuestionCardCodes? codes = null, Func<string, (Action Follow, string ToolTip)?>? links = null)
     {
         Item = item;
         Question = question.Question;
         Why = question.Why;
-        Answers = answers;
+        Choices = [.. answers.Where(answer => !answer.IsOwnWords)];
+        OwnWords = answers.FirstOrDefault(answer => answer.IsOwnWords);
+        Answers = OwnWords is null ? Choices : [.. Choices, OwnWords];
+        Codes = codes;
+        Links = links;
     }
 
     /// <summary>The wait.</summary>
@@ -36,8 +45,35 @@ public sealed class WaitItemViewModel : ObservableObject
     /// <summary>Whether it says why.</summary>
     public bool HasWhy => Why.Length > 0;
 
-    /// <summary>Its answers, each a button on the row.</summary>
+    /// <summary>Its answers: its choices, then answering in his own words.</summary>
     public IReadOnlyList<WaitAnswerViewModel> Answers { get; }
+
+    /// <summary>Its answers to choose from, each a button on the row (Nigel, 2026-12-02).</summary>
+    public IReadOnlyList<WaitAnswerViewModel> Choices { get; }
+
+    /// <summary>Answering in his own words, a smaller link below the choices; null when it is not offered.</summary>
+    public WaitAnswerViewModel? OwnWords { get; }
+
+    /// <summary>Whether answering in his own words is offered.</summary>
+    public bool HasOwnWords => OwnWords is not null;
+
+    /// <summary>For a session's question, which cards its codes name; null for the other waits.</summary>
+    public QuestionCardCodes? Codes { get; }
+
+    /// <summary>
+    /// For a session's question, where a code in it leads: only to a card of the asking card's project (Nigel, 2026-12-02); null for the
+    /// other waits, whose words link as the rest of the view's do.
+    /// </summary>
+    public Func<string, (Action Follow, string ToolTip)?>? Links { get; }
+
+    /// <summary>For a session's question, the words that may be card codes; null for the other waits.</summary>
+    public Regex? LinkTokens => Codes?.Tokens;
+
+    /// <summary>Who asked it and in which project, for a session's question; empty for the other waits.</summary>
+    public string AskedBy => Codes?.Asker.Line ?? string.Empty;
+
+    /// <summary>Whether it says who asked.</summary>
+    public bool HasAskedBy => AskedBy.Length > 0;
 
     /// <summary>The line in plain words: its question, for search and for the row's accessible name.</summary>
     public string Text => Question;

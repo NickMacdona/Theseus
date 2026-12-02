@@ -92,7 +92,7 @@ public class McpAskOwnerToolTests
     [Test]
     public void AQuestionOverSeveralLines_IsShownAsOne()
     {
-        Call(new JsonObject { ["question"] = "Push\r\n the branch\nnow?", ["options"] = new JsonArray("Push now") });
+        Call(new JsonObject { ["question"] = "Push\r\n the branch\nnow?", ["options"] = new JsonArray("Push now", "Wait") });
 
         Assert.That(_store.Read(SessionId)!.Text, Is.EqualTo("Push the branch now?"));
     }
@@ -118,8 +118,31 @@ public class McpAskOwnerToolTests
         var result = Call(new JsonObject { ["question"] = "Push now?" });
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
-        Assert.That(Text(result), Does.Contain("Give 1 to 4 options"));
+        Assert.That(Text(result), Does.Contain("give 2 to 4 options"));
         Assert.That(_store.Read(SessionId), Is.Null);
+    }
+
+    [Test]
+    public void AQuestionWithOneOption_IsRefused_SayingWhyAndHowToAskAgain()
+    {
+        JsonNode result = Call(new JsonObject { ["question"] = "What did the notice say?", ["options"] = new JsonArray("Tell me") });
+
+        Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
+        Assert.That(Text(result), Does.Contain("The owner chooses from listed actions"));
+        Assert.That(Text(result), Does.Contain("split the question until they can"));
+        Assert.That(_store.Read(SessionId), Is.Null);
+    }
+
+    [Test]
+    public void TheDescription_TellsSessionsToNameThingsPlainly_AndToListActionsToChoose()
+    {
+        string description = AskOwnerTool.Definition["description"]!.GetValue<string>();
+
+        Assert.That(description, Does.Contain("Name every card, file or setting by its title or full path, never by a code or plan number"));
+        Assert.That(description, Does.Contain("say which project a card is in"));
+        Assert.That(description, Does.Contain("Give 2 to 4 options, each naming an action and its outcome"));
+        Assert.That(description, Does.Contain("Split a question until its answers can be listed"));
+        Assert.That(description, Does.Contain("Answering in his own words is a last resort"));
     }
 
     [Test]

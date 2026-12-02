@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Theseus.Core.Links;
 using Theseus.Core.Projects;
 using Theseus.Core.Waits;
+using Theseus.Core.Questions;
 using Theseus.Core.Settings;
 
 namespace Theseus.App.ViewModels;
@@ -181,6 +182,52 @@ public sealed class ProjectViewModel : ObservableObject
             : null;
     }
 
+    /// <summary>
+    /// Where a card code in a session's question leads (Nigel, 2026-12-02): to the card it names in the asking card's
+    /// project, opening that project when another is open; null when it names none there, so it stays plain text.
+    /// </summary>
+    internal (Action Follow, string ToolTip)? QuestionLinkTarget(QuestionCardCodes codes, string token)
+    {
+        ArgumentNullException.ThrowIfNull(codes);
+
+        if (codes.Named(token) is not { } card)
+        {
+            return null;
+        }
+
+        string tip = $"{card.Title}, in {codes.Asker.ProjectTitle}";
+
+        if (string.Equals(codes.Asker.Project, Name, StringComparison.OrdinalIgnoreCase))
+        {
+            return (() => GoToCard(card.Key), tip);
+        }
+
+        return (() => _actions.GoToPlace?.Invoke(new ViewPlace(codes.Asker.Project, null, CardPlace + card.Key)), tip);
+    }
+
+    /// <summary>Follows a link to a card: selects and shows its box, or opens the card when it works none here.</summary>
+    public void GoToCard(string key)
+    {
+        if (BoxOf(key) is { } node)
+        {
+            Reveal(node);
+            Select(node);
+            _actions.Jumped?.Invoke(node.Name);
+        }
+        else
+        {
+            _actions.OpenCard?.Invoke(key);
+        }
+    }
+
+    // The box a card works now, or else one it worked.
+    private PieceNodeViewModel? BoxOf(string key) =>
+        AllNodes.Where(node => string.Equals(node.Piece.CardKey, key, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(node => node.Piece.IsCurrentPiece).FirstOrDefault();
+
+    // A place's selection naming a card rather than a box, for a link followed from another project.
+    private const string CardPlace = "card:";
+
     /// <summary>Follows a link to a piece (I44): opens its round and its state's heading, selects it, and records the jump.</summary>
     public void GoToPiece(string name)
     {
@@ -224,6 +271,20 @@ public sealed class ProjectViewModel : ObservableObject
             else
             {
                 Select(AllNodes.FirstOrDefault(node => node.Piece.ObjectiveNumber == number));
+            }
+        }
+        else if (selection.StartsWith(CardPlace, StringComparison.Ordinal))
+        {
+            string key = selection[CardPlace.Length..];
+
+            if (BoxOf(key) is { } box)
+            {
+                Reveal(box);
+                Select(box);
+            }
+            else
+            {
+                _actions.OpenCard?.Invoke(key);
             }
         }
         else if (AllNodes.FirstOrDefault(node => node.Name == selection) is { } node)
@@ -1122,7 +1183,7 @@ public sealed class ProjectViewModel : ObservableObject
         List<WaitAnswerViewModel> answers =
         [
             .. question.Answers.Select(answer => AnswerCommand(item, question, answer, project) is { } command
-                ? new WaitAnswerViewModel(answer.Label, answer.Then, command)
+                ? new WaitAnswerViewModel(answer.Label, answer.Then, command, answer.Action == WaitAnswerAction.OwnWords)
                 : null).OfType<WaitAnswerViewModel>(),
         ];
 
@@ -1142,7 +1203,26 @@ public sealed class ProjectViewModel : ObservableObject
             return null;
         }
 
-        return new WaitItemViewModel(item, question, answers);
+        if (CodesFor(item) is not { } codes)
+        {
+            return new WaitItemViewModel(item, question, answers);
+        }
+
+        return new WaitItemViewModel(item, question, answers, codes, token => QuestionLinkTarget(codes, token));
+    }
+
+    // A session's question is asked by a card of this project, since the overview lists this project's cards only; its codes
+    // name this project's cards by their whole titles (Nigel, 2026-12-02).
+    private QuestionCardCodes? CodesFor(WaitItem item)
+    {
+        if (item is not { Kind: WaitKind.Answer, Question: not null, CardKey: { } key })
+        {
+            return null;
+        }
+
+        QuestionAsker asker = new(key, item.Subject ?? key, Name, Title);
+
+        return new QuestionCardCodes(asker, AllNodes.Select(node => new NamedCard(node.Piece.CardKey, node.Piece.Card?.Title ?? node.Workstream)));
     }
 
     private System.Windows.Input.ICommand? AnswerCommand(WaitItem item, WaitQuestion question, WaitAnswer answer, string project)

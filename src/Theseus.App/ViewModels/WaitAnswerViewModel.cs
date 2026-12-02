@@ -6,4 +6,8 @@ namespace Theseus.App.ViewModels;
 /// <param name="Label">The button's words, such as "Let it run again".</param>
 /// <param name="Then">What happens once it is pressed: the tooltip and the button's help text.</param>
 /// <param name="Command">What it does.</param>
-public sealed record WaitAnswerViewModel(string Label, string Then, ICommand Command);
+/// <param name="IsOwnWords">
+/// Whether it is answering in his own words, which is drawn as a smaller link below the other answers: a last resort (Nigel,
+/// 2026-12-02).
+/// </param>
+public sealed record WaitAnswerViewModel(string Label, string Then, ICommand Command, bool IsOwnWords = false);

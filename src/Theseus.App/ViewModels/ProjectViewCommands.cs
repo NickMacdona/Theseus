@@ -30,7 +30,8 @@ public static class ProjectViewCommands
         Action<SpecAtGate> openSpec, Action<SpecAtGate> acceptSpec, Action<string> openPath, Action<string> notice,
         Action<WorkstreamCardViewModel, string>? addToProject = null,
         Func<WorkstreamCardViewModel, StageAction, string?>? whyNot = null,
-        Func<WorkstreamCardViewModel, StageAction, PieceActionViewModel?>? wayOn = null, Action<string, string>? explain = null)
+        Func<WorkstreamCardViewModel, StageAction, PieceActionViewModel?>? wayOn = null, Action<string, string>? explain = null,
+        Action<ViewPlace>? goTo = null)
     {
         ArgumentNullException.ThrowIfNull(cardOf);
         ArgumentNullException.ThrowIfNull(notice);
@@ -92,7 +93,10 @@ public static class ProjectViewCommands
                     }
                 },
             whyNot is null ? null : (key, action) => cardOf(key) is { } card ? whyNot(card, action) : $"{key} is not on the board",
-            wayOn is null ? null : (key, action) => cardOf(key) is { } card ? wayOn(card, action) : null);
+            wayOn is null ? null : (key, action) => cardOf(key) is { } card ? wayOn(card, action) : null)
+        {
+            GoToPlace = goTo,
+        };
 
         return actions;
     }

@@ -54,13 +54,16 @@ public static class LinkedText
             return;
         }
 
-        foreach (var span in LinkedSpans.Of(text, view.LinkTarget))
+        // A session's question links only to cards of the asking card's project (Nigel, 2026-12-02), so its row brings its own rule.
+        WaitItemViewModel? question = block.DataContext is WaitItemViewModel { Links: not null } asked ? asked : null;
+
+        foreach (var span in LinkedSpans.Of(text, question?.Links ?? new Func<string, (Action Follow, string ToolTip)?>(view.LinkTarget), question?.LinkTokens))
         {
             if (span.Follow is not null)
             {
                 var link = new Hyperlink(new Run(span.Text)) { ToolTip = span.ToolTip, Cursor = System.Windows.Input.Cursors.Hand };
                 var token = span.Text;
-                link.Click += (_, _) => ViewOf(block)?.LinkTarget(token)?.Follow();
+                link.Click += (_, _) => (question?.Links is { } links ? links(token) : ViewOf(block)?.LinkTarget(token))?.Follow();
                 // The name is what is on the screen; where the link goes is explanation (baseline W50, E15).
                 System.Windows.Automation.AutomationProperties.SetName(link, span.Text);
                 System.Windows.Automation.AutomationProperties.SetHelpText(link, span.ToolTip);

@@ -120,6 +120,12 @@ public sealed record ProjectViewActions(
     /// <summary>Starts a project's scenario writer again, by its key: the Waits question's Run it again.</summary>
     public Action<string>? RunWriterAgain { get; init; }
 
+    /// <summary>
+    /// Opens another project at a place in it, for a link in a question to a card of the asking card's project when another
+    /// project is open (Nigel, 2026-12-02).
+    /// </summary>
+    public Action<ViewPlace>? GoToPlace { get; init; }
+
     /// <summary>Opens a card's Properties, by key: the Waits question's Open its card.</summary>
     public Action<string>? OpenCard { get; init; }
 

@@ -1162,10 +1162,15 @@ asking; tools that act on other cards ask for permission unless the session runs
 
 **Asking the owner.** A session that needs an answer asks with Claude Code's question tool **and** calls `ask_owner`
 with the same question, so it shows on its card and in Waits for you. A turn that ends with a question written only as
-prose looks finished on the board.
+prose looks finished on the board. `ask_owner` takes two to four options, each naming an action and its outcome, and
+tells the session to name every card, file or setting by its title or full path and to say which project a card is in.
+A question whose answers cannot be listed is split until they can.
 
 **Answering on the board.** **Answer it** on a question asked with `ask_owner` opens it in Theseus: the question, why it
-is asked, each of its options as a button, and a box for your own words. Your answer goes to the session as its next
+is asked, each of its options as a button, and a box for your own words. In Waits for you, each question says which
+card asked it and in which project; a card code in it, such as W1, is a link only when it is the whole title of a card in
+that project, and following it opens that project at the card. Its options are its buttons, and **Answer in my own
+words…** is a smaller link below them. Your answer goes to the session as its next
 turn: typed into its tab, given to a headless run when its turn ends, or given with the start that resumes a session that
 has ended. A card you stopped or paused keeps the answer until it next runs, and the wait says "answered, waiting to be
 delivered" until the answer has reached it. **Go to its tab** is still there for a session open in a tab. A session

@@ -16,6 +16,18 @@ public sealed class AskOwnerTool
     /// <summary>The most options a question offers, as the question tool allows.</summary>
     public const int MaxOptions = 4;
 
+    /// <summary>
+    /// The fewest options a question offers: the owner chooses from listed actions, and answering in his own words is a last
+    /// resort (Nigel, 2026-12-02).
+    /// </summary>
+    public const int MinOptions = 2;
+
+    // One refusal for too few and too many, since both are answered the same way.
+    private static readonly string OptionsRefused =
+        $"The owner chooses from listed actions, so give {MinOptions} to {MaxOptions} options, each naming an action and its outcome, "
+        + "such as [\"Push now\", \"Wait for the review\"]. If the answers cannot be listed, split the question until they can: ask "
+        + "\"Did the notice say the Clones folder is not set?\" with Yes and No, not \"What did the notice say?\".";
+
     private readonly OwnerQuestionStore _store;
     private readonly Func<DateTimeOffset> _clock;
     private readonly Action _changed;
@@ -37,7 +49,12 @@ public sealed class AskOwnerTool
         ["name"] = Name,
         ["description"] = "Show the owner, in Theseus, a question you need him to answer before you can go on: on your card, "
                           + "in Waits for you and in Needs you. Ask the same question in this tab with the question tool too, "
-                          + "so he can answer where he is. Call with answered: true once you have the answer from the question tool.",
+                          + "so he can answer where he is. Call with answered: true once you have the answer from the question tool. "
+                          + "Name every card, file or setting by its title or full path, never by a code or plan number such as W1 or 2.4, "
+                          + "and say which project a card is in. "
+                          + $"Give {MinOptions} to {MaxOptions} options, each naming an action and its outcome, for him to choose from. "
+                          + "Split a question until its answers can be listed: ask \"Did the notice say the Clones folder is not set?\" "
+                          + "with Yes and No, not \"What did the notice say?\". Answering in his own words is a last resort.",
         ["inputSchema"] = new JsonObject
         {
             ["type"] = "object",
@@ -52,7 +69,7 @@ public sealed class AskOwnerTool
                 {
                     ["type"] = "array",
                     ["items"] = new JsonObject { ["type"] = "string" },
-                    ["description"] = $"1 to {MaxOptions} short answers, each saying its outcome; each becomes a button. The owner can always answer in his own words as well.",
+                    ["description"] = $"{MinOptions} to {MaxOptions} short answers, each naming an action and its outcome; each becomes a button. Answering in his own words is offered below them, as a last resort.",
                 },
                 ["why"] = new JsonObject { ["type"] = "string", ["description"] = "Optional: why you need it, one line." },
                 ["answered"] = new JsonObject
@@ -106,11 +123,11 @@ public sealed class AskOwnerTool
             ? array.Select(OneLine).OfType<string>().ToList()
             : [];
 
-        // Every question needs an answer the owner can press (1.6b, Nigel 2026-11-27: "it isn't obvious how to move forward").
-        if (options.Count is 0 or > MaxOptions)
+        // Every question offers actions to choose (1.6b, Nigel 2026-11-27: "it isn't obvious how to move forward"; Nigel,
+        // 2026-12-02: "Answer in your own words is generally a last resort").
+        if (options.Count < MinOptions || options.Count > MaxOptions)
         {
-            return ($"Give 1 to {MaxOptions} options, short answers each saying its outcome, such as [\"Push now\", \"Wait for the review\"]. "
-                    + "The owner can always answer in his own words as well.", true);
+            return (OptionsRefused, true);
         }
 
         if (!_store.Ask(new OwnerQuestion(session.SessionId, question, IsGuess: false, _clock())

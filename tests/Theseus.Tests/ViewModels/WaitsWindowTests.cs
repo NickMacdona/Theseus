@@ -58,12 +58,13 @@ public class WaitsWindowTests
     }
 
     [Test]
-    public void AnAskWithOptions_HasAButtonForEachOption_ThenOwnWords_ThenNotNow()
+    public void AnAskWithOptions_HasAButtonForEachOption_ThenNotNow_ThenOwnWordsLast()
     {
         var line = Line(WithOptions().Waits, "Which threshold should objective 0.1 use?");
 
+        // His own words are a last resort, below every choice (Nigel, 2026-12-02).
         Assert.That(line.Answers.Select(answer => answer.Label),
-            Is.EqualTo(new[] { "Ten seconds", "One minute", WaitQuestions.OwnWordsLabel, "Not now: ask me when phase 1 starts" }));
+            Is.EqualTo(new[] { "Ten seconds", "One minute", "Not now: ask me when phase 1 starts", WaitQuestions.OwnWordsLabel }));
         Assert.That(line.Why, Does.StartWith("Holds up objective 0.1"));
     }
 

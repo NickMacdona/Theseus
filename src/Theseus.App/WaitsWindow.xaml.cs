@@ -29,7 +29,7 @@ public partial class WaitsWindow : Window
     // opens comes to the front.
     private void OnAnswer(object sender, RoutedEventArgs e)
     {
-        if (e.OriginalSource is Button { Name: "AnswerButton" })
+        if (e.OriginalSource is Button { Name: "AnswerButton" or "OwnWordsLink" })
         {
             Close();
         }

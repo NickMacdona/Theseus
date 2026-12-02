@@ -883,10 +883,14 @@
                 <StackPanel>
                     <TextBlock x:Name="WaitText" local:LinkedText.Text="{Binding Question}" FontSize="14" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <!-- Who asked, and in which project: a code in the question means nothing without them (Nigel, 2026-12-02). -->
+                    <TextBlock x:Name="WaitAskedBy" Text="{Binding AskedBy}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Visibility="{Binding HasAskedBy, Converter={StaticResource Visible}}" />
                     <TextBlock x:Name="WaitWhy" Text="{Binding Why}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                Visibility="{Binding HasWhy, Converter={StaticResource Visible}}" />
-                    <ItemsControl x:Name="WaitAnswers" ItemsSource="{Binding Answers}" Focusable="False" Margin="0,2,0,0"
+                    <ItemsControl x:Name="WaitAnswers" ItemsSource="{Binding Choices}" Focusable="False" Margin="0,2,0,0"
                                   ItemContainerStyle="{StaticResource ItemNamedByLabel}"
                                   AutomationProperties.Name="{Binding Question, StringFormat='Answers to: {0}'}">
                         <ItemsControl.ItemsPanel>
@@ -903,6 +907,13 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- His own words are a last resort, so a smaller link under the choices (Nigel, 2026-12-02). -->
+                    <Button x:Name="OwnWordsLink" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,6,0,0" FontSize="12"
+                            Command="{Binding OwnWords.Command}" ToolTip="{Binding OwnWords.Then}"
+                            AutomationProperties.Name="{Binding OwnWords.Label}" AutomationProperties.HelpText="{Binding OwnWords.Then}"
+                            Visibility="{Binding HasOwnWords, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding OwnWords.Label}" TextWrapping="Wrap" />
+                    </Button>
                 </StackPanel>
             </Border>
         </DataTemplate>

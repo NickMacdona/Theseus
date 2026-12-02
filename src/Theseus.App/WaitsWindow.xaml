@@ -19,10 +19,13 @@
                 <StackPanel>
                     <TextBox x:Name="QuestionText" Text="{Binding Question, Mode=OneWay}" Style="{DynamicResource SelectableText}" FontSize="14"
                              FontWeight="SemiBold" AutomationProperties.Name="{Binding Question}" />
+                    <TextBox x:Name="AskedByText" Text="{Binding AskedBy, Mode=OneWay}" Style="{DynamicResource SelectableText}" FontSize="12"
+                             Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                             Visibility="{Binding HasAskedBy, Converter={StaticResource Visible}}" />
                     <TextBox x:Name="WhyText" Text="{Binding Why, Mode=OneWay}" Style="{DynamicResource SelectableText}" FontSize="12" Margin="0,4,0,0"
                              Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                              Visibility="{Binding HasWhy, Converter={StaticResource Visible}}" />
-                    <ItemsControl x:Name="Answers" ItemsSource="{Binding Answers}" Margin="0,8,0,0" Focusable="False" ItemContainerStyle="{DynamicResource ItemNamedByLabel}"
+                    <ItemsControl x:Name="Answers" ItemsSource="{Binding Choices}" Margin="0,8,0,0" Focusable="False" ItemContainerStyle="{DynamicResource ItemNamedByLabel}"
                                   AutomationProperties.Name="{Binding Question, StringFormat='Answers to: {0}'}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -39,6 +42,13 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- His own words are a last resort, so a smaller link under the choices (Nigel, 2026-12-02). -->
+                    <Button x:Name="OwnWordsLink" Style="{DynamicResource LinkButton}" HorizontalAlignment="Left" Margin="0,8,0,0" FontSize="12"
+                            Command="{Binding OwnWords.Command}" ToolTip="{Binding OwnWords.Then}"
+                            AutomationProperties.Name="{Binding OwnWords.Label}" AutomationProperties.HelpText="{Binding OwnWords.Then}"
+                            Visibility="{Binding HasOwnWords, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding OwnWords.Label}" TextWrapping="Wrap" />
+                    </Button>
                 </StackPanel>
             </Border>
         </DataTemplate>
