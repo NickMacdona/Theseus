@@ -1,5 +1,5 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
+using Theseus.Model.Domain;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
@@ -53,7 +53,7 @@ public class ProjectViewPropertiesTests
         var pane = Selected(view, Box(view, "project-view"));
 
         Assert.That((pane.Heading, pane.StatusText, pane.State), Is.EqualTo(
-            ("Checks shown on cards", "Waiting for you: accept the spec.", Theseus.Core.Projects.StageNodeState.WaitingOnYou)));
+            ("Checks shown on cards", "Waiting for you: accept the spec.", Theseus.Model.Projects.StageNodeState.WaitingOnYou)));
         Assert.That(pane.Rows.Select(row => (row.Label, row.Value)), Is.EqualTo(new[]
         {
             ("Where", "◆ Waiting for you: accept the spec."),
@@ -71,7 +71,7 @@ public class ProjectViewPropertiesTests
             ("Spec", "◆ Waiting for you: accept the spec. Waiting for you: nothing moves until you act."),
             ("Plan", "✓ Done. Finished: its record is written and any gate you accepted."),
             ("Implement", "✓ Done. Finished: its record is written and any gate you accepted."),
-            ("Verify", "◐ Built, not yet checked. " + Theseus.Core.Projects.StageNodeStates.Meaning(Theseus.Core.Projects.StageNodeState.HoldoutsNotRun)),
+            ("Verify", "◐ Built, not yet checked. " + Theseus.Model.Projects.StageNodeStates.Meaning(Theseus.Model.Projects.StageNodeState.HoldoutsNotRun)),
             ("Review", "✓ Done. Finished: its record is written and any gate you accepted."),
             ("Compound", "– Not started. No work recorded for this stage."),
         }), "never a path or a folder name (1.1f H40)");
@@ -138,7 +138,7 @@ public class ProjectViewPropertiesTests
     [Test]
     public void AVerifyStage_NamesTheVerifierCheckingIt()
     {
-        var links = new[] { NewLink(Theseus.Core.Links.LinkKind.ReportsBack, "checker", Git22) };
+        var links = new[] { NewLink(Theseus.Model.Links.LinkKind.ReportsBack, "checker", Git22) };
         var view = _views.Of(WriteTheseus(_folder),
             [Card(Git22, SessionLifecycle.Idle), Card("checker", role: WorkstreamRole.Verifier)], links);
         var verify = Box(view, "projects-and-method-ui").Stages.Single(stage => stage.Name == "Verify");
@@ -207,7 +207,7 @@ public class ProjectViewPropertiesTests
     {
         // git-22, 2026-11-24: a lead gave an existing card work, and the view showed only the card turning busy.
         var at = new DateTimeOffset(2026, 11, 24, 8, 41, 0, TimeSpan.Zero);
-        var handIn = new Theseus.Core.Projects.HandIn(at, "lead", "The lead", "Fix the search bugs\nget_contact returns 500 on an unknown id.");
+        var handIn = new Theseus.Model.Projects.HandIn(at, "lead", "The lead", "Fix the search bugs\nget_contact returns 500 on an unknown id.");
         var view = _views.Of(WriteOne(_folder, "feature", Files("spec.md")), [Card(ACard, SessionLifecycle.Running) with { HandIn = handIn }]);
         var box = Box(view, APiece);
         var time = at.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);

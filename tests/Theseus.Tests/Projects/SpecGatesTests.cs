@@ -1,4 +1,4 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.Tests.Projects;
 
@@ -79,13 +79,13 @@ public class SpecGatesTests
     [Test]
     public void OnlyTheCardsOwnWorkstream_WithNoRoleOfItsOwn_MayReport()
     {
-        Assert.That(SpecGates.WhoMayReport("bym", "w7", Theseus.Core.Domain.WorkstreamRole.None, "w7", false, "abc1234"), Is.Null);
-        Assert.That(SpecGates.WhoMayReport("bym", "w7", Theseus.Core.Domain.WorkstreamRole.None, "w8", false, "abc1234"),
+        Assert.That(SpecGates.WhoMayReport("bym", "w7", Theseus.Model.Domain.WorkstreamRole.None, "w7", false, "abc1234"), Is.Null);
+        Assert.That(SpecGates.WhoMayReport("bym", "w7", Theseus.Model.Domain.WorkstreamRole.None, "w8", false, "abc1234"),
             Is.EqualTo("You can report only for your own workstream, w7."));
-        Assert.That(SpecGates.WhoMayReport("bym", "w7", Theseus.Core.Domain.WorkstreamRole.None, "w7", true, "abc1234"),
+        Assert.That(SpecGates.WhoMayReport("bym", "w7", Theseus.Model.Domain.WorkstreamRole.None, "w7", true, "abc1234"),
             Is.EqualTo("Version abc1234 is accepted already: call gates()."));
-        Assert.That(SpecGates.WhoMayReport(null, null, Theseus.Core.Domain.WorkstreamRole.None, "w7", false, null), Does.Contain("not in a project"));
-        Assert.That(SpecGates.WhoMayReport("bym", "verify-w7", Theseus.Core.Domain.WorkstreamRole.Verifier, "verify-w7", false, null),
+        Assert.That(SpecGates.WhoMayReport(null, null, Theseus.Model.Domain.WorkstreamRole.None, "w7", false, null), Does.Contain("not in a project"));
+        Assert.That(SpecGates.WhoMayReport("bym", "verify-w7", Theseus.Model.Domain.WorkstreamRole.Verifier, "verify-w7", false, null),
             Is.EqualTo(SpecGates.NoGateForRole), "a verifier has no gate, and is never told to write a spec");
     }
 

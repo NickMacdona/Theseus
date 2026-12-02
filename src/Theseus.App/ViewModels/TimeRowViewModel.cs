@@ -1,4 +1,4 @@
-using Theseus.Core.Reporting.Time;
+using Theseus.Model.Reporting.Time;
 
 namespace Theseus.App.ViewModels;
 

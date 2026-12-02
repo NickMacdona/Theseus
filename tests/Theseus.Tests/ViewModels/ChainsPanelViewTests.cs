@@ -1,8 +1,8 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -27,7 +27,7 @@ public class ChainsPanelViewTests
         _directory = Path.Combine(Path.GetTempPath(), $"theseus-chains-panel-{Guid.NewGuid():N}");
         _book = new LinkBook(new LinkStateStore(Path.Combine(_directory, "links.json")), new FixedClock(Nine));
         _cards = [Card("lead"), Card("research"), Card("build"), Card("old-lead"), Card("old-child")];
-        _settings = new MemorySettingsStore { Settings = Theseus.Core.Settings.TheseusSettings.Default with { ChainsFilters = new(false, false, false) } };
+        _settings = new MemorySettingsStore { Settings = Theseus.Model.Settings.TheseusSettings.Default with { ChainsFilters = new(false, false, false) } };
         _chains = NewChains();
 
         _book.Add(LinkKind.HandsOver, "lead", "research");

@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.Services;
 

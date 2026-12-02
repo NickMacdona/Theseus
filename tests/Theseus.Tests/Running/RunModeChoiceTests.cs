@@ -1,5 +1,5 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Running;
+using Theseus.Model.Domain;
+using Theseus.Model.Running;
 
 namespace Theseus.Tests.Running;
 

@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using Theseus.Core.Layout;
+using Theseus.Model.Layout;
 
 namespace Theseus.App.Services;
 

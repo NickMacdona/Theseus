@@ -1,5 +1,5 @@
 using System.Reflection;
-using Theseus.Core.Locks;
+using Theseus.Model.Locks;
 
 namespace Theseus.Tests.Locks;
 

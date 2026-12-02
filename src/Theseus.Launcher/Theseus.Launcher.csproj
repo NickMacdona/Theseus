@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\Theseus.Core\Theseus.Core.csproj" />
+    <ProjectReference Include="..\Theseus.Model\Theseus.Model.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

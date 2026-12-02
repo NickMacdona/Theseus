@@ -1,5 +1,5 @@
-using Theseus.Core.Breakers;
-using Theseus.Core.Running;
+using Theseus.Model.Breakers;
+using Theseus.Model.Running;
 using static Theseus.Tests.Running.RunRecords;
 
 namespace Theseus.Tests.Breakers;

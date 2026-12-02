@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.IO;
-using Theseus.Core.Proposals;
+using Theseus.Model.Proposals;
 
 namespace Theseus.App.ViewModels;
 

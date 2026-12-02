@@ -31,7 +31,7 @@ public class AutomationTreeTests
                 shell.IsSessionsPanelOpen = true;
 
                 // A session whose console title cannot be read: its row must still be named.
-                shell.Sessions.Sessions.Add(new LiveSessionViewModel(new Theseus.Core.Sessions.LiveSession(
+                shell.Sessions.Sessions.Add(new LiveSessionViewModel(new Theseus.Model.Sessions.LiveSession(
                     42, "0123456789abcdef", @"C:\work", null, "idle", "cli", DateTimeOffset.UnixEpoch)));
                 shell.Drawer.Show(shell.Board.Cards.Single(card => card.Key == "alpha"));
 
@@ -182,18 +182,18 @@ public class AutomationTreeTests
     {
         string folder = Path.Combine(Path.GetTempPath(), "theseus-wb9-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
-        SettingsViewModel settings = new(new Theseus.Core.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => { })
+        SettingsViewModel settings = new(new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => { })
         {
-            Guards = [new GuardViewModel(new Theseus.Core.Guards.GuardInstallation(Theseus.Core.Guards.GuardCatalog.Holdout, Path.Combine(folder, "claude"), folder))],
-            AutoMode = new AutoModeViewModel(new Theseus.Core.Settings.SettingsStore(Path.Combine(folder, "settings.json")),
-                new Theseus.Core.Guards.AutoModeEnvironment(Path.Combine(folder, "claude"))),
+            Guards = [new GuardViewModel(new Theseus.Model.Guards.GuardInstallation(Theseus.Model.Guards.GuardCatalog.Holdout, Path.Combine(folder, "claude"), folder))],
+            AutoMode = new AutoModeViewModel(new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json")),
+                new Theseus.Model.Guards.AutoModeEnvironment(Path.Combine(folder, "claude"))),
             FolderTrust = new FolderTrustViewModel(
-                new Theseus.Core.Trust.BaseFolderTrust(new Theseus.Core.Trust.ClaudeFolderTrust(Path.Combine(folder, ".claude.json"), Path.Combine(folder, "undo.json")),
-                    new Theseus.Core.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => [])),
+                new Theseus.Model.Trust.BaseFolderTrust(new Theseus.Model.Trust.ClaudeFolderTrust(Path.Combine(folder, ".claude.json"), Path.Combine(folder, "undo.json")),
+                    new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => [])),
             Tags = null,
         };
         settings.OpenCommand.Execute(null);
-        settings.HoldoutEntries = [new("theseus", folder, Theseus.Core.Links.HoldoutSource.Recorded)];
+        settings.HoldoutEntries = [new("theseus", folder, Theseus.Model.Links.HoldoutSource.Recorded)];
 
         return new SettingsWindow { DataContext = settings };
     }

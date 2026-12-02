@@ -1,5 +1,5 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Abstractions;
+using Theseus.Model.Abstractions;
 
 namespace Theseus.Tests.Windows;
 

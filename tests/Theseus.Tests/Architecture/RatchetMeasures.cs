@@ -36,7 +36,7 @@ public sealed partial class RatchetMeasures
         counts["files calling TheseusLog"] = everything
             .Count(file => Path.GetFileName(file.Path) != "TheseusLog.cs" && TheseusLogCall().IsMatch(file.Code));
         counts["Process.Start calls"] = everything.Sum(file => ProcessStart().Count(file.Code));
-        counts["Theseus.Core namespaces in a cycle"] = new NamespaceGraph(source.Core, "Theseus.Core").InCycles().Count;
+        counts["Theseus.Model namespaces in a cycle"] = new NamespaceGraph(source.Core, "Theseus.Model").InCycles().Count;
 
         Counts = counts;
     }

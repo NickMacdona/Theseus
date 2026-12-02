@@ -1,7 +1,7 @@
 using System.Windows.Input;
-using Theseus.Core.Kanban;
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
+using Theseus.Model.Kanban;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 

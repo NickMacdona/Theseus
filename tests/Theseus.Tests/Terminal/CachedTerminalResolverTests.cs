@@ -1,5 +1,5 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Terminal;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Terminal;
 
 namespace Theseus.Tests.Terminal;
 

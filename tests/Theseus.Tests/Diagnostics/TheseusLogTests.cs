@@ -1,7 +1,7 @@
 using Serilog.Events;
 using Serilog.Formatting.Display;
 using Serilog.Parsing;
-using Theseus.Core.Diagnostics;
+using Theseus.Model.Diagnostics;
 
 namespace Theseus.Tests.Diagnostics;
 

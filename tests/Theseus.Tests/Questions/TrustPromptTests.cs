@@ -1,4 +1,4 @@
-using Theseus.Core.Questions;
+using Theseus.Model.Questions;
 
 namespace Theseus.Tests.Questions;
 

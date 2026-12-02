@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Theseus.Core.Persistence;
+using Theseus.Model.Persistence;
 
 namespace Theseus.Tests.Persistence;
 

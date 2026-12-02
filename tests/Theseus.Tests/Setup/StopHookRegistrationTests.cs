@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Setup;
-using Theseus.Core.Stopping;
+using Theseus.Model.Setup;
+using Theseus.Model.Stopping;
 
 namespace Theseus.Tests.Setup;
 

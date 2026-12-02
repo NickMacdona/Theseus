@@ -1,8 +1,8 @@
 using System.IO.Pipes;
 using System.Text;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Launching;
-using Theseus.Core.Messaging;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Launching;
+using Theseus.Model.Messaging;
 
 namespace Theseus.Launcher;
 

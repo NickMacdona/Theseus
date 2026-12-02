@@ -1,5 +1,5 @@
-using Theseus.Core.Launching;
-using Theseus.Core.Terminal;
+using Theseus.Model.Launching;
+using Theseus.Model.Terminal;
 
 namespace Theseus.Tests.Terminal;
 

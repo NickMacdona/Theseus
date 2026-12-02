@@ -1,12 +1,12 @@
 using System.IO;
 using System.Globalization;
 using System.Windows.Threading;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Duties;
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
-using Theseus.Core.Terminal;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Duties;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.ViewModels;
 
@@ -462,7 +462,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
     /// </summary>
     private string? HandInFromTheseus(WorkstreamCardViewModel card, string instruction)
     {
-        if (!Theseus.Core.Stopping.HookInstallation.IsInstalled(SettingsFile()))
+        if (!Theseus.Model.Stopping.HookInstallation.IsInstalled(SettingsFile()))
         {
             return "Theseus's stop hook is not installed, so it cannot hand work to an open session";
         }

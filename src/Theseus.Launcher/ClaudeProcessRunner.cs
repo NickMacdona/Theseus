@@ -1,6 +1,6 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Launching;
-using Theseus.Core.Terminal;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Launching;
+using Theseus.Model.Terminal;
 
 namespace Theseus.Launcher;
 

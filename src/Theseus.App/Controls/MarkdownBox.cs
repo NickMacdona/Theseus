@@ -7,7 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Theseus.App.Markdown;
 using Theseus.App.Text;
-using Theseus.Core.Markdown;
+using Theseus.Model.Markdown;
 
 namespace Theseus.App.Controls;
 

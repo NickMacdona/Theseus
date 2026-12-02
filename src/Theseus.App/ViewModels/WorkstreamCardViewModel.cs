@@ -1,5 +1,5 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
 
 namespace Theseus.App.ViewModels;
 
@@ -8,9 +8,9 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
 {
     private Workstream _workstream;
     private SessionLifecycle _lifecycle = SessionLifecycle.NotStarted;
-    private Theseus.Core.Questions.OwnerQuestion? _question;
-    private Theseus.Core.Questions.PermissionPrompt? _prompt;
-    private Theseus.Core.Projects.WhyStopped? _stopReason;
+    private Theseus.Model.Questions.OwnerQuestion? _question;
+    private Theseus.Model.Questions.PermissionPrompt? _prompt;
+    private Theseus.Model.Projects.WhyStopped? _stopReason;
     private string _verifyToolTip = string.Empty;
     private string? _verifyOffReason;
     private DateTimeOffset? _branchRulesSince;
@@ -55,9 +55,9 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     private IReadOnlyList<CardRepo> _repos = [];
     private IReadOnlyList<CardItemRow> _statusItems = [];
     private string _statusButtonText = string.Empty;
-    private Theseus.Core.CiStatus.CiState _statusState = Theseus.Core.CiStatus.CiState.NotRead;
+    private Theseus.Model.CiStatus.CiState _statusState = Theseus.Model.CiStatus.CiState.NotRead;
     private bool _isSearchDimmed;
-    private IReadOnlyList<Theseus.Core.Finding.TextSpan> _titleHighlights = [];
+    private IReadOnlyList<Theseus.Model.Finding.TextSpan> _titleHighlights = [];
     private IReadOnlyList<TagChipViewModel> _tagChips = [];
     private string _moreTags = string.Empty;
     private string _moreTagsToolTip = string.Empty;
@@ -111,7 +111,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>The card's repos as its pull request and CI status needs them: name, branch and origin (pr-ci-status).</summary>
-    public IReadOnlyList<Theseus.Core.CiStatus.CardStatusRepo> StatusRepos { get; set; } = [];
+    public IReadOnlyList<Theseus.Model.CiStatus.CardStatusRepo> StatusRepos { get; set; } = [];
 
     /// <summary>The status drop-down's rows: each repo's open pull request and newest CI run, or why they are unknown.</summary>
     public IReadOnlyList<CardItemRow> StatusItems
@@ -128,14 +128,14 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>The worst CI state among the card's repos, which colours the button.</summary>
-    public Theseus.Core.CiStatus.CiState StatusState
+    public Theseus.Model.CiStatus.CiState StatusState
     {
         get => _statusState;
         private set => Set(ref _statusState, value);
     }
 
     /// <summary>Replaces the status, only when it has changed so an open menu is left alone.</summary>
-    public void SetStatus(Theseus.Core.CiStatus.CardStatus status)
+    public void SetStatus(Theseus.Model.CiStatus.CardStatus status)
     {
         ArgumentNullException.ThrowIfNull(status);
 
@@ -151,7 +151,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>What the search reads of the card (item 2): title, key, project, area, Jira keys, tags, branches, repos.</summary>
-    public Theseus.Core.Finding.SearchableCard Searchable => new(
+    public Theseus.Model.Finding.SearchableCard Searchable => new(
         Key, Title, _workstream.Project ?? string.Empty, Area, JiraKeys, Tags,
         [.. _repos.Select(repo => repo.Branch).OfType<string>()], [.. _repos.Select(repo => repo.Name)]);
 
@@ -163,7 +163,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Where the search's words fall in the title, to be highlighted (item 3); empty with no search.</summary>
-    public IReadOnlyList<Theseus.Core.Finding.TextSpan> TitleHighlights
+    public IReadOnlyList<Theseus.Model.Finding.TextSpan> TitleHighlights
     {
         get => _titleHighlights;
         private set
@@ -228,7 +228,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Shows what the board's search makes of the card.</summary>
-    internal void ShowSearch(bool dimmed, IReadOnlyList<Theseus.Core.Finding.TextSpan> highlights)
+    internal void ShowSearch(bool dimmed, IReadOnlyList<Theseus.Model.Finding.TextSpan> highlights)
     {
         IsSearchDimmed = dimmed;
 
@@ -293,7 +293,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>
-    /// The card's branch line, worded in Core (<see cref="Theseus.Core.Domain.BranchLines"/>): "on main", "on
+    /// The card's branch line, worded in Core (<see cref="Theseus.Model.Domain.BranchLines"/>): "on main", "on
     /// user/feature · 3 repos" or "branches differ"; empty when there is nothing to show.
     /// </summary>
     public string Branch
@@ -370,7 +370,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     public string ArchiveLabel => IsArchived ? "Restore" : "Archive";
 
     /// <summary>The question its session has open for the owner (1.6), or null; it is what the status line says while waiting.</summary>
-    public Theseus.Core.Questions.OwnerQuestion? Question
+    public Theseus.Model.Questions.OwnerQuestion? Question
     {
         get => _question;
         set
@@ -383,7 +383,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>The prompt its session is stopped at in its tab (1.6), or null; while set, it is what the status line says.</summary>
-    public Theseus.Core.Questions.PermissionPrompt? Prompt
+    public Theseus.Model.Questions.PermissionPrompt? Prompt
     {
         get => _prompt;
         set
@@ -399,9 +399,9 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     public string StatusToolTip => Lifecycle != SessionLifecycle.NeedsAttention
         ? StatusLine
         : Prompt is { } prompt
-            ? Theseus.Core.Questions.QuestionWords.Detail(prompt)
+            ? Theseus.Model.Questions.QuestionWords.Detail(prompt)
             : Question is { } question
-                ? Theseus.Core.Questions.QuestionWords.Detail(question)
+                ? Theseus.Model.Questions.QuestionWords.Detail(question)
                 : StatusLine;
 
     /// <summary>What the session is doing right now.</summary>
@@ -737,9 +737,9 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
         SessionLifecycle.Running => Since("busy"),
         SessionLifecycle.Idle => Since("idle"),
         SessionLifecycle.NeedsAttention => Prompt is { } prompt
-            ? Theseus.Core.Questions.QuestionWords.Card(prompt)
+            ? Theseus.Model.Questions.QuestionWords.Card(prompt)
             : Question is { } question
-                ? Theseus.Core.Questions.QuestionWords.Card(question)
+                ? Theseus.Model.Questions.QuestionWords.Card(question)
                 : Since("waiting for you"),
         SessionLifecycle.Ended => Since("ended"),
         SessionLifecycle.Ghost => "ended unexpectedly",
@@ -800,8 +800,8 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     /// <summary>The play button's tooltip: what it does, and what resuming would cost.</summary>
     public string PlayTooltip => StopReason?.Kind switch
     {
-        Theseus.Core.Projects.WhyStoppedKind.Done when !IsLive && Workstream.Project is null => "Restart for more work: asks what the more work is",
-        Theseus.Core.Projects.WhyStoppedKind.ProjectStopped when !IsLive => "Start its project as it was when stopped",
+        Theseus.Model.Projects.WhyStoppedKind.Done when !IsLive && Workstream.Project is null => "Restart for more work: asks what the more work is",
+        Theseus.Model.Projects.WhyStoppedKind.ProjectStopped when !IsLive => "Start its project as it was when stopped",
         _ => string.IsNullOrWhiteSpace(RestartCost)
             ? $"{PrimaryAction} this workstream's session"
             : $"{PrimaryAction} this workstream's session. {RestartCost}",
@@ -811,7 +811,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     /// Why it is stopped, when that is more than its own line says (1.1e AC 12): done, its project stopped, or stopped by
     /// the owner while its project ran. Set by the shell with the lifecycles; null while it runs.
     /// </summary>
-    public Theseus.Core.Projects.WhyStopped? StopReason
+    public Theseus.Model.Projects.WhyStopped? StopReason
     {
         get => _stopReason;
         set
@@ -827,7 +827,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Whether it is done: its face is muted, as a pinned project's is, and it stays where the owner put it.</summary>
-    public bool IsDone => _stopReason?.Kind == Theseus.Core.Projects.WhyStoppedKind.Done;
+    public bool IsDone => _stopReason?.Kind == Theseus.Model.Projects.WhyStoppedKind.Done;
 
     /// <summary>The pause button's tooltip, which depends on whether a session is running.</summary>
     public string PauseTooltip => IsLive
@@ -890,7 +890,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>"project branch rules" while they apply, else empty: a small mark on the card.</summary>
-    public string BranchRulesMark => _branchRulesSince is null ? string.Empty : Theseus.Core.Projects.ProjectBranchRules.Mark;
+    public string BranchRulesMark => _branchRulesSince is null ? string.Empty : Theseus.Model.Projects.ProjectBranchRules.Mark;
 
     /// <summary>The mark's tooltip, with the grant's date.</summary>
     public string BranchRulesToolTip => _branchRulesSince is { } since
@@ -994,8 +994,8 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     /// <summary>The single button the card offers on hover.</summary>
     public string PrimaryAction => IsLive ? "Focus" : StopReason?.Kind switch
     {
-        Theseus.Core.Projects.WhyStoppedKind.Done when Workstream.Project is null => "Restart for more work",
-        Theseus.Core.Projects.WhyStoppedKind.ProjectStopped => "Start its project",
+        Theseus.Model.Projects.WhyStoppedKind.Done when Workstream.Project is null => "Restart for more work",
+        Theseus.Model.Projects.WhyStoppedKind.ProjectStopped => "Start its project",
         _ => DefaultAction,
     };
 
@@ -1064,10 +1064,10 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     public RelayCommand? ResetBreakerCommand { get; set; }
 
     /// <summary>Whether the card's own mode is Tab.</summary>
-    public bool RunsInTabByChoice => Workstream.RunMode == Theseus.Core.Running.RunMode.Tab;
+    public bool RunsInTabByChoice => Workstream.RunMode == Theseus.Model.Running.RunMode.Tab;
 
     /// <summary>Whether the card's own mode is Headless.</summary>
-    public bool RunsHeadlessByChoice => Workstream.RunMode == Theseus.Core.Running.RunMode.Headless;
+    public bool RunsHeadlessByChoice => Workstream.RunMode == Theseus.Model.Running.RunMode.Headless;
 
     /// <summary>Whether the card has no mode of its own.</summary>
     public bool RunsByDefault => Workstream.RunMode is null;

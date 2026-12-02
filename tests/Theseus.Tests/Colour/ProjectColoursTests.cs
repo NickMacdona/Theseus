@@ -1,4 +1,4 @@
-using Theseus.Core.Colour;
+using Theseus.Model.Colour;
 
 namespace Theseus.Tests.Colour;
 

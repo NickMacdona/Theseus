@@ -1,6 +1,6 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
-using Theseus.Core.Running;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
+using Theseus.Model.Running;
 using static Theseus.Tests.Running.RunRecords;
 
 namespace Theseus.Tests.Projects;

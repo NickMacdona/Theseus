@@ -1,8 +1,8 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
-using Theseus.Core.Proposals;
-using Theseus.Core.Questions;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
+using Theseus.Model.Proposals;
+using Theseus.Model.Questions;
 using static Theseus.Tests.Projects.ClarityFixtures;
 
 namespace Theseus.Tests.Projects;
@@ -224,7 +224,7 @@ public class ProjectOverviewTests
         var reading = WriteBym(_folder);
         var pieces = BymPieces(_folder, live: false).ToList();
         var index = pieces.FindIndex(piece => piece.Status.State == StageNodeState.HoldoutsNotRun && piece.IsCurrentPiece && piece.Card is not null);
-        pieces[index] = pieces[index] with { Card = pieces[index].Card! with { Lifecycle = Theseus.Core.Domain.SessionLifecycle.Running } };
+        pieces[index] = pieces[index] with { Card = pieces[index].Card! with { Lifecycle = Theseus.Model.Domain.SessionLifecycle.Running } };
 
         Assert.That(pieces[index].Status.State, Is.EqualTo(StageNodeState.HoldoutsNotRun));
         Assert.That(ProjectOverview.For(reading.File!, pieces, [], [], 0).Sentence, Does.Not.StartWith("Nothing is moving"),

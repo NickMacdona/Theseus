@@ -3,7 +3,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using Theseus.App.Controls;
 using Theseus.App.Markdown;
-using Theseus.Core.Markdown;
+using Theseus.Model.Markdown;
 
 namespace Theseus.Tests.Markdown;
 

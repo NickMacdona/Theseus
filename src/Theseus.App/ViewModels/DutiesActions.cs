@@ -1,4 +1,4 @@
-using Theseus.Core.Duties;
+using Theseus.Model.Duties;
 
 namespace Theseus.App.ViewModels;
 

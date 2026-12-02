@@ -1,5 +1,5 @@
-using Theseus.Core.Attention;
-using Theseus.Core.Projects;
+using Theseus.Model.Attention;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 

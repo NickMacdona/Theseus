@@ -4,7 +4,7 @@ namespace Theseus.Tests.Architecture;
 
 /// <summary>
 /// The references between one project's namespaces, read from the source: using directives, names qualified with a
-/// namespace (fully, or relative to the enclosing one, as <c>Running.RunMode</c> is written inside Theseus.Core), and
+/// namespace (fully, or relative to the enclosing one, as <c>Running.RunMode</c> is written inside Theseus.Model), and
 /// a nested namespace's use of its parent's types, which needs neither. It reads syntax only, so an unused using counts:
 /// the measure is what the code says it depends on.
 /// </summary>

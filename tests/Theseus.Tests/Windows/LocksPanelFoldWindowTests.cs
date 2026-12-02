@@ -2,8 +2,8 @@ using System.Windows;
 using System.Windows.Controls;
 using Theseus.App.Controls;
 using Theseus.App.ViewModels;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Locks;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Locks;
 using Theseus.Tests.Accessibility;
 using Theseus.Tests.ViewModels;
 

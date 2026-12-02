@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Theseus.Core.Questions;
-using Theseus.Core.Status;
-using Theseus.Core.Stopping;
+using Theseus.Model.Questions;
+using Theseus.Model.Status;
+using Theseus.Model.Stopping;
 
 namespace Theseus.Tests.Questions;
 

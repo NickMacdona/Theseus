@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Collections.ObjectModel;
 using Theseus.App.Services;
-using Theseus.Core.Sessions;
-using Theseus.Core.Diagnostics;
+using Theseus.Model.Sessions;
+using Theseus.Model.Diagnostics;
 
 namespace Theseus.App.ViewModels;
 

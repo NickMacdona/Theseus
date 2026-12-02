@@ -1,6 +1,6 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Finding;
-using Theseus.Core.Links;
+using Theseus.Model.Domain;
+using Theseus.Model.Finding;
+using Theseus.Model.Links;
 
 namespace Theseus.Tests.Links;
 

@@ -4,7 +4,7 @@
              xmlns:vm="clr-namespace:Theseus.App.ViewModels"
              xmlns:converters="clr-namespace:Theseus.App.Converters"
              xmlns:controls="clr-namespace:Theseus.App.Controls"
-             xmlns:projects="clr-namespace:Theseus.Core.Projects;assembly=Theseus.Core"
+             xmlns:projects="clr-namespace:Theseus.Model.Projects;assembly=Theseus.Model"
              xmlns:local="clr-namespace:Theseus.App.Views"
              Focusable="False" AutomationProperties.Name="All projects">
     <!--

@@ -1,4 +1,4 @@
-using Theseus.Core.CiStatus;
+using Theseus.Model.CiStatus;
 
 namespace Theseus.App.ViewModels;
 

@@ -1,12 +1,12 @@
 using System.IO;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Persistence;
-using Theseus.Core.Projects;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Persistence;
+using Theseus.Model.Projects;
 using Theseus.App.Services;
-using Theseus.Core.Stopping;
-using Theseus.Core.Terminal;
+using Theseus.Model.Stopping;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.ViewModels;
 
@@ -171,7 +171,7 @@ public sealed partial class ShellViewModel
                 continue;
             }
 
-            if (TransportError.EndedOn(Theseus.Core.Questions.TranscriptTail.Read(TranscriptLocator.Find(sessionId))) is not { } errorUtc)
+            if (TransportError.EndedOn(Theseus.Model.Questions.TranscriptTail.Read(TranscriptLocator.Find(sessionId))) is not { } errorUtc)
             {
                 _transportTries.Remove(sessionId);
 

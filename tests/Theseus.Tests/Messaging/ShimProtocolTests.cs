@@ -1,5 +1,5 @@
-using Theseus.Core.Launching;
-using Theseus.Core.Messaging;
+using Theseus.Model.Launching;
+using Theseus.Model.Messaging;
 
 namespace Theseus.Tests.Messaging;
 

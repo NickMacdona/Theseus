@@ -1,10 +1,10 @@
 using System.Collections.ObjectModel;
 using System.IO;
-using Theseus.Core.Colour;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Proposals;
+using Theseus.Model.Colour;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Proposals;
 
 namespace Theseus.App.ViewModels;
 

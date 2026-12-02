@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using Theseus.Core.Domain;
+using Theseus.Model.Domain;
 
 namespace Theseus.App.ViewModels;
 

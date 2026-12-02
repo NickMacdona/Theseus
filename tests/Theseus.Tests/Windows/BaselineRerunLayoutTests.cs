@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Xml.Linq;
 using Theseus.App.ViewModels;
-using Theseus.Core.Instructions;
+using Theseus.Model.Instructions;
 using Theseus.Tests.Conventions;
 
 namespace Theseus.Tests.Windows;

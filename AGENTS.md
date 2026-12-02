@@ -14,7 +14,7 @@ development; the method kit is in [`method/`](method/README.md).
 
 | Path | What it is | Rule |
 |---|---|---|
-| `src/Theseus.Core` | All behaviour: domain, launching, stopping, links, proposals, locks, MCP server, attention, reporting, persistence. Targets `net11.0` with no WPF | Logic goes here, so it can be tested without a window |
+| `src/Theseus.Model` | All behaviour: domain, launching, stopping, links, proposals, locks, MCP server, attention, reporting, persistence. Targets `net11.0` with no WPF | Logic goes here, so it can be tested without a window |
 | `src/Theseus.App` | The WPF Desk: windows, XAML, view models, services that wire Core to Windows | Thin. Views bind to view models; view models call Core |
 | `src/Theseus.Launcher` | The shim a terminal tab runs: collects its launch spec over a named pipe and starts Claude Code | Nothing in a launch spec ever reaches a command line the terminal parses |
 | `src/Theseus.Hook` | The hook a session runs to learn Theseus has stopped or restarted | Must work while Theseus is down |

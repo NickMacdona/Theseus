@@ -1,4 +1,4 @@
-using Theseus.Core.Launching;
+using Theseus.Model.Launching;
 
 namespace Theseus.Tests.Launching;
 
@@ -38,7 +38,7 @@ public class LauncherKitTests
         var prepared = LauncherKit.Prepare(Installed(), _kits);
         var directory = Path.GetDirectoryName(prepared)!;
 
-        Assert.That(File.Exists(Path.Combine(directory, "Theseus.Core.dll")), Is.True);
+        Assert.That(File.Exists(Path.Combine(directory, "Theseus.Model.dll")), Is.True);
         Assert.That(File.Exists(Path.Combine(directory, "Theseus.Launcher.runtimeconfig.json")), Is.True);
     }
 
@@ -99,11 +99,11 @@ public class LauncherKitTests
         var directory = Path.GetDirectoryName(prepared)!;
 
         File.Delete(Path.Combine(directory, ".complete"));
-        File.WriteAllText(Path.Combine(directory, "Theseus.Core.dll"), "truncated");
+        File.WriteAllText(Path.Combine(directory, "Theseus.Model.dll"), "truncated");
 
         LauncherKit.Prepare(Installed(), _kits);
 
-        Assert.That(File.ReadAllText(Path.Combine(directory, "Theseus.Core.dll")), Is.EqualTo("core"));
+        Assert.That(File.ReadAllText(Path.Combine(directory, "Theseus.Model.dll")), Is.EqualTo("core"));
     }
 
     [Test]
@@ -123,7 +123,7 @@ public class LauncherKitTests
             File.WriteAllText(launcher, version);
         }
 
-        File.WriteAllText(Path.Combine(_installation, "Theseus.Core.dll"), "core");
+        File.WriteAllText(Path.Combine(_installation, "Theseus.Model.dll"), "core");
         File.WriteAllText(Path.Combine(_installation, "Theseus.Launcher.runtimeconfig.json"), "{}");
 
         return launcher;
@@ -139,7 +139,7 @@ public class LauncherKitTests
 
         LauncherKit.Prepare(Installed(version: "2026.08.27.1"), _kits, () => [first]);
 
-        Assert.That(File.Exists(Path.Combine(directory, "Theseus.Core.dll")), Is.True,
+        Assert.That(File.Exists(Path.Combine(directory, "Theseus.Model.dll")), Is.True,
             "a recursive delete guts a kit in use rather than skipping it, and the session then dies");
         Assert.That(Directory.GetFiles(directory), Has.Length.GreaterThan(1));
     }
@@ -161,7 +161,7 @@ public class LauncherKitTests
     {
         var first = LauncherKit.Prepare(Installed(), _kits);
         var directory = Path.GetDirectoryName(first)!;
-        var held = Path.Combine(directory, "Theseus.Core.dll");
+        var held = Path.Combine(directory, "Theseus.Model.dll");
 
         using var _ = new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.Read);
 

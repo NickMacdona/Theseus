@@ -1,8 +1,8 @@
-using Theseus.Core.Attention;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
-using Theseus.Core.Reporting.Time;
-using Theseus.Core.Running;
+using Theseus.Model.Attention;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
+using Theseus.Model.Reporting.Time;
+using Theseus.Model.Running;
 
 namespace Theseus.Tests.Reporting.Time;
 

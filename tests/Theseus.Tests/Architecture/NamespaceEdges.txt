@@ -1,4 +1,4 @@
-# Today's references between Theseus.Core's namespaces, as 'From -> To' without the Theseus.Core prefix.
+# Today's references between Theseus.Model's namespaces, as 'From -> To' without the Theseus.Model prefix.
 # A new reference that closes a cycle, or any new one from Domain, fails NamespaceEdgesTests. A reference that
 # has gone must be taken off this list in the same commit, so the list only shrinks.
 # Measured at the merge base of nigel/guard-rail-tests, 2026-12-01.

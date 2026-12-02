@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http;
-using Theseus.Core.CiStatus;
+using Theseus.Model.CiStatus;
 
 namespace Theseus.Tests.CiStatus;
 

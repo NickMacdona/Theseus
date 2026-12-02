@@ -1,5 +1,5 @@
-using Theseus.Core.Launching;
-using Theseus.Core.Sessions;
+using Theseus.Model.Launching;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Launching;
 

@@ -1,6 +1,6 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
@@ -87,8 +87,8 @@ public class ProjectViewModelTests
     [Test]
     public void AProposalsWaitsButton_OpensTheProposalWindow_ForThatProposal()
     {
-        var proposal = new Theseus.Core.Proposals.WorkstreamProposal("pr-7", Theseus.Core.Proposals.ProposalStatus.Pending, ACard, "s",
-            new Theseus.Core.Proposals.ProposalRequest("A follow-up", "brief.md", false, null, "done", [], null), [],
+        var proposal = new Theseus.Model.Proposals.WorkstreamProposal("pr-7", Theseus.Model.Proposals.ProposalStatus.Pending, ACard, "s",
+            new Theseus.Model.Proposals.ProposalRequest("A follow-up", "brief.md", false, null, "done", [], null), [],
             DateTimeOffset.UnixEpoch);
         var wait = _views.OneWith([proposal]).Waits.Single(each => each.Item.Kind == WaitKind.Proposal);
 
@@ -544,7 +544,7 @@ public class ProjectViewModelTests
         var links = BuildYourMarketLinks();
 
         var stuck = _views.Of(reading, cards, links).Signature;
-        var noMarks = _views.Of(reading, cards, [.. links.Where(link => link.Kind != Theseus.Core.Links.LinkKind.ReportsBack)]).Signature;
+        var noMarks = _views.Of(reading, cards, [.. links.Where(link => link.Kind != Theseus.Model.Links.LinkKind.ReportsBack)]).Signature;
 
         Assert.That(stuck, Is.Not.EqualTo(before));
         Assert.That(noMarks, Is.Not.EqualTo(stuck));

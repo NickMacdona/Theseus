@@ -1,9 +1,9 @@
-using Theseus.Core.Breakers;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
-using Theseus.Core.Projects;
-using Theseus.Core.Running;
+using Theseus.Model.Breakers;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
+using Theseus.Model.Projects;
+using Theseus.Model.Running;
 
 namespace Theseus.App.ViewModels;
 

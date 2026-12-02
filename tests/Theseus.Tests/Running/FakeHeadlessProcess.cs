@@ -1,5 +1,5 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Running;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Running;
 
 namespace Theseus.Tests.Running;
 

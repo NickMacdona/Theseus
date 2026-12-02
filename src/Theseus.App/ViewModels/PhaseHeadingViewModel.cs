@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Windows.Input;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -23,7 +23,7 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
     {
         Group = group;
         Objectives = objectives;
-        Rollup = Theseus.Core.Projects.Rollup.Of([.. objectives.Select(objective => objective.Rollup).OfType<Rollup>()]);
+        Rollup = Theseus.Model.Projects.Rollup.Of([.. objectives.Select(objective => objective.Rollup).OfType<Rollup>()]);
         _isOpen = isOpen;
         ToggleCommand = new RelayCommand(_ => toggle(this));
         SelectCommand = new RelayCommand(_ => select(this));

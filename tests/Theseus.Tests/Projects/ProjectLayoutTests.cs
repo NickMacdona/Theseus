@@ -1,5 +1,5 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
 using static Theseus.Tests.Projects.ProjectCards;
 
 namespace Theseus.Tests.Projects;

@@ -1,4 +1,4 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.Tests.Projects;
 
@@ -98,7 +98,7 @@ public class ClearedRowsTests
 
         try
         {
-            var store = new Theseus.Core.Settings.SettingsStore(Path.Combine(folder, "settings.json"));
+            var store = new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json"));
             var (_, rows) = ProjectFileEditor.TakeRows(File, Cleared);
             store.Write(store.Read() with { VerifierClearUp = new VerifierClearUpRecord("a-project", Cleared, Cleared, []) { Rows = rows } });
 

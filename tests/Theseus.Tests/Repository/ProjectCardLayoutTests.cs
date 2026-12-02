@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Xml.Linq;
 using Theseus.App.Controls;
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
+using Theseus.Model.Domain;
 using Theseus.Tests.Projects;
 using Theseus.Tests.Architecture;
 using static Theseus.Tests.Projects.ProjectViewFixtures;

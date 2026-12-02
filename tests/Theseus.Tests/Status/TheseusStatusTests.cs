@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Theseus.Core.Status;
-using Theseus.Core.Terminal;
-using Theseus.Core.Launching;
+using Theseus.Model.Status;
+using Theseus.Model.Terminal;
+using Theseus.Model.Launching;
 
 namespace Theseus.Tests.Status;
 

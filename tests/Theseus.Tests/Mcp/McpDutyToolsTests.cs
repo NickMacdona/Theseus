@@ -1,10 +1,10 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Attention;
-using Theseus.Core.Domain;
-using Theseus.Core.Duties;
-using Theseus.Core.Links;
-using Theseus.Core.Mcp;
-using Theseus.Core.Proposals;
+using Theseus.Model.Attention;
+using Theseus.Model.Domain;
+using Theseus.Model.Duties;
+using Theseus.Model.Links;
+using Theseus.Model.Mcp;
+using Theseus.Model.Proposals;
 using Theseus.Tests.Duties;
 
 namespace Theseus.Tests.Mcp;

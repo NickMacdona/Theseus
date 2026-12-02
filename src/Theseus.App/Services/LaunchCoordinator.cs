@@ -1,14 +1,14 @@
 using System.Diagnostics;
 using System.IO;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
-using Theseus.Core.Messaging;
-using Theseus.Core.Running;
-using Theseus.Core.Settings;
-using Theseus.Core.Stopping;
-using Theseus.Core.Terminal;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
+using Theseus.Model.Messaging;
+using Theseus.Model.Running;
+using Theseus.Model.Settings;
+using Theseus.Model.Stopping;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.Services;
 
@@ -240,7 +240,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         // A resume keeps its conversation, so it opens with one line. The full opening still
         // travels with it, for the shim to use if the resume dies at once and is reminted fresh.
         string opening;
-        (fullOpening, opening) = Theseus.Core.Projects.ProjectBranchRules.Openings(fullOpening,
+        (fullOpening, opening) = Theseus.Model.Projects.ProjectBranchRules.Openings(fullOpening,
             resume ? SessionOpening.ForResume(workstream, _clock.UtcNow, handoff, RelatedSinceLastRun(workstream.Key)) : null,
             rules, toldBefore);
 

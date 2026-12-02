@@ -1,4 +1,4 @@
-using Theseus.Core.Markdown;
+using Theseus.Model.Markdown;
 
 namespace Theseus.Tests.Markdown;
 

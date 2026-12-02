@@ -1,6 +1,6 @@
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
-using Theseus.Core.Stopping;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
+using Theseus.Model.Stopping;
 
 namespace Theseus.Tests.Projects;
 

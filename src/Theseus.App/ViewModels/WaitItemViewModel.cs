@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
 using System.Windows.Input;
-using Theseus.Core.Projects;
-using Theseus.Core.Questions;
-using Theseus.Core.Waits;
+using Theseus.Model.Projects;
+using Theseus.Model.Questions;
+using Theseus.Model.Waits;
 
 namespace Theseus.App.ViewModels;
 

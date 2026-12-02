@@ -4,8 +4,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
-using Theseus.Core.Settings;
+using Theseus.Model.Domain;
+using Theseus.Model.Settings;
 using Theseus.Tests.Projects;
 using Theseus.Tests.ViewModels;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
@@ -51,7 +51,7 @@ public class KanbanThemePictureTests
                         ],
                         views.Settings, _ => null, _ => { }, (_, _) => { });
                     kanban.ShowsAll = true;
-                    kanban.KindFilters.Single(kind => kind.Kind == Core.Projects.PieceKind.Build).IsChecked = true;
+                    kanban.KindFilters.Single(kind => kind.Kind == Model.Projects.PieceKind.Build).IsChecked = true;
                     kanban.Columns.Single(column => column.Name == "Plan").IsCollapsed = true;
 
                     shell.ShowAllProjects(kanban, [new ProjectTabViewModel(TheseusProject, "Theseus", false, null)]);

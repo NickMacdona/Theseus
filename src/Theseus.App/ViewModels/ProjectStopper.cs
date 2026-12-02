@@ -1,7 +1,7 @@
-using Theseus.Core.Duties;
-using Theseus.Core.Locks;
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
+using Theseus.Model.Duties;
+using Theseus.Model.Locks;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 

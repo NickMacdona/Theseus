@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Theseus.App.ViewModels;
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
 using Theseus.Tests.ViewModels;
 
 namespace Theseus.Tests.Repository;

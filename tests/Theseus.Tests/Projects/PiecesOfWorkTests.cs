@@ -1,6 +1,6 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
 namespace Theseus.Tests.Projects;
@@ -578,11 +578,11 @@ public class PiecesOfWorkTests
     [TestCase(true, true)]
     public void AReportAfterTheHandIn_ClosesIt_UnlessYouRejectedIt(bool rejected, bool reopened)
     {
-        var report = new Theseus.Core.Links.LinkReport(HandedAt.AddHours(1), "s", "report.md", "done", null);
+        var report = new Theseus.Model.Links.LinkReport(HandedAt.AddHours(1), "s", "report.md", "done", null);
         var link = NewLink(LinkKind.ReportsBack, ACard, "lead") with
         {
             LatestReport = report,
-            Rejection = rejected ? new Theseus.Core.Links.LinkRejection(HandedAt.AddHours(2), "not done", report.AtUtc) : null,
+            Rejection = rejected ? new Theseus.Model.Links.LinkRejection(HandedAt.AddHours(2), "not done", report.AtUtc) : null,
         };
         var reading = WriteOne(_folder, "feature", Files(Everything));
         var piece = PiecesOfWork.Build(reading, _ => null, [Given(SessionLifecycle.Idle)], [link]).Single();

@@ -1,8 +1,8 @@
 using System.Windows.Input;
 using Theseus.App.ViewModels;
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
-using Theseus.Core.Waits;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
+using Theseus.Model.Waits;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ScaleFixtures;
 
@@ -186,7 +186,7 @@ public class WaitsWindowTests
             ProjectGrouping = new Dictionary<string, ProjectViewGrouping>(StringComparer.OrdinalIgnoreCase) { [Large] = lens },
         });
         var view = _views.Large();
-        var chip = view.Counts.Single(each => each.State == Theseus.Core.Projects.StageNodeState.WaitingOnYou);
+        var chip = view.Counts.Single(each => each.State == Theseus.Model.Projects.StageNodeState.WaitingOnYou);
 
         chip.Command!.Execute(null);
 

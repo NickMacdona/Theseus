@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using Theseus.Core.Questions;
+using Theseus.Model.Questions;
 
 namespace Theseus.App.ViewModels;
 

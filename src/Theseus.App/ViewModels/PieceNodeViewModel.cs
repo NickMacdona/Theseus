@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -65,7 +65,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     public string ObjectiveLabel => Piece.ObjectiveLabel;
 
     /// <summary>"project branch rules" while its card's project has them, else empty (1.1e AC 12b).</summary>
-    public string BranchRulesMark => Piece.Card?.BranchRulesSince is null ? string.Empty : Theseus.Core.Projects.ProjectBranchRules.Mark;
+    public string BranchRulesMark => Piece.Card?.BranchRulesSince is null ? string.Empty : Theseus.Model.Projects.ProjectBranchRules.Mark;
 
     /// <summary>The mark's tooltip, with the grant's date.</summary>
     public string BranchRulesToolTip => Piece.Card?.BranchRulesSince is { } since
@@ -110,7 +110,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     /// "● running", "○ idle" or "◆ waiting" while its card's session works this piece; empty otherwise (item 8).
     /// </summary>
     public string SessionMark => Piece.IsCurrentPiece && Piece.Card is { } card && FocusAction is not null
-        ? Theseus.Core.Domain.SessionMark.Of(card.Lifecycle)
+        ? Theseus.Model.Domain.SessionMark.Of(card.Lifecycle)
         : string.Empty;
 
     /// <summary>Whether the mark and ⌖ Focus show on its title bar.</summary>
@@ -131,7 +131,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     public bool HasReportedAgain => ReportedAgain is not null;
 
     /// <summary>The later report while the owner has not opened it; null once he has (Nigel, 2026-11-23). Set by the view.</summary>
-    public Theseus.Core.Links.LinkReport? LaterReport { get; init; }
+    public Theseus.Model.Links.LinkReport? LaterReport { get; init; }
 
     /// <summary>Opens the later report; null with none. Set by the view.</summary>
     public System.Windows.Input.ICommand? OpenLaterReport { get; init; }

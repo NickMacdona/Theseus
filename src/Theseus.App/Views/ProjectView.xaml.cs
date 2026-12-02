@@ -7,7 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Theseus.App.ViewModels;
-using Theseus.Core.Settings;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.Views;
 

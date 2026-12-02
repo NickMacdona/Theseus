@@ -1,7 +1,7 @@
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
-using Theseus.Core.Setup;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
+using Theseus.Model.Setup;
 
 namespace Theseus.App.ViewModels;
 

@@ -1,5 +1,5 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.CiStatus;
+using Theseus.Model.CiStatus;
 
 namespace Theseus.Tests.ViewModels;
 

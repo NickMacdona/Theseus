@@ -1,6 +1,6 @@
 using System.Windows.Input;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -134,7 +134,7 @@ public sealed class PropertiesViewModel
     {
         null => "not on the board",
         { IsWorking: true } => "its session is busy",
-        { Lifecycle: SessionLifecycle.NeedsAttention, Question: { } question } => Theseus.Core.Questions.QuestionWords.Detail(question),
+        { Lifecycle: SessionLifecycle.NeedsAttention, Question: { } question } => Theseus.Model.Questions.QuestionWords.Detail(question),
         { Lifecycle: SessionLifecycle.NeedsAttention } => "its session asks you something",
         { HasSession: true } => "its session is idle",
         _ => "no session",

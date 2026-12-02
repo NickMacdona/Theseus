@@ -1,5 +1,5 @@
 using System.Windows.Threading;
-using Theseus.Core.Mcp;
+using Theseus.Model.Mcp;
 
 namespace Theseus.App.Services;
 

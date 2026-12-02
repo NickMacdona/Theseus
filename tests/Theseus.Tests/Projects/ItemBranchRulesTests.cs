@@ -1,7 +1,7 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Projects;
-using Theseus.Core.Proposals;
-using Theseus.Core.Settings;
+using Theseus.Model.Projects;
+using Theseus.Model.Proposals;
+using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Projects;
 

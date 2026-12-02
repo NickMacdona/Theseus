@@ -2,11 +2,11 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using Theseus.App.Services;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Attention;
-using Theseus.Core.Locks;
-using Theseus.Core.Mcp;
-using Theseus.Core.Sessions;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Attention;
+using Theseus.Model.Locks;
+using Theseus.Model.Mcp;
+using Theseus.Model.Sessions;
 using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Locks;

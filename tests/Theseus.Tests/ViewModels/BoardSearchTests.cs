@@ -1,5 +1,5 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
+using Theseus.Model.Domain;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -60,7 +60,7 @@ public class BoardSearchTests
 
         fixture.Board.Search.Text = "gdpr";
 
-        Assert.That(CardOf(fixture, "gdpr").TitleHighlights, Is.EqualTo(new[] { new Theseus.Core.Finding.TextSpan(0, 4) }));
+        Assert.That(CardOf(fixture, "gdpr").TitleHighlights, Is.EqualTo(new[] { new Theseus.Model.Finding.TextSpan(0, 4) }));
     }
 
     [Test]

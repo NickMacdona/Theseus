@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
 
 namespace Theseus.Tests.Launching;
 

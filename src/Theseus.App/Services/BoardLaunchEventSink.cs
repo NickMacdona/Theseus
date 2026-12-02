@@ -1,8 +1,8 @@
 using System.Windows.Threading;
 using Theseus.App.ViewModels;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Messaging;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Domain;
+using Theseus.Model.Messaging;
 
 namespace Theseus.App.Services;
 
@@ -38,7 +38,7 @@ public sealed class BoardLaunchEventSink : ILaunchEventSink
     public void ShimConnected(string ticket, int shimProcessId) => Set(ticket, SessionLifecycle.Launching);
 
     /// <summary>The launches in flight, told each run's end so the card can be started again.</summary>
-    public Theseus.Core.Launching.LaunchesInFlight? InFlight { get; set; }
+    public Theseus.Model.Launching.LaunchesInFlight? InFlight { get; set; }
 
     /// <inheritdoc />
     public void TicketRefused(string ticket, string reason) => Set(ticket, SessionLifecycle.Ghost);

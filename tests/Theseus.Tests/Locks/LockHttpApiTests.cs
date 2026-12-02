@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Locks;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Locks;
 
 namespace Theseus.Tests.Locks;
 

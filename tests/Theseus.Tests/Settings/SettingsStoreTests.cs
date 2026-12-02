@@ -1,4 +1,4 @@
-using Theseus.Core.Settings;
+using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Settings;
 
@@ -65,14 +65,14 @@ public class SettingsStoreTests
             },
             CardsToldBranchRules = ["git-25"],
             UnattendedProjects = ["bug-fixing"],
-            ClosedProjects = new Dictionary<string, Theseus.Core.Projects.ProjectClosure>
+            ClosedProjects = new Dictionary<string, Theseus.Model.Projects.ProjectClosure>
             {
-                ["old"] = new(Theseus.Core.Projects.ProjectClosureKind.Archived, new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero))
+                ["old"] = new(Theseus.Model.Projects.ProjectClosureKind.Archived, new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero))
                 {
                     QueueWasOn = true, PausedDuties = ["d-1"], ArchivedCards = ["git-26"],
                 },
             },
-            StoppedProjects = new Dictionary<string, Theseus.Core.Projects.ProjectStopping>
+            StoppedProjects = new Dictionary<string, Theseus.Model.Projects.ProjectStopping>
             {
                 ["bym"] = new(new DateTimeOffset(2026, 11, 26, 21, 0, 0, TimeSpan.Zero))
                 {
@@ -84,13 +84,13 @@ public class SettingsStoreTests
             ProjectUpdaterRuns = new Dictionary<string, string> { ["bym"] = "Does not read: line 3" },
             ProjectTags = new Dictionary<string, IReadOnlyList<string>> { ["bym"] = ["bym", "security"] },
             TagColours = new Dictionary<string, string> { ["bym"] = "#208DD7" },
-            Budgets = new Theseus.Core.Budgets.BudgetSettings(RunCostLimitUsd: 2.5m, RunTokenLimit: 9_000),
-            ProjectBudgets = new Dictionary<string, Theseus.Core.Budgets.BudgetSettings> { ["bym"] = new(CardDayCostLimitUsd: 3m) },
-            Breakers = new Theseus.Core.Breakers.BreakerSettings(Crashes: 5),
+            Budgets = new Theseus.Model.Budgets.BudgetSettings(RunCostLimitUsd: 2.5m, RunTokenLimit: 9_000),
+            ProjectBudgets = new Dictionary<string, Theseus.Model.Budgets.BudgetSettings> { ["bym"] = new(CardDayCostLimitUsd: 3m) },
+            Breakers = new Theseus.Model.Breakers.BreakerSettings(Crashes: 5),
             MaxHeadlessRuns = 7,
-            ProjectRunModes = new Dictionary<string, Theseus.Core.Running.RunMode> { ["bym"] = Theseus.Core.Running.RunMode.Headless },
+            ProjectRunModes = new Dictionary<string, Theseus.Model.Running.RunMode> { ["bym"] = Theseus.Model.Running.RunMode.Headless },
             Duties = new DutySettings { DailyRunCap = 12, QuietHoursOn = true, QueueProjects = ["bym"] },
-            ChainsFilters = new Theseus.Core.Links.ChainFilters(ActiveOnly: true, WaitingOnMe: false, HideCompleted: false),
+            ChainsFilters = new Theseus.Model.Links.ChainFilters(ActiveOnly: true, WaitingOnMe: false, HideCompleted: false),
             ChainsFolds = new Dictionary<string, bool> { ["git-22"] = false, ["project:Theseus"] = true },
             LocksFolds = new Dictionary<string, bool> { ["lock:tests"] = true, ["queue:tests"] = false },
         };
@@ -113,7 +113,7 @@ public class SettingsStoreTests
         Assert.That(read.ProjectColours["a-project"], Is.EqualTo("#208DD7"));
         Assert.That(read.ProjectGrouping["a-project"], Is.EqualTo(ProjectViewGrouping.Objectives));
         Assert.That(read.ProjectBudgets["bym"].CardDayCostLimitUsd, Is.EqualTo(3m));
-        Assert.That(read.ProjectRunModes["bym"], Is.EqualTo(Theseus.Core.Running.RunMode.Headless));
+        Assert.That(read.ProjectRunModes["bym"], Is.EqualTo(Theseus.Model.Running.RunMode.Headless));
         Assert.That(read.ProjectRunStates["a-project"], Is.EqualTo(new[] { "git-22", "git-23" }));
         Assert.That(read.ProjectLeads["a-project"], Is.EqualTo("git-22"));
         Assert.That(read.CardsStoppedByOwner, Is.EqualTo(new[] { "git-24" }));
@@ -124,7 +124,7 @@ public class SettingsStoreTests
         Assert.That(read.UnattendedProjects, Is.EqualTo(new[] { "bug-fixing" }));
         Assert.That(read.HiddenProjectFolders, Is.EqualTo(new[] { "notes" }));
         Assert.That((read.ClosedProjects["old"].Kind, read.ClosedProjects["old"].QueueWasOn),
-            Is.EqualTo((Theseus.Core.Projects.ProjectClosureKind.Archived, true)));
+            Is.EqualTo((Theseus.Model.Projects.ProjectClosureKind.Archived, true)));
         Assert.That(read.ClosedProjects["old"].PausedDuties, Is.EqualTo(new[] { "d-1" }));
         Assert.That(read.ClosedProjects["old"].ArchivedCards, Is.EqualTo(new[] { "git-26" }));
         Assert.That((read.StoppedProjects["bym"].QueueWasOn, read.StoppedProjects["bym"].PausedDuties.Single(),
@@ -181,7 +181,7 @@ public class SettingsStoreTests
         Assert.That(settings.Theme, Is.EqualTo(AppTheme.Dark));
         Assert.That(settings.JiraBaseUrl, Is.Empty);
         Assert.That(settings.SessionPreamble, Is.Empty);
-        Assert.That(settings.ChainsFilters, Is.EqualTo(new Theseus.Core.Links.ChainFilters()), "Hide completed on, the rest off");
+        Assert.That(settings.ChainsFilters, Is.EqualTo(new Theseus.Model.Links.ChainFilters()), "Hide completed on, the rest off");
         Assert.That(settings.ChainsFolds, Is.Empty);
         Assert.That(settings.LocksFolds, Is.Empty);
     }
@@ -257,8 +257,8 @@ public class SettingsStoreTests
     [Test]
     public void Write_RoundTripsTheWindowPositionThroughDisk()
     {
-        var placement = new Theseus.Core.Layout.WindowPlacement(
-            new Theseus.Core.Layout.LayoutRect(120, 80, 1600, 1000), IsMaximised: true);
+        var placement = new Theseus.Model.Layout.WindowPlacement(
+            new Theseus.Model.Layout.LayoutRect(120, 80, 1600, 1000), IsMaximised: true);
 
         _store.Write(TheseusSettings.Default with { MainWindow = placement });
 

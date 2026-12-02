@@ -7,7 +7,7 @@ using System.Windows.Media;
 using Theseus.App.Controls;
 using Theseus.App.ViewModels;
 using Theseus.App.Views;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 using Theseus.Tests.Conventions;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;

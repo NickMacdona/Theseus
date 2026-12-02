@@ -4,7 +4,7 @@
     Windows-targeted so it can reference the application. The interop this covers - the shape of an
     INPUT, the shape of a WINDOWPLACEMENT - lives in Theseus.App and cannot be reached from a
     framework-neutral test project. Everything the application does that is pure arithmetic still
-    lives in Theseus.Core and is tested there.
+    lives in Theseus.Model and is tested there.
   -->
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
@@ -29,7 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Theseus.Core\Theseus.Core.csproj" />
+    <ProjectReference Include="..\..\src\Theseus.Model\Theseus.Model.csproj" />
     <ProjectReference Include="..\..\src\Theseus.Launcher\Theseus.Launcher.csproj" />
     <ProjectReference Include="..\..\src\Theseus.Hook\Theseus.Hook.csproj" />
     <ProjectReference Include="..\..\src\Theseus.App\Theseus.App.csproj" />

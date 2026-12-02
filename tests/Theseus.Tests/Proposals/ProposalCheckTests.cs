@@ -1,6 +1,6 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Proposals;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Proposals;
 
 namespace Theseus.Tests.Proposals;
 
@@ -279,7 +279,7 @@ public class ProposalCheckTests
             Path.Combine(_directory, $"HANDOFF-{key}.md"), SessionLifecycle.NotStarted, false, false, null, false);
 
     private static Link Link(string from, string to) =>
-        new($"lk-{from}", LinkKind.HandsOver, from, to, Nine, Theseus.Core.Links.Link.MadeOnTheBoard);
+        new($"lk-{from}", LinkKind.HandsOver, from, to, Nine, Theseus.Model.Links.Link.MadeOnTheBoard);
 
     private static string Title(string key)
     {

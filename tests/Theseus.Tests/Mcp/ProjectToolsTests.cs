@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Mcp;
-using Theseus.Core.Projects;
+using Theseus.Model.Mcp;
+using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 
 namespace Theseus.Tests.Mcp;

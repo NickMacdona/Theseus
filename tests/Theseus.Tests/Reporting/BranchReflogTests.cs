@@ -1,5 +1,5 @@
-using Theseus.Core.Reporting;
-using Theseus.Core.Worktrees;
+using Theseus.Model.Reporting;
+using Theseus.Model.Worktrees;
 
 namespace Theseus.Tests.Reporting;
 

@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Attention;
-using Theseus.Core.Mcp;
+using Theseus.Model.Attention;
+using Theseus.Model.Mcp;
 
 namespace Theseus.Tests.Mcp;
 

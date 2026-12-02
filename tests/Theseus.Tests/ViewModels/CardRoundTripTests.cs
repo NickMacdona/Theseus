@@ -1,8 +1,8 @@
 using System.Reflection;
 using Theseus.App.ViewModels;
-using Theseus.Core.Breakers;
-using Theseus.Core.Domain;
-using Theseus.Core.Running;
+using Theseus.Model.Breakers;
+using Theseus.Model.Domain;
+using Theseus.Model.Running;
 
 namespace Theseus.Tests.ViewModels;
 

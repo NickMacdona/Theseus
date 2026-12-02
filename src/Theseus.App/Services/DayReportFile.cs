@@ -1,5 +1,5 @@
 using System.IO;
-using Theseus.Core.Diagnostics;
+using Theseus.Model.Diagnostics;
 
 namespace Theseus.App.Services;
 

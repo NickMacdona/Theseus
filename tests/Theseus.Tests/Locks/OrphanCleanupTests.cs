@@ -1,6 +1,6 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Locks;
-using Theseus.Core.Sessions;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Locks;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Locks;
 

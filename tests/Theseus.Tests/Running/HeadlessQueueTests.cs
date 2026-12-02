@@ -1,4 +1,4 @@
-using Theseus.Core.Running;
+using Theseus.Model.Running;
 
 namespace Theseus.Tests.Running;
 

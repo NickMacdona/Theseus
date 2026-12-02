@@ -1,5 +1,5 @@
 using System.Text;
-using Theseus.Core.Stopping;
+using Theseus.Model.Stopping;
 using Theseus.Hook;
 
 namespace Theseus.Tests.Hook;

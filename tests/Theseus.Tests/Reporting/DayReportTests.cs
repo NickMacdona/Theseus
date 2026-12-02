@@ -1,5 +1,5 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Reporting;
+using Theseus.Model.Domain;
+using Theseus.Model.Reporting;
 
 namespace Theseus.Tests.Reporting;
 

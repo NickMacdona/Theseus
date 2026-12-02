@@ -1,4 +1,4 @@
-using Theseus.Core.Colour;
+using Theseus.Model.Colour;
 
 namespace Theseus.App.ViewModels;
 
@@ -166,7 +166,7 @@ public sealed class ProjectPropertiesViewModel : ObservableObject
     public string? GrantedPrimary { get; init; }
 
     /// <summary>Whether the grant can be given: only while the file names a plain primary branch that is not a trunk.</summary>
-    public bool CanGrantBranchRules => Theseus.Core.Projects.ProjectBranchRules.HasPrimary(PrimaryBranch);
+    public bool CanGrantBranchRules => Theseus.Model.Projects.ProjectBranchRules.HasPrimary(PrimaryBranch);
 
     /// <summary>Whether the box can be changed: to grant, or always to withdraw a grant given (review of PR 2c, finding 4).</summary>
     public bool CanChangeBranchRules => CanGrantBranchRules || GrantedPrimary is not null;
@@ -236,10 +236,10 @@ public sealed class ProjectPropertiesViewModel : ObservableObject
     /// The project's holdout folder in force when the dialog opened, and how it was found; null when the dialog was opened
     /// without one, as in tests of the other tabs.
     /// </summary>
-    public Theseus.Core.Links.HoldoutLocation? Holdout { get; init; }
+    public Theseus.Model.Links.HoldoutLocation? Holdout { get; init; }
 
     /// <summary>The folder found by convention, which Reset goes back to.</summary>
-    public Theseus.Core.Links.HoldoutLocation? HoldoutByConvention { get; init; }
+    public Theseus.Model.Links.HoldoutLocation? HoldoutByConvention { get; init; }
 
     /// <summary>The folder the owner chose for this project when the dialog opened, or null.</summary>
     public string? ChosenHoldout { get; init; }
@@ -264,14 +264,14 @@ public sealed class ProjectPropertiesViewModel : ObservableObject
         get
         {
             var how = !_holdoutChoiceMade
-                ? Holdout is null or { IsMissing: true, Source: Theseus.Core.Links.HoldoutSource.Recorded }
+                ? Holdout is null or { IsMissing: true, Source: Theseus.Model.Links.HoldoutSource.Recorded }
                     ? null
-                    : Sentence(Theseus.Core.Links.HoldoutFolderEntry.HowFoundOf(Holdout.Source))
+                    : Sentence(Theseus.Model.Links.HoldoutFolderEntry.HowFoundOf(Holdout.Source))
                 : _holdoutChoice is null
-                    ? $"Found by convention once you press OK: {Theseus.Core.Links.HoldoutFolderEntry.HowFoundOf(HoldoutByConvention?.Source ?? Theseus.Core.Links.HoldoutSource.TheseusOwn)}."
+                    ? $"Found by convention once you press OK: {Theseus.Model.Links.HoldoutFolderEntry.HowFoundOf(HoldoutByConvention?.Source ?? Theseus.Model.Links.HoldoutSource.TheseusOwn)}."
                     : "You chose it, once you press OK.";
             var missing = !_holdoutChoiceMade && Holdout is { IsMissing: true }
-                ? Holdout.Source == Theseus.Core.Links.HoldoutSource.Recorded
+                ? Holdout.Source == Theseus.Model.Links.HoldoutSource.Recorded
                     ? "project.md records a holdout repository, but no clone of it is there: clone it beside the home repo, or choose a folder."
                     : "The folder is not there: choose it again, or Reset."
                 : null;
@@ -311,7 +311,7 @@ public sealed class ProjectPropertiesViewModel : ObservableObject
 
     /// <summary>
     /// Adds the private repository's remote to Theseus's own holdout folder, as the shell gives it; the folder's own
-    /// <see cref="Theseus.Core.Links.HoldoutLocation.AddRemote"/> when unset. Why it could not, or null.
+    /// <see cref="Theseus.Model.Links.HoldoutLocation.AddRemote"/> when unset. Why it could not, or null.
     /// </summary>
     public Func<string, string?>? AddRemote { get; init; }
 
@@ -397,7 +397,7 @@ public sealed class ProjectPropertiesViewModel : ObservableObject
 
     private static string Sentence(string text) => $"{char.ToUpperInvariant(text[0])}{text[1..]}.";
 
-    private static string Folder(Theseus.Core.Links.HoldoutLocation? location) =>
+    private static string Folder(Theseus.Model.Links.HoldoutLocation? location) =>
         location is null ? "Not known" : location.Folder.Length == 0 ? "Not found" : location.Folder;
 
     /// <summary>The project.md path as the General tab shows it.</summary>

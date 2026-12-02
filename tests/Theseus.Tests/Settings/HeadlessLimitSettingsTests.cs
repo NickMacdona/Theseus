@@ -1,4 +1,4 @@
-using Theseus.Core.Settings;
+using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Settings;
 

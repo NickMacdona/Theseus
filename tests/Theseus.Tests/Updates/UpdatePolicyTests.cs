@@ -1,5 +1,5 @@
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Updates;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Updates;
 
 namespace Theseus.Tests.Updates;
 

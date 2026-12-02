@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Launching;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Launching;
 using Theseus.Launcher;
 
 var options = LauncherOptions.Parse(args);

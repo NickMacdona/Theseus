@@ -1,6 +1,6 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Stopping;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Stopping;
 
 namespace Theseus.Tests.Stopping;
 

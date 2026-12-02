@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Launching;
-using Theseus.Core.Messaging;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Launching;
+using Theseus.Model.Messaging;
 using Theseus.Launcher;
 
 namespace Theseus.Tests.Messaging;

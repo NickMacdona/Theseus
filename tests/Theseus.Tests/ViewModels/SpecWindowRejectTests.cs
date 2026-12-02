@@ -1,7 +1,7 @@
 using System.Windows;
 using Theseus.App;
 using Theseus.App.ViewModels;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.Tests.ViewModels;
 

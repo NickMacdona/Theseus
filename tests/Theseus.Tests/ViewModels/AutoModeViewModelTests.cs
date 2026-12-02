@@ -1,6 +1,6 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Guards;
-using Theseus.Core.Settings;
+using Theseus.Model.Guards;
+using Theseus.Model.Settings;
 
 namespace Theseus.Tests.ViewModels;
 

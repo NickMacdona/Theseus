@@ -72,7 +72,7 @@ public class ChainsTreeTitleTests
         var node = new ChainNodeViewModel("long", LongTitle, "#C0392B", "waiting", IsReady: false,
             string.Empty, string.Empty, new RelayCommand(_ => { }))
         {
-            RowState = Theseus.Core.Links.ChainRowState.WaitingOnInputs,
+            RowState = Theseus.Model.Links.ChainRowState.WaitingOnInputs,
         };
 
         var host = (Border)XamlReader.Parse(PanelMarkup());

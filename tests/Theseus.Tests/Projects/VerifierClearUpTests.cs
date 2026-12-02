@@ -1,5 +1,5 @@
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
 
 namespace Theseus.Tests.Projects;
 

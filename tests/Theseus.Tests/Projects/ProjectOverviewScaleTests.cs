@@ -1,4 +1,4 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 using static Theseus.Tests.Projects.ScaleFixtures;
 
 namespace Theseus.Tests.Projects;
@@ -128,7 +128,7 @@ public class ProjectOverviewScaleTests
     {
         _folder.Write("two/project.md", TestProjectsFolder.ProjectText("Two", body: TestProjectsFolder.OneObjective("first-piece", "second-piece")));
         var reading = ProjectViewFixtures.Read(_folder, "two");
-        var pieces = PiecesOfWork.Build(reading, _ => null, [ProjectViewFixtures.Card("A workstream", Theseus.Core.Domain.SessionLifecycle.NeedsAttention)], []);
+        var pieces = PiecesOfWork.Build(reading, _ => null, [ProjectViewFixtures.Card("A workstream", Theseus.Model.Domain.SessionLifecycle.NeedsAttention)], []);
 
         var answers = ProjectOverview.For(reading.File!, pieces, [], [], 0).Waits.Where(wait => wait.Kind == WaitKind.Answer).ToList();
 

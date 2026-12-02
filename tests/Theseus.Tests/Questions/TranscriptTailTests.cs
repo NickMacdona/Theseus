@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Questions;
+using Theseus.Model.Questions;
 
 namespace Theseus.Tests.Questions;
 

@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Sessions;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Sessions;
 
 namespace Theseus.App.Services;
 

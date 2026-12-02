@@ -1,8 +1,8 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Projects;
 

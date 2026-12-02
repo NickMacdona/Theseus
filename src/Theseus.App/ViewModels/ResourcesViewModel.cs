@@ -1,7 +1,7 @@
 using System.Windows.Threading;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Resources;
-using Theseus.Core.Sessions;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Resources;
+using Theseus.Model.Sessions;
 
 namespace Theseus.App.ViewModels;
 
@@ -45,11 +45,11 @@ public sealed class ResourcesViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="clamp">The figures for the cores-held-back warning, from the settings file.</param>
     public ResourcesViewModel(Func<IReadOnlyList<WorkstreamCardViewModel>> cards, Func<string?, int?> processFor,
-        Theseus.Core.Settings.CoreClampSettings? clamp = null)
+        Theseus.Model.Settings.CoreClampSettings? clamp = null)
     {
         _cards = cards;
         _processFor = processFor;
-        _clamp = new CoreClampWatch(clamp ?? new Theseus.Core.Settings.CoreClampSettings());
+        _clamp = new CoreClampWatch(clamp ?? new Theseus.Model.Settings.CoreClampSettings());
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = Interval };
         _timer.Tick += async (_, _) => await SampleAsync();
         _timer.Start();

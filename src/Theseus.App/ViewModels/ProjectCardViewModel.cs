@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -31,7 +31,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     private ProjectStop? _stopPlan;
     private IReadOnlyList<string> _tags = [];
     private bool _isSearchDimmed;
-    private IReadOnlyList<Theseus.Core.Finding.TextSpan> _titleHighlights = [];
+    private IReadOnlyList<Theseus.Model.Finding.TextSpan> _titleHighlights = [];
     private int _matchesInside;
     private IReadOnlyList<TagChipViewModel> _tagChips = [];
     private string _moreTags = string.Empty;
@@ -108,7 +108,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Where the search's words fall in the title (item 3).</summary>
-    public IReadOnlyList<Theseus.Core.Finding.TextSpan> TitleHighlights
+    public IReadOnlyList<Theseus.Model.Finding.TextSpan> TitleHighlights
     {
         get => _titleHighlights;
         private set => Set(ref _titleHighlights, value);
@@ -183,7 +183,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Shows what the board's search makes of the project card.</summary>
-    internal void ShowSearch(bool dimmed, IReadOnlyList<Theseus.Core.Finding.TextSpan> highlights, IReadOnlyList<string> matchingKeys)
+    internal void ShowSearch(bool dimmed, IReadOnlyList<Theseus.Model.Finding.TextSpan> highlights, IReadOnlyList<string> matchingKeys)
     {
         IsSearchDimmed = dimmed;
         MatchingKeys = matchingKeys;
@@ -402,7 +402,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>The session-state column it sits in while the columns show session state, from its cards (1.1e AC 4).</summary>
-    public string StateColumn { get; set; } = Theseus.Core.Domain.BoardView.NotRunning;
+    public string StateColumn { get; set; } = Theseus.Model.Domain.BoardView.NotRunning;
 
     /// <summary>The key of its first card, whose row it sits in while the rows show folders or chains (1.1e AC 4); null with none.</summary>
     public string? FirstCardKey { get; set; }

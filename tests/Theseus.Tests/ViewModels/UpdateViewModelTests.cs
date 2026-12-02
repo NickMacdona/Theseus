@@ -1,7 +1,7 @@
 using System.Net.Http;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
-using Theseus.Core.Updates;
+using Theseus.Model.Updates;
 
 namespace Theseus.Tests.ViewModels;
 

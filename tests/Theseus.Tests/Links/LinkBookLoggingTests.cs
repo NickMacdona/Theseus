@@ -1,6 +1,6 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Links;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Links;
 
 namespace Theseus.Tests.Links;
 

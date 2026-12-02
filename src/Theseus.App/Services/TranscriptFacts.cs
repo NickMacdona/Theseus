@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Theseus.Core.Diagnostics;
+using Theseus.Model.Diagnostics;
 
 namespace Theseus.App.Services;
 

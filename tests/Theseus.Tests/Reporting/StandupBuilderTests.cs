@@ -1,8 +1,8 @@
-using Theseus.Core.Attention;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
-using Theseus.Core.Reporting;
+using Theseus.Model.Attention;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
+using Theseus.Model.Reporting;
 
 namespace Theseus.Tests.Reporting;
 

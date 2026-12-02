@@ -1,6 +1,6 @@
 using System.Windows.Threading;
-using Theseus.Core.CiStatus;
-using Theseus.Core.Diagnostics;
+using Theseus.Model.CiStatus;
+using Theseus.Model.Diagnostics;
 
 namespace Theseus.App.ViewModels;
 

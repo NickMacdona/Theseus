@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using Theseus.Core.Locks;
+using Theseus.Model.Locks;
 
 namespace Theseus.App.ViewModels;
 

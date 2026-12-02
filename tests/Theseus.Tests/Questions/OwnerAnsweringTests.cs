@@ -1,6 +1,6 @@
-using Theseus.Core.Projects;
-using Theseus.Core.Questions;
-using Theseus.Core.Stopping;
+using Theseus.Model.Projects;
+using Theseus.Model.Questions;
+using Theseus.Model.Stopping;
 
 namespace Theseus.Tests.Questions;
 

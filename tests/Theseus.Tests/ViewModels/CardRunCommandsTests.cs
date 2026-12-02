@@ -1,6 +1,6 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
 
 namespace Theseus.Tests.ViewModels;
 

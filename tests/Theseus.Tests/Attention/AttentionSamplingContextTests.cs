@@ -1,6 +1,6 @@
-using Theseus.Core.Attention;
-using Theseus.Core.Domain;
-using Theseus.Core.Sessions;
+using Theseus.Model.Attention;
+using Theseus.Model.Domain;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Attention;
 

@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Theseus.App;
 using Theseus.App.ViewModels;
-using Theseus.Core.Proposals;
+using Theseus.Model.Proposals;
 
 namespace Theseus.Tests.Repository;
 

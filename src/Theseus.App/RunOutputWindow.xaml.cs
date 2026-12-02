@@ -2,7 +2,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Threading;
-using Theseus.Core.Running;
+using Theseus.Model.Running;
 
 namespace Theseus.App;
 

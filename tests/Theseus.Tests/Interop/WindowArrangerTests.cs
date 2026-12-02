@@ -1,12 +1,12 @@
 using Theseus.App.Services;
-using Theseus.Core.Layout;
+using Theseus.Model.Layout;
 
 namespace Theseus.Tests.Interop;
 
 /// <summary>
 /// The bookkeeping around arranging windows: what moved, what refused, and what can be undone.
 ///
-/// The arithmetic that decides where windows should go lives in <c>Theseus.Core.Layout</c> and is
+/// The arithmetic that decides where windows should go lives in <c>Theseus.Model.Layout</c> and is
 /// tested there. What was never covered is this half — the counting, and the record of where things
 /// were before — which is what the user is told and what an undo depends on.
 ///

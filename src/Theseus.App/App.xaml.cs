@@ -2,21 +2,21 @@ using System.IO;
 using System.Windows;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Colour;
-using Theseus.Core.Domain;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Launching;
-using Theseus.Core.Guards;
-using Theseus.Core.Links;
-using Theseus.Core.Locks;
-using Theseus.Core.Messaging;
-using Theseus.Core.Persistence;
-using Theseus.Core.Sessions;
-using Theseus.Core.Settings;
-using Theseus.Core.Usage;
-using Theseus.Core.Terminal;
-using Theseus.Core.Updates;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Colour;
+using Theseus.Model.Domain;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Launching;
+using Theseus.Model.Guards;
+using Theseus.Model.Links;
+using Theseus.Model.Locks;
+using Theseus.Model.Messaging;
+using Theseus.Model.Persistence;
+using Theseus.Model.Sessions;
+using Theseus.Model.Settings;
+using Theseus.Model.Usage;
+using Theseus.Model.Terminal;
+using Theseus.Model.Updates;
 
 namespace Theseus.App;
 
@@ -29,7 +29,7 @@ public partial class App : Application
     private ResourcesViewModel? _resources;
     private AttentionSampler? _attention;
     private GitHubReleaseFeed? _releases;
-    private Theseus.Core.CiStatus.GitHubStatusClient? _gitHubStatus;
+    private Theseus.Model.CiStatus.GitHubStatusClient? _gitHubStatus;
     private CiStatusViewModel? _ciStatus;
     private System.Windows.Threading.DispatcherTimer? _updateTimer;
     private McpHttpServer? _mcp;
@@ -164,15 +164,15 @@ public partial class App : Application
         var workItems = new WorkItemBook(Path.Combine(DataDirectory, "work-items.json"), storeHealth);
         shell.WorkItems = workItems;
         workItems.Changed += (_, _) => Dispatcher.BeginInvoke(shell.SyncPullRequests);
-        var proposals = new Theseus.Core.Proposals.ProposalBook(
-            new Theseus.Core.Proposals.ProposalStateStore(Path.Combine(DataDirectory, "proposals.json"), storeHealth), new SystemClock());
+        var proposals = new Theseus.Model.Proposals.ProposalBook(
+            new Theseus.Model.Proposals.ProposalStateStore(Path.Combine(DataDirectory, "proposals.json"), storeHealth), new SystemClock());
         var proposed = new ProposalsViewModel(proposals, () => [.. shell.Board.Cards], shell.ReviewProposal)
         {
             Arrived = shell.Say,
             Rejected = shell.ProposalRejected,
             ShowBrief = brief => new RecordsWindow(new RecordsViewModel($"Brief: {Path.GetFileName(Path.GetDirectoryName(brief))}",
-                new Theseus.Core.Projects.RecordEntry("Brief", "What the proposing session asks the new workstream to do",
-                    Theseus.Core.Projects.StageNodeState.Done, brief) { StateText = "written" },
+                new Theseus.Model.Projects.RecordEntry("Brief", "What the proposing session asks the new workstream to do",
+                    Theseus.Model.Projects.StageNodeState.Done, brief) { StateText = "written" },
                 path => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true })))
             {
                 Owner = MainWindow,
@@ -278,7 +278,7 @@ public partial class App : Application
         // Sessions say what they are working on here; the time comes from the sampler above. The
         // session a request belongs to is found in the run log, off the UI thread, so a busy board
         // never keeps a session waiting on a tool call.
-        var attention = new Theseus.Core.Attention.AttentionLog(Path.Combine(DataDirectory, "attention.jsonl"));
+        var attention = new Theseus.Model.Attention.AttentionLog(Path.Combine(DataDirectory, "attention.jsonl"));
 
         var clock = new SystemClock();
         var testContainers = new DockerTestContainers();
@@ -290,7 +290,7 @@ public partial class App : Application
             clock,
             new WindowsProcessTree(new ProcessProbe()),
             OrphanCleaner.ForThisMachine(new ProcessProbe(), testContainers),
-            cardFamily: card => Theseus.Core.Links.RunFamily.Of(card, snapshots.Current, links.Active),
+            cardFamily: card => Theseus.Model.Links.RunFamily.Of(card, snapshots.Current, links.Active),
             tableStore: new ResourceTableStore(Path.Combine(DataDirectory, "resources.json"), storeHealth));
 
         _lockSweep = new Timer(_ => locks.Sweep(), null, TimeSpan.Zero, TimeSpan.FromSeconds(15));
@@ -316,7 +316,7 @@ public partial class App : Application
             }
         };
 
-        var stageReports = new Theseus.Core.Projects.StageReportBook(Path.Combine(DataDirectory, "stage-skips.json"), storeHealth);
+        var stageReports = new Theseus.Model.Projects.StageReportBook(Path.Combine(DataDirectory, "stage-skips.json"), storeHealth);
         shell.StageReports = stageReports.Reports;
         stageReports.Changed += (_, _) => Dispatcher.BeginInvoke(shell.Refresh);
 
@@ -326,8 +326,8 @@ public partial class App : Application
             ? shell.PieceIds.IdOf(card, shell.MemberOf, links.Active)
             : null;
 
-        var pieceEvents = new Theseus.Core.Projects.PieceEvents(
-            new Theseus.Core.Persistence.JsonLinesFile<Theseus.Core.Projects.PieceEvent>(Path.Combine(DataDirectory, "piece-events.jsonl")),
+        var pieceEvents = new Theseus.Model.Projects.PieceEvents(
+            new Theseus.Model.Persistence.JsonLinesFile<Theseus.Model.Projects.PieceEvent>(Path.Combine(DataDirectory, "piece-events.jsonl")),
             shell.PieceIds, shell.MemberOf, PieceOf, () => DateTimeOffset.UtcNow);
         shell.PieceEvents = pieceEvents;
 
@@ -337,8 +337,8 @@ public partial class App : Application
         }
 
         // Duties are kept here, so they survive a restart of Theseus or of the machine.
-        var duties = new Theseus.Core.Duties.DutyBook(
-            new Theseus.Core.Duties.DutyStore(Path.Combine(DataDirectory, "duties.json"), storeHealth), clock);
+        var duties = new Theseus.Model.Duties.DutyBook(
+            new Theseus.Model.Duties.DutyStore(Path.Combine(DataDirectory, "duties.json"), storeHealth), clock);
         shell.Duties = duties;
         shell.ShowDutiesWindow = model =>
             new DutiesWindow(model) { Owner = Windows.OfType<Window>().FirstOrDefault(window => window.IsActive) ?? MainWindow }.ShowDialog();
@@ -347,21 +347,21 @@ public partial class App : Application
         shell.ConfirmDutyDelete = text =>
             new QuestionWindow("Delete duties?", text, "_Delete") { Owner = ActiveWindow }.Ask() == true;
 
-        var workLog = new Theseus.Core.Attention.WorkLog(Path.Combine(DataDirectory, "work.jsonl"));
+        var workLog = new Theseus.Model.Attention.WorkLog(Path.Combine(DataDirectory, "work.jsonl"));
         shell.UseStandupRecords(links, workLog);
-        var ledger = new Theseus.Core.Running.RunLedger(Path.Combine(DataDirectory, "run-ledger.jsonl"));
+        var ledger = new Theseus.Model.Running.RunLedger(Path.Combine(DataDirectory, "run-ledger.jsonl"));
 
         // Machine time as reported: the sampled intervals with the ledger's headless runs merged in, overlaps removed (7.3).
-        IReadOnlyList<Theseus.Core.Attention.AttentionInterval> MeasuredTime() =>
-            Theseus.Core.Attention.MachineTime.Merge(attention.Read(), ledger.Read());
+        IReadOnlyList<Theseus.Model.Attention.AttentionInterval> MeasuredTime() =>
+            Theseus.Model.Attention.MachineTime.Merge(attention.Read(), ledger.Read());
 
-        Theseus.Core.Mcp.McpSession? LaunchedSession(string sessionId) => runs.Read()
+        Theseus.Model.Mcp.McpSession? LaunchedSession(string sessionId) => runs.Read()
             .Where(run => string.Equals(run.ClaudeSessionId, sessionId, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(run => run.StartedUtc)
-            .Select(run => new Theseus.Core.Mcp.McpSession(run.ClaudeSessionId, run.WorkstreamKey, run.TabTitle))
+            .Select(run => new Theseus.Model.Mcp.McpSession(run.ClaudeSessionId, run.WorkstreamKey, run.TabTitle))
             .FirstOrDefault();
 
-        var mcpHandler = new Theseus.Core.Mcp.McpHandler(
+        var mcpHandler = new Theseus.Model.Mcp.McpHandler(
                 workLog,
                 MeasuredTime,
                 LaunchedSession,
@@ -379,14 +379,14 @@ public partial class App : Application
                 // Read off the UI thread: the log has its own lock, and a board busy with a dialog must not lose what it marks
                 // read (review of PR 6, finding 2).
                 events: shell.EventsFor,
-                projectTools: new Theseus.Core.Mcp.ProjectTools(shell.MemberOf, shell.ProjectReadingOf, stageReports,
+                projectTools: new Theseus.Model.Mcp.ProjectTools(shell.MemberOf, shell.ProjectReadingOf, stageReports,
                     () => DateTimeOffset.UtcNow, write: (project, edit) => Dispatcher.Invoke(() => shell.WriteProjectFile(project, edit)),
                     pieceEvents: pieceEvents),
                 create: (proposal, startNow) => Dispatcher.Invoke(() => shell.CreateForSession(proposal, startNow)),
-                askOwner: new Theseus.Core.Mcp.AskOwnerTool(shell.Questions, () => DateTimeOffset.UtcNow,
+                askOwner: new Theseus.Model.Mcp.AskOwnerTool(shell.Questions, () => DateTimeOffset.UtcNow,
                     () => Dispatcher.BeginInvoke(shell.Refresh)),
                 startRequests: shell.StartRequests,
-                duties: new Theseus.Core.Mcp.DutyTools(duties, record: (card, text) =>
+                duties: new Theseus.Model.Mcp.DutyTools(duties, record: (card, text) =>
                     Dispatcher.BeginInvoke(() => shell.RecordDutyEvent(card, text))),
                 arbiter: () => settings.Read().LockArbiterCard);
 
@@ -396,13 +396,13 @@ public partial class App : Application
             .OrderByDescending(run => run.StartedUtc)
             .Select(run => snapshots.Current.Card(run.WorkstreamKey)?.Workstream.Project)
             .FirstOrDefault() is { } project
-            && Theseus.Core.Projects.UnattendedProjects.IsOn(project, settings.Read().UnattendedProjects);
+            && Theseus.Model.Projects.UnattendedProjects.IsOn(project, settings.Read().UnattendedProjects);
 
         mcpHandler.PieceEvents = pieceEvents;
 
         mcpHandler.ProposalProjectOf = project => shell.ProjectReadingOf(project)?.Folder is { } home
-            ? new Theseus.Core.Proposals.ProposalProject(Path.Combine(home, "work"),
-                Theseus.Core.Projects.ProjectBranchRules.GrantedPrimary(project, settings.Read().ProjectBranchRules,
+            ? new Theseus.Model.Proposals.ProposalProject(Path.Combine(home, "work"),
+                Theseus.Model.Projects.ProjectBranchRules.GrantedPrimary(project, settings.Read().ProjectBranchRules,
                     name => shell.ProjectReadingOf(name)?.File?.PrimaryBranch))
             : null;
 
@@ -411,47 +411,47 @@ public partial class App : Application
         WireTimeRecording(shell, runs, attention, stageReports, pieceEvents, PieceOf, mcpHandler, workLog, lockHistory, MeasuredTime);
 
         // 7.4: the Time window reads every time record, read only, on each refresh. Nothing is written back.
-        var gaps = new Theseus.Core.Persistence.JsonLinesFile<Theseus.Core.Attention.AttentionGap>(Path.Combine(DataDirectory, "attention-gaps.jsonl"));
-        var methods = new Theseus.Core.Persistence.JsonLinesFile<Theseus.Core.Attention.MethodBreak>(Path.Combine(DataDirectory, "attention-methods.jsonl"));
+        var gaps = new Theseus.Model.Persistence.JsonLinesFile<Theseus.Model.Attention.AttentionGap>(Path.Combine(DataDirectory, "attention-gaps.jsonl"));
+        var methods = new Theseus.Model.Persistence.JsonLinesFile<Theseus.Model.Attention.MethodBreak>(Path.Combine(DataDirectory, "attention-methods.jsonl"));
         shell.TimeSource = range =>
         {
             IReadOnlyList<Workstream> cards = [.. shell.Board.Cards.Select(card => card.Workstream), .. shell.Board.ArchivedWorkstreams];
             var now = DateTimeOffset.Now;
 
-            return new Theseus.Core.Reporting.Time.TimeData(
-                Theseus.Core.Reporting.Time.TimeFactBuilder.Build(
-                    MeasuredTime(), workLog.Read(), Theseus.Core.Attention.LockWaits.From(lockHistory.Read(), cards), cards, shell.MemberOf,
+            return new Theseus.Model.Reporting.Time.TimeData(
+                Theseus.Model.Reporting.Time.TimeFactBuilder.Build(
+                    MeasuredTime(), workLog.Read(), Theseus.Model.Attention.LockWaits.From(lockHistory.Read(), cards), cards, shell.MemberOf,
                     TimeZoneInfo.Local, now),
-                Theseus.Core.Reporting.Time.RunFactBuilder.Build(ledger.Read(), cards, TimeZoneInfo.Local),
-                Theseus.Core.Reporting.Time.OpenTimeBuilder.For(range.First, range.Last, runs.Read(), cards,
+                Theseus.Model.Reporting.Time.RunFactBuilder.Build(ledger.Read(), cards, TimeZoneInfo.Local),
+                Theseus.Model.Reporting.Time.OpenTimeBuilder.For(range.First, range.Last, runs.Read(), cards,
                     sessionId => shell.Sessions.Snapshot.WithSessionId(sessionId).Count > 0, now),
                 gaps.Read(),
                 methods.Read());
         };
 
         // A session's secret must survive restarts and updates; the lock secret is new at every start.
-        Theseus.Core.Mcp.SessionSecrets sessionSecrets = new Theseus.Core.Mcp.SessionSecrets(new Theseus.Core.Mcp.SecretFile(Path.Combine(DataDirectory, "mcp.key")).ReadOrCreate());
+        Theseus.Model.Mcp.SessionSecrets sessionSecrets = new Theseus.Model.Mcp.SessionSecrets(new Theseus.Model.Mcp.SecretFile(Path.Combine(DataDirectory, "mcp.key")).ReadOrCreate());
         _mcp = new McpHttpServer(
             mcpHandler,
-            Theseus.Core.Mcp.TheseusMcp.DefaultPort,
-            new Theseus.Core.Mcp.LocalRequestGate(sessionSecrets, sessionId => LaunchedSession(sessionId) is not null,
-                new Theseus.Core.Mcp.SecretFile(Path.Combine(DataDirectory, "locks.secret")).Renew()),
+            Theseus.Model.Mcp.TheseusMcp.DefaultPort,
+            new Theseus.Model.Mcp.LocalRequestGate(sessionSecrets, sessionId => LaunchedSession(sessionId) is not null,
+                new Theseus.Model.Mcp.SecretFile(Path.Combine(DataDirectory, "locks.secret")).Renew()),
             new LockHttpApi(locks, () => DateTimeOffset.UtcNow));
 
         if (_mcp.Start() && _launcher is not null)
         {
             var port = _mcp.Port;
-            _launcher.McpConfigFor = sessionId => Theseus.Core.Mcp.TheseusMcp.ConfigJson(port, sessionId, sessionSecrets.For(sessionId));
+            _launcher.McpConfigFor = sessionId => Theseus.Model.Mcp.TheseusMcp.ConfigJson(port, sessionId, sessionSecrets.For(sessionId));
 
             // Sessions learn from a file, not an event, that Theseus has stopped or restarted: once it
             // has gone it can tell them nothing (Nigel, 2026-10-30).
             var hook = Path.Combine(AppContext.BaseDirectory, "Theseus.Hook.exe");
-            _launcher.SessionSettings = File.Exists(hook) ? Theseus.Core.Status.TheseusHookSettings.Json(hook) : null;
-            _launcher.UnattendedSessionSettings = File.Exists(hook) ? Theseus.Core.Status.TheseusHookSettings.Json(hook, unattended: true) : null;
-            _launcher.Launched = sessionId => new Theseus.Core.Status.StatusSeenStore().Write(sessionId,
-                Theseus.Core.Status.TheseusStatusNotice.Marker(Theseus.Core.Status.TheseusStatusFile.Read(),
-                    Theseus.Core.Status.TheseusStatusFile.IsRunning));
-            Theseus.Core.Status.TheseusStatusFile.Write(new Theseus.Core.Status.TheseusStatus(
+            _launcher.SessionSettings = File.Exists(hook) ? Theseus.Model.Status.TheseusHookSettings.Json(hook) : null;
+            _launcher.UnattendedSessionSettings = File.Exists(hook) ? Theseus.Model.Status.TheseusHookSettings.Json(hook, unattended: true) : null;
+            _launcher.Launched = sessionId => new Theseus.Model.Status.StatusSeenStore().Write(sessionId,
+                Theseus.Model.Status.TheseusStatusNotice.Marker(Theseus.Model.Status.TheseusStatusFile.Read(),
+                    Theseus.Model.Status.TheseusStatusFile.IsRunning));
+            Theseus.Model.Status.TheseusStatusFile.Write(new Theseus.Model.Status.TheseusStatus(
                 Environment.ProcessId, DateTimeOffset.UtcNow, null, AppVersion.Current));
         }
 
@@ -462,7 +462,7 @@ public partial class App : Application
 
         // Pull request and CI status on cards, read from GitHub with no token (pr-ci-status). The first poll waits for the
         // timer's first tick, a minute in, as the update check does, so the board is up first.
-        _gitHubStatus = new Theseus.Core.CiStatus.GitHubStatusClient(AppVersion.Current);
+        _gitHubStatus = new Theseus.Model.CiStatus.GitHubStatusClient(AppVersion.Current);
         _ciStatus = new CiStatusViewModel(_gitHubStatus);
         shell.CiStatus = _ciStatus;
         shell.SyncPullRequests();
@@ -551,7 +551,7 @@ public partial class App : Application
         steps.Mark("window shown", StartUp);
 
         // A board with no projects folder is set up before anything is greyed out (Nigel, 2026-11-25); once the board is drawn.
-        if (Theseus.Core.Setup.FirstRunSetup.ShowsAtStartup(settings.Read()))
+        if (Theseus.Model.Setup.FirstRunSetup.ShowsAtStartup(settings.Read()))
         {
             Dispatcher.BeginInvoke(shell.FirstRun.Open, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
@@ -687,9 +687,9 @@ public partial class App : Application
             TheseusLog.Information("The longest UI stall this run was {Milliseconds:0} ms", _heartbeat.Longest.TotalMilliseconds);
         }
 
-        if (Theseus.Core.Status.TheseusStatusFile.Read() is { } status && status.ProcessId == Environment.ProcessId)
+        if (Theseus.Model.Status.TheseusStatusFile.Read() is { } status && status.ProcessId == Environment.ProcessId)
         {
-            Theseus.Core.Status.TheseusStatusFile.Write(status with { StoppedUtc = DateTimeOffset.UtcNow });
+            Theseus.Model.Status.TheseusStatusFile.Write(status with { StoppedUtc = DateTimeOffset.UtcNow });
         }
         _usage?.Dispose();
         _resources?.Dispose();
@@ -765,27 +765,27 @@ public partial class App : Application
     // 7.3, all time recorded against the piece it was spent on: the sampler, now seeing Theseus's own windows and every
     // busy session, stamping each line and checkpointing what is open; the dated method break; lock waits taken out of
     // machine time; and starts nobody stopped, stopped once their card has been idle for eight hours.
-    private void WireTimeRecording(ShellViewModel shell, RunLog runs, Theseus.Core.Attention.AttentionLog attention,
-        Theseus.Core.Projects.StageReportBook stageReports, Theseus.Core.Projects.PieceEvents pieceEvents, Func<string, string?> pieceOf,
-        Theseus.Core.Mcp.McpHandler mcp, Theseus.Core.Attention.WorkLog workLog, LockHistory lockHistory,
-        Func<IReadOnlyList<Theseus.Core.Attention.AttentionInterval>> measured)
+    private void WireTimeRecording(ShellViewModel shell, RunLog runs, Theseus.Model.Attention.AttentionLog attention,
+        Theseus.Model.Projects.StageReportBook stageReports, Theseus.Model.Projects.PieceEvents pieceEvents, Func<string, string?> pieceOf,
+        Theseus.Model.Mcp.McpHandler mcp, Theseus.Model.Attention.WorkLog workLog, LockHistory lockHistory,
+        Func<IReadOnlyList<Theseus.Model.Attention.AttentionInterval>> measured)
     {
-        var breaks = Theseus.Core.Attention.MethodBreaks.Ensure(
-            new Theseus.Core.Persistence.JsonLinesFile<Theseus.Core.Attention.MethodBreak>(Path.Combine(DataDirectory, "attention-methods.jsonl")),
+        var breaks = Theseus.Model.Attention.MethodBreaks.Ensure(
+            new Theseus.Model.Persistence.JsonLinesFile<Theseus.Model.Attention.MethodBreak>(Path.Combine(DataDirectory, "attention-methods.jsonl")),
             DateTimeOffset.UtcNow);
         mcp.MethodBreaksRecorded = () => breaks;
-        mcp.LockWaits = () => Theseus.Core.Attention.LockWaits.From(lockHistory.Read(), [.. (shell.Snapshots?.Current.Cards ?? []).Select(card => card.Workstream)]);
+        mcp.LockWaits = () => Theseus.Model.Attention.LockWaits.From(lockHistory.Read(), [.. (shell.Snapshots?.Current.Cards ?? []).Select(card => card.Workstream)]);
 
-        Theseus.Core.Attention.AttentionStamp StampOf(Workstream card) =>
+        Theseus.Model.Attention.AttentionStamp StampOf(Workstream card) =>
             new(card.Project ?? shell.MemberOf(card.Key)?.Project, pieceOf(card.Key), stageReports.NowAtOf(card.Key)?.Stage?.ToString());
 
         _attention = new AttentionSampler(
             () => [.. shell.Board.Cards.Select(card => card.Workstream)],
             new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe()),
             attention,
-            new Theseus.Core.Attention.AttentionCheckpoint(Path.Combine(DataDirectory, "attention-open.json")),
-            new Theseus.Core.Persistence.JsonLinesFile<Theseus.Core.Attention.AttentionGap>(Path.Combine(DataDirectory, "attention-gaps.jsonl")),
-            Theseus.Core.Attention.SessionCards.Over(Path.Combine(DataDirectory, "runs.jsonl"), runs.Read),
+            new Theseus.Model.Attention.AttentionCheckpoint(Path.Combine(DataDirectory, "attention-open.json")),
+            new Theseus.Model.Persistence.JsonLinesFile<Theseus.Model.Attention.AttentionGap>(Path.Combine(DataDirectory, "attention-gaps.jsonl")),
+            Theseus.Model.Attention.SessionCards.Over(Path.Combine(DataDirectory, "runs.jsonl"), runs.Read),
             handle => AttentionSampler.FocusOf(handle, shell.AttentionFocus),
             StampOf);
         _attention.Sampled += cards => pieceEvents.Watch([.. cards, .. shell.Board.ArchivedWorkstreams]);
@@ -795,7 +795,7 @@ public partial class App : Application
         {
             try
             {
-                var due = Theseus.Core.Attention.StaleStarts.Due(workLog.Read(), measured(), DateTimeOffset.UtcNow);
+                var due = Theseus.Model.Attention.StaleStarts.Due(workLog.Read(), measured(), DateTimeOffset.UtcNow);
 
                 foreach (var stop in due)
                 {
@@ -811,19 +811,19 @@ public partial class App : Application
         }, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(10));
     }
 
-    private void WireHeadless(ShellViewModel shell, ISettingsStore settings, Theseus.Core.Mcp.McpHandler mcp)
+    private void WireHeadless(ShellViewModel shell, ISettingsStore settings, Theseus.Model.Mcp.McpHandler mcp)
     {
         if (_launcher is null)
         {
             return;
         }
 
-        var runLedger = new Theseus.Core.Running.RunLedger(Path.Combine(DataDirectory, "run-ledger.jsonl"));
-        var runner = new Theseus.Core.Running.HeadlessRunner(
+        var runLedger = new Theseus.Model.Running.RunLedger(Path.Combine(DataDirectory, "run-ledger.jsonl"));
+        var runner = new Theseus.Model.Running.HeadlessRunner(
             runLedger,
             settings.Read,
             new SystemClock(),
-            (request, line, exited) => Theseus.Core.Running.HeadlessProcess.Start(request, line, exited),
+            (request, line, exited) => Theseus.Model.Running.HeadlessProcess.Start(request, line, exited),
             Path.Combine(DataDirectory, "runs"))
         {
             Tripped = (key, trip) => Dispatcher.BeginInvoke(() => shell.BreakerTripped(key, trip)),

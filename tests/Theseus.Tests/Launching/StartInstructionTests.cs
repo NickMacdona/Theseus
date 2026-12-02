@@ -1,4 +1,4 @@
-using Theseus.Core.Launching;
+using Theseus.Model.Launching;
 using Theseus.Tests.Projects;
 
 namespace Theseus.Tests.Launching;

@@ -1,5 +1,5 @@
 using System.Text;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.Tests.Projects;
 

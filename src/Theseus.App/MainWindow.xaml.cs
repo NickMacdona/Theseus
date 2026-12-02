@@ -5,7 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
-using Theseus.Core.Layout;
+using Theseus.Model.Layout;
 
 namespace Theseus.App;
 

@@ -1,5 +1,5 @@
-using Theseus.Core.Budgets;
-using Theseus.Core.Running;
+using Theseus.Model.Budgets;
+using Theseus.Model.Running;
 using static Theseus.Tests.Running.RunRecords;
 
 namespace Theseus.Tests.Budgets;

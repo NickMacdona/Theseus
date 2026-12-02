@@ -1,5 +1,5 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Links;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Links;
 
 namespace Theseus.Tests.Links;
 

@@ -3,8 +3,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Theseus.App;
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
 
 namespace Theseus.Tests.Repository;
 

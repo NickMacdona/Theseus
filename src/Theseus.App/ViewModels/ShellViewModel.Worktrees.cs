@@ -1,8 +1,8 @@
 using System.IO;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
-using Theseus.Core.Worktrees;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
+using Theseus.Model.Worktrees;
 
 namespace Theseus.App.ViewModels;
 

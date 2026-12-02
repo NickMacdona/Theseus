@@ -1,5 +1,5 @@
-using Theseus.Core.Attention;
-using Theseus.Core.Domain;
+using Theseus.Model.Attention;
+using Theseus.Model.Domain;
 
 namespace Theseus.Tests.Attention;
 

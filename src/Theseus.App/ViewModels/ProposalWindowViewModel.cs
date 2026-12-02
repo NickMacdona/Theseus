@@ -1,4 +1,4 @@
-using Theseus.Core.Proposals;
+using Theseus.Model.Proposals;
 
 namespace Theseus.App.ViewModels;
 

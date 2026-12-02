@@ -1,5 +1,5 @@
-using Theseus.Core.Kanban;
-using Theseus.Core.Projects;
+using Theseus.Model.Kanban;
+using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 

@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Theseus.App.ViewModels;
 using Theseus.App.Views;
-using Theseus.Core.Kanban;
+using Theseus.Model.Kanban;
 using Theseus.Tests.Projects;
 using Theseus.Tests.ViewModels;
 using static Theseus.Tests.Projects.ProjectViewFixtures;

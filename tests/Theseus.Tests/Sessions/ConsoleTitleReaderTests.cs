@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Theseus.Core.Sessions;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Sessions;
 

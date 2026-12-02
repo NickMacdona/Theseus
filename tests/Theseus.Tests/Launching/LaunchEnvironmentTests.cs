@@ -1,6 +1,6 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
 using Theseus.Launcher;
 
 namespace Theseus.Tests.Launching;

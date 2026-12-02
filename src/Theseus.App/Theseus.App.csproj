@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Theseus.Core\Theseus.Core.csproj" />
+    <ProjectReference Include="..\Theseus.Model\Theseus.Model.csproj" />
     <ProjectReference Include="..\Theseus.Launcher\Theseus.Launcher.csproj" />
     <ProjectReference Include="..\Theseus.Hook\Theseus.Hook.csproj" />
   </ItemGroup>

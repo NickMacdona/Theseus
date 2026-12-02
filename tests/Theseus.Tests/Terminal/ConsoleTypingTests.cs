@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Theseus.Core.Terminal;
+using Theseus.Model.Terminal;
 
 namespace Theseus.Tests.Terminal;
 

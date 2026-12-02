@@ -1,4 +1,4 @@
-using Theseus.Core.Layout;
+using Theseus.Model.Layout;
 
 namespace Theseus.Tests.Layout;
 

@@ -1,7 +1,7 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
-using Theseus.Core.Links;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
+using Theseus.Model.Links;
 
 namespace Theseus.Tests.Links;
 
@@ -121,7 +121,7 @@ public class HoldoutLocationTests
     [Test]
     public void TheWritersSlugs_AreTheProjectsBuildsOnly()
     {
-        IReadOnlyList<Theseus.Core.Projects.ProjectWorkstreamRow> rows =
+        IReadOnlyList<Theseus.Model.Projects.ProjectWorkstreamRow> rows =
         [
             new("card-search-and-tags", "card-search-and-tags", "nigel/x", "Theseus", 1),
             new("verify-card-search-and-tags", "verify-card-search-and-tags", "-", "-", 2),
@@ -437,7 +437,7 @@ public class HoldoutLocationTests
     [Test]
     public void Options_ListsEachProjectsFolderReadOnly_AndChangingARowChangesNoProjectsFolder()
     {
-        var store = new Theseus.Core.Settings.SettingsStore(Path.Combine(_root, "settings.json"));
+        var store = new Theseus.Model.Settings.SettingsStore(Path.Combine(_root, "settings.json"));
         store.Write(store.Read() with
         {
             HoldoutFolder = @"C:\old\for-every-project",

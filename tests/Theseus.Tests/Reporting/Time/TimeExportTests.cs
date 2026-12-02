@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.IO;
 using ClosedXML.Excel;
-using Theseus.Core.Attention;
-using Theseus.Core.Reporting.Time;
+using Theseus.Model.Attention;
+using Theseus.Model.Reporting.Time;
 using static Theseus.Tests.Reporting.Time.TimeFixtures;
 
 namespace Theseus.Tests.Reporting.Time;
@@ -113,11 +113,11 @@ public class TimeExportTests
     {
         var runs = new[]
         {
-            new Theseus.Core.Domain.SessionRun(Guid.NewGuid(), "s1", "cache", @"C:\work", null, Theseus.Core.Domain.SessionLaunchMode.FirstRun, "p", "Cache spike",
-                "#336699", At(9), At(11, 30), null, null, null, Theseus.Core.Domain.SessionExitReason.ClosedCleanly),
+            new Theseus.Model.Domain.SessionRun(Guid.NewGuid(), "s1", "cache", @"C:\work", null, Theseus.Model.Domain.SessionLaunchMode.FirstRun, "p", "Cache spike",
+                "#336699", At(9), At(11, 30), null, null, null, Theseus.Model.Domain.SessionExitReason.ClosedCleanly),
         };
         var now = At(18);
-        var old = Theseus.Core.Reporting.DayReport.For(Day, runs, Board(), _ => false, _ => false, now);
+        var old = Theseus.Model.Reporting.DayReport.For(Day, runs, Board(), _ => false, _ => false, now);
 
         var open = OpenTimeBuilder.For(Day, Day, runs, Board(), _ => false, now);
         var table = Today([TimeDimension.Card]).Run(Data([], open: open));

@@ -1,7 +1,7 @@
 namespace Theseus.Tests.Architecture;
 
 /// <summary>
-/// Theseus.Core's namespaces refer to each other in one tangle. These tests freeze it while it is taken apart: today's
+/// Theseus.Model's namespaces refer to each other in one tangle. These tests freeze it while it is taken apart: today's
 /// references are an allow-list in NamespaceEdges.txt; a new one that closes a cycle, or any new one from Domain, fails;
 /// and a reference that has gone must come off the list, so the list only shrinks.
 /// </summary>
@@ -28,7 +28,7 @@ public sealed class NamespaceEdgesTests
             }
         }
 
-        Assert.That(refused, Is.Empty, "New namespace references in Theseus.Core");
+        Assert.That(refused, Is.Empty, "New namespace references in Theseus.Model");
     }
 
     [Test]
@@ -47,7 +47,7 @@ public sealed class NamespaceEdgesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(edges, Does.Contain(new NamespaceEdge("Domain", "Running")), "Running.RunMode, relative to Theseus.Core");
+            Assert.That(edges, Does.Contain(new NamespaceEdge("Domain", "Running")), "Running.RunMode, relative to Theseus.Model");
             Assert.That(edges, Does.Contain(new NamespaceEdge("Domain", "Breakers")), "Breakers.BreakerTrip");
             Assert.That(edges, Does.Not.Contain(new NamespaceEdge("Domain", "Domain")), "a namespace is not its own reference");
         });
@@ -74,7 +74,7 @@ public sealed class NamespaceEdgesTests
         }
     }
 
-    private NamespaceGraph Core() => new(_source.Core, "Theseus.Core");
+    private NamespaceGraph Core() => new(_source.Core, "Theseus.Model");
 
     private IReadOnlyList<NamespaceEdge> AllowList() =>
     [

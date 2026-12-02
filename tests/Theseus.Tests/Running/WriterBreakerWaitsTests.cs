@@ -1,7 +1,7 @@
-using Theseus.Core.Breakers;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
-using Theseus.Core.Running;
+using Theseus.Model.Breakers;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
+using Theseus.Model.Running;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 

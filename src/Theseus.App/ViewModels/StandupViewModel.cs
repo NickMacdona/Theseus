@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using Theseus.App.Services;
-using Theseus.Core.Reporting;
+using Theseus.Model.Reporting;
 
 namespace Theseus.App.ViewModels;
 
@@ -192,7 +192,7 @@ public sealed class StandupViewModel : ObservableObject
                                               or AggregateException or System.ComponentModel.Win32Exception)
         {
             // The day shown stays the one its rows are for; the reason is said, and Refresh tries again.
-            Theseus.Core.Diagnostics.TheseusLog.Warning(exception, "The standup for {Day} could not be built", day);
+            Theseus.Model.Diagnostics.TheseusLog.Warning(exception, "The standup for {Day} could not be built", day);
             Status = $"Could not read the records for {day.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))}: {exception.Message}";
         }
         finally

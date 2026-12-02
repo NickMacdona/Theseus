@@ -1,4 +1,4 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -52,7 +52,7 @@ public static class ProjectCardFace
         card.IsLive = false;
         card.RunState = null;
         card.MemberKeys = [];
-        card.StateColumn = Theseus.Core.Domain.BoardView.NotRunning;
+        card.StateColumn = Theseus.Model.Domain.BoardView.NotRunning;
         card.FirstCardKey = null;
         card.StartPlan = null;
         card.StopPlan = null;

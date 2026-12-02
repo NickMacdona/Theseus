@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Finding;
-using Theseus.Core.Settings;
-using Theseus.Core.Stopping;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Domain;
+using Theseus.Model.Finding;
+using Theseus.Model.Settings;
+using Theseus.Model.Stopping;
 
 namespace Theseus.App.ViewModels;
 

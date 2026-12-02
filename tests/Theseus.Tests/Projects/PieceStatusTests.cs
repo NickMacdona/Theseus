@@ -1,5 +1,5 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
 namespace Theseus.Tests.Projects;
@@ -106,7 +106,7 @@ public class PieceStatusTests
     [Test]
     public void ASessionAskingAQuestionItRecorded_QuotesIt()
     {
-        var question = new Theseus.Core.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
+        var question = new Theseus.Model.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
         var piece = OnePiece(_folder, "feature", Files("spec.md"),
             Card(Git22, SessionLifecycle.NeedsAttention) with { Key = ACard, Question = question }, accepted: true);
 
@@ -119,7 +119,7 @@ public class PieceStatusTests
     [Test]
     public void AStoppedSessionsAskedQuestion_StillWaitsForYou()
     {
-        var question = new Theseus.Core.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
+        var question = new Theseus.Model.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
         var piece = OnePiece(_folder, "feature", Files("spec.md"),
             Card(Git22, SessionLifecycle.Ended) with { Key = ACard, Question = question }, accepted: true);
 
@@ -129,7 +129,7 @@ public class PieceStatusTests
     [Test]
     public void AStoppedSessionsGuess_DoesNotWaitForYou()
     {
-        var question = new Theseus.Core.Questions.OwnerQuestion("s", "Shall I?", IsGuess: true, DateTimeOffset.UnixEpoch);
+        var question = new Theseus.Model.Questions.OwnerQuestion("s", "Shall I?", IsGuess: true, DateTimeOffset.UnixEpoch);
         var piece = OnePiece(_folder, "feature", Files("spec.md"),
             Card(Git22, SessionLifecycle.Ended) with { Key = ACard, Question = question }, accepted: true);
 
@@ -139,8 +139,8 @@ public class PieceStatusTests
     [Test]
     public void ASessionStoppedAtAPrompt_SaysWhatItAsks_BeforeAnyQuestion()
     {
-        var question = new Theseus.Core.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
-        var prompt = new Theseus.Core.Questions.PermissionPrompt("s", "Claude needs your permission to use Bash", DateTimeOffset.UnixEpoch.AddMinutes(1));
+        var question = new Theseus.Model.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
+        var prompt = new Theseus.Model.Questions.PermissionPrompt("s", "Claude needs your permission to use Bash", DateTimeOffset.UnixEpoch.AddMinutes(1));
         var piece = OnePiece(_folder, "feature", Files("spec.md"),
             Card(Git22, SessionLifecycle.NeedsAttention) with { Key = ACard, Question = question, Prompt = prompt }, accepted: true);
 
@@ -152,7 +152,7 @@ public class PieceStatusTests
     [Test]
     public void ASessionProbablyAsking_SaysItIsAGuess()
     {
-        var question = new Theseus.Core.Questions.OwnerQuestion("s", "Shall I push?", IsGuess: true, DateTimeOffset.UnixEpoch);
+        var question = new Theseus.Model.Questions.OwnerQuestion("s", "Shall I push?", IsGuess: true, DateTimeOffset.UnixEpoch);
         var piece = OnePiece(_folder, "feature", Files("spec.md"),
             Card(Git22, SessionLifecycle.NeedsAttention) with { Key = ACard, Question = question }, accepted: true);
 

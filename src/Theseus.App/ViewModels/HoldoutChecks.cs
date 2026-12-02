@@ -1,6 +1,6 @@
 using System.IO;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
 
 namespace Theseus.App.ViewModels;
 

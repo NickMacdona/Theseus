@@ -3,11 +3,11 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
-using Theseus.Core.Attention;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Persistence;
-using Theseus.Core.Sessions;
+using Theseus.Model.Attention;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Persistence;
+using Theseus.Model.Sessions;
 
 namespace Theseus.App.Services;
 

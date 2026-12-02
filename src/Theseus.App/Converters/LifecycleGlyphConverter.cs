@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Windows.Data;
-using Theseus.Core.Domain;
+using Theseus.Model.Domain;
 
 namespace Theseus.App.Converters;
 

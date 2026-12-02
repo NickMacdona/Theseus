@@ -1,5 +1,5 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
+using Theseus.Model.Domain;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 

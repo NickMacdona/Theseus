@@ -1,7 +1,7 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Links;
-using Theseus.Core.Settings;
-using Theseus.Core.Setup;
+using Theseus.Model.Links;
+using Theseus.Model.Settings;
+using Theseus.Model.Setup;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -34,7 +34,7 @@ public class FirstRunViewModelTests
 
     private FirstRunViewModel Setup() =>
         new(_store, new StopHookRegistration(_config, @"C:\Theseus\Theseus.Hook.exe"),
-            [new GuardViewModel(new Theseus.Core.Guards.GuardInstallation(Theseus.Core.Guards.GuardCatalog.Holdout, _config, _config))], () => _tools, () => _changes++);
+            [new GuardViewModel(new Theseus.Model.Guards.GuardInstallation(Theseus.Model.Guards.GuardCatalog.Holdout, _config, _config))], () => _tools, () => _changes++);
 
     [Test]
     public void Opening_ShowsOnlyWhatIsMissing_FromTheFirstStep()

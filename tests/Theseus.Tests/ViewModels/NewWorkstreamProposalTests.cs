@@ -1,8 +1,8 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Colour;
-using Theseus.Core.Domain;
-using Theseus.Core.Proposals;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Colour;
+using Theseus.Model.Domain;
+using Theseus.Model.Proposals;
 
 namespace Theseus.Tests.ViewModels;
 

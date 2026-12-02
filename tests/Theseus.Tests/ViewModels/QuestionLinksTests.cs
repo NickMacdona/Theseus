@@ -1,8 +1,8 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
-using Theseus.Core.Questions;
-using Theseus.Core.Waits;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
+using Theseus.Model.Questions;
+using Theseus.Model.Waits;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 

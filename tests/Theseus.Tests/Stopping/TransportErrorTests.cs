@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Theseus.Core.Stopping;
+using Theseus.Model.Stopping;
 
 namespace Theseus.Tests.Stopping;
 

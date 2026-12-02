@@ -1,6 +1,6 @@
-using Theseus.Core.Breakers;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
+using Theseus.Model.Breakers;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
 
 namespace Theseus.Tests.Projects;
 
@@ -61,7 +61,7 @@ public class CheckHoldTests
     {
         var wait = For(writer: Writer(), writerHeld: true)!;
 
-        Assert.That((wait.Kind, wait.CheckBlock, wait.CardKey), Is.EqualTo((WaitKind.CheckCannotRun, Theseus.Core.Waits.CheckBlock.WriterPaused, "writer")));
+        Assert.That((wait.Kind, wait.CheckBlock, wait.CardKey), Is.EqualTo((WaitKind.CheckCannotRun, Theseus.Model.Waits.CheckBlock.WriterPaused, "writer")));
         Assert.That(wait.Text, Does.Contain("Write holdout scenarios for LeadPro writes them"));
     }
 
@@ -85,7 +85,7 @@ public class CheckHoldTests
             Assert.That(wait.Kind, Is.EqualTo(WaitKind.CheckCannotRun));
             Assert.That(wait.Pieces, Has.Count.EqualTo(2));
             Assert.That(wait.Text, Does.Contain("LeadPro is stopped, so Theseus starts no independent checks"));
-            Assert.That(wait.CheckBlock, Is.EqualTo(Theseus.Core.Waits.CheckBlock.ProjectStopped), "answered by Start the project");
+            Assert.That(wait.CheckBlock, Is.EqualTo(Theseus.Model.Waits.CheckBlock.ProjectStopped), "answered by Start the project");
         });
     }
 

@@ -1,8 +1,8 @@
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
 
 namespace Theseus.Tests.ViewModels;
 

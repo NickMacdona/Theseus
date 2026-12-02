@@ -1,12 +1,12 @@
 using System.IO;
-using Theseus.Core.Attention;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Persistence;
-using Theseus.Core.Projects;
-using Theseus.Core.Reporting;
-using Theseus.Core.Worktrees;
+using Theseus.Model.Attention;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Persistence;
+using Theseus.Model.Projects;
+using Theseus.Model.Reporting;
+using Theseus.Model.Worktrees;
 
 namespace Theseus.App.Services;
 

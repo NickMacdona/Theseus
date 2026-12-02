@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -31,7 +31,7 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
         Summary = ProjectSummary.For(group.Pieces);
         var belongs = ObjectiveWaits.Belongs(Objective?.Number, group.Pieces);
         Waits = [.. projectWaits.Where(wait => belongs(wait.Item))];
-        Rollup = Objective is { } rolled ? Theseus.Core.Projects.Rollup.Of(rolled, group.Pieces, [.. projectWaits.Select(wait => wait.Item)]) : null;
+        Rollup = Objective is { } rolled ? Theseus.Model.Projects.Rollup.Of(rolled, group.Pieces, [.. projectWaits.Select(wait => wait.Item)]) : null;
         _isOpen = isOpen;
         ToggleCommand = new RelayCommand(_ => toggle(this));
         SelectCommand = new RelayCommand(_ => select(this));

@@ -1,5 +1,5 @@
 using System.Windows;
-using Theseus.Core.Instructions;
+using Theseus.Model.Instructions;
 
 namespace Theseus.App.ViewModels;
 

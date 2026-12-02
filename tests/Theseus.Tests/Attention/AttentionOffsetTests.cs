@@ -1,4 +1,4 @@
-using Theseus.Core.Attention;
+using Theseus.Model.Attention;
 
 namespace Theseus.Tests.Attention;
 

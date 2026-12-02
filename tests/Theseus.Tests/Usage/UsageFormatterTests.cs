@@ -1,4 +1,4 @@
-using Theseus.Core.Usage;
+using Theseus.Model.Usage;
 
 namespace Theseus.Tests.Usage;
 

@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using Theseus.App.Services;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Reporting;
-using Theseus.Core.Stopping;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Domain;
+using Theseus.Model.Reporting;
+using Theseus.Model.Stopping;
 
 namespace Theseus.App.ViewModels;
 

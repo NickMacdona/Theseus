@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Theseus.Core.Persistence;
-using Theseus.Core.Stopping;
+using Theseus.Model.Persistence;
+using Theseus.Model.Stopping;
 
 namespace Theseus.Tests.Stopping;
 

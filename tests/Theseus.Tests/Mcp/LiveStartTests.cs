@@ -1,5 +1,5 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Mcp;
+using Theseus.Model.Domain;
+using Theseus.Model.Mcp;
 
 namespace Theseus.Tests.Mcp;
 

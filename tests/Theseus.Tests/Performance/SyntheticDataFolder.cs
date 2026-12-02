@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
-using Theseus.Core.Domain;
-using Theseus.Core.Persistence;
-using Theseus.Core.Running;
-using Theseus.Core.Settings;
+using Theseus.Model.Domain;
+using Theseus.Model.Persistence;
+using Theseus.Model.Running;
+using Theseus.Model.Settings;
 using Theseus.Tests.Projects;
 
 namespace Theseus.Tests.Performance;

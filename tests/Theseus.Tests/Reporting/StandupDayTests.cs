@@ -1,4 +1,4 @@
-using Theseus.Core.Reporting;
+using Theseus.Model.Reporting;
 
 namespace Theseus.Tests.Reporting;
 

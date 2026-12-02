@@ -1,6 +1,6 @@
 using System.Windows;
 using Microsoft.Win32;
-using Theseus.Core.Settings;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.Services;
 

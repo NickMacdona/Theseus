@@ -1,4 +1,4 @@
-using Theseus.Core.Links;
+using Theseus.Model.Links;
 
 namespace Theseus.Tests.Links;
 

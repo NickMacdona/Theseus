@@ -1,5 +1,5 @@
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Guards;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Guards;
 
 namespace Theseus.App.ViewModels;
 

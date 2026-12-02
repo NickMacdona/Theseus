@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.IO;
-using Theseus.Core.Links;
+using Theseus.Model.Links;
 
 namespace Theseus.App.ViewModels;
 

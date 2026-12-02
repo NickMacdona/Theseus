@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 using Theseus.App.Converters;
-using Theseus.Core.Sessions;
+using Theseus.Model.Sessions;
 
 namespace Theseus.App.ViewModels;
 

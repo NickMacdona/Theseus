@@ -1,7 +1,7 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
@@ -190,7 +190,7 @@ public class WaitCountsHaveTheirListTests
         // Project-view-usability item 4, review: "Verify: Theseus" lit the project and then highlighted nothing in it.
         var view = WithVerifier("bym-mcp-identity", SessionLifecycle.NotStarted);
         var box = view.AllNodes.Single(node => node.Name == "bym-mcp-identity");
-        var filter = new Theseus.Core.Finding.CardFilter(Theseus.Core.Finding.SearchQuery.Parse("Verify"), [], Theseus.Core.Finding.TagMatch.Any);
+        var filter = new Theseus.Model.Finding.CardFilter(Theseus.Model.Finding.SearchQuery.Parse("Verify"), [], Theseus.Model.Finding.TagMatch.Any);
 
         Assert.That(SearchCarry.Matches(box, key => key == Verifier, filter), Is.True);
     }

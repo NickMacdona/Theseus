@@ -1,5 +1,5 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
 
 namespace Theseus.Tests.Domain;
 
@@ -51,5 +51,5 @@ public class BoardViewTests
         });
     }
 
-    private static Link Link(LinkKind kind, string from, string to) => new($"lk-{from}-{to}", kind, from, to, Nine, Theseus.Core.Links.Link.MadeOnTheBoard);
+    private static Link Link(LinkKind kind, string from, string to) => new($"lk-{from}-{to}", kind, from, to, Nine, Theseus.Model.Links.Link.MadeOnTheBoard);
 }

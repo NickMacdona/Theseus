@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using Theseus.App.Services;
-using Theseus.Core.Layout;
+using Theseus.Model.Layout;
 
 namespace Theseus.Tests.Interop;
 

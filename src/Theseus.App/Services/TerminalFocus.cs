@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Automation;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Sessions;
-using Theseus.Core.Terminal;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Sessions;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.Services;
 

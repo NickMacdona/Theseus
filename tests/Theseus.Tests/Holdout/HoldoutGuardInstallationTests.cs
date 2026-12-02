@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Guards;
-using Theseus.Core.Links;
+using Theseus.Model.Guards;
+using Theseus.Model.Links;
 
 namespace Theseus.Tests.Holdout;
 

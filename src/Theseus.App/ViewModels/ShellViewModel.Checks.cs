@@ -1,9 +1,9 @@
 using System.Windows.Threading;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
-using Theseus.Core.Running;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
+using Theseus.Model.Running;
 
 namespace Theseus.App.ViewModels;
 
@@ -298,7 +298,7 @@ public sealed partial class ShellViewModel
         ];
     }
 
-    private readonly Theseus.Core.Waits.LeftPaused _leftPaused = new(System.IO.Path.Combine(App.DataDirectory, "left-paused.json"));
+    private readonly Theseus.Model.Waits.LeftPaused _leftPaused = new(System.IO.Path.Combine(App.DataDirectory, "left-paused.json"));
 
     /// <summary>"Let it run again" on a card the owner paused that Theseus made: unpaused and started (review of 1.6b, finding 3).</summary>
     public void UnpauseAndStart(string cardKey)

@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
-using Theseus.Core.Locks;
+using Theseus.Model.Locks;
 using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Locks.Scopes;

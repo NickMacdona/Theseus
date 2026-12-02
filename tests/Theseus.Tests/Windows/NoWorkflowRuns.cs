@@ -1,5 +1,5 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Sessions;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Windows;
 

@@ -1,8 +1,8 @@
-using Grouping = Theseus.Core.Settings.ProjectViewGrouping;
+using Grouping = Theseus.Model.Settings.ProjectViewGrouping;
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
@@ -166,7 +166,7 @@ internal sealed class ProjectViews
     }
 
     /// <summary>The one-piece project with these proposals waiting, the overview worked out as the board does.</summary>
-    public ProjectViewModel OneWith(IReadOnlyList<Theseus.Core.Proposals.WorkstreamProposal> proposals,
+    public ProjectViewModel OneWith(IReadOnlyList<Theseus.Model.Proposals.WorkstreamProposal> proposals,
         IReadOnlyList<StartRequest>? startRequests = null)
     {
         var reading = WriteOne(_folder, "feature", null);

@@ -1,4 +1,4 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
 namespace Theseus.Tests.Projects;

@@ -1,4 +1,4 @@
-using Theseus.Core.Finding;
+using Theseus.Model.Finding;
 
 namespace Theseus.Tests.Finding;
 

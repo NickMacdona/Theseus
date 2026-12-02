@@ -1,7 +1,7 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 

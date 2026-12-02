@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Theseus.Core.Resources;
+using Theseus.Model.Resources;
 
 namespace Theseus.Tests.Resources;
 

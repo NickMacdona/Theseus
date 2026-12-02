@@ -1,7 +1,7 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Settings;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.Services;
 

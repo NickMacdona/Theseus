@@ -1,8 +1,8 @@
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Questions;
-using Theseus.Core.Stopping;
-using Theseus.Core.Terminal;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Questions;
+using Theseus.Model.Stopping;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.ViewModels;
 

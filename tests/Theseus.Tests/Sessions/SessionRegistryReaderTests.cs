@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Theseus.Core.Sessions;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Sessions;
 

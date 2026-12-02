@@ -1,5 +1,5 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 using static Theseus.Tests.Projects.ProjectCards;
 
 namespace Theseus.Tests.ViewModels;

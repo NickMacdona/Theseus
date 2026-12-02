@@ -1,5 +1,5 @@
-using Theseus.Core.Attention;
-using Theseus.Core.Reporting.Time;
+using Theseus.Model.Attention;
+using Theseus.Model.Reporting.Time;
 using static Theseus.Tests.Reporting.Time.TimeFixtures;
 
 namespace Theseus.Tests.Reporting.Time;

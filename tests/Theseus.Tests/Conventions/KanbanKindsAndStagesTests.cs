@@ -1,6 +1,6 @@
 using System.Xml.Linq;
-using Theseus.Core.Kanban;
-using Theseus.Core.Projects;
+using Theseus.Model.Kanban;
+using Theseus.Model.Projects;
 using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Conventions;

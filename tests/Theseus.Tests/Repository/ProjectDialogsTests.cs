@@ -3,9 +3,9 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Theseus.App;
 using Theseus.App.ViewModels;
-using Theseus.Core.Colour;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
+using Theseus.Model.Colour;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using Theseus.Tests.Architecture;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
@@ -97,7 +97,7 @@ public class ProjectDialogsTests
             OpenAt = ProjectPropertiesViewModel.HoldoutsTab,
             Leads = [new("git-22", "Theseus (git-22)")],
             Lead = "git-22",
-            Holdout = new Theseus.Core.Links.HoldoutLocation(Path.GetTempPath(), false) { Source = Theseus.Core.Links.HoldoutSource.Recorded },
+            Holdout = new Theseus.Model.Links.HoldoutLocation(Path.GetTempPath(), false) { Source = Theseus.Model.Links.HoldoutSource.Recorded },
         };
         var window = new ProjectPropertiesWindow(properties);
         var tabs = (TabControl)window.FindName("Tabs");
@@ -125,20 +125,20 @@ public class ProjectDialogsTests
 
         try
         {
-            var settings = new SettingsViewModel(new Theseus.Core.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => { })
+            var settings = new SettingsViewModel(new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => { })
             {
-                Guards = [new GuardViewModel(new Theseus.Core.Guards.GuardInstallation(Theseus.Core.Guards.GuardCatalog.Holdout, Path.Combine(folder, "claude"), folder))],
-                AutoMode = new AutoModeViewModel(new Theseus.Core.Settings.SettingsStore(Path.Combine(folder, "settings.json")),
-                    new Theseus.Core.Guards.AutoModeEnvironment(Path.Combine(folder, "claude"))),
-                LockTools = new LockOptionsViewModel(new Theseus.Core.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => []),
+                Guards = [new GuardViewModel(new Theseus.Model.Guards.GuardInstallation(Theseus.Model.Guards.GuardCatalog.Holdout, Path.Combine(folder, "claude"), folder))],
+                AutoMode = new AutoModeViewModel(new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json")),
+                    new Theseus.Model.Guards.AutoModeEnvironment(Path.Combine(folder, "claude"))),
+                LockTools = new LockOptionsViewModel(new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => []),
                 FolderTrust = new FolderTrustViewModel(
-                    new Theseus.Core.Trust.BaseFolderTrust(new Theseus.Core.Trust.ClaudeFolderTrust(Path.Combine(folder, ".claude.json"), Path.Combine(folder, "undo.json")),
-                    new Theseus.Core.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => [])),
+                    new Theseus.Model.Trust.BaseFolderTrust(new Theseus.Model.Trust.ClaudeFolderTrust(Path.Combine(folder, ".claude.json"), Path.Combine(folder, "undo.json")),
+                    new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => [])),
                 Tags = null,
-                Snapshots = new SnapshotsViewModel(new Theseus.Core.Persistence.DataSnapshots(folder), (_, _, _) => false, () => { }),
+                Snapshots = new SnapshotsViewModel(new Theseus.Model.Persistence.DataSnapshots(folder), (_, _, _) => false, () => { }),
             };
             settings.OpenCommand.Execute(null);
-            settings.HoldoutEntries = [new("theseus", folder, Theseus.Core.Links.HoldoutSource.Recorded)];
+            settings.HoldoutEntries = [new("theseus", folder, Theseus.Model.Links.HoldoutSource.Recorded)];
             var window = new SettingsWindow { DataContext = settings };
             var tabs = (TabControl)window.FindName("Tabs");
 

@@ -1,6 +1,6 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Mcp;
-using Theseus.Core.Persistence;
+using Theseus.Model.Domain;
+using Theseus.Model.Mcp;
+using Theseus.Model.Persistence;
 
 namespace Theseus.App.ViewModels;
 
@@ -239,7 +239,7 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
     private void Say(WorkstreamCardViewModel card, string what, string? by = null, string? instruction = null)
     {
         _events.Append(new CardEvent(_clock(), card.Key, what) { By = instruction is null ? null : by, Instruction = instruction });
-        Theseus.Core.Diagnostics.TheseusLog.Information("{Card}: {What}", card.Key, what);
+        Theseus.Model.Diagnostics.TheseusLog.Information("{Card}: {What}", card.Key, what);
         _notice($"{card.Title}: {what}.");
     }
 }

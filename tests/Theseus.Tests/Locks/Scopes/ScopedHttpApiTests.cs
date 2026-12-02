@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Locks;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Locks;
 
 namespace Theseus.Tests.Locks.Scopes;
 
@@ -133,7 +133,7 @@ public class ScopedHttpApiTests
 
     private McpResponseShape Raw(string verb, string body)
     {
-        Theseus.Core.Mcp.McpResponse response = _api.Handle("POST", verb, body);
+        Theseus.Model.Mcp.McpResponse response = _api.Handle("POST", verb, body);
 
         return new McpResponseShape(response.StatusCode, response.Body ?? string.Empty);
     }

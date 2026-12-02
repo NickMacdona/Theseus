@@ -3,8 +3,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using Theseus.App.Services;
-using Theseus.Core.Attention;
-using Theseus.Core.Reporting.Time;
+using Theseus.Model.Attention;
+using Theseus.Model.Reporting.Time;
 
 namespace Theseus.App.ViewModels;
 

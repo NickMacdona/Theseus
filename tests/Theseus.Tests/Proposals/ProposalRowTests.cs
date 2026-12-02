@@ -1,5 +1,5 @@
-using Theseus.Core.Projects;
-using Theseus.Core.Proposals;
+using Theseus.Model.Projects;
+using Theseus.Model.Proposals;
 using Theseus.Tests.Projects;
 
 namespace Theseus.Tests.Proposals;

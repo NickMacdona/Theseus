@@ -1,12 +1,12 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Duties;
-using Theseus.Core.Links;
-using Theseus.Core.Locks;
-using Theseus.Core.Persistence;
-using Theseus.Core.Projects;
-using Theseus.Core.Proposals;
-using Theseus.Core.Settings;
-using Theseus.Core.Waits;
+using Theseus.Model.Domain;
+using Theseus.Model.Duties;
+using Theseus.Model.Links;
+using Theseus.Model.Locks;
+using Theseus.Model.Persistence;
+using Theseus.Model.Projects;
+using Theseus.Model.Proposals;
+using Theseus.Model.Settings;
+using Theseus.Model.Waits;
 using Theseus.Tests.Duties;
 
 namespace Theseus.Tests.Persistence;

@@ -1,4 +1,4 @@
-using Theseus.Core.Sessions;
+using Theseus.Model.Sessions;
 
 namespace Theseus.App.ViewModels;
 

@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Theseus.Core.Domain;
+using Theseus.Model.Domain;
 
 namespace Theseus.Tests.Domain;
 

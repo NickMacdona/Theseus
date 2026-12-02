@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using Theseus.App.ViewModels;
-using Theseus.Core.Markdown;
+using Theseus.Model.Markdown;
 
 namespace Theseus.App;
 

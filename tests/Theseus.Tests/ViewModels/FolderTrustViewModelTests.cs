@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Theseus.App.ViewModels;
-using Theseus.Core.Settings;
-using Theseus.Core.Trust;
+using Theseus.Model.Settings;
+using Theseus.Model.Trust;
 
 namespace Theseus.Tests.ViewModels;
 

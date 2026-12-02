@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Theseus.Core.Questions;
-using Theseus.Core.Status;
+using Theseus.Model.Questions;
+using Theseus.Model.Status;
 
 namespace Theseus.Tests.Status;
 

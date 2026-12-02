@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using Theseus.Core.Finding;
-using Theseus.Core.Links;
+using Theseus.Model.Finding;
+using Theseus.Model.Links;
 
 namespace Theseus.App.ViewModels;
 

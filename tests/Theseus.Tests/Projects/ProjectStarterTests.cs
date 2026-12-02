@@ -1,4 +1,4 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 using Theseus.Tests.Architecture;
 
 namespace Theseus.Tests.Projects;

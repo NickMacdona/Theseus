@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Theseus.App.Text;
-using Theseus.Core.Markdown;
+using Theseus.Model.Markdown;
 
 namespace Theseus.App.Markdown;
 

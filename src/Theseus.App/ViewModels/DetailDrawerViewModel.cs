@@ -1,11 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
-using Theseus.Core.Sessions;
-using Theseus.Core.Stopping;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
+using Theseus.Model.Sessions;
+using Theseus.Model.Stopping;
 
 namespace Theseus.App.ViewModels;
 
@@ -98,7 +98,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
     public TagEditorViewModel TagEditor { get; }
 
     /// <summary>The tags in use on the board, offered as a tag is typed. Set by the shell.</summary>
-    public Func<IReadOnlyList<Theseus.Core.Finding.TagCount>>? TagsInUse { get; set; }
+    public Func<IReadOnlyList<Theseus.Model.Finding.TagCount>>? TagsInUse { get; set; }
 
     /// <summary>Puts this workstream away, or brings it back when it is already away.</summary>
     public RelayCommand ArchiveCommand { get; }
@@ -231,7 +231,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
     public ObservableCollection<string> Events { get; } = [];
 
     /// <summary>A card's events, set by the shell; null shows none.</summary>
-    public Func<string, IReadOnlyList<Theseus.Core.Domain.CardEvent>>? EventsOf { get; set; }
+    public Func<string, IReadOnlyList<Theseus.Model.Domain.CardEvent>>? EventsOf { get; set; }
 
     /// <summary>The workflows this workstream's last session ran, newest first.</summary>
     public ObservableCollection<WorkflowRunViewModel> Workflows { get; } = [];
@@ -436,7 +436,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
     /// <summary>The Start button's words: Start anyway… for a card its running project starts, else the card's own.</summary>
     public string StartLabel => _card is null
         ? string.Empty
-        : WhoStarts?.Invoke(_card.Key) is not null ? Theseus.Core.Projects.WhoStarts.StartAnywayLabel : _card.PrimaryAction;
+        : WhoStarts?.Invoke(_card.Key) is not null ? Theseus.Model.Projects.WhoStarts.StartAnywayLabel : _card.PrimaryAction;
 
     /// <summary>Who starts it and when, while its project is running and starting it is the project's; null otherwise.</summary>
     public string? StartedBy => _card is null ? null : WhoStarts?.Invoke(_card.Key)?.Line;

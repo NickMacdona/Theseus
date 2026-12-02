@@ -1,5 +1,5 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
 using static Theseus.Tests.Projects.ClarityFixtures;
 
 namespace Theseus.Tests.Projects;

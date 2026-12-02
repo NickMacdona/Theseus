@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Shell;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Sessions;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Sessions;
 
 namespace Theseus.App.Services;
 

@@ -1,6 +1,6 @@
 using System.Windows.Input;
-using Theseus.Core.Kanban;
-using Theseus.Core.Projects;
+using Theseus.Model.Kanban;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -112,7 +112,7 @@ public sealed class KanbanCardViewModel : ObservableObject
             if (piece.PendingVerifiers.Count > 0)
             {
                 return string.Join(Environment.NewLine, piece.PendingVerifiers.Select(verifier =>
-                    $"✓ verifier: {verifier.Title} · {(verifier.HasSession ? Theseus.Core.Domain.SessionMark.Of(verifier.Lifecycle) : "not started")}"));
+                    $"✓ verifier: {verifier.Title} · {(verifier.HasSession ? Theseus.Model.Domain.SessionMark.Of(verifier.Lifecycle) : "not started")}"));
             }
 
             return piece.CheckReported is { } checker ? $"✓ checked by {checker.Title}" : string.Empty;

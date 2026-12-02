@@ -1,10 +1,10 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Breakers;
-using Theseus.Core.Budgets;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
-using Theseus.Core.Running;
-using Theseus.Core.Settings;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Breakers;
+using Theseus.Model.Budgets;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
+using Theseus.Model.Running;
+using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Running;
 

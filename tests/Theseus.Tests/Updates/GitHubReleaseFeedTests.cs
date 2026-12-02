@@ -1,4 +1,4 @@
-using Theseus.Core.Updates;
+using Theseus.Model.Updates;
 
 namespace Theseus.Tests.Updates;
 

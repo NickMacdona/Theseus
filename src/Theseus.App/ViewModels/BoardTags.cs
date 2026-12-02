@@ -1,6 +1,6 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Finding;
-using Theseus.Core.Settings;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Finding;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 

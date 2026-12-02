@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Settings;
-using Theseus.Core.Trust;
+using Theseus.Model.Settings;
+using Theseus.Model.Trust;
 using Theseus.Tests.ViewModels;
 
 namespace Theseus.Tests.Trust;
@@ -171,7 +171,7 @@ public class BaseFolderTrustTests
     [Test]
     public void Keep_NeverTrustsAFolderNamedAsAHoldout()
     {
-        var named = Directory.CreateDirectory(Path.Combine(_root, "repo" + Theseus.Core.Links.HomeRepo.HoldoutSuffix)).FullName;
+        var named = Directory.CreateDirectory(Path.Combine(_root, "repo" + Theseus.Model.Links.HomeRepo.HoldoutSuffix)).FullName;
         _settings.Settings = _settings.Settings with { BaseFolders = [named] };
 
         Assert.That(Base().Keep().Trusted, Is.Empty);

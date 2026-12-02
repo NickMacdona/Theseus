@@ -1,5 +1,5 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Persistence;
+using Theseus.Model.Domain;
+using Theseus.Model.Persistence;
 
 namespace Theseus.Tests.Persistence;
 

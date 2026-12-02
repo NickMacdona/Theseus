@@ -1,4 +1,4 @@
-using Theseus.Core.Setup;
+using Theseus.Model.Setup;
 
 namespace Theseus.Tests.Setup;
 

@@ -1,5 +1,5 @@
-using Theseus.Core.Attention;
-using Theseus.Core.Persistence;
+using Theseus.Model.Attention;
+using Theseus.Model.Persistence;
 
 namespace Theseus.Tests.Attention;
 

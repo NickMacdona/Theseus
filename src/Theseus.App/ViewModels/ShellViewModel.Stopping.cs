@@ -1,5 +1,5 @@
-using Theseus.Core.Locks;
-using Theseus.Core.Projects;
+using Theseus.Model.Locks;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 

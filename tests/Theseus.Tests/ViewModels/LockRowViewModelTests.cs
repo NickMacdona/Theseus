@@ -1,6 +1,6 @@
 using System.Collections.Specialized;
 using Theseus.App.ViewModels;
-using Theseus.Core.Locks;
+using Theseus.Model.Locks;
 
 namespace Theseus.Tests.ViewModels;
 

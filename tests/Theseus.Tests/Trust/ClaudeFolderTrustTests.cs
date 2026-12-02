@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Trust;
+using Theseus.Model.Trust;
 
 namespace Theseus.Tests.Trust;
 

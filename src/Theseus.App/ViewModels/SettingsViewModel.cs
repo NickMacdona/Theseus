@@ -1,9 +1,9 @@
 using System.IO;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
-using Theseus.Core.Terminal;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.ViewModels;
 
@@ -249,12 +249,12 @@ public sealed class SettingsViewModel : ObservableObject
     public IReadOnlyList<HoldoutRowViewModel> HoldoutRows =>
         [.. _holdoutEntries.Select(entry => new HoldoutRowViewModel(entry.Project, entry.Folder, entry.Source)
         {
-            IsMissing = entry.Source is Theseus.Core.Links.HoldoutSource.Chosen or Theseus.Core.Links.HoldoutSource.Recorded
+            IsMissing = entry.Source is Theseus.Model.Links.HoldoutSource.Chosen or Theseus.Model.Links.HoldoutSource.Recorded
                         && (entry.Folder.Length == 0 || !Directory.Exists(entry.Folder)),
         })];
 
     /// <summary>The folders in force, set by the board each time it looks.</summary>
-    public IReadOnlyList<Theseus.Core.Links.HoldoutFolderEntry> HoldoutEntries
+    public IReadOnlyList<Theseus.Model.Links.HoldoutFolderEntry> HoldoutEntries
     {
         get => _holdoutEntries;
         set
@@ -264,7 +264,7 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    private IReadOnlyList<Theseus.Core.Links.HoldoutFolderEntry> _holdoutEntries = [];
+    private IReadOnlyList<Theseus.Model.Links.HoldoutFolderEntry> _holdoutEntries = [];
 
     /// <summary>Opens a project's Project properties at its Holdouts tab, by project folder name. Set by the shell.</summary>
     public Action<string>? OpenProjectHoldouts { get; set; }

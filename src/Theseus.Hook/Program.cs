@@ -1,6 +1,6 @@
-using Theseus.Core.Questions;
-using Theseus.Core.Status;
-using Theseus.Core.Stopping;
+using Theseus.Model.Questions;
+using Theseus.Model.Status;
+using Theseus.Model.Stopping;
 using Theseus.Hook;
 
 string theseus = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Theseus");

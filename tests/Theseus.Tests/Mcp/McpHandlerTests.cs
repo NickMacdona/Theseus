@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Attention;
-using Theseus.Core.Locks;
-using Theseus.Core.Mcp;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Attention;
+using Theseus.Model.Locks;
+using Theseus.Model.Mcp;
 
 namespace Theseus.Tests.Mcp;
 

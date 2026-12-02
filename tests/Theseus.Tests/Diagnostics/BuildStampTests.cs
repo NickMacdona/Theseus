@@ -1,4 +1,4 @@
-using Theseus.Core.Diagnostics;
+using Theseus.Model.Diagnostics;
 
 namespace Theseus.Tests.Diagnostics;
 

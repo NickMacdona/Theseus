@@ -1,5 +1,5 @@
-using Theseus.Core.Locks;
-using Theseus.Core.Persistence;
+using Theseus.Model.Locks;
+using Theseus.Model.Persistence;
 using Theseus.Tests.Duties;
 
 namespace Theseus.Tests.Locks;

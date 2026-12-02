@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
-using Theseus.Core.Domain;
-using Theseus.Core.Finding;
-using Theseus.Core.Links;
-using Theseus.Core.Settings;
+using Theseus.Model.Domain;
+using Theseus.Model.Finding;
+using Theseus.Model.Links;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 
@@ -609,7 +609,7 @@ public sealed class ChainsViewModel : ObservableObject
 
             NeedsYou.Add(new NeedsYouRowViewModel(link, state, $"{Title(link.From)} → {Title(link.To)}",
                 Detail(link, state, writer), writer?.ColorHex ?? "#808080",
-                writer is null ? null : Theseus.Core.Stopping.HandoffPath.For(writer.Workstream),
+                writer is null ? null : Theseus.Model.Stopping.HandoffPath.For(writer.Workstream),
                 setAside, Confirm, Satisfy, SetAside, Reject));
         }
 
@@ -1092,7 +1092,7 @@ public sealed class ChainsViewModel : ObservableObject
     {
         if (change.Refusal is { } refusal)
         {
-            Theseus.Core.Diagnostics.TheseusLog.Warning("A follow-on's link was refused: {Refusal}", refusal);
+            Theseus.Model.Diagnostics.TheseusLog.Warning("A follow-on's link was refused: {Refusal}", refusal);
         }
     }
 

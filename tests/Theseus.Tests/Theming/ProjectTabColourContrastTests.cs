@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Windows.Media;
-using Theseus.Core.Colour;
+using Theseus.Model.Colour;
 
 namespace Theseus.Tests.Theming;
 

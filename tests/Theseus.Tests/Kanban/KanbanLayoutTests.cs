@@ -1,5 +1,5 @@
-using Theseus.Core.Kanban;
-using Theseus.Core.Settings;
+using Theseus.Model.Kanban;
+using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Kanban;
 

@@ -1,9 +1,9 @@
 using System.IO;
 using System.Net;
 using System.Text;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Locks;
-using Theseus.Core.Mcp;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Locks;
+using Theseus.Model.Mcp;
 
 namespace Theseus.App.Services;
 

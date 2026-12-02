@@ -1,5 +1,5 @@
-using Theseus.Core.Projects;
-using Theseus.Core.Waits;
+using Theseus.Model.Projects;
+using Theseus.Model.Waits;
 
 namespace Theseus.Tests.Projects;
 

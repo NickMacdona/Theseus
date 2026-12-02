@@ -1,7 +1,7 @@
 using System.Windows.Threading;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Usage;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Usage;
 
 namespace Theseus.App.ViewModels;
 

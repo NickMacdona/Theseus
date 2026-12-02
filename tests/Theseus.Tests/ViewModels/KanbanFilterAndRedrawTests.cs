@@ -1,8 +1,8 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.CiStatus;
-using Theseus.Core.Domain;
-using Theseus.Core.Kanban;
-using Theseus.Core.Projects;
+using Theseus.Model.CiStatus;
+using Theseus.Model.Domain;
+using Theseus.Model.Kanban;
+using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 
 namespace Theseus.Tests.ViewModels;

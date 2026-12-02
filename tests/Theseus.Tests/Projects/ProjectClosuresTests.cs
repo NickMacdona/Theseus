@@ -1,5 +1,5 @@
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Projects;
 
@@ -101,7 +101,7 @@ public class ProjectClosuresTests
     public void AWorkstreamOfAClosedProject_IsHeldFromStarting_WhoeverAsks_AndNoOtherIs()
     {
         var settings = ProjectClosures.Close(TheseusSettings.Default, "alpha", new ProjectClosure(ProjectClosureKind.Closed, Nine));
-        static Theseus.Core.Domain.Workstream Card(string key, string? project) =>
+        static Theseus.Model.Domain.Workstream Card(string key, string? project) =>
             new(key, key, "#208DD7", false, @"C:\work", [], "Carry on.", 0, "New", false, true, false, null, [], null,
                 DateTimeOffset.UnixEpoch) { Project = project };
 

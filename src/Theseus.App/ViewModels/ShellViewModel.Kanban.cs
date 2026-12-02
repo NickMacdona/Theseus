@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Windows.Threading;
 using System.Windows.Input;
-using Theseus.Core.Colour;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Projects;
+using Theseus.Model.Colour;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 

@@ -1,4 +1,4 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.Tests.Projects;
 
@@ -43,8 +43,8 @@ public class ChecklistsTests
     [Test]
     public void RemoveWorktrees_ListsOnlyCleanOnes_AndNamesTheKeptInItsIntro()
     {
-        var clean = new Theseus.Core.Worktrees.RemovableWorktree(@"C:\work\feature\app", "app", @"C:\src\app", "user/feature");
-        var dirty = new Theseus.Core.Worktrees.RemovableWorktree(@"C:\work\feature\api", "api", @"C:\src\api", "user/feature");
+        var clean = new Theseus.Model.Worktrees.RemovableWorktree(@"C:\work\feature\app", "app", @"C:\src\app", "user/feature");
+        var dirty = new Theseus.Model.Worktrees.RemovableWorktree(@"C:\work\feature\api", "api", @"C:\src\api", "user/feature");
 
         var list = Checklists.RemoveWorktrees([clean], [dirty]);
 

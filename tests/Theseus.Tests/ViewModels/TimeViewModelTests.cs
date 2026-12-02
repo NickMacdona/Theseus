@@ -1,5 +1,5 @@
 using Theseus.App.ViewModels;
-using Theseus.Core.Reporting.Time;
+using Theseus.Model.Reporting.Time;
 using Theseus.Tests.Windows;
 
 namespace Theseus.Tests.ViewModels;
@@ -85,7 +85,7 @@ public class TimeViewModelTests
 
         model.IsAttendedOnly = true;
 
-        Assert.That(model.Table!.Query.Filter.Kind, Is.EqualTo(Theseus.Core.Attention.AttentionKind.Attended));
+        Assert.That(model.Table!.Query.Filter.Kind, Is.EqualTo(Theseus.Model.Attention.AttentionKind.Attended));
     }
 
     [Test]

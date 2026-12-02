@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using Theseus.Core.Guards;
+using Theseus.Model.Guards;
 
 namespace Theseus.Tests.Guards;
 

@@ -8,8 +8,8 @@ using System.Windows.Threading;
 using Theseus.App.Markdown;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
-using Theseus.Core.Layout;
-using Theseus.Core.Markdown;
+using Theseus.Model.Layout;
+using Theseus.Model.Markdown;
 
 namespace Theseus.App;
 

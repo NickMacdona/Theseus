@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using Theseus.Core.Kanban;
+using Theseus.Model.Kanban;
 
 namespace Theseus.App.ViewModels;
 

@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Threading;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Locks;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Locks;
 
 namespace Theseus.App.ViewModels;
 
@@ -90,7 +90,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
     public string NeedsRuling { get; private set; } = string.Empty;
 
     /// <summary>Where the panel's folds are kept between runs (Nigel, 2026-11-26); without one, they last as long as the panel.</summary>
-    public Theseus.Core.Settings.ISettingsStore? Settings
+    public Theseus.Model.Settings.ISettingsStore? Settings
     {
         get => _folds.Settings;
         set => _folds.Settings = value;

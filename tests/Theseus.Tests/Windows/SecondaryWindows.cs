@@ -3,9 +3,9 @@ using System.Windows;
 using Theseus.App;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
-using Theseus.Core.Layout;
-using Theseus.Core.Projects;
-using Theseus.Core.Proposals;
+using Theseus.Model.Layout;
+using Theseus.Model.Projects;
+using Theseus.Model.Proposals;
 
 namespace Theseus.Tests.Windows;
 
@@ -42,17 +42,17 @@ public static class SecondaryWindows
     public static StandupViewModel Standup()
     {
         var now = new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero);
-        var report = new Theseus.Core.Reporting.StandupReport(Theseus.Core.Reporting.StandupDay.For(new DateOnly(2026, 11, 27), now, TimeZoneInfo.Utc),
+        var report = new Theseus.Model.Reporting.StandupReport(Theseus.Model.Reporting.StandupDay.For(new DateOnly(2026, 11, 27), now, TimeZoneInfo.Utc),
             TimeZoneInfo.Utc,
             [
-                new Theseus.Core.Reporting.StandupProject("bugs", "Fixing Bugs",
+                new Theseus.Model.Reporting.StandupProject("bugs", "Fixing Bugs",
                 [
-                    new Theseus.Core.Reporting.StandupItem(
-                        new Theseus.Core.Reporting.StandupHeading("ABC-1", "The list leaks", "https://example.atlassian.net/browse/ABC-1", "work-items.json"),
-                        new Theseus.Core.Reporting.StandupLine("Now: at Fix, stopped.", "board"), [],
-                        [new Theseus.Core.Reporting.StandupPart("fix", null, [new Theseus.Core.Reporting.StandupLine("Worked on from 14:16 to 15:47.", "work.jsonl")])],
+                    new Theseus.Model.Reporting.StandupItem(
+                        new Theseus.Model.Reporting.StandupHeading("ABC-1", "The list leaks", "https://example.atlassian.net/browse/ABC-1", "work-items.json"),
+                        new Theseus.Model.Reporting.StandupLine("Now: at Fix, stopped.", "board"), [],
+                        [new Theseus.Model.Reporting.StandupPart("fix", null, [new Theseus.Model.Reporting.StandupLine("Worked on from 14:16 to 15:47.", "work.jsonl")])],
                         now),
-                ], [], [new Theseus.Core.Reporting.StandupLine("Fixing Bugs: 1 of 2 objectives met.", "project.md")]),
+                ], [], [new Theseus.Model.Reporting.StandupLine("Fixing Bugs: 1 of 2 objectives met.", "project.md")]),
             ], []);
         var model = new StandupViewModel(_ => () => report, new StandupActions(_ => { }, _ => null, (_, _) => { }, _ => { }, _ => { }), () => now,
             TimeZoneInfo.Utc);
@@ -64,7 +64,7 @@ public static class SecondaryWindows
 
     /// <summary>A verifier's question asked with ask_owner, with its options and why, for a session that has a tab.</summary>
     public static AnswerQuestionViewModel AnswerQuestion() =>
-        new("Verify: Auth", new Theseus.Core.Questions.OwnerQuestion("s", "Which route for the host scenarios?", IsGuess: false, DateTimeOffset.UnixEpoch)
+        new("Verify: Auth", new Theseus.Model.Questions.OwnerQuestion("s", "Which route for the host scenarios?", IsGuess: false, DateTimeOffset.UnixEpoch)
         {
             Options = ["A: allow a scratch harness", "B: I sign in", "C: record both as not run"],
             Why = "Neither runs without a harness file or your sign-in.",
@@ -95,7 +95,7 @@ public static class SecondaryWindows
 
     private static WaitItemViewModel Line(WaitItem item)
     {
-        var question = Theseus.Core.Waits.WaitQuestions.For(item)!;
+        var question = Theseus.Model.Waits.WaitQuestions.For(item)!;
 
         return new WaitItemViewModel(item, question,
             [.. question.Answers.Select(answer => new WaitAnswerViewModel(answer.Label, answer.Then, new RelayCommand(_ => { })))]);
@@ -106,8 +106,8 @@ public static class SecondaryWindows
     {
         Directory.CreateDirectory(folder);
         FirstRunViewModel setup = new(new Theseus.Tests.ViewModels.MemorySettingsStore(),
-            new Theseus.Core.Setup.StopHookRegistration(folder, @"C:\Program Files\Theseus\Theseus.Hook.exe"),
-            [new GuardViewModel(new Theseus.Core.Guards.GuardInstallation(Theseus.Core.Guards.GuardCatalog.Holdout, folder, folder))],
+            new Theseus.Model.Setup.StopHookRegistration(folder, @"C:\Program Files\Theseus\Theseus.Hook.exe"),
+            [new GuardViewModel(new Theseus.Model.Guards.GuardInstallation(Theseus.Model.Guards.GuardCatalog.Holdout, folder, folder))],
             () => [new("Claude Code", true, "Claude Code 2.1.300"), new("Node", false, "Node was not found on the PATH")], () => { });
         setup.Open();
 

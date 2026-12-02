@@ -1,5 +1,5 @@
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Stopping;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Stopping;
 
 namespace Theseus.Tests.Stopping;
 

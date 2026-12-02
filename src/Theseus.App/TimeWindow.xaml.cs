@@ -6,7 +6,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
-using Theseus.Core.Reporting.Time;
+using Theseus.Model.Reporting.Time;
 
 namespace Theseus.App;
 

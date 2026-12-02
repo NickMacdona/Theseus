@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Windows.Input;
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
-using Theseus.Core.Waits;
-using Theseus.Core.Questions;
-using Theseus.Core.Settings;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
+using Theseus.Model.Waits;
+using Theseus.Model.Questions;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 
@@ -12,7 +12,7 @@ namespace Theseus.App.ViewModels;
 /// The whole-screen view of one project (1.1d AC 15 to 37; Nigel accepted the mockup, 2026-11-20): where the project is
 /// in one sentence and six counts, then its pieces of work by round under a heading for each state, or under their
 /// phases and objectives (AC 45 to 51), beside a Properties pane that steps aside in a narrow window (AC 52 to 54).
-/// Every state it shows comes from the model in <c>Theseus.Core.Projects</c>; the view model only lays it out,
+/// Every state it shows comes from the model in <c>Theseus.Model.Projects</c>; the view model only lays it out,
 /// remembers what is folded and what is selected, and runs the shell's commands.
 /// </summary>
 public sealed class ProjectViewModel : ObservableObject
@@ -680,7 +680,7 @@ public sealed class ProjectViewModel : ObservableObject
             {
                 null => "not on the board",
                 { IsWorking: true } => "busy",
-                { Lifecycle: Theseus.Core.Domain.SessionLifecycle.NeedsAttention } => "asking you something",
+                { Lifecycle: Theseus.Model.Domain.SessionLifecycle.NeedsAttention } => "asking you something",
                 { HasSession: true } => "idle",
                 _ => "no session",
             };
@@ -1036,7 +1036,7 @@ public sealed class ProjectViewModel : ObservableObject
                 $"Start {verifier.Title} again", () => StartVerifier(verifier.Key), verifier.CanStart,
                 verifier.CanStart
                     ? $"{VerifierCards.NotRunning(verifier)} Start it again: it runs the holdout scenarios against {piece.Workstream}. "
-                      + Theseus.Core.Launching.StartModeChoice.VerifierTooltip
+                      + Theseus.Model.Launching.StartModeChoice.VerifierTooltip
                     : $"{verifier.Title} cannot be started from the board now")),
     ];
 

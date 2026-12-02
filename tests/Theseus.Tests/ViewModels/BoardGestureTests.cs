@@ -84,7 +84,7 @@ public class BoardGestureTests
 
         Assert.That(target.Projects, Is.EqualTo(new[] { project }));
         Assert.That(target.Cards.Select(card => card.Key), Is.EqualTo(new[] { "ad-hoc" }), "its cards stay, below it");
-        Assert.That(fixture.Settings.ProjectCardPlaces["theseus"], Is.EqualTo(new Theseus.Core.Settings.ProjectCardPlace("In progress", "Dev")));
+        Assert.That(fixture.Settings.ProjectCardPlaces["theseus"], Is.EqualTo(new Theseus.Model.Settings.ProjectCardPlace("In progress", "Dev")));
     }
 
     [Test]

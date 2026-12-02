@@ -14,13 +14,13 @@ A report, a proposal or its withdrawal, a link made or removed, and an approval 
 pre-approved tools. Pre-approved tools are named one by one, never with a wildcard, so a tool added later
 is not approved without a decision.
 *Breaks if* a board-changing tool joins the pre-approved list, or the list gains a wildcard.
-Source: `src/Theseus.Core/Mcp/TheseusMcp.cs` (decision 10, 2026-10-21; Nigel, 2026-09-17 and 2026-10-06).
+Source: `src/Theseus.Model/Mcp/TheseusMcp.cs` (decision 10, 2026-10-21; Nigel, 2026-09-17 and 2026-10-06).
 
 **R2. A report is a claim.**
 A session's report changes nothing that matters: its link shows Reported until the owner confirms it on
 the board.
 *Breaks if* any state changes as a result of a report alone.
-Source: `src/Theseus.Core/Mcp/McpHandler.cs`; `src/Theseus.App/ViewModels/ChainsViewModel.cs` (Nigel, 2026-10-21).
+Source: `src/Theseus.Model/Mcp/McpHandler.cs`; `src/Theseus.App/ViewModels/ChainsViewModel.cs` (Nigel, 2026-10-21).
 
 **R3. Nothing starts a session on its own.**
 Ready is shown and counted, never acted on. The chains view is read-only.
@@ -33,12 +33,12 @@ Nigel's spec, 2026-11-21), and a duty's run (Nigel, 2026-11-24): one the owner s
 `start_workstream` lets it act on; and the overnight queue waking an open, idle card of a project whose owner switched
 it on, never starting a stopped one.
 Source: `src/Theseus.App/ViewModels/ChainsViewModel.cs` (Nigel, 2026-10-21); `src/Theseus.App/MainWindow.xaml`, chains (Nigel, 2026-10-23).
-Descendants: `src/Theseus.Core/Proposals/WorkstreamDescendants.cs`, `src/Theseus.Core/Mcp/McpHandler.cs` (Nigel, 2026-11-21).
+Descendants: `src/Theseus.Model/Proposals/WorkstreamDescendants.cs`, `src/Theseus.Model/Mcp/McpHandler.cs` (Nigel, 2026-11-21).
 
 **R4. Theseus reads trackers and never writes them; sessions never report durations.**
 Time comes from the attention sampler, attended and machine time separately, and the person logging chooses.
 *Breaks if* Theseus gains a tracker write path or credential, or a tool accepts a duration from a session.
-Source: `src/Theseus.Core/Mcp/McpHandler.cs` (Nigel, 2026-09-17).
+Source: `src/Theseus.Model/Mcp/McpHandler.cs` (Nigel, 2026-09-17).
 
 ## Locks and clean-up
 
@@ -46,25 +46,25 @@ Source: `src/Theseus.Core/Mcp/McpHandler.cs` (Nigel, 2026-09-17).
 No session tool can take, reorder or cancel another session's ticket. Release asks twice, because it does
 not stop the holder's run.
 *Breaks if* a session-facing tool or HTTP verb can act on another's ticket.
-Source: `src/Theseus.Core/Locks/LockBook.cs`, `src/Theseus.App/ViewModels/LocksViewModel.cs`, `src/Theseus.App/MainWindow.xaml`, locks panel (Nigel, 2026-10-06).
+Source: `src/Theseus.Model/Locks/LockBook.cs`, `src/Theseus.App/ViewModels/LocksViewModel.cs`, `src/Theseus.App/MainWindow.xaml`, locks panel (Nigel, 2026-10-06).
 
 **R6. The lock book survives a restart and refuses unknown locks.**
 Every change is saved, so a restart resumes exactly where it stopped; every grant and release is recorded.
 A lock name outside the list is refused, not created. An unreadable state file is logged and treated as
 empty, never fatal to the board.
 *Breaks if* state is held only in memory, a typo can create a lock, or a bad file stops the board.
-Source: `src/Theseus.Core/Locks/LockBook.cs`, `LockNames.cs`, `LockStateStore.cs` (Nigel, 2026-10-06).
+Source: `src/Theseus.Model/Locks/LockBook.cs`, `LockNames.cs`, `LockStateStore.cs` (Nigel, 2026-10-06).
 
 **R7. Clean up only what can be proved to be the dead run's.**
 A test host must still have its recorded start time; a container must carry the Testcontainers label and
 have been created inside the hold. What cannot be proved is shown for the owner to remove, never removed
 automatically.
 *Breaks if* clean-up matches by name, image or age alone, or removes an unowned container.
-Source: `src/Theseus.Core/Locks/OrphanCleaner.cs`, `UnownedContainers.cs` (Nigel, 2026-10-06).
+Source: `src/Theseus.Model/Locks/OrphanCleaner.cs`, `UnownedContainers.cs` (Nigel, 2026-10-06).
 
 **R8. Scripts and hooks that cannot use MCP get plain HTTP, and a token goes only to its requester.**
 *Breaks if* a listing exposes another ticket's token.
-Source: `src/Theseus.Core/Locks/LockHttpApi.cs` (Nigel, 2026-10-06).
+Source: `src/Theseus.Model/Locks/LockHttpApi.cs` (Nigel, 2026-10-06).
 
 ## Sessions
 
@@ -78,28 +78,28 @@ Source: `src/Theseus.App/ViewModels/ShellViewModel.cs`, `src/Theseus.App/MainWin
 Starting a card that already has a tab with nothing running in it opens the new tab and says so on the board
 (`StartNotice.OldTabLine`); it no longer asks first, which made every Start two presses (Nigel, 2026-11-23).
 *Breaks if* a Start can open a second tab for a card without saying so.
-Source: `src/Theseus.Core/Launching/AbandonedTabs.cs`, `src/Theseus.App/ViewModels/ShellViewModel.cs` (Nigel, 2026-09-07, 2026-11-23).
+Source: `src/Theseus.Model/Launching/AbandonedTabs.cs`, `src/Theseus.App/ViewModels/ShellViewModel.cs` (Nigel, 2026-09-07, 2026-11-23).
 
 **R11. Do not start a session that has nothing to read.**
 Cards still waiting on an input are held back and asked about, for one card or a selection.
 *Breaks if* a session can start before the document it is waiting on exists, without asking.
-Source: `src/Theseus.Core/Links/WaitingStarts.cs`, `src/Theseus.App/MainWindow.xaml` (Nigel, 2026-10-21).
+Source: `src/Theseus.Model/Links/WaitingStarts.cs`, `src/Theseus.App/MainWindow.xaml` (Nigel, 2026-10-21).
 
 **R12. Sessions learn Theseus's state from a file, because a stopped Theseus can tell them nothing.**
 *Breaks if* sessions depend on Theseus being up to learn it is down, or are left with a bare connection error.
-Source: `src/Theseus.Core/Status/TheseusStatusNotice.cs`, `src/Theseus.App/App.xaml.cs` (Nigel, 2026-10-30).
+Source: `src/Theseus.Model/Status/TheseusStatusNotice.cs`, `src/Theseus.App/App.xaml.cs` (Nigel, 2026-10-30).
 
 **R13. Paused and blocked are marks on a card, not places, and starting a marked card asks.**
 Clear marks and start clears the mark and starts; Start only the others, or Cancel, leaves it marked and unstarted.
 *Breaks if* pausing moves a card out of its stage, or a marked card starts without the question.
-Source: `src/Theseus.Core/Domain/WorkstreamSidecar.cs`, `src/Theseus.Core/Launching/FlaggedStart.cs`, `src/Theseus.Core/Domain/BoardTidy.cs` (Nigel, 2026-10-30).
+Source: `src/Theseus.Model/Domain/WorkstreamSidecar.cs`, `src/Theseus.Model/Launching/FlaggedStart.cs`, `src/Theseus.Model/Domain/BoardTidy.cs` (Nigel, 2026-10-30).
 One exception: `resume_workstream` clears and starts a card paused by the calling session itself, through a tool call
 that passes the person in the tab; it never touches the owner's pause, another session's, or a blocked card (Nigel,
-2026-11-21, 1.1e AC 14). Source: `src/Theseus.Core/Mcp/McpHandler.cs`.
+2026-11-21, 1.1e AC 14). Source: `src/Theseus.Model/Mcp/McpHandler.cs`.
 
 **R14. Briefs and reports are placed relative to the spawning workstream, never by absolute path.**
 *Breaks if* a brief or report path is stored absolute.
-Source: `src/Theseus.Core/Settings/TheseusSettings.cs` (Nigel, 2026-10-21).
+Source: `src/Theseus.Model/Settings/TheseusSettings.cs` (Nigel, 2026-10-21).
 
 ## Updates and secrets
 
@@ -107,7 +107,7 @@ Source: `src/Theseus.Core/Settings/TheseusSettings.cs` (Nigel, 2026-10-21).
 Releases are read from the public repo with no token. Nothing downloads or installs until Update is
 pressed; Later sets a version aside until a newer one appears.
 *Breaks if* a token is added for updates, or anything installs without the user's press.
-Source: `src/Theseus.Core/Updates/GitHubReleaseFeed.cs`, `src/Theseus.App/ViewModels/UpdateViewModel.cs` (Nigel, 2026-10-28).
+Source: `src/Theseus.Model/Updates/GitHubReleaseFeed.cs`, `src/Theseus.App/ViewModels/UpdateViewModel.cs` (Nigel, 2026-10-28).
 
 ## The Desk
 

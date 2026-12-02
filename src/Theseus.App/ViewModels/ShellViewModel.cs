@@ -1,23 +1,23 @@
-using Theseus.Core.Duties;
-using Theseus.Core.Mcp;
-using Theseus.Core.Persistence;
+using Theseus.Model.Duties;
+using Theseus.Model.Mcp;
+using Theseus.Model.Persistence;
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Threading;
 using Theseus.App.Services;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Colour;
-using Theseus.Core.Launching;
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
-using Theseus.Core.Sessions;
-using Theseus.Core.Running;
-using Theseus.Core.Settings;
-using Theseus.Core.Stopping;
-using Theseus.Core.Terminal;
-using Theseus.Core.Usage;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Colour;
+using Theseus.Model.Launching;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
+using Theseus.Model.Sessions;
+using Theseus.Model.Running;
+using Theseus.Model.Settings;
+using Theseus.Model.Stopping;
+using Theseus.Model.Terminal;
+using Theseus.Model.Usage;
 
 namespace Theseus.App.ViewModels;
 
@@ -44,7 +44,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>Sessions' requests to start cards the owner paused (sessions-run-the-project items 12 to 15).</summary>
     public StartRequestBook StartRequests { get; } =
-        new(new StartRequestStore(Path.Combine(App.DataDirectory, "start-requests.json")), new Theseus.Core.Abstractions.SystemClock());
+        new(new StartRequestStore(Path.Combine(App.DataDirectory, "start-requests.json")), new Theseus.Model.Abstractions.SystemClock());
     private SessionTells? _sessionTells;
 
     private SessionTells Tells => _sessionTells ??= new SessionTells(new StopRequestStore(StopRequestRoot.Tells), _ownerEvents);
@@ -66,7 +66,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private IReadOnlyList<ProjectChoice> _openProjectChoices = [];
     private IReadOnlyList<ProjectChoice> _openSpecChoices = [];
     private IReadOnlyList<ProjectChoice> _acceptSpecChoices = [];
-    private Theseus.Core.Terminal.ProjectWindowTarget _projectWindow = new(null, "Open a project first");
+    private Theseus.Model.Terminal.ProjectWindowTarget _projectWindow = new(null, "Open a project first");
     private string _projectSummary = string.Empty;
     private readonly LaunchCoordinator _launcher;
 
@@ -84,10 +84,10 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly IRunLog _runs;
 
     /// <summary>The questions sessions have open for the owner (1.6), shared with ask_owner and the hook.</summary>
-    public Theseus.Core.Questions.OwnerQuestionStore Questions { get; } = new(Theseus.Core.Questions.OwnerQuestionRoot.Default);
+    public Theseus.Model.Questions.OwnerQuestionStore Questions { get; } = new(Theseus.Model.Questions.OwnerQuestionRoot.Default);
 
     /// <summary>The prompts sessions are stopped at, as the hook recorded them (1.6).</summary>
-    public Theseus.Core.Questions.PermissionPromptStore Prompts { get; } = new(Theseus.Core.Questions.PermissionPromptStore.DefaultRoot);
+    public Theseus.Model.Questions.PermissionPromptStore Prompts { get; } = new(Theseus.Model.Questions.PermissionPromptStore.DefaultRoot);
     private readonly HashSet<string> _handoffWriteFailures = new(StringComparer.OrdinalIgnoreCase);
     private readonly ISessionTodoReader _todos;
     private readonly RunEndings _endings;
@@ -183,7 +183,7 @@ public sealed partial class ShellViewModel : ObservableObject
         // wrote it no branch to make (review of 1.1e PR 6, finding 7).
         launcher.BranchRulesFor = workstream =>
             workstream.Role == WorkstreamRole.None
-            && !string.Equals(RowBranchOf(workstream), Theseus.Core.Proposals.ProposalRow.NoBranch, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(RowBranchOf(workstream), Theseus.Model.Proposals.ProposalRow.NoBranch, StringComparison.OrdinalIgnoreCase)
             && ProjectBranchRules.GrantedPrimary(workstream.Project, _settings.Read().ProjectBranchRules, PrimaryBranchOf) is { } primary
                 ? ProjectBranchRules.Text(primary, workstream.Slug ?? workstream.Key,
                     ProjectBranchRules.GrantOf(workstream.Project, _settings.Read().ProjectBranchRules)!.Kind)
@@ -306,19 +306,19 @@ public sealed partial class ShellViewModel : ObservableObject
         Drawer.EventsOf = _cardEvents.For;
         Drawer.WhoStarts = WhoStartsCard;
 
-        IReadOnlyList<GuardViewModel> guards = [.. Theseus.Core.Guards.GuardCatalog.All.Select(guard => new GuardViewModel(
-            new Theseus.Core.Guards.GuardInstallation(guard, Theseus.Core.Guards.GuardInstallation.UserConfigFolder())))];
+        IReadOnlyList<GuardViewModel> guards = [.. Theseus.Model.Guards.GuardCatalog.All.Select(guard => new GuardViewModel(
+            new Theseus.Model.Guards.GuardInstallation(guard, Theseus.Model.Guards.GuardInstallation.UserConfigFolder())))];
         Settings = new SettingsViewModel(settings, Refresh)
         {
             Tags = new TagsViewModel(Board.Tags),
             Guards = guards,
             AutoMode = new AutoModeViewModel(settings,
-                new Theseus.Core.Guards.AutoModeEnvironment(Theseus.Core.Guards.GuardInstallation.UserConfigFolder())),
+                new Theseus.Model.Guards.AutoModeEnvironment(Theseus.Model.Guards.GuardInstallation.UserConfigFolder())),
             LockTools = new LockOptionsViewModel(settings,
                 () => [.. Board.Cards.Where(card => !card.IsArchived).Select(card => (card.Key, card.Title))]),
             FolderTrust = new FolderTrustViewModel(
-                new Theseus.Core.Trust.BaseFolderTrust(
-                    new Theseus.Core.Trust.ClaudeFolderTrust(Theseus.Core.Trust.ClaudeFolderTrust.UserConfigPath(),
+                new Theseus.Model.Trust.BaseFolderTrust(
+                    new Theseus.Model.Trust.ClaudeFolderTrust(Theseus.Model.Trust.ClaudeFolderTrust.UserConfigPath(),
                         Path.Combine(App.DataDirectory, "folder-trust-undo.json")),
                     settings,
                     () => _holdouts.Entries.Select(entry => entry.Folder).Append(HoldoutLocation.DefaultRoot())))
@@ -327,12 +327,12 @@ public sealed partial class ShellViewModel : ObservableObject
             },
         };
         FirstRun = new FirstRunViewModel(settings,
-            new Theseus.Core.Setup.StopHookRegistration(Theseus.Core.Guards.GuardInstallation.UserConfigFolder(),
+            new Theseus.Model.Setup.StopHookRegistration(Theseus.Model.Guards.GuardInstallation.UserConfigFolder(),
                 Path.Combine(AppContext.BaseDirectory, "Theseus.Hook.exe")),
             guards,
-            () => new Theseus.Core.Setup.ToolsCheck(
-                program => Theseus.Core.Setup.ToolVersions.Of(program, settings.Read().ClaudeExecutablePath),
-                () => Theseus.Core.Instructions.InstalledPlugins.Read(Theseus.Core.Guards.GuardInstallation.UserConfigFolder())
+            () => new Theseus.Model.Setup.ToolsCheck(
+                program => Theseus.Model.Setup.ToolVersions.Of(program, settings.Read().ClaudeExecutablePath),
+                () => Theseus.Model.Instructions.InstalledPlugins.Read(Theseus.Model.Guards.GuardInstallation.UserConfigFolder())
                     .Any(plugin => plugin.Name == "agentic-factory")).Run(),
             Refresh);
         FirstRun.FolderTrust = Settings.FolderTrust;
@@ -363,7 +363,7 @@ public sealed partial class ShellViewModel : ObservableObject
                     Chains?.FollowedOn(parent, created.Key, created.ReportTo);
                 }
 
-                Theseus.Core.Proposals.WorkstreamProposal? approved = null;
+                Theseus.Model.Proposals.WorkstreamProposal? approved = null;
 
                 if (created.ProposalId is { } proposal)
                 {
@@ -393,7 +393,7 @@ public sealed partial class ShellViewModel : ObservableObject
                         ? $"Created by {by}"
                         : $"Created by {by}; warnings: {string.Join(" ", approved.Warnings)}";
                     _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, card.Key, what));
-                    Theseus.Core.Diagnostics.TheseusLog.Information("{Card}: {What}", card.Key, what);
+                    Theseus.Model.Diagnostics.TheseusLog.Information("{Card}: {What}", card.Key, what);
                     joined = joined is null ? $"{by} created {card.Title}." : $"{by} created {card.Title}. {joined}";
                 }
                 else if (approved is not null)
@@ -429,7 +429,7 @@ public sealed partial class ShellViewModel : ObservableObject
             sessionId => Sessions.Snapshot.WithSessionId(sessionId).Count > 0);
         MakeStandup();
 
-        Time = new TimeViewModel(range => TimeSource?.Invoke(range) ?? Theseus.Core.Reporting.Time.TimeData.Empty,
+        Time = new TimeViewModel(range => TimeSource?.Invoke(range) ?? Theseus.Model.Reporting.Time.TimeData.Empty,
             () => DateOnly.FromDateTime(DateTime.Now))
         {
             ShowCard = key => Board.Select(Board.Cards.FirstOrDefault(card => string.Equals(card.Key, key, StringComparison.OrdinalIgnoreCase))),
@@ -1417,7 +1417,7 @@ public sealed partial class ShellViewModel : ObservableObject
     /// Reads the time records for the Time window, set by the application once the record files are known. Until then
     /// the window shows nothing rather than reading files of its own.
     /// </summary>
-    public Func<Theseus.Core.Reporting.Time.TimeRange, Theseus.Core.Reporting.Time.TimeData>? TimeSource { get; set; }
+    public Func<Theseus.Model.Reporting.Time.TimeRange, Theseus.Model.Reporting.Time.TimeData>? TimeSource { get; set; }
 
     /// <summary>What a workstream's sessions read and can run.</summary>
     public InstructionsViewModel Instructions { get; }
@@ -1587,7 +1587,7 @@ public sealed partial class ShellViewModel : ObservableObject
     /// Opens the one proposal window (sessions-run-the-project 0.2), from the banner, the Links pane, the project view or
     /// the proposals list: Approve makes the card, Reject… records the note and tells the proposer, Cancel decides nothing.
     /// </summary>
-    public void ReviewProposal(Theseus.Core.Proposals.WorkstreamProposal proposal)
+    public void ReviewProposal(Theseus.Model.Proposals.WorkstreamProposal proposal)
     {
         ArgumentNullException.ThrowIfNull(proposal);
 
@@ -1631,7 +1631,7 @@ public sealed partial class ShellViewModel : ObservableObject
     /// Creates the card for a proposal its session approved when Nigel told it to, as Approve in the proposal window does
     /// (0.3), whether or not the composer is open: nothing typed there is touched.
     /// </summary>
-    public Theseus.Core.Proposals.ProposalApproval ApproveFromSession(Theseus.Core.Proposals.WorkstreamProposal proposal, bool startNow)
+    public Theseus.Model.Proposals.ProposalApproval ApproveFromSession(Theseus.Model.Proposals.WorkstreamProposal proposal, bool startNow)
     {
         ArgumentNullException.ThrowIfNull(proposal);
 
@@ -1642,13 +1642,13 @@ public sealed partial class ShellViewModel : ObservableObject
     /// Makes the card a project's session proposed, without the owner's approval (sessions-run-the-project item 1): the
     /// same checks and card as an approval, kept in its history as created by that session, and nobody told.
     /// </summary>
-    public Theseus.Core.Proposals.ProposalApproval CreateForSession(Theseus.Core.Proposals.WorkstreamProposal proposal, bool startNow)
+    public Theseus.Model.Proposals.ProposalApproval CreateForSession(Theseus.Model.Proposals.WorkstreamProposal proposal, bool startNow)
     {
         ArgumentNullException.ThrowIfNull(proposal);
 
         if (Board.Card(proposal.RequesterKey) is not { Workstream.Project: { } project })
         {
-            return Theseus.Core.Proposals.ProposalApproval.Refused($"{proposal.RequesterKey} is not in a project, so its proposals wait for the user.");
+            return Theseus.Model.Proposals.ProposalApproval.Refused($"{proposal.RequesterKey} is not in a project, so its proposals wait for the user.");
         }
 
         var made = Approve(proposal, startNow, bySession: true);
@@ -1659,14 +1659,14 @@ public sealed partial class ShellViewModel : ObservableObject
             : made;
     }
 
-    private Theseus.Core.Proposals.ProposalApproval Approve(Theseus.Core.Proposals.WorkstreamProposal proposal, bool startNow,
+    private Theseus.Model.Proposals.ProposalApproval Approve(Theseus.Model.Proposals.WorkstreamProposal proposal, bool startNow,
         bool bySession = false)
     {
         // The window is not modal and a session may approve or withdraw meanwhile, so the book is asked again here, on the
         // board's thread, rather than trusting the proposal as it was when the window opened.
         if (Chains?.Proposals?.Find(proposal.Id) is not { IsPending: true } current)
         {
-            return Theseus.Core.Proposals.ProposalApproval.Refused(Chains?.Proposals?.Find(proposal.Id) is { } decided
+            return Theseus.Model.Proposals.ProposalApproval.Refused(Chains?.Proposals?.Find(proposal.Id) is { } decided
                 ? $"{proposal.Request.Title} is already {decided.Status.ToString().ToLowerInvariant()}."
                 : $"There is no proposal {proposal.Id}.");
         }
@@ -1675,18 +1675,18 @@ public sealed partial class ShellViewModel : ObservableObject
 
         if (Board.Card(proposal.RequesterKey) is not { } parent)
         {
-            return Theseus.Core.Proposals.ProposalApproval.Refused($"{proposal.RequesterKey} is no longer on the board.");
+            return Theseus.Model.Proposals.ProposalApproval.Refused($"{proposal.RequesterKey} is no longer on the board.");
         }
 
         if (WhyCannotApprove(proposal) is { } cannot)
         {
-            return Theseus.Core.Proposals.ProposalApproval.Refused($"It cannot be approved yet: {cannot}");
+            return Theseus.Model.Proposals.ProposalApproval.Refused($"It cannot be approved yet: {cannot}");
         }
 
         return NewWorkstream.CreateFromProposal(parent.Workstream, proposal, startNow, bySession);
     }
 
-    private string? WhyNotApproveNow(Theseus.Core.Proposals.WorkstreamProposal proposal) =>
+    private string? WhyNotApproveNow(Theseus.Model.Proposals.WorkstreamProposal proposal) =>
         Board.Card(proposal.RequesterKey) is not { } parent
             ? $"{proposal.RequesterKey} is no longer on the board"
             : !System.IO.Directory.Exists(parent.Workstream.WorkingDirectory)
@@ -2491,17 +2491,17 @@ public sealed partial class ShellViewModel : ObservableObject
     /// written as Add to project… writes it and refused if the file changed underneath. A proposal from an ad hoc card
     /// makes an ad hoc card.
     /// </summary>
-    private string? JoinProposersProject(WorkstreamCardViewModel card, Theseus.Core.Proposals.WorkstreamProposal proposal)
+    private string? JoinProposersProject(WorkstreamCardViewModel card, Theseus.Model.Proposals.WorkstreamProposal proposal)
     {
         if (Board.Card(proposal.RequesterKey) is not { Workstream.Project: { } project } || Readable(project)?.File is not { } file)
         {
             return null;
         }
 
-        if (Theseus.Core.Proposals.ProposalRow.For(file, proposal.Request, card.Key) is not { } placed)
+        if (Theseus.Model.Proposals.ProposalRow.For(file, proposal.Request, card.Key) is not { } placed)
         {
             return $"Created {card.Title}, not in {project}: "
-                   + (Theseus.Core.Proposals.ProposalRow.WhyNot(file, proposal.Request) ?? "it has no records folder name; add it with Add to project….");
+                   + (Theseus.Model.Proposals.ProposalRow.WhyNot(file, proposal.Request) ?? "it has no records folder name; add it with Add to project….");
         }
 
         if (!EditProject(project, text => ProjectFileEditor.AddRow(text, placed.Objective, placed.Row),
@@ -2520,11 +2520,11 @@ public sealed partial class ShellViewModel : ObservableObject
     /// Why a proposal cannot be approved yet, or null (1.1e AC 31): one from a card in a project must name an objective of
     /// its file, and the file must read.
     /// </summary>
-    private string? WhyCannotApprove(Theseus.Core.Proposals.WorkstreamProposal proposal) =>
+    private string? WhyCannotApprove(Theseus.Model.Proposals.WorkstreamProposal proposal) =>
         Board.Card(proposal.RequesterKey) is not { Workstream.Project: { } project }
             ? null
             : Readable(project) is { File: { } file } reading
-                ? Theseus.Core.Proposals.ProposalRow.WhyNot(file, proposal.Request)
+                ? Theseus.Model.Proposals.ProposalRow.WhyNot(file, proposal.Request)
                   ?? (ProjectFileWriter.IsCurrent(reading) ? null : $"{project}'s project.md changed since Theseus read it; wait a moment and try again.")
                 : $"{project}'s project.md does not read, so its row cannot be written. Update it first.";
 
@@ -2541,7 +2541,7 @@ public sealed partial class ShellViewModel : ObservableObject
             return;
         }
 
-        var row = Theseus.Core.Proposals.ProposalRow.ForVerifier(file, slug, verifier.Key);
+        var row = Theseus.Model.Proposals.ProposalRow.ForVerifier(file, slug, verifier.Key);
         var name = row.Slug;
 
         if (EditProject(project, text => ProjectFileEditor.AddRow(text, objective.Number, row),
@@ -3002,13 +3002,13 @@ public sealed partial class ShellViewModel : ObservableObject
     private void WireProjectWindow(IReadOnlyList<WorkstreamCardViewModel> cards)
     {
         var target = _openProjectName is { } name
-                     && Theseus.Core.Terminal.WindowGroupName.ForProject(_settings.Read().TerminalWindowName, name) is { } window
-            ? Theseus.Core.Terminal.ProjectWindowTarget.For(name, window,
+                     && Theseus.Model.Terminal.WindowGroupName.ForProject(_settings.Read().TerminalWindowName, name) is { } window
+            ? Theseus.Model.Terminal.ProjectWindowTarget.For(name, window,
                 [.. cards
                     .Where(card => string.Equals(card.Workstream.Project, name, StringComparison.OrdinalIgnoreCase))
                     .Select(card => (card.Key, card.Workstream.LastSessionId, card.IsLive))],
                 RefreshRuns())
-            : new Theseus.Core.Terminal.ProjectWindowTarget(null, "Open a project first");
+            : new Theseus.Model.Terminal.ProjectWindowTarget(null, "Open a project first");
 
         if (target != _projectWindow)
         {
@@ -3120,7 +3120,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 .Select(link => Board.Card(link.From)?.Title ?? link.From).Distinct()]
             : [];
 
-        return new ProjectRunStart(Theseus.Core.Projects.WhoStarts.Line(project.Title, lead, heldByOwner, waitsOn));
+        return new ProjectRunStart(Theseus.Model.Projects.WhoStarts.Line(project.Title, lead, heldByOwner, waitsOn));
     }
 
     /// <summary>What the project view knows of a board card (1.1d AC 1): its session, marks, role and whether Start would start it.</summary>
@@ -3427,7 +3427,7 @@ public sealed partial class ShellViewModel : ObservableObject
         OwnerEvents.Describe(_ownerEvents.TakeNew(callerKey, DateTimeOffset.UtcNow), TimeZoneInfo.Local);
 
     /// <summary>A proposal the owner rejected on the board: its proposer is told, with his note (1.1e AC 27a).</summary>
-    public void ProposalRejected(Theseus.Core.Proposals.WorkstreamProposal proposal, string? note)
+    public void ProposalRejected(Theseus.Model.Proposals.WorkstreamProposal proposal, string? note)
     {
         ArgumentNullException.ThrowIfNull(proposal);
         Tell(Board.Card(proposal.RequesterKey), OwnerEvents.Rejected(proposal.Request.Title, note));
@@ -3510,7 +3510,7 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     /// <summary>The session tools on its gate, for the MCP server.</summary>
-    public Theseus.Core.Mcp.ISpecGates SpecGatesOnBoard => new SpecGatesOnBoard(GatesFor, ReportAcceptance);
+    public Theseus.Model.Mcp.ISpecGates SpecGatesOnBoard => new SpecGatesOnBoard(GatesFor, ReportAcceptance);
 
     /// <summary>Shows a spec window. Set by the App; one window per piece of work, brought forward if open already.</summary>
     public Action<SpecWindowViewModel>? ShowSpec { get; set; }
@@ -4273,7 +4273,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         foreach (var card in Board.Cards)
         {
-            card.SetStatus(CiStatus is { } ci && card.StatusRepos.Count > 0 ? ci.StatusFor(card.StatusRepos) : Theseus.Core.CiStatus.CardStatus.None);
+            card.SetStatus(CiStatus is { } ci && card.StatusRepos.Count > 0 ? ci.StatusFor(card.StatusRepos) : Theseus.Model.CiStatus.CardStatus.None);
         }
     }
 
@@ -4281,11 +4281,11 @@ public sealed partial class ShellViewModel : ObservableObject
     /// The repos a card's status covers: the ones its branch line shows, its declared repos or else its working
     /// directory's, each with its origin remote.
     /// </summary>
-    private IReadOnlyList<Theseus.Core.CiStatus.CardStatusRepo> StatusRepos(string? workingDirectory, IReadOnlyList<CardRepo> repos)
+    private IReadOnlyList<Theseus.Model.CiStatus.CardStatusRepo> StatusRepos(string? workingDirectory, IReadOnlyList<CardRepo> repos)
     {
         if (repos.Count > 0)
         {
-            return [.. repos.Select(repo => new Theseus.Core.CiStatus.CardStatusRepo(repo.Name, repo.Branch, _remotes.ReadOriginUrl(repo.Path)))];
+            return [.. repos.Select(repo => new Theseus.Model.CiStatus.CardStatusRepo(repo.Name, repo.Branch, _remotes.ReadOriginUrl(repo.Path)))];
         }
 
         if (GitRepository.RootOf(workingDirectory) is not { } root)
@@ -4293,7 +4293,7 @@ public sealed partial class ShellViewModel : ObservableObject
             return [];
         }
 
-        return [new Theseus.Core.CiStatus.CardStatusRepo(new DirectoryInfo(root).Name, GitBranchReader.Read(root), _remotes.ReadOriginUrl(root))];
+        return [new Theseus.Model.CiStatus.CardStatusRepo(new DirectoryInfo(root).Name, GitBranchReader.Read(root), _remotes.ReadOriginUrl(root))];
     }
 
     /// <summary>Finds the pull requests each workstream mentions and where they live.</summary>
@@ -4322,8 +4322,8 @@ public sealed partial class ShellViewModel : ObservableObject
         if (CiStatus is { } ci)
         {
             ci.SetRepositories([.. Board.Cards.SelectMany(card => card.StatusRepos)
-                .Select(repo => Theseus.Core.CiStatus.GitHubRepoRef.FromRemote(repo.Origin))
-                .OfType<Theseus.Core.CiStatus.GitHubRepoRef>()]);
+                .Select(repo => Theseus.Model.CiStatus.GitHubRepoRef.FromRemote(repo.Origin))
+                .OfType<Theseus.Model.CiStatus.GitHubRepoRef>()]);
         }
 
         ApplyCiStatus();
@@ -4380,14 +4380,14 @@ public sealed partial class ShellViewModel : ObservableObject
             var state = CardLifecycle.For(card.Key, session?.Status, live, runs, now, hasOpenQuestion: question is { IsOpen: true });
 
             card.Question = question;
-            card.Prompt = live ? Theseus.Core.Questions.PermissionPrompt.Showing(Prompts.Read(card.Workstream.LastSessionId), session?.Status, question) : null;
+            card.Prompt = live ? Theseus.Model.Questions.PermissionPrompt.Showing(Prompts.Read(card.Workstream.LastSessionId), session?.Status, question) : null;
 
             if (live && card.Workstream.LastSessionId is { } registered)
             {
                 _notYetRegistered.Remove(registered);
             }
             else if (card.Workstream.LastSessionId is { } launching && _notYetRegistered.TryGetValue(launching, out var launchedUtc)
-                     && Theseus.Core.Questions.TrustPrompt.For(launching, isRegistered: false, _launcher.InFlight.IsInFlight(card.Key),
+                     && Theseus.Model.Questions.TrustPrompt.For(launching, isRegistered: false, _launcher.InFlight.IsInFlight(card.Key),
                          Settings.FolderTrust?.NeedsFor(SessionFolders(card.Workstream)).Select(need => need.Key).ToList() ?? [],
                          launchedUtc) is { } trust)
             {
@@ -4520,7 +4520,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var measured = live ? default : fact.Measured;
 
         card.CanResume = measured.TotalBytes > 0;
-        card.ResumeTooltip = Theseus.Core.Domain.RestartCost.Tooltip(measured.TailBytes, measured.TotalBytes);
+        card.ResumeTooltip = Theseus.Model.Domain.RestartCost.Tooltip(measured.TailBytes, measured.TotalBytes);
         card.RestartCost = live
             ? string.Empty
             : StartModeChoice.Tooltip(preferred, card.CanResume, card.ResumeTooltip, card.Workstream.Role);
@@ -5357,7 +5357,7 @@ public sealed partial class ShellViewModel : ObservableObject
     // The folders a session starts in or adds, which Claude Code asks the owner to trust, as the launch arranges them.
     private IEnumerable<string> SessionFolders(Workstream workstream)
     {
-        var arranged = Theseus.Core.Launching.StartFolders.Arrange(workstream, _settings.Read().WorktreesFolder, null, TranscriptLocator.ProjectsRoot).Workstream;
+        var arranged = Theseus.Model.Launching.StartFolders.Arrange(workstream, _settings.Read().WorktreesFolder, null, TranscriptLocator.ProjectsRoot).Workstream;
 
         return new[] { arranged.WorkingDirectory }.Concat(arranged.AddDirectories);
     }
