@@ -19,7 +19,7 @@
     project two wrong diagnoses; a size is the only thing that catches it.
   -->
   <ItemGroup>
-    <InternalsVisibleTo Include="Theseus.Tests" />
+    <InternalsVisibleTo Include="Theseus.App.Tests" />
   </ItemGroup>
 
   <ItemGroup>
