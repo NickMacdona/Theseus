@@ -115,9 +115,6 @@ dotnet_diagnostic.RS0030.severity = none
 [Mcp/ProjectTools.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Mcp/SecretFile.cs]
-dotnet_diagnostic.RS0030.severity = none
-
 [Messaging/LaunchPipeServer.cs]
 dotnet_diagnostic.RS0030.severity = none
 
