@@ -2,7 +2,7 @@
 # is lowered to match in the same commit. Counted from the code with comments removed (RatchetMeasures.cs).
 # Measured at the merge base of nigel/guard-rail-tests, 2026-12-01.
 
-Process.Start calls = 32
+Process.Start calls = 31
 Refresh() call sites = 52
 Theseus.Model namespaces in a cycle = 24
 banned-API suppressions, Theseus.Model = 99
@@ -15,8 +15,8 @@ extension methods, Theseus.Launcher = 0
 extension methods, Theseus.Model = 1
 extension methods, Theseus.Server = 0
 extension methods, Theseus.ViewModels = 0
-files calling TheseusLog = 116
-lines in ShellViewModel*.cs = 8464
+files calling TheseusLog = 108
+lines in ShellViewModel*.cs = 8218
 non-private static methods, Theseus.App = 163
 non-private static methods, Theseus.Contracts = 0
 non-private static methods, Theseus.Hook = 0

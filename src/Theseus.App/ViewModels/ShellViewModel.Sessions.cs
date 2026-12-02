@@ -23,8 +23,6 @@ public sealed partial class ShellViewModel
     private readonly List<StopStep> _stopQueue = [];
     private readonly ISessionTodoReader _todos;
     private readonly RunEndings _endings;
-    private readonly IWorkflowActivityReader _activity =
-        new WorkflowActivityReader(WorkflowRunReader.DefaultDirectory);
     private readonly TranscriptFacts _transcripts = new();
     private bool _isSessionsPanelOpen;
     private DispatcherTimer? _closeRecheck;
@@ -114,9 +112,9 @@ public sealed partial class ShellViewModel
         StartForSession,
         StopForSession,
         HandInForSession,
-        _cardEvents,
+        _stores.CardEvents,
         text => Extend(string.IsNullOrWhiteSpace(Notice) ? text : $"{Notice} {text}"),
-        () => DateTimeOffset.UtcNow,
+        () => _clock.UtcNow,
         Refresh)
     {
         IsProjectClosed = IsProjectClosed,
@@ -180,7 +178,7 @@ public sealed partial class ShellViewModel
             return null;
         }
 
-        if (_stopRequests.Waiting(step.SessionId) is null)
+        if (_stores.StopRequests.Waiting(step.SessionId) is null)
         {
             Ask(step);
         }
@@ -352,7 +350,7 @@ public sealed partial class ShellViewModel
         }
 
         StartRequests.Decide(request.Id, StartRequestStatus.Allowed, null);
-        _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, card.Key, $"Started by {by}, allowed by you")
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, $"Started by {by}, allowed by you")
         {
             By = string.IsNullOrWhiteSpace(request.Instruction) ? null : request.RequesterKey,
             Instruction = string.IsNullOrWhiteSpace(request.Instruction) ? null : request.Instruction.Trim(),
@@ -446,7 +444,7 @@ public sealed partial class ShellViewModel
                 continue;
             }
 
-            var alreadyAsked = _stopRequests.Waiting(step.SessionId) is not null;
+            var alreadyAsked = _stores.StopRequests.Waiting(step.SessionId) is not null;
 
             var alreadyDelivered = StillHandingOver(step);
 
@@ -616,13 +614,13 @@ public sealed partial class ShellViewModel
 
     private void Ask(StopStep step)
     {
-        _stopRequests.Write(new PendingStopRequest(
+        _stores.StopRequests.Write(new PendingStopRequest(
             step.SessionId,
             step.WorkstreamKey,
             step.Title,
             step.Text,
-            DateTimeOffset.UtcNow,
-            DateTimeOffset.UtcNow.Add(StopRequestLife))
+            _clock.UtcNow,
+            _clock.UtcNow.Add(StopRequestLife))
         {
             HandoffPath = step.HandoffPath,
         }, Sessions.Find(step.SessionId)?.StartedUtc);
@@ -638,33 +636,33 @@ public sealed partial class ShellViewModel
 
     private bool StillHandingOver(StopStep step)
     {
-        if (_stopRequests.Delivered(step.SessionId) is not { } handed
+        if (_stores.StopRequests.Delivered(step.SessionId) is not { } handed
             || Sessions.Find(step.SessionId) is not { } running
             || SessionClosing.HandedBefore(handed, running.StartedUtc))
         {
             return false;
         }
 
-        if (!SessionClosing.IsSpent(handed, running.Status, DateTimeOffset.UtcNow))
+        if (!SessionClosing.IsSpent(handed, running.Status, _clock.UtcNow))
         {
             return true;
         }
 
         // Answered long ago and still open: left in place, it would turn away every later stop until it expired.
-        if (_stopRequests.Retire(step.SessionId) && !_closed.IsFinished(handed))
+        if (_stores.StopRequests.Retire(step.SessionId) && !_closed.IsFinished(handed))
         {
-            StopTiming.ReportUnfinished(handed, delivered: true, StopRemoval.AskedAgain, DateTimeOffset.UtcNow);
+            StopTiming.ReportUnfinished(handed, delivered: true, StopRemoval.AskedAgain, _clock.UtcNow);
         }
 
         return false;
     }
 
-    private static string? SettingsFile()
+    private string? SettingsFile()
     {
         try
         {
-            return File.Exists(HookInstallation.SettingsPath)
-                ? File.ReadAllText(HookInstallation.SettingsPath)
+            return File.Exists(_folders.HookSettings)
+                ? File.ReadAllText(_folders.HookSettings)
                 : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -725,7 +723,7 @@ public sealed partial class ShellViewModel
     /// </summary>
     private string Doing(string? sessionId)
     {
-        if (_activity.Read(sessionId) is { } workflow && workflow.IsRunning(DateTimeOffset.UtcNow))
+        if (_stores.WorkflowActivity.Read(sessionId) is { } workflow && workflow.IsRunning(_clock.UtcNow))
         {
             return workflow.Describe;
         }
@@ -736,19 +734,19 @@ public sealed partial class ShellViewModel
     /// <summary>Brings every card's state into line with what is running and what ran today.</summary>
     public void SyncLifecycles()
     {
-        var now = DateTimeOffset.Now;
-        var runs = _endings.Reconcile(_runs, Sessions.Snapshot.Live, DateTimeOffset.UtcNow);
+        var now = _clock.UtcNow.ToLocalTime();
+        var runs = _endings.Reconcile(_runs, Sessions.Snapshot.Live, _clock.UtcNow);
         _refreshRuns = runs;
         var preferred = _settings.Read().DefaultStartMode;
         var lastStage = Board.Stages.LastOrDefault();
         var reasons = _settings.Read();
         _branchGrants = reasons.ProjectBranchRules;
         RefreshHoldouts([.. Board.Cards.Select(card => card.Workstream)]);
-        Questions.RemoveExcept(Sessions.Snapshot.Live.Select(session => session.SessionId), DateTimeOffset.UtcNow.AddMinutes(-10),
+        Questions.RemoveExcept(Sessions.Snapshot.Live.Select(session => session.SessionId), _clock.UtcNow.AddMinutes(-10),
             keepAsked: Board.Cards.Select(card => card.Workstream.LastSessionId).OfType<string>());
         Prompts.RemoveExcept(Sessions.Snapshot.Live
             .Where(session => string.Equals(session.Status, "waiting", StringComparison.OrdinalIgnoreCase))
-            .Select(session => session.SessionId), DateTimeOffset.UtcNow);
+            .Select(session => session.SessionId), _clock.UtcNow);
 
         foreach (var card in Board.Cards)
         {
@@ -792,7 +790,7 @@ public sealed partial class ShellViewModel
             // whether Stop was pressed or not, which reads as the button having done nothing.
             card.StopPending = live
                                && card.Workstream.LastSessionId is { } pendingFor
-                               && _stopRequests.Waiting(pendingFor) is not null;
+                               && _stores.StopRequests.Waiting(pendingFor) is not null;
             card.RunningAs = live ? RunningAs.For(card.Title, session?.Name) : string.Empty;
 
             ApplyTranscript(card, live, preferred);
@@ -919,7 +917,7 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void CloseFinishedSessions()
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.UtcNow;
         var waiting = new List<DateTimeOffset>();
 
         EndFinishedCards(now, waiting);
@@ -948,16 +946,16 @@ public sealed partial class ShellViewModel
             return new CloseDecision(CloseVerdict.Skip);
         }
 
-        var delivered = _stopRequests.Delivered(sessionId);
+        var delivered = _stores.StopRequests.Delivered(sessionId);
         var handoffWritten = StopTiming.HandoffWrittenUtc(delivered?.HandoffPath);
         var decision = SessionClosing.Decide(delivered, session.StartedUtc, handoffWritten, session.Status,
             session.StatusSinceUtc, now, _closed.AlreadyTyped(delivered));
 
         if (decision.Verdict == CloseVerdict.Retire)
         {
-            if (_stopRequests.Retire(sessionId) && !_closed.IsFinished(delivered))
+            if (_stores.StopRequests.Retire(sessionId) && !_closed.IsFinished(delivered))
             {
-                StopTiming.ReportUnfinished(delivered!, delivered: true, StopRemoval.NewerSession, DateTimeOffset.UtcNow);
+                StopTiming.ReportUnfinished(delivered!, delivered: true, StopRemoval.NewerSession, _clock.UtcNow);
             }
 
             TheseusLog.Information(
@@ -979,7 +977,7 @@ public sealed partial class ShellViewModel
             : NothingTyped(typed) ? TabNudge.Nudge(session.Pid, session.Name, SessionClosing.ExitCommand)
             : NudgeOutcome.Refused;
 
-        _closed.Attempted(delivered!, new ExitAttempt(ExitResults.From(outcome), DateTimeOffset.UtcNow));
+        _closed.Attempted(delivered!, new ExitAttempt(ExitResults.From(outcome), _clock.UtcNow));
 
         // The request is finished with the moment the exit is typed, and is taken off disk here
         // rather than left to expire. `_closed` above only stops a second attempt inside this
@@ -991,9 +989,9 @@ public sealed partial class ShellViewModel
         // exit, so there is still something to do, and Sweep expires it if that never happens.
         if (outcome == NudgeOutcome.Sent)
         {
-            _stopRequests.Retire(sessionId);
-            StopTiming.ReportFinished(delivered!, handoffWritten, DateTimeOffset.UtcNow);
-            _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, card.Key, "Handed over, and /exit typed: its tab is closing"));
+            _stores.StopRequests.Retire(sessionId);
+            StopTiming.ReportFinished(delivered!, handoffWritten, _clock.UtcNow);
+            _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, "Handed over, and /exit typed: its tab is closing"));
 
             // The one ending Theseus can be certain of, recorded at the moment it is caused.
             // Nothing else was recording it: the reconcile only writes an ending when a session
@@ -1006,7 +1004,7 @@ public sealed partial class ShellViewModel
                                   && string.Equals(run.ClaudeSessionId, sessionId, StringComparison.OrdinalIgnoreCase))
                     .MaxBy(run => run.StartedUtc) is { } open)
             {
-                _runs.AppendEnd(new RunEnd(open.Id, DateTimeOffset.UtcNow, null, SessionExitReason.ClosedCleanly));
+                _runs.AppendEnd(new RunEnd(open.Id, _clock.UtcNow, null, SessionExitReason.ClosedCleanly));
             }
         }
 
@@ -1045,7 +1043,7 @@ public sealed partial class ShellViewModel
             };
         }
 
-        var delay = due - DateTimeOffset.UtcNow;
+        var delay = due - _clock.UtcNow;
 
         _closeRecheck.Stop();
         _closeRecheck.Interval = delay > TimeSpan.Zero ? delay : TimeSpan.Zero;
@@ -1074,9 +1072,9 @@ public sealed partial class ShellViewModel
             return null;
         }
 
-        var delivered = _stopRequests.Delivered(sessionId);
+        var delivered = _stores.StopRequests.Delivered(sessionId);
 
-        return StopView.Of(_stopRequests.Waiting(sessionId), delivered, StopTiming.HandoffWrittenUtc(delivered?.HandoffPath),
+        return StopView.Of(_stores.StopRequests.Waiting(sessionId), delivered, StopTiming.HandoffWrittenUtc(delivered?.HandoffPath),
             _closed, sessionId, session.StartedUtc, _unconfirmed.Contains(sessionId));
     }
 
@@ -1087,7 +1085,7 @@ public sealed partial class ShellViewModel
     private void CloseNow(WorkstreamCardViewModel card)
     {
         if (card.Workstream.LastSessionId is not { } sessionId
-            || _stopRequests.Delivered(sessionId) is not { } delivered)
+            || _stores.StopRequests.Delivered(sessionId) is not { } delivered)
         {
             return;
         }
@@ -1095,7 +1093,7 @@ public sealed partial class ShellViewModel
         // Read fresh, as on the timer: the press may come long after the last refresh (close-step review S1).
         Sessions.Refresh();
 
-        if (_closed.TryCloseNow(delivered, () => CloseOne(card, DateTimeOffset.UtcNow)) is { Verdict: not CloseVerdict.Close } decision)
+        if (_closed.TryCloseNow(delivered, () => CloseOne(card, _clock.UtcNow)) is { Verdict: not CloseVerdict.Close } decision)
         {
             Warn(CloseNowText.NotClosed(card.Title, decision.Verdict));
         }
@@ -1107,7 +1105,7 @@ public sealed partial class ShellViewModel
     private HashSet<string> BusyCards(IReadOnlyList<SessionRun>? refreshRuns = null)
     {
         var runs = refreshRuns ?? _runs.Read();
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.UtcNow;
 
         return Board.Cards
             .Where(card => HandoffBusy.Of(card.Key, card.IsLive, runs, now))
@@ -1152,11 +1150,11 @@ public sealed partial class ShellViewModel
 
         foreach (var sessionId in _unconfirmed)
         {
-            var handed = _stopRequests.Delivered(sessionId);
+            var handed = _stores.StopRequests.Delivered(sessionId);
 
-            if (_stopRequests.Retire(sessionId) && handed is not null)
+            if (_stores.StopRequests.Retire(sessionId) && handed is not null)
             {
-                StopTiming.ReportUnfinished(handed, delivered: true, StopRemoval.Declined, DateTimeOffset.UtcNow);
+                StopTiming.ReportUnfinished(handed, delivered: true, StopRemoval.Declined, _clock.UtcNow);
             }
         }
 
@@ -1342,7 +1340,7 @@ public sealed partial class ShellViewModel
             // What the owner's board actions told its last session, still waiting, is given with this start instead, so it
             // is neither lost nor told twice (review of PR 6, finding 3).
             var previousSession = workstream.LastSessionId;
-            var tookTell = Tells.TakeForStart(workstream.LastSessionId, DateTimeOffset.UtcNow);
+            var tookTell = Tells.TakeForStart(workstream.LastSessionId, _clock.UtcNow);
 
             if (tookTell is { } waitingTell)
             {
@@ -1375,7 +1373,7 @@ public sealed partial class ShellViewModel
                 // What it was to be told goes back to wait for its next start, so a start that fails loses no answer (2.4e).
                 if (tookTell is not null)
                 {
-                    Tells.Queue(workstream.Key, workstream.Title, previousSession, tookTell, DateTimeOffset.UtcNow);
+                    Tells.Queue(workstream.Key, workstream.Title, previousSession, tookTell, _clock.UtcNow);
                 }
 
                 continue;
@@ -1391,16 +1389,16 @@ public sealed partial class ShellViewModel
             // identifier, so a request nobody collected outlives the session it was meant for and is
             // handed to the next one on its opening prompt - told to write a handoff and exit before
             // it has done anything at all.
-            var undelivered = _stopRequests.Waiting(sessionId);
+            var undelivered = _stores.StopRequests.Waiting(sessionId);
 
-            if (_stopRequests.Cancel(sessionId))
+            if (_stores.StopRequests.Cancel(sessionId))
             {
                 TheseusLog.Information(
                     "Withdrew the stop request for {Workstream}, which is being started again", workstream.Key);
 
                 if (undelivered is not null)
                 {
-                    StopTiming.ReportUnfinished(undelivered, delivered: false, StopRemoval.StartedAgain, DateTimeOffset.UtcNow);
+                    StopTiming.ReportUnfinished(undelivered, delivered: false, StopRemoval.StartedAgain, _clock.UtcNow);
                 }
             }
 
@@ -1408,21 +1406,21 @@ public sealed partial class ShellViewModel
             // to stop, handed over, and was never closed; Nigel restarted it, and because the resumed
             // session kept the same identifier, the delivered request was still on disk. Two minutes
             // later the close step found it idle with a fresh handoff and typed /exit into the new one.
-            var handed = _stopRequests.Delivered(sessionId);
+            var handed = _stores.StopRequests.Delivered(sessionId);
 
-            if (_stopRequests.Retire(sessionId))
+            if (_stores.StopRequests.Retire(sessionId))
             {
                 TheseusLog.Information(
                     "Retired the delivered stop request for {Workstream}, which is being started again", workstream.Key);
 
                 if (handed is not null && !_closed.IsFinished(handed))
                 {
-                    StopTiming.ReportUnfinished(handed, delivered: true, StopRemoval.StartedAgain, DateTimeOffset.UtcNow);
+                    StopTiming.ReportUnfinished(handed, delivered: true, StopRemoval.StartedAgain, _clock.UtcNow);
                 }
             }
 
             Remember(workstream, sessionId);
-            _notYetRegistered[sessionId] = DateTimeOffset.UtcNow;
+            _notYetRegistered[sessionId] = _clock.UtcNow;
             _verifierStartFailures.Remove(workstream.Key);
             RunCommands.Started(workstream.Key);
             started.Add(workstream.Title);
@@ -1591,7 +1589,7 @@ public sealed partial class ShellViewModel
 
         var order = taken.Count + 1;
         var plan = new SessionPlan(order, session.Name, colour, session.WorkingDirectory, [],
-            session.SessionId, DateTimeOffset.Now.ToString("s"),
+            session.SessionId, _clock.UtcNow.ToLocalTime().ToString("s"),
             $"Continue the {session.Name} work. Read the session's own notes before changing anything.");
 
         _plans.Write(key, plan);

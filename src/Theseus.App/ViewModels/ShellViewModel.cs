@@ -11,26 +11,28 @@ using Theseus.Model.Projects;
 using Theseus.Model.Sessions;
 using Theseus.Model.Settings;
 using Theseus.Model.Stopping;
+using Theseus.ViewModels.Ports;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>The window's own state: what it shows, what it can start, and how it is painted.</summary>
 public sealed partial class ShellViewModel : ObservableObject
 {
+    private readonly ShellFolders _folders;
+    private readonly ShellStores _stores;
+    private readonly IClock _clock;
+    private readonly IUiDispatcher _dispatcher;
     private readonly ISettingsStore _settings;
     private readonly HoldoutChecks _holdouts = new();
 
     // Why a verifier Theseus started failed to start, by card, until it starts (Nigel, 2026-11-23).
     private readonly Dictionary<string, string> _verifierStartFailures = new(StringComparer.OrdinalIgnoreCase);
-    private readonly CardEventLog _cardEvents = new(Path.Combine(App.DataDirectory, "card-events.jsonl"));
     private IReadOnlyDictionary<string, ProjectBranchGrant> _branchGrants = new Dictionary<string, ProjectBranchGrant>();
     private readonly BackgroundProjectReads _projectReads;
     private bool _hasProjectsFolder;
-    private readonly OwnerEventLog _ownerEvents = new(Path.Combine(App.DataDirectory, "owner-events.jsonl"));
 
     /// <summary>Sessions' requests to start cards the owner paused (sessions-run-the-project items 12 to 15).</summary>
-    public StartRequestBook StartRequests { get; } =
-        new(new StartRequestStore(Path.Combine(App.DataDirectory, "start-requests.json")), new Theseus.Model.Abstractions.SystemClock());
+    public StartRequestBook StartRequests => _stores.StartRequests;
     private IReadOnlyList<SessionRun>? _refreshRuns;
     private string? _openProjectName;
     private readonly LaunchCoordinator _launcher;
@@ -40,11 +42,10 @@ public sealed partial class ShellViewModel : ObservableObject
     // that the registry misses (after /clear, say) at that question for good.
     private readonly Dictionary<string, DateTimeOffset> _notYetRegistered = new(StringComparer.OrdinalIgnoreCase);
     private readonly IPlanStore _plans;
-    private readonly IStopRequestStore _stopRequests = new StopRequestStore(StopRequestRoot.Default);
     private readonly IRunLog _runs;
 
     /// <summary>The questions sessions have open for the owner (1.6), shared with ask_owner and the hook.</summary>
-    public Theseus.Model.Questions.OwnerQuestionStore Questions { get; } = new(Theseus.Model.Questions.OwnerQuestionRoot.Default);
+    public Theseus.Model.Questions.OwnerQuestionStore Questions => _stores.Questions;
     private bool _motionAllowed = true;
 
     /// <summary>The stops already told to exit (<see cref="ExitsTyped"/>).</summary>
@@ -60,8 +61,16 @@ public sealed partial class ShellViewModel : ObservableObject
         IRunLog runs,
         ISessionTodoReader todos,
         ITabColourAllocator colours,
-        RunEndings endings)
+        RunEndings endings,
+        ShellFolders folders,
+        ShellStores stores,
+        IClock clock,
+        IUiDispatcher dispatcher)
     {
+        _folders = folders;
+        _stores = stores;
+        _clock = clock;
+        _dispatcher = dispatcher;
         Board = board;
         _viewHost = new ProjectViewHost(board);
         _runs = runs;
@@ -74,18 +83,15 @@ public sealed partial class ShellViewModel : ObservableObject
         _colours = colours;
         _pullRequests = new PullRequestResolver(new GitRemoteReader());
 
-        var dispatcher = Dispatcher.CurrentDispatcher;
         _projectReads = new BackgroundProjectReads(
             ProjectCatalog.Read,
-            action => dispatcher.BeginInvoke(action),
-            new RememberedProjects(Path.Combine(App.DataDirectory, "project-members.json")), PieceIds);
-        _projectWatcher = new ProjectFolderWatcher(() => dispatcher.BeginInvoke(() =>
+            _dispatcher.Post,
+            _stores.RememberedProjects, PieceIds);
+        _projectWatcher = new ProjectFolderWatcher(() => _dispatcher.Post(() =>
         {
             _projectReads.MarkStale();
             WireProjects();
         }), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1.5));
-        _acceptances = new SpecAcceptanceStore(Path.Combine(App.DataDirectory, "spec-acceptances.json"));
-        _reported = new ReportedAcceptanceStore(Path.Combine(App.DataDirectory, "reported-acceptances.json"));
         CloseProjectCommand = new RelayCommand(_ => CloseProject(), _ => IsProjectViewShown);
         // With no projects folder, New project opens the setup's folder step rather than sitting greyed out (first-run-setup),
         // and goes on to New project once the setup closes with a folder chosen.
@@ -190,8 +196,8 @@ public sealed partial class ShellViewModel : ObservableObject
             ShowCard(ProjectSelection.OneCard(Board));
             SaySkipped();
         }, _ => ProjectSelection.OneCard(Board) is not null);
-        OpenLogsFolderCommand = new RelayCommand(_ => OpenFolder(Path.Combine(App.DataDirectory, "logs")));
-        OpenDataFolderCommand = new RelayCommand(_ => OpenFolder(App.DataDirectory));
+        OpenLogsFolderCommand = new RelayCommand(_ => OpenFolder(Path.Combine(_folders.Data, "logs")));
+        OpenDataFolderCommand = new RelayCommand(_ => OpenFolder(_folders.Data));
 
         // Archive is on the card as well as in the details; deleting is not. One is reversible and
         // the everyday way to clear finished work off the board, and the other destroys a plan file
@@ -200,7 +206,7 @@ public sealed partial class ShellViewModel : ObservableObject
         ArchiveCardCommand = new RelayCommand(ArchiveCard,
             parameter => parameter is WorkstreamCardViewModel { IsLive: false });
 
-        Drawer = new DetailDrawerViewModel(plans, runs, new WorkflowRunReader(WorkflowRunReader.DefaultDirectory),
+        Drawer = new DetailDrawerViewModel(plans, runs, _stores.WorkflowRuns,
             card =>
             {
                 Board.Persist(card);
@@ -224,36 +230,36 @@ public sealed partial class ShellViewModel : ObservableObject
                 Refresh();
                 Notice = $"Deleted {title}.";
             });
-        Drawer.EventsOf = _cardEvents.For;
+        Drawer.EventsOf = _stores.CardEvents.For;
         Drawer.WhoStarts = WhoStartsCard;
 
         IReadOnlyList<GuardViewModel> guards = [.. Theseus.Model.Guards.GuardCatalog.All.Select(guard => new GuardViewModel(
-            new Theseus.Model.Guards.GuardInstallation(guard, Theseus.Model.Guards.GuardInstallation.UserConfigFolder())))];
+            new Theseus.Model.Guards.GuardInstallation(guard, _folders.ClaudeConfig)))];
         Settings = new SettingsViewModel(settings, Refresh)
         {
             Tags = new TagsViewModel(Board.Tags),
             Guards = guards,
             AutoMode = new AutoModeViewModel(settings,
-                new Theseus.Model.Guards.AutoModeEnvironment(Theseus.Model.Guards.GuardInstallation.UserConfigFolder())),
+                new Theseus.Model.Guards.AutoModeEnvironment(_folders.ClaudeConfig)),
             LockTools = new LockOptionsViewModel(settings,
                 () => [.. Board.Cards.Where(card => !card.IsArchived).Select(card => (card.Key, card.Title))]),
             FolderTrust = new FolderTrustViewModel(
                 new Theseus.Model.Trust.BaseFolderTrust(
-                    new Theseus.Model.Trust.ClaudeFolderTrust(Theseus.Model.Trust.ClaudeFolderTrust.UserConfigPath(),
-                        Path.Combine(App.DataDirectory, "folder-trust-undo.json")),
+                    new Theseus.Model.Trust.ClaudeFolderTrust(_folders.ClaudeConfigFile,
+                        Path.Combine(_folders.Data, "folder-trust-undo.json")),
                     settings,
-                    () => _holdouts.Entries.Select(entry => entry.Folder).Append(HoldoutLocation.DefaultRoot())))
+                    () => _holdouts.Entries.Select(entry => entry.Folder).Append(_folders.Holdouts)))
             {
                 Said = text => Notice = text,
             },
         };
         FirstRun = new FirstRunViewModel(settings,
-            new Theseus.Model.Setup.StopHookRegistration(Theseus.Model.Guards.GuardInstallation.UserConfigFolder(),
-                Path.Combine(AppContext.BaseDirectory, "Theseus.Hook.exe")),
+            new Theseus.Model.Setup.StopHookRegistration(_folders.ClaudeConfig,
+                Path.Combine(_folders.Install, "Theseus.Hook.exe")),
             guards,
             () => new Theseus.Model.Setup.ToolsCheck(
                 program => Theseus.Model.Setup.ToolVersions.Of(program, settings.Read().ClaudeExecutablePath),
-                () => Theseus.Model.Instructions.InstalledPlugins.Read(Theseus.Model.Guards.GuardInstallation.UserConfigFolder())
+                () => Theseus.Model.Instructions.InstalledPlugins.Read(_folders.ClaudeConfig)
                     .Any(plugin => plugin.Name == "agentic-factory")).Run(),
             Refresh);
         FirstRun.FolderTrust = Settings.FolderTrust;
@@ -313,7 +319,7 @@ public sealed partial class ShellViewModel : ObservableObject
                     var what = approved.Warnings.Count == 0
                         ? $"Created by {by}"
                         : $"Created by {by}; warnings: {string.Join(" ", approved.Warnings)}";
-                    _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, card.Key, what));
+                    _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, what));
                     Theseus.Model.Diagnostics.TheseusLog.Information("{Card}: {What}", card.Key, what);
                     joined = joined is null ? $"{by} created {card.Title}." : $"{by} created {card.Title}. {joined}";
                 }
@@ -351,14 +357,14 @@ public sealed partial class ShellViewModel : ObservableObject
         MakeStandup();
 
         Time = new TimeViewModel(range => TimeSource?.Invoke(range) ?? Theseus.Model.Reporting.Time.TimeData.Empty,
-            () => DateOnly.FromDateTime(DateTime.Now))
+            () => DateOnly.FromDateTime(_clock.UtcNow.LocalDateTime))
         {
             ShowCard = key => Board.Select(Board.Cards.FirstOrDefault(card => string.Equals(card.Key, key, StringComparison.OrdinalIgnoreCase))),
         };
 
         // Anything already delivered when the board opens is a stop nobody finished. Held back until
         // agreed to; anything asked for from now on runs its course as normal.
-        foreach (var request in _stopRequests.Handed())
+        foreach (var request in _stores.StopRequests.Handed())
         {
             _unconfirmed.Add(request.SessionId);
         }

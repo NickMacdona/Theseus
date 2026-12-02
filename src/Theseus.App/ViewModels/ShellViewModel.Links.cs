@@ -10,10 +10,10 @@ public sealed partial class ShellViewModel
 {
     private SessionTells? _sessionTells;
 
-    private SessionTells Tells => _sessionTells ??= new SessionTells(new StopRequestStore(StopRequestRoot.Tells), _ownerEvents);
+    private SessionTells Tells => _sessionTells ??= new SessionTells(_stores.Tells, _stores.OwnerEvents);
 
     /// <summary>The prompts sessions are stopped at, as the hook recorded them (1.6).</summary>
-    public Theseus.Model.Questions.PermissionPromptStore Prompts { get; } = new(Theseus.Model.Questions.PermissionPromptStore.DefaultRoot);
+    public Theseus.Model.Questions.PermissionPromptStore Prompts => _stores.Prompts;
 
     /// <summary>Opens the New dialog for a follow-on spawned from a card.</summary>
     public RelayCommand SpawnFollowOnCommand { get; }
@@ -24,11 +24,11 @@ public sealed partial class ShellViewModel
     /// It never starts a card.
     /// </summary>
     private bool Tell(WorkstreamCardViewModel? card, string text) =>
-        card is not null && Tells.Tell(card.Key, card.Title, card.IsLive, card.Workstream.LastSessionId, text, DateTimeOffset.UtcNow);
+        card is not null && Tells.Tell(card.Key, card.Title, card.IsLive, card.Workstream.LastSessionId, text, _clock.UtcNow);
 
     /// <summary>events() (1.1e AC 27a): what the owner did on the board that concerns the calling card, since it last asked.</summary>
     public string EventsFor(string callerKey) =>
-        OwnerEvents.Describe(_ownerEvents.TakeNew(callerKey, DateTimeOffset.UtcNow), TimeZoneInfo.Local);
+        OwnerEvents.Describe(_stores.OwnerEvents.TakeNew(callerKey, _clock.UtcNow), TimeZoneInfo.Local);
 
     /// <summary>
     /// A report was confirmed on the board. A verifier's job ends there, so its card is stopped as a Stop press would
@@ -63,7 +63,7 @@ public sealed partial class ShellViewModel
             }
             else
             {
-                _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, parent.Key,
+                _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, parent.Key,
                     $"Started by your confirming {Board.Card(link.From)?.Title ?? link.From}'s report"));
             }
         }
@@ -87,7 +87,7 @@ public sealed partial class ShellViewModel
         }
         else
         {
-            Tells.Tell(key, key, false, null, text, DateTimeOffset.UtcNow);
+            Tells.Tell(key, key, false, null, text, _clock.UtcNow);
         }
     }
 }

@@ -23,7 +23,7 @@ public sealed partial class ShellViewModel
     /// <summary>Gives the standup the books the app keeps outside the board.</summary>
     public void UseStandupRecords(LinkBook links, WorkLog work)
     {
-        _standupReader = new StandupRecordsReader(new GitProcess(), WorkItems, links, _cardEvents, _ownerEvents, work,
+        _standupReader = new StandupRecordsReader(new GitProcess(), WorkItems, links, _stores.CardEvents, _stores.OwnerEvents, work,
             () => PieceEvents?.Read() ?? []);
     }
 
@@ -32,13 +32,13 @@ public sealed partial class ShellViewModel
         {
             var snapshot = StandupSnapshotNow();
             var reader = _standupReader;
-            var now = DateTimeOffset.Now;
+            var now = _clock.UtcNow.ToLocalTime();
 
             return () => reader is null
                 ? new StandupReport(StandupDay.For(day, now, TimeZoneInfo.Local), TimeZoneInfo.Local, [],
                     [new StandupLine("This Theseus keeps no records for a standup.", "Theseus")])
                 : reader.Read(snapshot, day, now, TimeZoneInfo.Local);
-        }, StandupDesktop.Actions, () => DateTimeOffset.Now);
+        }, StandupDesktop.Actions, () => _clock.UtcNow.ToLocalTime());
 
     /// <summary>Forgets the stages read last time, so a card no longer on a current piece shows none.</summary>
     private void ForgetStandupStages() => _standupStages.Clear();

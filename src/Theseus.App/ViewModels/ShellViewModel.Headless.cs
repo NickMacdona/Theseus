@@ -77,7 +77,7 @@ public sealed partial class ShellViewModel : IRunRequests
             return;
         }
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.UtcNow;
         var held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var card in Board.Cards)
@@ -117,7 +117,7 @@ public sealed partial class ShellViewModel : IRunRequests
 
         card.Workstream = card.Workstream with { Breaker = trip, IsPaused = true, PausedBy = BreakerPauser, PauseReason = trip.Detail };
         Board.Persist(card);
-        _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, key, trip.Detail));
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, trip.Detail));
         TheseusLog.Warning("{Card}: {Detail}", key, trip.Detail);
         Notice = $"{card.Title}: {trip.Detail} Reset it from the card when fixed.";
         Refresh();
@@ -142,13 +142,13 @@ public sealed partial class ShellViewModel : IRunRequests
             card.Workstream = card.Workstream with
             {
                 Breaker = null,
-                BreakerResetUtc = DateTimeOffset.UtcNow,
+                BreakerResetUtc = _clock.UtcNow,
                 IsPaused = !byBreaker && card.Workstream.IsPaused,
                 PausedBy = byBreaker ? null : card.Workstream.PausedBy,
                 PauseReason = byBreaker ? null : card.Workstream.PauseReason,
             };
             Board.Persist(card);
-            _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, key, "Breaker reset by the owner"));
+            _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, "Breaker reset by the owner"));
             reset.Add(card.Title);
             writers |= card.Workstream.Role == WorkstreamRole.ScenarioWriter;
         }
@@ -292,7 +292,7 @@ public sealed partial class ShellViewModel : IRunRequests
         }
 
         Remember(workstream, sessionId);
-        _notYetRegistered[sessionId] = DateTimeOffset.UtcNow;
+        _notYetRegistered[sessionId] = _clock.UtcNow;
         RunCommands.Started(workstream.Key);
         SyncHeadless();
 

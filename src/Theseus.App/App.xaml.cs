@@ -120,11 +120,27 @@ public partial class App : Application
             ShimProtocol.DefaultPipeName,
             launcherPath,
             settings,
+            new ProcessLauncher(),
             sink.Expect);
 
+        ShellFolders folders = new(
+            DataDirectory,
+            AppContext.BaseDirectory,
+            Theseus.Model.Guards.GuardInstallation.UserConfigFolder(),
+            Theseus.Model.Trust.ClaudeFolderTrust.UserConfigPath(),
+            Theseus.Model.Stopping.StopRequestRoot.Default,
+            Theseus.Model.Stopping.StopRequestRoot.Tells,
+            Theseus.Model.Questions.OwnerQuestionRoot.Default,
+            Theseus.Model.Questions.PermissionPromptStore.DefaultRoot,
+            WorkflowRunReader.DefaultDirectory,
+            Theseus.Model.Links.HoldoutLocation.DefaultRoot(),
+            Theseus.Model.Stopping.HookInstallation.SettingsPath);
+        SystemClock shellClock = new();
         var shell = new ShellViewModel(board, sessions, settings, _launcher, plans, runs,
             new SessionTodoReader(SessionTodoReader.DefaultDirectory), new TabColourAllocator(),
-            new RunEndings(DateTimeOffset.UtcNow))
+            new RunEndings(DateTimeOffset.UtcNow),
+            folders, new ShellStores(folders, shellClock, storeHealth), shellClock,
+            new Theseus.App.Platform.Dispatching.WpfUiDispatcher(Dispatcher))
         {
             Steps = steps,
         };

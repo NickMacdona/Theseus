@@ -65,7 +65,7 @@ public sealed partial class ShellViewModel
 
         var from = Board.Card(caller)?.Title ?? caller;
 
-        if (!Tells.Queue(card.Key, card.Title, step.SessionId, $"{from} hands you more work: {instruction}", DateTimeOffset.UtcNow))
+        if (!Tells.Queue(card.Key, card.Title, step.SessionId, $"{from} hands you more work: {instruction}", _clock.UtcNow))
         {
             return $"{card.Title}'s instruction could not be left for it; nothing was handed in.";
         }
@@ -107,8 +107,8 @@ public sealed partial class ShellViewModel
 
             var facts = new CardEndingFacts(card.Key, card.Workstream.Role, card.Lifecycle, session.StatusSinceUtc, session.StartedUtc, links)
             {
-                LastHandInUtc = _cardEvents.For(card.Key).Where(each => each.Instruction is not null).Select(each => (DateTimeOffset?)each.AtUtc).Max(),
-                SomethingWaits = _stopRequests.Waiting(sessionId) is not null || _stopRequests.Delivered(sessionId) is not null
+                LastHandInUtc = _stores.CardEvents.For(card.Key).Where(each => each.Instruction is not null).Select(each => (DateTimeOffset?)each.AtUtc).Max(),
+                SomethingWaits = _stores.StopRequests.Waiting(sessionId) is not null || _stores.StopRequests.Delivered(sessionId) is not null
                                  || Tells.Waiting.Waiting(sessionId) is not null,
                 QuestionOpen = Questions.Read(sessionId) is not null,
                 IsLead = leads.Contains(card.Key),
@@ -137,7 +137,7 @@ public sealed partial class ShellViewModel
             Wake(step, StopRouting.NudgeMarker);
 
             var said = CardEnding.Text(reason);
-            _cardEvents.Append(new CardEvent(now, card.Key, said));
+            _stores.CardEvents.Append(new CardEvent(now, card.Key, said));
             TheseusLog.Information("{Workstream}: {Ending}", card.Key, said);
         }
     }
@@ -165,7 +165,7 @@ public sealed partial class ShellViewModel
                 || !string.Equals(session.Status, "idle", StringComparison.OrdinalIgnoreCase)
                 || _unconfirmed.Contains(sessionId)
                 || Headless?.Holds(card.Key) == true
-                || _stopRequests.Waiting(sessionId) is not null || _stopRequests.Delivered(sessionId) is not null
+                || _stores.StopRequests.Waiting(sessionId) is not null || _stores.StopRequests.Delivered(sessionId) is not null
                 || Tells.Waiting.Waiting(sessionId) is not null)
             {
                 continue;
@@ -205,7 +205,7 @@ public sealed partial class ShellViewModel
             var said = tries + 1 == TransportResume.Cap
                 ? $"Told to carry on after a network error, the last of {TransportResume.Cap} tries; after this it waits for you"
                 : $"Told to carry on after a network error, try {tries + 1} of {TransportResume.Cap}";
-            _cardEvents.Append(new CardEvent(now, card.Key, said));
+            _stores.CardEvents.Append(new CardEvent(now, card.Key, said));
             TheseusLog.Information("{Workstream}: {Resume}", card.Key, said);
         }
     }

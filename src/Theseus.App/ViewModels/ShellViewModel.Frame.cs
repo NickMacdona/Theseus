@@ -85,10 +85,10 @@ public sealed partial class ShellViewModel
     public string Version => AppVersion.Current;
 
     /// <summary>Where this copy of Theseus is installed, for About.</summary>
-    public string InstallFolder => AppContext.BaseDirectory;
+    public string InstallFolder => _folders.Install;
 
     /// <summary>Where Theseus keeps its board, settings, runs and logs, for About.</summary>
-    public string DataFolder => App.DataDirectory;
+    public string DataFolder => _folders.Data;
 
     /// <summary>Opens the release page of the running version, which says what changed in it.</summary>
     public RelayCommand OpenReleaseNotesCommand { get; } = new(_ => Process.Start(new ProcessStartInfo(
@@ -164,7 +164,10 @@ public sealed partial class ShellViewModel
     public void ApplyTheme() => ThemeApplier.Apply(_theme);
 
     /// <summary>Re-reads the plans, the board and the live sessions.</summary>
-    public void Refresh() => Steps.Pass("Refresh", RefreshSteps);
+    public void Refresh() => Reconcile.Run();
+
+    /// <summary>Draws again what is already read, reading no file: the projection steps of <see cref="Refresh"/> alone.</summary>
+    public void Rebuild() => Reconcile.Rebuild();
 
     /// <summary>
     /// Times start-up and every step of a refresh, and tells the UI-lag heartbeat which step held the thread; set by the
@@ -172,47 +175,45 @@ public sealed partial class ShellViewModel
     /// </summary>
     public StepTimer Steps { get; set; } = new(TimeProvider.System, new StepLog(TheseusLog.Debug, TheseusLog.Information));
 
-    private void RefreshSteps()
-    {
-        _published = null;
-        Steps.Time("board", Board.Refresh);
+    /// <summary>The steps of a refresh, in the order they have always run, each named for the feature that owns it.</summary>
+    public Reconciliation Reconcile => _reconcile ??= new Reconciliation(
+    [
+        new ReconcileStep("board", "Board", (Action)ForgetPublished + Board.Refresh),
 
         // A refresh replaces every card, so the new ones need telling where to report a tick. Wiring
         // this only when the grid changes left the selection count frozen at whatever it said before
         // the last refresh.
-        Steps.Time("lanes", WireLanes);
-        Steps.Time("sessions", Sessions.Refresh);
-        Steps.Time("lifecycles", SyncLifecycles);
-        Steps.Time("projects", WireProjects);
+        new ReconcileStep("lanes", "Board", WireLanes, isProjection: true),
+        new ReconcileStep("sessions", "Sessions", Sessions.Refresh),
+        new ReconcileStep("lifecycles", "Sessions", SyncLifecycles),
+        new ReconcileStep("projects", "Projects", WireProjects),
 
         // Again, now each card's project is set: sessions read it there, and a card that seemed in no project had its
         // proposals wait for the owner (Nigel, 2026-11-24).
-        if (_published is { } published)
-        {
-            Steps.Time("snapshot", () => PublishSnapshot(published));
-        }
-
-        Steps.Time("regroup", Board.Regroup);
-        Steps.Time("pull requests", SyncPullRequests);
-        Steps.Time("adoption", WireAdoption);
+        new ReconcileStep("snapshot", "Board", () => PublishSnapshot(_published!), isDue: () => _published is not null),
+        new ReconcileStep("regroup", "Board", Board.Regroup, isProjection: true),
+        new ReconcileStep("pull requests", "Workstreams", SyncPullRequests),
+        new ReconcileStep("adoption", "Sessions", WireAdoption),
 
         // The strip is answered by what is on the board and which sessions are alive, and a refresh
         // changes both. Without this it would still name a session that had gone.
-        Steps.Time("stops", StopsChanged);
-        Steps.Time("account", () => SyncAccount());
-        Steps.Time("sweeps", () =>
+        new ReconcileStep("stops", "Sessions", StopsChanged, isProjection: true),
+        new ReconcileStep("account", "Frame", () => SyncAccount()),
+        new ReconcileStep("sweeps", "Sessions", () =>
         {
-            _stopRequests.Sweep(DateTimeOffset.UtcNow, _closed.IsFinished);
-            Tells.Waiting.Sweep(DateTimeOffset.UtcNow, _ => true);
+            _stores.StopRequests.Sweep(_clock.UtcNow, _closed.IsFinished);
+            Tells.Waiting.Sweep(_clock.UtcNow, _ => true);
             LapseStartRequests();
-        });
+        }),
 
         // Last, once lifecycles and the projects' running state are set, which its words read.
-        Steps.Time("drawer", Drawer.RefreshStart);
+        new ReconcileStep("drawer", "Workstreams", Drawer.RefreshStart, isProjection: true),
 
         // A turn that ends is what lets a waiting duty go, so it is looked at on every refresh, not only by its timer.
-        Steps.Time("duties", TickDuties);
-    }
+        new ReconcileStep("duties", "Duties", TickDuties),
+    ], () => Steps);
+
+    private Reconciliation? _reconcile;
 
     /// <summary>
     /// <para>Cheap enough to call whenever the window is looked at: two file timestamps unless something changed.</para>

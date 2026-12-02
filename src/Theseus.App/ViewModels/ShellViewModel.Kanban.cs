@@ -100,7 +100,7 @@ public sealed partial class ShellViewModel
         if (_isAllProjectsOpen)
         {
             var drawn = shown;
-            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+            _dispatcher.PostAfterLayout(() =>
                 TheseusLog.Information("All projects drawn: {Rows} rows, {Cards} cards, {How}; built in {Built} ms, laid out in {Total} ms",
                     drawn.Rows.Count, drawn.Cards.Count(), how, built, watch.ElapsedMilliseconds));
         }
@@ -121,7 +121,7 @@ public sealed partial class ShellViewModel
 
         if (kanban is null && _isAllProjectsOpen)
         {
-            Dispatcher.CurrentDispatcher.BeginInvoke(CloseProject);
+            _dispatcher.Post(CloseProject);
         }
 
         CommandManager.InvalidateRequerySuggested();

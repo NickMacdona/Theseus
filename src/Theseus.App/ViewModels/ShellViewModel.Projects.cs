@@ -16,10 +16,7 @@ public sealed partial class ShellViewModel
 {
     private IReadOnlyDictionary<string, CardEvent> _handIns = new Dictionary<string, CardEvent>();
     private IReadOnlyDictionary<string, DateTimeOffset> _runStarts = new Dictionary<string, DateTimeOffset>();
-    private readonly ReportsOpened _reportsOpened = new(Path.Combine(App.DataDirectory, "reports-opened.json"));
     private readonly ProjectFolderWatcher _projectWatcher;
-    private readonly SpecAcceptanceStore _acceptances;
-    private readonly ReportedAcceptanceStore _reported;
     private string? _lastOpenedProject;
     private ProjectViewModel? _projectView;
 
@@ -353,7 +350,7 @@ public sealed partial class ShellViewModel
         _plans.Write(key, _plans.TryRead(key) is { } plan
             ? plan with { Prompt = updater.Prompt }
             : new SessionPlan(_plans.Keys().Count + 1, updater.Title, ProjectCardViewModel.NoColour, updater.WorkingDirectory, [],
-                null, DateTimeOffset.Now.ToString("s"), updater.Prompt));
+                null, _clock.UtcNow.ToLocalTime().ToString("s"), updater.Prompt));
         Refresh();
 
         if (Board.Card(key) is not { } card)
@@ -468,7 +465,7 @@ public sealed partial class ShellViewModel
 
         if (grant)
         {
-            rules[card.Name] = new ProjectBranchGrant(DateTimeOffset.Now, primary!.Trim()) { Kind = kind };
+            rules[card.Name] = new ProjectBranchGrant(_clock.UtcNow.ToLocalTime(), primary!.Trim()) { Kind = kind };
         }
         else
         {
@@ -707,7 +704,7 @@ public sealed partial class ShellViewModel
         var key = WorkstreamKey.Unique(writer.Title, [.. _plans.Keys(), .. Chains?.TakenKeys ?? []]);
 
         _plans.Write(key, new SessionPlan(_plans.Keys().Count + 1, writer.Title, card.Workstream.ColorHex,
-            writer.WorkingDirectory, writer.AddDirectories, null, DateTimeOffset.Now.ToString("s"), writer.Prompt));
+            writer.WorkingDirectory, writer.AddDirectories, null, _clock.UtcNow.ToLocalTime().ToString("s"), writer.Prompt));
 
         Refresh();
         Board.Place(key, card.Column, card.Workstream.Area);
@@ -843,11 +840,11 @@ public sealed partial class ShellViewModel
 
         var holdout = HoldoutOf(card).Folder;
 
-        var verifier = VerifierCard.For(card.Workstream, holdout, DateTimeOffset.Now, RecordsFolder(card.Workstream));
+        var verifier = VerifierCard.For(card.Workstream, holdout, _clock.UtcNow.ToLocalTime(), RecordsFolder(card.Workstream));
         var key = WorkstreamKey.Unique(verifier.Title, [.. _plans.Keys(), .. Chains?.TakenKeys ?? []]);
 
         _plans.Write(key, new SessionPlan(_plans.Keys().Count + 1, verifier.Title, card.Workstream.ColorHex,
-            verifier.WorkingDirectory, verifier.AddDirectories, null, DateTimeOffset.Now.ToString("s"), verifier.Prompt));
+            verifier.WorkingDirectory, verifier.AddDirectories, null, _clock.UtcNow.ToLocalTime().ToString("s"), verifier.Prompt));
 
         Refresh();
         Board.Place(key, card.Column, card.Workstream.Area);
@@ -981,7 +978,7 @@ public sealed partial class ShellViewModel
         var key = WorkstreamKey.Unique(lead.Title, [.. _plans.Keys(), .. Chains?.TakenKeys ?? []]);
 
         _plans.Write(key, new SessionPlan(_plans.Keys().Count + 1, lead.Title, ProjectCardViewModel.NoColour, lead.WorkingDirectory, [],
-            null, DateTimeOffset.Now.ToString("s"), lead.Prompt));
+            null, _clock.UtcNow.ToLocalTime().ToString("s"), lead.Prompt));
         Refresh();
 
         if (Board.Card(key) is not { } card)
@@ -1080,7 +1077,7 @@ public sealed partial class ShellViewModel
             var settings = _settings.Read();
             var rules = new Dictionary<string, ProjectBranchGrant>(settings.ProjectBranchRules, StringComparer.OrdinalIgnoreCase)
             {
-                [details.Name] = new ProjectBranchGrant(DateTimeOffset.Now, primary),
+                [details.Name] = new ProjectBranchGrant(_clock.UtcNow.ToLocalTime(), primary),
             };
 
             _settings.Write(settings with { ProjectBranchRules = rules });
@@ -1460,9 +1457,9 @@ public sealed partial class ShellViewModel
         ProjectViewModel? openView = null;
 
         // Read once per wiring, not once per project.
-        IReadOnlyList<SpecAcceptance> acceptances = readable.Count == 0 ? [] : _acceptances.Load();
-        IReadOnlyList<ReportedAcceptance> reportedAcceptances = readable.Count == 0 ? [] : _reported.Load();
-        _handIns = readable.Count == 0 ? new Dictionary<string, CardEvent>() : _cardEvents.LatestHandIns();
+        IReadOnlyList<SpecAcceptance> acceptances = readable.Count == 0 ? [] : _stores.Acceptances.Load();
+        IReadOnlyList<ReportedAcceptance> reportedAcceptances = readable.Count == 0 ? [] : _stores.Reported.Load();
+        _handIns = readable.Count == 0 ? new Dictionary<string, CardEvent>() : _stores.CardEvents.LatestHandIns();
         _runStarts = readable.Count == 0
             ? new Dictionary<string, DateTimeOffset>()
             : _runs.Read().GroupBy(run => run.WorkstreamKey, StringComparer.OrdinalIgnoreCase)
@@ -1775,11 +1772,11 @@ public sealed partial class ShellViewModel
                 CloseProject = name => PutProjectAway(name, ProjectClosureKind.Closed),
                 ArchiveProject = name => PutProjectAway(name, ProjectClosureKind.Archived),
                 WhoStarts = WhoStartsCard,
-                ReportOpened = _reportsOpened.HasOpened,
+                ReportOpened = _stores.ReportsOpened.HasOpened,
                 OpenReport = (link, at, document) =>
                 {
                     OpenFile(document);
-                    _reportsOpened.Open(link, at);
+                    _stores.ReportsOpened.Open(link, at);
                     Refresh();
                 },
                 ProposalsOf = key => [.. Chains?.Proposals?.Pending.Where(row =>
@@ -2002,18 +1999,18 @@ public sealed partial class ShellViewModel
         // The question names the card it reaches and, when its session reported the owner's words, quotes them; the record
         // says who and how (1.1e AC 27 to 29).
         var card = CardOfPiece(spec.Project, spec.Slug);
-        var report = _reported.For(spec.Project, spec.Slug) is { } said && string.Equals(said.ContentHash, spec.ContentHash, StringComparison.Ordinal)
+        var report = _stores.Reported.For(spec.Project, spec.Slug) is { } said && string.Equals(said.ContentHash, spec.ContentHash, StringComparison.Ordinal)
             ? said
             : null;
         var how = report is null ? SpecAcceptance.OnTheBoard : SpecAcceptance.SaidIn(report.CardTitle);
 
-        if (!_acceptances.AcceptIfConfirmed(spec, ConfirmAcceptSpec, DateTimeOffset.UtcNow, spec.QuestionFor(card?.Title, report, card?.IsLive ?? true),
+        if (!_stores.Acceptances.AcceptIfConfirmed(spec, ConfirmAcceptSpec, _clock.UtcNow, spec.QuestionFor(card?.Title, report, card?.IsLive ?? true),
                 Environment.UserName, how))
         {
             return false;
         }
 
-        _reported.Remove(spec.Project, spec.Slug);
+        _stores.Reported.Remove(spec.Project, spec.Slug);
         PieceEvents?.SpecAccepted(spec.Project, spec.Slug);
         TheseusLog.Information("Accepted the spec of {Slug} in {Project}, version {Version}, {How}", spec.Slug, spec.Project, spec.ContentHash, how);
         var accepted = $"Accepted the {(spec.IsRule ? "rule" : "spec")} of {spec.Slug}, version {spec.ShortVersion}.";
@@ -2076,7 +2073,7 @@ public sealed partial class ShellViewModel
             return $"{project}'s project.md does not read now, so its gates cannot be read. Ask the owner.";
         }
 
-        var gate = SpecGates.State(SpecGates.SpecOf(reading, slug), _acceptances.Latest(project, slug), _reported.For(project, slug));
+        var gate = SpecGates.State(SpecGates.SpecOf(reading, slug), _stores.Acceptances.Latest(project, slug), _stores.Reported.For(project, slug));
 
         return SpecGates.Describe(gate, project, slug, TimeZoneInfo.Local);
     }
@@ -2097,7 +2094,7 @@ public sealed partial class ShellViewModel
         var spec = reading is null ? null : SpecGates.SpecOf(reading, slug);
 
         if (SpecGates.WhoMayReport(project, card.Workstream.Slug, card.Workstream.Role, slug,
-                spec is not null && _acceptances.WhyNotAccept(spec) is not null, spec?.ShortVersion) is { } cannot)
+                spec is not null && _stores.Acceptances.WhyNotAccept(spec) is not null, spec?.ShortVersion) is { } cannot)
         {
             return cannot;
         }
@@ -2107,14 +2104,14 @@ public sealed partial class ShellViewModel
             return $"{project}'s project.md does not read now, so its spec cannot be checked. Ask the owner.";
         }
 
-        var (report, refusal) = SpecGates.Report(spec, version, card.Key, card.Title, ownerWords, DateTimeOffset.UtcNow);
+        var (report, refusal) = SpecGates.Report(spec, version, card.Key, card.Title, ownerWords, _clock.UtcNow);
 
         if (refusal is not null || report is null)
         {
             return refusal;
         }
 
-        _reported.Report(report);
+        _stores.Reported.Report(report);
         TheseusLog.Information("{Card} reports the owner accepted the spec of {Slug}, version {Version}, in its tab", card.Key, slug, report.ContentHash);
         Notice = $"{card.Title}'s session reports you accepted the spec of {slug} in its tab: confirm it on the board, in {project}'s view.";
         WireProjectChoices();
@@ -2175,7 +2172,7 @@ public sealed partial class ShellViewModel
     /// Why Accept spec… cannot run for a version, or null (1.1e AC 24a): it is accepted already at that version, so its gate
     /// is passed until the spec changes.
     /// </summary>
-    private string? WhyNotAcceptSpec(SpecAtGate spec) => _acceptances.WhyNotAccept(spec);
+    private string? WhyNotAcceptSpec(SpecAtGate spec) => _stores.Acceptances.WhyNotAccept(spec);
 
     /// <summary>
     /// View spec, wherever it appears (view, board, menus): the spec window, not the editor (1.1e AC 24a; Nigel, 2026-11-21).

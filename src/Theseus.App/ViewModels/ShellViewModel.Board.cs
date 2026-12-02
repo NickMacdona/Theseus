@@ -190,6 +190,8 @@ public sealed partial class ShellViewModel
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
+    private void ForgetPublished() => _published = null;
+
     private void PublishSnapshot(Dictionary<WorkstreamCardViewModel, string> handoffs)
     {
         _published = handoffs;
@@ -213,7 +215,7 @@ public sealed partial class ShellViewModel
                     .Select(workstream => new BoardSnapshotCard(workstream, HandoffPath.For(workstream),
                         SessionLifecycle.NotStarted, false, false, null, false)),
             ],
-            DateTimeOffset.UtcNow));
+            _clock.UtcNow));
     }
 
     /// <summary>
