@@ -2,6 +2,7 @@ using System.Windows.Input;
 using Theseus.Model.Kanban;
 using Theseus.Model.Projects;
 using Theseus.Model.Settings;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -21,8 +22,8 @@ public sealed class KanbanViewModel : ObservableObject
         _settings = settings;
         _layout = layout;
         _filter = filter;
-        FoldAllCommand = new RelayCommand(_ => SetFolds(true));
-        UnfoldAllCommand = new RelayCommand(_ => SetFolds(false));
+        FoldAllCommand = new Command(_ => SetFolds(true));
+        UnfoldAllCommand = new Command(_ => SetFolds(false));
         KindFilters = [.. Enum.GetValues<PieceKind>().Select(kind => new KanbanKindFilterViewModel(kind, this))];
     }
 

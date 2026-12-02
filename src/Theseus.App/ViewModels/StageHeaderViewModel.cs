@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -29,7 +30,7 @@ public sealed class StageHeaderViewModel : ObservableObject
     public string Stage { get; }
 
     /// <summary>Folds the stage away, or opens it again.</summary>
-    public RelayCommand? ToggleCommand { get; set; }
+    public System.Windows.Input.ICommand? ToggleCommand { get; set; }
 
     /// <summary>Whether the stage is folded in every row. Remembered between runs.</summary>
     public bool IsCollapsed

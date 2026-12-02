@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -23,7 +24,7 @@ public sealed class CardItemRow
         Url = url;
         _whyNoLink = whyNoLink;
         _opensAt = opensAt;
-        OpenCommand = new RelayCommand(_ => Process.Start(new ProcessStartInfo(url!) { UseShellExecute = true }), _ => url is not null);
+        OpenCommand = new Command(_ => Process.Start(new ProcessStartInfo(url!) { UseShellExecute = true }), _ => url is not null);
     }
 
     /// <summary>The Jira key or pull request.</summary>
@@ -50,5 +51,5 @@ public sealed class CardItemRow
     private readonly string? _opensAt;
 
     /// <summary>Opens it in the browser.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 }

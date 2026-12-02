@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -34,7 +35,7 @@ public sealed record CriterionViewModel(string Text, bool IsTicked, ICommand? To
         IReadOnlyCollection<string>? ownerNames = null) =>
     [
         .. objective.Criteria.Select(criterion => new CriterionViewModel(criterion.Text, criterion.IsTicked,
-            edits is null ? null : new RelayCommand(_ => edits.TickCriterion(objective, criterion, !criterion.IsTicked)))
+            edits is null ? null : new Command(_ => edits.TickCriterion(objective, criterion, !criterion.IsTicked)))
         {
             Waiting = criterion.IsTicked || criterion.Waiting is not { } waiting
                 ? string.Empty

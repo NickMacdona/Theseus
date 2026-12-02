@@ -1,4 +1,5 @@
 using Theseus.Model.Proposals;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -36,10 +37,10 @@ public sealed class ProposalWindowViewModel : ObservableObject
         _reject = reject;
         Refresh();
 
-        ApproveCommand = new RelayCommand(_ => Approve(), _ => !_isRejecting && _block.Length == 0);
-        AskRejectCommand = new RelayCommand(_ => IsRejecting = true, _ => !_isRejecting);
-        RejectCommand = new RelayCommand(_ => Reject(), _ => _isRejecting);
-        CancelCommand = new RelayCommand(_ => Cancel());
+        ApproveCommand = new Command(_ => Approve(), _ => !_isRejecting && _block.Length == 0, this);
+        AskRejectCommand = new Command(_ => IsRejecting = true, _ => !_isRejecting, this);
+        RejectCommand = new Command(_ => Reject(), _ => _isRejecting, this);
+        CancelCommand = new Command(_ => Cancel());
     }
 
     /// <summary>The proposal shown.</summary>
@@ -129,16 +130,16 @@ public sealed class ProposalWindowViewModel : ObservableObject
     }
 
     /// <summary>Makes the card; the window closes when it is made.</summary>
-    public RelayCommand ApproveCommand { get; }
+    public Command ApproveCommand { get; }
 
     /// <summary>Shows the note box.</summary>
-    public RelayCommand AskRejectCommand { get; }
+    public Command AskRejectCommand { get; }
 
     /// <summary>Rejects it with the note; the window closes when it is rejected.</summary>
-    public RelayCommand RejectCommand { get; }
+    public Command RejectCommand { get; }
 
     /// <summary>Hides the note box, or closes the window with nothing decided.</summary>
-    public RelayCommand CancelCommand { get; }
+    public Command CancelCommand { get; }
 
     /// <summary>Raised when the window should close: a decision was made, or Cancel was pressed outside a rejection.</summary>
     public event EventHandler? Closing;

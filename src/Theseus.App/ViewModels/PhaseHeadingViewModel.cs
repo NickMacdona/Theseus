@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Input;
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -25,8 +26,8 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
         Objectives = objectives;
         Rollup = Theseus.Model.Projects.Rollup.Of([.. objectives.Select(objective => objective.Rollup).OfType<Rollup>()]);
         _isOpen = isOpen;
-        ToggleCommand = new RelayCommand(_ => toggle(this));
-        SelectCommand = new RelayCommand(_ => select(this));
+        ToggleCommand = new Command(_ => toggle(this));
+        SelectCommand = new Command(_ => select(this));
         AddObjective = edits?.AddObjective is { } add
             ? new PieceActionViewModel("Add objective…", () => add(group.Phase.Number), toolTip: AddObjectiveToolTip)
             : null;

@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using Theseus.App.Services;
 using Theseus.Model.Sessions;
 using Theseus.Model.Diagnostics;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -24,18 +25,18 @@ public sealed class SessionsViewModel : ObservableObject
     {
         _registry = registry;
         _titles = titles;
-        RefreshCommand = new RelayCommand(_ => Refresh());
-        FocusCommand = new RelayCommand(Focus, parameter => parameter is LiveSessionViewModel);
+        RefreshCommand = new Command(_ => Refresh());
+        FocusCommand = new Command(Focus, parameter => parameter is LiveSessionViewModel, this);
     }
 
     /// <summary>The live sessions, newest first.</summary>
     public ObservableCollection<LiveSessionViewModel> Sessions { get; } = [];
 
     /// <summary>Re-reads the registry.</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand { get; }
 
     /// <summary>Brings a session's terminal window to the front.</summary>
-    public RelayCommand FocusCommand { get; }
+    public Command FocusCommand { get; }
 
     /// <summary>What the panel header says.</summary>
     public string Status

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Theseus.App.Services;
 using Theseus.Model.Layout;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -22,35 +23,35 @@ public sealed class ArrangeViewModel : ObservableObject
     /// <summary>Creates the chooser.</summary>
     public ArrangeViewModel()
     {
-        OpenCommand = new RelayCommand(_ =>
+        OpenCommand = new Command(_ =>
         {
             Look();
             IsOpen = true;
         });
 
-        CloseCommand = new RelayCommand(_ => IsOpen = false);
-        RefreshCommand = new RelayCommand(_ => Look());
-        ApplyCommand = new RelayCommand(_ => Apply(), _ => Chosen().Count > 0);
-        RestoreCommand = new RelayCommand(_ => Restore(), _ => _arranger.CanRestore);
+        CloseCommand = new Command(_ => IsOpen = false);
+        RefreshCommand = new Command(_ => Look());
+        ApplyCommand = new Command(_ => Apply(), _ => Chosen().Count > 0, this);
+        RestoreCommand = new Command(_ => Restore(), _ => _arranger.CanRestore, this);
     }
 
     /// <summary>The terminal windows on the desktop, each tickable.</summary>
     public ObservableCollection<ArrangeGroupViewModel> Groups { get; } = [];
 
     /// <summary>Shows the chooser, having looked at the desktop first.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>Hides it.</summary>
-    public RelayCommand CloseCommand { get; }
+    public Command CloseCommand { get; }
 
     /// <summary>Looks at the desktop again.</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand { get; }
 
     /// <summary>Places the ticked windows.</summary>
-    public RelayCommand ApplyCommand { get; }
+    public Command ApplyCommand { get; }
 
     /// <summary>Puts everything back where it was.</summary>
-    public RelayCommand RestoreCommand { get; }
+    public Command RestoreCommand { get; }
 
     /// <summary>Whether the chooser is showing.</summary>
     public bool IsOpen

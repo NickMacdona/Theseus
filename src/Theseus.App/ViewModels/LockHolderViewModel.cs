@@ -1,3 +1,5 @@
+using Theseus.ViewModels.Primitives;
+
 namespace Theseus.App.ViewModels;
 
 /// <summary>One hold on a resource row: who, how much of it, for how long, and Nigel's release, which asks first.</summary>
@@ -14,13 +16,13 @@ public sealed class LockHolderViewModel : ObservableObject
     public LockHolderViewModel(string token, Action<string> release)
     {
         Token = token;
-        AskReleaseCommand = new RelayCommand(_ => IsConfirmingRelease = true);
-        ConfirmReleaseCommand = new RelayCommand(_ =>
+        AskReleaseCommand = new Command(_ => IsConfirmingRelease = true);
+        ConfirmReleaseCommand = new Command(_ =>
         {
             IsConfirmingRelease = false;
             release(Token);
         });
-        KeepCommand = new RelayCommand(_ => IsConfirmingRelease = false);
+        KeepCommand = new Command(_ => IsConfirmingRelease = false);
     }
 
     public string Token { get; }
@@ -85,9 +87,9 @@ public sealed class LockHolderViewModel : ObservableObject
 
     public bool CanAskRelease => !IsConfirmingRelease;
 
-    public RelayCommand AskReleaseCommand { get; }
+    public Command AskReleaseCommand { get; }
 
-    public RelayCommand ConfirmReleaseCommand { get; }
+    public Command ConfirmReleaseCommand { get; }
 
-    public RelayCommand KeepCommand { get; }
+    public Command KeepCommand { get; }
 }

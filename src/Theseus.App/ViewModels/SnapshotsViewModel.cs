@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Theseus.Model.Persistence;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -23,7 +24,7 @@ public sealed class SnapshotsViewModel : ObservableObject
         _snapshots = snapshots;
         _confirm = confirm;
         _restart = restart;
-        RestoreCommand = new RelayCommand(_ => Restore(), _ => Chosen is not null);
+        RestoreCommand = new Command(_ => Restore(), _ => Chosen is not null, this);
     }
 
     /// <summary>Every snapshot kept, newest first.</summary>

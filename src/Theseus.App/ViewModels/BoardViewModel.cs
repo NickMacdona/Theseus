@@ -4,6 +4,7 @@ using Theseus.Model.Domain;
 using Theseus.Model.Finding;
 using Theseus.Model.Settings;
 using Theseus.Model.Stopping;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -19,7 +20,7 @@ public sealed class BoardViewModel : ObservableObject
     private BoardShows _shows;
     private bool _activeOnly;
     private string _activeOnlyNote = string.Empty;
-    private RelayCommand? _toggleActiveOnly;
+    private Command? _toggleActiveOnly;
     private BoardColumnsBy _columnsBy;
     private BoardRowsBy _rowsBy;
     private List<WorkstreamCardViewModel> _all = [];
@@ -48,7 +49,7 @@ public sealed class BoardViewModel : ObservableObject
         SyncConfigured(ConfiguredLanes(), ConfiguredAreas());
         Place();
 
-        RefreshCommand = new RelayCommand(_ => Refresh());
+        RefreshCommand = new Command(_ => Refresh());
     }
 
     /// <summary>The search box and tag filter (card-search-and-tags): applied on every placing of the cards.</summary>
@@ -403,7 +404,7 @@ public sealed class BoardViewModel : ObservableObject
     public event EventHandler? LanesChanged;
 
     /// <summary>Re-reads the plans and rebuilds every column.</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand { get; }
 
     /// <summary>What the strip under the title bar says.</summary>
     public string Status
@@ -853,7 +854,7 @@ public sealed class BoardViewModel : ObservableObject
                 Weight = weights.TryGetValue(ColumnSizeKey(column), out var weight) ? weight : 1,
             };
 
-            header.ToggleCommand = new RelayCommand(_ => ToggleStage(header));
+            header.ToggleCommand = new Command(_ => ToggleStage(header));
             StageHeaders.Add(header);
         }
     }
@@ -1260,16 +1261,16 @@ public sealed class BoardViewModel : ObservableObject
         [.. Rows.Where(row => !row.IsCollapsed).SelectMany(row => row.Cells.Where(cell => !cell.IsCollapsed))
             .SelectMany(cell => cell.Projects.Cast<IBoardCard>().Concat(cell.Cards))];
 
-    private RelayCommand? _keySelect;
-    private RelayCommand? _keyToggleSelect;
+    private Command? _keySelect;
+    private Command? _keyToggleSelect;
 
     /// <summary>Space on a focused card or project card: selects it alone, as a click does (baseline W44, G64, G69).</summary>
-    public RelayCommand KeySelectCommand => _keySelect ??= new RelayCommand(
-        item => ClickSelect((IBoardCard)item!, toggle: false, extend: false), item => item is IBoardCard);
+    public Command KeySelectCommand => _keySelect ??= new Command(
+        item => ClickSelect((IBoardCard)item!, toggle: false, extend: false), item => item is IBoardCard, this);
 
     /// <summary>Ctrl+Space on a focused card or project card: adds it to the selection or takes it out, as Ctrl+click does.</summary>
-    public RelayCommand KeyToggleSelectCommand => _keyToggleSelect ??= new RelayCommand(
-        item => ClickSelect((IBoardCard)item!, toggle: true, extend: false), item => item is IBoardCard);
+    public Command KeyToggleSelectCommand => _keyToggleSelect ??= new Command(
+        item => ClickSelect((IBoardCard)item!, toggle: true, extend: false), item => item is IBoardCard, this);
 
     /// <summary>
     /// Selects as a click does everywhere in Windows (Nigel, 2026-10-30): a click selects that card
@@ -1441,7 +1442,7 @@ public sealed class BoardViewModel : ObservableObject
     }
 
     /// <summary>Turns Show active only on or off.</summary>
-    public RelayCommand ToggleActiveOnlyCommand => _toggleActiveOnly ??= new RelayCommand(_ => ShowsActiveOnly = !ShowsActiveOnly);
+    public Command ToggleActiveOnlyCommand => _toggleActiveOnly ??= new Command(_ => ShowsActiveOnly = !ShowsActiveOnly);
 
     /// <summary>Whether something on a card waits on the owner, by key, such as a report to confirm. Set by the shell.</summary>
     public Func<string, bool>? WaitsOnOwner { get; set; }

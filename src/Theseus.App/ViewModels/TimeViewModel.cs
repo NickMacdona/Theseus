@@ -5,6 +5,7 @@ using System.IO;
 using Theseus.App.Services;
 using Theseus.Model.Attention;
 using Theseus.Model.Reporting.Time;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -65,7 +66,7 @@ public sealed class TimeViewModel : ObservableObject
         Projects = [AllProjects];
         Cards = [AllCards];
 
-        OpenCommand = new RelayCommand(_ =>
+        OpenCommand = new Command(_ =>
         {
             Refresh();
 
@@ -76,24 +77,24 @@ public sealed class TimeViewModel : ObservableObject
 
             IsOpen = true;
         });
-        CloseCommand = new RelayCommand(_ => IsOpen = false);
-        RefreshCommand = new RelayCommand(_ => Refresh());
-        PreviousCommand = new RelayCommand(_ => Step(_range.Previous()));
-        NextCommand = new RelayCommand(_ => Step(_range.Next()), _ => _range.Last < _today());
-        SummaryCommand = new RelayCommand(_ => IsDetailed = false);
-        DetailedCommand = new RelayCommand(_ => IsDetailed = true);
-        ShowAllCommand = new RelayCommand(_ => Drill(null, string.Empty), _ => _drill is not null);
-        ExportExcelCommand = new RelayCommand(_ => ExportExcel(_table, "Time"), _ => _table is not null);
-        ExportCsvCommand = new RelayCommand(_ => ExportCsv(), _ => _table is not null);
-        CopyMarkdownCommand = new RelayCommand(_ => Copy(_table is null ? string.Empty : TimeCopy.Markdown(_table), "the table as Markdown"), _ => _table is not null);
-        CopyTabSeparatedCommand = new RelayCommand(_ => Copy(_table is null ? string.Empty : TimeCopy.TabSeparated(_table), "the table, tab-separated"), _ => _table is not null);
-        OpenFolderCommand = new RelayCommand(_ => Reveal(DayReportFile.Folder));
-        ShowIntervalsCommand = new RelayCommand(_ => Drill(TickedFacts(), "the ticked rows"), _ => TickedFacts().Count > 0);
-        OpenCardCommand = new RelayCommand(_ => OpenTickedCard(), _ => TickedCard() is not null);
-        CopyWorklogAttendedCommand = new RelayCommand(_ => CopyWorklog(AttentionKind.Attended), _ => TickedFacts().Count > 0);
-        CopyWorklogMachineCommand = new RelayCommand(_ => CopyWorklog(AttentionKind.Machine), _ => TickedFacts().Count > 0);
-        ExportSelectedCommand = new RelayCommand(_ => ExportSelected(), _ => TickedFacts().Count > 0);
-        ToggleMeasureCommand = new RelayCommand(parameter => Toggle((TimeMeasure)parameter!), parameter => parameter is TimeMeasure);
+        CloseCommand = new Command(_ => IsOpen = false);
+        RefreshCommand = new Command(_ => Refresh());
+        PreviousCommand = new Command(_ => Step(_range.Previous()));
+        NextCommand = new Command(_ => Step(_range.Next()), _ => _range.Last < _today(), this);
+        SummaryCommand = new Command(_ => IsDetailed = false);
+        DetailedCommand = new Command(_ => IsDetailed = true);
+        ShowAllCommand = new Command(_ => Drill(null, string.Empty), _ => _drill is not null, this);
+        ExportExcelCommand = new Command(_ => ExportExcel(_table, "Time"), _ => _table is not null, this);
+        ExportCsvCommand = new Command(_ => ExportCsv(), _ => _table is not null, this);
+        CopyMarkdownCommand = new Command(_ => Copy(_table is null ? string.Empty : TimeCopy.Markdown(_table), "the table as Markdown"), _ => _table is not null, this);
+        CopyTabSeparatedCommand = new Command(_ => Copy(_table is null ? string.Empty : TimeCopy.TabSeparated(_table), "the table, tab-separated"), _ => _table is not null, this);
+        OpenFolderCommand = new Command(_ => Reveal(DayReportFile.Folder));
+        ShowIntervalsCommand = new Command(_ => Drill(TickedFacts(), "the ticked rows"), _ => TickedFacts().Count > 0, this);
+        OpenCardCommand = new Command(_ => OpenTickedCard(), _ => TickedCard() is not null, this);
+        CopyWorklogAttendedCommand = new Command(_ => CopyWorklog(AttentionKind.Attended), _ => TickedFacts().Count > 0, this);
+        CopyWorklogMachineCommand = new Command(_ => CopyWorklog(AttentionKind.Machine), _ => TickedFacts().Count > 0, this);
+        ExportSelectedCommand = new Command(_ => ExportSelected(), _ => TickedFacts().Count > 0, this);
+        ToggleMeasureCommand = new Command(parameter => Toggle((TimeMeasure)parameter!), parameter => parameter is TimeMeasure, this);
     }
 
     /// <summary>Raised when the columns shown change, so the view can rebuild its list's columns.</summary>
@@ -109,61 +110,61 @@ public sealed class TimeViewModel : ObservableObject
     public Action<string>? ShowCard { get; set; }
 
     /// <summary>Shows the window and builds it.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>Hides it.</summary>
-    public RelayCommand CloseCommand { get; }
+    public Command CloseCommand { get; }
 
     /// <summary>Reads the records again (F5).</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand { get; }
 
     /// <summary>The same span, one step earlier.</summary>
-    public RelayCommand PreviousCommand { get; }
+    public Command PreviousCommand { get; }
 
     /// <summary>The same span, one step later, up to today.</summary>
-    public RelayCommand NextCommand { get; }
+    public Command NextCommand { get; }
 
     /// <summary>Shows the Summary tab.</summary>
-    public RelayCommand SummaryCommand { get; }
+    public Command SummaryCommand { get; }
 
     /// <summary>Shows the Detailed tab.</summary>
-    public RelayCommand DetailedCommand { get; }
+    public Command DetailedCommand { get; }
 
     /// <summary>Leaves a drill-down: the Detailed tab shows every interval again.</summary>
-    public RelayCommand ShowAllCommand { get; }
+    public Command ShowAllCommand { get; }
 
     /// <summary>Export to Excel (Ctrl+E).</summary>
-    public RelayCommand ExportExcelCommand { get; }
+    public Command ExportExcelCommand { get; }
 
     /// <summary>Export CSV: the current tab as shown.</summary>
-    public RelayCommand ExportCsvCommand { get; }
+    public Command ExportCsvCommand { get; }
 
     /// <summary>Copies the table as Markdown.</summary>
-    public RelayCommand CopyMarkdownCommand { get; }
+    public Command CopyMarkdownCommand { get; }
 
     /// <summary>Copies the table, tab-separated.</summary>
-    public RelayCommand CopyTabSeparatedCommand { get; }
+    public Command CopyTabSeparatedCommand { get; }
 
     /// <summary>Opens the reports folder.</summary>
-    public RelayCommand OpenFolderCommand { get; }
+    public Command OpenFolderCommand { get; }
 
     /// <summary>Shows the intervals under the ticked rows.</summary>
-    public RelayCommand ShowIntervalsCommand { get; }
+    public Command ShowIntervalsCommand { get; }
 
     /// <summary>Shows the ticked rows' card on the board.</summary>
-    public RelayCommand OpenCardCommand { get; }
+    public Command OpenCardCommand { get; }
 
     /// <summary>Copies the ticked rows as worklog text, on attended time.</summary>
-    public RelayCommand CopyWorklogAttendedCommand { get; }
+    public Command CopyWorklogAttendedCommand { get; }
 
     /// <summary>Copies the ticked rows as worklog text, on machine time.</summary>
-    public RelayCommand CopyWorklogMachineCommand { get; }
+    public Command CopyWorklogMachineCommand { get; }
 
     /// <summary>Exports the ticked rows to Excel.</summary>
-    public RelayCommand ExportSelectedCommand { get; }
+    public Command ExportSelectedCommand { get; }
 
     /// <summary>Shows or hides a column, from the column chooser.</summary>
-    public RelayCommand ToggleMeasureCommand { get; }
+    public Command ToggleMeasureCommand { get; }
 
     /// <summary>The ranges offered.</summary>
     public IReadOnlyList<TimeOption<TimeRangeKind>> RangeKinds { get; }
@@ -557,7 +558,6 @@ public sealed class TimeViewModel : ObservableObject
     private void TicksChanged()
     {
         Raise(nameof(TickedText));
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
     private void Kind(AttentionKind? kind)

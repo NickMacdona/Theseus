@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -17,7 +18,7 @@ public sealed class StageNodeViewModel : ObservableObject
     {
         Node = node;
         IsFirst = index == 0;
-        SelectCommand = new RelayCommand(_ => select(this));
+        SelectCommand = new Command(_ => select(this));
         MenuItems = [new PieceActionViewModel("Properties", () => select(this), toolTip: "Show this stage's details", isDefault: true), .. actions];
     }
 

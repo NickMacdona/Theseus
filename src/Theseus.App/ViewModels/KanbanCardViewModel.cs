@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using Theseus.Model.Kanban;
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -21,7 +22,7 @@ public sealed class KanbanCardViewModel : ObservableObject
         Column = column;
         ProjectTitle = projectTitle;
         Links = links;
-        OpenCommand = new RelayCommand(_ => open());
+        OpenCommand = new Command(_ => open());
     }
 
     /// <summary>The project view's box for the piece.</summary>

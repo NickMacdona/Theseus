@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -34,8 +35,8 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
         Stages = stages;
         Actions = actions;
         _isOpen = isOpen;
-        ToggleCommand = new RelayCommand(_ => toggle(this));
-        SelectCommand = new RelayCommand(_ => select(this));
+        ToggleCommand = new Command(_ => toggle(this));
+        SelectCommand = new Command(_ => select(this));
 
         foreach (var stage in stages)
         {

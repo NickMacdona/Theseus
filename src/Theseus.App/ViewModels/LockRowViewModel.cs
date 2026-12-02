@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Theseus.Model.Locks;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -45,8 +46,8 @@ public sealed class LockRowViewModel : ObservableObject
         _moveUp = moveUp;
         _moveDown = moveDown;
         _cancel = cancel;
-        AskReleaseCommand = new RelayCommand(_ => IsConfirmingRelease = true);
-        ConfirmReleaseCommand = new RelayCommand(_ =>
+        AskReleaseCommand = new Command(_ => IsConfirmingRelease = true);
+        ConfirmReleaseCommand = new Command(_ =>
         {
             IsConfirmingRelease = false;
 
@@ -55,7 +56,7 @@ public sealed class LockRowViewModel : ObservableObject
                 release(first.Token);
             }
         });
-        KeepCommand = new RelayCommand(_ => IsConfirmingRelease = false);
+        KeepCommand = new Command(_ => IsConfirmingRelease = false);
     }
 
     public string Name { get; }
@@ -168,11 +169,11 @@ public sealed class LockRowViewModel : ObservableObject
 
     public bool CanAskRelease => IsHeld && !IsConfirmingRelease;
 
-    public RelayCommand AskReleaseCommand { get; }
+    public Command AskReleaseCommand { get; }
 
-    public RelayCommand ConfirmReleaseCommand { get; }
+    public Command ConfirmReleaseCommand { get; }
 
-    public RelayCommand KeepCommand { get; }
+    public Command KeepCommand { get; }
 
     public void Update(
         IReadOnlyList<LockTicket> tickets,

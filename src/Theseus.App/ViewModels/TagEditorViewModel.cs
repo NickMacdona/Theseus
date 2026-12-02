@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Theseus.Model.Finding;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -19,17 +20,17 @@ public sealed class TagEditorViewModel : ObservableObject
     {
         _inUse = inUse;
         _changed = changed;
-        AddCommand = new RelayCommand(_ => Add(_newTag), _ => CanAdd);
-        RemoveCommand = new RelayCommand(parameter => Remove(parameter as string), parameter => parameter is string);
-        ChooseCommand = new RelayCommand(parameter => Add(parameter as string), parameter => parameter is string);
-        EnterCommand = new RelayCommand(_ => AddPending());
+        AddCommand = new Command(_ => Add(_newTag), _ => CanAdd, this);
+        RemoveCommand = new Command(parameter => Remove(parameter as string), parameter => parameter is string, this);
+        ChooseCommand = new Command(parameter => Add(parameter as string), parameter => parameter is string, this);
+        EnterCommand = new Command(_ => AddPending());
     }
 
     /// <summary>
     /// Enter in the box: adds what is typed when it can, and otherwise does nothing, so Enter never falls through to a
     /// dialog's OK with a refused tag in the box (review T7).
     /// </summary>
-    public RelayCommand EnterCommand { get; }
+    public Command EnterCommand { get; }
 
     /// <summary>Why what is typed cannot be added, shown under the box; empty while the box is empty or it can be (review T7).</summary>
     public string Refusal => _newTag.Trim().Length == 0 ? string.Empty : WhyNotAdd ?? string.Empty;
@@ -102,13 +103,13 @@ public sealed class TagEditorViewModel : ObservableObject
     }
 
     /// <summary>Adds what is typed (Enter, or Add).</summary>
-    public RelayCommand AddCommand { get; }
+    public Command AddCommand { get; }
 
     /// <summary>× on a tag: takes it off.</summary>
-    public RelayCommand RemoveCommand { get; }
+    public Command RemoveCommand { get; }
 
     /// <summary>Adds an offered tag.</summary>
-    public RelayCommand ChooseCommand { get; }
+    public Command ChooseCommand { get; }
 
     /// <summary>Shows a card's tags without counting it as a change.</summary>
     public void Load(IEnumerable<string> tags) => Load(tags, keepTyped: false);

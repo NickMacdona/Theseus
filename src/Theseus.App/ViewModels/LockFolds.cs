@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Theseus.Model.Settings;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -18,15 +19,15 @@ public sealed class LockFolds
 
     public LockFolds()
     {
-        ExpandAllCommand = new RelayCommand(_ => SetAll(true));
-        CollapseAllCommand = new RelayCommand(_ => SetAll(false));
+        ExpandAllCommand = new Command(_ => SetAll(true));
+        CollapseAllCommand = new Command(_ => SetAll(false));
     }
 
     /// <summary>Unfolds every lock, queue and section.</summary>
-    public RelayCommand ExpandAllCommand { get; }
+    public Command ExpandAllCommand { get; }
 
     /// <summary>Folds every lock, queue and section.</summary>
-    public RelayCommand CollapseAllCommand { get; }
+    public Command CollapseAllCommand { get; }
 
     /// <summary>Where the folds are kept between runs; read when set, and applied to folds already made.</summary>
     public ISettingsStore? Settings

@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Theseus.Model.Persistence;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -28,9 +29,9 @@ public sealed class StoreHealthViewModel : ObservableObject
         _health = health;
         _confirm = confirm;
         _restart = restart;
-        RestartCommand = new RelayCommand(_ => _restart(), _ => Recoverable.Count > 0);
-        RestoreCommand = new RelayCommand(_ => Restore(), _ => Recoverable.Any(problem => problem.File.HasUsableBackup));
-        StartEmptyCommand = new RelayCommand(_ => StartEmpty(), _ => Recoverable.Count > 0);
+        RestartCommand = new Command(_ => _restart(), _ => Recoverable.Count > 0, this);
+        RestoreCommand = new Command(_ => Restore(), _ => Recoverable.Any(problem => problem.File.HasUsableBackup), this);
+        StartEmptyCommand = new Command(_ => StartEmpty(), _ => Recoverable.Count > 0, this);
         health.Changed += (_, _) => dispatch(Update);
         Update();
     }

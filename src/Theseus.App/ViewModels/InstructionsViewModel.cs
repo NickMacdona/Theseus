@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Instructions;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -34,20 +35,20 @@ public sealed class InstructionsViewModel : ObservableObject
         _managedFile = managedFile
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "ClaudeCode", "CLAUDE.md");
 
-        OpenCommand = new RelayCommand(parameter => _ = OpenAsync(parameter as DetailDrawerViewModel),
-            parameter => parameter is DetailDrawerViewModel);
-        CloseCommand = new RelayCommand(_ => IsOpen = false);
-        OpenFileCommand = new RelayCommand(parameter => OpenInEditor(parameter as string), parameter => parameter is string);
+        OpenCommand = new Command(parameter => _ = OpenAsync(parameter as DetailDrawerViewModel),
+            parameter => parameter is DetailDrawerViewModel, this);
+        CloseCommand = new Command(_ => IsOpen = false);
+        OpenFileCommand = new Command(parameter => OpenInEditor(parameter as string), parameter => parameter is string, this);
     }
 
     /// <summary>Scans the workstream shown in the details and opens the viewer.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>Hides the viewer.</summary>
-    public RelayCommand CloseCommand { get; }
+    public Command CloseCommand { get; }
 
     /// <summary>Opens one file in VS Code.</summary>
-    public RelayCommand OpenFileCommand { get; }
+    public Command OpenFileCommand { get; }
 
     /// <summary>The instruction files, in reading order.</summary>
     public ObservableCollection<InstructionRow> Files { get; } = [];

@@ -4,6 +4,7 @@ using Theseus.Model.Launching;
 using Theseus.Model.Projects;
 using Theseus.Model.Settings;
 using Theseus.Model.Terminal;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -49,8 +50,8 @@ public sealed class SettingsViewModel : ObservableObject
         _changedAndClosed = changedAndClosed;
         Duties = new DutyOptionsViewModel(store);
 
-        OpenCommand = new RelayCommand(_ => Open());
-        OpenProjectPropertiesCommand = new RelayCommand(parameter =>
+        OpenCommand = new Command(_ => Open());
+        OpenProjectPropertiesCommand = new Command(parameter =>
             {
                 if (parameter is HoldoutRowViewModel row)
                 {
@@ -60,26 +61,26 @@ public sealed class SettingsViewModel : ObservableObject
                 }
             },
             parameter => parameter is HoldoutRowViewModel { IsAdHoc: false } row && OpenProjectHoldouts is not null
-                         && (HasProjectCard?.Invoke(row.Project) ?? true));
-        ResetTerminalCommand = new RelayCommand(_ => TerminalExecutablePath = string.Empty, _ => !string.IsNullOrWhiteSpace(TerminalExecutablePath));
-        ResetClaudeCommand = new RelayCommand(_ => ClaudeExecutablePath = string.Empty, _ => !string.IsNullOrWhiteSpace(ClaudeExecutablePath));
-        ResetHoldoutRemoteCommand = new RelayCommand(_ => HoldoutRemote = string.Empty, _ => !string.IsNullOrWhiteSpace(HoldoutRemote));
-        ShowProjectFolderCommand = new RelayCommand(parameter =>
+                         && (HasProjectCard?.Invoke(row.Project) ?? true), this);
+        ResetTerminalCommand = new Command(_ => TerminalExecutablePath = string.Empty, _ => !string.IsNullOrWhiteSpace(TerminalExecutablePath), this);
+        ResetClaudeCommand = new Command(_ => ClaudeExecutablePath = string.Empty, _ => !string.IsNullOrWhiteSpace(ClaudeExecutablePath), this);
+        ResetHoldoutRemoteCommand = new Command(_ => HoldoutRemote = string.Empty, _ => !string.IsNullOrWhiteSpace(HoldoutRemote), this);
+        ShowProjectFolderCommand = new Command(parameter =>
         {
             if (parameter is string name && HiddenProjectFolders.Remove(name))
             {
                 Write(settings => settings with { HiddenProjectFolders = [.. settings.HiddenProjectFolders.Where(folder => folder != name)] });
             }
         });
-        CloseCommand = new RelayCommand(_ => IsOpen = false);
-        ResetIdentityPromptCommand = new RelayCommand(_ => IdentityPrompt = WorkstreamIdentity.DefaultTemplate,
-            _ => IdentityPrompt != WorkstreamIdentity.DefaultTemplate);
+        CloseCommand = new Command(_ => IsOpen = false);
+        ResetIdentityPromptCommand = new Command(_ => IdentityPrompt = WorkstreamIdentity.DefaultTemplate,
+            _ => IdentityPrompt != WorkstreamIdentity.DefaultTemplate, this);
 
         Load(store.Read());
     }
 
     /// <summary>Shows the panel, read afresh from the settings file.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>The themes to choose between, each named in words.</summary>
     public IReadOnlyList<ThemeChoice> ThemeChoices { get; } =
@@ -114,10 +115,10 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     /// <summary>Close: every change is already written.</summary>
-    public RelayCommand CloseCommand { get; }
+    public Command CloseCommand { get; }
 
     /// <summary>Puts the built-in identity wording back.</summary>
-    public RelayCommand ResetIdentityPromptCommand { get; }
+    public Command ResetIdentityPromptCommand { get; }
 
     /// <summary>Whether the panel is showing.</summary>
     public bool IsOpen
@@ -171,10 +172,10 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     /// <summary>Reset beside Windows Terminal: found automatically again.</summary>
-    public RelayCommand ResetTerminalCommand { get; }
+    public Command ResetTerminalCommand { get; }
 
     /// <summary>Reset beside Claude Code: found automatically again.</summary>
-    public RelayCommand ResetClaudeCommand { get; }
+    public Command ResetClaudeCommand { get; }
 
     /// <summary>Windows Terminal as Options shows it: the one chosen, or what is found.</summary>
     public string TerminalValue => string.IsNullOrWhiteSpace(_terminalExecutablePath)
@@ -273,13 +274,13 @@ public sealed class SettingsViewModel : ObservableObject
     public Func<string, bool>? HasProjectCard { get; set; }
 
     /// <summary>Project properties… beside a project's holdout row.</summary>
-    public RelayCommand OpenProjectPropertiesCommand { get; }
+    public Command OpenProjectPropertiesCommand { get; }
 
     /// <summary>The folders said not to be projects (1.1e AC 20), each to be shown again.</summary>
     public System.Collections.ObjectModel.ObservableCollection<string> HiddenProjectFolders { get; } = [];
 
     /// <summary>Show again: a folder said not to be a project is shown as a project card again.</summary>
-    public RelayCommand ShowProjectFolderCommand { get; }
+    public Command ShowProjectFolderCommand { get; }
 
     /// <summary>The holdout's remote address, which the guard also keeps from implementing sessions.</summary>
     public string HoldoutRemote
@@ -299,7 +300,7 @@ public sealed class SettingsViewModel : ObservableObject
     public string HoldoutRemoteValue => string.IsNullOrWhiteSpace(_holdoutRemote) ? "None" : _holdoutRemote.Trim();
 
     /// <summary>Reset beside the holdout remote address: none.</summary>
-    public RelayCommand ResetHoldoutRemoteCommand { get; }
+    public Command ResetHoldoutRemoteCommand { get; }
 
     /// <summary>The folder of project homes, as typed (1.1b AC 1).</summary>
     public string ProjectsFolder

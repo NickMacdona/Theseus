@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Theseus.Model.Duties;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -28,14 +29,14 @@ public sealed class DutiesViewModel : ObservableObject
         _shows = shows;
         _card = card;
         Title = $"Duties: {scope}";
-        RunNowCommand = new RelayCommand(_ => RunNow(), _ => Ticked.Count > 0);
-        PauseCommand = new RelayCommand(_ => Pause(), _ => Ticked.Any(row => !row.Duty.IsPaused));
-        ResumeCommand = new RelayCommand(_ => Resume(), _ => Ticked.Any(row => row.Duty.IsPaused));
-        EditCommand = new RelayCommand(_ => Edit(Ticked.Single().Duty), _ => Ticked.Count == 1);
-        DeleteCommand = new RelayCommand(_ => Delete(), _ => Ticked.Count > 0);
-        AddCommand = new RelayCommand(_ => Edit(null), _ => _card is not null || actions.Cards.Count > 0);
-        SelectAllCommand = new RelayCommand(_ => TickAll(true), _ => Rows.Count > 0);
-        ClearCommand = new RelayCommand(_ => TickAll(false), _ => Ticked.Count > 0);
+        RunNowCommand = new Command(_ => RunNow(), _ => Ticked.Count > 0, this);
+        PauseCommand = new Command(_ => Pause(), _ => Ticked.Any(row => !row.Duty.IsPaused), this);
+        ResumeCommand = new Command(_ => Resume(), _ => Ticked.Any(row => row.Duty.IsPaused), this);
+        EditCommand = new Command(_ => Edit(Ticked.Single().Duty), _ => Ticked.Count == 1, this);
+        DeleteCommand = new Command(_ => Delete(), _ => Ticked.Count > 0, this);
+        AddCommand = new Command(_ => Edit(null), _ => _card is not null || actions.Cards.Count > 0, this);
+        SelectAllCommand = new Command(_ => TickAll(true), _ => Rows.Count > 0, this);
+        ClearCommand = new Command(_ => TickAll(false), _ => Ticked.Count > 0, this);
         Reload([]);
     }
 
@@ -196,6 +197,5 @@ public sealed class DutiesViewModel : ObservableObject
     {
         Raise(nameof(CountText));
         Raise(nameof(EditToolTip));
-        CommandManager.InvalidateRequerySuggested();
     }
 }

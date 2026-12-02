@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using Theseus.App.Services;
 using Theseus.Model.Reporting;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -42,22 +43,22 @@ public sealed class StandupViewModel : ObservableObject
         _zone = zone ?? TimeZoneInfo.Local;
         _day = Today;
 
-        OpenCommand = new RelayCommand(_ => _ = OpenAsync());
-        CloseCommand = new RelayCommand(_ => IsOpen = false);
-        RefreshCommand = new RelayCommand(_ => _ = LoadAsync(_day), _ => !IsBusy);
-        PreviousCommand = new RelayCommand(_ => _ = PreviousAsync(), _ => !IsBusy);
-        NextCommand = new RelayCommand(_ => _ = NextAsync(), _ => !IsBusy && StandupDay.Next(_day, Today) is not null);
-        CopyCommand = new RelayCommand(_ => Copy(), _ => _report is not null);
-        ExportCommand = new RelayCommand(_ => Export(), _ => _report is not null);
-        OpenFolderCommand = new RelayCommand(_ => _actions.Reveal(DayReportFile.Folder));
-        OpenLinkCommand = new RelayCommand(url =>
+        OpenCommand = new Command(_ => _ = OpenAsync());
+        CloseCommand = new Command(_ => IsOpen = false);
+        RefreshCommand = new Command(_ => _ = LoadAsync(_day), _ => !IsBusy, this);
+        PreviousCommand = new Command(_ => _ = PreviousAsync(), _ => !IsBusy, this);
+        NextCommand = new Command(_ => _ = NextAsync(), _ => !IsBusy && StandupDay.Next(_day, Today) is not null, this);
+        CopyCommand = new Command(_ => Copy(), _ => _report is not null, this);
+        ExportCommand = new Command(_ => Export(), _ => _report is not null, this);
+        OpenFolderCommand = new Command(_ => _actions.Reveal(DayReportFile.Folder));
+        OpenLinkCommand = new Command(url =>
         {
             if (url is string link)
             {
                 _actions.Open(link);
             }
         });
-        SelectTabCommand = new RelayCommand(tab =>
+        SelectTabCommand = new Command(tab =>
         {
             if (tab is StandupTab chosen)
             {
@@ -67,34 +68,34 @@ public sealed class StandupViewModel : ObservableObject
     }
 
     /// <summary>Builds today's standup and shows it.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>Hides it.</summary>
-    public RelayCommand CloseCommand { get; }
+    public Command CloseCommand { get; }
 
     /// <summary>Builds the shown day again (F5).</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand { get; }
 
     /// <summary>The working day before.</summary>
-    public RelayCommand PreviousCommand { get; }
+    public Command PreviousCommand { get; }
 
     /// <summary>The working day after, up to today.</summary>
-    public RelayCommand NextCommand { get; }
+    public Command NextCommand { get; }
 
     /// <summary>Puts the shown tab on the clipboard as plain text.</summary>
-    public RelayCommand CopyCommand { get; }
+    public Command CopyCommand { get; }
 
     /// <summary>Saves the report where the owner chooses, as Markdown or text.</summary>
-    public RelayCommand ExportCommand { get; }
+    public Command ExportCommand { get; }
 
     /// <summary>Opens the reports folder.</summary>
-    public RelayCommand OpenFolderCommand { get; }
+    public Command OpenFolderCommand { get; }
 
     /// <summary>Opens an item's issue or pull request.</summary>
-    public RelayCommand OpenLinkCommand { get; }
+    public Command OpenLinkCommand { get; }
 
     /// <summary>Shows a tab.</summary>
-    public RelayCommand SelectTabCommand { get; }
+    public Command SelectTabCommand { get; }
 
     /// <summary>Whether the window is showing.</summary>
     public bool IsOpen
@@ -200,7 +201,6 @@ public sealed class StandupViewModel : ObservableObject
             IsBusy = false;
             Raise(nameof(Day));
             Raise(nameof(Since));
-            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         }
     }
 

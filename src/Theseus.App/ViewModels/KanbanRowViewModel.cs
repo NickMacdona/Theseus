@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using Theseus.Model.Kanban;
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -25,8 +26,8 @@ public sealed class KanbanRowViewModel : ObservableObject
         Cells = cells;
         _isFolded = isFolded;
         _changed = changed;
-        ToggleCommand = new RelayCommand(_ => IsFolded = !IsFolded);
-        OpenCommand = new RelayCommand(_ => openProject(Source.Name), _ => Source.View is not null && Source.PutAway is null);
+        ToggleCommand = new Command(_ => IsFolded = !IsFolded);
+        OpenCommand = new Command(_ => openProject(Source.Name), _ => Source.View is not null && Source.PutAway is null, this);
 
         foreach (var column in cells.Select(cell => cell.Column).Distinct())
         {

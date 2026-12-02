@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Input;
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -25,8 +26,10 @@ public sealed class RecordsViewModel : ObservableObject
         Entries = PieceRecords.For(piece);
         NoneText = PieceRecords.NoneText(piece);
         var folder = piece.RecordsFolder;
-        OpenFolderCommand = new RelayCommand(_ => openPath(folder!), _ => folder is not null && Directory.Exists(folder));
-        OpenInEditorCommand = new RelayCommand(_ => openPath(_selected!.File!), _ => _selected?.HasFile == true);
+        OpenFolderCommand = new Command(_ => openPath(folder!), _ => folder is not null && Directory.Exists(folder), this);
+        OpenInEditorCommand = new Command(_ => openPath(_selected!.File!), _ => _selected?.HasFile == true, this);
+        PreviewCommand = new Command(_ => IsSource = false);
+        SourceCommand = new Command(_ => IsSource = true);
         Selected = Entries.FirstOrDefault(entry => entry.Stage == stage && entry.HasFile) ?? Entries.FirstOrDefault(entry => entry.HasFile);
     }
 
@@ -42,8 +45,10 @@ public sealed class RecordsViewModel : ObservableObject
         Title = title;
         Entries = [document];
         var folder = document.File is { } file ? Path.GetDirectoryName(file) : null;
-        OpenFolderCommand = new RelayCommand(_ => openPath(folder!), _ => folder is not null && Directory.Exists(folder));
-        OpenInEditorCommand = new RelayCommand(_ => openPath(_selected!.File!), _ => _selected?.HasFile == true);
+        OpenFolderCommand = new Command(_ => openPath(folder!), _ => folder is not null && Directory.Exists(folder), this);
+        OpenInEditorCommand = new Command(_ => openPath(_selected!.File!), _ => _selected?.HasFile == true, this);
+        PreviewCommand = new Command(_ => IsSource = false);
+        SourceCommand = new Command(_ => IsSource = true);
         Selected = document;
     }
 
@@ -96,10 +101,10 @@ public sealed class RecordsViewModel : ObservableObject
     public bool IsPreview => !_isSource;
 
     /// <summary>Shows it drawn.</summary>
-    public ICommand PreviewCommand => new RelayCommand(_ => IsSource = false);
+    public ICommand PreviewCommand { get; }
 
     /// <summary>Shows its Markdown.</summary>
-    public ICommand SourceCommand => new RelayCommand(_ => IsSource = true);
+    public ICommand SourceCommand { get; }
 
     /// <summary>The small link at the foot: the folder in Explorer.</summary>
     public ICommand OpenFolderCommand { get; }

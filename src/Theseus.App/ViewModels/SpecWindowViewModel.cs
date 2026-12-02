@@ -1,4 +1,5 @@
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -38,17 +39,17 @@ public sealed class SpecWindowViewModel : ObservableObject
         _accept = accept;
         _openInEditor = openInEditor;
         _reject = reject;
-        PreviewCommand = new RelayCommand(_ => IsSource = false);
-        SourceCommand = new RelayCommand(_ => IsSource = true);
-        AcceptCommand = new RelayCommand(_ => Accept(), _ => CanAccept && !_isRejecting);
-        AskRejectCommand = new RelayCommand(_ => IsRejecting = true, _ => CanReject && !_isRejecting);
-        RejectCommand = new RelayCommand(_ => Reject(), _ => _isRejecting && CanReject);
-        CancelRejectCommand = new RelayCommand(_ =>
+        PreviewCommand = new Command(_ => IsSource = false);
+        SourceCommand = new Command(_ => IsSource = true);
+        AcceptCommand = new Command(_ => Accept(), _ => CanAccept && !_isRejecting, this);
+        AskRejectCommand = new Command(_ => IsRejecting = true, _ => CanReject && !_isRejecting, this);
+        RejectCommand = new Command(_ => Reject(), _ => _isRejecting && CanReject, this);
+        CancelRejectCommand = new Command(_ =>
         {
             IsRejecting = false;
             Note = string.Empty;
-        }, _ => _isRejecting);
-        OpenInEditorCommand = new RelayCommand(_ => _openInEditor(_shown), _ => _shown.FilePath is not null);
+        }, _ => _isRejecting, this);
+        OpenInEditorCommand = new Command(_ => _openInEditor(_shown), _ => _shown.FilePath is not null, this);
     }
 
     /// <summary>The spec on screen.</summary>
@@ -104,25 +105,25 @@ public sealed class SpecWindowViewModel : ObservableObject
     private bool _isGone;
 
     /// <summary>Shows it drawn.</summary>
-    public RelayCommand PreviewCommand { get; }
+    public Command PreviewCommand { get; }
 
     /// <summary>Shows it as typed.</summary>
-    public RelayCommand SourceCommand { get; }
+    public Command SourceCommand { get; }
 
     /// <summary>Accept spec…: the version on screen, after its confirmation.</summary>
-    public RelayCommand AcceptCommand { get; }
+    public Command AcceptCommand { get; }
 
     /// <summary>Opens its file in the editor.</summary>
-    public RelayCommand OpenInEditorCommand { get; }
+    public Command OpenInEditorCommand { get; }
 
     /// <summary>Reject…: shows the note and the button that rejects (board-small-changes item 4).</summary>
-    public RelayCommand AskRejectCommand { get; }
+    public Command AskRejectCommand { get; }
 
     /// <summary>Rejects the version on screen with the note.</summary>
-    public RelayCommand RejectCommand { get; }
+    public Command RejectCommand { get; }
 
     /// <summary>Puts the note away without rejecting.</summary>
-    public RelayCommand CancelRejectCommand { get; }
+    public Command CancelRejectCommand { get; }
 
     /// <summary>
     /// Whether Reject… can run: the version on screen can still be decided and was not rejected already, so its session is
@@ -139,13 +140,7 @@ public sealed class SpecWindowViewModel : ObservableObject
     public bool IsRejecting
     {
         get => _isRejecting;
-        private set
-        {
-            if (Set(ref _isRejecting, value))
-            {
-                System.Windows.Input.CommandManager.InvalidateRequerySuggested();
-            }
-        }
+        private set => Set(ref _isRejecting, value);
     }
 
     /// <summary>Why the owner rejects it, told to its session; optional.</summary>
@@ -284,6 +279,5 @@ public sealed class SpecWindowViewModel : ObservableObject
         Raise(nameof(AcceptToolTip));
         Raise(nameof(CanReject));
         Raise(nameof(RejectToolTip));
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 }

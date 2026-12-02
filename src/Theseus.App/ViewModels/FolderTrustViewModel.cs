@@ -1,5 +1,6 @@
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Trust;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -17,9 +18,9 @@ public sealed class FolderTrustViewModel : ObservableObject
     public FolderTrustViewModel(BaseFolderTrust baseFolders)
     {
         _base = baseFolders;
-        AddCommand = new RelayCommand(_ => Act(Add));
-        ResetCommand = new RelayCommand(_ => Act(Reset));
-        UndoCommand = new RelayCommand(_ => Act(Undo), _ => _base.Folders.Count > 0 || _base.Records.CanUndo);
+        AddCommand = new Command(_ => Act(Add));
+        ResetCommand = new Command(_ => Act(Reset));
+        UndoCommand = new Command(_ => Act(Undo), _ => _base.Folders.Count > 0 || _base.Records.CanUndo, this);
     }
 
     /// <summary>
@@ -48,13 +49,13 @@ public sealed class FolderTrustViewModel : ObservableObject
     public bool IsSet => _base.Folders.Count > 0;
 
     /// <summary>Add…: a folder chosen by the owner becomes a base folder, unless it may never be one.</summary>
-    public RelayCommand AddCommand { get; }
+    public Command AddCommand { get; }
 
     /// <summary>Reset: the base folders go back to the projects folder's root and the worktrees folder.</summary>
-    public RelayCommand ResetCommand { get; }
+    public Command ResetCommand { get; }
 
     /// <summary>Undo: takes back every record Theseus set and empties the base folders.</summary>
-    public RelayCommand UndoCommand { get; }
+    public Command UndoCommand { get; }
 
     /// <summary>The folders a start into these would be asked about now, so the board can say so and expect the question.</summary>
     public IReadOnlyList<FolderTrustNeed> NeedsFor(IEnumerable<string> folders) => _base.Records.Needs(folders);

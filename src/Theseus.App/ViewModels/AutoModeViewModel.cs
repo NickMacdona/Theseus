@@ -1,6 +1,7 @@
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Guards;
 using Theseus.Model.Settings;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -20,7 +21,7 @@ public sealed class AutoModeViewModel : ObservableObject
     {
         _store = store;
         _environment = environment;
-        WriteCommand = new RelayCommand(_ => WriteEnvironment());
+        WriteCommand = new Command(_ => WriteEnvironment());
     }
 
     /// <summary>Asks the owner to agree to a change, shown in full; true to make it. Set by the app.</summary>
@@ -63,7 +64,7 @@ public sealed class AutoModeViewModel : ObservableObject
     }
 
     /// <summary>Writes the environment to Claude Code's settings, after showing the change.</summary>
-    public RelayCommand WriteCommand { get; }
+    public Command WriteCommand { get; }
 
     /// <summary>Saves the source-control hosts from a comma-separated list.</summary>
     public void SetSourceControlHosts(string text) => Save(settings => settings with { AutoModeSourceControlHosts = Split(text) });

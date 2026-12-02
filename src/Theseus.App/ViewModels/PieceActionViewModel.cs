@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -22,7 +23,7 @@ public sealed class PieceActionViewModel
         IsEnabled = isEnabled;
         ToolTip = toolTip;
         IsDefault = isDefault;
-        Command = new RelayCommand(_ => run(), _ => isEnabled);
+        Command = new Command(_ => run(), _ => isEnabled);
     }
 
     /// <summary>What it says.</summary>

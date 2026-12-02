@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Stopping;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -19,10 +20,10 @@ public sealed class HelpViewModel : ObservableObject
     private bool _hookIsRegistered;
 
     /// <summary>Creates the help.</summary>
-    public HelpViewModel() => OpenCommand = new RelayCommand(parameter => Open(parameter as string));
+    public HelpViewModel() => OpenCommand = new Command(parameter => Open(parameter as string));
 
     /// <summary>Opens the help in the browser: the page named by the parameter, or the contents.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>The address of a help page, such as <c>locks</c> or <c>board#folding</c>.</summary>
     public static string PageUrl(string? page)

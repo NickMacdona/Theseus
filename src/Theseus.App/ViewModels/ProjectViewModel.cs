@@ -5,6 +5,7 @@ using Theseus.Model.Projects;
 using Theseus.Model.Waits;
 using Theseus.Model.Questions;
 using Theseus.Model.Settings;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -69,13 +70,13 @@ public sealed class ProjectViewModel : ObservableObject
         // The objectives lens is the main view; a remembered choice for the project still wins (Nigel, 2026-11-22).
         _grouping = stored.ProjectGrouping.GetValueOrDefault(file.Name, ProjectViewGrouping.Objectives);
 
-        CollapseAllCommand = new RelayCommand(_ => SetAll(false));
-        ExpandAllCommand = new RelayCommand(_ => SetAll(true));
-        OpenWhatNeedsAttentionCommand = new RelayCommand(_ => OpenWhatNeedsAttention());
-        ClearSelectionCommand = new RelayCommand(_ => Escape(), _ => _selection is not null || _filter.Count > 0);
-        CloseOverlayCommand = new RelayCommand(_ => SetOverlay(false), _ => _isOverlayOpen);
-        ShowAllWaitsCommand = new RelayCommand(_ => Respond([]), _ => HasMoreWaits);
-        RespondToOthersCommand = new RelayCommand(_ => Respond(Overview.Others), _ => Overview.Others.Count > 0);
+        CollapseAllCommand = new Command(_ => SetAll(false));
+        ExpandAllCommand = new Command(_ => SetAll(true));
+        OpenWhatNeedsAttentionCommand = new Command(_ => OpenWhatNeedsAttention());
+        ClearSelectionCommand = new Command(_ => Escape(), _ => _selection is not null || _filter.Count > 0, this);
+        CloseOverlayCommand = new Command(_ => SetOverlay(false), _ => _isOverlayOpen, this);
+        ShowAllWaitsCommand = new Command(_ => Respond([]), _ => HasMoreWaits, this);
+        RespondToOthersCommand = new Command(_ => Respond(Overview.Others), _ => Overview.Others.Count > 0, this);
     }
 
     /// <summary>The project's name.</summary>
@@ -94,16 +95,16 @@ public sealed class ProjectViewModel : ObservableObject
     public string? ClearUpNotice => Overview.ClearUpNotice;
 
     /// <summary>Undo on the clear-up's notice.</summary>
-    public ICommand? UndoClearUpCommand => _actions.UndoClearVerifiers is { } undo ? new RelayCommand(_ => undo(Name)) : null;
+    public ICommand? UndoClearUpCommand => _actions.UndoClearVerifiers is { } undo ? new Command(_ => undo(Name)) : null;
 
     /// <summary>✕ Dismiss on the clear-up's notice.</summary>
-    public ICommand? DismissClearUpCommand => _actions.DismissClearUp is { } dismiss ? new RelayCommand(_ => dismiss(Name)) : null;
+    public ICommand? DismissClearUpCommand => _actions.DismissClearUp is { } dismiss ? new Command(_ => dismiss(Name)) : null;
 
     /// <summary>Close project, from the view's More menu (archive-a-project, 2026-11-26); null where the view cannot.</summary>
-    public ICommand? CloseProjectCommand => _actions.CloseProject is { } close ? new RelayCommand(_ => close(Name)) : null;
+    public ICommand? CloseProjectCommand => _actions.CloseProject is { } close ? new Command(_ => close(Name)) : null;
 
     /// <summary>Archive project, from the view's More menu; null where the view cannot.</summary>
-    public ICommand? ArchiveProjectCommand => _actions.ArchiveProject is { } archive ? new RelayCommand(_ => archive(Name)) : null;
+    public ICommand? ArchiveProjectCommand => _actions.ArchiveProject is { } archive ? new Command(_ => archive(Name)) : null;
 
     /// <summary>The summary, phase strip, tallies and "Waits for you" (1.1f G33 to G37b).</summary>
     public ProjectOverview Overview { get; private set; } = null!;
@@ -687,7 +688,7 @@ public sealed class ProjectViewModel : ObservableObject
             view._leadName = card?.Title ?? leadKey;
             view._leadKey = leadKey;
             view.LeadText = $"Lead: {view._leadName} · {state}";
-            view.FocusLeadCommand = new RelayCommand(_ => actions.Focus(leadKey), _ => card?.HasSession == true);
+            view.FocusLeadCommand = new Command(_ => actions.Focus(leadKey), _ => card?.HasSession == true);
             view.FocusLeadToolTip = card?.HasSession == true
                 ? $"Bring {card.Title}'s terminal forward"
                 : $"{card?.Title ?? leadKey} has no session: start it first";
@@ -715,7 +716,7 @@ public sealed class ProjectViewModel : ObservableObject
         view._waitsWithNoBox = view.Waits.Count(wait => !view.AllNodes.Any(node => Concerns(wait.Item, node)));
         view.Counts = [.. StateCountViewModel.For(view.Summary, zeros: true, view.Waits.Count).Select(chip => chip with
         {
-            Command = new RelayCommand(_ => view.ToggleFilter(chip.State,
+            Command = new Command(_ => view.ToggleFilter(chip.State,
                 System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))),
         })];
         view.Phases = [.. ObjectiveGrouping.Phases(file, pieces).Select(group => view.PhaseFor(group, byPiece, edits))];
@@ -814,7 +815,6 @@ public sealed class ProjectViewModel : ObservableObject
 
         SetOverlay(_selection is not null && !_isPaneDocked);
         Raise(nameof(Selection));
-        CommandManager.InvalidateRequerySuggested();
     }
 
     /// <summary>
@@ -934,12 +934,12 @@ public sealed class ProjectViewModel : ObservableObject
             CrossMarks = crossMarks,
             AddToProject = addToProject,
             Proposals = piece.IsCurrentPiece ? _actions.ProposalsOf?.Invoke(piece.CardKey) ?? [] : [],
-            ServesCommand = piece.ObjectiveNumber is { } served ? new RelayCommand(_ => GoToObjective(served)) : null,
+            ServesCommand = piece.ObjectiveNumber is { } served ? new Command(_ => GoToObjective(served)) : null,
             LaterReport = piece.LaterReport is { } later && piece.LaterReportLink is { } link && _actions.ReportOpened?.Invoke(link, later.AtUtc) != true
                 ? later
                 : null,
             OpenLaterReport = piece.LaterReport is { } shown && piece.LaterReportLink is { } on
-                ? new RelayCommand(_ =>
+                ? new Command(_ =>
                     {
                         if (_actions.OpenReport is { } open)
                         {
@@ -950,7 +950,7 @@ public sealed class ProjectViewModel : ObservableObject
                             _actions.OpenPath(shown.Document);
                         }
                     },
-                    _ => System.IO.File.Exists(shown.Document))
+                    _ => System.IO.File.Exists(shown.Document), this)
                 : null,
             // Only where starting it is the box's next step: a built piece waiting for its check keeps its own answer.
             StartedBy = piece.Status.Action == PieceAction.Start && boxActions.Any(action => action.Label == WhoStarts.StartAnywayLabel)
@@ -973,7 +973,7 @@ public sealed class ProjectViewModel : ObservableObject
             PieceFolds.IsOpen(_folds, PieceFolds.PhaseEntry(group.Phase.Name), !group.IsDone), ToggleFold, Select, edits)
         {
             Held = held,
-            RespondCommand = held.Count == 0 ? null : new RelayCommand(_ => Respond(held.Select(line => line.Item))),
+            RespondCommand = held.Count == 0 ? null : new Command(_ => Respond(held.Select(line => line.Item))),
         };
     }
 
@@ -1080,7 +1080,7 @@ public sealed class ProjectViewModel : ObservableObject
         ];
 
         var objectives = file.Objectives.Where(objective => objective.Round == round.Round.Number)
-            .Select(objective => new RoundObjectiveViewModel(objective, new RelayCommand(_ => GoToObjective(objective.Number))))
+            .Select(objective => new RoundObjectiveViewModel(objective, new Command(_ => GoToObjective(objective.Number))))
             .ToList();
 
         return new RoundViewModel(round.Round, next, isLatest, objectives, items, boxes,
@@ -1193,7 +1193,7 @@ public sealed class ProjectViewModel : ObservableObject
         {
             WaitsLog.Once($"A wait's own answers cannot be carried out, so it offers its work instead: {item.Kind}, {question.Question}");
             answers.Add(new WaitAnswerViewModel("Show its work", "The project view moves to the work, where its own buttons are.",
-                new RelayCommand(_ => Select(work))));
+                new Command(_ => Select(work))));
         }
 
         if (answers.Count == 0 && answerable)
@@ -1236,53 +1236,53 @@ public sealed class ProjectViewModel : ObservableObject
 
         return (answer.Action, item.Kind) switch
         {
-            (WaitAnswerAction.Choose, WaitKind.Decide) when CanEdit => new RelayCommand(_ => Record(item, question.Question, answer.Value!)),
-            (WaitAnswerAction.OwnWords, WaitKind.Decide) when CanEdit => new RelayCommand(_ =>
+            (WaitAnswerAction.Choose, WaitKind.Decide) when CanEdit => new Command(_ => Record(item, question.Question, answer.Value!)),
+            (WaitAnswerAction.OwnWords, WaitKind.Decide) when CanEdit => new Command(_ =>
             {
                 if (_edits!.AskText!("Your answer", question.Question, string.Empty) is { Length: > 0 } words)
                 {
                     Record(item, question.Question, words.Trim());
                 }
             }),
-            (WaitAnswerAction.NotNow, WaitKind.Decide) when CanEdit && int.TryParse(answer.Value, out var phase) => new RelayCommand(_ =>
+            (WaitAnswerAction.NotNow, WaitKind.Decide) when CanEdit && int.TryParse(answer.Value, out var phase) => new Command(_ =>
                 _edits!.EditFile!(text => ProjectFileEditor.AddDecision(WaitEdits.Later(text, item.Criteria, phase), Today(),
                     $"Not now, asked again when phase {phase} starts: {question.Question}", "owner"), $"Moved to Later in {Title}.")),
             (WaitAnswerAction.Choose, WaitKind.Answer) when card is not null && _actions.AnswerQuestion is { } give =>
-                new RelayCommand(_ => give(card, answer.Value)),
+                new Command(_ => give(card, answer.Value)),
             (WaitAnswerAction.OwnWords, WaitKind.Answer) when card is not null && _actions.AnswerQuestion is { } give =>
-                new RelayCommand(_ => give(card, null)),
+                new Command(_ => give(card, null)),
             (WaitAnswerAction.GoToTerminal, WaitKind.Unblock) when node?.PrimaryAction is { } action => action.Command,
-            (WaitAnswerAction.GoToTerminal, _) when card is not null => new RelayCommand(_ => _actions.Focus(card)),
+            (WaitAnswerAction.GoToTerminal, _) when card is not null => new Command(_ => _actions.Focus(card)),
             (WaitAnswerAction.ReadAndDecide, WaitKind.AcceptSpec or WaitKind.ConfirmAcceptance) when node?.Spec is { } spec =>
-                new RelayCommand(_ => _actions.OpenSpec(spec)),
+                new Command(_ => _actions.OpenSpec(spec)),
             (WaitAnswerAction.ReadAndDecide, WaitKind.AcceptSpec) when node?.PrimaryAction is { } action => action.Command,
-            (WaitAnswerAction.RecordAcceptance, _) when node?.Spec is { } spec => new RelayCommand(_ => _actions.AcceptSpec(spec)),
+            (WaitAnswerAction.RecordAcceptance, _) when node?.Spec is { } spec => new Command(_ => _actions.AcceptSpec(spec)),
             (WaitAnswerAction.ReadAndDecide, WaitKind.Proposal) when item.ProposalId is { } proposal && _actions.ReviewProposal is { } review =>
-                new RelayCommand(_ => review(proposal)),
+                new Command(_ => review(proposal)),
             (WaitAnswerAction.ReadAndDecide, WaitKind.ConfirmReport or WaitKind.Proposal) when card is not null && _actions.OpenLinks is { } open =>
-                new RelayCommand(_ => open(card)),
-            (WaitAnswerAction.StartCheckAgain, _) when card is not null => new RelayCommand(_ => StartVerifier(card)),
+                new Command(_ => open(card)),
+            (WaitAnswerAction.StartCheckAgain, _) when card is not null => new Command(_ => StartVerifier(card)),
             (WaitAnswerAction.LetItRun, WaitKind.CheckCannotRun) when card is not null && _actions.UnpauseAndStart is { } unpause =>
-                new RelayCommand(_ => unpause(card)),
+                new Command(_ => unpause(card)),
             (WaitAnswerAction.LetItRun, _) when item.AndStart && card is not null && _actions.ResetBreakerAndStart is { } resetAndStart =>
-                new RelayCommand(_ => resetAndStart(card)),
+                new Command(_ => resetAndStart(card)),
             (WaitAnswerAction.LetItRun, _) when !item.AndStart && card is not null && _actions.ResetBreaker is { } reset =>
-                new RelayCommand(_ => reset(card)),
+                new Command(_ => reset(card)),
             (WaitAnswerAction.LeavePaused, _) when card is not null && item.Since is { } since && _actions.LeavePaused is { } leave =>
-                new RelayCommand(_ => leave(card, since)),
+                new Command(_ => leave(card, since)),
             (WaitAnswerAction.AllowStart, _) when item.StartRequestId is { } request && _actions.AnswerStartRequest is { } decide =>
-                new RelayCommand(_ => decide(request, true)),
+                new Command(_ => decide(request, true)),
             (WaitAnswerAction.KeepPaused, _) when item.StartRequestId is { } request && _actions.AnswerStartRequest is { } decide =>
-                new RelayCommand(_ => decide(request, false)),
-            (WaitAnswerAction.ChooseObjective, _) when card is not null && _actions.AddToProject is { } add => new RelayCommand(_ => add(project, card)),
-            (WaitAnswerAction.ChangeLimit, _) when _actions.OpenOptions is { } options => new RelayCommand(_ => options()),
-            (WaitAnswerAction.ClearUp, _) when _actions.ClearVerifiers is { } clear => new RelayCommand(_ => clear(project)),
+                new Command(_ => decide(request, false)),
+            (WaitAnswerAction.ChooseObjective, _) when card is not null && _actions.AddToProject is { } add => new Command(_ => add(project, card)),
+            (WaitAnswerAction.ChangeLimit, _) when _actions.OpenOptions is { } options => new Command(_ => options()),
+            (WaitAnswerAction.ClearUp, _) when _actions.ClearVerifiers is { } clear => new Command(_ => clear(project)),
             (WaitAnswerAction.WayOn, _) when card is not null && _actions.WayOn?.Invoke(card, StageAction.VerifyWithHoldouts) is { } wayOn =>
                 wayOn.Command,
-            (WaitAnswerAction.StartProject, _) when _actions.StartProject is { } start => new RelayCommand(_ => start()),
-            (WaitAnswerAction.RunAgain, _) when card is not null && _actions.RunWriterAgain is { } again => new RelayCommand(_ => again(card)),
-            (WaitAnswerAction.OpenCard, _) when card is not null && _actions.OpenCard is { } open => new RelayCommand(_ => open(card)),
-            (WaitAnswerAction.AskLead, _) when _leadKey is { } lead && _actions.TellCard is { } tell => new RelayCommand(_ =>
+            (WaitAnswerAction.StartProject, _) when _actions.StartProject is { } start => new Command(_ => start()),
+            (WaitAnswerAction.RunAgain, _) when card is not null && _actions.RunWriterAgain is { } again => new Command(_ => again(card)),
+            (WaitAnswerAction.OpenCard, _) when card is not null && _actions.OpenCard is { } open => new Command(_ => open(card)),
+            (WaitAnswerAction.AskLead, _) when _leadKey is { } lead && _actions.TellCard is { } tell => new Command(_ =>
             {
                 tell(lead, $"The owner asks you to chase this in {Title}: {question.Question} Record the answer with record_decision, "
                            + "and take the ask off its criterion with set_waiting.");
@@ -1414,7 +1414,6 @@ public sealed class ProjectViewModel : ObservableObject
         {
             _isOverlayOpen = open;
             Raise(nameof(IsOverlayOpen));
-            CommandManager.InvalidateRequerySuggested();
         }
     }
 

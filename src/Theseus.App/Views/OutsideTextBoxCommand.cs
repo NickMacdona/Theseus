@@ -28,11 +28,14 @@ public sealed class OutsideTextBoxCommand : ICommand
         _target = target;
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Never raised: it is bound to a key, and a key binding asks <see cref="CanExecute"/> when the key is pressed, so
+    /// nothing holds an answer that could go stale. Bound to a button instead, it would need raising on focus changes.
+    /// </summary>
     public event EventHandler? CanExecuteChanged
     {
-        add => CommandManager.RequerySuggested += value;
-        remove => CommandManager.RequerySuggested -= value;
+        add { }
+        remove { }
     }
 
     /// <inheritdoc />

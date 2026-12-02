@@ -1,5 +1,6 @@
 using Theseus.Model.Domain;
 using Theseus.Model.Settings;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -235,7 +236,7 @@ public sealed class ProjectRunner
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(canLaunch);
 
-        card.StartCommand ??= new RelayCommand(_ => Start(card), _ => card.StartPlan is { CanStart: true } && canLaunch());
-        card.StopCommand ??= new RelayCommand(_ => Stop(card), _ => card.StopPlan is { CanStop: true });
+        card.StartCommand ??= new Command(_ => Start(card), _ => card.StartPlan is { CanStart: true } && canLaunch(), card);
+        card.StopCommand ??= new Command(_ => Stop(card), _ => card.StopPlan is { CanStop: true }, card);
     }
 }

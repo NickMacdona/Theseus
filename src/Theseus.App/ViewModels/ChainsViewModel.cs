@@ -3,6 +3,7 @@ using Theseus.Model.Domain;
 using Theseus.Model.Finding;
 using Theseus.Model.Links;
 using Theseus.Model.Settings;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -48,8 +49,8 @@ public sealed class ChainsViewModel : ObservableObject
     private List<ChainEntry> _entries = [];
     private readonly List<ChainNodeViewModel> _groups = [];
     private ChainViewResult _view = new(new Dictionary<string, ChainVisibility>(), 0, 0, 0, 0, 0, []);
-    private RelayCommand? _clearSearch;
-    private RelayCommand? _clearFilters;
+    private Command? _clearSearch;
+    private Command? _clearFilters;
 
     /// <summary>Creates the view over a link book.</summary>
     /// <param name="cards">The cards on the board, read on every update.</param>
@@ -65,17 +66,17 @@ public sealed class ChainsViewModel : ObservableObject
         _changed = changed;
         _showCard = showCard;
 
-        ToggleCommand = new RelayCommand(_ => IsOpen = !IsOpen);
-        OpenCommand = new RelayCommand(_ => IsOpen = true);
-        FoldAllCommand = new RelayCommand(_ => FoldEverything(false), _ => Roots.Count > 0);
-        UnfoldAllCommand = new RelayCommand(_ => FoldEverything(true), _ => Roots.Count > 0);
-        AddLinkCommand = new RelayCommand(_ => AddLink(), _ => _focusKey is not null && _target is not null);
-        BeginAddLinkCommand = new RelayCommand(_ =>
+        ToggleCommand = new Command(_ => IsOpen = !IsOpen);
+        OpenCommand = new Command(_ => IsOpen = true);
+        FoldAllCommand = new Command(_ => FoldEverything(false), _ => Roots.Count > 0, this);
+        UnfoldAllCommand = new Command(_ => FoldEverything(true), _ => Roots.Count > 0, this);
+        AddLinkCommand = new Command(_ => AddLink(), _ => _focusKey is not null && _target is not null, this);
+        BeginAddLinkCommand = new Command(_ =>
         {
             ClearForm();
             IsAddingLink = true;
-        }, _ => _focusKey is not null);
-        CancelAddLinkCommand = new RelayCommand(_ =>
+        }, _ => _focusKey is not null, this);
+        CancelAddLinkCommand = new Command(_ =>
         {
             ClearForm();
             IsAddingLink = false;
@@ -142,7 +143,7 @@ public sealed class ChainsViewModel : ObservableObject
     }
 
     /// <summary>Clears the search box.</summary>
-    public RelayCommand ClearSearchCommand => _clearSearch ??= new RelayCommand(_ => SearchText = string.Empty);
+    public Command ClearSearchCommand => _clearSearch ??= new Command(_ => SearchText = string.Empty);
 
     /// <summary>Keep only cards with a session or something waiting on the owner, and the cards above them.</summary>
     public bool ActiveOnly
@@ -166,7 +167,7 @@ public sealed class ChainsViewModel : ObservableObject
     }
 
     /// <summary>Turns every filter off.</summary>
-    public RelayCommand ClearFiltersCommand => _clearFilters ??= new RelayCommand(_ => SetFilters(new ChainFilters(false, false, false)));
+    public Command ClearFiltersCommand => _clearFilters ??= new Command(_ => SetFilters(new ChainFilters(false, false, false)));
 
     /// <summary>The Active only menu item, with what it hides on its own.</summary>
     public string ActiveOnlyText => $"Active only ({_view.HiddenByActiveOnly})";
@@ -257,16 +258,16 @@ public sealed class ChainsViewModel : ObservableObject
     }
 
     /// <summary>Opens or closes the Chains tab.</summary>
-    public RelayCommand ToggleCommand { get; }
+    public Command ToggleCommand { get; }
 
     /// <summary>Opens the Chains tab, from a card's link line.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>Folds every row of the tree (walkthrough row 11; W17's Fold, W25's F165).</summary>
-    public RelayCommand FoldAllCommand { get; }
+    public Command FoldAllCommand { get; }
 
     /// <summary>Unfolds every row of the tree (walkthrough row 11; W17's Unfold, W25's F164).</summary>
-    public RelayCommand UnfoldAllCommand { get; }
+    public Command UnfoldAllCommand { get; }
 
     /// <summary>One tree per card with links and no parent.</summary>
     public ObservableCollection<ChainNodeViewModel> Roots { get; } = [];
@@ -362,10 +363,10 @@ public sealed class ChainsViewModel : ObservableObject
     }
 
     /// <summary>Shows the form for a new link.</summary>
-    public RelayCommand BeginAddLinkCommand { get; }
+    public Command BeginAddLinkCommand { get; }
 
     /// <summary>Hides the form for a new link, forgetting what was chosen in it.</summary>
-    public RelayCommand CancelAddLinkCommand { get; }
+    public Command CancelAddLinkCommand { get; }
 
     /// <summary>The cards "Link to…" can link the open card to.</summary>
     public ObservableCollection<LinkTarget> Targets { get; } = [];
@@ -417,7 +418,7 @@ public sealed class ChainsViewModel : ObservableObject
     }
 
     /// <summary>Makes the link chosen in "Link to…".</summary>
-    public RelayCommand AddLinkCommand { get; }
+    public Command AddLinkCommand { get; }
 
     /// <summary>The pairs of cards joined by a standing link, for the clash check.</summary>
     public IReadOnlyCollection<(string From, string To)> LinkedPairs =>
@@ -692,12 +693,12 @@ public sealed class ChainsViewModel : ObservableObject
                 ? string.Empty
                 : "waits on: " + string.Join(", ", inputs.Select(link => $"{Title(link.From)} {Mark(_status.StateOf(link))}")),
             reportsTo is null ? string.Empty : $"↩ reports back to {Title(reportsTo.To)} {Mark(_status.StateOf(reportsTo))}",
-            new RelayCommand(_ => _showCard(card.Key)))
+            new Command(_ => _showCard(card.Key)))
         {
             Session = SessionMark.Of(card.Lifecycle),
             // Launching has no session to bring forward yet: its mark shows, and its Focus once it is running.
             Focus = FocusCard is { } focus && SessionMark.HasSession(card.Lifecycle) && card.Lifecycle != SessionLifecycle.Launching
-                ? new RelayCommand(_ => focus(card.Key))
+                ? new Command(_ => focus(card.Key))
                 : null,
             Copy = titleShared ? card.Key : string.Empty,
         };
@@ -780,7 +781,7 @@ public sealed class ChainsViewModel : ObservableObject
         var title = project.Length == 0 ? "Not in a project" : TitleOfProject(project);
 
         return new ChainNodeViewModel(GroupPrefix + project, $"{title} · {count}", "#00000000", string.Empty, false,
-            string.Empty, string.Empty, new RelayCommand(_ => { }))
+            string.Empty, string.Empty, new Command(_ => { }))
         {
             IsGroup = true,
         };
@@ -945,7 +946,7 @@ public sealed class ChainsViewModel : ObservableObject
                 var here = string.Equals(link.From, key, StringComparison.OrdinalIgnoreCase);
                 var other = here ? link.To : link.From;
                 var row = new RelatedLinkViewModel(link, Describe(key, link), _status.StateOf(link), Satisfy, Remove,
-                    other, Title(other), new RelayCommand(_ => _showCard(other)), Confirm);
+                    other, Title(other), new Command(_ => _showCard(other)), Confirm);
 
                 var group = (link.Kind, here) switch
                 {

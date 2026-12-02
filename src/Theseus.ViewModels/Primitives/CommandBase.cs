@@ -11,10 +11,17 @@ namespace Theseus.ViewModels.Primitives;
 /// </summary>
 public abstract class CommandBase : ICommand
 {
-    /// <summary>Creates a command that re-asks whenever <paramref name="owner"/> reports a change.</summary>
+    private readonly SynchronizationContext? _thread;
+
+    /// <summary>
+    /// Creates a command that re-asks whenever <paramref name="owner"/> reports a change. A change reported on another
+    /// thread is passed to the thread that made the command, because a WPF button told on a worker thread throws.
+    /// </summary>
     /// <param name="owner">The view model whose state the command reads, or null when only explicit raises apply.</param>
     protected CommandBase(INotifyPropertyChanged? owner)
     {
+        _thread = SynchronizationContext.Current;
+
         if (owner is not null)
         {
             owner.PropertyChanged += (_, _) => RaiseCanExecuteChanged();
@@ -31,5 +38,15 @@ public abstract class CommandBase : ICommand
     public abstract void Execute(object? parameter);
 
     /// <summary>Tells whatever is bound to the command to ask <see cref="CanExecute"/> again.</summary>
-    public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    public void RaiseCanExecuteChanged()
+    {
+        if (_thread is null || SynchronizationContext.Current == _thread)
+        {
+            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+        }
+        else
+        {
+            _thread.Post(_ => CanExecuteChanged?.Invoke(this, EventArgs.Empty), null);
+        }
+    }
 }

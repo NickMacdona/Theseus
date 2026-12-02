@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using Theseus.Model.Domain;
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -111,7 +112,7 @@ public sealed class PropertiesViewModel
                     $"{stage.Mark} {stage.Word}{(stage.Node.Reason is { } why ? $": {why}" : string.Empty)}. {StageNodeStates.Meaning(stage.State)}")),
             ],
             Links = node.LinkLines,
-            Records = [.. PieceRecords.For(piece).Select(entry => new RecordRowViewModel(entry, new RelayCommand(_ =>
+            Records = [.. PieceRecords.For(piece).Select(entry => new RecordRowViewModel(entry, new Command(_ =>
             {
                 if (actions.ShowRecords is { } show)
                 {
@@ -288,6 +289,6 @@ public sealed class PropertiesViewModel
 
     private static ICommand? EditOf(PieceNodeViewModel node, ProjectViewEdits? edits) =>
         node.Objective is { } objective && edits is not null
-            ? new RelayCommand(_ => edits.EditObjective(objective))
+            ? new Command(_ => edits.EditObjective(objective))
             : null;
 }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Input;
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -41,7 +42,7 @@ public sealed class RoundViewModel : ObservableObject, IFoldable
         _isOpen = isOpen;
         Dates = $"{Day(round.Began)} – {(isLatest ? "now" : Day(next?.Began))}";
         State = Urgency.FirstOrDefault(state => boxes.Any(box => box.State == state), StageNodeState.Done);
-        ToggleCommand = new RelayCommand(_ => toggle(this));
+        ToggleCommand = new Command(_ => toggle(this));
     }
 
     /// <summary>The round.</summary>

@@ -1,5 +1,6 @@
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
+using System.Windows.Input;
 
 namespace Theseus.App.ViewModels;
 
@@ -33,11 +34,11 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     private bool _isLinkHighlighted;
     private string _restartCost = string.Empty;
     private string _resumeTooltip = string.Empty;
-    private RelayCommand? _resumeCommand;
-    private RelayCommand? _startFreshCommand;
-    private RelayCommand? _toggleBlockedCommand;
-    private RelayCommand? _toggleReopenTomorrowCommand;
-    private RelayCommand? _spawnFollowOnCommand;
+    private ICommand? _resumeCommand;
+    private ICommand? _startFreshCommand;
+    private ICommand? _toggleBlockedCommand;
+    private ICommand? _toggleReopenTomorrowCommand;
+    private ICommand? _spawnFollowOnCommand;
     private string _model = string.Empty;
     private bool _motionAllowed = true;
     private string _lostSessionName = string.Empty;
@@ -463,7 +464,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Tries /exit once more for a stop whose last attempt typed nothing.</summary>
-    public RelayCommand? CloseNowCommand { get; set; }
+    public ICommand? CloseNowCommand { get; set; }
 
     /// <summary>When the current lifecycle state began, for the card's relative time line.</summary>
     public DateTimeOffset? LifecycleSinceUtc
@@ -545,10 +546,10 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Attaches this workstream to the session running unattached for it.</summary>
-    public RelayCommand? AdoptLostCommand { get; set; }
+    public ICommand? AdoptLostCommand { get; set; }
 
     /// <summary>Opens this card's duties.</summary>
-    public RelayCommand? DutiesCommand { get; set; }
+    public ICommand? DutiesCommand { get; set; }
 
     /// <summary>Whether a session is running, which is what disables Restart in favour of Focus.</summary>
     public bool IsLive => Lifecycle
@@ -767,31 +768,31 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Starts this workstream by reopening its last conversation, whatever the board's default.</summary>
-    public RelayCommand? ResumeCommand
+    public ICommand? ResumeCommand
     {
         get => _resumeCommand;
         set => Set(ref _resumeCommand, value);
     }
 
     /// <summary>Starts this workstream in a new conversation pointed at its handoff, whatever the board's default.</summary>
-    public RelayCommand? StartFreshCommand
+    public ICommand? StartFreshCommand
     {
         get => _startFreshCommand;
         set => Set(ref _startFreshCommand, value);
     }
 
     /// <summary>Marks the work paused, or not, from the card's menu.</summary>
-    public RelayCommand? TogglePausedCommand { get; set; }
+    public ICommand? TogglePausedCommand { get; set; }
 
     /// <summary>Marks the work blocked, or not, from the card's menu.</summary>
-    public RelayCommand? ToggleBlockedCommand
+    public ICommand? ToggleBlockedCommand
     {
         get => _toggleBlockedCommand;
         set => Set(ref _toggleBlockedCommand, value);
     }
 
     /// <summary>Includes the workstream in a whole-board Start, or not, from the card's menu.</summary>
-    public RelayCommand? ToggleReopenTomorrowCommand
+    public ICommand? ToggleReopenTomorrowCommand
     {
         get => _toggleReopenTomorrowCommand;
         set => Set(ref _toggleReopenTomorrowCommand, value);
@@ -844,16 +845,16 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
             : "Archive: take this workstream off the board without losing anything";
 
     /// <summary>Pauses the card: stops a running session with a handoff and marks it paused.</summary>
-    public RelayCommand? PauseCommand { get; set; }
+    public ICommand? PauseCommand { get; set; }
 
     /// <summary>The card menu's Pause or Unpause, which acts on the selection when this card is in it.</summary>
-    public RelayCommand? MenuPauseCommand { get; set; }
+    public ICommand? MenuPauseCommand { get; set; }
 
     /// <summary>Opens the card's properties, from its menu or Alt+Enter.</summary>
-    public RelayCommand? PropertiesCommand { get; set; }
+    public ICommand? PropertiesCommand { get; set; }
 
     /// <summary>Creates a verifier card for this card's change, from its menu (verifier-card AC 9).</summary>
-    public RelayCommand? VerifyWithHoldoutsCommand { get; set; }
+    public ICommand? VerifyWithHoldoutsCommand { get; set; }
 
     /// <summary>
     /// Independent check…'s tooltip on the card's menu: what it does, or, while it is off, why (1.1e AC 6a), as the
@@ -898,13 +899,13 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
         : string.Empty;
 
     /// <summary>Add to project…: adds the card's row to a project's file (1.1c AC 7).</summary>
-    public RelayCommand? AddToProjectCommand { get; set; }
+    public ICommand? AddToProjectCommand { get; set; }
 
     /// <summary>Remove from project: removes the card's rows from its project's file (1.1c AC 7).</summary>
-    public RelayCommand? RemoveFromProjectCommand { get; set; }
+    public ICommand? RemoveFromProjectCommand { get; set; }
 
     /// <summary>Convert to project…: a new project with this card as its first workstream (1.1c AC 7).</summary>
-    public RelayCommand? ConvertToProjectCommand { get; set; }
+    public ICommand? ConvertToProjectCommand { get; set; }
 
     private string _dutyText = string.Empty;
     private string? _dutyToolTip;
@@ -972,10 +973,10 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
         $"Rename this card's handover file to {System.IO.Path.GetFileName(_handoffRenameTo)}, to match its title. Only while its session is not running.";
 
     /// <summary>Renames the card's handover file to match its title (handoff-names AC 6).</summary>
-    public RelayCommand? RenameHandoffCommand { get; set; }
+    public ICommand? RenameHandoffCommand { get; set; }
 
     /// <summary>Opens the New dialog with this card as the parent, from the card's menu.</summary>
-    public RelayCommand? SpawnFollowOnCommand
+    public ICommand? SpawnFollowOnCommand
     {
         get => _spawnFollowOnCommand;
         set => Set(ref _spawnFollowOnCommand, value);
@@ -1046,22 +1047,22 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     public bool IsBreakerTripped => Workstream.Breaker is not null;
 
     /// <summary>Run mode › Tab: this card runs in a tab from its next start.</summary>
-    public RelayCommand? RunInTabCommand { get; set; }
+    public ICommand? RunInTabCommand { get; set; }
 
     /// <summary>Run mode › Headless: this card runs headless from its next start.</summary>
-    public RelayCommand? RunHeadlessCommand { get; set; }
+    public ICommand? RunHeadlessCommand { get; set; }
 
     /// <summary>Run mode › Project default: this card takes its project's or its role's mode.</summary>
-    public RelayCommand? RunByDefaultCommand { get; set; }
+    public ICommand? RunByDefaultCommand { get; set; }
 
     /// <summary>Open in a tab: ends the card's headless run and resumes its conversation in a tab.</summary>
-    public RelayCommand? OpenInTabCommand { get; set; }
+    public ICommand? OpenInTabCommand { get; set; }
 
     /// <summary>Output…: the card's headless run's output.</summary>
-    public RelayCommand? ShowOutputCommand { get; set; }
+    public ICommand? ShowOutputCommand { get; set; }
 
     /// <summary>Reset breaker: clears the card's tripped breaker.</summary>
-    public RelayCommand? ResetBreakerCommand { get; set; }
+    public ICommand? ResetBreakerCommand { get; set; }
 
     /// <summary>Whether the card's own mode is Tab.</summary>
     public bool RunsInTabByChoice => Workstream.RunMode == Theseus.Model.Running.RunMode.Tab;

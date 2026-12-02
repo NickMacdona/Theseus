@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -20,7 +21,7 @@ public sealed class RoundStateGroupViewModel : ObservableObject, IFoldable
         Boxes = boxes;
         FoldName = Entry(round, state);
         _isOpen = isOpen;
-        ToggleCommand = new RelayCommand(_ => toggle(this));
+        ToggleCommand = new Command(_ => toggle(this));
     }
 
     /// <summary>The fold's entry for a round's state.</summary>

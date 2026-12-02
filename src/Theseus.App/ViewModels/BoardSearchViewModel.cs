@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Theseus.Model.Finding;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -29,8 +30,8 @@ public sealed class BoardSearchViewModel : ObservableObject
             ShowTicks();
             Changed();
         };
-        ClearCommand = new RelayCommand(_ => Clear(), _ => CanClear);
-        FilterByTagCommand = new RelayCommand(parameter => FilterByTag(parameter as string), parameter => parameter is string);
+        ClearCommand = new Command(_ => Clear(), _ => CanClear, this);
+        FilterByTagCommand = new Command(parameter => FilterByTag(parameter as string), parameter => parameter is string, this);
     }
 
     /// <summary>What is typed in the box (item 2). It filters as it changes.</summary>
@@ -119,7 +120,7 @@ public sealed class BoardSearchViewModel : ObservableObject
     }
 
     /// <summary>Clicking a tag on a card: filters by that tag, as ticking it does (item 12).</summary>
-    public RelayCommand FilterByTagCommand { get; }
+    public Command FilterByTagCommand { get; }
 
     /// <summary>Ticks a tag, if it is not ticked already.</summary>
     public void FilterByTag(string? tag)
@@ -202,7 +203,6 @@ public sealed class BoardSearchViewModel : ObservableObject
                 _changed();
                 Raise(nameof(CanClear));
                 Raise(nameof(ClearToolTip));
-                System.Windows.Input.CommandManager.InvalidateRequerySuggested();
             }
         }
     }
@@ -265,7 +265,7 @@ public sealed class BoardSearchViewModel : ObservableObject
     public string FilteredLine => Filter.Describe(_matching, _total);
 
     /// <summary>Clear (item 16): empties the box and unticks every tag.</summary>
-    public RelayCommand ClearCommand { get; }
+    public Command ClearCommand { get; }
 
     /// <summary>Whether Clear has anything to clear.</summary>
     public bool CanClear => _text.Length > 0 || TickedTags.Count > 0 || _hideRest;
@@ -326,7 +326,6 @@ public sealed class BoardSearchViewModel : ObservableObject
         Raise(nameof(CanClear));
         Raise(nameof(ClearToolTip));
         RaiseReadings();
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
     private void RaiseReadings()

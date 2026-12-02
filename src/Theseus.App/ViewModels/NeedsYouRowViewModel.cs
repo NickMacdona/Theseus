@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using Theseus.Model.Links;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -43,28 +44,28 @@ public sealed class NeedsYouRowViewModel : ObservableObject
         _confirm = confirm;
         _satisfy = satisfy;
 
-        OpenReportCommand = new RelayCommand(_ => Open(link.LatestReport?.Document),
-            _ => link.LatestReport?.Document is { } path && File.Exists(path));
-        OpenHandoffCommand = new RelayCommand(_ => Open(handoff), _ => handoff is { } path && File.Exists(path));
-        ConfirmCommand = new RelayCommand(_ => Confirm());
-        AskReasonCommand = new RelayCommand(_ =>
+        OpenReportCommand = new Command(_ => Open(link.LatestReport?.Document),
+            _ => link.LatestReport?.Document is { } path && File.Exists(path), this);
+        OpenHandoffCommand = new Command(_ => Open(handoff), _ => handoff is { } path && File.Exists(path), this);
+        ConfirmCommand = new Command(_ => Confirm());
+        AskReasonCommand = new Command(_ =>
         {
             Reason = "Satisfied by hand";
             IsRejecting = false;
             IsAskingReason = true;
         });
-        AskRejectCommand = new RelayCommand(_ =>
+        AskRejectCommand = new Command(_ =>
         {
             Reason = string.Empty;
             IsRejecting = true;
             IsAskingReason = true;
-        }, _ => reject is not null && IsReported);
-        RejectCommand = new RelayCommand(_ => Refusal = reject?.Invoke(link.Id, Reason) ?? string.Empty,
-            _ => reject is not null && !string.IsNullOrWhiteSpace(Reason));
-        SatisfyCommand = new RelayCommand(_ => Refusal = _satisfy(link.Id, Reason) ?? string.Empty,
-            _ => !string.IsNullOrWhiteSpace(Reason));
-        CancelReasonCommand = new RelayCommand(_ => IsAskingReason = false);
-        NotYetCommand = new RelayCommand(_ => notYet(this), _ => !IsSetAside);
+        }, _ => reject is not null && IsReported, this);
+        RejectCommand = new Command(_ => Refusal = reject?.Invoke(link.Id, Reason) ?? string.Empty,
+            _ => reject is not null && !string.IsNullOrWhiteSpace(Reason), this);
+        SatisfyCommand = new Command(_ => Refusal = _satisfy(link.Id, Reason) ?? string.Empty,
+            _ => !string.IsNullOrWhiteSpace(Reason), this);
+        CancelReasonCommand = new Command(_ => IsAskingReason = false);
+        NotYetCommand = new Command(_ => notYet(this), _ => !IsSetAside, this);
     }
 
     /// <summary>The link this row is about.</summary>
@@ -127,10 +128,10 @@ public sealed class NeedsYouRowViewModel : ObservableObject
         : "Why is it satisfied? Kept with the link.";
 
     /// <summary>Opens the reason box for Reject….</summary>
-    public RelayCommand AskRejectCommand { get; }
+    public Command AskRejectCommand { get; }
 
     /// <summary>Rejects the report for the reason given: it never satisfies the link, and the row leaves NEEDS YOU.</summary>
-    public RelayCommand RejectCommand { get; }
+    public Command RejectCommand { get; }
 
     /// <summary>Whether the reason box for Mark satisfied is showing.</summary>
     public bool IsAskingReason
@@ -154,25 +155,25 @@ public sealed class NeedsYouRowViewModel : ObservableObject
     }
 
     /// <summary>Opens the reported document.</summary>
-    public RelayCommand OpenReportCommand { get; }
+    public Command OpenReportCommand { get; }
 
     /// <summary>Opens the writer's handoff.</summary>
-    public RelayCommand OpenHandoffCommand { get; }
+    public Command OpenHandoffCommand { get; }
 
     /// <summary>Confirms a <c>done</c> or <c>go</c> report at once; any other opens the reason box with the verdict in it.</summary>
-    public RelayCommand ConfirmCommand { get; }
+    public Command ConfirmCommand { get; }
 
     /// <summary>Opens the reason box for Mark satisfied.</summary>
-    public RelayCommand AskReasonCommand { get; }
+    public Command AskReasonCommand { get; }
 
     /// <summary>Satisfies the link for the reason given.</summary>
-    public RelayCommand SatisfyCommand { get; }
+    public Command SatisfyCommand { get; }
 
     /// <summary>Closes the reason box.</summary>
-    public RelayCommand CancelReasonCommand { get; }
+    public Command CancelReasonCommand { get; }
 
     /// <summary>Leaves the report as it is and moves it below the others.</summary>
-    public RelayCommand NotYetCommand { get; }
+    public Command NotYetCommand { get; }
 
     private void Confirm()
     {

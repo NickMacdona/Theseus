@@ -2,6 +2,7 @@ using System.Windows.Threading;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Usage;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -29,7 +30,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         _schedule = schedule;
         _clock = clock;
 
-        RefreshCommand = new RelayCommand(_ => _ = PollAsync(), _ => _schedule.MayPollNow && !_isReading);
+        RefreshCommand = new Command(_ => _ = PollAsync(), _ => _schedule.MayPollNow && !_isReading, this);
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         _timer.Tick += (_, _) => _ = PollAsync();
@@ -39,7 +40,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Reads usage now, if the schedule allows it.</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand { get; }
 
     /// <summary>The five-hour window, or empty while there is no reading.</summary>
     public string SessionText => Describe(_usage.Session);
@@ -113,6 +114,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         }
 
         _isReading = true;
+        RefreshCommand.RaiseCanExecuteChanged();
 
         try
         {

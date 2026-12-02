@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Theseus.Model.Projects;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -33,11 +34,11 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
         Waits = [.. projectWaits.Where(wait => belongs(wait.Item))];
         Rollup = Objective is { } rolled ? Theseus.Model.Projects.Rollup.Of(rolled, group.Pieces, [.. projectWaits.Select(wait => wait.Item)]) : null;
         _isOpen = isOpen;
-        ToggleCommand = new RelayCommand(_ => toggle(this));
-        SelectCommand = new RelayCommand(_ => select(this));
+        ToggleCommand = new Command(_ => toggle(this));
+        SelectCommand = new Command(_ => select(this));
         Criteria = Objective is { } objective ? CriterionViewModel.Of(objective, edits, ownerNames) : [];
         EditObjectiveCommand = Objective is { } edited && edits is not null
-            ? new RelayCommand(_ => edits.EditObjective(edited))
+            ? new Command(_ => edits.EditObjective(edited))
             : null;
 
         var menu = new List<PieceActionViewModel>

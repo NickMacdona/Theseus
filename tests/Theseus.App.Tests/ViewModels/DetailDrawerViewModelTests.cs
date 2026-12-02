@@ -161,6 +161,24 @@ public class DetailDrawerViewModelTests
     }
 
     [Test]
+    public void TheBoardSavingTheSameSetupUnderneath_TellsSaveItHasNothingToSave()
+    {
+        var card = Card("one");
+        _drawer.Show(card);
+        _drawer.WorkingDirectory = @"C:\elsewhere";
+        var raised = 0;
+        _drawer.SaveCommand.CanExecuteChanged += (_, _) => raised++;
+
+        card.Workstream = card.Workstream with { WorkingDirectory = @"C:\elsewhere" };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(raised, Is.GreaterThan(0), "a Save button bound to it must be told to ask again");
+            Assert.That(_drawer.SaveCommand.CanExecute(null), Is.False);
+        });
+    }
+
+    [Test]
     public void EditingSetup_MarksItUnsaved_AndPuttingItBackDoesNot()
     {
         _drawer.Show(Card("one"));

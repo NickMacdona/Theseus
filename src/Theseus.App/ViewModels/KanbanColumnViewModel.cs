@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Theseus.Model.Kanban;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -24,7 +25,7 @@ public sealed class KanbanColumnViewModel : ObservableObject
         _isCollapsed = layout.Collapsed.Contains(column);
         _openWidth = layout.WidthOf(column);
         _changed = changed;
-        ToggleCommand = new RelayCommand(_ => IsCollapsed = !IsCollapsed);
+        ToggleCommand = new Command(_ => IsCollapsed = !IsCollapsed);
     }
 
     /// <summary>The column.</summary>

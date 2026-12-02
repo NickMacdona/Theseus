@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Threading;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Locks;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -51,8 +52,8 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
         DeadlocksFold = _folds.For("section:deadlocks", open: false);
         UnownedFold = _folds.For("section:unowned", open: true);
 
-        ToggleCommand = new RelayCommand(_ => IsOpen = !IsOpen);
-        OpenCommand = new RelayCommand(_ => IsOpen = true);
+        ToggleCommand = new Command(_ => IsOpen = !IsOpen);
+        OpenCommand = new Command(_ => IsOpen = true);
         _book.Changed += OnChanged;
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, (_, _) =>
         {
@@ -97,10 +98,10 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Unfolds every lock, its queue, and every section around them.</summary>
-    public RelayCommand ExpandAllCommand => _folds.ExpandAllCommand;
+    public Command ExpandAllCommand => _folds.ExpandAllCommand;
 
     /// <summary>Folds every lock and section, leaving a list of the lock names.</summary>
-    public RelayCommand CollapseAllCommand => _folds.CollapseAllCommand;
+    public Command CollapseAllCommand => _folds.CollapseAllCommand;
 
     public FoldState NeedsRulingFold { get; }
 
@@ -112,10 +113,10 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
     public FoldState UnownedFold { get; }
 
     /// <summary>Opens or closes the locks panel.</summary>
-    public RelayCommand ToggleCommand { get; }
+    public Command ToggleCommand { get; }
 
     /// <summary>Opens the locks panel, from the Chains tab's header.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>Holders and waiters across every lock, for the command bar button.</summary>
     public int Busy { get; private set; }

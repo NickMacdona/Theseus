@@ -1,3 +1,5 @@
+using Theseus.ViewModels.Primitives;
+
 namespace Theseus.App.ViewModels;
 
 /// <summary>A Testcontainers container no lock holder accounts for, as the locks panel lists it.</summary>
@@ -14,13 +16,13 @@ public sealed class UnownedContainerViewModel : ObservableObject
         Id = id;
         Name = name;
         Image = image;
-        AskRemoveCommand = new RelayCommand(_ => IsConfirmingRemove = true);
-        ConfirmRemoveCommand = new RelayCommand(_ =>
+        AskRemoveCommand = new Command(_ => IsConfirmingRemove = true);
+        ConfirmRemoveCommand = new Command(_ =>
         {
             IsConfirmingRemove = false;
             remove(this);
         });
-        KeepCommand = new RelayCommand(_ => IsConfirmingRemove = false);
+        KeepCommand = new Command(_ => IsConfirmingRemove = false);
     }
 
     /// <summary>Docker's id.</summary>
@@ -70,11 +72,11 @@ public sealed class UnownedContainerViewModel : ObservableObject
     public bool CanAskRemove => !IsConfirmingRemove;
 
     /// <summary>Asks before removing, because a run outside the lock cannot be told apart from a leftover.</summary>
-    public RelayCommand AskRemoveCommand { get; }
+    public Command AskRemoveCommand { get; }
 
     /// <summary>Removes the container.</summary>
-    public RelayCommand ConfirmRemoveCommand { get; }
+    public Command ConfirmRemoveCommand { get; }
 
     /// <summary>Leaves it.</summary>
-    public RelayCommand KeepCommand { get; }
+    public Command KeepCommand { get; }
 }

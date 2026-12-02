@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Theseus.Model.Questions;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -23,11 +24,11 @@ public sealed class AnswerQuestionViewModel : ObservableObject
         CardTitle = cardTitle;
         Question = question.Text;
         Why = string.IsNullOrWhiteSpace(question.Why) ? null : question.Why;
-        Options = [.. question.Options.Select(option => new AnswerOptionViewModel(option, new RelayCommand(_ => Choose(option))))];
+        Options = [.. question.Options.Select(option => new AnswerOptionViewModel(option, new Command(_ => Choose(option))))];
         HasTab = hasTab;
         ReachesWhen = reachesWhen;
-        SendCommand = new RelayCommand(_ => Choose(OwnWords.Trim()), _ => OwnWords.Trim().Length > 0);
-        GoToTabCommand = new RelayCommand(_ => Finish(goToTab: true), _ => HasTab);
+        SendCommand = new Command(_ => Choose(OwnWords.Trim()), _ => OwnWords.Trim().Length > 0, this);
+        GoToTabCommand = new Command(_ => Finish(goToTab: true), _ => HasTab, this);
     }
 
     /// <summary>Raised when an answer is chosen or Go to its tab is pressed, so the window closes.</summary>

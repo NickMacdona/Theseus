@@ -5,6 +5,7 @@ using Theseus.Model.Abstractions;
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using Theseus.Model.Proposals;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -58,19 +59,19 @@ public sealed class NewWorkstreamViewModel : ObservableObject
         _areas = areas;
         _created = created;
 
-        OpenCommand = new RelayCommand(_ => Open(), _ => !IsOpen);
-        CloseCommand = new RelayCommand(_ => IsOpen = false);
-        CreateCommand = new RelayCommand(_ => Create(), _ => CanCreate);
+        OpenCommand = new Command(_ => Open(), _ => !IsOpen, this);
+        CloseCommand = new Command(_ => IsOpen = false);
+        CreateCommand = new Command(_ => Create(), _ => CanCreate, this);
     }
 
     /// <summary>Shows the composer with a fresh, empty workstream.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>Hides the composer without creating anything.</summary>
-    public RelayCommand CloseCommand { get; }
+    public Command CloseCommand { get; }
 
     /// <summary>Writes the plan file and closes.</summary>
-    public RelayCommand CreateCommand { get; }
+    public Command CreateCommand { get; }
 
     /// <summary>Whether the composer is showing.</summary>
     public bool IsOpen
