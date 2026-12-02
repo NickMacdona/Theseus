@@ -31,7 +31,7 @@ public sealed class FeatureFolderTests
         }
 
         Assert.That(misplaced, Is.Empty,
-            "Put the code in a feature folder or a structural folder from docs/architecture.md; a new feature needs the owner's decision and the document's list changed in the same commit");
+            "Put the code in a feature folder or a structural folder from docs/architecture.md, or add a new feature to the document's list in the same commit");
     }
 
     [Test]

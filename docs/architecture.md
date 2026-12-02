@@ -56,8 +56,8 @@ of their types.
 
 ## Features
 
-The same feature folders appear in every layer. The list is closed: a new feature needs the owner's decision and a
-change to this list in the same commit.
+The same feature folders appear in every layer. A new feature is added to this list in the same commit
+as its folder.
 
 <!-- features: read by the placement tests -->
 - Workstreams
