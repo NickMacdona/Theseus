@@ -10,7 +10,12 @@
     <Project Path="src/Theseus.ViewModels/Theseus.ViewModels.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Theseus.Tests/Theseus.Tests.csproj" />
+    <Project Path="tests/Theseus.App.Tests/Theseus.App.Tests.csproj" />
+    <Project Path="tests/Theseus.Architecture.Tests/Theseus.Architecture.Tests.csproj" />
+    <Project Path="tests/Theseus.Infrastructure.Tests/Theseus.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Theseus.Model.Tests/Theseus.Model.Tests.csproj" />
+    <Project Path="tests/Theseus.Server.Tests/Theseus.Server.Tests.csproj" />
+    <Project Path="tests/Theseus.Tests.Support/Theseus.Tests.Support.csproj" />
     <Project Path="tests/Theseus.ViewModels.Tests/Theseus.ViewModels.Tests.csproj" />
   </Folder>
 </Solution>
