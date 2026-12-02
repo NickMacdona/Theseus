@@ -269,6 +269,99 @@ public class BaseFolderTrustTests
         });
     }
 
+    [Test]
+    public void KeepLaunch_AWorktreeUnderABaseFolderWhoseRecordIsFalse_IsLeftTrue_WithItsOtherFields()
+    {
+        var worktree = Worktree(Path.Combine(_work, "feature", "repo"));
+        var root = (JsonObject)JsonNode.Parse(File.ReadAllText(_config))!;
+        root["projects"] = new JsonObject { [Spelled(worktree)] = new JsonObject { ["hasTrustDialogAccepted"] = false, ["allowedTools"] = new JsonArray("Bash") } };
+        File.WriteAllText(_config, root.ToJsonString());
+
+        var outcome = Base().KeepLaunch([Path.Combine(_work, "feature"), worktree]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(outcome.Failure, Is.Null);
+            Assert.That(IsTrusted(Spelled(worktree)), Is.True);
+            Assert.That(Projects()[Spelled(worktree)]?["allowedTools"]?.AsArray().Count, Is.EqualTo(1), "Claude Code's other fields are kept");
+        });
+    }
+
+    [Test]
+    public void KeepLaunch_AnAddedRepositoryUnderABaseFolder_IsTrustedByItsOwnRecord_AndAPlainFolderNeedsNone()
+    {
+        var plain = Directory.CreateDirectory(Path.Combine(_work, "feature")).FullName;
+        var clone = Directory.CreateDirectory(Path.Combine(_work, "clones", "repo")).FullName;
+        Directory.CreateDirectory(Path.Combine(clone, ".git"));
+
+        var outcome = Base().KeepLaunch([plain, clone]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(outcome.Trusted, Does.Contain(Spelled(clone)));
+            Assert.That(IsTrusted(Spelled(clone)), Is.True);
+            Assert.That(Projects().ContainsKey(Spelled(plain)), Is.False, "the base folder's record already covers a plain folder");
+        });
+    }
+
+    [Test]
+    public void KeepLaunch_NeverTrustsAFolderUnderNoBaseFolder()
+    {
+        var elsewhere = Directory.CreateDirectory(Path.Combine(_root, "elsewhere", "repo")).FullName;
+        Directory.CreateDirectory(Path.Combine(elsewhere, ".git"));
+
+        Base().KeepLaunch([elsewhere]);
+
+        Assert.That(Projects().ContainsKey(Spelled(elsewhere)), Is.False);
+    }
+
+    [Test]
+    public void KeepLaunch_NeverTrustsAHoldout_EvenUnderABaseFolder()
+    {
+        var holdout = Worktree(Path.Combine(_work, "holdouts", "scenarios"));
+        var named = Worktree(Path.Combine(_work, "repo" + Theseus.Model.Links.HomeRepo.HoldoutSuffix));
+
+        new BaseFolderTrust(new ClaudeFolderTrust(_config, _undo), _settings, () => [Path.Combine(_work, "holdouts")], Path.Combine(_root, "user"))
+            .KeepLaunch([holdout, named]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Projects().ContainsKey(Spelled(holdout)), Is.False);
+            Assert.That(Projects().ContainsKey(Spelled(named)), Is.False);
+        });
+    }
+
+    [Test]
+    public void Undo_TakesBackTheRecordsSetForLaunches()
+    {
+        var turnedOn = Worktree(Path.Combine(_work, "one", "repo"));
+        var created = Worktree(Path.Combine(_work, "two", "repo"));
+        var root = (JsonObject)JsonNode.Parse(File.ReadAllText(_config))!;
+        root["projects"] = new JsonObject { [Spelled(turnedOn)] = new JsonObject { ["hasTrustDialogAccepted"] = false, ["allowedTools"] = new JsonArray() } };
+        File.WriteAllText(_config, root.ToJsonString());
+        var trust = Base();
+        trust.KeepLaunch([turnedOn, created]);
+        Assert.That(IsTrusted(Spelled(turnedOn)) && IsTrusted(Spelled(created)), Is.True, "set by the launch");
+
+        var outcome = trust.Undo();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(outcome.Succeeded, Is.True, outcome.Message);
+            Assert.That(IsTrusted(Spelled(turnedOn)), Is.False);
+            Assert.That(Projects().ContainsKey(Spelled(created)), Is.False);
+        });
+    }
+
+    // A linked worktree: its .git is a file, so Claude Code keys and walks it as its own working tree.
+    private static string Worktree(string path)
+    {
+        var folder = Directory.CreateDirectory(path).FullName;
+        File.WriteAllText(Path.Combine(folder, ".git"), "gitdir: elsewhere");
+
+        return folder;
+    }
+
     private BaseFolderTrust Base() => new(new ClaudeFolderTrust(_config, _undo), _settings, () => [_holdout], Path.Combine(_root, "user"));
 
     private JsonObject Projects() => JsonNode.Parse(File.ReadAllText(_config))?["projects"] as JsonObject ?? [];
