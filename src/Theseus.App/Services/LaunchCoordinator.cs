@@ -137,6 +137,12 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     public Func<Workstream, string?>? BranchRulesFor { get; set; }
 
     /// <summary>
+    /// Trusts the folders a tab is about to start in and add, as they were arranged, so a launch or resume under a base
+    /// folder is never asked to trust them (objective 1.3g).
+    /// </summary>
+    public Action<IReadOnlyList<string>>? TrustFolders { get; set; }
+
+    /// <summary>
     /// The projects that read now, asked at each start, so a card that joined a project mid-session opens in the
     /// project's window at its next start (project-view AC 20). Null or empty: every card opens where it always did.
     /// </summary>
@@ -259,6 +265,8 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         // Which window this tab joins is the whole of grouping: same name, same window; a name
         // nothing is using yet makes a new one. Nothing else has to exist for sessions to be grouped.
         var windowName = WindowGroupName.For(settings.TerminalWindowName, workstream, settings.AreaWindows, ReadableProjects?.Invoke());
+
+        TrustFolders?.Invoke([launching.WorkingDirectory, .. launching.AddDirectories]);
 
         var request = new WorkstreamLaunchRequest(launching, Guid.NewGuid().ToString("N"), sessionId,
             mode, claudePath, terminal!.ExecutablePath, _launcherPath, _pipeName,

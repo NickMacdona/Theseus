@@ -196,6 +196,7 @@ public partial class App : Application
         };
         _launcher.RelatedFor = chains.RelatedParagraph;
         _launcher.RelatedSince = chains.RelatedSince;
+        _launcher.TrustFolders = folders => shell.Settings.FolderTrust?.KeepLaunch(folders);
 
         if (ChildSessionCheck.Warning() is { } warning)
         {

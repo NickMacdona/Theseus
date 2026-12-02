@@ -52,6 +52,13 @@ public sealed class ClaudeFolderTrust
     public static string KeyOf(string folder) => Spelled(RepositoryRoot.MainOf(folder) ?? Path.GetFullPath(folder));
 
     /// <summary>
+    /// The record that trusts a folder by itself: its own working tree's root, or the folder when it is in no repository.
+    /// Claude Code honours it for a linked worktree without trusting the main clone the worktree belongs to (measured in
+    /// 2.1.334, 2026-12-02).
+    /// </summary>
+    public string OwnKeyOf(string folder) => Spelled(RepositoryRoot.WorkingTreeOf(folder) ?? Path.GetFullPath(folder));
+
+    /// <summary>
     /// The folders Claude Code will ask about, one need per record, in the order given. A folder counts as trusted when
     /// its key is, or any folder from it up to its working tree's root is (above the root when it is in no repository),
     /// as Claude Code's own lookup walks. Missing folders and an unreadable file give nothing to offer.

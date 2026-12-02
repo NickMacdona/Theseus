@@ -20,12 +20,15 @@ tab opens anyway and the status bar says the older one is there, so you can clos
 ### Folder trust
 
 Claude Code asks you to trust a folder the first time a session starts in it or adds it. It looks for a trusted record
-from the start folder upwards, so one record on a plain folder covers every folder under it.
+from the start folder upwards, so one record on a plain folder covers every folder under it, except a repository: its
+look upwards stops at the repository's own root.
 
 Theseus keeps your **base folders** trusted, one record each. They are set once, in **Tools > Options > Folders** and as
 a step of **Tools > Set up Theseus…**, and default to the folder that holds your projects folder and to your worktrees
-folder. Theseus checks the records when it starts and before every card starts, and writes only what is missing. It never
-trusts your home folder, a drive's root, a holdout folder, or a folder inside a repository. **Add…** adds another base
+folder. Theseus checks the records when it starts and before every card starts, and writes only what is missing. Before
+a card starts or resumes, it also trusts each repository or worktree under a base folder that the session starts in or
+adds, with that folder's own record, so those are not asked about either. It never trusts your home folder, a drive's
+root or a holdout folder, and never makes a folder inside a repository a base folder. **Add…** adds another base
 folder, **Reset** goes back to the defaults, and **Undo** takes back every record Theseus set and empties the list.
 Anything outside the base folders, Claude Code asks about as usual.
 

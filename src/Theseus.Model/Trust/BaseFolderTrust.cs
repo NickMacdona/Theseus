@@ -7,9 +7,9 @@ namespace Theseus.Model.Trust;
 /// The base folders Theseus keeps trusted, one plain-folder record each (objective 1.3f, Nigel 2026-11-27: "Having a setting
 /// that requires adding more and more trusted directories really does not work"). Claude Code walks up from a plain start
 /// folder to the first trusted one, so a card that starts in a plain folder under a base folder is never asked; a card with
-/// worktrees starts in its workstream folder for that reason. A repository's record is never written here: a base folder
-/// whose key is not the folder itself (one inside a repository, or a worktree) is refused, as are a home folder, a drive's
-/// root and a holdout.
+/// worktrees starts in its workstream folder for that reason, and each repository a launch starts in or adds gets its own
+/// record (<see cref="KeepLaunch"/>). A base folder whose key is not the folder itself (one inside a repository, or a
+/// worktree) is refused, as are a home folder, a drive's root and a holdout.
 /// </summary>
 public sealed class BaseFolderTrust
 {
@@ -106,22 +106,9 @@ public sealed class BaseFolderTrust
         var full = Full(folder);
         var key = Full(ClaudeFolderTrust.KeyOf(full));
 
-        if (string.Equals(Path.GetPathRoot(full), full, StringComparison.OrdinalIgnoreCase))
+        if (Guarded(full) is { } reason)
         {
-            return $"{full} is a drive's root";
-        }
-
-        // The home folder or anything holding it: a plain folder's trust covers its subfolders.
-        if (_home.Length > 0 && Within(Full(_home), full))
-        {
-            return $"{full} is or holds the home folder";
-        }
-
-        var holdouts = _holdouts().Where(each => !string.IsNullOrWhiteSpace(each)).Select(Full).ToList();
-
-        if (holdouts.Any(holdout => Within(full, holdout) || Within(holdout, full)) || NamedAsAHoldout(full))
-        {
-            return $"{full} is, holds or is inside a holdout folder";
+            return reason;
         }
 
         if (!string.Equals(key, full, StringComparison.OrdinalIgnoreCase))
@@ -182,9 +169,62 @@ public sealed class BaseFolderTrust
         return new BaseTrustOutcome(trusted, refused, outcome.Succeeded ? null : outcome.Message);
     }
 
+    /// <summary>
+    /// Trusts a session's own folder and each folder it adds, before it is launched or resumed, when the folder is under a
+    /// base folder and Claude Code would still ask. Its walk up for a trusted folder stops at a repository's root, so a
+    /// clone or worktree under a base folder is not covered by the base folder's record (proven 2026-12-02 in 2.1.333 and
+    /// 2.1.334; a child record set to false under a trusted plain folder makes no difference). Each such folder gets its own
+    /// working tree's record, never its main clone's; a home folder, a drive's root and a holdout are never trusted, and Undo
+    /// takes these records back with the rest (Nigel's 1.3f decision: no new list or switch).
+    /// </summary>
+    public BaseTrustOutcome KeepLaunch(IEnumerable<string> folders)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+        var kept = Keep();
+
+        if (kept.Failure is not null)
+        {
+            return kept;
+        }
+
+        var bases = Folders.Where(Directory.Exists).Where(folder => Refusal(folder) is null).Select(Full).ToList();
+        var candidates = folders
+            .Where(folder => !string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder))
+            .Select(Full)
+            .Where(folder => bases.Any(baseFolder => Within(folder, baseFolder)))
+            .Where(folder => Guarded(folder) is null && Guarded(Full(_trust.OwnKeyOf(folder))) is null)
+            .ToList();
+
+        var needs = _trust.Needs(candidates)
+            .Select(need => new FolderTrustNeed(need.Folder, _trust.OwnKeyOf(need.Folder)))
+            .DistinctBy(need => need.Key, StringComparer.Ordinal)
+            .ToList();
+
+        if (needs.Count == 0)
+        {
+            return kept;
+        }
+
+        var outcome = _trust.Trust(needs);
+        var stillAsked = _trust.Needs(needs.Select(need => need.Folder)).Select(need => need.Folder).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var trusted = needs.Where(need => !stillAsked.Contains(need.Folder)).Select(need => need.Key).ToList();
+
+        foreach (var key in trusted)
+        {
+            TheseusLog.Information("Folder trust: trusted {Key}, a repository under a base folder that a session starts in or adds", key);
+        }
+
+        if (!outcome.Succeeded)
+        {
+            TheseusLog.Warning("Folder trust: {Result}", outcome.Message);
+        }
+
+        return new BaseTrustOutcome([.. kept.Trusted, .. trusted], kept.Refused, outcome.Succeeded ? null : outcome.Message);
+    }
+
     /// <summary>What Theseus writes, said once in the first-run setup and in Options.</summary>
     public string Explanation() =>
-        $"Theseus keeps each base folder trusted in Claude Code by setting projects[\"<folder>\"].hasTrustDialogAccepted = true in {_trust.ConfigPath}, one record per base folder and nothing else. A session started anywhere under one is then never asked. It never trusts your home folder, a drive's root, a holdout, or a folder inside a repository. Undo takes back every record Theseus set and empties the base folders.";
+        $"Theseus keeps each base folder trusted in Claude Code by setting projects[\"<folder>\"].hasTrustDialogAccepted = true in {_trust.ConfigPath}, one record per base folder, and one for each repository or worktree under a base folder that a session starts in or adds, since Claude Code does not look above a repository's root. A session started anywhere under one is then never asked. It never trusts your home folder, a drive's root or a holdout, and never makes a folder inside a repository a base folder. Undo takes back every record Theseus set and empties the base folders.";
 
     /// <summary>Takes back every record Theseus set and empties the base folders, so nothing is trusted again.</summary>
     public FolderTrustOutcome Undo()
@@ -198,6 +238,30 @@ public sealed class BaseFolderTrust
     {
         _settings.Write(_settings.Read() with { BaseFolders = folders });
         TheseusLog.Information("Folder trust: base folders are now {Folders}", folders.Count == 0 ? "none" : string.Join(", ", folders));
+    }
+
+    // Why a folder may never be trusted at all, whether as a base folder or a launch's: null when it may.
+    private string? Guarded(string full)
+    {
+        if (string.Equals(Path.GetPathRoot(full), full, StringComparison.OrdinalIgnoreCase))
+        {
+            return $"{full} is a drive's root";
+        }
+
+        // The home folder or anything holding it: a plain folder's trust covers its subfolders.
+        if (_home.Length > 0 && Within(Full(_home), full))
+        {
+            return $"{full} is or holds the home folder";
+        }
+
+        var holdouts = _holdouts().Where(each => !string.IsNullOrWhiteSpace(each)).Select(Full).ToList();
+
+        if (holdouts.Any(holdout => Within(full, holdout) || Within(holdout, full)) || NamedAsAHoldout(full))
+        {
+            return $"{full} is, holds or is inside a holdout folder";
+        }
+
+        return null;
     }
 
     // The convention's holdout folder beside a clone, refused even before the holdout folders in force have been read.

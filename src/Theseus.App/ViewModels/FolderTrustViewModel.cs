@@ -62,6 +62,9 @@ public sealed class FolderTrustViewModel : ObservableObject
     /// <summary>Keeps the base folders trusted, at startup and before each launch.</summary>
     public BaseTrustOutcome Keep() => _base.Keep();
 
+    /// <summary>Trusts the repositories under a base folder that a launch starts in or adds, just before it opens.</summary>
+    public BaseTrustOutcome KeepLaunch(IEnumerable<string> folders) => _base.KeepLaunch(folders);
+
     /// <summary>Sets the defaults on an upgraded install; true when it did, for the one banner that says so.</summary>
     public bool SetDefaultsOnUpgrade() => _base.SetDefaultsOnUpgrade();
 
