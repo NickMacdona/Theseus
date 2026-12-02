@@ -27,9 +27,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Theseus.Contracts\Theseus.Contracts.csproj" />
     <ProjectReference Include="..\Theseus.Model\Theseus.Model.csproj" />
-    <ProjectReference Include="..\Theseus.Launcher\Theseus.Launcher.csproj" />
-    <ProjectReference Include="..\Theseus.Hook\Theseus.Hook.csproj" />
+    <ProjectReference Include="..\Theseus.ViewModels\Theseus.ViewModels.csproj" />
+    <!-- Infrastructure and Server are for App/Composition alone; a placement test refuses any other use. -->
+    <ProjectReference Include="..\Theseus.Infrastructure\Theseus.Infrastructure.csproj" />
+    <ProjectReference Include="..\Theseus.Server\Theseus.Server.csproj" />
+    <!-- Build order only: the two executables are copied beside the app, which uses none of their types. -->
+    <ProjectReference Include="..\Theseus.Launcher\Theseus.Launcher.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Theseus.Hook\Theseus.Hook.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <!--

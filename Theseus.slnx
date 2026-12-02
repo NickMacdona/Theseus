@@ -1,9 +1,13 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Theseus.App/Theseus.App.csproj" />
-    <Project Path="src/Theseus.Model/Theseus.Model.csproj" />
+    <Project Path="src/Theseus.Contracts/Theseus.Contracts.csproj" />
     <Project Path="src/Theseus.Hook/Theseus.Hook.csproj" />
+    <Project Path="src/Theseus.Infrastructure/Theseus.Infrastructure.csproj" />
     <Project Path="src/Theseus.Launcher/Theseus.Launcher.csproj" />
+    <Project Path="src/Theseus.Model/Theseus.Model.csproj" />
+    <Project Path="src/Theseus.Server/Theseus.Server.csproj" />
+    <Project Path="src/Theseus.ViewModels/Theseus.ViewModels.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Theseus.Tests/Theseus.Tests.csproj" />
