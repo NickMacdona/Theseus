@@ -109,6 +109,28 @@ public class QuestionLinksTests
         Assert.That(line.Button, Is.EqualTo("Answer: Yes"));
     }
 
+    [Test]
+    public void AQuestionParkedWithSetWaiting_LinksOnlyWholeTitles_AndSaysItsProject()
+    {
+        ProjectViewModel view = ViewWith("theseus", "Theseus", "Ready?", "      Waiting: owner: Should W1 or W2 run tonight? [W1 tonight | W2 tonight]\n",
+            null, ("guards", "Theseus 2.4 W1: the guards ship"), ("theseus-w2", "W2"));
+        WaitItemViewModel parked = view.Waits.Single(line => line.Question.StartsWith("Should W1", StringComparison.Ordinal));
+
+        Assert.That(parked.Links!("W1"), Is.Null, "the old rule linked it to a card whose title contains W1");
+        Assert.That(parked.Links!("W2")?.ToolTip, Is.EqualTo("W2, in Theseus"));
+        Assert.That(parked.AskedBy, Is.EqualTo("Asked in the project Theseus"));
+    }
+
+    [Test]
+    public void APiecesOwnQuestion_SaysTheCardThatAsked_NotThePiece()
+    {
+        ProjectViewModel view = ViewWith("worktree-fixture", "Worktree fixture", "Ready?", string.Empty,
+            "Did the notice say the Clones folder is not set?", ("worktree-fixture-w1", "W1"), ("worktree-fixture-w2", "W2"));
+        WaitItemViewModel line = view.Waits.Single(each => each.Question.StartsWith("Did the notice", StringComparison.Ordinal));
+
+        Assert.That(line.AskedBy, Is.EqualTo("Asked by W1, in the project Worktree fixture"));
+    }
+
     private static WaitItemViewModel Asked(ProjectViewModel view) => view.Waits.Single(line => line.Item.CardKey == Verifier);
 
     private ProjectViewModel WorktreeFixture() =>
@@ -118,15 +140,25 @@ public class QuestionLinksTests
     private ProjectViewModel HeadlessFixture() =>
         View("headless-fixture", "Headless fixture", "Set H1 to headless?", ("headless-fixture-h1", "H1"), ("headless-fixture-t1", "T1"));
 
-    // A project of these cards, each working a piece, and a verifier working none that asks the question.
-    private ProjectViewModel View(string project, string title, string question, params (string Key, string Title)[] cards)
+    private ProjectViewModel View(string project, string title, string question, params (string Key, string Title)[] cards) =>
+        ViewWith(project, title, question, string.Empty, null, cards);
+
+    // A project of these cards, each working a piece, and a verifier working none that asks the question; the criterion's
+    // own lines, such as a parked ask, and the first card's own question when given.
+    private ProjectViewModel ViewWith(string project, string title, string question, string criterion, string? pieceQuestion,
+        params (string Key, string Title)[] cards)
     {
         string rows = string.Concat(cards.Select(card => $"| {card.Key} | {card.Key} | owner/{card.Key} | a-repo |\n"));
         _folder.Write($"{project}/project.md", TestProjectsFolder.ProjectText(title,
-            body: "## Phase 0: Start\n\n### Objective 0.1: Something\n- [ ] A criterion.\n\n**Pipeline:** freeform\n"
+            body: "## Phase 0: Start\n\n### Objective 0.1: Something\n- [ ] A criterion.\n" + criterion + "\n**Pipeline:** freeform\n"
                   + "| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n" + rows));
         ProjectFileReading reading = Read(_folder, project);
-        IReadOnlyList<PieceCard> board = [.. cards.Select(card => new PieceCard(card.Key, card.Title, "#2f80ed", SessionLifecycle.NotStarted))];
+        IReadOnlyList<PieceCard> board = [.. cards.Select((card, at) => at == 0 && pieceQuestion is not null
+            ? new PieceCard(card.Key, card.Title, "#2f80ed", SessionLifecycle.NeedsAttention)
+            {
+                Question = new OwnerQuestion("p", pieceQuestion, IsGuess: false, DateTimeOffset.UnixEpoch) { Options = ["Yes", "No"] },
+            }
+            : new PieceCard(card.Key, card.Title, "#2f80ed", SessionLifecycle.NotStarted))];
         IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, board, []);
         PieceCard asker = new(Verifier, "Verifier of 2.1", "#2f80ed", SessionLifecycle.NeedsAttention)
         {

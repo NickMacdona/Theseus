@@ -208,16 +208,26 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>Follows a link to a card: selects and shows its box, or opens the card when it works none here.</summary>
     public void GoToCard(string key)
     {
+        if (RevealCard(key) is { } node)
+        {
+            _actions.Jumped?.Invoke(node.Name);
+        }
+    }
+
+    // Selects and shows the card's box and returns it, or opens the card when it works none here.
+    private PieceNodeViewModel? RevealCard(string key)
+    {
         if (BoxOf(key) is { } node)
         {
             Reveal(node);
             Select(node);
-            _actions.Jumped?.Invoke(node.Name);
+
+            return node;
         }
-        else
-        {
-            _actions.OpenCard?.Invoke(key);
-        }
+
+        _actions.OpenCard?.Invoke(key);
+
+        return null;
     }
 
     // The box a card works now, or else one it worked.
@@ -275,17 +285,7 @@ public sealed class ProjectViewModel : ObservableObject
         }
         else if (selection.StartsWith(CardPlace, StringComparison.Ordinal))
         {
-            string key = selection[CardPlace.Length..];
-
-            if (BoxOf(key) is { } box)
-            {
-                Reveal(box);
-                Select(box);
-            }
-            else
-            {
-                _actions.OpenCard?.Invoke(key);
-            }
+            RevealCard(selection[CardPlace.Length..]);
         }
         else if (AllNodes.FirstOrDefault(node => node.Name == selection) is { } node)
         {
@@ -1211,18 +1211,22 @@ public sealed class ProjectViewModel : ObservableObject
         return new WaitItemViewModel(item, question, answers, codes, token => QuestionLinkTarget(codes, token));
     }
 
-    // A session's question is asked by a card of this project, since the overview lists this project's cards only; its codes
-    // name this project's cards by their whole titles (Nigel, 2026-12-02).
+    // A question to the owner, asked with ask_owner or parked with set_waiting, is asked in this project, since the overview
+    // lists this project's waits only; its codes name this project's cards by their whole titles (Nigel, 2026-12-02). A piece's
+    // own question names the card working it, not the piece.
     private QuestionCardCodes? CodesFor(WaitItem item)
     {
-        if (item is not { Kind: WaitKind.Answer, Question: not null, CardKey: { } key })
+        if (item is not { Kind: WaitKind.Answer or WaitKind.Decide, Question: not null })
         {
             return null;
         }
 
-        QuestionAsker asker = new(key, item.Subject ?? key, Name, Title);
+        List<NamedCard> cards = [.. AllNodes.Select(node => new NamedCard(node.Piece.CardKey, node.Piece.Card?.Title ?? node.Workstream))];
+        string? asking = item.CardKey is { } key
+            ? cards.FirstOrDefault(card => string.Equals(card.Key, key, StringComparison.OrdinalIgnoreCase))?.Title ?? item.Subject ?? key
+            : null;
 
-        return new QuestionCardCodes(asker, AllNodes.Select(node => new NamedCard(node.Piece.CardKey, node.Piece.Card?.Title ?? node.Workstream)));
+        return new QuestionCardCodes(new QuestionAsker(item.CardKey, asking, Name, Title), cards);
     }
 
     private System.Windows.Input.ICommand? AnswerCommand(WaitItem item, WaitQuestion question, WaitAnswer answer, string project)

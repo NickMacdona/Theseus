@@ -359,13 +359,14 @@ public sealed class ProjectTools
             var question = Text(arguments, "question");
             var options = Strings(arguments, "options").Select(option => option.Trim()).Where(option => option.Length > 0).ToList();
 
-            if (question is null || !question.EndsWith('?') || options.Count is 0 or > 4
+            if (question is null || !question.EndsWith('?') || options.Count < AskOwnerTool.MinOptions || options.Count > AskOwnerTool.MaxOptions
                 || options.Any(option => option.IndexOfAny(['|', '[', ']', ';']) >= 0) || question.IndexOfAny(['[', ']', '|']) >= 0)
             {
                 return ProjectToolOutcome.Refused("A wait on a person needs question, one sentence a colleague understands with no context, "
-                                                  + "ending in \"?\", and options, 1 to 4 short answers each saying the outcome, with no | [ ] or ; (and none of | [ ] in the question). "
+                                                  + "ending in \"?\", and options, 2 to 4 short answers each naming an action and its outcome, with no | [ ] or ; (and none of | [ ] in the question). "
                                                   + "For example: question \"Which night can the bug-fixing project run unattended?\", "
-                                                  + "options [\"Tonight\", \"Tomorrow night\"]. The owner can always answer in his own words as well.");
+                                                  + "options [\"Tonight\", \"Tomorrow night\"]. If the answers cannot be listed, split the question until they can; "
+                                                  + "answering in his own words is a last resort.");
             }
 
             if (Answered(reading, question) is { } answer)

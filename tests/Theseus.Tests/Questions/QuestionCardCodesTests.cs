@@ -14,7 +14,7 @@ public class QuestionCardCodesTests
     [Test]
     public void ACode_NamesTheCardWhoseWholeTitleItIs()
     {
-        var codes = new QuestionCardCodes(Verifier, [new NamedCard("worktree-fixture-w1", "W1"), new NamedCard("worktree-fixture-w2", "W2")]);
+        QuestionCardCodes codes = new(Verifier, [new NamedCard("worktree-fixture-w1", "W1"), new NamedCard("worktree-fixture-w2", "W2")]);
 
         Assert.That(codes.Named("W1"), Is.EqualTo(new NamedCard("worktree-fixture-w1", "W1")));
         Assert.That(codes.Named("W3"), Is.Null, "no such card in the asking card's project");
@@ -23,7 +23,7 @@ public class QuestionCardCodesTests
     [Test]
     public void ACode_NeverNamesACardWhoseTitleOnlyContainsIt()
     {
-        var codes = new QuestionCardCodes(Verifier, [new NamedCard("guards", "Theseus 2.4 W1: the guards ship with Theseus")]);
+        QuestionCardCodes codes = new(Verifier, [new NamedCard("guards", "Theseus 2.4 W1: the guards ship with Theseus")]);
 
         Assert.That(codes.Named("W1"), Is.Null);
     }
@@ -31,7 +31,7 @@ public class QuestionCardCodesTests
     [Test]
     public void TheCodesFoundInAQuestion_AreEachLetterAndNumber()
     {
-        var codes = new QuestionCardCodes(Verifier, []);
+        QuestionCardCodes codes = new(Verifier, []);
 
         Assert.That(codes.Tokens.Matches("Set H1–H4 and Q1–Q4 (leave T1 unset), then start T1 or W12.").Select(match => match.Value),
             Is.EqualTo(new[] { "H1", "H4", "Q1", "Q4", "T1", "T1", "W12" }));
@@ -41,5 +41,11 @@ public class QuestionCardCodesTests
     public void TheAsker_IsSaidByItsCardsTitleAndItsProjectsTitle()
     {
         Assert.That(Verifier.Line, Is.EqualTo("Asked by Verifier of 2.1, in the project Worktree fixture"));
+    }
+
+    [Test]
+    public void AQuestionRecordedWithoutItsCard_SaysOnlyItsProject()
+    {
+        Assert.That(new QuestionAsker(null, null, "worktree-fixture", "Worktree fixture").Line, Is.EqualTo("Asked in the project Worktree fixture"));
     }
 }

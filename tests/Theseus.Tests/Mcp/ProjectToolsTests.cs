@@ -395,6 +395,8 @@ public class ProjectToolsTests
         Assert.That(topic.Text, Does.Contain("needs question").And.Contain("options"));
         Assert.That(Call("set_waiting", Ask("owner", "A night to run it", "Tonight")).Text, Does.Contain("needs question"), "not a question");
         Assert.That(Call("set_waiting", Ask("owner", "Which night?")).Text, Does.Contain("needs question"), "no options");
+        Assert.That(Call("set_waiting", Ask("owner", "Which night?", "Tonight")).Text, Does.Contain("2 to 4 short answers"),
+            "one option: the owner chooses from listed actions (Nigel, 2026-12-02)");
         Assert.That(Call("set_waiting", Ask("the gateway team", "Which night?", "A | B")).Text, Does.Contain("needs question"), "a bar in an option");
         Assert.That(File().Objectives[0].Criteria[0].Waiting, Is.Null, "nothing written");
     }

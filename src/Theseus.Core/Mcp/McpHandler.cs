@@ -666,7 +666,7 @@ public sealed partial class McpHandler
                     {
                         ["type"] = "array",
                         ["items"] = new JsonObject { ["type"] = "string" },
-                        ["description"] = "For a person: 1 to 4 short answers, each saying its outcome. He can always answer in his own words as well.",
+                        ["description"] = "For a person: 2 to 4 short answers, each naming an action and its outcome. Answering in his own words is a last resort.",
                     },
                 },
                 "objective", "criterion", "text", "who"),

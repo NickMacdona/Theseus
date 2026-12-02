@@ -908,7 +908,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <!-- His own words are a last resort, so a smaller link under the choices (Nigel, 2026-12-02). -->
-                    <Button x:Name="OwnWordsLink" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,6,0,0" FontSize="12"
+                    <Button x:Name="OwnWordsLink" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,8,0,0" FontSize="12"
                             Command="{Binding OwnWords.Command}" ToolTip="{Binding OwnWords.Then}"
                             AutomationProperties.Name="{Binding OwnWords.Label}" AutomationProperties.HelpText="{Binding OwnWords.Then}"
                             Visibility="{Binding HasOwnWords, Converter={StaticResource Visible}}">

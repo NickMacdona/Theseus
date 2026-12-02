@@ -157,10 +157,10 @@ public class PieceEventsTests
             new JsonObject
             {
                 ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One.", ["who"] = "owner", ["question"] = "Does it look right?",
-                ["options"] = new JsonArray("It looks right"),
+                ["options"] = new JsonArray("It looks right", "It needs changes"),
             });
 
-        Assert.That(_events.Read().Single() is { Kind: PieceEventKind.Waiting, Objective: "0.1", Criterion: 1, Text: "owner: Does it look right? [It looks right]" },
+        Assert.That(_events.Read().Single() is { Kind: PieceEventKind.Waiting, Objective: "0.1", Criterion: 1, Text: "owner: Does it look right? [It looks right | It needs changes]" },
             Is.True);
     }
 
