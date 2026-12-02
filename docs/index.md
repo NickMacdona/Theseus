@@ -34,6 +34,8 @@ session can carry on where it left off.
 - [Updates](updates.md): how Theseus finds and installs a newer version.
 - [Threat model](threat-model.md): what Theseus's local server trusts and refuses, how an update is checked, and
   what none of it protects against.
+- [Architecture](architecture.md): for anyone changing Theseus: its layers and features, and where each piece of new
+  work belongs.
 - [Keyboard shortcuts](shortcuts.md).
 
 Press **F1** in Theseus, or choose **Help > View help**, to open these pages.
