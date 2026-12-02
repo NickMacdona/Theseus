@@ -1,0 +1,302 @@
+# The project's files that still call a banned API (BannedSymbols.txt). This list may only shrink: move the call
+# behind a port and delete the file's section. A ratchet in the architecture tests pins the number of sections.
+
+[Abstractions/ProcessHandle.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Abstractions/ProcessLauncher.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Abstractions/SystemClock.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Attention/AttentionLog.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Attention/SessionCards.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Attention/WorkLog.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[CiStatus/GitHubStatusClient.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Diagnostics/TheseusLog.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Domain/CardRepos.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Domain/GitBranchReader.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Domain/GitRemoteReader.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Domain/GitRepository.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Domain/PullRequestResolver.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Duties/DutyBook.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Duties/DutyFace.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Guards/AutoModeEnvironment.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Guards/CommandGuardProof.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Guards/GuardInstallation.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Instructions/CommandScan.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Instructions/DirectoryWalk.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Instructions/ImportReferences.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Instructions/InstructionScan.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Launching/ChildSessionCheck.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Launching/ClaudeLocator.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Launching/LauncherClearUp.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Launching/LauncherKit.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Launching/StartFolders.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Links/HoldoutConvention.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Links/HoldoutFolderFile.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Links/HoldoutGuardProof.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Links/HoldoutLocation.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Links/HomeRepo.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Locks/DockerTestContainers.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Locks/LockHistory.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Locks/OrphanCleaner.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Mcp/DutyTools.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Mcp/McpHandler.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Mcp/ProjectTools.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Mcp/SecretFile.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Messaging/LaunchPipeServer.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Persistence/AtomicFile.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Persistence/CardEventLog.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Persistence/DataSnapshots.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Persistence/GuardedFile.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Persistence/JsonLinesFile.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Persistence/PlanStore.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Persistence/RunLog.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Projects/OwnerEventLog.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Projects/PieceEvents.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Projects/PieceRecords.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Projects/ProjectCatalog.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Projects/ProjectFileWriter.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Projects/ProjectFolderWatcher.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Projects/ProjectStarter.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Projects/SpecAtGate.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Projects/WorkstreamArtefactReader.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Proposals/ProposalCheck.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Questions/OwnerQuestionRoot.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Questions/OwnerQuestionStore.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Questions/PermissionPromptStore.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Questions/TranscriptTail.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Resources/SystemProcessTable.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Running/HeadlessProcess.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Running/HeadlessRunner.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Running/RunLedger.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Running/RunProgress.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Sessions/ProcessProbe.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Sessions/SessionRegistryReader.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Sessions/SessionRegistryWatcher.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Sessions/SessionTodoReader.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Sessions/SubagentActivityReader.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Sessions/WorkflowActivityReader.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Sessions/WorkflowRunReader.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Settings/TheseusSettings.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Setup/StopHookRegistration.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Setup/ToolVersions.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Status/StatusSeenStore.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Status/TheseusStatusFile.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Stopping/GitWorkingTree.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Stopping/HandoffPath.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Stopping/HandoffRename.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Stopping/HookInstallation.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Stopping/StopRequestRoot.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Stopping/StopRequestStore.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Stopping/StopTiming.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Terminal/InstalledTerminals.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Terminal/TerminalResolver.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Trust/BaseFolderTrust.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Trust/ClaudeFolderTrust.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Trust/RepositoryRoot.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Updates/GitHubReleaseFeed.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Updates/UpdateDownloader.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Usage/ClaudeAccountReader.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Usage/ClaudeAccountSource.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Usage/CredentialFileSource.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Usage/OAuthUsageClient.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Worktrees/CloneLocator.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Worktrees/GitProcess.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Worktrees/WorktreeClearUp.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+[Worktrees/WorktreePreparer.cs]
+dotnet_diagnostic.RS0030.severity = none

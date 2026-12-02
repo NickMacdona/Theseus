@@ -27,6 +27,20 @@ public sealed partial class RatchetMeasures
             counts[$"non-private static methods, {name}"] = files.Sum(file => Members(file).Count(member => member.Method));
             counts[$"static mutable fields and settable properties, {name}"] = files.Sum(file => Members(file).Count(member => member.MutableField));
             counts[$"extension methods, {name}"] = files.Sum(file => ExtensionMethod().Count(file.Code));
+
+            string suppressions = Path.Combine(project, "BannedApiSuppressions.editorconfig");
+
+            if (File.Exists(suppressions))
+            {
+                counts[$"banned-API suppressions, {name}"] = File.ReadLines(suppressions).Count(line => line.StartsWith('['));
+            }
+        }
+
+        string model = Path.Combine(source.Core, "Theseus.Model.csproj");
+
+        if (File.Exists(model))
+        {
+            counts["package references, Theseus.Model"] = RuntimePackage().Count(File.ReadAllText(model));
         }
 
         counts["lines in ShellViewModel*.cs"] = everything
@@ -117,4 +131,7 @@ public sealed partial class RatchetMeasures
 
     [GeneratedRegex(@"\bProcess\.Start\(")]
     private static partial Regex ProcessStart();
+
+    [GeneratedRegex(@"<PackageReference\b(?![^>]*PrivateAssets=""all"")[^>]*>")]
+    private static partial Regex RuntimePackage();
 }

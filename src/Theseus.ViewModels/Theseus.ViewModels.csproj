@@ -11,4 +11,14 @@
     <ProjectReference Include="..\Theseus.Contracts\Theseus.Contracts.csproj" />
   </ItemGroup>
 
+  <!--
+    View models touch no file or process. BannedSymbols.txt names what they may not call;
+    BannedApiSuppressions.editorconfig lists the files that still do, and may only shrink.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="BannedSymbols.txt" />
+    <EditorConfigFiles Include="BannedApiSuppressions.editorconfig" />
+  </ItemGroup>
+
 </Project>

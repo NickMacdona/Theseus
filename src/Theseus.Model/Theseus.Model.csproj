@@ -10,6 +10,16 @@
     <ProjectReference Include="..\Theseus.Contracts\Theseus.Contracts.csproj" />
   </ItemGroup>
 
+  <!--
+    The model does no I/O. BannedSymbols.txt names what it may not call; BannedApiSuppressions.editorconfig lists the
+    files that still do, one section each. That list may only shrink: a ratchet pins its length.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="BannedSymbols.txt" />
+    <EditorConfigFiles Include="BannedApiSuppressions.editorconfig" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The Time window's Excel export (7.4). MIT licensed; EPPlus is not, for commercial use. -->
     <PackageReference Include="ClosedXML" Version="0.105.0" />

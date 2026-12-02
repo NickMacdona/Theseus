@@ -1,0 +1,6 @@
+T:System.IO.File;A view model touches no file: call the model, which asks its ports
+T:System.IO.FileInfo;A view model touches no file: call the model, which asks its ports
+T:System.IO.Directory;A view model touches no file: call the model, which asks its ports
+T:System.IO.DirectoryInfo;A view model touches no file: call the model, which asks its ports
+T:System.IO.FileStream;A view model touches no file: call the model, which asks its ports
+T:System.Diagnostics.Process;A view model starts no process: call the model, or a desktop port in ViewModels/Ports

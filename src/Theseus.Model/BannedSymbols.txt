@@ -1,0 +1,33 @@
+T:System.IO.File;The model does no I/O: ask a port in Model/Ports or the feature, implemented in Infrastructure
+T:System.IO.FileInfo;The model does no I/O: ask a port in Model/Ports or the feature, implemented in Infrastructure
+T:System.IO.Directory;The model does no I/O: ask a port in Model/Ports or the feature, implemented in Infrastructure
+T:System.IO.DirectoryInfo;The model does no I/O: ask a port in Model/Ports or the feature, implemented in Infrastructure
+T:System.IO.FileStream;The model does no I/O: ask a port in Model/Ports or the feature, implemented in Infrastructure
+T:System.Diagnostics.Process;The model starts and inspects no process: use IProcessRunner or a process port
+T:System.Net.Http.HttpClient;The model makes no network call: ask a port implemented in Infrastructure/Platform
+P:System.DateTime.Now;The model reads no clock: take IClock
+P:System.DateTime.UtcNow;The model reads no clock: take IClock
+P:System.DateTime.Today;The model reads no clock: take IClock
+P:System.DateTimeOffset.Now;The model reads no clock: take IClock
+P:System.DateTimeOffset.UtcNow;The model reads no clock: take IClock
+P:System.TimeZoneInfo.Local;The model reads no machine time zone: take ITimeZone
+M:System.Threading.Thread.Sleep(System.Int32);The model never blocks a thread to wait: take IClock or ITimerSource
+M:System.Threading.Thread.Sleep(System.TimeSpan);The model never blocks a thread to wait: take IClock or ITimerSource
+M:System.Environment.GetEnvironmentVariable(System.String);The model reads no environment: ask a port
+M:System.Environment.GetEnvironmentVariable(System.String,System.EnvironmentVariableTarget);The model reads no environment: ask a port
+M:System.Environment.GetEnvironmentVariables;The model reads no environment: ask a port
+M:System.Environment.SetEnvironmentVariable(System.String,System.String);The model changes no environment: ask a port
+M:System.Environment.ExpandEnvironmentVariables(System.String);The model reads no environment: ask a port
+M:System.Environment.GetFolderPath(System.Environment.SpecialFolder);The model reads no machine folders: ask a port
+M:System.Environment.GetFolderPath(System.Environment.SpecialFolder,System.Environment.SpecialFolderOption);The model reads no machine folders: ask a port
+M:System.Environment.GetCommandLineArgs;The model reads no process facts: ask a port
+M:System.Environment.Exit(System.Int32);The model never ends the process
+P:System.Environment.CurrentDirectory;The model reads no process facts: ask a port
+P:System.Environment.MachineName;The model reads no machine facts: ask a port
+P:System.Environment.UserName;The model reads no machine facts: ask a port
+P:System.Environment.UserDomainName;The model reads no machine facts: ask a port
+P:System.Environment.ProcessId;The model reads no process facts: ask a port
+P:System.Environment.ProcessPath;The model reads no process facts: ask a port
+P:System.Environment.CommandLine;The model reads no process facts: ask a port
+P:System.Environment.TickCount;The model reads no clock: take IClock
+P:System.Environment.TickCount64;The model reads no clock: take IClock
