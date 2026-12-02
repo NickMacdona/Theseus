@@ -58,19 +58,9 @@ field() {
   printf '%s' "$RESPONSE" | node -e 'let s = ""; process.stdin.on("data", c => s += c).on("end", () => { try { const v = JSON.parse(s)[process.argv[1]]; process.stdout.write(v == null ? "" : String(v)); } catch { } })' "$1" 2>/dev/null
 }
 
-# Theseus refuses every lock call without its lock secret, which it writes to its data folder at each start. It goes to
-# curl on stdin, never on a command line another process could read.
-secret_config() {
-  local file="${LOCALAPPDATA:-$HOME/AppData/Local}/Theseus/locks.secret" secret="${THESEUS_LOCKS_SECRET:-}"
-  if [ -z "$secret" ] && [ -r "$file" ]; then
-    secret=$(tr -d '\r\n' < "$file")
-  fi
-  printf 'header = "Authorization: Bearer %s"\n' "$secret"
-}
-
 call() {
   local verb="$1" body="$2" code
-  RESPONSE=$(secret_config | curl -K - -s -m 10 -o - -w '\n%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary "$body" "$URL/$verb" 2>/dev/null)
+  RESPONSE=$(curl -s -m 10 -o - -w '\n%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary "$body" "$URL/$verb" 2>/dev/null)
   code="${RESPONSE##*$'\n'}"
   RESPONSE="${RESPONSE%$'\n'*}"
   case "$code" in
@@ -327,7 +317,7 @@ case "${1:-status}" in
     exit "$result"
     ;;
   status)
-    listing=$(secret_config | curl -K - -s -m 10 "$URL/" 2>/dev/null)
+    listing=$(curl -s -m 10 "$URL/" 2>/dev/null)
     if [ -z "$listing" ]; then
       echo "THESEUS NOT REACHABLE at $URL - no lock can be granted until it is running."
     elif RESPONSE="$listing" && [ "$(field status)" = "refused" ]; then

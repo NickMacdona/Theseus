@@ -1,4 +1,6 @@
 using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
 using Theseus.Model.Updates;
@@ -225,6 +227,59 @@ public class UpdateViewModelTests
         Assert.That(found, Is.EqualTo("No published release of Theseus was found."));
     }
 
+    [Test]
+    public async Task AnUnsignedInstaller_ThatMatchesItsChecksum_IsInstalled()
+    {
+        byte[] installer = Encoding.ASCII.GetBytes("an installer no one has signed");
+        TaskCompletionSource<string> installed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        string folder = Path.Combine(Path.GetTempPath(), $"theseus-update-{Guid.NewGuid():N}");
+        UpdateViewModel updates = new(new InstallerFeed(Release("2026.10.29.100"), installer, Hash(installer)), Running, folder,
+            installed.SetResult);
+
+        try
+        {
+            await updates.CheckAsync();
+            updates.UpdateCommand.Execute(null);
+
+            string path = await installed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.That(await File.ReadAllBytesAsync(path), Is.EqualTo(installer));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+    }
+
+    [Test]
+    public async Task AnInstaller_ThatDoesNotMatchItsChecksum_IsRefused_AndNothingIsInstalled()
+    {
+        byte[] installer = Encoding.ASCII.GetBytes("an installer changed on the way");
+        bool installed = false;
+        string folder = Path.Combine(Path.GetTempPath(), $"theseus-update-{Guid.NewGuid():N}");
+        UpdateViewModel updates = new(new InstallerFeed(Release("2026.10.29.100"), installer, new string('0', 64)), Running,
+            folder, _ => installed = true);
+        TaskCompletionSource refused = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        updates.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(UpdateViewModel.Status) && updates.Status.Contains("SHA-256", StringComparison.Ordinal))
+            {
+                refused.TrySetResult();
+            }
+        };
+
+        await updates.CheckAsync();
+        updates.UpdateCommand.Execute(null);
+        await refused.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.That(installed, Is.False);
+    }
+
+    private static string Hash(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
+
     private static UpdateViewModel Updates(AvailableRelease latest) =>
         new(new Feed(latest), Running, Path.GetTempPath(), _ => { });
 
@@ -242,5 +297,13 @@ public class UpdateViewModelTests
             Failure is null ? Task.FromResult(Latest) : Task.FromException<AvailableRelease?>(Failure);
 
         public Task<byte[]> DownloadAsync(Uri uri, CancellationToken cancellationToken) => Task.FromResult(Array.Empty<byte>());
+    }
+
+    private sealed class InstallerFeed(AvailableRelease latest, byte[] installer, string hash) : IReleaseFeed
+    {
+        public Task<AvailableRelease?> LatestAsync(CancellationToken cancellationToken) => Task.FromResult<AvailableRelease?>(latest);
+
+        public Task<byte[]> DownloadAsync(Uri uri, CancellationToken cancellationToken) =>
+            Task.FromResult(uri == latest.Installer ? installer : Encoding.ASCII.GetBytes($"{hash}  Theseus.msi\n"));
     }
 }

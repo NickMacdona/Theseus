@@ -12,10 +12,9 @@ namespace Theseus.App.Services;
 /// <c>/mcp/&lt;session id&gt;</c>. POST carries every message and gets one JSON object back; there is no
 /// event stream, so GET is refused, which the transport allows.
 ///
-/// Every request passes the <see cref="LocalRequestGate"/> first: a session's own secret for the tools, the lock secret
-/// for the lock calls, and no Origin at all, so a web page cannot reach it by DNS rebinding or from localhost. If the
-/// port cannot be had, Theseus carries on without it and sessions are started without the server rather than pointed
-/// at nothing.
+/// Every request passes the <see cref="LocalRequestGate"/> first, which refuses any Origin, so a web page cannot reach
+/// it by DNS rebinding or from localhost. If the port cannot be had, Theseus carries on without it and sessions are
+/// started without the server rather than pointed at nothing.
 /// </summary>
 public sealed class McpHttpServer : IAsyncDisposable
 {
@@ -116,11 +115,10 @@ public sealed class McpHttpServer : IAsyncDisposable
             var sessionId = path.StartsWith(Path, StringComparison.Ordinal) ? Uri.UnescapeDataString(path[Path.Length..].Trim('/')) : string.Empty;
 
             string? origin = request.Headers["Origin"];
-            string? authorization = request.Headers["Authorization"];
 
             if (_locks is not null && path.StartsWith(LocksPath, StringComparison.Ordinal))
             {
-                if (_gate.ForLocks(origin, authorization) is { } lockRefusal)
+                if (_gate.For(origin) is { } lockRefusal)
                 {
                     await WriteAsync(response, Refused(lockRefusal)).ConfigureAwait(false);
                     return;
@@ -143,7 +141,7 @@ public sealed class McpHttpServer : IAsyncDisposable
                 return;
             }
 
-            if (_gate.ForSession(sessionId, origin, authorization) is { } refusal)
+            if (_gate.For(origin) is { } refusal)
             {
                 await WriteAsync(response, Refused(refusal)).ConfigureAwait(false);
                 return;

@@ -41,13 +41,10 @@ public class McpHttpServerTests
                 new SystemClock()),
             () => DateTimeOffset.UtcNow);
 
-        // One secret for both, so the client carries a single header: LocalTrustTests keeps them apart.
-        var secrets = new SessionSecrets(new byte[32]);
-        _server = new McpHttpServer(handler, port, new LocalRequestGate(secrets, _ => true, secrets.For("session-1")), locks);
+        _server = new McpHttpServer(handler, port, new LocalRequestGate(), locks);
         Assert.That(_server.Start(), Is.True, "the server could not listen on localhost");
 
         _client = new HttpClient();
-        _client.DefaultRequestHeaders.Add("Authorization", $"Bearer {secrets.For("session-1")}");
         _url = TheseusMcp.UrlFor(port, "session-1");
         _locksUrl = $"http://localhost:{port}/locks/";
     }

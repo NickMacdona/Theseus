@@ -429,19 +429,16 @@ public partial class App : Application
                 methods.Read());
         };
 
-        // A session's secret must survive restarts and updates; the lock secret is new at every start.
-        Theseus.Model.Mcp.SessionSecrets sessionSecrets = new Theseus.Model.Mcp.SessionSecrets(new Theseus.Model.Mcp.SecretFile(Path.Combine(DataDirectory, "mcp.key")).ReadOrCreate());
         _mcp = new McpHttpServer(
             mcpHandler,
             Theseus.Model.Mcp.TheseusMcp.DefaultPort,
-            new Theseus.Model.Mcp.LocalRequestGate(sessionSecrets, sessionId => LaunchedSession(sessionId) is not null,
-                new Theseus.Model.Mcp.SecretFile(Path.Combine(DataDirectory, "locks.secret")).Renew()),
+            new Theseus.Model.Mcp.LocalRequestGate(),
             new LockHttpApi(locks, () => DateTimeOffset.UtcNow));
 
         if (_mcp.Start() && _launcher is not null)
         {
             var port = _mcp.Port;
-            _launcher.McpConfigFor = sessionId => Theseus.Model.Mcp.TheseusMcp.ConfigJson(port, sessionId, sessionSecrets.For(sessionId));
+            _launcher.McpConfigFor = sessionId => Theseus.Model.Mcp.TheseusMcp.ConfigJson(port, sessionId);
 
             // Sessions learn from a file, not an event, that Theseus has stopped or restarted: once it
             // has gone it can tell them nothing (Nigel, 2026-10-30).

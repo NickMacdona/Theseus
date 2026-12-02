@@ -11,26 +11,23 @@ using Theseus.Model.Mcp;
 namespace Theseus.Tests.Mcp;
 
 /// <summary>
-/// The local server's trust boundary: a session is who its secret says, not who its path says, and the lock
-/// calls need the lock secret. Nothing is answered for a request from a web page.
+/// The local server's trust boundary (Nigel, 2026-12-02): any process on this machine is answered, with no secret, for
+/// the tools and the locks alike; nothing is answered for a request from a web page.
 /// </summary>
 [TestFixture]
 public class LocalTrustTests
 {
     private const string Launched = "session-launched";
-    private const string LockSecret = "lock-secret-for-this-launch";
 
     private string _directory = string.Empty;
     private McpHttpServer _server = null!;
     private HttpClient _client = null!;
-    private SessionSecrets _secrets = null!;
     private int _port;
 
     [SetUp]
     public void SetUp()
     {
         _directory = Path.Combine(Path.GetTempPath(), $"theseus-local-trust-{Guid.NewGuid():N}");
-        _secrets = new SessionSecrets(Enumerable.Range(1, 32).Select(value => (byte)value).ToArray());
 
         McpHandler handler = new(
             new WorkLog(Path.Combine(_directory, "work.jsonl")),
@@ -47,7 +44,7 @@ public class LocalTrustTests
             () => DateTimeOffset.UtcNow);
 
         _port = FreePort();
-        _server = new McpHttpServer(handler, _port, new LocalRequestGate(_secrets, sessionId => sessionId == Launched, LockSecret), locks);
+        _server = new McpHttpServer(handler, _port, new LocalRequestGate(), locks);
         Assert.That(_server.Start(), Is.True, "the server could not listen on localhost");
         _client = new HttpClient();
     }
@@ -65,122 +62,76 @@ public class LocalTrustTests
     }
 
     [Test]
-    public async Task AValidSessionIdWithNoSecret_IsRefused()
+    public async Task ALaunchedSessionWithNoSecret_IsAnswered()
     {
-        using HttpResponseMessage response = await Mcp(Launched, secret: null);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-    }
-
-    [Test]
-    public async Task AValidSessionIdWithAnotherSessionsSecret_IsRefused()
-    {
-        using HttpResponseMessage response = await Mcp(Launched, _secrets.For("some-other-session"));
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-    }
-
-    [Test]
-    public async Task AnUnknownSessionId_IsRefused_EvenWithTheSecretItWouldHave()
-    {
-        using HttpResponseMessage response = await Mcp("never-launched", _secrets.For("never-launched"));
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-    }
-
-    [Test]
-    public async Task ALaunchedSessionWithItsSecret_IsAnswered()
-    {
-        using HttpResponseMessage response = await Mcp(Launched, _secrets.For(Launched));
+        using HttpResponseMessage response = await Mcp(Launched);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
     [Test]
-    public async Task ARequestWithAnyOrigin_IsRefused_EvenFromLocalhostWithTheSecret()
+    public async Task ASessionTheseusDidNotLaunch_IsAnswered()
     {
-        using HttpResponseMessage response = await Mcp(Launched, _secrets.For(Launched), origin: $"http://localhost:{_port}");
+        using HttpResponseMessage response = await Mcp("started-by-hand");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
+
+    [Test]
+    public async Task ARequestWithAnyOrigin_IsRefused_EvenFromLocalhost()
+    {
+        using HttpResponseMessage response = await Mcp(Launched, origin: $"http://localhost:{_port}");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 
     [Test]
-    public async Task ALockRequestWithNoSecret_IsRefused()
+    public async Task ALockRequestWithNoSecret_IsAnswered()
     {
-        using HttpResponseMessage response = await Locks("request", null);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-    }
-
-    [Test]
-    public async Task TheLockListingWithNoSecret_IsRefused()
-    {
-        using HttpResponseMessage response = await _client.GetAsync($"http://localhost:{_port}/locks/");
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-    }
-
-    [Test]
-    public async Task ALockRequestWithASessionsSecretInsteadOfTheLockSecret_IsRefused()
-    {
-        using HttpResponseMessage response = await Locks("request", _secrets.For(Launched));
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-    }
-
-    [Test]
-    public async Task ALockRequestWithTheLockSecret_IsAnswered()
-    {
-        using HttpResponseMessage response = await Locks("request", LockSecret);
+        using HttpResponseMessage response = await Locks("request");
         JsonNode answer = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
 
         Assert.That(answer["status"]!.GetValue<string>(), Is.EqualTo("granted"));
     }
 
     [Test]
-    public async Task ARefusal_SaysWhyInPlainWords()
+    public async Task TheLockListingWithNoSecret_IsAnswered()
     {
-        using HttpResponseMessage response = await Locks("request", null);
+        using HttpResponseMessage response = await _client.GetAsync($"http://localhost:{_port}/locks/");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
+
+    [Test]
+    public async Task ALockRequestFromAWebPage_IsRefused_AndSaysWhyInPlainWords()
+    {
+        using HttpResponseMessage response = await Locks("request", origin: "https://example.com");
         JsonNode answer = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
 
-        Assert.That(answer["detail"]!.GetValue<string>(), Does.Contain("secret"));
+        Assert.That((response.StatusCode, answer["detail"]!.GetValue<string>()),
+            Is.EqualTo((HttpStatusCode.Forbidden, "Requests from web pages are refused.")));
     }
 
     [Test]
-    public void TheMcpConfig_CarriesTheSessionsSecretAsABearerHeader()
+    public void TheMcpConfig_CarriesNoHeaders()
     {
-        JsonNode config = JsonNode.Parse(TheseusMcp.ConfigJson(_port, Launched, _secrets.For(Launched)))!;
+        JsonNode config = JsonNode.Parse(TheseusMcp.ConfigJson(_port, Launched))!;
 
-        Assert.That(config["mcpServers"]!["theseus"]!["headers"]!["Authorization"]!.GetValue<string>(),
-            Is.EqualTo($"Bearer {_secrets.For(Launched)}"));
+        Assert.That(config["mcpServers"]!["theseus"]!["headers"], Is.Null);
     }
 
-    [Test]
-    public void EachSession_HasItsOwnSecret_AndTheSameOneAfterARestart()
-    {
-        SessionSecrets restarted = new(Enumerable.Range(1, 32).Select(value => (byte)value).ToArray());
+    private async Task<HttpResponseMessage> Mcp(string sessionId, string? origin = null) =>
+        await Send(TheseusMcp.UrlFor(_port, sessionId), """{"jsonrpc":"2.0","id":1,"method":"ping"}""", origin);
 
-        Assert.That(_secrets.For("a"), Is.Not.EqualTo(_secrets.For("b")));
-        Assert.That(restarted.For("a"), Is.EqualTo(_secrets.For("a")));
-    }
+    private async Task<HttpResponseMessage> Locks(string verb, string? origin = null) =>
+        await Send($"http://localhost:{_port}/locks/{verb}", """{"lock":"tests","who":"Legacy job migration","purpose":"PersistenceTests.Jobs"}""", origin);
 
-    private async Task<HttpResponseMessage> Mcp(string sessionId, string? secret, string? origin = null) =>
-        await Send(TheseusMcp.UrlFor(_port, sessionId), """{"jsonrpc":"2.0","id":1,"method":"ping"}""", secret, origin);
-
-    private async Task<HttpResponseMessage> Locks(string verb, string? secret) =>
-        await Send($"http://localhost:{_port}/locks/{verb}", """{"lock":"tests","who":"Legacy job migration","purpose":"PersistenceTests.Jobs"}""", secret, null);
-
-    private async Task<HttpResponseMessage> Send(string url, string json, string? secret, string? origin)
+    private async Task<HttpResponseMessage> Send(string url, string json, string? origin)
     {
         using HttpRequestMessage request = new(HttpMethod.Post, url)
         {
             Content = new StringContent(json, Encoding.UTF8, "application/json"),
         };
-
-        if (secret is not null)
-        {
-            request.Headers.Add("Authorization", $"Bearer {secret}");
-        }
 
         if (origin is not null)
         {

@@ -31,11 +31,14 @@ public sealed class UpdateViewModel : ObservableObject
     /// <param name="currentVersion">The running build's stamp.</param>
     /// <param name="downloadDirectory">Where a verified installer is saved before it runs.</param>
     /// <param name="install">Runs a verified installer and closes Theseus, given its path.</param>
-    /// <param name="signature">Checks the installer's signature before it runs; Theseus's own publisher unless a test says otherwise.</param>
+    /// <param name="signature">
+    /// Checks the installer's signature before it runs. None by default until releases are signed; then
+    /// <c>new AuthenticodeSignature(AuthenticodeSignature.TheseusPublisher)</c> (Nigel, 2026-12-02).
+    /// </param>
     public UpdateViewModel(IReleaseFeed feed, string currentVersion, string downloadDirectory, Action<string> install,
         IInstallerSignature? signature = null)
     {
-        _signature = signature ?? new AuthenticodeSignature(AuthenticodeSignature.TheseusPublisher);
+        _signature = signature ?? new NoSignatureCheck();
         _feed = feed;
         _currentVersion = currentVersion;
         _downloadDirectory = downloadDirectory;

@@ -163,13 +163,10 @@ public class PerformanceBaselineTests
     {
         int port = FreePort();
 
-        const string lockSecret = "baseline-lock-secret";
-        await using McpHttpServer server = new(handler, port,
-            new LocalRequestGate(new SessionSecrets(new byte[32]), _ => false, lockSecret), new LockHttpApi(book, () => DateTimeOffset.UtcNow));
+        await using McpHttpServer server = new(handler, port, new LocalRequestGate(), new LockHttpApi(book, () => DateTimeOffset.UtcNow));
         Assert.That(server.Start(), Is.True);
 
         using HttpClient client = new();
-        client.DefaultRequestHeaders.Add("Authorization", $"Bearer {lockSecret}");
         string url = $"http://localhost:{port}/locks/";
         JsonNode holder = await Post(client, url + "request",
             """{"lock":"tests","who":"holder","purpose":"suite","mode":"process","scope":"sql-containers"}""");
