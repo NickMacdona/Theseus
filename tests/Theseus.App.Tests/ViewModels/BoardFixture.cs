@@ -23,7 +23,7 @@ internal sealed class BoardFixture
     private readonly FakeSettingsStore _settings = new();
 
     /// <summary>The plan files the board reads, for anything else that writes them.</summary>
-    public IPlanStore Plans => _plans;
+    public ISessionPlanFiles Plans => _plans;
 
     /// <summary>The board under test.</summary>
     public BoardViewModel Board { get; }
@@ -126,7 +126,7 @@ internal sealed class BoardFixture
         Board.Cards.FirstOrDefault(card =>
             string.Equals(card.Key, key, StringComparison.OrdinalIgnoreCase));
 
-    private sealed class FakePlanStore : IPlanStore
+    private sealed class FakePlanStore : ISessionPlanFiles
     {
         private readonly Dictionary<string, SessionPlan> _plans = new(StringComparer.OrdinalIgnoreCase);
 

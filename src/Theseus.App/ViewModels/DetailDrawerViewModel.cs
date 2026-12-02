@@ -21,7 +21,7 @@ namespace Theseus.App.ViewModels;
 /// </summary>
 public sealed class DetailDrawerViewModel : ObservableObject
 {
-    private readonly IPlanStore _plans;
+    private readonly ISessionPlanFiles _plans;
     private readonly IRunLog _runs;
     private readonly IWorkflowRunReader _workflows;
     private readonly Action<WorkstreamCardViewModel> _saved;
@@ -50,7 +50,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
     /// <summary>Creates the drawer over the stores it reads and writes.</summary>
     /// <param name="archived">Puts the workstream away, or brings it back.</param>
     /// <param name="removed">Destroys the workstream.</param>
-    public DetailDrawerViewModel(IPlanStore plans, IRunLog runs, IWorkflowRunReader workflows,
+    public DetailDrawerViewModel(ISessionPlanFiles plans, IRunLog runs, IWorkflowRunReader workflows,
         Action<WorkstreamCardViewModel> saved,
         Action<WorkstreamCardViewModel, bool>? archived = null,
         Action<WorkstreamCardViewModel>? removed = null)

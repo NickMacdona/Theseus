@@ -104,7 +104,7 @@ public class NewWorkstreamPlacementTests
         return new NewWorkstreamViewModel(new FakePlans(), new FakeColours(), () => Stages, () => areas ?? Areas, made.Add);
     }
 
-    private sealed class FakePlans : IPlanStore
+    private sealed class FakePlans : ISessionPlanFiles
     {
         private readonly Dictionary<string, SessionPlan> _plans = new(StringComparer.OrdinalIgnoreCase);
 

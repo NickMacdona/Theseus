@@ -8,7 +8,7 @@ using Theseus.Model.Running;
 namespace Theseus.App.ViewModels;
 
 /// <summary>Headless runs on the board: card faces, the running and queued counts, breakers and their Reset, and Open in a tab.</summary>
-public sealed partial class ShellViewModel : IRunRequests
+public sealed partial class ShellViewModel
 {
     /// <summary>Who a breaker's pause is recorded as, so the board can tell it from the owner's own pause.</summary>
     public const string BreakerPauser = "breaker";

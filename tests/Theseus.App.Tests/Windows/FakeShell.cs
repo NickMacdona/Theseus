@@ -43,7 +43,7 @@ internal sealed class FakeShell : System.ComponentModel.INotifyPropertyChanged
     }
 
     /// <summary>Creates a shell over a board, with a drawer over the same plans.</summary>
-    public FakeShell(BoardViewModel board, IPlanStore plans)
+    public FakeShell(BoardViewModel board, ISessionPlanFiles plans)
     {
         Board = board;
         Drawer = new DetailDrawerViewModel(plans, new NoRunLog(), new NoWorkflowRuns(), board.Persist);

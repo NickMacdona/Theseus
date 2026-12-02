@@ -157,7 +157,7 @@ public class NewWorkstreamProposalTests
         return new NewWorkstreamViewModel(store, new FakeColours(), () => ["New", "Doing"], () => ["Ideas", "Research"], made.Add);
     }
 
-    private sealed class FakePlans : IPlanStore
+    private sealed class FakePlans : ISessionPlanFiles
     {
         private readonly Dictionary<string, SessionPlan> _plans = new(StringComparer.OrdinalIgnoreCase);
 

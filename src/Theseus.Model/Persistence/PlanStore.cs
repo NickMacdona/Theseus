@@ -6,7 +6,7 @@ using Theseus.Model.Domain;
 namespace Theseus.Model.Persistence;
 
 /// <inheritdoc />
-public sealed class PlanStore : IPlanStore
+public sealed class PlanStore : ISessionPlanFiles
 {
     private readonly string _directory;
     private readonly int _attempts;

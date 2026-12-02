@@ -14,7 +14,7 @@ namespace Theseus.App.ViewModels;
 /// Duties and the overnight queue on the board: a timer and every board refresh look at each duty, give the card its run
 /// in the way its state allows, and keep every run, wait, skip and end in the card's History and the Theseus log.
 /// </summary>
-public sealed partial class ShellViewModel : IDutyDelivery
+public sealed partial class ShellViewModel
 {
     private static readonly TimeSpan DutyLook = TimeSpan.FromSeconds(30);
     private DutyBook? _duties;

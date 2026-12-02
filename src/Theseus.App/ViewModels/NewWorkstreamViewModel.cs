@@ -11,7 +11,7 @@ namespace Theseus.App.ViewModels;
 /// <summary>Creates a workstream from scratch and optionally starts it straight away.</summary>
 public sealed class NewWorkstreamViewModel : ObservableObject
 {
-    private readonly IPlanStore _plans;
+    private readonly ISessionPlanFiles _plans;
     private readonly ITabColourAllocator _colours;
     private readonly Func<IReadOnlyList<string>> _stages;
     private readonly Func<IReadOnlyList<string>> _areas;
@@ -42,7 +42,7 @@ public sealed class NewWorkstreamViewModel : ObservableObject
     /// </param>
     /// <param name="briefFolderName">The board's brief folder, relative to the working directory.</param>
     public NewWorkstreamViewModel(
-        IPlanStore plans,
+        ISessionPlanFiles plans,
         ITabColourAllocator colours,
         Func<IReadOnlyList<string>> stages,
         Func<IReadOnlyList<string>> areas,

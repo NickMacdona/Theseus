@@ -201,7 +201,7 @@ internal sealed class ShellFixture : IDisposable
         public void Disconnected(string ticket) => Said.Add("disconnected");
     }
 
-    private sealed class CountingPlans(IPlanStore inner) : IPlanStore
+    private sealed class CountingPlans(ISessionPlanFiles inner) : ISessionPlanFiles
     {
         public int Calls { get; set; }
 

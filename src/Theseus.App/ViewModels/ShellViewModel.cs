@@ -41,7 +41,7 @@ public sealed partial class ShellViewModel : ObservableObject
     // question. Trust given to an added folder is never recorded, so the records alone would keep a running session
     // that the registry misses (after /clear, say) at that question for good.
     private readonly Dictionary<string, DateTimeOffset> _notYetRegistered = new(StringComparer.OrdinalIgnoreCase);
-    private readonly IPlanStore _plans;
+    private readonly ISessionPlanFiles _plans;
     private readonly IRunLog _runs;
 
     /// <summary>The questions sessions have open for the owner (1.6), shared with ask_owner and the hook.</summary>
@@ -57,7 +57,7 @@ public sealed partial class ShellViewModel : ObservableObject
         SessionsViewModel sessions,
         ISettingsStore settings,
         LaunchCoordinator launcher,
-        IPlanStore plans,
+        ISessionPlanFiles plans,
         IRunLog runs,
         ISessionTodoReader todos,
         ITabColourAllocator colours,

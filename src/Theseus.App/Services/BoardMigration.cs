@@ -17,7 +17,7 @@ namespace Theseus.App.Services;
 public static class BoardMigration
 {
     /// <summary>Splits the board if it has not been split, and says whether it did.</summary>
-    public static bool Run(ISettingsStore settings, IBoardRepository board, IPlanStore plans)
+    public static bool Run(ISettingsStore settings, IBoardRepository board, ISessionPlanFiles plans)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(board);

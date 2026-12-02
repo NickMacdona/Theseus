@@ -10,7 +10,7 @@ namespace Theseus.App.ViewModels;
 /// <summary>The board: lanes of cards, rebuilt from the plans on disk.</summary>
 public sealed class BoardViewModel : ObservableObject
 {
-    private readonly IPlanStore _plans;
+    private readonly ISessionPlanFiles _plans;
     private readonly IBoardRepository _board;
     private readonly ISettingsStore _settings;
     private string _status = string.Empty;
@@ -32,7 +32,7 @@ public sealed class BoardViewModel : ObservableObject
     private IBoardCard? _current;
 
     /// <summary>Creates the board over its stores.</summary>
-    public BoardViewModel(IPlanStore plans, IBoardRepository board, ISettingsStore settings)
+    public BoardViewModel(ISessionPlanFiles plans, IBoardRepository board, ISettingsStore settings)
     {
         _plans = plans;
         _board = board;

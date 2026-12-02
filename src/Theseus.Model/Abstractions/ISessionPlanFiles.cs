@@ -7,7 +7,7 @@ namespace Theseus.Model.Abstractions;
 /// validation is reported as absent rather than as a parse error, because the caller's correct
 /// response is identical in both cases: keep the last known good version.
 /// </summary>
-public interface IPlanStore
+public interface ISessionPlanFiles
 {
     /// <summary>Every workstream key that has a plan file.</summary>
     IReadOnlyList<string> Keys();
