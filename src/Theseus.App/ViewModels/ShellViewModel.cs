@@ -1533,56 +1533,54 @@ public sealed partial class ShellViewModel : ObservableObject
     public void ApplyTheme() => ThemeApplier.Apply(_theme);
 
     /// <summary>Re-reads the plans, the board and the live sessions.</summary>
-    public void Refresh()
+    public void Refresh() => Steps.Pass("Refresh", RefreshSteps);
+
+    /// <summary>
+    /// Times start-up and every step of a refresh, and tells the UI-lag heartbeat which step held the thread; set by the
+    /// app, so the heartbeat and start-up share it (Nigel, 2026-12-01).
+    /// </summary>
+    public StepTimer Steps { get; set; } = new(TimeProvider.System, new StepLog(TheseusLog.Debug, TheseusLog.Information));
+
+    private void RefreshSteps()
     {
         _published = null;
-        Timed("board", Board.Refresh);
+        Steps.Time("board", Board.Refresh);
 
         // A refresh replaces every card, so the new ones need telling where to report a tick. Wiring
         // this only when the grid changes left the selection count frozen at whatever it said before
         // the last refresh.
-        WireLanes();
-        Timed("sessions", Sessions.Refresh);
-        Timed("lifecycles", SyncLifecycles);
-        Timed("projects", WireProjects);
+        Steps.Time("lanes", WireLanes);
+        Steps.Time("sessions", Sessions.Refresh);
+        Steps.Time("lifecycles", SyncLifecycles);
+        Steps.Time("projects", WireProjects);
 
         // Again, now each card's project is set: sessions read it there, and a card that seemed in no project had its
         // proposals wait for the owner (Nigel, 2026-11-24).
         if (_published is { } published)
         {
-            PublishSnapshot(published);
+            Steps.Time("snapshot", () => PublishSnapshot(published));
         }
 
-        Timed("regroup", Board.Regroup);
-        Timed("pull requests", SyncPullRequests);
-        WireAdoption();
+        Steps.Time("regroup", Board.Regroup);
+        Steps.Time("pull requests", SyncPullRequests);
+        Steps.Time("adoption", WireAdoption);
 
         // The strip is answered by what is on the board and which sessions are alive, and a refresh
         // changes both. Without this it would still name a session that had gone.
-        Timed("stops", StopsChanged);
-        Timed("account", () => SyncAccount());
-        _stopRequests.Sweep(DateTimeOffset.UtcNow, _closed.IsFinished);
-        Tells.Waiting.Sweep(DateTimeOffset.UtcNow, _ => true);
-        LapseStartRequests();
+        Steps.Time("stops", StopsChanged);
+        Steps.Time("account", () => SyncAccount());
+        Steps.Time("sweeps", () =>
+        {
+            _stopRequests.Sweep(DateTimeOffset.UtcNow, _closed.IsFinished);
+            Tells.Waiting.Sweep(DateTimeOffset.UtcNow, _ => true);
+            LapseStartRequests();
+        });
 
         // Last, once lifecycles and the projects' running state are set, which its words read.
-        Drawer.RefreshStart();
+        Steps.Time("drawer", Drawer.RefreshStart);
 
         // A turn that ends is what lets a waiting duty go, so it is looked at on every refresh, not only by its timer.
-        TickDuties();
-    }
-
-    // Start-up has taken anything from 4 seconds to over 2 minutes on the same machine, with nothing
-    // logged in between. A slow step names itself.
-    private static void Timed(string step, Action action)
-    {
-        var watch = Stopwatch.StartNew();
-        action();
-
-        if (watch.Elapsed > SlowStep)
-        {
-            TheseusLog.Information("Refreshing the board: {Step} took {Seconds:0.0}s", step, watch.Elapsed.TotalSeconds);
-        }
+        Steps.Time("duties", TickDuties);
     }
 
     /// <summary>
@@ -3913,8 +3911,6 @@ public sealed partial class ShellViewModel : ObservableObject
     /// slow turn, short enough that one made this evening cannot interrupt tomorrow morning.
     /// </summary>
     private static readonly TimeSpan StopRequestLife = TimeSpan.FromHours(4);
-
-    private static readonly TimeSpan SlowStep = TimeSpan.FromSeconds(1);
 
     private void BeginStop(IReadOnlyList<StopStep> steps, bool keepQueued = false)
     {
