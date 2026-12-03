@@ -124,16 +124,16 @@ dotnet_diagnostic.RS0030.severity = none
 [Primitives/ClaudeJsonFile.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Projects/PieceEvents.cs]
+[Projects/Pieces/PieceEvents.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Projects/PieceRecords.cs]
+[Projects/Pieces/PieceRecords.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Projects/ProjectStarter.cs]
+[Projects/Lifecycle/ProjectStarter.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Projects/SpecAtGate.cs]
+[Projects/Gates/SpecAtGate.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 [Proposals/ProposalCheck.cs]
