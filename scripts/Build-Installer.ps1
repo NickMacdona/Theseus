@@ -77,6 +77,12 @@ if (-not (Test-Path $shim)) { throw 'The publish produced no Theseus.Launcher.ex
 $hook = Join-Path $staging 'Theseus.Hook.exe'
 if (-not (Test-Path $hook)) { throw 'The publish produced no Theseus.Hook.exe. Stop could only ever use the clipboard.' }
 
+foreach ($assembly in 'Theseus.Launcher.dll', 'Theseus.Hook.dll') {
+    if (-not (Test-Path (Join-Path $staging $assembly))) {
+        throw "The publish produced no $assembly. Its .exe is only a starter and fails without it."
+    }
+}
+
 # The full stamp identifies the build; the MSI gets only the date, which is all it can carry.
 $stamp = (Get-Item $application).VersionInfo.FileVersion
 $parts = $stamp.Split('.')

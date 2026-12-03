@@ -41,9 +41,12 @@
     <!-- Infrastructure and Server are for App/Composition alone; a placement test refuses any other use. -->
     <ProjectReference Include="..\Theseus.Infrastructure\Theseus.Infrastructure.csproj" />
     <ProjectReference Include="..\Theseus.Server\Theseus.Server.csproj" />
-    <!-- Build order only: the two executables are copied beside the app, which uses none of their types. -->
-    <ProjectReference Include="..\Theseus.Launcher\Theseus.Launcher.csproj" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="..\Theseus.Hook\Theseus.Hook.csproj" ReferenceOutputAssembly="false" />
+    <!-- App uses none of their types, but each .exe is only a starter for its .dll: both must be published beside the
+         app, or every Stop hook and every session launch fails. -->
+    <ProjectReference Include="..\Theseus.Launcher\Theseus.Launcher.csproj" ReferenceOutputAssembly="false"
+                      OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <ProjectReference Include="..\Theseus.Hook\Theseus.Hook.csproj" ReferenceOutputAssembly="false"
+                      OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--
