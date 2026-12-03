@@ -144,6 +144,9 @@ public sealed record ProjectViewActions(
     /// <summary>Archive project, by project name: as Close, and its cards archived too; null offers none.</summary>
     public Action<string>? ArchiveProject { get; init; }
 
+    /// <summary>Keeps a card in one project, by card key and project name, taking its rows out of the others that name it.</summary>
+    public Action<string, string>? KeepInProject { get; init; }
+
     /// <summary>The pending proposals a card raised, as the board's Chains panel shows them (1.1e item 30); null in tests.</summary>
     public Func<string, IReadOnlyList<ProposalRowViewModel>>? ProposalsOf { get; init; }
 }

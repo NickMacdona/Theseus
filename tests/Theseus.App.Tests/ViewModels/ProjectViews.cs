@@ -73,6 +73,7 @@ internal sealed class ProjectViews
         ClearVerifiers = project => Ran.Add($"ClearVerifiers:{project}"),
         OpenLinks = key => Ran.Add($"OpenLinks:{key}"),
         StartVerifier = key => Ran.Add($"StartVerifier:{key}"),
+        KeepInProject = (key, project) => Ran.Add($"KeepInProject:{key}:{project}"),
     };
 
     public ProjectViewEdits Edits => new((_, criterion, ticked) => Edited.Add($"Tick:{criterion.Line}:{ticked}"),
@@ -176,6 +177,23 @@ internal sealed class ProjectViews
         ProjectOverview overview = ProjectOverview.For(reading.File!, pieces, [], proposals, 0, startRequests, key => $"title of {key}");
 
         return ProjectViewModel.Build(reading, pieces, LinksOn([], cards), Tabs(OneProject), Settings, Actions, null, Edits, null,
+            overview);
+    }
+
+    /// <summary>One's view, its card named by a second project, alpha, too: read as the shell reads it, through the projects.</summary>
+    public ProjectViewModel OneAlsoInAlpha()
+    {
+        WriteOne(_folder, "feature", null);
+        _folder.Write("alpha/project.md", TestProjectsFolder.ProjectText("Alpha", body: "## Phase 0: Start\n\n### Objective 0.1: X\n"
+            + "- [ ] A.\n\n**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n"
+            + $"| {ACard} | alpha-piece | owner/x | a-repo |\n"));
+        IReadOnlyList<ProjectFileReading> readings = new ProjectFileRepository().ReadAll(_folder.Folder);
+        IReadOnlyList<PieceCard> cards = [Card(ACard, SessionLifecycle.Idle)];
+        Project one = new ProjectSet(readings, ProjectMembers.From(readings), new ProjectBoardFacts([], [], cards, [], StageReports.None))
+            .Named(OneProject)!;
+        ProjectOverview overview = one.Overview(new ProjectOverviewFacts([], [], key => $"title of {key}"));
+
+        return ProjectViewModel.Build(one.Reading, one.Pieces, LinksOn([], cards), Tabs(OneProject), Settings, Actions, null, Edits, null,
             overview);
     }
 

@@ -62,4 +62,7 @@ public enum WaitKind
 
     /// <summary>A card's headless run stopped at a budget limit; the owner can raise it, then start the card.</summary>
     RaiseBudget,
+
+    /// <summary>A card two projects' tables name: the owner keeps it in one, and its rows leave the others.</summary>
+    KeepInOneProject,
 }

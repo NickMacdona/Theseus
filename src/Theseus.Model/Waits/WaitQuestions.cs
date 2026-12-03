@@ -95,6 +95,12 @@ public static class WaitQuestions
             ]),
             WaitKind.RaiseBudget => new WaitQuestion($"{work} stopped at its spending limit. Raise the limit?", why,
                 [new("Change the limit…", "Options opens at the spending limits; start it again once raised.", WaitAnswerAction.ChangeLimit)]),
+            WaitKind.KeepInOneProject => new WaitQuestion(
+                $"{work} is in {string.Join(" and ", item.Options)}. Which project keeps it?", why,
+                [
+                    .. item.Options.Select(project => new WaitAnswer($"Keep it in {project}",
+                        $"Its rows are taken out of the other project's file, and it shows in {project} only.", WaitAnswerAction.KeepInProject, project)),
+                ]),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Kind, "Every kind of wait needs its question."),
         };
     }

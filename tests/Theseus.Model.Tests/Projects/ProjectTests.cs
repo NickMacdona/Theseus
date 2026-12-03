@@ -105,6 +105,33 @@ public class ProjectTests
     }
 
     [Test]
+    public void KeepingAClashingCardInOneProject_TakesItOutOfEveryOther_AndANameNotInTheClash_TakesNothing()
+    {
+        ProjectClash clash = new ProjectClash(ACard, ["alpha", "beta", "gamma"]);
+
+        Assert.That(clash.LeftBy("BETA"), Is.EqualTo(new[] { "alpha", "gamma" }));
+        Assert.That(clash.LeftBy("delta"), Is.Empty);
+    }
+
+    [Test]
+    public void AClash_IsAWaitInEachProject_ThatNamesTheCard_WithBothProjectsAsItsAnswers()
+    {
+        WriteOne(_folder, "feature");
+        WriteAlpha(ACard);
+        ProjectSet projects = ReadAll(Board([Card(ACard)]));
+        ProjectOverviewFacts facts = new ProjectOverviewFacts([], [], key => $"title of {key}");
+
+        foreach (string name in new[] { "alpha", OneProject })
+        {
+            WaitItem wait = projects.Named(name)!.Overview(facts).Waits.Single(each => each.Kind == WaitKind.KeepInOneProject);
+
+            Assert.That(wait.CardKey, Is.EqualTo(ACard));
+            Assert.That(wait.Options, Is.EqualTo(new[] { "alpha", OneProject }));
+            Assert.That(wait.Button, Is.EqualTo("Keep it in alpha"));
+        }
+    }
+
+    [Test]
     public void AProjectThatDoesNotRead_IsNotAsked()
     {
         _folder.Write("pinned/project.md", TestProjectsFolder.ProjectText("Pinned", kit: "method-v0.1"));

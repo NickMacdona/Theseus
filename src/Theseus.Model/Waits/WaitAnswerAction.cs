@@ -59,4 +59,7 @@ public enum WaitAnswerAction
 
     /// <summary>Shows a card's runs, cost and how each ended, so it can be looked at before it is run again.</summary>
     OpenCard,
+
+    /// <summary>Keep a card in the project the answer names, removing it from the others that name it.</summary>
+    KeepInProject,
 }

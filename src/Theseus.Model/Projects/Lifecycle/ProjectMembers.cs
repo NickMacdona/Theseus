@@ -28,6 +28,10 @@ public sealed class ProjectMembers
     public IReadOnlyList<string> Clashes => [.. CardClashes.SelectMany(clash => clash.Projects)
         .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
 
+    /// <summary>The projects whose rows naming a card go when the owner keeps it in <paramref name="kept"/>; none when it clashes nowhere.</summary>
+    public IReadOnlyList<string> LeftBy(string cardKey, string kept) =>
+        CardClashes.FirstOrDefault(clash => string.Equals(clash.CardKey, cardKey, StringComparison.OrdinalIgnoreCase))?.LeftBy(kept) ?? [];
+
     /// <summary>The card's place, or null when no readable project names it.</summary>
     public ProjectMember? Of(string cardKey) => _byCard.GetValueOrDefault(cardKey);
 

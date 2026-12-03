@@ -77,8 +77,18 @@ public sealed class Project
         ArgumentNullException.ThrowIfNull(facts);
 
         return ProjectOverview.For(File, Pieces, _board.Links, facts.Proposals, AcceptedSpecs, facts.StartRequests, facts.TitleOf,
-            facts.WrongVerifiers, facts.ClearUpNotice, facts.Underway, Others, facts.OtherWaits, facts.OwnerNames);
+            facts.WrongVerifiers, facts.ClearUpNotice, facts.Underway, Others, [.. ClashWaits(facts.TitleOf), .. facts.OtherWaits],
+            facts.OwnerNames);
     }
+
+    private IEnumerable<WaitItem> ClashWaits(Func<string, string> titleOf) => Clashes.Select(clash =>
+        new WaitItem(WaitKind.KeepInOneProject,
+            $"{titleOf(clash.CardKey)} is named by {string.Join(" and ", clash.Projects)}: keep it in one.", [])
+        {
+            CardKey = clash.CardKey,
+            Subject = titleOf(clash.CardKey),
+            Options = clash.Projects,
+        });
 
     /// <summary>Whether a card belongs to it.</summary>
     public bool Owns(string cardKey) => Members.Contains(cardKey);

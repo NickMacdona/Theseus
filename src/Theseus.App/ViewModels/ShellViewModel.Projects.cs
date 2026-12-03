@@ -1247,6 +1247,9 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>Remove from project on a card (1.1c AC 7): removes its rows; its records stay.</summary>
+    private void KeepInProject(string cardKey, string keep) => _projectReads.Members.LeftBy(cardKey, keep).ToList().ForEach(other => EditProject(other,
+        text => ProjectFileEditor.RemoveRows(text, cardKey), $"{Board.Card(cardKey)?.Title ?? cardKey} is kept in {keep}, and is no longer in {other}."));
+
     private void RemoveFromProject(WorkstreamCardViewModel card)
     {
         if (card.Workstream.Project is not { } project)
@@ -1477,7 +1480,6 @@ public sealed partial class ShellViewModel
             ProjectFileReading reading = project.Reading;
             IReadOnlyList<PieceOfWork> pieces = project.Pieces;
             RememberStandupStages(pieces);
-            IReadOnlyList<PieceCard> others = project.Others;
             CheckPlan checkPlan = CheckPlanOf(reading, pieces);
             ProjectOverview overview = project.Overview(new ProjectOverviewFacts(
                 Chains?.Proposals?.Pending.Select(row => row.Proposal) ?? [], StartRequests.Pending, key => Board.Card(key)?.Title ?? key)
@@ -1511,9 +1513,6 @@ public sealed partial class ShellViewModel
             string name = reading.Name;
 
             projectCard.OpenCommand ??= new Command(_ => OpenProject(name));
-            projectCard.Warning = _projectReads.Members.Clashes.Contains(name, StringComparer.OrdinalIgnoreCase)
-                ? $"A card this project names is also named by another project ({string.Join(", ", _projectReads.Members.Clashes.Where(other => !string.Equals(other, name, StringComparison.OrdinalIgnoreCase)))}); it shows in the first by name."
-                : null;
             projectCard.OpenFileCommand ??= new Command(_ => OpenFile(Path.Combine(reading.Folder!, ProjectFile.FileName)));
             projectCard.AddObjectiveCommand ??= new Command(_ =>
                 AddObjective(name, Readable(name)?.File?.CurrentPhase?.Number ?? Readable(name)?.File?.Phases.LastOrDefault()?.Number ?? 0));
@@ -1528,7 +1527,7 @@ public sealed partial class ShellViewModel
             projectCard.FocusLeadCommand = _commands.Track(new Command(_ => FocusCardCommand.Execute(leadCard), _ => leadCard is not null && FocusCardCommand.CanExecute(leadCard), projectCard));
 
             if (ProjectCardFace.Fill(projectCard, pieces, _settings.Read().ProjectRunStates.GetValueOrDefault(name),
-                    _settings.Read().CardsStoppedByOwner, overview, lead, others))
+                    _settings.Read().CardsStoppedByOwner, overview, lead, project.Others))
             {
                 _commands.RaiseAll();
             }
@@ -1759,6 +1758,7 @@ public sealed partial class ShellViewModel
                 UndoClearVerifiers = UndoClearUp,
                 DismissClearUp = DismissClearUp,
                 CloseProject = name => PutProjectAway(name, ProjectClosureKind.Closed),
+                KeepInProject = KeepInProject,
                 ArchiveProject = name => PutProjectAway(name, ProjectClosureKind.Archived),
                 WhoStarts = WhoStartsCard,
                 ReportOpened = _stores.ReportsOpened.HasOpened,

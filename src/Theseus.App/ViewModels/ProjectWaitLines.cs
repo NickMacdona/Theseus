@@ -143,6 +143,8 @@ public sealed class ProjectWaitLines
             (WaitAnswerAction.StartProject, _) when _actions.StartProject is { } start => new Command(_ => start()),
             (WaitAnswerAction.RunAgain, _) when card is not null && _actions.RunWriterAgain is { } again => new Command(_ => again(card)),
             (WaitAnswerAction.OpenCard, _) when card is not null && _actions.OpenCard is { } open => new Command(_ => open(card)),
+            (WaitAnswerAction.KeepInProject, _) when card is not null && answer.Value is { } keep && _actions.KeepInProject is { } keepIn =>
+                new Command(_ => keepIn(card, keep)),
             (WaitAnswerAction.AskLead, _) when _leadKey() is { } lead && _actions.TellCard is { } tell => new Command(_ =>
             {
                 tell(lead, $"The owner asks you to chase this in {_view.Title}: {question.Question} Record the answer with record_decision, "

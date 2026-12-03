@@ -10,4 +10,9 @@ public sealed record ProjectClash(string CardKey, IReadOnlyList<string> Projects
 
     /// <summary>Whether the project is one of those that name the card.</summary>
     public bool Concerns(string project) => Projects.Contains(project, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The projects whose rows naming the card go when the owner keeps it in <paramref name="kept"/>; none when no such project names it.</summary>
+    public IReadOnlyList<string> LeftBy(string kept) => Concerns(kept)
+        ? [.. Projects.Where(project => !string.Equals(project, kept, StringComparison.OrdinalIgnoreCase))]
+        : [];
 }

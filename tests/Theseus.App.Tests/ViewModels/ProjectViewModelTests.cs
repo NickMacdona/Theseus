@@ -104,6 +104,18 @@ public class ProjectViewModelTests
     }
 
     [Test]
+    public void ACardTwoProjectsName_WaitsForYou_WithKeepItInEachProject()
+    {
+        WaitItemViewModel wait = _views.OneAlsoInAlpha().Waits.Single(each => each.Item.Kind == WaitKind.KeepInOneProject);
+
+        Assert.That(wait.Answers.Select(answer => answer.Label), Is.EqualTo(new[] { "Keep it in alpha", $"Keep it in {OneProject}" }));
+
+        wait.Answers[1].Command.Execute(null);
+
+        Assert.That(_views.Ran, Is.EqualTo(new[] { $"KeepInProject:{ACard}:{OneProject}" }));
+    }
+
+    [Test]
     public void ASessionsStartOfACardYouPaused_WaitsForYou_WithLetItStartAndKeepItPaused()
     {
         StartRequest waiting = new StartRequest("sr-1", ACard, "lead", null, "its spec is accepted", DateTimeOffset.UnixEpoch);
