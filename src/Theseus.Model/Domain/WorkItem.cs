@@ -11,4 +11,8 @@ namespace Theseus.Model.Domain;
 /// <param name="Title">Its title, or null when none was given.</param>
 /// <param name="Url">Where it is, or null to work it out from the board's settings.</param>
 /// <param name="RecordedUtc">When it was last recorded.</param>
-public sealed record WorkItem(string Workstream, WorkItemKind Kind, string Id, string? Title, string? Url, DateTimeOffset RecordedUtc);
+public sealed record WorkItem(string Workstream, WorkItemKind Kind, string Id, string? Title, string? Url, DateTimeOffset RecordedUtc)
+{
+    /// <summary>The card a title-only record belongs to: none.</summary>
+    public const string NoCard = "";
+}

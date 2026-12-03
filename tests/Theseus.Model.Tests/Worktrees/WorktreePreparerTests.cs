@@ -1,3 +1,4 @@
+using Theseus.Model.Repos;
 using Theseus.Model.Worktrees;
 
 namespace Theseus.Tests.Worktrees;
@@ -34,7 +35,7 @@ public class WorktreePreparerTests
         Assert.That(prepared.Refusal, Is.Null);
         Assert.That(prepared.Folders, Is.EqualTo(new[] { Folder("alpha"), Folder("beta") }));
         Assert.That(prepared.Repos.Select(repo => repo.Kind), Is.All.EqualTo(WorktreeKind.Made));
-        Assert.That(prepared.Repos.Select(repo => Theseus.Model.Domain.GitBranchReader.Read(repo.Folder)), Is.All.EqualTo(Branch));
+        Assert.That(prepared.Repos.Select(repo => Theseus.Model.Repos.GitBranchReader.Read(repo.Folder)), Is.All.EqualTo(Branch));
         Assert.That(MergeBase(Folder("alpha"), $"origin/{Primary}"), Is.True);
         Assert.That(_scratch.Upstream(Folder("alpha"), Branch), Is.Null, "a new branch is made with no upstream");
         Assert.That(prepared.Opening, Does.Contain(Folder("beta")));

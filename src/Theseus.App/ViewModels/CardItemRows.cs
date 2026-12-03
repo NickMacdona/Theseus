@@ -1,4 +1,5 @@
 using Theseus.Model.Domain;
+using Theseus.Model.Repos;
 
 namespace Theseus.App.ViewModels;
 

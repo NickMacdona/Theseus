@@ -1,3 +1,5 @@
+using Theseus.Model.Domain;
+
 namespace Theseus.Model.Running;
 
 /// <summary>The run started.</summary>

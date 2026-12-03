@@ -1,3 +1,4 @@
+using Theseus.Model.Domain;
 using Theseus.Model.Running;
 
 namespace Theseus.Model.Breakers;

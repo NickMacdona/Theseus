@@ -1,5 +1,3 @@
-using Theseus.Model.Links;
-
 namespace Theseus.Model.Domain;
 
 /// <summary>One card as the board last saw it, for readers off the UI thread.</summary>
@@ -33,8 +31,4 @@ public sealed record BoardSnapshotCard(
 
     /// <summary>The card's title.</summary>
     public string Title => Workstream.Title;
-
-    /// <summary>What link status needs to know about it.</summary>
-    public LinkCard ToLinkCard() =>
-        new(Key, Title, Workstream.IsArchived, Workstream.IsBlocked || Workstream.IsPaused, IsLive, LastRunStartedUtc, IsDone, LastRunCrashed);
 }

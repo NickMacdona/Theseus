@@ -47,9 +47,9 @@ public sealed class NamespaceEdgesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(edges, Does.Contain(new NamespaceEdge("Domain", "Running")), "Running.RunMode, relative to Theseus.Model");
-            Assert.That(edges, Does.Contain(new NamespaceEdge("Domain", "Breakers")), "Breakers.BreakerTrip");
-            Assert.That(edges, Does.Not.Contain(new NamespaceEdge("Domain", "Domain")), "a namespace is not its own reference");
+            Assert.That(edges, Does.Contain(new NamespaceEdge("Projects", "Waits")), "Waits.CheckBlock, relative to Theseus.Model");
+            Assert.That(edges, Does.Contain(new NamespaceEdge("Settings", "Layout")), "Layout.WindowPlacement");
+            Assert.That(edges, Does.Not.Contain(new NamespaceEdge("Settings", "Settings")), "a namespace is not its own reference");
         });
     }
 

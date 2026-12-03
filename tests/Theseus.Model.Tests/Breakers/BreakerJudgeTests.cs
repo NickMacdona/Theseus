@@ -1,4 +1,5 @@
 using Theseus.Model.Breakers;
+using Theseus.Model.Domain;
 using Theseus.Model.Running;
 using static Theseus.Tests.Running.RunRecords;
 

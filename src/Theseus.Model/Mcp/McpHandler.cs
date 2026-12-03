@@ -125,7 +125,7 @@ public sealed partial class McpHandler
     private readonly Func<WorkstreamProposal, bool, ProposalApproval>? _approve;
     private readonly Func<WorkstreamProposal, bool, ProposalApproval>? _create;
     private readonly StartRequestBook? _startRequests;
-    private readonly WorkItemBook? _workItems;
+    private readonly IWorkItemBook? _workItems;
     private readonly IWorkstreamControl? _control;
     private readonly ISpecGates? _gates;
     private readonly Func<string, string>? _events;
@@ -176,7 +176,7 @@ public sealed partial class McpHandler
         ProposalBook? proposals = null,
         Func<string>? briefFolderName = null,
         Func<WorkstreamProposal, bool, ProposalApproval>? approve = null,
-        WorkItemBook? workItems = null,
+        IWorkItemBook? workItems = null,
         IWorkstreamControl? control = null,
         ISpecGates? gates = null,
         Func<string, string>? events = null,
@@ -1095,7 +1095,7 @@ public sealed partial class McpHandler
         }
 
         BoardSnapshot board = _board();
-        LinkStatus status = new LinkStatus(_links.Active, board.Cards.Select(card => card.ToLinkCard()));
+        LinkStatus status = new LinkStatus(_links.Active, board.Cards.Select(LinkCard.Of));
         JsonArray entries = new JsonArray();
 
         foreach (Link? link in status.For(session.WorkstreamKey).OrderBy(link => link.CreatedUtc))
@@ -1576,7 +1576,7 @@ public sealed partial class McpHandler
                 continue;
             }
 
-            if (_workItems.Record(new WorkItem(WorkItemBook.NoCard, kind.Value, id, Text(entry["title"]), null, _clock())) is { } refusal)
+            if (_workItems.Record(new WorkItem(WorkItem.NoCard, kind.Value, id, Text(entry["title"]), null, _clock())) is { } refusal)
             {
                 refused.Add($"{id}: {refusal}");
                 continue;

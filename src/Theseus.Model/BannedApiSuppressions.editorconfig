@@ -19,19 +19,19 @@ dotnet_diagnostic.RS0030.severity = none
 [Diagnostics/TheseusLog.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Domain/CardRepos.cs]
+[Repos/CardRepos.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Domain/GitBranchReader.cs]
+[Repos/GitBranchReader.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Domain/GitRemoteReader.cs]
+[Repos/GitRemoteReader.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Domain/GitRepository.cs]
+[Repos/GitRepository.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Domain/PullRequestResolver.cs]
+[Repos/PullRequestResolver.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 [Duties/DutyBook.cs]

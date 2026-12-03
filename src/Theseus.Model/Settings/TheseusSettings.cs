@@ -1,4 +1,5 @@
 using Theseus.Model.Budgets;
+using Theseus.Model.Domain;
 
 namespace Theseus.Model.Settings;
 
@@ -177,8 +178,7 @@ public sealed record TheseusSettings(
     public IReadOnlyDictionary<string, string> TagColours { get; init; } = new Dictionary<string, string>();
 
     /// <summary>
-    /// Which one-off tidies of the grid this board has had. Zero for a board from before any; see
-    /// <see cref="Domain.BoardTidy"/>.
+    /// Which one-off tidies of the grid this board has had. Zero for a board from before any.
     /// </summary>
     public int BoardRevision { get; init; }
 
@@ -307,7 +307,7 @@ public sealed record TheseusSettings(
 
     /// <summary>
     /// The terminal window an area's sessions start in, where it is not named after the area itself:
-    /// an area renamed by <see cref="Domain.BoardTidy"/> keeps its old window, so its new sessions
+    /// an area renamed by the board's tidy keeps its old window, so its new sessions
     /// join the tabs already open rather than starting a window of their own.
     /// </summary>
     public IReadOnlyDictionary<string, string> AreaWindows { get; init; } = new Dictionary<string, string>();
@@ -373,8 +373,8 @@ public sealed record TheseusSettings(
     public string? LockArbiterCard { get; init; }
 
     /// <summary>The run mode a project's cards take when a card has none of its own, by project name.</summary>
-    public IReadOnlyDictionary<string, Running.RunMode> ProjectRunModes { get; init; } =
-        new Dictionary<string, Running.RunMode>();
+    public IReadOnlyDictionary<string, RunMode> ProjectRunModes { get; init; } =
+        new Dictionary<string, RunMode>();
 
     /// <summary>The budget limits in force for a project's cards: its own, or the app's.</summary>
     public Budgets.BudgetSettings BudgetsFor(string? project) =>

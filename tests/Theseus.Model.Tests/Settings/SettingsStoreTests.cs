@@ -1,3 +1,4 @@
+using Theseus.Model.Domain;
 using Theseus.Model.Layout;
 using Theseus.Model.Settings;
 
@@ -89,7 +90,7 @@ public class SettingsStoreTests
             ProjectBudgets = new Dictionary<string, Theseus.Model.Budgets.BudgetSettings> { ["bym"] = new(CardDayCostLimitUsd: 3m) },
             Breakers = new Theseus.Model.Breakers.BreakerSettings(Crashes: 5),
             MaxHeadlessRuns = 7,
-            ProjectRunModes = new Dictionary<string, Theseus.Model.Running.RunMode> { ["bym"] = Theseus.Model.Running.RunMode.Headless },
+            ProjectRunModes = new Dictionary<string, Theseus.Model.Domain.RunMode> { ["bym"] = Theseus.Model.Domain.RunMode.Headless },
             Duties = new DutySettings { DailyRunCap = 12, QuietHoursOn = true, QueueProjects = ["bym"] },
             ChainsFilters = new Theseus.Model.Links.ChainFilters(ActiveOnly: true, WaitingOnMe: false, HideCompleted: false),
             ChainsFolds = new Dictionary<string, bool> { ["git-22"] = false, ["project:Theseus"] = true },
@@ -114,7 +115,7 @@ public class SettingsStoreTests
         Assert.That(read.ProjectColours["a-project"], Is.EqualTo("#208DD7"));
         Assert.That(read.ProjectGrouping["a-project"], Is.EqualTo(ProjectViewGrouping.Objectives));
         Assert.That(read.ProjectBudgets["bym"].CardDayCostLimitUsd, Is.EqualTo(3m));
-        Assert.That(read.ProjectRunModes["bym"], Is.EqualTo(Theseus.Model.Running.RunMode.Headless));
+        Assert.That(read.ProjectRunModes["bym"], Is.EqualTo(Theseus.Model.Domain.RunMode.Headless));
         Assert.That(read.ProjectRunStates["a-project"], Is.EqualTo(new[] { "git-22", "git-23" }));
         Assert.That(read.ProjectLeads["a-project"], Is.EqualTo("git-22"));
         Assert.That(read.CardsStoppedByOwner, Is.EqualTo(new[] { "git-24" }));

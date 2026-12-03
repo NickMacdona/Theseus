@@ -8,6 +8,7 @@ using Theseus.Model.Colour;
 using Theseus.Model.Launching;
 using Theseus.Model.Links;
 using Theseus.Model.Projects;
+using Theseus.Model.Repos;
 using Theseus.Model.Sessions;
 using Theseus.Model.Settings;
 using Theseus.Model.Stopping;

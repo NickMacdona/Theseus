@@ -14,15 +14,6 @@ Attention -> Sessions
 Breakers -> Running
 Budgets -> Running
 CiStatus -> Diagnostics
-Domain -> Abstractions
-Domain -> Breakers
-Domain -> Diagnostics
-Domain -> Links
-Domain -> Persistence
-Domain -> Running
-Domain -> Sessions
-Domain -> Settings
-Domain -> Terminal
 Duties -> Abstractions
 Duties -> Domain
 Duties -> Persistence
@@ -126,7 +117,6 @@ Settings -> Layout
 Settings -> Links
 Settings -> Persistence
 Settings -> Projects
-Settings -> Running
 Setup -> Diagnostics
 Setup -> Domain
 Setup -> Guards

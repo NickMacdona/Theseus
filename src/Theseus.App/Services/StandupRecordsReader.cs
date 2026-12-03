@@ -6,6 +6,7 @@ using Theseus.Model.Links;
 using Theseus.Model.Persistence;
 using Theseus.Model.Projects;
 using Theseus.Model.Reporting;
+using Theseus.Model.Repos;
 using Theseus.Model.Worktrees;
 
 namespace Theseus.App.Services;

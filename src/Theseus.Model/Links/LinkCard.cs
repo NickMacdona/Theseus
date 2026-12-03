@@ -1,3 +1,5 @@
+using Theseus.Model.Domain;
+
 namespace Theseus.Model.Links;
 
 /// <summary>What link status needs to know about one card on the board.</summary>
@@ -17,4 +19,10 @@ public sealed record LinkCard(
     bool IsLive,
     DateTimeOffset? LastRunStartedUtc,
     bool IsDone = false,
-    bool LastRunCrashed = false);
+    bool LastRunCrashed = false)
+{
+    /// <summary>What link status needs to know about one card of a board snapshot.</summary>
+    public static LinkCard Of(BoardSnapshotCard card) =>
+        new(card.Key, card.Title, card.Workstream.IsArchived, card.Workstream.IsBlocked || card.Workstream.IsPaused, card.IsLive,
+            card.LastRunStartedUtc, card.IsDone, card.LastRunCrashed);
+}

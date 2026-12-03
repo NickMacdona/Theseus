@@ -1,5 +1,7 @@
 using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
+using Theseus.Model.Persistence;
+using Theseus.Model.Repos;
 
 namespace Theseus.Tests.Domain;
 
@@ -54,7 +56,7 @@ public class WorkItemTests
     {
         WorkItemBook book = new WorkItemBook(_path);
 
-        book.Record(new WorkItem(WorkItemBook.NoCard, WorkItemKind.Jira, "kite-680", "Mandatory 2FA", null, Nine));
+        book.Record(new WorkItem(WorkItem.NoCard, WorkItemKind.Jira, "kite-680", "Mandatory 2FA", null, Nine));
 
         IReadOnlyList<CardItemRow> rows = CardItemRows.Jira(["KITE-680"], book.For("any-card"), null, key => book.TitleOf(WorkItemKind.Jira, key));
 

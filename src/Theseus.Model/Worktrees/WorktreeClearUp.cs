@@ -1,5 +1,6 @@
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
+using Theseus.Model.Repos;
 
 namespace Theseus.Model.Worktrees;
 

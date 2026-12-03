@@ -2,6 +2,7 @@ using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
+using Theseus.Infrastructure.Persistence.Migrations;
 using Theseus.Model.Domain;
 using Theseus.Model.Persistence;
 using Theseus.Model.Settings;
@@ -36,12 +37,13 @@ public sealed class BoardModule(StartupState startup)
         PlanStore plans = services.GetRequiredService<PlanStore>();
         BoardStore boardStore = services.GetRequiredService<BoardStore>();
 
+        BoardMigrations board = new(settings, boardStore, plans);
         MigrationRunner migrations = new(
             new JsonDocumentStore<DataVersion>(startup.Files.Claim("schema.json"), "the data folder's version",
                 StoreFailureMode.ReadOnly, services.GetRequiredService<StoreHealth>()),
             [
-                new DataMigration(1, "split the board into stages and areas", () => BoardMigration.Run(settings, boardStore, plans)),
-                new DataMigration(2, "tidy the board's columns and rows", () => BoardMigration.Tidy(settings, boardStore)),
+                new DataMigration(1, "split the board into stages and areas", () => board.Split()),
+                new DataMigration(2, "tidy the board's columns and rows", () => board.Tidy()),
             ]);
         int reached = migrations.Run(migration =>
             startup.Information("Migrating the data folder to version {Number}: {Name}", migration.Number, migration.Name));

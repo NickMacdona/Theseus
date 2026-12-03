@@ -4,6 +4,7 @@ using Theseus.App.Services;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
 using Theseus.Model.Projects;
+using Theseus.Model.Repos;
 using Theseus.Model.Settings;
 using Theseus.Model.Usage;
 

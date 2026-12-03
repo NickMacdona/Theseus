@@ -1,6 +1,8 @@
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using System.Windows.Input;
+using Theseus.Model.Repos;
+using Theseus.Model.Sessions;
 
 namespace Theseus.App.ViewModels;
 
@@ -294,7 +296,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>
-    /// The card's branch line, worded in Core (<see cref="Theseus.Model.Domain.BranchLines"/>): "on main", "on
+    /// The card's branch line, worded in Core (<see cref="Theseus.Model.Repos.BranchLines"/>): "on main", "on
     /// user/feature · 3 repos" or "branches differ"; empty when there is nothing to show.
     /// </summary>
     public string Branch
@@ -1065,10 +1067,10 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     public ICommand? ResetBreakerCommand { get; set; }
 
     /// <summary>Whether the card's own mode is Tab.</summary>
-    public bool RunsInTabByChoice => Workstream.RunMode == Theseus.Model.Running.RunMode.Tab;
+    public bool RunsInTabByChoice => Workstream.RunMode == Theseus.Model.Domain.RunMode.Tab;
 
     /// <summary>Whether the card's own mode is Headless.</summary>
-    public bool RunsHeadlessByChoice => Workstream.RunMode == Theseus.Model.Running.RunMode.Headless;
+    public bool RunsHeadlessByChoice => Workstream.RunMode == Theseus.Model.Domain.RunMode.Headless;
 
     /// <summary>Whether the card has no mode of its own.</summary>
     public bool RunsByDefault => Workstream.RunMode is null;

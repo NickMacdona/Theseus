@@ -79,10 +79,10 @@ public sealed record WorkstreamSidecar(
     public IReadOnlyList<string> Tags { get; init; } = [];
 
     /// <summary>The card's own run mode, tab or headless; null to take its project's default, then its role's.</summary>
-    public Running.RunMode? RunMode { get; init; }
+    public RunMode? RunMode { get; init; }
 
     /// <summary>The circuit breaker that tripped on this card, kept until the owner resets it; null when none has.</summary>
-    public Breakers.BreakerTrip? Breaker { get; init; }
+    public BreakerTrip? Breaker { get; init; }
 
     /// <summary>When the owner last reset the card's breaker: its breakers count only the runs since.</summary>
     public DateTimeOffset? BreakerResetUtc { get; init; }
