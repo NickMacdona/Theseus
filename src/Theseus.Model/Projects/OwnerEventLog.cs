@@ -1,45 +1,36 @@
-using System.Text.Json;
-using Theseus.Model.Diagnostics;
 using Theseus.Model.Persistence;
 
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// <c>owner-events.jsonl</c>: what the owner did on the board, by the card it concerns (1.1e AC 27a), one line each,
+/// <c>owner-events.jsonl</c>: what the owner did on the board, by the card it concerns, one line each,
 /// appended; and, beside it, when each card's session last called events(), so it is given only what is new.
 /// </summary>
 public sealed class OwnerEventLog
 {
-    private readonly string _readPath;
+    private readonly JsonLinesLog<OwnerEvent> _log;
+    private readonly JsonDocumentStore<Dictionary<string, DateTimeOffset>> _marks;
     private readonly Lock _gate = new();
 
-    /// <summary>Creates the log over a file; the read marks go beside it.</summary>
+    /// <summary>
+    /// Creates the log over a file; the read marks go beside it. Marks that cannot be read are written over, as they always
+    /// were: the worst they cost is a session told again of what it has seen.
+    /// </summary>
     public OwnerEventLog(string filePath)
     {
-        FilePath = filePath;
-        _readPath = Path.ChangeExtension(filePath, ".read.json");
+        _log = new JsonLinesLog<OwnerEvent>(filePath);
+        _marks = new JsonDocumentStore<Dictionary<string, DateTimeOffset>>(Path.ChangeExtension(filePath, ".read.json"),
+            "the owner event marks", StoreFailureMode.FailClosed);
     }
 
     /// <summary>Where the events are kept.</summary>
-    public string FilePath { get; }
+    public string FilePath => _log.FilePath;
 
     /// <summary>Adds an event.</summary>
     public void Add(OwnerEvent owned)
     {
         ArgumentNullException.ThrowIfNull(owned);
-
-        lock (_gate)
-        {
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-                File.AppendAllText(FilePath, JsonSerializer.Serialize(owned, TheseusJson.Compact) + Environment.NewLine);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                TheseusLog.Warning(exception, "An owner event for {Card} could not be written to {Path}", owned.CardKey, FilePath);
-            }
-        }
+        _log.Append(owned);
     }
 
     /// <summary>
@@ -49,67 +40,17 @@ public sealed class OwnerEventLog
     {
         lock (_gate)
         {
-            var marks = Marks();
+            Dictionary<string, DateTimeOffset> marks = new(_marks.Load() ?? [], StringComparer.OrdinalIgnoreCase);
             var since = marks.GetValueOrDefault(cardKey);
             var events = All().Where(owned => string.Equals(owned.CardKey, cardKey, StringComparison.OrdinalIgnoreCase) && owned.AtUtc > since)
                 .ToList();
             marks[cardKey] = now;
-
-            try
-            {
-                AtomicFile.WriteAllText(_readPath, JsonSerializer.Serialize(marks, TheseusJson.Readable));
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                TheseusLog.Warning(exception, "The owner event marks could not be written to {Path}", _readPath);
-            }
+            _marks.Save(marks);
 
             return events;
         }
     }
 
-    /// <summary>Every event, oldest first; a line that does not read is skipped.</summary>
-    public IReadOnlyList<OwnerEvent> All()
-    {
-        var text = AtomicFile.TryReadAllText(FilePath);
-
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return [];
-        }
-
-        var events = new List<OwnerEvent>();
-
-        foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            try
-            {
-                if (JsonSerializer.Deserialize<OwnerEvent>(line, TheseusJson.Readable) is { } owned)
-                {
-                    events.Add(owned);
-                }
-            }
-            catch (JsonException)
-            {
-                // A line cut off by a crash mid-write is skipped; the rest still read.
-            }
-        }
-
-        return events;
-    }
-
-    private Dictionary<string, DateTimeOffset> Marks()
-    {
-        try
-        {
-            return AtomicFile.TryReadAllText(_readPath) is { Length: > 0 } text
-                ? JsonSerializer.Deserialize<Dictionary<string, DateTimeOffset>>(text, TheseusJson.Readable)
-                  is { } read ? new Dictionary<string, DateTimeOffset>(read, StringComparer.OrdinalIgnoreCase) : new(StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
-        }
-        catch (JsonException)
-        {
-            return new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
-        }
-    }
+    /// <summary>Every event, oldest first; a line cut off by a crash mid-write is skipped and the rest still read.</summary>
+    public IReadOnlyList<OwnerEvent> All() => _log.Read();
 }

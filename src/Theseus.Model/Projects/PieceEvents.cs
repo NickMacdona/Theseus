@@ -12,7 +12,7 @@ namespace Theseus.Model.Projects;
 /// </summary>
 public sealed class PieceEvents
 {
-    private readonly JsonLinesFile<PieceEvent> _log;
+    private readonly JsonLinesLog<PieceEvent> _log;
     private readonly PieceIdBook _ids;
     private readonly Func<string, ProjectMember?> _memberOf;
     private readonly Func<string, string?> _pieceOf;
@@ -29,7 +29,7 @@ public sealed class PieceEvents
     /// <param name="pieceOf">The piece id a card's work goes to, by key (<see cref="PieceIdBook.IdOf"/>).</param>
     /// <param name="clock">The time now.</param>
     /// <param name="zone">The zone whose offset is stamped; this machine's when null.</param>
-    public PieceEvents(JsonLinesFile<PieceEvent> log, PieceIdBook ids, Func<string, ProjectMember?> memberOf, Func<string, string?> pieceOf,
+    public PieceEvents(JsonLinesLog<PieceEvent> log, PieceIdBook ids, Func<string, ProjectMember?> memberOf, Func<string, string?> pieceOf,
         Func<DateTimeOffset> clock, TimeZoneInfo? zone = null)
     {
         _log = log;

@@ -35,7 +35,7 @@ public class PieceEventsTests
         _folder.Write($"{Project}/project.md", Text);
         _ids = new PieceIdBook(Path.Combine(_folder.Folder, "piece-ids.json"), () => "piece-1");
         _ids.Update(ProjectCatalog.Read(_folder.Folder));
-        _events = new PieceEvents(new JsonLinesFile<PieceEvent>(Path.Combine(_folder.Folder, "piece-events.jsonl")), _ids, MemberOf,
+        _events = new PieceEvents(new JsonLinesLog<PieceEvent>(Path.Combine(_folder.Folder, "piece-events.jsonl")), _ids, MemberOf,
             card => card is "card" or "verify-card" ? "piece-1" : null, () => Now, TimeZoneInfo.Utc);
         _tools = new ProjectTools(MemberOf, name => ProjectCatalog.Read(_folder.Folder).SingleOrDefault(reading => reading.Name == name),
             new StageReportBook(Path.Combine(_folder.Folder, "stage-skips.json")), () => Now, TimeZoneInfo.Utc, pieceEvents: _events);

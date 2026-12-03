@@ -27,7 +27,7 @@ public static class MethodBreaks
     public const string UnmeasuredLabel = "unmeasured since late October";
 
     /// <summary>Records the 7.3 break the first time this build runs, and returns every break recorded.</summary>
-    public static IReadOnlyList<MethodBreak> Ensure(JsonLinesFile<MethodBreak> log, DateTimeOffset now)
+    public static IReadOnlyList<MethodBreak> Ensure(JsonLinesLog<MethodBreak> log, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(log);
 

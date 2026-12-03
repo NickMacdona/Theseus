@@ -20,7 +20,7 @@ public class MethodBreaksTests
     [Test]
     public void Ensure_RecordsTheBreakOnce_AtTheFirstStart()
     {
-        var log = new JsonLinesFile<MethodBreak>(_path);
+        JsonLinesLog<MethodBreak> log = new(_path);
 
         MethodBreaks.Ensure(log, Break);
         var second = MethodBreaks.Ensure(log, Break.AddDays(1));

@@ -1,6 +1,3 @@
-using System.Text;
-using System.Text.Json;
-using Theseus.Model.Diagnostics;
 using Theseus.Model.Persistence;
 
 namespace Theseus.Model.Locks;
@@ -11,68 +8,21 @@ namespace Theseus.Model.Locks;
 /// </summary>
 public sealed class LockHistory
 {
-    private static readonly UTF8Encoding Encoding = new(encoderShouldEmitUTF8Identifier: false);
-
-    private readonly Lock _gate = new();
+    private readonly JsonLinesLog<LockEvent> _log;
 
     /// <summary>Creates a history over a file.</summary>
-    public LockHistory(string filePath) => FilePath = filePath;
+    public LockHistory(string filePath) => _log = new JsonLinesLog<LockEvent>(filePath);
 
     /// <summary>Where the history is.</summary>
-    public string FilePath { get; }
+    public string FilePath => _log.FilePath;
 
     /// <summary>Adds an event to the end of the file.</summary>
     public void Append(LockEvent lockEvent)
     {
         ArgumentNullException.ThrowIfNull(lockEvent);
-
-        var line = JsonSerializer.Serialize(lockEvent, TheseusJson.Compact) + "\n";
-
-        try
-        {
-            lock (_gate)
-            {
-                if (Path.GetDirectoryName(FilePath) is { Length: > 0 } directory)
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
-                File.AppendAllText(FilePath, line, Encoding);
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TheseusLog.Warning(exception, "Could not record a {Kind} on the {Lock} lock to {Path}", lockEvent.Kind, lockEvent.Lock, FilePath);
-        }
+        _log.Append(lockEvent);
     }
 
     /// <summary>Every event in the file that can be read, in the order written.</summary>
-    public IReadOnlyList<LockEvent> Read()
-    {
-        var text = AtomicFile.TryReadAllText(FilePath);
-
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return [];
-        }
-
-        var events = new List<LockEvent>();
-
-        foreach (var line in text.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0))
-        {
-            try
-            {
-                if (JsonSerializer.Deserialize<LockEvent>(line, TheseusJson.Compact) is { } lockEvent)
-                {
-                    events.Add(lockEvent);
-                }
-            }
-            catch (JsonException exception)
-            {
-                TheseusLog.Debug("Skipped a lock history line that could not be read: {Reason}", exception.Message);
-            }
-        }
-
-        return events;
-    }
+    public IReadOnlyList<LockEvent> Read() => _log.Read();
 }

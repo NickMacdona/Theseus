@@ -31,7 +31,7 @@ public class McpStandupNoteTests
         _directory = Path.Combine(Path.GetTempPath(), $"theseus-mcp-standup-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_directory);
         _book = new LinkBook(new LinkStateStore(Path.Combine(_directory, "links.json")), new FixedClock(Nine));
-        _events = new PieceEvents(new JsonLinesFile<PieceEvent>(Path.Combine(_directory, "piece-events.jsonl")),
+        _events = new PieceEvents(new JsonLinesLog<PieceEvent>(Path.Combine(_directory, "piece-events.jsonl")),
             new PieceIdBook(Path.Combine(_directory, "piece-ids.json"), () => "piece-1"), _ => null, _ => null, () => Nine, TimeZoneInfo.Utc);
         _handler = new McpHandler(
             new WorkLog(Path.Combine(_directory, "work.jsonl")),

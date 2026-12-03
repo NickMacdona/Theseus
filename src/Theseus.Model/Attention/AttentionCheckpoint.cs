@@ -1,11 +1,9 @@
-using System.Text.Json;
-using Theseus.Model.Diagnostics;
 using Theseus.Model.Persistence;
 
 namespace Theseus.Model.Attention;
 
 /// <summary>
-/// <c>attention-open.json</c>: the intervals still open, rewritten every <see cref="Every"/> (7.3). Open intervals were
+/// <c>attention-open.json</c>: the intervals still open, rewritten every <see cref="Every"/>. Open intervals were
 /// held in memory and written only on a clean exit, and 689 of 986 run ends were crashes or kills, so a crash lost all of
 /// them. Now it loses at most a minute. The file is a separate one, rewritten whole, so <c>attention.jsonl</c> keeps one
 /// line per closed interval and no line of it is ever rewritten.
@@ -15,13 +13,18 @@ public sealed class AttentionCheckpoint
     /// <summary>How often what is open is written down.</summary>
     public static readonly TimeSpan Every = TimeSpan.FromSeconds(60);
 
+    private readonly JsonDocumentStore<AttentionCheckpointState> _store;
     private DateTimeOffset? _written;
 
-    /// <summary>Creates a checkpoint over a file.</summary>
-    public AttentionCheckpoint(string filePath) => FilePath = filePath;
+    /// <summary>
+    /// Creates a checkpoint over a file. One that cannot be read recovers nothing and is written over, since what it held
+    /// is at most a minute of time and the next checkpoint replaces it anyway.
+    /// </summary>
+    public AttentionCheckpoint(string filePath) =>
+        _store = new JsonDocumentStore<AttentionCheckpointState>(filePath, "the attention checkpoint", StoreFailureMode.FailClosed);
 
     /// <summary>Where it is kept.</summary>
-    public string FilePath { get; }
+    public string FilePath => _store.FilePath;
 
     /// <summary>Whether a checkpoint is due at this moment.</summary>
     public bool IsDue(DateTimeOffset at) => _written is not { } written || at - written >= Every;
@@ -56,37 +59,13 @@ public sealed class AttentionCheckpoint
         return (state.Closed ? [] : [.. state.Open.Where(interval => interval.End > interval.Start)], gap);
     }
 
-    private AttentionCheckpointState? Load()
-    {
-        var text = AtomicFile.TryReadAllText(FilePath);
-
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return null;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<AttentionCheckpointState>(text, TheseusJson.Readable);
-        }
-        catch (JsonException exception)
-        {
-            TheseusLog.Warning(exception, "The attention checkpoint in {Path} could not be read; nothing is recovered from it", FilePath);
-
-            return null;
-        }
-    }
+    private AttentionCheckpointState? Load() => _store.Load();
 
     private void Save(AttentionCheckpointState state)
     {
-        try
+        if (_store.Save(state))
         {
-            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(state, TheseusJson.Readable));
             _written = state.At;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TheseusLog.Warning(exception, "Could not write the attention checkpoint to {Path}", FilePath);
         }
     }
 }
