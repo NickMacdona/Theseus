@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Theseus.Model.Persistence;
 
 namespace Theseus.Model.Locks;
@@ -9,20 +8,20 @@ namespace Theseus.Model.Locks;
 /// </summary>
 public sealed class ResourceTableStore
 {
-    private readonly GuardedFile _file;
+    private readonly JsonDocumentStore<List<ResourceRule>> _store;
 
     /// <summary>Creates a store over a file. Unreadable, the seeded table is used and nothing is saved over it.</summary>
     public ResourceTableStore(string filePath, StoreHealth? health = null)
     {
         FilePath = filePath;
-        _file = new GuardedFile(filePath, "the lock resource table", StoreFailureMode.ReadOnly, health);
+        _store = new JsonDocumentStore<List<ResourceRule>>(filePath, "the lock resource table", StoreFailureMode.ReadOnly, health);
     }
 
     public string FilePath { get; }
 
     public ResourceTable Load()
     {
-        List<ResourceRule>? rules = _file.Open(text => JsonSerializer.Deserialize<List<ResourceRule>>(text, TheseusJson.Readable));
+        List<ResourceRule>? rules = _store.Load();
 
         if (rules is not null)
         {
@@ -31,7 +30,7 @@ public sealed class ResourceTableStore
 
         ResourceTable seeded = ResourceTable.Seeded();
 
-        if (!_file.IsUnreadable)
+        if (!_store.IsUnreadable)
         {
             Save(seeded);
         }
@@ -43,6 +42,6 @@ public sealed class ResourceTableStore
     {
         ArgumentNullException.ThrowIfNull(table);
 
-        return _file.Write(JsonSerializer.Serialize(table.Rules, TheseusJson.Readable));
+        return _store.Save([.. table.Rules]);
     }
 }

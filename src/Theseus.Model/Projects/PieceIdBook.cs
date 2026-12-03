@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
@@ -7,10 +6,10 @@ using Theseus.Model.Persistence;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// <c>piece-ids.json</c>: a stable id for every piece of work, stamped on every card of it (7.3). Historic time joined to
+/// <c>piece-ids.json</c>: a stable id for every piece of work, stamped on every card of it. Historic time joined to
 /// projects only through today's membership, so a re-slugged, moved or archived card landed in the wrong place; and one
 /// card per piece undercounted, since 44 of 75 ledger runs were verifier cards. The id is Theseus's own, kept here and on
-/// each entry of <c>project-members.json</c>, never in project.md (Nigel, 2026-11-27).
+/// each entry of <c>project-members.json</c>, never in project.md.
 ///
 /// A piece is (project, slug) on first sight. When a card's slug disappears from its project while a new slug appears
 /// for the same card, that is a rename and the new slug keeps the id; when the old slug is still there, the new one is a
@@ -19,7 +18,7 @@ namespace Theseus.Model.Projects;
 /// </summary>
 public sealed class PieceIdBook
 {
-    private readonly GuardedFile _file;
+    private readonly JsonDocumentStore<List<PieceIdEntry>> _store;
     private readonly Func<string> _newId;
     private readonly Lock _gate = new();
     private readonly List<PieceIdEntry> _pieces;
@@ -30,9 +29,9 @@ public sealed class PieceIdBook
     /// <param name="health">Where an unreadable or unsaved file is shown to the owner.</param>
     public PieceIdBook(string filePath, Func<string>? newId = null, StoreHealth? health = null)
     {
-        _file = new GuardedFile(filePath, "the piece ids", StoreFailureMode.ReadOnly, health);
+        _store = new JsonDocumentStore<List<PieceIdEntry>>(filePath, "the piece ids", StoreFailureMode.ReadOnly, health);
         _newId = newId ?? (() => Guid.NewGuid().ToString("N")[..12]);
-        _pieces = _file.Open(text => JsonSerializer.Deserialize<List<PieceIdEntry>>(text, TheseusJson.Readable)) ?? [];
+        _pieces = _store.Load() ?? [];
     }
 
     /// <summary>Every piece known.</summary>
@@ -191,7 +190,7 @@ public sealed class PieceIdBook
 
     private void Replace(PieceIdEntry old, PieceIdEntry updated) => _pieces[_pieces.IndexOf(old)] = updated;
 
-    private void Save() => _file.Write(JsonSerializer.Serialize(_pieces, TheseusJson.Readable));
+    private void Save() => _store.Save([.. _pieces]);
 
     private static bool Same(string? left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 }

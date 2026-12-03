@@ -1,21 +1,20 @@
-using System.Text.Json;
 using Theseus.Model.Persistence;
 
 namespace Theseus.Model.Projects;
 
 /// <summary>
 /// <c>reported-acceptances.json</c>: what sessions reported the owner said in their tabs, waiting for him to confirm on
-/// the board (1.1e AC 28). One per workstream: a later report replaces an earlier one. Kept in Theseus's data folder.
+/// the board. One per workstream: a later report replaces an earlier one. Kept in Theseus's data folder.
 /// </summary>
 public sealed class ReportedAcceptanceStore
 {
-    private readonly GuardedFile _file;
+    private readonly JsonDocumentStore<List<ReportedAcceptance>> _store;
 
     /// <summary>Creates a store over a file.</summary>
     public ReportedAcceptanceStore(string filePath, StoreHealth? health = null)
     {
         FilePath = filePath;
-        _file = new GuardedFile(filePath, "the reported acceptances", StoreFailureMode.ReadOnly, health);
+        _store = new JsonDocumentStore<List<ReportedAcceptance>>(filePath, "the reported acceptances", StoreFailureMode.ReadOnly, health);
     }
 
     /// <summary>Where the reports are kept.</summary>
@@ -23,7 +22,7 @@ public sealed class ReportedAcceptanceStore
 
     /// <summary>Every report waiting, oldest first.</summary>
     public IReadOnlyList<ReportedAcceptance> Load() =>
-        _file.Open(text => JsonSerializer.Deserialize<List<ReportedAcceptance>>(text, TheseusJson.Readable)) ?? [];
+        _store.Load() ?? [];
 
     /// <summary>The report waiting for a workstream, if any.</summary>
     public ReportedAcceptance? For(string project, string slug) =>
@@ -41,7 +40,7 @@ public sealed class ReportedAcceptanceStore
         Write([.. Load().Where(existing => !Matches(existing, project, slug))]);
 
     private void Write(IReadOnlyList<ReportedAcceptance> reports) =>
-        _file.Write(JsonSerializer.Serialize(reports, TheseusJson.Readable));
+        _store.Save([.. reports]);
 
     private static bool Matches(ReportedAcceptance report, string project, string slug) =>
         string.Equals(report.Project, project, StringComparison.OrdinalIgnoreCase)

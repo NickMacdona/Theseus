@@ -1,16 +1,15 @@
-using System.Text.Json;
 using Theseus.Model.Persistence;
 
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// What sessions tell Theseus through <c>now_at</c> (1.1f E24, E30a). What a card's session is doing is kept in memory
-/// until its next call or its card is launched again; a stage a session says it skipped is kept on disk, since the skip
-/// stays true after the session ends. Safe to call from the MCP server's threads.
+/// What sessions tell Theseus through <c>now_at</c>. What a card's session is doing is kept in memory until its next
+/// call or its card is launched again; a stage a session says it skipped is kept on disk, since the skip stays true
+/// after the session ends. Safe to call from the MCP server's threads.
 /// </summary>
 public sealed class StageReportBook
 {
-    private readonly GuardedFile _file;
+    private readonly JsonDocumentStore<List<StageSkip>> _store;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, SessionStageReport> _nowAt = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<StageSkip> _skips;
@@ -20,8 +19,8 @@ public sealed class StageReportBook
     {
         ArgumentNullException.ThrowIfNull(skipsFile);
 
-        _file = new GuardedFile(skipsFile, "the stages sessions said they skipped", StoreFailureMode.ReadOnly, health);
-        _skips = _file.Open(text => JsonSerializer.Deserialize<List<StageSkip>>(text, TheseusJson.Readable)) ?? [];
+        _store = new JsonDocumentStore<List<StageSkip>>(skipsFile, "the stages sessions said they skipped", StoreFailureMode.ReadOnly, health);
+        _skips = _store.Load() ?? [];
     }
 
     /// <summary>Raised after a report or a skip is recorded, on the thread that recorded it.</summary>
@@ -48,7 +47,7 @@ public sealed class StageReportBook
         {
             _skips.RemoveAll(skip => Same(skip.Project, project) && Same(skip.Piece, piece) && skip.Stage == stage);
             _skips.Add(new StageSkip(project, piece, stage, reason, at));
-            _file.Write(JsonSerializer.Serialize(_skips, TheseusJson.Readable));
+            _store.Save([.. _skips]);
         }
 
         Changed?.Invoke(this, EventArgs.Empty);

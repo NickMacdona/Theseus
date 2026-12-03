@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Theseus.Model.Persistence;
 
 namespace Theseus.Model.Projects;
@@ -9,13 +8,13 @@ namespace Theseus.Model.Projects;
 /// </summary>
 public sealed class StartRequestStore
 {
-    private readonly GuardedFile _file;
+    private readonly JsonDocumentStore<List<StartRequest>> _store;
 
     /// <summary>Creates a store over a file.</summary>
     public StartRequestStore(string filePath, StoreHealth? health = null)
     {
         FilePath = filePath;
-        _file = new GuardedFile(filePath, "the requests to start paused cards", StoreFailureMode.ReadOnly, health);
+        _store = new JsonDocumentStore<List<StartRequest>>(filePath, "the requests to start paused cards", StoreFailureMode.ReadOnly, health);
     }
 
     /// <summary>Where the requests are kept.</summary>
@@ -23,9 +22,9 @@ public sealed class StartRequestStore
 
     /// <summary>Every request in the file.</summary>
     public IReadOnlyList<StartRequest> Load() =>
-        _file.Open(text => JsonSerializer.Deserialize<List<StartRequest>>(text, TheseusJson.Readable)) ?? [];
+        _store.Load() ?? [];
 
     /// <summary>Replaces the file with these requests.</summary>
     public bool Save(IReadOnlyList<StartRequest> requests) =>
-        _file.Write(JsonSerializer.Serialize(requests, TheseusJson.Readable));
+        _store.Save([.. requests]);
 }

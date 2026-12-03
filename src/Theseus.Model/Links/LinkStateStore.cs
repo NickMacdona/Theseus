@@ -7,17 +7,18 @@ namespace Theseus.Model.Links;
 
 /// <summary>
 /// <c>links.json</c>: every link, removed ones included, rewritten whole on each change. A file that is there but cannot
-/// be read opens with no links and is never saved over until the owner chooses what to do (Nigel, 2026-12-01).
+/// be read opens with no links and is never saved over until the owner chooses what to do.
 /// </summary>
 public sealed class LinkStateStore
 {
-    private readonly GuardedFile _file;
+    private readonly JsonDocumentStore<List<Link>> _store;
 
     /// <summary>Creates a store over a file.</summary>
     public LinkStateStore(string filePath, StoreHealth? health = null)
     {
         FilePath = filePath;
-        _file = new GuardedFile(filePath, "the links between cards", StoreFailureMode.ReadOnly, health);
+        _store = new JsonDocumentStore<List<Link>>(filePath, "the links between cards", StoreFailureMode.ReadOnly, health,
+            parse: Parse);
     }
 
     /// <summary>Where it is kept.</summary>
@@ -25,10 +26,10 @@ public sealed class LinkStateStore
 
 
     /// <summary>Every link in the file.</summary>
-    public IReadOnlyList<Link> Load() => _file.Open(Parse) ?? [];
+    public IReadOnlyList<Link> Load() => _store.Load() ?? [];
 
     /// <summary>Replaces the file with these links; whether it was saved.</summary>
-    public bool Save(IReadOnlyList<Link> links) => _file.Write(JsonSerializer.Serialize(links, TheseusJson.Readable));
+    public bool Save(IReadOnlyList<Link> links) => _store.Save([.. links]);
 
     private List<Link>? Parse(string text)
     {

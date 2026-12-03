@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Theseus.Model.Persistence;
 
 namespace Theseus.Model.Projects;
@@ -10,13 +9,13 @@ namespace Theseus.Model.Projects;
 /// </summary>
 public sealed class SpecAcceptanceStore
 {
-    private readonly GuardedFile _file;
+    private readonly JsonDocumentStore<List<SpecAcceptance>> _store;
 
     /// <summary>Creates a store over a file.</summary>
     public SpecAcceptanceStore(string filePath, StoreHealth? health = null)
     {
         FilePath = filePath;
-        _file = new GuardedFile(filePath, "the spec acceptances", StoreFailureMode.ReadOnly, health);
+        _store = new JsonDocumentStore<List<SpecAcceptance>>(filePath, "the spec acceptances", StoreFailureMode.ReadOnly, health);
     }
 
     /// <summary>Where the acceptances are kept.</summary>
@@ -24,15 +23,15 @@ public sealed class SpecAcceptanceStore
 
     /// <summary>Every acceptance in the file, oldest first.</summary>
     public IReadOnlyList<SpecAcceptance> Load() =>
-        _file.Open(text => JsonSerializer.Deserialize<List<SpecAcceptance>>(text, TheseusJson.Readable)) ?? [];
+        _store.Load() ?? [];
 
     /// <summary>The latest acceptance of a workstream's spec, or null when the owner has accepted none.</summary>
     public SpecAcceptance? Latest(string project, string slug) =>
         Load().LastOrDefault(acceptance => Matches(acceptance, project, slug));
 
     /// <summary>
-    /// Why Accept spec… cannot run for a version, or null (1.1e AC 24a): it is accepted already at that version, so its gate
-    /// stays passed until the spec changes.
+    /// Why Accept spec… cannot run for a version, or null: it is accepted already at that version, so its gate stays
+    /// passed until the spec changes.
     /// </summary>
     public string? WhyNotAccept(SpecAtGate spec)
     {
@@ -45,15 +44,15 @@ public sealed class SpecAcceptanceStore
     }
 
     /// <summary>
-    /// Records the owner's acceptance of a spec only when he says yes to the question naming its slug and version
-    /// (project-view AC 15); with no one to ask, nothing is accepted.
+    /// Records the owner's acceptance of a spec only when he says yes to the question naming its slug and version; with
+    /// no one to ask, nothing is accepted.
     /// </summary>
     public bool AcceptIfConfirmed(SpecAtGate spec, Func<string, bool>? confirm, DateTimeOffset now) =>
         AcceptIfConfirmed(spec, confirm, now, spec?.ConfirmationQuestion ?? string.Empty, null, null);
 
     /// <summary>
-    /// Records it after a yes to the question given, with who accepted it and how (1.1e AC 29); with no one to ask, nothing
-    /// is accepted.
+    /// Records it after a yes to the question given, with who accepted it and how; with no one to ask, nothing is
+    /// accepted.
     /// </summary>
     public bool AcceptIfConfirmed(SpecAtGate spec, Func<string, bool>? confirm, DateTimeOffset now, string question, string? by, string? how)
     {
@@ -80,7 +79,7 @@ public sealed class SpecAcceptanceStore
             .Append(acceptance)
             .ToList();
 
-        if (!_file.Write(JsonSerializer.Serialize(kept, TheseusJson.Readable)))
+        if (!_store.Save([.. kept]))
         {
             throw new IOException($"The spec acceptances could not be saved to {FilePath}.");
         }

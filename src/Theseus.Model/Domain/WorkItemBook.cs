@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Persistence;
 
@@ -11,18 +10,18 @@ namespace Theseus.Model.Domain;
 /// </summary>
 public sealed class WorkItemBook
 {
-    private readonly GuardedFile _file;
+    private readonly JsonDocumentStore<List<WorkItem>> _store;
     private readonly Lock _gate = new();
     private readonly List<WorkItem> _items;
 
     /// <summary>
-    /// Opens the book over its file. A file that is there but cannot be read opens with no items and is never saved over
-    /// until the owner chooses what to do (Nigel, 2026-12-01).
+    /// Opens the book over its file. A file that is there but cannot be read opens with no items and is never saved
+    /// over until the owner chooses what to do.
     /// </summary>
     public WorkItemBook(string path, StoreHealth? health = null)
     {
-        _file = new GuardedFile(path, "the recorded Jira issues and pull requests", StoreFailureMode.ReadOnly, health);
-        _items = [.. _file.Open(text => JsonSerializer.Deserialize<List<WorkItem>>(text, TheseusJson.Readable)) ?? []];
+        _store = new JsonDocumentStore<List<WorkItem>>(path, "the recorded Jira issues and pull requests", StoreFailureMode.ReadOnly, health);
+        _items = [.. _store.Load() ?? []];
     }
 
 
@@ -112,5 +111,5 @@ public sealed class WorkItemBook
 
     private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
-    private void Save() => _file.Write(JsonSerializer.Serialize(_items, TheseusJson.Readable));
+    private void Save() => _store.Save([.. _items]);
 }
