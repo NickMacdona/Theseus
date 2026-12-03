@@ -319,7 +319,7 @@ public sealed partial class ShellViewModel : ObservableObject
                     string what = approved.Warnings.Count == 0
                         ? $"Created by {by}"
                         : $"Created by {by}; warnings: {string.Join(" ", approved.Warnings)}";
-                    _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, what));
+                    _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, what) { Kind = CardEventKind.Created });
                     Theseus.Model.Diagnostics.TheseusLog.Information("{Card}: {What}", card.Key, what);
                     joined = joined is null ? $"{by} created {card.Title}." : $"{by} created {card.Title}. {joined}";
                 }

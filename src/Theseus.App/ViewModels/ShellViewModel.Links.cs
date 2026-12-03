@@ -64,7 +64,7 @@ public sealed partial class ShellViewModel
             else
             {
                 _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, parent.Key,
-                    $"Started by your confirming {Board.Card(link.From)?.Title ?? link.From}'s report"));
+                    $"Started by your confirming {Board.Card(link.From)?.Title ?? link.From}'s report") { Kind = CardEventKind.Started });
             }
         }
 

@@ -354,7 +354,7 @@ public sealed partial class ShellViewModel
         StartRequests.Decide(request.Id, StartRequestStatus.Allowed, null);
         _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, $"Started by {by}, allowed by you")
         {
-            By = string.IsNullOrWhiteSpace(request.Instruction) ? null : request.RequesterKey,
+            Kind = CardEventKind.Started, By = string.IsNullOrWhiteSpace(request.Instruction) ? null : request.RequesterKey,
             Instruction = string.IsNullOrWhiteSpace(request.Instruction) ? null : request.Instruction.Trim(),
         });
         TellKey(request.RequesterKey, OwnerEvents.StartAllowed(card.Title));
@@ -993,7 +993,7 @@ public sealed partial class ShellViewModel
         {
             _stores.StopRequests.Retire(sessionId);
             StopTiming.ReportFinished(delivered!, handoffWritten, _clock.UtcNow);
-            _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, "Handed over, and /exit typed: its tab is closing"));
+            _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, "Handed over, and /exit typed: its tab is closing") { Kind = CardEventKind.Stopped });
 
             // The one ending Theseus can be certain of, recorded at the moment it is caused.
             // Nothing else was recording it: the reconcile only writes an ending when a session

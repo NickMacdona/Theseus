@@ -137,7 +137,7 @@ public sealed partial class ShellViewModel
             Wake(step, StopRouting.NudgeMarker);
 
             string said = CardEnding.Text(reason);
-            _stores.CardEvents.Append(new CardEvent(now, card.Key, said));
+            _stores.CardEvents.Append(new CardEvent(now, card.Key, said) { Kind = CardEventKind.AskedToEnd });
             TheseusLog.Information("{Workstream}: {Ending}", card.Key, said);
         }
     }
@@ -205,7 +205,7 @@ public sealed partial class ShellViewModel
             string said = tries + 1 == TransportResume.Cap
                 ? $"Told to carry on after a network error, the last of {TransportResume.Cap} tries; after this it waits for you"
                 : $"Told to carry on after a network error, try {tries + 1} of {TransportResume.Cap}";
-            _stores.CardEvents.Append(new CardEvent(now, card.Key, said));
+            _stores.CardEvents.Append(new CardEvent(now, card.Key, said) { Kind = CardEventKind.ToldToCarryOn });
             TheseusLog.Information("{Workstream}: {Resume}", card.Key, said);
         }
     }

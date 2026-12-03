@@ -14,4 +14,7 @@ public sealed record CardEvent(DateTimeOffset AtUtc, string CardKey, string Text
 
     /// <summary>All of the instruction it was started or resumed with, a hand-in; null when it was given none.</summary>
     public string? Instruction { get; init; }
+
+    /// <summary>What kind of thing was done; <see cref="CardEventKind.Legacy"/> on a line written before kinds.</summary>
+    public CardEventKind Kind { get; init; }
 }

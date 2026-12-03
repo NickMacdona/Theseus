@@ -98,7 +98,7 @@ public sealed partial class ShellViewModel
             });
 
         TheseusLog.Information("Answered {Workstream}'s question on the board: {Route}", card.Key, outcome.Route);
-        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, outcome.Said));
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, outcome.Said) { Kind = CardEventKind.Answered });
         Notice = outcome.Said;
         SyncLifecycles();
     }

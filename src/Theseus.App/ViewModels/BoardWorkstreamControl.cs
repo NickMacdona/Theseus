@@ -74,7 +74,7 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return notStarted;
         }
 
-        Say(card, Said(verb, caller, instruction), caller, Instruction(instruction));
+        Say(card, CardEventKind.Started, Said(verb, caller, instruction), caller, Instruction(instruction));
 
         return null;
     }
@@ -94,7 +94,7 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return notStopped;
         }
 
-        Say(card, $"Asked to stop by {TitleOf(caller)}, waiting for it to hand over and close");
+        Say(card, CardEventKind.Stopped, $"Asked to stop by {TitleOf(caller)}, waiting for it to hand over and close");
 
         return null;
     }
@@ -114,13 +114,13 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
 
         if (live && _stop(card) is { } notStopped)
         {
-            Say(card, Said("Paused", caller, reason));
+            Say(card, CardEventKind.Paused, Said("Paused", caller, reason));
             _refresh();
 
             return $"{card.Title} is marked paused, but its session was not asked to stop: {notStopped}";
         }
 
-        Say(card, Said("Paused", caller, reason));
+        Say(card, CardEventKind.Paused, Said("Paused", caller, reason));
         _refresh();
 
         return null;
@@ -165,7 +165,7 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return notStarted;
         }
 
-        Say(card, Said("Resumed", caller, instruction), caller, Instruction(instruction));
+        Say(card, CardEventKind.Resumed, Said("Resumed", caller, instruction), caller, Instruction(instruction));
 
         return null;
     }
@@ -218,7 +218,7 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return notHanded;
         }
 
-        Say(card, Said("Handed in", caller, instruction), caller, Instruction(instruction));
+        Say(card, CardEventKind.HandedIn, Said("Handed in", caller, instruction), caller, Instruction(instruction));
 
         return null;
     }
@@ -236,9 +236,9 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
     private static string? Instruction(string? instruction) => string.IsNullOrWhiteSpace(instruction) ? null : instruction.Trim();
 
     // A start or resume given an instruction keeps all of it, and who gave it: the project view shows it as a hand-in.
-    private void Say(WorkstreamCardViewModel card, string what, string? by = null, string? instruction = null)
+    private void Say(WorkstreamCardViewModel card, CardEventKind kind, string what, string? by = null, string? instruction = null)
     {
-        _events.Append(new CardEvent(_clock(), card.Key, what) { By = instruction is null ? null : by, Instruction = instruction });
+        _events.Append(new CardEvent(_clock(), card.Key, what) { By = instruction is null ? null : by, Instruction = instruction, Kind = kind });
         Theseus.Model.Diagnostics.TheseusLog.Information("{Card}: {What}", card.Key, what);
         _notice($"{card.Title}: {what}.");
     }

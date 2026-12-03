@@ -117,7 +117,7 @@ public sealed partial class ShellViewModel
 
         card.Workstream = card.Workstream.TripBreaker(trip, BreakerPauser);
         Board.Persist(card);
-        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, trip.Detail));
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, trip.Detail) { Kind = CardEventKind.BreakerTripped });
         TheseusLog.Warning("{Card}: {Detail}", key, trip.Detail);
         Notice = $"{card.Title}: {trip.Detail} Reset it from the card when fixed.";
         Refresh();
@@ -140,7 +140,7 @@ public sealed partial class ShellViewModel
 
             card.Workstream = card.Workstream.ResetBreaker(BreakerPauser, _clock.UtcNow);
             Board.Persist(card);
-            _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, "Breaker reset by the owner"));
+            _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, "Breaker reset by the owner") { Kind = CardEventKind.BreakerReset });
             reset.Add(card.Title);
             writers |= card.Workstream.Role == WorkstreamRole.ScenarioWriter;
         }

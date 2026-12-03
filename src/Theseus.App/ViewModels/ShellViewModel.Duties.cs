@@ -85,7 +85,7 @@ public sealed partial class ShellViewModel
     /// <summary>Keeps a change to a card's duties in its History and in the log, as an MCP call or a window makes it.</summary>
     public void RecordDutyEvent(string card, string text)
     {
-        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card, text));
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card, text) { Kind = CardEventKind.Duty });
         TheseusLog.Information("Duty on {Card}: {What}", card, text);
     }
 
@@ -450,7 +450,7 @@ public sealed partial class ShellViewModel
 
     private void Record(Duty duty, string what)
     {
-        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, duty.Card, $"Duty \"{duty.Name}\" {what}"));
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, duty.Card, $"Duty \"{duty.Name}\" {what}") { Kind = CardEventKind.Duty });
         TheseusLog.Information("Duty {Id} \"{Name}\" on {Card}: {What}", duty.Id, duty.Name, duty.Card, what);
     }
 
