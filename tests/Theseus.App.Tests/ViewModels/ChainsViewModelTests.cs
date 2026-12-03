@@ -385,6 +385,24 @@ public class ChainsViewModelTests
     }
 
     [Test]
+    public void WaitingForYou_OpensTheSidePanel_OnThatTab()
+    {
+        _chains.ShowWaitingTabCommand.Execute(null);
+
+        Assert.That(_chains.IsOpen && _chains.IsWaitingTabShown && !_chains.IsChainsTabShown, Is.True);
+    }
+
+    [Test]
+    public void NeitherTab_IsShown_WhileTheSidePanelShowsLocks()
+    {
+        _chains.ShowWaitingTabCommand.Execute(null);
+
+        _chains.IsOpen = false;
+
+        Assert.That(_chains.IsWaitingTabShown || _chains.IsChainsTabShown, Is.False);
+    }
+
+    [Test]
     public void SwitchingTabs_ShowsOneAtATime()
     {
         _chains.ShowWaitingTabCommand.Execute(null);

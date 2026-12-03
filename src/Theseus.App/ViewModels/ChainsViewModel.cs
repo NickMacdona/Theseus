@@ -67,8 +67,8 @@ public sealed class ChainsViewModel : ObservableObject
 
         ToggleCommand = new Command(_ => IsOpen = !IsOpen);
         OpenCommand = new Command(_ => IsOpen = true);
-        ShowChainsTabCommand = new Command(_ => IsWaitingTabShown = false);
-        ShowWaitingTabCommand = new Command(_ => IsWaitingTabShown = true);
+        ShowChainsTabCommand = new Command(_ => ShowTab(waiting: false));
+        ShowWaitingTabCommand = new Command(_ => ShowTab(waiting: true));
         WaitingForYou.CountChanged += (_, _) => RaiseButton();
         FoldAllCommand = new Command(_ => FoldEverything(false), _ => Roots.Count > 0, this);
         UnfoldAllCommand = new Command(_ => FoldEverything(true), _ => Roots.Count > 0, this);
@@ -252,40 +252,47 @@ public sealed class ChainsViewModel : ObservableObject
     /// <summary>The links read against the board as of the last update.</summary>
     public LinkStatus Status => _status;
 
-    /// <summary>Whether the Chains tab is open at the side of the board. It opens on Waiting for you when anything waits.</summary>
+    /// <summary>Whether the side panel shows Chains or Waiting for you. It opens on Waiting for you when anything waits.</summary>
     public bool IsOpen
     {
         get => _isOpen;
         set
         {
-            if (Set(ref _isOpen, value) && value)
+            if (Set(ref _isOpen, value))
             {
-                IsWaitingTabShown = !WaitingForYou.IsEmpty;
+                if (value)
+                {
+                    _waitingChosen = !WaitingForYou.IsEmpty;
+                }
+
+                RaiseTabs();
             }
         }
     }
 
-    /// <summary>What waits for the owner: the panel's second tab.</summary>
+    /// <summary>What waits for the owner: a tab of the side panel beside Locks and Chains.</summary>
     public WaitingForYouViewModel WaitingForYou { get; } = new();
 
-    /// <summary>Whether the panel shows Waiting for you rather than the chains.</summary>
-    public bool IsWaitingTabShown
+    /// <summary>Whether the side panel shows Waiting for you.</summary>
+    public bool IsWaitingTabShown => _isOpen && _waitingChosen;
+
+    /// <summary>Whether the side panel shows the chains.</summary>
+    public bool IsChainsTabShown => _isOpen && !_waitingChosen;
+
+    private bool _waitingChosen;
+
+    private void ShowTab(bool waiting)
     {
-        get => _isWaitingTabShown;
-        set
-        {
-            if (Set(ref _isWaitingTabShown, value))
-            {
-                Raise(nameof(IsChainsTabShown));
-            }
-        }
+        IsOpen = true;
+        _waitingChosen = waiting;
+        RaiseTabs();
     }
 
-    /// <summary>Whether the panel shows the chains.</summary>
-    public bool IsChainsTabShown => !_isWaitingTabShown;
-
-
-    private bool _isWaitingTabShown;
+    private void RaiseTabs()
+    {
+        Raise(nameof(IsWaitingTabShown));
+        Raise(nameof(IsChainsTabShown));
+    }
 
     /// <summary>Shows the chains.</summary>
     public Command ShowChainsTabCommand { get; }
