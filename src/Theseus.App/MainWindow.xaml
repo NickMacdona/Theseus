@@ -2470,10 +2470,10 @@
                         <RadioButton Content="{Binding Locks.TabText}" AutomationProperties.Name="{Binding Locks.TabText}" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsPaneSwitch"
                                      IsChecked="{Binding Locks.IsOpen, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
                                      ToolTip="The locks: who holds each, and who waits for it." Command="{Binding Locks.OpenCommand}" />
-                        <RadioButton x:Name="ChainsTab" Content="{Binding Chains.ChainsTabText}" AutomationProperties.Name="{Binding Chains.ChainsTabText}" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsPaneSwitch"
+                        <RadioButton x:Name="ChainsTab" Content="{Binding Chains.ChainsTabText, FallbackValue=Chains}" AutomationProperties.Name="{Binding Chains.ChainsTabText, FallbackValue=Chains}" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsPaneSwitch"
                                      IsChecked="{Binding Chains.IsChainsTabShown, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
                                      ToolTip="The chains of linked cards, and the cards ready to start." Command="{Binding Chains.ShowChainsTabCommand}" />
-                        <RadioButton x:Name="WaitingTab" Content="{Binding Chains.WaitingForYou.TabText}" AutomationProperties.Name="{Binding Chains.WaitingForYou.TabText}" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsPaneSwitch"
+                        <RadioButton x:Name="WaitingTab" Content="{Binding Chains.WaitingForYou.TabText, FallbackValue='Waiting for you'}" AutomationProperties.Name="{Binding Chains.WaitingForYou.TabText, FallbackValue='Waiting for you'}" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsPaneSwitch"
                                      IsChecked="{Binding Chains.IsWaitingTabShown, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
                                      ToolTip="Everything a session is waiting on you for." Command="{Binding Chains.ShowWaitingTabCommand}" />
                     </controls:SelectorGroup>
@@ -3072,10 +3072,10 @@
                         <RadioButton Content="{Binding Locks.TabText}" AutomationProperties.Name="{Binding Locks.TabText}" Style="{StaticResource PanelSwitchItem}" GroupName="LocksPaneSwitch"
                                      IsChecked="{Binding Locks.IsOpen, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
                                      ToolTip="The locks: who holds each, and who waits for it." Command="{Binding Locks.OpenCommand}" />
-                        <RadioButton Content="{Binding Chains.ChainsTabText}" AutomationProperties.Name="{Binding Chains.ChainsTabText}" Style="{StaticResource PanelSwitchItem}" GroupName="LocksPaneSwitch"
+                        <RadioButton Content="{Binding Chains.ChainsTabText, FallbackValue=Chains}" AutomationProperties.Name="{Binding Chains.ChainsTabText, FallbackValue=Chains}" Style="{StaticResource PanelSwitchItem}" GroupName="LocksPaneSwitch"
                                      IsChecked="{Binding Chains.IsChainsTabShown, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
                                      ToolTip="The chains of linked cards, and the cards ready to start." Command="{Binding Chains.ShowChainsTabCommand}" />
-                        <RadioButton Content="{Binding Chains.WaitingForYou.TabText}" AutomationProperties.Name="{Binding Chains.WaitingForYou.TabText}" Style="{StaticResource PanelSwitchItem}" GroupName="LocksPaneSwitch"
+                        <RadioButton Content="{Binding Chains.WaitingForYou.TabText, FallbackValue='Waiting for you'}" AutomationProperties.Name="{Binding Chains.WaitingForYou.TabText, FallbackValue='Waiting for you'}" Style="{StaticResource PanelSwitchItem}" GroupName="LocksPaneSwitch"
                                      IsChecked="{Binding Chains.IsWaitingTabShown, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
                                      ToolTip="Everything a session is waiting on you for." Command="{Binding Chains.ShowWaitingTabCommand}" />
                     </controls:SelectorGroup>
