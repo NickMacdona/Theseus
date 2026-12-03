@@ -2,14 +2,14 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Theseus.Model.Primitives;
 
 namespace Theseus.Model.Guards;
 
 /// <summary>
-/// A guard in a Claude Code configuration folder, installed at the owner's click (verifier-runs brief step 3, Nigel
-/// 2026-11-22; every shipped guard, guards-ship-with-theseus, Nigel 2026-11-26): Theseus, never a session, copies its own
-/// guard and the files it needs to where the hook runs it, keeping each old copy as <c>.previous</c>, checks it took, and
-/// can put the old copies back. A missing hook entry is added only after its exact change has been shown.
+/// A guard in a Claude Code configuration folder, installed at the owner's click: Theseus, never a session, copies its
+/// own guard and the files it needs to where the hook runs it, keeping each old copy as <c>.previous</c>, checks it
+/// took, and can put the old copies back. A missing hook entry is added only after its exact change has been shown.
 /// </summary>
 public sealed class GuardInstallation
 {
@@ -25,6 +25,7 @@ public sealed class GuardInstallation
     private readonly string _config;
     private readonly string _home;
     private readonly Regex _guardInCommand;
+    private readonly ClaudeSettingsFile _settings;
 
     /// <summary>A guard in a configuration folder.</summary>
     /// <param name="definition">Which guard.</param>
@@ -38,10 +39,10 @@ public sealed class GuardInstallation
         Definition = definition;
         _config = Path.GetFullPath(configFolder);
         _home = Path.GetFullPath(home ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-        SettingsPath = Path.Combine(_config, "settings.json");
+        _settings = new ClaudeSettingsFile(_config);
 
         // A path to the guard in a hook command: quoted (it may hold spaces) or bare, ending in a folder then the guard's
-        // own name, so my-trunk-guard.js or a .bak copy is not the guard.
+        // own name, so my-trunk-guard.js or a.bak copy is not the guard.
         var name = Regex.Escape(definition.Guard.FileName);
         _guardInCommand = new Regex(
             $"""(?:"(?<path>[^"]*[\\/]{name})"|'(?<path>[^']*[\\/]{name})'|(?<path>[^\s"'<>|]*[\\/]{name}))(?![\w.])""",
@@ -52,7 +53,7 @@ public sealed class GuardInstallation
     public GuardDefinition Definition { get; }
 
     /// <summary>Claude Code's settings file, where the hook is registered.</summary>
-    public string SettingsPath { get; }
+    public string SettingsPath => _settings.Path;
 
     /// <summary>The configuration folder this user's Claude Code reads.</summary>
     public static string UserConfigFolder() =>
@@ -79,7 +80,7 @@ public sealed class GuardInstallation
     {
         var guard = State().GuardPath;
 
-        // A guard run from elsewhere, such as a repo's tools folder, is a file someone else keeps (review of the install, S3).
+        // A guard run from elsewhere, such as a repo's tools folder, is a file someone else keeps.
         if (!Path.GetFullPath(guard).StartsWith(_config + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
         {
             return new GuardOutcome(false,
@@ -166,39 +167,34 @@ public sealed class GuardInstallation
     /// <summary>Registers the guard in Claude Code's settings, keeping the old file as <c>settings.json.previous</c>.</summary>
     public GuardOutcome AddHookEntry()
     {
-        var text = ReadSettings();
-
         if (State().HookIsRegistered)
         {
             return new GuardOutcome(true, "The hook is registered already.");
         }
 
-        if (Editable(text) is not { } settings)
+        JsonObject entry = HookEntry(State().GuardPath);
+        ClaudePatchOutcome patched = _settings.Patch(Editable, editable =>
+        {
+            JsonObject hooks = editable["hooks"] as JsonObject ?? new JsonObject();
+            editable["hooks"] = hooks;
+            JsonArray preToolUse = hooks["PreToolUse"] as JsonArray ?? new JsonArray();
+            hooks["PreToolUse"] = preToolUse;
+
+            if (!preToolUse.Any(existing => JsonNode.DeepEquals(existing, entry)))
+            {
+                preToolUse.Add(entry.DeepClone());
+            }
+        }, Readable);
+
+        if (patched.Kind == ClaudePatchKind.Failed)
+        {
+            return new GuardOutcome(false, patched.Problem!);
+        }
+
+        if (patched.Kind == ClaudePatchKind.NotEditable)
         {
             return new GuardOutcome(false,
                 $"{SettingsPath} does not read as settings with a hooks.PreToolUse list, so nothing was changed. Add the entry by hand.");
-        }
-
-        var hooks = settings["hooks"] as JsonObject ?? new JsonObject();
-        settings["hooks"] = hooks;
-        var preToolUse = hooks["PreToolUse"] as JsonArray ?? new JsonArray();
-        hooks["PreToolUse"] = preToolUse;
-        preToolUse.Add(HookEntry(State().GuardPath));
-
-        try
-        {
-            Directory.CreateDirectory(_config);
-
-            if (text is not null)
-            {
-                File.Copy(SettingsPath, SettingsPath + PreviousSuffix, overwrite: true);
-            }
-
-            WriteWhole(SettingsPath, settings.ToJsonString(Readable));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return new GuardOutcome(false, $"Could not write {SettingsPath}: {exception.Message}");
         }
 
         return new GuardOutcome(true,
@@ -206,7 +202,7 @@ public sealed class GuardInstallation
     }
 
     // The settings as an object the entry can be added to without losing anything, or null: unreadable, a duplicate key,
-    // or hooks or hooks.PreToolUse of another shape, which a rewrite would replace (review of the install, M1, M3).
+    // or hooks or hooks.PreToolUse of another shape, which a rewrite would replace.
     private static JsonObject? Editable(string? text)
     {
         if (text is null)
@@ -262,7 +258,7 @@ public sealed class GuardInstallation
     };
 
     // Whether an entry's matcher runs it before every tool the guard must see: every tool for a guard of every tool, else
-    // each of its tools (review of the install, S6: a holdout guard for Bash alone guards nothing else).
+    // each of its tools.
     private bool Covers(string? matcher)
     {
         if (matcher is null or "" or "*" or ".*")
@@ -287,7 +283,7 @@ public sealed class GuardInstallation
         }
     }
 
-    private string? ReadSettings() => File.Exists(SettingsPath) ? File.ReadAllText(SettingsPath) : null;
+    private string? ReadSettings() => _settings.Read();
 
     // Where the hook runs the guard: the first path a hook command names, as the shell would expand it, else bin\<guard>
     // in the configuration folder.

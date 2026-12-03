@@ -2,16 +2,17 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Theseus.Model.Primitives;
 
 namespace Theseus.Model.Trust;
 
 /// <summary>
-/// Claude Code's folder trust, as its configuration file records it: <c>projects["&lt;folder&gt;"].hasTrustDialogAccepted</c>,
-/// keyed by a repository's main root with forward slashes. A session started in, or adding, a folder with no such record
-/// asks the owner to trust it, and for an added folder the answer holds for that session only, so a verifier asked on
-/// every start (project-view-usability item 7, Nigel 2026-11-23: "this seems onerous"). Theseus sets the records at the
-/// owner's one click, after showing the exact change, and keeps what it set so Undo takes back only that. Sessions never
-/// write this file.
+/// Claude Code's folder trust, as its configuration file records it:
+/// <c>projects["&lt;folder&gt;"].hasTrustDialogAccepted</c>, keyed by a repository's main root with forward slashes. A
+/// session started in, or adding, a folder with no such record asks the owner to trust it, and for an added folder the
+/// answer holds for that session only, so a verifier asked on every start. Theseus sets the records at the owner's one
+/// click, after showing the exact change, and keeps what it set so Undo takes back only that. Sessions never write this
+/// file.
 /// </summary>
 public sealed class ClaudeFolderTrust
 {
@@ -22,6 +23,7 @@ public sealed class ClaudeFolderTrust
     };
 
     private readonly string _undoPath;
+    private readonly ClaudeConfigFile _config;
     private ((DateTime, long) Stamp, JsonObject? Projects)? _cached;
 
     /// <summary>Creates the trust store over a Claude Code configuration file and the file Theseus keeps its undo in.</summary>
@@ -30,6 +32,7 @@ public sealed class ClaudeFolderTrust
     public ClaudeFolderTrust(string configPath, string undoPath)
     {
         ConfigPath = configPath;
+        _config = new ClaudeConfigFile(configPath);
         _undoPath = undoPath;
     }
 
@@ -141,31 +144,19 @@ public sealed class ClaudeFolderTrust
             return new FolderTrustOutcome(false, $"Nothing was changed: {ConfigPath} could not be read as Claude Code's configuration.");
         }
 
-        var projects = root["projects"] as JsonObject ?? [];
-        root["projects"] = projects;
+        JsonObject known = root["projects"] as JsonObject ?? [];
         var undo = ReadUndo();
-
         var set = 0;
 
         foreach (var need in needs)
         {
-            if (projects[need.Key] is JsonObject entry)
+            // Answered Yes in a tab since the list was read: his own answer, which Undo must never take back.
+            if (known[need.Key] is JsonObject entry && entry["hasTrustDialogAccepted"]?.GetValueKind() == JsonValueKind.True)
             {
-                // Answered Yes in a tab since the list was read: his own answer, which Undo must never take back.
-                if (entry["hasTrustDialogAccepted"]?.GetValueKind() == JsonValueKind.True)
-                {
-                    continue;
-                }
-
-                entry["hasTrustDialogAccepted"] = true;
-                undo.Add(new JsonObject { ["key"] = need.Key, ["created"] = false });
-            }
-            else
-            {
-                projects[need.Key] = NewEntry();
-                undo.Add(new JsonObject { ["key"] = need.Key, ["created"] = true });
+                continue;
             }
 
+            undo.Add(new JsonObject { ["key"] = need.Key, ["created"] = known[need.Key] is null });
             set++;
         }
 
@@ -179,13 +170,27 @@ public sealed class ClaudeFolderTrust
             return new FolderTrustOutcome(false, $"Nothing was changed: {exception.Message}");
         }
 
-        try
+        ClaudePatchOutcome patched = _config.Patch(Root, config =>
         {
-            Replace(ConfigPath, root.ToJsonString(Written));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            JsonObject projects = config["projects"] as JsonObject ?? [];
+            config["projects"] = projects;
+
+            foreach (FolderTrustNeed need in needs)
+            {
+                if (projects[need.Key] is JsonObject entry)
+                {
+                    entry["hasTrustDialogAccepted"] = true;
+                }
+                else
+                {
+                    projects[need.Key] = NewEntry();
+                }
+            }
+        }, Written);
+
+        if (patched.Kind is ClaudePatchKind.Failed or ClaudePatchKind.NotEditable)
         {
-            return new FolderTrustOutcome(false, $"Claude Code's configuration was not changed: {exception.Message}");
+            return new FolderTrustOutcome(false, $"Claude Code's configuration was not changed: {patched.Problem ?? $"{ConfigPath} could not be read as Claude Code's configuration."}");
         }
 
         var left = Needs(needs.Select(need => need.Folder));
@@ -213,9 +218,13 @@ public sealed class ClaudeFolderTrust
         }
 
         var undo = ReadUndo();
-
-        if (root["projects"] is JsonObject projects)
+        ClaudePatchOutcome patched = _config.Patch(Root, config =>
         {
+            if (config["projects"] is not JsonObject projects)
+            {
+                return;
+            }
+
             foreach (var item in undo.OfType<JsonObject>())
             {
                 var key = item["key"]?.GetValue<string>();
@@ -234,15 +243,11 @@ public sealed class ClaudeFolderTrust
                     entry["hasTrustDialogAccepted"] = false;
                 }
             }
-        }
+        }, Written);
 
-        try
+        if (patched.Kind is ClaudePatchKind.Failed or ClaudePatchKind.NotEditable)
         {
-            Replace(ConfigPath, root.ToJsonString(Written));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return new FolderTrustOutcome(false, $"Nothing was changed: {exception.Message}");
+            return new FolderTrustOutcome(false, $"Nothing was changed: {patched.Problem ?? $"{ConfigPath} could not be read as Claude Code's configuration."}");
         }
 
         try
@@ -323,13 +328,16 @@ public sealed class ClaudeFolderTrust
         return projects;
     }
 
-    private JsonObject? ReadRoot()
+    private JsonObject? ReadRoot() => Root(_config.Read());
+
+    // Claude Code's configuration as an object, or null: there is none, or it does not read as one.
+    private static JsonObject? Root(string? text)
     {
         try
         {
-            return File.Exists(ConfigPath) ? JsonNode.Parse(File.ReadAllText(ConfigPath)) as JsonObject : null;
+            return text is null ? null : JsonNode.Parse(text) as JsonObject;
         }
-        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        catch (JsonException)
         {
             return null;
         }

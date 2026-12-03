@@ -2,14 +2,15 @@ using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Theseus.Model.Primitives;
 
 namespace Theseus.Model.Guards;
 
 /// <summary>
-/// Auto mode's <c>autoMode.environment</c> in Claude Code's settings: the prose its classifier reads to tell routine work
-/// from leaving the trust boundary. Built from the template this build ships and what the owner entered, and written only
-/// at his click after the exact change is shown (guards-ship-with-theseus brief step 3, Nigel 2026-11-26). A block written
-/// for one checkout that said it had no remotes made the classifier refuse every push, about six hours of waits overnight.
+/// Auto mode's <c>autoMode.environment</c> in Claude Code's settings: the prose its classifier reads to tell routine
+/// work from leaving the trust boundary. Built from the template this build ships and what the owner entered, and
+/// written only at his click after the exact change is shown. A block written for one checkout that said it had no
+/// remotes made the classifier refuse every push, about six hours of waits overnight.
 /// </summary>
 public sealed class AutoModeEnvironment
 {
@@ -24,17 +25,19 @@ public sealed class AutoModeEnvironment
 
     private static readonly Lazy<IReadOnlyList<string>> Template = new(ReadTemplate);
 
+    private readonly ClaudeSettingsFile _settings;
+
     /// <summary>Auto mode's environment in a Claude Code configuration folder.</summary>
     /// <param name="configFolder">The Claude Code configuration folder.</param>
     public AutoModeEnvironment(string configFolder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configFolder);
 
-        SettingsPath = Path.Combine(Path.GetFullPath(configFolder), "settings.json");
+        _settings = new ClaudeSettingsFile(configFolder);
     }
 
     /// <summary>Claude Code's settings file.</summary>
-    public string SettingsPath { get; }
+    public string SettingsPath => _settings.Path;
 
     /// <summary>
     /// The environment's lines: the template's, with the owner's entries where it names them. A line whose entry is empty
@@ -75,34 +78,23 @@ public sealed class AutoModeEnvironment
     /// <summary>Writes the environment these entries build, changing nothing else and keeping the old file as <c>settings.json.previous</c>.</summary>
     public GuardOutcome Write(AutoModeEntries entries)
     {
-        var text = Read();
+        IReadOnlyList<string> lines = Build(entries);
+        ClaudePatchOutcome patched = _settings.Patch(Editable, settings =>
+        {
+            JsonObject autoMode = settings["autoMode"] as JsonObject ?? new JsonObject();
+            settings["autoMode"] = autoMode;
+            autoMode["environment"] = new JsonArray([.. lines.Select(line => (JsonNode?)JsonValue.Create(line))]);
+        }, Readable);
 
-        if (Editable(text) is not { } settings)
+        if (patched.Kind == ClaudePatchKind.Failed)
+        {
+            return new GuardOutcome(false, patched.Problem!);
+        }
+
+        if (patched.Kind == ClaudePatchKind.NotEditable)
         {
             return new GuardOutcome(false,
                 $"{SettingsPath} does not read as settings with an autoMode object, so nothing was changed. Set the environment by hand.");
-        }
-
-        var autoMode = settings["autoMode"] as JsonObject ?? new JsonObject();
-        settings["autoMode"] = autoMode;
-        autoMode["environment"] = new JsonArray([.. Build(entries).Select(line => (JsonNode?)JsonValue.Create(line))]);
-
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-
-            if (text is not null)
-            {
-                File.Copy(SettingsPath, SettingsPath + PreviousSuffix, overwrite: true);
-            }
-
-            var staged = SettingsPath + ".installing";
-            File.WriteAllText(staged, settings.ToJsonString(Readable));
-            File.Move(staged, SettingsPath, overwrite: true);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return new GuardOutcome(false, $"Could not write {SettingsPath}: {exception.Message}");
         }
 
         return new GuardOutcome(true,
@@ -183,7 +175,7 @@ public sealed class AutoModeEnvironment
     private static string Json(IReadOnlyList<string> lines) =>
         new JsonArray([.. lines.Select(line => (JsonNode?)JsonValue.Create(line))]).ToJsonString(Readable);
 
-    private string? Read() => File.Exists(SettingsPath) ? File.ReadAllText(SettingsPath) : null;
+    private string? Read() => _settings.Read();
 
     private static IReadOnlyList<string> ReadTemplate()
     {
