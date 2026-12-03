@@ -43,6 +43,22 @@ public sealed class ProjectReferenceTests
         Assert.That(offenders, Is.Empty, "Only App/Composition may see Infrastructure and Server");
     }
 
+    [TestCase("Theseus.Launcher")]
+    [TestCase("Theseus.Hook")]
+    public void TheApp_PublishesEachHelpersAssemblyBesideItsStarter(string helper)
+    {
+        XElement? reference = XDocument.Load(Path.Combine(_source.App, "Theseus.App.csproj"))
+            .Descendants("ProjectReference")
+            .SingleOrDefault(element => ((string)element.Attribute("Include")!).EndsWith($"{helper}.csproj", StringComparison.Ordinal));
+
+        Assert.That(reference, Is.Not.Null, $"App no longer references {helper}");
+        Assert.Multiple(() =>
+        {
+            Assert.That((string?)reference!.Attribute("OutputItemType"), Is.EqualTo("Content"));
+            Assert.That((string?)reference.Attribute("CopyToPublishDirectory"), Is.EqualTo("PreserveNewest"));
+        });
+    }
+
     private static IEnumerable<string> References(string project) =>
         XDocument.Load(Path.Combine(project, Path.GetFileName(project) + ".csproj"))
             .Descendants("ProjectReference")
