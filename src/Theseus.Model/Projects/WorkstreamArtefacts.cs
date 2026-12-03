@@ -6,6 +6,9 @@ namespace Theseus.Model.Projects;
 /// <param name="Files">The file names directly in the folder.</param>
 public sealed record WorkstreamArtefacts(string Slug, WorkstreamSource Source, IReadOnlySet<string> Files)
 {
+    /// <summary>The folder a project home keeps its workstreams' records in.</summary>
+    public const string WorkFolder = "work";
+
     /// <summary>fix.md's text, when there is one: its sections say whether a bug's rule and fix are written.</summary>
     public string? FixText { get; init; }
 

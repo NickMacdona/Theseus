@@ -37,7 +37,7 @@ public class AddToProjectFlowTests
         Assert.That((chosen, notice), Is.EqualTo(((string?)BuildYourMarket, (string?)null)));
         Assert.That(addition!.Row.Slug, Is.EqualTo(RedirectAnchoring));
 
-        string file = Path.Combine(reading.Folder!, ProjectCatalog.ProjectFileName);
+        string file = Path.Combine(reading.Folder!, ProjectFile.FileName);
         File.WriteAllText(file, ProjectFileEditor.AddRow(File.ReadAllText(file), addition.Objective, addition.Row));
         ProjectViewModel view = new ProjectViews(_folder).Of(Read(_folder, BuildYourMarket), BuildYourMarketBoard(), BuildYourMarketLinks());
 

@@ -5,6 +5,7 @@ using Theseus.Model.Links;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -180,5 +181,5 @@ internal sealed class ProjectViews
 
     /// <summary>One tab per project in the folder that reads, this one open.</summary>
     public IReadOnlyList<ProjectTabViewModel> Tabs(string open, Func<string, System.Windows.Input.ICommand?>? commands = null) =>
-        ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), open, commands ?? (_ => null));
+        ProjectTabViewModel.For(new ProjectFileRepository().ReadAll(_folder.Folder), open, commands ?? (_ => null));
 }

@@ -13,6 +13,7 @@ using Theseus.Model.Running;
 using Theseus.Model.Settings;
 using Theseus.Model.Stopping;
 using Theseus.Tests.ViewModels;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.Performance;
 
@@ -74,7 +75,7 @@ internal sealed class PerformanceMeasures
     [
         new("board refresh", _board.Refresh),
         new("card change", _board.Refresh) { Before = ChangeOneCard },
-        new("project catalog", () => ProjectCatalog.Read(_paths.Projects)),
+        new("project catalog", () => new ProjectFileRepository().ReadAll(_paths.Projects)),
         new("project views", BuildProjectViews),
         new("runs read", () => new RunLog(_paths.Runs).Read()),
         new("ledger read", () => new RunLedger(_paths.Ledger).Read()),
@@ -149,7 +150,7 @@ internal sealed class PerformanceMeasures
     {
         MemorySettingsStore settings = new();
         ProjectViewActions actions = new(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
-        List<KanbanProjectSource> sources = [.. ProjectCatalog.Read(_paths.Projects).Where(reading => reading.IsReadable)
+        List<KanbanProjectSource> sources = [.. new ProjectFileRepository().ReadAll(_paths.Projects).Where(reading => reading.IsReadable)
             .Select(reading => new KanbanProjectSource(reading.Name, reading.File!.Title,
                 ProjectViewModel.Build(reading, PiecesOfWork.Build(reading, _ => null, [], []), new LinkStatus([], []), [], settings,
                     actions)))];

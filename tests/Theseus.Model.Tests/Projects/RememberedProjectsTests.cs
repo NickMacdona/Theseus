@@ -32,7 +32,7 @@ public class RememberedProjectsTests
             + $"| {card} | {slug} | owner/{slug} | a-repo |\n")) with { Folder = Folder };
 
     private static BackgroundProjectReads Reads(RememberedProjects store, IReadOnlyList<ProjectFileReading> catalogue, SemaphoreSlim posted) =>
-        new(_ => catalogue, action =>
+        new(new FakeProjectRepository(_ => catalogue), action =>
         {
             action();
             posted.Release();

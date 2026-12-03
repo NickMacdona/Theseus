@@ -33,7 +33,7 @@ public class BackgroundProjectReadsTests
     }
 
     private BackgroundProjectReads Reads(Func<string, IReadOnlyList<ProjectFileReading>>? read = null) =>
-        new(read ?? (folder =>
+        new(new FakeProjectRepository(read ?? (folder =>
             {
                 lock (_reads)
                 {
@@ -43,7 +43,7 @@ public class BackgroundProjectReadsTests
                 _readAnswers.Wait(TimeSpan.FromSeconds(10));
 
                 return [Read];
-            }),
+            })),
             action =>
             {
                 action();
@@ -160,6 +160,68 @@ public class BackgroundProjectReadsTests
         Assert.That((reads.Current.Single(), changed), Is.EqualTo((after, 1)));
         Assert.That((reads.Members.Of("old-card"), reads.Members.Of("new-card")?.Slug), Is.EqualTo(((ProjectMember?)null, "a-slug")));
     }
+
+    [Test]
+    public void OneProjectMarkedStale_IsReadAlone_AndTheOthersKeepTheirReadings()
+    {
+        ProjectFileReading a = ProjectFileReading.Unreadable("a", "first");
+        ProjectFileReading b = ProjectFileReading.Unreadable("b", "first");
+        ProjectFileReading bAgain = ProjectFileReading.Unreadable("b", "second");
+        IReadOnlyList<ProjectFileReading> onDisk = [a, b];
+        FakeProjectRepository projects = new FakeProjectRepository(_ => onDisk);
+        BackgroundProjectReads reads = ReadsThrough(projects);
+        reads.Request(@"C:\projects");
+        WaitForTheResult();
+        onDisk = [ProjectFileReading.Unreadable("a", "changed but not marked"), bAgain];
+
+        reads.MarkStale(new ProjectFolderChange(new HashSet<string>(["b"], StringComparer.OrdinalIgnoreCase)));
+        reads.Request(@"C:\projects");
+        WaitForTheResult();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reads.Current, Is.EqualTo(new[] { a, bAgain }));
+            Assert.That((projects.WholeReads, projects.SingleReads), Is.EqualTo((1, 1)), "one write to one project reads one project");
+        });
+    }
+
+    [Test]
+    public void AProjectWhoseFileHasGone_DropsOut_WhenItAloneIsReadAgain()
+    {
+        IReadOnlyList<ProjectFileReading> onDisk = [ProjectFileReading.Unreadable("a", "r"), ProjectFileReading.Unreadable("b", "r")];
+        BackgroundProjectReads reads = ReadsThrough(new FakeProjectRepository(_ => onDisk));
+        reads.Request(@"C:\projects");
+        WaitForTheResult();
+        onDisk = [onDisk[0]];
+
+        reads.MarkStale("b");
+        reads.Request(@"C:\projects");
+        WaitForTheResult();
+
+        Assert.That(reads.Current.Select(reading => reading.Name), Is.EqualTo(new[] { "a" }));
+    }
+
+    [Test]
+    public void AChangeThatCannotBeToldApart_ReadsTheWholeFolder()
+    {
+        FakeProjectRepository projects = new FakeProjectRepository(_ => [Read]);
+        BackgroundProjectReads reads = ReadsThrough(projects);
+        reads.Request(@"C:\projects");
+        WaitForTheResult();
+
+        reads.MarkStale(ProjectFolderChange.Anywhere);
+        reads.Request(@"C:\projects");
+        WaitForTheResult();
+
+        Assert.That((projects.WholeReads, projects.SingleReads), Is.EqualTo((2, 0)));
+    }
+
+    private BackgroundProjectReads ReadsThrough(IProjectRepository projects) =>
+        new(projects, action =>
+        {
+            action();
+            _posted.Release();
+        });
 
     [Test]
     public void NoFolderSet_RunsNoRead()

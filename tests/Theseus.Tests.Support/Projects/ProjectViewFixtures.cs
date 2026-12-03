@@ -1,6 +1,7 @@
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using Theseus.Model.Projects;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.Projects;
 
@@ -211,7 +212,7 @@ public static class ProjectViewFixtures
         new(Guid.NewGuid().ToString("N")[..8], kind, from, to, DateTimeOffset.UnixEpoch, Link.MadeOnTheBoard);
 
     public static ProjectFileReading Read(TestProjectsFolder folder, string project) =>
-        ProjectCatalog.Read(folder.Folder).Single(reading => reading.Name == project);
+        new ProjectFileRepository().ReadAll(folder.Folder).Single(reading => reading.Name == project);
 
     public static void Records(TestProjectsFolder folder, string project, string slug, params string[] files)
     {

@@ -4,12 +4,13 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// Reads the projects off the caller's thread, one read at a time, when the projects folder in Settings changes or
-/// <see cref="MarkStale"/> says a file in it did (<see cref="ProjectFolderWatcher"/>, 1.1b AC 3). Results come back
-/// through <c>post</c>, on the caller's thread, and raise <see cref="Changed"/>. With no folder set nothing runs (AC 13).
+/// <see cref="MarkStale()"/> says a file in it did. A project marked stale on its own is read alone and put in place of
+/// its last reading. Results come back through <c>post</c>, on the caller's thread, and raise <see cref="Changed"/>.
+/// With no folder set nothing runs.
 /// </summary>
 public sealed class BackgroundProjectReads
 {
-    private readonly Func<string, IReadOnlyList<ProjectFileReading>> _read;
+    private readonly IProjectRepository _projects;
     private readonly Action<Action> _post;
     private readonly RememberedProjects? _remembered;
     private readonly PieceIdBook? _pieceIds;
@@ -19,18 +20,19 @@ public sealed class BackgroundProjectReads
     private ProjectMembers? _rememberedMembers;
     private bool _hasRequested;
     private bool _stale;
+    private readonly HashSet<string> _staleProjects = new(StringComparer.OrdinalIgnoreCase);
     private bool _hasPending;
     private string? _pending;
 
     /// <summary>Creates the reader.</summary>
-    /// <param name="read">Reads the projects folder; runs on a worker thread.</param>
+    /// <param name="projects">Reads the projects folder, or one project in it; runs on a worker thread.</param>
     /// <param name="post">Runs an action on the caller's thread, such as the dispatcher's BeginInvoke.</param>
     /// <param name="remembered">Where the readable projects' names are kept between runs; null keeps none.</param>
     /// <param name="pieceIds">Gives every piece the projects name a stable id as each read lands (7.3); null gives none.</param>
-    public BackgroundProjectReads(Func<string, IReadOnlyList<ProjectFileReading>> read, Action<Action> post,
+    public BackgroundProjectReads(IProjectRepository projects, Action<Action> post,
         RememberedProjects? remembered = null, PieceIdBook? pieceIds = null)
     {
-        _read = read;
+        _projects = projects;
         _post = post;
         _remembered = remembered;
         _pieceIds = pieceIds;
@@ -81,8 +83,26 @@ public sealed class BackgroundProjectReads
     /// <summary>Raised on the caller's thread when <see cref="Current"/> has been replaced.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>Says something in the projects folder changed, so the next <see cref="Request"/> reads it again.</summary>
+    /// <summary>Says something in the projects folder changed, so the next <see cref="Request"/> reads it all again.</summary>
     public void MarkStale() => _stale = true;
+
+    /// <summary>Says one project's files changed, so the next <see cref="Request"/> reads that project again.</summary>
+    public void MarkStale(string project) => _staleProjects.Add(project);
+
+    /// <summary>Marks stale what a change under the projects folder touched.</summary>
+    public void MarkStale(ProjectFolderChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        if (change.Projects is null)
+        {
+            MarkStale();
+
+            return;
+        }
+
+        _staleProjects.UnionWith(change.Projects);
+    }
 
     /// <summary>
     /// Puts in a project as Theseus has just written it, keeping its records as read, so a second edit made before the
@@ -120,7 +140,7 @@ public sealed class BackgroundProjectReads
 
         bool due = !_hasRequested || _stale || !string.Equals(key, _folder, StringComparison.OrdinalIgnoreCase);
 
-        if (!due)
+        if (!due && (_staleProjects.Count == 0 || key is null || !HasLanded))
         {
             return;
         }
@@ -131,14 +151,18 @@ public sealed class BackgroundProjectReads
 
         if (key is null)
         {
+            _staleProjects.Clear();
             Landed([]);
 
             return;
         }
 
         IsReading = true;
+        IReadOnlyList<ProjectFileReading> before = Current;
+        string[] only = due ? [] : [.. _staleProjects];
+        _staleProjects.Clear();
 
-        Task.Run(() => ReadSafely(key)).ContinueWith(task => _post(() =>
+        Task.Run(() => only.Length == 0 ? ReadSafely(key) : ReadSafely(key, only, before)).ContinueWith(task => _post(() =>
         {
             Landed(task.Result);
             IsReading = false;
@@ -151,11 +175,40 @@ public sealed class BackgroundProjectReads
         }), TaskScheduler.Default);
     }
 
+    // Each project changed is read alone and put in its last reading's place; one whose file has gone drops out.
+    private IReadOnlyList<ProjectFileReading> ReadSafely(string folder, IReadOnlyList<string> only, IReadOnlyList<ProjectFileReading> before)
+    {
+        try
+        {
+            Dictionary<string, ProjectFileReading> byName = before.ToDictionary(reading => reading.Name, StringComparer.OrdinalIgnoreCase);
+
+            foreach (string name in only)
+            {
+                if (_projects.Read(folder, name) is { } reading)
+                {
+                    byName[name] = reading;
+                }
+                else
+                {
+                    byName.Remove(name);
+                }
+            }
+
+            return [.. byName.Values.OrderBy(reading => reading.Name, StringComparer.OrdinalIgnoreCase)];
+        }
+        catch (Exception exception)
+        {
+            TheseusLog.Error(exception, "Reading the changed projects failed; reading them all");
+
+            return ReadSafely(folder);
+        }
+    }
+
     private IReadOnlyList<ProjectFileReading> ReadSafely(string folder)
     {
         try
         {
-            return _read(folder);
+            return _projects.ReadAll(folder);
         }
         catch (Exception exception)
         {

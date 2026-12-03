@@ -1,3 +1,4 @@
+using Theseus.Infrastructure.Persistence.Projects;
 using Theseus.Model.Projects;
 
 namespace Theseus.Tests.Projects;
@@ -13,13 +14,24 @@ public class ProjectFolderWatcherTests
     private TestProjectsFolder _projects = null!;
     private SemaphoreSlim _calls = null!;
     private ProjectFolderWatcher _watcher = null!;
+    private List<ProjectFolderChange> _changes = null!;
 
     [SetUp]
     public void SetUp()
     {
         _projects = TestProjectsFolder.Create();
         _calls = new SemaphoreSlim(0);
-        _watcher = new ProjectFolderWatcher(() => _calls.Release(), TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1));
+        _changes = [];
+        _watcher = new ProjectFolderWatcher(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1));
+        _watcher.Changed += (_, change) =>
+        {
+            lock (_changes)
+            {
+                _changes.Add(change);
+            }
+
+            _calls.Release();
+        };
     }
 
     [TearDown]
@@ -28,6 +40,22 @@ public class ProjectFolderWatcherTests
         _watcher.Dispose();
         _calls.Dispose();
         _projects.Dispose();
+    }
+
+    [Test]
+    public void AChange_NamesTheProjectItWasIn_SoOnlyThatProjectIsReadAgain()
+    {
+        _projects.Write("a-project/project.md", "# A project\n");
+        _projects.Write("b-project/project.md", "# B project\n");
+        _watcher.Watch(_projects.Folder);
+
+        _projects.Write("b-project/work/a-slug/plan.md", "# Plan\n");
+
+        Assert.That(_calls.Wait(TimeSpan.FromSeconds(5)), Is.True);
+        lock (_changes)
+        {
+            Assert.That(_changes.Single().Projects, Is.EquivalentTo(new[] { "b-project" }));
+        }
     }
 
     [Test]

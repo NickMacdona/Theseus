@@ -85,14 +85,14 @@ public sealed partial class ShellViewModel : ObservableObject
         _pullRequests = new PullRequestResolver(new GitRemoteReader());
 
         _projectReads = new BackgroundProjectReads(
-            ProjectCatalog.Read,
+            _stores.Projects,
             _dispatcher.Post,
             _stores.RememberedProjects, PieceIds);
-        _projectWatcher = new ProjectFolderWatcher(() => _dispatcher.Post(() =>
+        _stores.ProjectFolder.Changed += (_, change) => _dispatcher.Post(() =>
         {
-            _projectReads.MarkStale();
+            _projectReads.MarkStale(change);
             WireProjects();
-        }), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1.5));
+        });
         CloseProjectCommand = _commands.Track(new Command(_ => CloseProject(), _ => IsProjectViewShown, this));
         // With no projects folder, New project opens the setup's folder step rather than sitting greyed out (first-run-setup),
         // and goes on to New project once the setup closes with a folder chosen.

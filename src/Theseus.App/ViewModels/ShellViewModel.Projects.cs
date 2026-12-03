@@ -17,7 +17,6 @@ public sealed partial class ShellViewModel
 {
     private IReadOnlyDictionary<string, CardEvent> _handIns = new Dictionary<string, CardEvent>();
     private IReadOnlyDictionary<string, DateTimeOffset> _runStarts = new Dictionary<string, DateTimeOffset>();
-    private readonly ProjectFolderWatcher _projectWatcher;
     private string? _lastOpenedProject;
     private ProjectViewModel? _projectView;
 
@@ -939,7 +938,7 @@ public sealed partial class ShellViewModel
         workstream is { Project: { } project, Slug: { } slug }
         && _projectReads.Current.FirstOrDefault(reading =>
             reading.IsReadable && string.Equals(reading.Name, project, StringComparison.OrdinalIgnoreCase)) is { Folder: { } home }
-            ? Path.Combine(home, WorkstreamArtefactReader.WorkFolder, slug)
+            ? Path.Combine(home, WorkstreamArtefacts.WorkFolder, slug)
             : null;
 
     /// <summary>Whether a projects folder is set, so New project… shows in the File menu and on the toolbar (1.1c AC 6).</summary>
@@ -1008,7 +1007,7 @@ public sealed partial class ShellViewModel
     /// <summary>Adds a card as the first row of a new project's first objective, and returns its records folder.</summary>
     private string AddFirstRow(string home, string project, WorkstreamCardViewModel card)
     {
-        string text = File.ReadAllText(Path.Combine(home, ProjectCatalog.ProjectFileName));
+        string text = File.ReadAllText(Path.Combine(home, ProjectFile.FileName));
         ProjectFile file = ProjectFileReader.Read(project, text).File
                    ?? throw new ProjectEditRefusedException("the new project.md does not read");
         ProjectObjective first = file.Objectives.FirstOrDefault()
@@ -1016,11 +1015,11 @@ public sealed partial class ShellViewModel
         ProjectWorkstreamRow row = new ProjectWorkstreamRow(card.Key, project, BranchFor(file, project), ReposOf(card), 0);
         ProjectFileReading reading = ProjectFileReading.Read(file) with { Folder = home, Text = text };
 
-        ProjectFileWriter.Apply(reading, current => ProjectFileEditor.AddRow(current, first.Number, row));
+        _stores.Projects.Apply(reading, current => ProjectFileEditor.AddRow(current, first.Number, row));
 
-        string records = Path.Combine(home, WorkstreamArtefactReader.WorkFolder, project);
+        string records = Path.Combine(home, WorkstreamArtefacts.WorkFolder, project);
         Directory.CreateDirectory(records);
-        _projectReads.MarkStale();
+        _projectReads.MarkStale(project);
         WireProjects();
 
         return records;
@@ -1044,7 +1043,7 @@ public sealed partial class ShellViewModel
             TheseusLog.Information("Started project {Project} in {Folder}", details.Name, home);
             Notice = $"Started project {details.Name} in {home}. Its project card is on the board.";
             _grantSaid = GrantAtStart(details);
-            _projectReads.MarkStale();
+            _projectReads.MarkStale(details.Name);
             WireProjects();
 
             return home;
@@ -1120,8 +1119,8 @@ public sealed partial class ShellViewModel
 
     private string Write(ProjectFileReading reading, Func<string, string> edit)
     {
-        string written = ProjectFileWriter.Apply(reading, edit);
-        _projectReads.MarkStale();
+        string written = _stores.Projects.Apply(reading, edit);
+        _projectReads.MarkStale(reading.Name);
         _projectReads.Replace(ProjectFileReader.Read(reading.Name, written) with
         {
             Folder = reading.Folder,
@@ -1331,7 +1330,7 @@ public sealed partial class ShellViewModel
         // The watcher asks for a read when a file changes. A folder it has only just started watching is read, since
         // nothing told it of changes while unwatched; one it cannot watch (not there, or gone) is read on every refresh,
         // so it shows as unreadable and is found again when it comes back.
-        ProjectFolderWatch watch = _projectWatcher.Watch(folder);
+        ProjectFolderWatch watch = _stores.ProjectFolder.Watch(folder);
 
         if (watch == ProjectFolderWatch.Started || (watch == ProjectFolderWatch.NotWatching && !string.IsNullOrWhiteSpace(folder)))
         {
@@ -1468,7 +1467,7 @@ public sealed partial class ShellViewModel
         IReadOnlyList<PieceCard> pieceCards = readable.Count == 0 ? [] : [.. cards.Select(PieceCardOf)];
         IReadOnlyList<Link> links = Chains?.AllLinks ?? [];
         List<ProjectFileReading> dimmed = readings.Where(reading =>
-                !reading.IsReadable && reading.Folder is { } home && File.Exists(Path.Combine(home, ProjectCatalog.ProjectFileName)))
+                !reading.IsReadable && reading.Folder is { } home && File.Exists(Path.Combine(home, ProjectFile.FileName)))
             .ToList();
         IReadOnlyDictionary<string, string> colours = ProjectColoursFor([.. readable.Concat(dimmed).Select(reading => reading.Name)]);
         // The tabs carry each project's waits (board-small-changes item 2), so they are made, with the open view, once
@@ -1525,7 +1524,7 @@ public sealed partial class ShellViewModel
             projectCard.Warning = _projectReads.Members.Clashes.Contains(name, StringComparer.OrdinalIgnoreCase)
                 ? $"A card this project names is also named by another project ({string.Join(", ", _projectReads.Members.Clashes.Where(other => !string.Equals(other, name, StringComparison.OrdinalIgnoreCase)))}); it shows in the first by name."
                 : null;
-            projectCard.OpenFileCommand ??= new Command(_ => OpenFile(Path.Combine(reading.Folder!, ProjectCatalog.ProjectFileName)));
+            projectCard.OpenFileCommand ??= new Command(_ => OpenFile(Path.Combine(reading.Folder!, ProjectFile.FileName)));
             projectCard.AddObjectiveCommand ??= new Command(_ =>
                 AddObjective(name, Readable(name)?.File?.CurrentPhase?.Number ?? Readable(name)?.File?.Phases.LastOrDefault()?.Number ?? 0));
             projectCard.PhaseText = file.CurrentPhase is { } phase ? $"Phase {phase.Number}: {phase.Name}" : "Every objective done";
@@ -1684,7 +1683,7 @@ public sealed partial class ShellViewModel
     private void WireProjectCard(ProjectCardViewModel card, ProjectFileReading reading, IReadOnlyDictionary<string, string> colours)
     {
         card.ColourHex = ProjectColours.Of(colours, reading.Name) ?? ProjectCardViewModel.NoColour;
-        card.ProjectFile = Path.Combine(reading.Folder ?? string.Empty, ProjectCatalog.ProjectFileName);
+        card.ProjectFile = Path.Combine(reading.Folder ?? string.Empty, ProjectFile.FileName);
         card.PropertiesCommand ??= new Command(_ => ShowProjectProperties(card));
         card.SelectionChanged = SelectionMoved;
     }

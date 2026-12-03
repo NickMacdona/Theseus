@@ -1,6 +1,7 @@
 using Theseus.Model.Projects;
 using Theseus.Model.Proposals;
 using Theseus.Tests.Projects;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.Proposals;
 
@@ -54,18 +55,18 @@ public class ProposalRowTests
         {
             string text = TestProjectsFolder.ProjectText("BYM", body: TestProjectsFolder.OneObjective("w7")
                 + "\n### Objective 0.2: Search\n- [ ] Finds.\n\n**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n");
-            System.IO.File.WriteAllText(Path.Combine(home, ProjectCatalog.ProjectFileName), text);
+            System.IO.File.WriteAllText(Path.Combine(home, ProjectFile.FileName), text);
             ProjectFileReading reading = ProjectFileReader.Read("bym", text) with { Folder = home, Text = text };
             (string Objective, ProjectWorkstreamRow Row) placed = ProposalRow.For(reading.File!, Request("0.2"), "w9-card")!.Value;
 
-            Assert.That(ProjectFileWriter.IsCurrent(reading), Is.True);
+            Assert.That(new ProjectFileRepository().IsCurrent(reading), Is.True);
 
-            ProjectFile written = ProjectFileReader.Read("bym", ProjectFileWriter.Apply(reading, file => ProjectFileEditor.AddRow(file, placed.Objective, placed.Row))).File!;
+            ProjectFile written = ProjectFileReader.Read("bym", new ProjectFileRepository().Apply(reading, file => ProjectFileEditor.AddRow(file, placed.Objective, placed.Row))).File!;
 
             Assert.That(written.ObjectiveOf("w9")?.Number, Is.EqualTo("0.2"));
             Assert.That(written.Objectives[0].Workstreams.Select(row => row.Slug), Is.EqualTo(new[] { "w7" }), "never under the first objective");
-            Assert.That(ProjectFileWriter.IsCurrent(reading), Is.False, "the file is now ahead of the reading");
-            Assert.Throws<ProjectEditRefusedException>(() => ProjectFileWriter.Apply(reading, file => ProjectFileEditor.AddRow(file, placed.Objective, placed.Row)));
+            Assert.That(new ProjectFileRepository().IsCurrent(reading), Is.False, "the file is now ahead of the reading");
+            Assert.Throws<ProjectEditRefusedException>(() => new ProjectFileRepository().Apply(reading, file => ProjectFileEditor.AddRow(file, placed.Objective, placed.Row)));
         }
         finally
         {

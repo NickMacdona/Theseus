@@ -4,6 +4,7 @@ using Theseus.Model.Projects;
 using Theseus.Model.Settings;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -384,7 +385,7 @@ public class ProjectViewGroupingTests
             {
                 try
                 {
-                    ProjectFileWriter.Apply(Read(_folder, project), edit);
+                    new ProjectFileRepository().Apply(Read(_folder, project), edit);
                     notices.Add(done);
 
                     return true;
@@ -412,7 +413,7 @@ public class ProjectViewGroupingTests
             _views.Tabs(TheseusProject), _views.Settings, _views.Actions, null, edits);
     }
 
-    private string ProjectText => File.ReadAllText(Path.Combine(_folder.Home(TheseusProject), ProjectCatalog.ProjectFileName));
+    private string ProjectText => File.ReadAllText(Path.Combine(_folder.Home(TheseusProject), ProjectFile.FileName));
 
     [Test]
     public void ATick_AfterALineWasAddedAboveSinceTheViewWasDrawn_StillChangesTheRightCriterion()
@@ -421,7 +422,7 @@ public class ProjectViewGroupingTests
         ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices)));
         ObjectiveHeadingViewModel heading = Objective(view, "1.0");
         string prose = ProjectText.Replace("## Phase 0:", "A line of prose the owner added.\n\n## Phase 0:", StringComparison.Ordinal);
-        File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectCatalog.ProjectFileName), prose);
+        File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectFile.FileName), prose);
 
         heading.Criteria.Single().ToggleCommand!.Execute(null);
 
@@ -439,7 +440,7 @@ public class ProjectViewGroupingTests
         ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices)));
         string changed = ProjectText.Replace("### Objective 1.0: A verifier card\n- [ ] A criterion.",
             "### Objective 1.0: A verifier card\n- [ ] A criterion, reworded.", StringComparison.Ordinal);
-        File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectCatalog.ProjectFileName), changed);
+        File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectFile.FileName), changed);
 
         Objective(view, "1.0").Criteria.Single().ToggleCommand!.Execute(null);
 
@@ -454,7 +455,7 @@ public class ProjectViewGroupingTests
         List<string> notices = new List<string>();
         ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices, title: "Renamed")));
         string renamed = ProjectText.Replace("### Objective 1.0: A verifier card", "### Objective 1.0: Something else", StringComparison.Ordinal);
-        File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectCatalog.ProjectFileName), renamed);
+        File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectFile.FileName), renamed);
 
         Objective(view, "1.0").EditObjectiveCommand!.Execute(null);
 

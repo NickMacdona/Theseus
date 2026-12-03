@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Theseus.Model.Mcp;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.Mcp;
 
@@ -28,6 +29,12 @@ public class ProjectToolsTests
             + "### Objective 0.2: Look into it\n- [ ] Found.\n\n**Pipeline:** freeform\n"
             + "| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n| other | look | none | r |\n");
 
+    private ProjectFileReading? ReadingOf(string name) =>
+        new ProjectFileRepository().ReadAll(_folder.Folder).SingleOrDefault(reading => reading.Name == name);
+
+    private string WriteDirectly(string project, Func<string, string> edit) =>
+        new ProjectFileRepository().Apply(ReadingOf(project) ?? throw new ProjectEditRefusedException($"{project} does not read"), edit);
+
     [SetUp]
     public void SetUp()
     {
@@ -35,8 +42,8 @@ public class ProjectToolsTests
         _folder.Write($"{Project}/project.md", Text);
         _book = new StageReportBook(Path.Combine(_folder.Folder, "stage-skips.json"));
         _session = new McpSession("s1", "card", "Card");
-        _tools = new ProjectTools(key => ProjectMembers.From(ProjectCatalog.Read(_folder.Folder)).Of(key),
-            name => ProjectCatalog.Read(_folder.Folder).SingleOrDefault(reading => reading.Name == name), _book, () => Now, TimeZoneInfo.Utc);
+        _tools = new ProjectTools(key => ProjectMembers.From(new ProjectFileRepository().ReadAll(_folder.Folder)).Of(key),
+            ReadingOf, _book, () => Now, TimeZoneInfo.Utc, WriteDirectly);
     }
 
     [TearDown]
@@ -239,7 +246,8 @@ public class ProjectToolsTests
     public void AnEdit_IsRefused_WhenTheFileChangedSinceTheseusReadIt()
     {
         ProjectFileReading stale = ProjectViewFixtures.Read(_folder, Project);
-        ProjectTools tools = new ProjectTools(_ => new ProjectMember(Project, "build-it"), _ => stale, _book, () => Now, TimeZoneInfo.Utc);
+        ProjectTools tools = new ProjectTools(_ => new ProjectMember(Project, "build-it"), _ => stale, _book, () => Now, TimeZoneInfo.Utc,
+            (_, edit) => new ProjectFileRepository().Apply(stale, edit));
         _folder.Write($"{Project}/project.md", Text + "\nA note.\n");
 
         ProjectToolOutcome outcome = tools.Call("record_decision", _session, new JsonObject { ["decision"] = "x", ["by"] = "Nigel" });

@@ -1,4 +1,5 @@
 using Theseus.Model.Projects;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.Projects;
 
@@ -7,7 +8,7 @@ namespace Theseus.Tests.Projects;
 /// and 4): its file names, the texts the stages and gates need, and the spec's identity by content (AC 5).
 /// </summary>
 [TestFixture]
-public class WorkstreamArtefactReaderTests
+public class WorkstreamRecordsFolderTests
 {
     private TestProjectsFolder _projects = null!;
 
@@ -26,7 +27,7 @@ public class WorkstreamArtefactReaderTests
     }
 
     private WorkstreamArtefacts Read(string slug = "a-slug", ProjectFile? project = null) =>
-        WorkstreamArtefactReader.Read(_projects.Home("a-project"), project ?? Project(), slug);
+        new WorkstreamRecordsFolder().Read(_projects.Home("a-project"), project ?? Project(), slug);
 
     [Test]
     public void ASlugWithNoFolder_IsNotStarted()

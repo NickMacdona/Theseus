@@ -2,6 +2,7 @@ using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using Theseus.Model.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.Projects;
 
@@ -358,7 +359,7 @@ public class PiecesOfWorkTests
             + "- [ ] A.\n\n**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n"
             + $"| {Git22} | alpha-piece | owner/x | a-repo |\n"));
         ProjectFileReading theseus = WriteTheseus(_folder);
-        ProjectMembers members = ProjectMembers.From(ProjectCatalog.Read(_folder.Folder));
+        ProjectMembers members = ProjectMembers.From(new ProjectFileRepository().ReadAll(_folder.Folder));
         PieceCard[] cards = [Card(Git22, SessionLifecycle.Running)];
 
         IReadOnlyList<PieceOfWork> here = PiecesOfWork.Build(theseus, _ => null, cards, [], members);
@@ -416,7 +417,7 @@ public class PiecesOfWorkTests
             + "| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n" + $"| {ClientFixes} | client-fixes | owner/x | a-repo |\n");
         _folder.Write("other/project.md", other);
         ProjectFileReading reading = WriteBuildYourMarket(_folder);
-        ProjectMembers members = ProjectMembers.From(ProjectCatalog.Read(_folder.Folder));
+        ProjectMembers members = ProjectMembers.From(new ProjectFileRepository().ReadAll(_folder.Folder));
 
         IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, BuildYourMarketBoard(), BuildYourMarketLinks(), members);
 

@@ -4,6 +4,7 @@ using Theseus.Model.Projects;
 using Theseus.Model.Running;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.Running;
 
@@ -42,7 +43,7 @@ public class WriterBreakerWaitsTests
     {
         WriteOne(_folder, "feature");
 
-        return ProjectCatalog.Read(_folder.Folder);
+        return new ProjectFileRepository().ReadAll(_folder.Folder);
     }
 
     [Test]

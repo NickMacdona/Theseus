@@ -98,14 +98,14 @@ public static class ProjectStarter
         }
 
         string home = Path.Combine(projectsFolder, name);
-        string work = Path.Combine(home, WorkstreamArtefactReader.WorkFolder);
+        string work = Path.Combine(home, WorkstreamArtefacts.WorkFolder);
 
         Directory.CreateDirectory(work);
 
         try
         {
             // CreateNew, so a project made by someone else since the check is never overwritten.
-            using FileStream file = new FileStream(Path.Combine(home, ProjectCatalog.ProjectFileName), FileMode.CreateNew, FileAccess.Write);
+            using FileStream file = new FileStream(Path.Combine(home, ProjectFile.FileName), FileMode.CreateNew, FileAccess.Write);
             using StreamWriter writer = new StreamWriter(file);
             writer.Write(Filled(details));
         }

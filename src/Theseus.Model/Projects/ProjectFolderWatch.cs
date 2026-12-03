@@ -1,6 +1,6 @@
 namespace Theseus.Model.Projects;
 
-/// <summary>What <see cref="ProjectFolderWatcher.Watch"/> found.</summary>
+/// <summary>What <see cref="IProjectFolderEvents.Watch"/> found.</summary>
 public enum ProjectFolderWatch
 {
     /// <summary>It cannot watch: no folder, or the folder is not there.</summary>

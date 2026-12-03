@@ -6,6 +6,7 @@ using static Theseus.Tests.Projects.ProjectViewFixtures;
 using Theseus.ViewModels.Primitives;
 using Theseus.Model.Links;
 using Theseus.Model.Proposals;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -235,7 +236,7 @@ public class ProjectViewModelTests
         List<string> opened = new List<string>();
         WriteTheseus(_folder);
 
-        IReadOnlyList<ProjectTabViewModel> tabs = ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), "elsewhere",
+        IReadOnlyList<ProjectTabViewModel> tabs = ProjectTabViewModel.For(new ProjectFileRepository().ReadAll(_folder.Folder), "elsewhere",
             name => new Command(_ => opened.Add(name)));
         tabs.Single().OpenCommand!.Execute(null);
 

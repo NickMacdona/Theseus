@@ -1,14 +1,16 @@
 using Theseus.Model.Diagnostics;
+using Theseus.Model.Projects;
 
-namespace Theseus.Model.Projects;
+namespace Theseus.Infrastructure.Persistence.Projects;
 
 /// <summary>
-/// Watches the projects folder, subfolders included, and calls back once a burst of changes has gone quiet, or at the
-/// latest <c>longest</c> after its first change, so a session writing several records costs one read and a file written
-/// steadily cannot hold reads off (1.1b AC 3). A lost-events error is reported as a change; any other error (the folder
-/// deleted under it) ends the watcher, so the next <see cref="Watch"/> starts again. The callback runs on a worker thread.
+/// Watches the projects folder, subfolders included, and raises <see cref="Changed"/> once a burst of changes has gone
+/// quiet, or at the latest <c>longest</c> after its first change, so a session writing several records costs one read and
+/// a file written steadily cannot hold reads off. The change names the projects it was in, so only those are read again.
+/// A lost-events error is reported as a change anywhere; any other error (the folder deleted under it) ends the watcher,
+/// so the next <see cref="Watch"/> starts again.
 /// </summary>
-public sealed class ProjectFolderWatcher : IDisposable
+public sealed class ProjectFolderWatcher : IProjectFolderEvents, IDisposable
 {
     private readonly TimeSpan _quiet;
     private readonly TimeSpan _longest;
@@ -20,35 +22,24 @@ public sealed class ProjectFolderWatcher : IDisposable
     private string? _folder;
     private string? _unwatchable;
     private DateTimeOffset? _firstChange;
+    private HashSet<string>? _changedProjects = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Creates a watcher that watches nothing until <see cref="Watch"/>.</summary>
-    /// <param name="changed">Called when changes have gone quiet.</param>
     /// <param name="quiet">How long after the last change it is called.</param>
     /// <param name="longest">How long after the first change of a burst it is called at the latest.</param>
     /// <param name="now">The clock.</param>
-    public ProjectFolderWatcher(Action changed, TimeSpan quiet, TimeSpan longest, Func<DateTimeOffset>? now = null)
+    public ProjectFolderWatcher(TimeSpan quiet, TimeSpan longest, Func<DateTimeOffset>? now = null)
     {
-        ArgumentNullException.ThrowIfNull(changed);
-
         _quiet = quiet;
         _longest = longest;
         _now = now ?? (() => DateTimeOffset.UtcNow);
-        _timer = new Timer(_ =>
-        {
-            lock (_gate)
-            {
-                _firstChange = null;
-            }
-
-            changed();
-        }, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _timer = new Timer(_ => Quiet(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
-    /// <summary>
-    /// Watches a folder, replacing any folder watched before; null or empty watches nothing. Says whether it started
-    /// watching just now (the caller then reads the folder, which it has not seen while unwatched), is still watching,
-    /// or cannot watch: the folder is not there, or is no longer there under the watcher. Asking again later tries again.
-    /// </summary>
+    /// <inheritdoc />
+    public event EventHandler<ProjectFolderChange>? Changed;
+
+    /// <inheritdoc />
     public ProjectFolderWatch Watch(string? folder)
     {
         string? key = ProjectsFolderPath.Normalize(folder) is { Length: > 0 } normal ? normal : null;
@@ -87,10 +78,14 @@ public sealed class ProjectFolderWatcher : IDisposable
                     NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
                 };
 
-                watcher.Changed += (_, _) => Poke();
-                watcher.Created += (_, _) => Poke();
-                watcher.Deleted += (_, _) => Poke();
-                watcher.Renamed += (_, _) => Poke();
+                watcher.Changed += (_, args) => Poke(key, args.FullPath);
+                watcher.Created += (_, args) => Poke(key, args.FullPath);
+                watcher.Deleted += (_, args) => Poke(key, args.FullPath);
+                watcher.Renamed += (_, args) =>
+                {
+                    Poke(key, args.OldFullPath);
+                    Poke(key, args.FullPath);
+                };
                 FileSystemWatcher started = watcher;
                 watcher.Error += (_, args) => Failed(started, key, args.GetException());
                 watcher.EnableRaisingEvents = true;
@@ -145,13 +140,39 @@ public sealed class ProjectFolderWatcher : IDisposable
             TheseusLog.Warning(exception, "Watching the projects folder {Folder} may have missed changes; reading it again", folder);
         }
 
-        Poke();
+        Poke(folder, null);
     }
 
-    private void Poke()
+    private void Quiet()
+    {
+        ProjectFolderChange change;
+
+        lock (_gate)
+        {
+            _firstChange = null;
+            change = _changedProjects is null ? ProjectFolderChange.Anywhere : new ProjectFolderChange(_changedProjects);
+            _changedProjects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        Changed?.Invoke(this, change);
+    }
+
+    // A path under a project's home names that project; anything else, or a lost event, means the whole folder.
+    private void Poke(string folder, string? path)
     {
         lock (_gate)
         {
+            string? project = path is null ? null : ProjectOf(folder, path);
+
+            if (project is null)
+            {
+                _changedProjects = null;
+            }
+            else
+            {
+                _changedProjects?.Add(project);
+            }
+
             DateTimeOffset now = _now();
             _firstChange ??= now;
 
@@ -160,6 +181,20 @@ public sealed class ProjectFolderWatcher : IDisposable
 
             _timer.Change(wait < TimeSpan.Zero ? TimeSpan.Zero : wait, Timeout.InfiniteTimeSpan);
         }
+    }
+
+    private static string? ProjectOf(string folder, string path)
+    {
+        string relative = Path.GetRelativePath(folder, path);
+
+        if (relative == "." || relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
+        {
+            return null;
+        }
+
+        int separator = relative.IndexOfAny(['\\', '/']);
+
+        return separator < 0 ? relative : relative[..separator];
     }
 
     private void Stop()

@@ -9,6 +9,7 @@ using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
 using Theseus.Model.Messaging;
 using Theseus.Model.Persistence;
+using Theseus.Model.Projects;
 using Theseus.Model.Sessions;
 using Theseus.Model.Settings;
 
@@ -34,7 +35,8 @@ public sealed class FrameModule(StartupState startup)
                 provider.GetRequiredService<PlanStore>(), provider.GetRequiredService<RunLog>(),
                 new SessionTodoReader(SessionTodoReader.DefaultDirectory), new TabColourAllocator(),
                 new RunEndings(DateTimeOffset.UtcNow),
-                startup.Folders, new ShellStores(startup.Folders, startup.Files, shellClock, provider.GetRequiredService<StoreHealth>()), shellClock,
+                startup.Folders, new ShellStores(startup.Folders, startup.Files, shellClock, provider.GetRequiredService<StoreHealth>(),
+                    provider.GetRequiredService<IProjectRepository>(), provider.GetRequiredService<IProjectFolderEvents>()), shellClock,
                 new Theseus.App.Platform.Dispatching.WpfUiDispatcher(startup.Dispatcher))
             {
                 Steps = startup.Steps,

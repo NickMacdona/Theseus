@@ -17,8 +17,11 @@ namespace Theseus.App.ViewModels;
 public sealed class ShellStores
 {
     /// <summary>Opens every store under <paramref name="folders"/>, each data file claimed from <paramref name="files"/>.</summary>
-    public ShellStores(ShellFolders folders, DataFiles files, IClock clock, StoreHealth health)
+    public ShellStores(ShellFolders folders, DataFiles files, IClock clock, StoreHealth health, IProjectRepository projects,
+        IProjectFolderEvents projectFolder)
     {
+        Projects = projects;
+        ProjectFolder = projectFolder;
         CardEvents = new CardEventLog(files.Claim("card-events.jsonl"));
         OwnerEvents = new OwnerEventLog(files.Claim("owner-events.jsonl"));
         StartRequests = new StartRequestBook(new StartRequestStore(files.Claim("start-requests.json"), health), clock);
@@ -36,6 +39,12 @@ public sealed class ShellStores
         WorkflowActivity = new WorkflowActivityReader(folders.ClaudeProjects);
         WorkflowRuns = new WorkflowRunReader(folders.ClaudeProjects);
     }
+
+    /// <summary>The projects in the projects folder.</summary>
+    public IProjectRepository Projects { get; }
+
+    /// <summary>Says which projects' files changed.</summary>
+    public IProjectFolderEvents ProjectFolder { get; }
 
     /// <summary>What happened to each card, as its details show.</summary>
     public CardEventLog CardEvents { get; }

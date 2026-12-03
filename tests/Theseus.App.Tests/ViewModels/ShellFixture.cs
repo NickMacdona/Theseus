@@ -13,6 +13,7 @@ using Theseus.Model.Stopping;
 using Theseus.Model.Terminal;
 using Theseus.Tests.Duties;
 using Theseus.ViewModels.Ports;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -44,7 +45,8 @@ internal sealed class ShellFixture : IDisposable
         _plans = new CountingPlans(new PlanStore(Settings.Settings.PlanDirectory));
         _board = new CountingBoard(new BoardStore(Path.Combine(Folders.Data, "board.json")));
         _runs = new CountingRuns(new RunLog(Path.Combine(Folders.Data, "runs.jsonl")));
-        Stores = new ShellStores(Folders, new DataFiles(Folders.Data), Clock, new StoreHealth());
+        Stores = new ShellStores(Folders, new DataFiles(Folders.Data), Clock, new StoreHealth(), new ProjectFileRepository(),
+            new ProjectFolderWatcher(TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1.5)));
         string launcher = Path.Combine(Folders.Install, "Theseus.Launcher.exe");
         File.WriteAllText(launcher, string.Empty);
 

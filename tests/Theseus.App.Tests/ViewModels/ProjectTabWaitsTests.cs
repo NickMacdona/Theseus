@@ -2,6 +2,7 @@ using Theseus.App.ViewModels;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -27,7 +28,7 @@ public class ProjectTabWaitsTests
     public void TearDown() => _folder.Dispose();
 
     private ProjectTabViewModel Tab(int waits, string open = "elsewhere") =>
-        ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), open, _ => null, waitsOf: _ => waits).Single();
+        ProjectTabViewModel.For(new ProjectFileRepository().ReadAll(_folder.Folder), open, _ => null, waitsOf: _ => waits).Single();
 
     [Test]
     public void ATabWhoseProjectHasWaits_HasTheDot_AndSaysHowManyInItsNameAndTooltip()
@@ -62,12 +63,12 @@ public class ProjectTabWaitsTests
 
     [Test]
     public void WithNoCountGiven_NoTabHasADot() =>
-        Assert.That(ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), null, _ => null).Single().HasWaiting, Is.False);
+        Assert.That(ProjectTabViewModel.For(new ProjectFileRepository().ReadAll(_folder.Folder), null, _ => null).Single().HasWaiting, Is.False);
 
     [Test]
     public void AChangeInATabsWaits_RedrawsTheView_SoTheDotFollowsTheWaits()
     {
-        ProjectFileReading reading = ProjectCatalog.Read(_folder.Folder).Single();
+        ProjectFileReading reading = new ProjectFileRepository().ReadAll(_folder.Folder).Single();
 
         ProjectViewModel With(int waits) => ProjectViewModel.Build(reading, TheseusPieces(_folder), LinksOn([], []),
             ProjectTabViewModel.For([reading], TheseusProject, _ => null, waitsOf: _ => waits), _views.Settings, _views.Actions);

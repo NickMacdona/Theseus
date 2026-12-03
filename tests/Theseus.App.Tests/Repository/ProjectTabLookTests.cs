@@ -11,6 +11,7 @@ using Theseus.Model.Projects;
 using Theseus.Tests.Conventions;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.Repository;
 
@@ -131,7 +132,7 @@ public class ProjectTabLookTests
         WriteTheseus(_folder);
         WriteBuildYourMarket(_folder);
         Dictionary<string, string> colours = new Dictionary<string, string> { [TheseusProject] = Purple, [BuildYourMarket] = Green };
-        IReadOnlyList<ProjectTabViewModel> tabs = ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), TheseusProject, _ => null, name => colours[name]);
+        IReadOnlyList<ProjectTabViewModel> tabs = ProjectTabViewModel.For(new ProjectFileRepository().ReadAll(_folder.Folder), TheseusProject, _ => null, name => colours[name]);
         ProjectTabStrip strip = new ProjectTabStrip { DataContext = new TabStripContext(tabs), Width = 1400 };
         strip.Resources.MergedDictionaries.Add(LooseXaml.Dictionary("Themes", theme));
 
@@ -143,7 +144,7 @@ public class ProjectTabLookTests
     }
 
     private string TitleOf(string project) =>
-        ProjectCatalog.Read(_folder.Folder).Single(reading => reading.Name == project).File!.Title;
+        new ProjectFileRepository().ReadAll(_folder.Folder).Single(reading => reading.Name == project).File!.Title;
 
     private static ListBoxItem Tab(ProjectTabStrip strip, string project) =>
         Descendants<ListBoxItem>(strip).Single(item => item.DataContext is ProjectTabViewModel tab && tab.Name == project);

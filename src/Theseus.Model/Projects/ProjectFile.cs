@@ -8,6 +8,9 @@ namespace Theseus.Model.Projects;
 /// <param name="Phases">Its phases, in order.</param>
 public sealed record ProjectFile(string Name, string Title, string Kit, string PrimaryBranch, IReadOnlyList<ProjectPhase> Phases)
 {
+    /// <summary>The file that makes a folder a project home.</summary>
+    public const string FileName = "project.md";
+
     /// <summary>
     /// The slugs its <c>**Before method-v0.2:**</c> line names: work finished before the project moved to method-v0.2,
     /// shown at its stage with no gate markers (1.1 AC 9).

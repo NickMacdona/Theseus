@@ -130,22 +130,10 @@ dotnet_diagnostic.RS0030.severity = none
 [Projects/PieceRecords.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Projects/ProjectCatalog.cs]
-dotnet_diagnostic.RS0030.severity = none
-
-[Projects/ProjectFileWriter.cs]
-dotnet_diagnostic.RS0030.severity = none
-
-[Projects/ProjectFolderWatcher.cs]
-dotnet_diagnostic.RS0030.severity = none
-
 [Projects/ProjectStarter.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 [Projects/SpecAtGate.cs]
-dotnet_diagnostic.RS0030.severity = none
-
-[Projects/WorkstreamArtefactReader.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 [Proposals/ProposalCheck.cs]

@@ -1,5 +1,6 @@
 using System.IO;
 using Microsoft.Extensions.DependencyInjection;
+using Theseus.Infrastructure.Persistence.Projects;
 using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
@@ -13,6 +14,9 @@ public sealed class ProjectsModule(StartupState startup)
     /// <summary>Registers the projects' objects.</summary>
     public void Register(IServiceCollection services)
     {
+        services.AddSingleton<Theseus.Model.Projects.IProjectRepository, ProjectFileRepository>();
+        services.AddSingleton<Theseus.Model.Projects.IProjectFolderEvents>(_ =>
+            new ProjectFolderWatcher(TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1.5)));
         services.AddSingleton(provider => new Theseus.Model.Projects.StageReportBook(
             startup.Files.Claim("stage-skips.json"), provider.GetRequiredService<StoreHealth>()));
         services.AddSingleton(provider =>

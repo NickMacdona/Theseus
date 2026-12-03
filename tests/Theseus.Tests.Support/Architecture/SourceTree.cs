@@ -36,6 +36,9 @@ public sealed class SourceTree
     /// <summary>The project holding all behaviour that needs no window.</summary>
     public string Core => Project("Theseus.Model");
 
+    /// <summary>The project that implements the model's stores and ports.</summary>
+    public string Infrastructure => Project("Theseus.Infrastructure");
+
     /// <summary>The hook every Claude Code session runs.</summary>
     public string Hook => Project("Theseus.Hook");
 

@@ -47,7 +47,7 @@ public sealed record ProjectUpdaterCard(string Title, string WorkingDirectory, s
         ArgumentNullException.ThrowIfNull(problem);
         ArgumentNullException.ThrowIfNull(shape);
 
-        string file = Path.Combine(folder, ProjectCatalog.ProjectFileName);
+        string file = Path.Combine(folder, ProjectFile.FileName);
 
         string title = $"Update the project file of {project}";
 

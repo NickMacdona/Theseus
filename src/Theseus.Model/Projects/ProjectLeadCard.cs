@@ -20,7 +20,7 @@ public sealed record ProjectLeadCard(string Title, string WorkingDirectory, stri
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
 
-        string file = Path.Combine(folder, ProjectCatalog.ProjectFileName);
+        string file = Path.Combine(folder, ProjectFile.FileName);
 
         return new ProjectLeadCard($"{title} lead", folder, string.Join(Environment.NewLine,
             $"You are the lead of the project {title}. Its project file is {file}, and your card is its first workstream row.",

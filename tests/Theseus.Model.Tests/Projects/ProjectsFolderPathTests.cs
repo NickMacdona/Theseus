@@ -1,4 +1,5 @@
 using Theseus.Model.Projects;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.Projects;
 
@@ -23,9 +24,9 @@ public class ProjectsFolderPathTests
     {
         using TestProjectsFolder projects = TestProjectsFolder.Create();
         projects.Write("a-project/project.md", TestProjectsFolder.ProjectText("A project"));
-        using ProjectFolderWatcher watcher = new ProjectFolderWatcher(() => { }, TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1));
+        using ProjectFolderWatcher watcher = new ProjectFolderWatcher(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1));
 
         Assert.That(watcher.Watch(projects.Folder + "."), Is.EqualTo(ProjectFolderWatch.Started));
-        Assert.That(ProjectCatalog.Read(projects.Folder + ".").Single().Folder, Is.EqualTo(projects.Home("a-project")));
+        Assert.That(new ProjectFileRepository().ReadAll(projects.Folder + ".").Single().Folder, Is.EqualTo(projects.Home("a-project")));
     }
 }

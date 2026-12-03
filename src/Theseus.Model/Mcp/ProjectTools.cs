@@ -8,7 +8,7 @@ namespace Theseus.Model.Mcp;
 /// <summary>
 /// The tools a project's sessions use to tell Theseus where they are and to write project.md's structured lines (1.1f
 /// E24, B9; brief, PR 2: Theseus is the only writer of what the reader parses, so sessions never hand-edit it). Each
-/// edit goes through <see cref="ProjectFileEditor"/> and <see cref="ProjectFileWriter"/>: validated, refused with its
+/// edit goes through <see cref="ProjectFileEditor"/> and <see cref="IProjectRepository"/>: validated, refused with its
 /// reason when the file changed since Theseus read it or would not read afterwards, and logged.
 /// </summary>
 public sealed class ProjectTools
@@ -24,7 +24,6 @@ public sealed class ProjectTools
     private readonly Func<DateTimeOffset> _clock;
     private readonly TimeZoneInfo _zone;
     private readonly Func<string, Func<string, string>, string> _write;
-    private readonly Lock _writing = new();
     private readonly PieceEvents? _pieceEvents;
 
     /// <summary>Creates the tools.</summary>
@@ -36,16 +35,15 @@ public sealed class ProjectTools
     /// <param name="write">
     /// Applies an edit to a project's file, by name, and returns the text written, throwing
     /// <see cref="ProjectEditRefusedException"/> when it is refused. The app passes the board's own edit path, so tools and
-    /// the owner's edits are one at a time and each is read back before the next (review of PR 2, finding 2). When null,
-    /// the file is written directly under this object's lock.
+    /// the owner's edits are one at a time and each is read back before the next.
     /// </param>
     /// <param name="pieceEvents">Where stage changes and criterion ticks are kept, with their time and who made them (7.3); null keeps none.</param>
     public ProjectTools(Func<string, ProjectMember?> memberOf, Func<string, ProjectFileReading?> readingOf, StageReportBook reports,
-        Func<DateTimeOffset> clock, TimeZoneInfo? zone = null, Func<string, Func<string, string>, string>? write = null,
+        Func<DateTimeOffset> clock, TimeZoneInfo? zone, Func<string, Func<string, string>, string> write,
         PieceEvents? pieceEvents = null)
     {
         _pieceEvents = pieceEvents;
-        _write = write ?? WriteDirectly;
+        _write = write;
         _memberOf = memberOf;
         _readingOf = readingOf;
         _reports = reports;
@@ -428,14 +426,6 @@ public sealed class ProjectTools
     }
 
     private void Write(ProjectFileReading reading, Func<string, string> edit) => _write(reading.Name, edit);
-
-    private string WriteDirectly(string project, Func<string, string> edit)
-    {
-        lock (_writing)
-        {
-            return ProjectFileWriter.Apply(_readingOf(project) ?? throw new ProjectEditRefusedException($"{project} does not read"), edit);
-        }
-    }
 
     private static void Log(McpSession session, ProjectFileReading reading, string what) =>
         TheseusLog.Information("{Card} wrote {Project}'s project.md through a tool: {What}", session.WorkstreamKey, reading.Name, what);

@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Theseus.Model\Theseus.Model.csproj" />
+    <ProjectReference Include="..\..\src\Theseus.Infrastructure\Theseus.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

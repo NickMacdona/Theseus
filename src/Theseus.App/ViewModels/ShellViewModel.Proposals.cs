@@ -140,7 +140,7 @@ public sealed partial class ShellViewModel
             ? null
             : Readable(project) is { File: { } file } reading
                 ? Theseus.Model.Proposals.ProposalRow.WhyNot(file, proposal.Request)
-                  ?? (ProjectFileWriter.IsCurrent(reading) ? null : $"{project}'s project.md changed since Theseus read it; wait a moment and try again.")
+                  ?? (_stores.Projects.IsCurrent(reading) ? null : $"{project}'s project.md changed since Theseus read it; wait a moment and try again.")
                 : $"{project}'s project.md does not read, so its row cannot be written. Update it first.";
 
     /// <summary>A proposal the owner rejected on the board: its proposer is told, with his note (1.1e AC 27a).</summary>

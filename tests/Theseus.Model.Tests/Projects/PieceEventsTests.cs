@@ -4,6 +4,7 @@ using Theseus.Model.Links;
 using Theseus.Model.Mcp;
 using Theseus.Model.Persistence;
 using Theseus.Model.Projects;
+using Theseus.Infrastructure.Persistence.Projects;
 
 namespace Theseus.Tests.Projects;
 
@@ -28,17 +29,20 @@ public class PieceEventsTests
             + "### Objective 0.1: Build it\n- [ ] One.\n- [ ] Two.\n\n**Pipeline:** feature\n"
             + "| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n| card | build-it | owner/build-it | r |\n");
 
+    private ProjectFileReading? ReadingOf(string name) =>
+        new ProjectFileRepository().ReadAll(_folder.Folder).SingleOrDefault(reading => reading.Name == name);
+
     [SetUp]
     public void SetUp()
     {
         _folder = TestProjectsFolder.Create();
         _folder.Write($"{Project}/project.md", Text);
         _ids = new PieceIdBook(Path.Combine(_folder.Folder, "piece-ids.json"), () => "piece-1");
-        _ids.Update(ProjectCatalog.Read(_folder.Folder));
+        _ids.Update(new ProjectFileRepository().ReadAll(_folder.Folder));
         _events = new PieceEvents(new JsonLinesLog<PieceEvent>(Path.Combine(_folder.Folder, "piece-events.jsonl")), _ids, MemberOf,
             card => card is "card" or "verify-card" ? "piece-1" : null, () => Now, TimeZoneInfo.Utc);
-        _tools = new ProjectTools(MemberOf, name => ProjectCatalog.Read(_folder.Folder).SingleOrDefault(reading => reading.Name == name),
-            new StageReportBook(Path.Combine(_folder.Folder, "stage-skips.json")), () => Now, TimeZoneInfo.Utc, pieceEvents: _events);
+        _tools = new ProjectTools(MemberOf, ReadingOf, new StageReportBook(Path.Combine(_folder.Folder, "stage-skips.json")), () => Now,
+            TimeZoneInfo.Utc, (project, edit) => new ProjectFileRepository().Apply(ReadingOf(project)!, edit), _events);
     }
 
     [TearDown]

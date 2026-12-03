@@ -1,3 +1,4 @@
+using Theseus.Infrastructure.Persistence.Projects;
 using Theseus.Model.Projects;
 using Theseus.Tests.Architecture;
 
@@ -9,7 +10,7 @@ namespace Theseus.Tests.Projects;
 /// not parse, is unreadable with its reason, never left out.
 /// </summary>
 [TestFixture]
-public class ProjectCatalogTests
+public class ProjectFileRepositoryTests
 {
     private TestProjectsFolder _projects = null!;
 
@@ -19,13 +20,13 @@ public class ProjectCatalogTests
     [TearDown]
     public void TearDown() => _projects.Dispose();
 
-    private IReadOnlyList<ProjectFileReading> Read() => ProjectCatalog.Read(_projects.Folder);
+    private IReadOnlyList<ProjectFileReading> Read() => new ProjectFileRepository().ReadAll(_projects.Folder);
 
     [TestCase(null)]
     [TestCase("")]
     [TestCase("  ")]
     public void NoFolderSet_ReadsNothing(string? folder) =>
-        Assert.That(ProjectCatalog.Read(folder), Is.Empty, "a board with no projects folder behaves exactly as today (AC 13)");
+        Assert.That(new ProjectFileRepository().ReadAll(folder), Is.Empty, "a board with no projects folder behaves exactly as today (AC 13)");
 
     [Test]
     public void ASubfolderWithAProjectFile_IsAProject_NamedByTheFolder()
@@ -81,7 +82,7 @@ public class ProjectCatalogTests
     {
         string missing = Path.Combine(_projects.Folder, "not-here");
 
-        ProjectFileReading reading = ProjectCatalog.Read(missing).Single();
+        ProjectFileReading reading = new ProjectFileRepository().ReadAll(missing).Single();
 
         Assert.That((reading.Name, reading.Status, reading.Reason),
             Is.EqualTo(("not-here", ProjectReadingStatus.Unreadable, "the projects folder does not exist")));
@@ -103,7 +104,7 @@ public class ProjectCatalogTests
     [Test]
     public void Reading_StartsNoProcess()
     {
-        string source = Path.Combine(new SourceTree().Core, "Projects");
+        string source = Path.Combine(new SourceTree().Infrastructure, "Persistence", "Projects");
 
         Assert.That(Directory.Exists(source), Is.True, $"the source folder is not at {source}: this test would guard nothing");
 
