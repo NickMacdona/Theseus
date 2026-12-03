@@ -57,7 +57,7 @@ public class BoardSplitTests
         (IReadOnlyList<string>? stages, IReadOnlyList<string>? areas) = BoardSplit.Split(["New", "In flight", "Done"]);
 
         Assert.That(stages, Is.EqualTo(new[] { "New", "In flight", "Done" }));
-        Assert.That(areas, Is.EqualTo(BoardAreas.Default), "every card still needs a row");
+        Assert.That(areas, Is.EqualTo(BoardAxis.Areas.Default), "every card still needs a row");
     }
 
     [Test]

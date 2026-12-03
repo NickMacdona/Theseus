@@ -39,7 +39,7 @@ public static class BoardSplit
     public static (IReadOnlyList<string> Stages, IReadOnlyList<string> Areas) Split(
         IReadOnlyList<string>? lanes)
     {
-        IReadOnlyList<string> kept = BoardLanes.Sanitise(lanes);
+        IReadOnlyList<string> kept = BoardAxis.Stages.Sanitise(lanes);
 
         List<string> stages = kept.Where(IsStage).ToList();
         List<string> areas = kept.Where(lane => !IsStage(lane)).Select(Base).Distinct(LooseName.Comparer).ToList();
@@ -59,7 +59,7 @@ public static class BoardSplit
             stages.Insert(Math.Min(1, stages.Count), InProgress);
         }
 
-        return (stages, areas.Count > 0 ? areas : BoardAreas.Default);
+        return (stages, areas.Count > 0 ? areas : BoardAxis.Areas.Default);
     }
 
     /// <summary>
@@ -71,7 +71,7 @@ public static class BoardSplit
         ArgumentNullException.ThrowIfNull(areas);
 
         return IsStage(lane)
-            ? (lane, areas.Count > 0 ? areas[0] : BoardAreas.Unassigned)
+            ? (lane, areas.Count > 0 ? areas[0] : BoardAxis.Unfiled)
             : (InProgress, Base(lane));
     }
 

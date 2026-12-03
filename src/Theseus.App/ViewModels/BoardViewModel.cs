@@ -377,7 +377,7 @@ public sealed class BoardViewModel : ObservableObject
         ColumnViewModel? shownIn = Cells.FirstOrDefault(cell => cell.Projects.Contains(moved));
         string? notice = DerivedAxisNotice(
             !CanMoveColumns && shownIn is not null && !string.Equals(shownIn.Column, column, StringComparison.Ordinal),
-            !CanMoveRows && shownIn is not null && !BoardAreas.Same(shownIn.Area, area));
+            !CanMoveRows && shownIn is not null && !BoardAxis.Areas.Same(shownIn.Area, area));
         ProjectCardPlace place = new ProjectCardPlace(
             CanMoveColumns ? column : kept?.Column ?? string.Empty,
             CanMoveRows ? area : kept?.Area ?? string.Empty);
@@ -563,8 +563,8 @@ public sealed class BoardViewModel : ObservableObject
         {
             Workstream placed = workstream with
             {
-                Column = BoardLanes.Resolve(workstream.Column, lanes),
-                Area = BoardAreas.Resolve(workstream.Area, areas),
+                Column = BoardAxis.Stages.Resolve(workstream.Column, lanes),
+                Area = BoardAxis.Areas.Resolve(workstream.Area, areas),
             };
 
             if (existing.TryGetValue(workstream.Key, out WorkstreamCardViewModel? card))
@@ -718,7 +718,7 @@ public sealed class BoardViewModel : ObservableObject
                         _ => null,
                     };
                     bool InColumn(ColumnViewModel candidate) => string.IsNullOrEmpty(column) || candidate.Column == column;
-                    ColumnViewModel? target = Cells.FirstOrDefault(candidate => InColumn(candidate) && (string.IsNullOrEmpty(row) || BoardAreas.Same(candidate.Area, row)))
+                    ColumnViewModel? target = Cells.FirstOrDefault(candidate => InColumn(candidate) && (string.IsNullOrEmpty(row) || BoardAxis.Areas.Same(candidate.Area, row)))
                                  ?? Cells.FirstOrDefault(InColumn)
                                  ?? first;
 
@@ -775,10 +775,10 @@ public sealed class BoardViewModel : ObservableObject
     }
 
     /// <summary>The configured stages, cleaned up.</summary>
-    private IReadOnlyList<string> ConfiguredLanes() => BoardLanes.Sanitise(_settings.Read().Lanes);
+    private IReadOnlyList<string> ConfiguredLanes() => BoardAxis.Stages.Sanitise(_settings.Read().Lanes);
 
     /// <summary>The configured areas, cleaned up.</summary>
-    private IReadOnlyList<string> ConfiguredAreas() => BoardAreas.Sanitise(_settings.Read().Areas);
+    private IReadOnlyList<string> ConfiguredAreas() => BoardAxis.Areas.Sanitise(_settings.Read().Areas);
 
     private void SyncConfigured(IReadOnlyList<string> lanes, IReadOnlyList<string> areas)
     {
@@ -834,7 +834,7 @@ public sealed class BoardViewModel : ObservableObject
         {
             BoardRowViewModel row = new BoardRowViewModel(name)
             {
-                IsCollapsed = foldedRows.Any(folded => BoardAreas.Same(name, folded)),
+                IsCollapsed = foldedRows.Any(folded => BoardAxis.Areas.Same(name, folded)),
                 Height = heights.TryGetValue(RowSizeKey(name), out double height) ? height : double.NaN,
             };
 
@@ -1128,8 +1128,8 @@ public sealed class BoardViewModel : ObservableObject
 
         card.Workstream = card.Workstream with
         {
-            Column = BoardLanes.Resolve(stage ?? string.Empty, [.. Stages]),
-            Area = BoardAreas.Resolve(area ?? string.Empty, [.. Areas]),
+            Column = BoardAxis.Stages.Resolve(stage ?? string.Empty, [.. Stages]),
+            Area = BoardAxis.Areas.Resolve(area ?? string.Empty, [.. Areas]),
         };
 
         Persist(card);
@@ -1178,8 +1178,8 @@ public sealed class BoardViewModel : ObservableObject
         string targetColumn = CanMoveColumns ? destination : ColumnOf(card);
         string targetRow = CanMoveRows ? newArea : RowOf(card);
         ColumnViewModel? cell = Cells.FirstOrDefault(candidate =>
-            candidate.Column == targetColumn && BoardAreas.Same(candidate.Area, targetRow));
-        bool placeChanged = !string.Equals(column, card.Column, StringComparison.Ordinal) || !BoardAreas.Same(newArea, card.Area);
+            candidate.Column == targetColumn && BoardAxis.Areas.Same(candidate.Area, targetRow));
+        bool placeChanged = !string.Equals(column, card.Column, StringComparison.Ordinal) || !BoardAxis.Areas.Same(newArea, card.Area);
 
         if (cell is null || (!placeChanged && (notice is not null || !CanMoveColumns)))
         {

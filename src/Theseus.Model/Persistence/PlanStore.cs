@@ -9,19 +9,12 @@ namespace Theseus.Model.Persistence;
 public sealed class PlanStore : ISessionPlanFiles
 {
     private readonly string _directory;
-    private readonly int _attempts;
-    private readonly TimeSpan _retryDelay;
+    private readonly Dictionary<string, SessionPlan> _lastGood = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Lock _gate = new();
 
     /// <summary>Creates a store over a directory of plan files.</summary>
     /// <param name="directory">The directory holding <c>&lt;key&gt;.json</c> files.</param>
-    /// <param name="attempts">How many times to re-read a file that will not parse.</param>
-    /// <param name="retryDelay">How long to wait between attempts.</param>
-    public PlanStore(string directory, int attempts = 3, TimeSpan? retryDelay = null)
-    {
-        _directory = directory;
-        _attempts = Math.Max(1, attempts);
-        _retryDelay = retryDelay ?? TimeSpan.FromMilliseconds(250);
-    }
+    public PlanStore(string directory) => _directory = directory;
 
     /// <inheritdoc />
     public IReadOnlyList<string> Keys()
@@ -42,48 +35,40 @@ public sealed class PlanStore : ISessionPlanFiles
     /// <inheritdoc />
     public string PathFor(string key) => Path.Combine(_directory, $"{key}.json");
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Reads a plan once. A plan caught half-written by its session, or otherwise unusable while its file is there, reads
+    /// as the last good plan read from it, so the next pass reads it again rather than this one waiting; a plan whose file
+    /// has gone reads as absent.
+    /// </summary>
     public SessionPlan? TryRead(string key)
     {
         string path = PathFor(key);
+        string? text = AtomicFile.TryReadAllText(path);
 
-        for (int attempt = 0; attempt < _attempts; attempt++)
+        if (text is null && !File.Exists(path))
         {
-            if (attempt > 0 && _retryDelay > TimeSpan.Zero)
+            lock (_gate)
             {
-                Thread.Sleep(_retryDelay);
+                _lastGood.Remove(key);
             }
 
-            string? text = AtomicFile.TryReadAllText(path);
-            if (text is null)
-            {
-                continue;
-            }
-
-            SessionPlan? plan;
-            try
-            {
-                plan = JsonSerializer.Deserialize<SessionPlan>(text, TheseusJson.Readable);
-            }
-            catch (JsonException exception)
-            {
-                TheseusLog.Warning("Plan {Key} did not parse on attempt {Attempt}: {Reason}", key, attempt + 1, exception.Message);
-
-                continue;
-            }
-
-            if (plan is not null && IsUsable(plan))
-            {
-                return plan;
-            }
-
-            if (plan is not null)
-            {
-                TheseusLog.Warning("Plan {Key} is missing a prompt, working directory or timestamp, so it is being ignored", key);
-            }
+            return null;
         }
 
-        return null;
+        if (text is not null && Parsed(key, text) is { } plan)
+        {
+            lock (_gate)
+            {
+                _lastGood[key] = plan;
+            }
+
+            return plan;
+        }
+
+        lock (_gate)
+        {
+            return _lastGood.GetValueOrDefault(key);
+        }
     }
 
     /// <inheritdoc />
@@ -110,4 +95,29 @@ public sealed class PlanStore : ISessionPlanFiles
         !string.IsNullOrWhiteSpace(plan.Prompt)
         && !string.IsNullOrWhiteSpace(plan.Cwd)
         && !string.IsNullOrWhiteSpace(plan.WrittenAt);
+
+    private static SessionPlan? Parsed(string key, string text)
+    {
+        SessionPlan? plan;
+
+        try
+        {
+            plan = JsonSerializer.Deserialize<SessionPlan>(text, TheseusJson.Readable);
+        }
+        catch (JsonException exception)
+        {
+            TheseusLog.Warning("Plan {Key} did not parse: {Reason}", key, exception.Message);
+
+            return null;
+        }
+
+        if (plan is not null && !IsUsable(plan))
+        {
+            TheseusLog.Warning("Plan {Key} is missing a prompt, working directory or timestamp, so it is being ignored", key);
+
+            return null;
+        }
+
+        return plan;
+    }
 }

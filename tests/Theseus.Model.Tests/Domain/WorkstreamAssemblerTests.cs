@@ -28,8 +28,8 @@ public class WorkstreamAssemblerTests
 
         Assert.That(workstream.Column, Is.Empty,
             "the lanes are the user's to name, so a card with no lane recorded is placed by the board");
-        Assert.That(BoardLanes.Resolve(workstream.Column, BoardLanes.Default),
-            Is.EqualTo(BoardLanes.Default[0]));
+        Assert.That(BoardAxis.Stages.Resolve(workstream.Column, BoardAxis.Stages.Default),
+            Is.EqualTo(BoardAxis.Stages.Default[0]));
         Assert.That(workstream.ReopenTomorrow, Is.True);
         Assert.That(workstream.IsArchived, Is.False);
         Assert.That(workstream.IsBlocked, Is.False);

@@ -23,4 +23,7 @@ public interface ISessionPlanFiles
 
     /// <summary>Removes a plan file for good. Silent when there was nothing there to remove.</summary>
     void Delete(string key);
+
+    /// <summary>The number a new plan takes: one past the highest any plan holds, so a deleted plan's is never reused.</summary>
+    int NextOrder() => Keys().Select(TryRead).OfType<SessionPlan>().Select(plan => plan.Order).DefaultIfEmpty(0).Max() + 1;
 }

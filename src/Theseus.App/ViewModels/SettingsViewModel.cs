@@ -617,10 +617,10 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     private IReadOnlyList<string> Lanes =>
-        BoardLanes.Sanitise(_laneList.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+        BoardAxis.Stages.Sanitise(_laneList.Split('\n', StringSplitOptions.RemoveEmptyEntries));
 
     private IReadOnlyList<string> Areas =>
-        BoardAreas.Sanitise(_areaList.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+        BoardAxis.Areas.Sanitise(_areaList.Split('\n', StringSplitOptions.RemoveEmptyEntries));
 
     private void SetStartMode(StartMode mode)
     {

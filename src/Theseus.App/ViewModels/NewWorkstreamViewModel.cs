@@ -17,6 +17,7 @@ public sealed class NewWorkstreamViewModel : ObservableObject
     private readonly Func<IReadOnlyList<string>> _areas;
     private readonly Action<NewWorkstream> _created;
     private readonly Func<IReadOnlyCollection<string>> _takenKeys;
+    private IReadOnlyList<string> _taken = [];
     private readonly Func<string> _briefFolderName;
 
     private string _title = string.Empty;
@@ -95,7 +96,7 @@ public sealed class NewWorkstreamViewModel : ObservableObject
     }
 
     /// <summary>The key this title will produce, shown so the plan file is never a surprise.</summary>
-    public string Key => WorkstreamKey.Unique(_title, [.. _plans.Keys(), .. _takenKeys()]);
+    public string Key => WorkstreamKey.Unique(_title, _taken);
 
     /// <summary>Whether this is a follow-on spawned from another card.</summary>
     public bool IsFollowOn => _parent is not null;
@@ -230,14 +231,14 @@ public sealed class NewWorkstreamViewModel : ObservableObject
             return ProposalApproval.Refused($"{parent.WorkingDirectory}, {parent.Title}'s working directory, is not there, so the card cannot be made.");
         }
 
-        string key = WorkstreamKey.Unique(proposal.Request.Title, [.. _plans.Keys(), .. _takenKeys()]);
+        string key = WorkstreamKey.Unique(proposal.Request.Title, TakenKeys());
         IReadOnlyList<string> stages = _stages();
         IReadOnlyList<string> areas = _areas();
         string area = parent.Area is { } own && areas.Contains(own) ? own : areas.FirstOrDefault() ?? string.Empty;
         string? reportTo = proposal.Request.ReportBack
             ? proposal.Request.ExpectedOutput ?? BriefFolder.ReportPath(parent.WorkingDirectory, _briefFolderName(), key)
             : null;
-        SessionPlan plan = new SessionPlan(_plans.Keys().Count + 1, proposal.Request.Title.Trim(),
+        SessionPlan plan = new SessionPlan(_plans.NextOrder(), proposal.Request.Title.Trim(),
             _colours.Allocate(new ColourAllocationState(ColoursInUse(), [])), parent.WorkingDirectory, [], null,
             DateTimeOffset.Now.ToString("s"), ProposalPrompt.For(proposal.Request));
 
@@ -250,6 +251,7 @@ public sealed class NewWorkstreamViewModel : ObservableObject
     private void Open()
     {
         _parent = null;
+        _taken = TakenKeys();
         Raise(nameof(CanCreate));
         Raise(nameof(IsFollowOn));
         Raise(nameof(ParentTitle));
@@ -293,9 +295,10 @@ public sealed class NewWorkstreamViewModel : ObservableObject
 
     private void Create()
     {
+        _taken = TakenKeys();
         string key = Key;
         string? reportTo = _parent is not null && ReportBack ? ReportPath : null;
-        SessionPlan plan = new SessionPlan(_plans.Keys().Count + 1, Title.Trim(), ColourHex,
+        SessionPlan plan = new SessionPlan(_plans.NextOrder(), Title.Trim(), ColourHex,
             WorkingDirectory.Trim(), [], null, DateTimeOffset.Now.ToString("s"), Prompt.Trim());
 
         // The report path is read before the plan is written: afterwards the key counts its own plan
@@ -305,6 +308,8 @@ public sealed class NewWorkstreamViewModel : ObservableObject
         IsOpen = false;
         _created(new NewWorkstream(key, Stage, Area, StartNow, _parent?.Key, reportTo, null));
     }
+
+    private IReadOnlyList<string> TakenKeys() => [.. _plans.Keys(), .. _takenKeys()];
 
     private IReadOnlyList<string> ColoursInUse() =>
         [.. _plans.Keys()

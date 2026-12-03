@@ -1,3 +1,4 @@
+using Theseus.Model.Abstractions;
 using Theseus.Model.Domain;
 using Theseus.Model.Persistence;
 
@@ -29,7 +30,7 @@ public class PlanStoreTests
     {
         _directory = Path.Combine(Path.GetTempPath(), $"theseus-plans-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_directory);
-        _store = new PlanStore(_directory, attempts: 2, retryDelay: TimeSpan.Zero);
+        _store = new PlanStore(_directory);
     }
 
     [TearDown]
@@ -71,6 +72,40 @@ public class PlanStoreTests
     public void TryRead_RejectsHalfFlushedJsonRatherThanReturningARuinedPlan()
     {
         Write("contact-forms", RealPlan[..80]);
+
+        Assert.That(_store.TryRead("contact-forms"), Is.Null);
+    }
+
+    [Test]
+    public void TryRead_OfAPlanCaughtHalfWritten_GivesTheLastGoodRead_UntilTheNextPassReadsItWhole()
+    {
+        Write("contact-forms", RealPlan);
+        SessionPlan? good = _store.TryRead("contact-forms");
+
+        Write("contact-forms", RealPlan[..80]);
+
+        Assert.That(_store.TryRead("contact-forms"), Is.EqualTo(good));
+    }
+
+    [Test]
+    public void NextOrder_AfterAPlanInTheMiddleIsDeleted_IsNotANumberStillInUse()
+    {
+        Write("first", RealPlan);
+        Write("second", RealPlan.Replace("\"order\":  1", "\"order\":  2", StringComparison.Ordinal));
+        Write("third", RealPlan.Replace("\"order\":  1", "\"order\":  3", StringComparison.Ordinal));
+
+        _store.Delete("second");
+
+        Assert.That(((ISessionPlanFiles)_store).NextOrder(), Is.EqualTo(4));
+    }
+
+    [Test]
+    public void TryRead_OfAPlanWhoseFileHasGone_IsAbsent_EvenAfterAGoodRead()
+    {
+        Write("contact-forms", RealPlan);
+        _store.TryRead("contact-forms");
+
+        File.Delete(Path.Combine(_directory, "contact-forms.json"));
 
         Assert.That(_store.TryRead("contact-forms"), Is.Null);
     }

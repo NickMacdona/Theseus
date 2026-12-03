@@ -396,6 +396,6 @@ public sealed record TheseusSettings(
         string.Empty,
         string.Empty,
         false,
-        Domain.BoardLanes.Default,
+        Domain.BoardAxis.Stages.Default,
         AppTheme.System);
 }
