@@ -89,5 +89,13 @@ public class ClaudeJsonFileTests
         Assert.That(File.ReadAllText(_path), Does.Contain("mine"));
     }
 
+    [Test]
+    public void NoFolder_IsCreated_WithTheFile()
+    {
+        ClaudeJsonFile file = new(Path.Combine(_directory, ".claude", "settings.json"), "the settings");
+
+        Assert.That(file.Patch(Editable, settings => settings["mine"] = true, Written), Is.EqualTo(ClaudePatchOutcome.Written));
+    }
+
     private static JsonObject? Editable(string? text) => text is null ? [] : JsonNode.Parse(text) as JsonObject;
 }

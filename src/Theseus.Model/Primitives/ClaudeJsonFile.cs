@@ -116,6 +116,11 @@ public sealed class ClaudeJsonFile
 
         try
         {
+            if (System.IO.Path.GetDirectoryName(Path) is { Length: > 0 } folder)
+            {
+                Directory.CreateDirectory(folder);
+            }
+
             if (File.Exists(Path))
             {
                 File.Copy(Path, PreviousPath, overwrite: true);
