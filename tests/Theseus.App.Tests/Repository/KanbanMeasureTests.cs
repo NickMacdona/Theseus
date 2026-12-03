@@ -28,7 +28,7 @@ public class KanbanMeasureTests
         }
 
         MemorySettingsStore settings = new MemorySettingsStore();
-        ProjectViewActions actions = new ProjectViewActions(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
+        ProjectCommands actions = new ProjectCommands(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
         List<ProjectFileReading> readings = new ProjectFileRepository().ReadAll(folder).Where(reading => reading.IsReadable).ToList();
         Stopwatch watch = Stopwatch.StartNew();
         List<KanbanProjectSource> sources = readings.Select(reading => new KanbanProjectSource(reading.Name, reading.File!.Title,

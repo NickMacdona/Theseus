@@ -64,7 +64,7 @@ public class AddToProjectFromViewTests
         WorkstreamCardViewModel card = new WorkstreamCardViewModel(ProjectCards.Card(Git22));
         List<string> asked = new List<string>();
         List<string> notices = new List<string>();
-        ProjectViewActions actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
+        ProjectCommands actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
             new Command(_ => { }), new Command(_ => { }), new Command(_ => { }),
             _ => { }, _ => { }, _ => { }, notices.Add, (chosen, project) => asked.Add($"{chosen.Key}:{project}"));
 

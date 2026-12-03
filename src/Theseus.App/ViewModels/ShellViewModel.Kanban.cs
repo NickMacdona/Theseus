@@ -139,7 +139,6 @@ public sealed partial class ShellViewModel
     {
         TheseusSettings settings = _settings.Read();
         IReadOnlyDictionary<string, string> colours = ProjectColoursFor([.. _kanbanReads.Select(read => read.Reading.Name)]);
-        Dictionary<string, ProjectViewModel> views = new Dictionary<string, ProjectViewModel>(StringComparer.OrdinalIgnoreCase);
 
         List<KanbanProjectSource> sources = [.. _kanbanReads.Select(read =>
         {
@@ -157,11 +156,6 @@ public sealed partial class ShellViewModel
                 ? BuildView(read.Reading, pieces, [], overview, read.Lead, _kanbanViews.GetValueOrDefault(name))
                 : null;
 
-            if (view is not null)
-            {
-                views[name] = view;
-            }
-
             return new KanbanProjectSource(name, read.Reading.File!.Title, view)
             {
                 ColourHex = colour,
@@ -169,7 +163,8 @@ public sealed partial class ShellViewModel
                 PutAway = putAway,
             };
         })];
-        _kanbanViews = views;
+        _kanbanViews = sources.Where(source => source.View is not null)
+            .ToDictionary(source => source.Name, source => source.View!, StringComparer.OrdinalIgnoreCase);
 
         return sources;
     }

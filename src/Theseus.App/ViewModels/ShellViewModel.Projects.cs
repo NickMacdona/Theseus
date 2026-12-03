@@ -21,7 +21,7 @@ public sealed partial class ShellViewModel
     private string? _lastOpenedProject;
     private ProjectViewModel? _projectView;
 
-    private ProjectViewActions? _projectActions;
+    private ProjectCommands? _projectActions;
     private ProjectRun? _runner;
     private bool _projectStartSaid;
     private string _grantSaid = string.Empty;

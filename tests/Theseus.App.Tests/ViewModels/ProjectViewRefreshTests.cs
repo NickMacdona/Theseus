@@ -129,7 +129,7 @@ public class ProjectViewRefreshTests
     }
 
     [Test]
-    public void ARowWritten_DropsTheUnlistedBox_AndAddsTheListedOne_KeepingTheRest()
+    public void ARowWritten_MovesTheUnlistedBox_UnderItsObjective_KeepingEveryBox()
     {
         ProjectFileReading reading = WriteBuildYourMarket(_folder);
         ProjectViewModel view = _views.Of(Read(_folder, ProjectViewFixtures.BuildYourMarket), BuildYourMarketBoard(), BuildYourMarketLinks());
@@ -144,16 +144,16 @@ public class ProjectViewRefreshTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(view.AllNodes, Does.Not.Contain(unlisted));
-            Assert.That(view.AllObjectives.Single(heading => heading.Number == "1.1").Pieces.Select(box => box.Piece.CardKey),
-                Does.Contain(RedirectAnchoring));
+            Assert.That(view.Unlisted.SelectMany(group => group.Pieces), Does.Not.Contain(unlisted));
+            Assert.That(view.AllObjectives.Single(heading => heading.Number == "1.1").Pieces, Does.Contain(unlisted));
+            Assert.That(unlisted.Piece.IsListed, Is.True);
             Assert.That(others.Where(box => view.AllNodes.Any(node => node.Name == box.Name)),
                 Is.All.Matches<PieceNodeViewModel>(box => view.AllNodes.Contains(box)));
         });
     }
 
     [Test]
-    public void TheSelectionAFoldAndTheFilter_SurviveARefresh()
+    public void TheSelectionAndAFold_SurviveARefresh()
     {
         ProjectViewModel view = _views.Theseus();
         PieceNodeViewModel box = view.AllNodes.First();
@@ -161,7 +161,6 @@ public class ProjectViewRefreshTests
         view.Select(box);
         heading.ToggleCommand.Execute(null);
         bool open = heading.IsOpen;
-        view.ToggleFilter(box.State, add: false);
 
         _views.Theseus(SessionLifecycle.Running, previous: view);
 
@@ -170,8 +169,19 @@ public class ProjectViewRefreshTests
             Assert.That(view.Selection, Is.SameAs(box));
             Assert.That(box.IsSelected, Is.True);
             Assert.That(heading.IsOpen, Is.EqualTo(open));
-            Assert.That(view.Filter, Does.Contain(box.State));
         });
+    }
+
+    [Test]
+    public void TheFilter_SurvivesARefresh()
+    {
+        ProjectViewModel view = _views.Theseus();
+        StageNodeState state = view.AllNodes.First().State;
+        view.ToggleFilter(state, add: false);
+
+        _views.Theseus(SessionLifecycle.Running, previous: view);
+
+        Assert.That(view.Filter, Does.Contain(state));
     }
 
     [Test]

@@ -78,7 +78,7 @@ public sealed class PropertiesViewModel
     public bool CanEditObjective => EditObjectiveCommand is not null;
 
     /// <summary>The pane for a piece of work.</summary>
-    internal static PropertiesViewModel ForPiece(PieceNodeViewModel node, ProjectViewActions actions, ProjectViewEdits? edits,
+    internal static PropertiesViewModel ForPiece(PieceNodeViewModel node, IProjectCommands actions, ProjectViewEdits? edits,
         IReadOnlyCollection<string>? ownerNames = null)
     {
         PieceOfWork piece = node.Piece;
@@ -113,9 +113,9 @@ public sealed class PropertiesViewModel
             Links = node.LinkLines,
             Records = [.. PieceRecords.For(piece).Select(entry => new RecordRowViewModel(entry, new Command(_ =>
             {
-                if (actions.ShowRecords is { } show)
+                if (actions.WhyNot(ProjectCommand.ShowRecords) is null)
                 {
-                    show(piece, entry.IsOther ? null : entry.Stage);
+                    actions.ShowRecords(piece, entry.IsOther ? null : entry.Stage);
                 }
                 else if (entry.File is { } file)
                 {
@@ -141,7 +141,7 @@ public sealed class PropertiesViewModel
     };
 
     /// <summary>The pane for one stage of a piece of work.</summary>
-    internal static PropertiesViewModel ForStage(StageNodeViewModel stage, ProjectViewActions actions, ProjectViewEdits? edits,
+    internal static PropertiesViewModel ForStage(StageNodeViewModel stage, IProjectCommands actions, ProjectViewEdits? edits,
         IReadOnlyCollection<string>? ownerNames = null)
     {
         PieceNodeViewModel node = stage.Piece;
@@ -251,7 +251,7 @@ public sealed class PropertiesViewModel
         piece.ObjectiveNumber is { } number ? $"{number} {piece.ObjectiveTitle}" : "not in project.md";
 
     private static IEnumerable<PieceActionViewModel> ButtonsOf(PieceNodeViewModel node, StageNodeViewModel? stage,
-        ProjectViewActions actions)
+        IProjectCommands actions)
     {
         bool waits = stage is null
             ? node.Piece.Stages.OfType<SpecStageNode>().Any(spec => spec.AwaitsAcceptance)

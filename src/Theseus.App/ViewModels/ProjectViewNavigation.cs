@@ -44,7 +44,7 @@ internal sealed class ProjectViewNavigation
             Select(first, reveal: true);
         }
 
-        _view.Actions.Jumped?.Invoke($"objective:{number}");
+        _view.Actions.Jumped($"objective:{number}");
     }
 
     /// <summary>Where a token in a sentence leads: an objective, or the first piece whose workstream carries the code; null for none.</summary>
@@ -81,7 +81,7 @@ internal sealed class ProjectViewNavigation
             return (() => GoToCard(card.Key), tip);
         }
 
-        return (() => _view.Actions.GoToPlace?.Invoke(new ViewPlace(codes.Asker.Project, null, CardPlace + card.Key)), tip);
+        return (() => _view.Actions.GoToPlace(new ViewPlace(codes.Asker.Project, null, CardPlace + card.Key)), tip);
     }
 
     /// <summary>Follows a link to a card: selects and shows its box, or opens the card when it works none here.</summary>
@@ -89,7 +89,7 @@ internal sealed class ProjectViewNavigation
     {
         if (RevealCard(key) is { } node)
         {
-            _view.Actions.Jumped?.Invoke(node.Name);
+            _view.Actions.Jumped(node.Name);
         }
     }
 
@@ -100,7 +100,7 @@ internal sealed class ProjectViewNavigation
         {
             _folds.Reveal(node);
             Select(node, reveal: true);
-            _view.Actions.Jumped?.Invoke(name);
+            _view.Actions.Jumped(name);
         }
     }
 
@@ -217,7 +217,7 @@ internal sealed class ProjectViewNavigation
             return node;
         }
 
-        _view.Actions.OpenCard?.Invoke(key);
+        _view.Actions.OpenCard(key);
 
         return null;
     }

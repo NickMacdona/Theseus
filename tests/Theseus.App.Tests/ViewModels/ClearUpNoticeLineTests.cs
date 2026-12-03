@@ -52,7 +52,7 @@ public class ClearUpNoticeLineTests
     {
         List<string> undone = new List<string>();
         List<string> dismissed = new List<string>();
-        ProjectViewActions actions = _views.Actions with { UndoClearVerifiers = undone.Add, DismissClearUp = dismissed.Add };
+        ProjectCommands actions = _views.Actions with { UndoClearVerifiers = undone.Add, DismissClearUp = dismissed.Add };
         ProjectViewModel view = _views.BuildYourMarket(actions: actions, clearUpNotice: Notice);
 
         view.UndoClearUpCommand!.Execute(null);

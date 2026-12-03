@@ -21,7 +21,7 @@ public class BoxCardActionsTests
     public void ABoxsMenu_OffersTheCardActionsTheShellGivesForItsPiece()
     {
         List<string> asked = new List<string>();
-        ProjectViewActions actions = new ProjectViews(_folder).Actions with
+        ProjectCommands actions = new ProjectViews(_folder).Actions with
         {
             CardActions = piece =>
             {

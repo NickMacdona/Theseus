@@ -31,7 +31,7 @@ public class KanbanLayoutMeasureTests
         MainWindowFixture.Run((window, shell) =>
         {
             MemorySettingsStore settings = new MemorySettingsStore();
-            ProjectViewActions actions = new ProjectViewActions(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
+            ProjectCommands actions = new ProjectCommands(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
             List<ProjectFileReading> readings = new ProjectFileRepository().ReadAll(folder).Where(reading => reading.IsReadable).ToList();
             FrameworkElement content = (FrameworkElement)window.Content;
             List<double> times = new List<double>();

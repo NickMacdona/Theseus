@@ -33,7 +33,7 @@ public sealed class ProjectViewModel : ObservableObject
     private ProjectViewGrouping _grouping;
     private readonly ProjectViewPane _pane;
 
-    private ProjectViewModel(string name, ISettingsStore settings, ProjectViewActions actions, bool isPaneDocked)
+    private ProjectViewModel(string name, ISettingsStore settings, IProjectCommands actions, bool isPaneDocked)
     {
         Name = name;
         _settings = settings;
@@ -70,13 +70,13 @@ public sealed class ProjectViewModel : ObservableObject
 
     public string? ClearUpNotice => Overview.ClearUpNotice;
 
-    public ICommand? UndoClearUpCommand => Actions.UndoClearVerifiers is { } undo ? new Command(_ => undo(Name)) : null;
+    public ICommand UndoClearUpCommand => CommandFor(ProjectCommand.UndoClearVerifiers, () => Actions.UndoClearVerifiers(Name));
 
-    public ICommand? DismissClearUpCommand => Actions.DismissClearUp is { } dismiss ? new Command(_ => dismiss(Name)) : null;
+    public ICommand DismissClearUpCommand => CommandFor(ProjectCommand.DismissClearUp, () => Actions.DismissClearUp(Name));
 
-    public ICommand? CloseProjectCommand => Actions.CloseProject is { } close ? new Command(_ => close(Name)) : null;
+    public ICommand CloseProjectCommand => CommandFor(ProjectCommand.CloseProject, () => Actions.CloseProject(Name));
 
-    public ICommand? ArchiveProjectCommand => Actions.ArchiveProject is { } archive ? new Command(_ => archive(Name)) : null;
+    public ICommand ArchiveProjectCommand => CommandFor(ProjectCommand.ArchiveProject, () => Actions.ArchiveProject(Name));
 
     public string LeadText { get; internal set; } = string.Empty;
 
@@ -237,7 +237,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     public IReadOnlyCollection<PieceNodeViewModel> SearchHits => _position.SearchHits;
 
-    internal ProjectViewActions Actions { get; private set; }
+    internal IProjectCommands Actions { get; private set; }
 
     internal string? LeadName { get; set; }
 
@@ -247,7 +247,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// The view of a readable project: the one given, updated in place, when it shows the same project; a new one otherwise.
     /// </summary>
     public static ProjectViewModel Build(ProjectFileReading reading, IReadOnlyList<PieceOfWork> pieces, LinkStatus links,
-        IReadOnlyList<ProjectTabViewModel> tabs, ISettingsStore settings, ProjectViewActions actions, ICommand? back = null,
+        IReadOnlyList<ProjectTabViewModel> tabs, ISettingsStore settings, IProjectCommands actions, ICommand? back = null,
         ProjectViewEdits? edits = null, ProjectViewModel? previous = null, ProjectOverview? overview = null, string? lead = null)
     {
         ArgumentNullException.ThrowIfNull(reading);
@@ -370,7 +370,7 @@ public sealed class ProjectViewModel : ObservableObject
         }
     }
 
-    private void Update(ProjectViewSource source, ProjectViewActions actions, ProjectViewEdits? edits, ICommand? back)
+    private void Update(ProjectViewSource source, IProjectCommands actions, ProjectViewEdits? edits, ICommand? back)
     {
         ProjectViewRedraw redraw = new ProjectViewRedraw(this);
         object? selection = Selection;
@@ -391,6 +391,9 @@ public sealed class ProjectViewModel : ObservableObject
 
         redraw.Tell();
     }
+
+    private ICommand CommandFor(ProjectCommand command, Action run) =>
+        Actions.WhyNot(command) is { } reason ? new UnavailableCommand(reason) : new Command(_ => run());
 
     private static string Names(IReadOnlyList<string> names) =>
         names.Count <= 2 ? string.Join(" and ", names) : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";

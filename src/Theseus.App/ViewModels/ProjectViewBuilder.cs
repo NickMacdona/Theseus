@@ -19,14 +19,14 @@ internal sealed class ProjectViewBuilder
 
     private readonly ProjectViewModel _view;
     private readonly ProjectViewPosition _position;
-    private readonly ProjectViewActions _actions;
+    private readonly IProjectCommands _actions;
     private readonly ProjectViewEdits? _edits;
     private readonly PieceActions _pieceActions;
     private readonly ProjectWaitLines _waitLines;
     private readonly KeptList _kept = new KeptList();
     private bool _changed;
 
-    public ProjectViewBuilder(ProjectViewModel view, ProjectViewPosition position, ProjectViewActions actions, ProjectViewEdits? edits)
+    public ProjectViewBuilder(ProjectViewModel view, ProjectViewPosition position, IProjectCommands actions, ProjectViewEdits? edits)
     {
         _view = view;
         _position = position;
@@ -134,17 +134,18 @@ internal sealed class ProjectViewBuilder
                 [.. stage.Actions.Select(offer => _pieceActions.Action(offer, piece, stage, spec)), .. stage.Stage == PipelineStage.Verify ? starts : []]))
             .ToList();
         List<PieceActionViewModel> boxActions = BoxActions(piece, spec, starts);
-        PieceActionViewModel? addToProject = !piece.IsListed && _actions.AddToProject is { } add
-            ? new PieceActionViewModel(ProjectViewModel.AddToProjectLabel, () => add(source.Reading.Name, piece.CardKey),
-                toolTip: $"Add {piece.Workstream} to an objective of this project in project.md")
-            : null;
+        PieceActionViewModel? addToProject = piece.IsListed
+            ? null
+            : new PieceActionViewModel(ProjectViewModel.AddToProjectLabel, () => _actions.AddToProject(source.Reading.Name, piece.CardKey),
+                _actions.WhyNot(ProjectCommand.AddToProject) is null,
+                _actions.WhyNot(ProjectCommand.AddToProject) ?? $"Add {piece.Workstream} to an objective of this project in project.md");
 
         if (addToProject is not null)
         {
             boxActions.Add(addToProject);
         }
 
-        boxActions.AddRange(_actions.CardActions?.Invoke(piece) ?? []);
+        boxActions.AddRange(_actions.CardActions(piece));
 
         return new PieceNodeViewModel(node, children, stages, boxActions, PieceFolds.IsOpen(_position.Folds, piece.Name), _view.Toggle, _view.Select)
         {
@@ -154,17 +155,17 @@ internal sealed class ProjectViewBuilder
             Spec = spec,
             CrossMarks = crossMarks,
             AddToProject = addToProject,
-            Proposals = piece.IsCurrentPiece ? _actions.ProposalsOf?.Invoke(piece.CardKey) ?? [] : [],
+            Proposals = piece.IsCurrentPiece ? _actions.ProposalsOf(piece.CardKey) : [],
             ServesCommand = piece.ObjectiveNumber is { } served ? new Command(_ => _view.GoToObjective(served)) : null,
-            LaterReport = piece.LaterReport is { } later && piece.LaterReportLink is { } link && _actions.ReportOpened?.Invoke(link, later.AtUtc) != true
+            LaterReport = piece.LaterReport is { } later && piece.LaterReportLink is { } link && !_actions.ReportOpened(link, later.AtUtc)
                 ? later
                 : null,
             OpenLaterReport = piece.LaterReport is { } shown && piece.LaterReportLink is { } on
-                ? new Command(_ => OpenReport(on, shown), _ => System.IO.File.Exists(shown.Document))
+                ? new Command(_ => _actions.OpenReport(on, shown.AtUtc, shown.Document), _ => System.IO.File.Exists(shown.Document))
                 : null,
             // Only where starting it is the box's next step: a built piece waiting for its check keeps its own answer.
             StartedBy = piece.Status.Action == PieceAction.Start && boxActions.Any(action => action.Label == WhoStarts.StartAnywayLabel)
-                ? _actions.WhoStarts?.Invoke(piece.CardKey)?.Line
+                ? _actions.WhoStarts(piece.CardKey)?.Line
                 : null,
         };
     }
@@ -184,7 +185,7 @@ internal sealed class ProjectViewBuilder
         {
             StageActionOffer? offer = piece.Stages.SelectMany(stage => stage.Actions).FirstOrDefault(each => each.Label == actions[index].Label);
 
-            if (!actions[index].IsEnabled && offer is not null && _actions.WayOn?.Invoke(piece.CardKey, offer.Action) is { } wayOn)
+            if (!actions[index].IsEnabled && offer is not null && _actions.WayOn(piece.CardKey, offer.Action) is { } wayOn)
             {
                 actions.Insert(index + 1, wayOn);
             }
@@ -193,18 +194,6 @@ internal sealed class ProjectViewBuilder
         actions.AddRange(starts);
 
         return actions;
-    }
-
-    private void OpenReport(string on, LinkReport shown)
-    {
-        if (_actions.OpenReport is { } open)
-        {
-            open(on, shown.AtUtc, shown.Document);
-        }
-        else
-        {
-            _actions.OpenPath(shown.Document);
-        }
     }
 
     // Headings start open and a done phase folded; after that, as the owner left them.

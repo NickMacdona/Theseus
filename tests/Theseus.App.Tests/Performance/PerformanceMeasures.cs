@@ -149,7 +149,7 @@ internal sealed class PerformanceMeasures
     private void BuildProjectViews()
     {
         MemorySettingsStore settings = new();
-        ProjectViewActions actions = new(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
+        ProjectCommands actions = new(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
         List<KanbanProjectSource> sources = [.. new ProjectFileRepository().ReadAll(_paths.Projects).Where(reading => reading.IsReadable)
             .Select(reading => new KanbanProjectSource(reading.Name, reading.File!.Title,
                 ProjectViewModel.Build(reading, PiecesOfWork.Build(reading, _ => null, [], []), new LinkStatus([], []), [], settings,

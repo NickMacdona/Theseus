@@ -44,7 +44,7 @@ public class WaitCountsHaveTheirListTests
         return _views.BuildYourMarket(cards: cards, links: links);
     }
 
-    private ProjectViewModel WithReport(bool satisfied, int day = 5, ProjectViewActions? actions = null)
+    private ProjectViewModel WithReport(bool satisfied, int day = 5, ProjectCommands? actions = null)
     {
         LinkReport report = new LinkReport(DateTimeOffset.UnixEpoch.AddDays(day), "session", "report.md", "Done again.", null);
         IReadOnlyList<Link> links =
@@ -157,7 +157,7 @@ public class WaitCountsHaveTheirListTests
     {
         // Nigel, 2026-11-23: "Opening the report clears it"; it comes back only for a report filed after that.
         List<(string Link, DateTimeOffset At, string Document)> opened = new List<(string Link, DateTimeOffset At, string Document)>();
-        ProjectViewActions actions = _views.Actions with { OpenReport = (link, at, document) => opened.Add((link, at, document)) };
+        ProjectCommands actions = _views.Actions with { OpenReport = (link, at, document) => opened.Add((link, at, document)) };
         PieceNodeViewModel box = WithReport(satisfied: true, actions: actions).AllNodes.Single(node => node.Name == Preconditions);
 
         box.OpenLaterReport!.Execute(null);

@@ -3,8 +3,8 @@ using Theseus.Model.Projects;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// What the project view's buttons run (1.1d AC 27): the shell's existing View spec, Accept spec, Independent check,
-/// Focus, Start and Stop, each for one card by its key, and opening a records folder or file.
+/// The project view's commands as the shell gives them, one delegate each; a command given none says it is not
+/// available here, and its button shows disabled.
 /// </summary>
 /// <param name="OpenSpec">Opens a spec in its window.</param>
 /// <param name="AcceptSpec">Accepts a spec, after a confirmation naming the piece of work and the commit.</param>
@@ -23,7 +23,7 @@ namespace Theseus.App.ViewModels;
 /// Add to project… for a piece no project file lists, by project and card key, with that project chosen (1.1e AC 6);
 /// null offers none.
 /// </param>
-public sealed record ProjectViewActions(
+public sealed record ProjectCommands(
     Action<SpecAtGate> OpenSpec,
     Action<SpecAtGate> AcceptSpec,
     Action<string> VerifyWithHoldouts,
@@ -34,8 +34,11 @@ public sealed record ProjectViewActions(
     Action<string>? Notice = null,
     Action<string, string>? AddToProject = null,
     Func<string, StageAction, string?>? WhyNot = null,
-    Func<string, StageAction, PieceActionViewModel?>? WayOn = null)
+    Func<string, StageAction, PieceActionViewModel?>? WayOn = null) : IProjectCommands
 {
+    /// <summary>Why a command given no delegate cannot run.</summary>
+    public const string NotHere = "Not available in this view";
+
     /// <summary>
     /// Whether a card's project is running, by card key, and if so who starts it and when; null where the owner is the one
     /// to start it (project-view-usability item 5). Its Start then becomes Start anyway…, and its box says who starts it.
@@ -149,4 +152,116 @@ public sealed record ProjectViewActions(
 
     /// <summary>The pending proposals a card raised, as the board's Chains panel shows them (1.1e item 30); null in tests.</summary>
     public Func<string, IReadOnlyList<ProposalRowViewModel>>? ProposalsOf { get; init; }
+
+    string? IProjectCommands.WhyNot(ProjectCommand command) => Offers(command) ? null : NotHere;
+
+    string? IProjectCommands.WhyNotFor(string card, StageAction action) => WhyNot?.Invoke(card, action);
+
+    PieceActionViewModel? IProjectCommands.WayOn(string card, StageAction action) => WayOn?.Invoke(card, action);
+
+    ProjectRunStart? IProjectCommands.WhoStarts(string card) => WhoStarts?.Invoke(card);
+
+    bool IProjectCommands.ReportOpened(string link, DateTimeOffset at) => ReportOpened?.Invoke(link, at) == true;
+
+    IReadOnlyList<PieceActionViewModel> IProjectCommands.CardActions(PieceOfWork piece) => CardActions?.Invoke(piece) ?? [];
+
+    IReadOnlyList<ProposalRowViewModel> IProjectCommands.ProposalsOf(string card) => ProposalsOf?.Invoke(card) ?? [];
+
+    void IProjectCommands.Notice(string text) => Notice?.Invoke(text);
+
+    void IProjectCommands.Jumped(string? place) => Jumped?.Invoke(place);
+
+    void IProjectCommands.OpenSpec(SpecAtGate spec) => OpenSpec(spec);
+
+    void IProjectCommands.AcceptSpec(SpecAtGate spec) => AcceptSpec(spec);
+
+    void IProjectCommands.VerifyWithHoldouts(string card) => VerifyWithHoldouts(card);
+
+    void IProjectCommands.Focus(string card) => Focus(card);
+
+    void IProjectCommands.Start(string card) => Start(card);
+
+    void IProjectCommands.Stop(string card) => Stop(card);
+
+    void IProjectCommands.OpenPath(string path) => OpenPath(path);
+
+    void IProjectCommands.AddToProject(string project, string card) => AddToProject?.Invoke(project, card);
+
+    void IProjectCommands.OpenReport(string link, DateTimeOffset at, string document) =>
+        (OpenReport ?? ((_, _, opened) => OpenPath(opened)))(link, at, document);
+
+    void IProjectCommands.ShowRecords(PieceOfWork piece, string? stage) => ShowRecords?.Invoke(piece, stage);
+
+    void IProjectCommands.OpenLinks(string card) => OpenLinks?.Invoke(card);
+
+    void IProjectCommands.TellCard(string card, string text) => TellCard?.Invoke(card, text);
+
+    void IProjectCommands.ReviewProposal(string proposal) => ReviewProposal?.Invoke(proposal);
+
+    void IProjectCommands.AnswerStartRequest(string request, bool allow) => AnswerStartRequest?.Invoke(request, allow);
+
+    void IProjectCommands.AnswerQuestion(string card, string? answer) => AnswerQuestion?.Invoke(card, answer);
+
+    void IProjectCommands.LeavePaused(string card, DateTimeOffset since) => LeavePaused?.Invoke(card, since);
+
+    void IProjectCommands.UnpauseAndStart(string card) => UnpauseAndStart?.Invoke(card);
+
+    void IProjectCommands.StartProject() => StartProject?.Invoke();
+
+    void IProjectCommands.StartVerifier(string card) => (StartVerifier ?? Start)(card);
+
+    void IProjectCommands.ClearVerifiers(string project) => ClearVerifiers?.Invoke(project);
+
+    void IProjectCommands.ResetBreaker(string card) => ResetBreaker?.Invoke(card);
+
+    void IProjectCommands.ResetBreakerAndStart(string card) => ResetBreakerAndStart?.Invoke(card);
+
+    void IProjectCommands.CheckNow(string card) => CheckNow?.Invoke(card);
+
+    void IProjectCommands.RunWriterAgain(string card) => RunWriterAgain?.Invoke(card);
+
+    void IProjectCommands.GoToPlace(ViewPlace place) => GoToPlace?.Invoke(place);
+
+    void IProjectCommands.OpenCard(string card) => OpenCard?.Invoke(card);
+
+    void IProjectCommands.OpenOptions() => OpenOptions?.Invoke();
+
+    void IProjectCommands.UndoClearVerifiers(string project) => UndoClearVerifiers?.Invoke(project);
+
+    void IProjectCommands.DismissClearUp(string project) => DismissClearUp?.Invoke(project);
+
+    void IProjectCommands.CloseProject(string project) => CloseProject?.Invoke(project);
+
+    void IProjectCommands.ArchiveProject(string project) => ArchiveProject?.Invoke(project);
+
+    void IProjectCommands.KeepInProject(string card, string project) => KeepInProject?.Invoke(card, project);
+
+    private bool Offers(ProjectCommand command) => command switch
+    {
+        ProjectCommand.AddToProject => AddToProject is not null,
+        ProjectCommand.OpenReport or ProjectCommand.StartVerifier => true,
+        ProjectCommand.ShowRecords => ShowRecords is not null,
+        ProjectCommand.OpenLinks => OpenLinks is not null,
+        ProjectCommand.TellCard => TellCard is not null,
+        ProjectCommand.ReviewProposal => ReviewProposal is not null,
+        ProjectCommand.AnswerStartRequest => AnswerStartRequest is not null,
+        ProjectCommand.AnswerQuestion => AnswerQuestion is not null,
+        ProjectCommand.LeavePaused => LeavePaused is not null,
+        ProjectCommand.UnpauseAndStart => UnpauseAndStart is not null,
+        ProjectCommand.StartProject => StartProject is not null,
+        ProjectCommand.ClearVerifiers => ClearVerifiers is not null,
+        ProjectCommand.ResetBreaker => ResetBreaker is not null,
+        ProjectCommand.ResetBreakerAndStart => ResetBreakerAndStart is not null,
+        ProjectCommand.CheckNow => CheckNow is not null,
+        ProjectCommand.RunWriterAgain => RunWriterAgain is not null,
+        ProjectCommand.GoToPlace => GoToPlace is not null,
+        ProjectCommand.OpenCard => OpenCard is not null,
+        ProjectCommand.OpenOptions => OpenOptions is not null,
+        ProjectCommand.UndoClearVerifiers => UndoClearVerifiers is not null,
+        ProjectCommand.DismissClearUp => DismissClearUp is not null,
+        ProjectCommand.CloseProject => CloseProject is not null,
+        ProjectCommand.ArchiveProject => ArchiveProject is not null,
+        ProjectCommand.KeepInProject => KeepInProject is not null,
+        _ => false,
+    };
 }

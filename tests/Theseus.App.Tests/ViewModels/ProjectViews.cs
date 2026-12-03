@@ -51,7 +51,7 @@ internal sealed class ProjectViews
     /// <summary>What the view said in the status bar, in order.</summary>
     public List<string> Notices { get; } = [];
 
-    public ProjectViewActions Actions => new(
+    public ProjectCommands Actions => new(
         spec => Ran.Add($"OpenSpec:{spec.Slug}"),
         spec => Ran.Add($"AcceptSpec:{spec.Slug}"),
         key => Ran.Add($"Verify:{key}"),
@@ -118,7 +118,7 @@ internal sealed class ProjectViews
 
     /// <summary>Theseus bootstrap, with git-22 in this state, open in its tab beside BuildYourMarket's.</summary>
     public ProjectViewModel Theseus(SessionLifecycle git22 = SessionLifecycle.Idle, ProjectViewModel? previous = null,
-        bool canStart = true, ProjectViewActions? actions = null, Func<string, System.Windows.Input.ICommand?>? tabCommands = null)
+        bool canStart = true, ProjectCommands? actions = null, Func<string, System.Windows.Input.ICommand?>? tabCommands = null)
     {
         ProjectFileReading reading = WriteTheseus(_folder);
         IReadOnlyList<PieceCard> cards = [Card(Git22, git22) with { CanStart = canStart }];
@@ -129,7 +129,7 @@ internal sealed class ProjectViews
     }
 
     /// <summary>BuildYourMarket MCP with its fifteen links and no session, unless cards or links are given.</summary>
-    public ProjectViewModel BuildYourMarket(ProjectViewModel? previous = null, ProjectViewActions? actions = null,
+    public ProjectViewModel BuildYourMarket(ProjectViewModel? previous = null, ProjectCommands? actions = null,
         IReadOnlyList<PieceCard>? cards = null, IReadOnlyList<Link>? links = null, string? clearUpNotice = null,
         Func<IReadOnlyList<PieceOfWork>, IReadOnlyList<WaitItem>>? otherWaits = null, IReadOnlyList<string>? underway = null)
     {
@@ -148,7 +148,7 @@ internal sealed class ProjectViews
 
     /// <summary>The one-piece project of <see cref="ProjectViewFixtures.WriteOne"/>, its card in this state.</summary>
     public ProjectViewModel One(string pipeline, IReadOnlyDictionary<string, string>? records = null,
-        SessionLifecycle lifecycle = SessionLifecycle.NotStarted, ProjectViewModel? previous = null, ProjectViewActions? actions = null)
+        SessionLifecycle lifecycle = SessionLifecycle.NotStarted, ProjectViewModel? previous = null, ProjectCommands? actions = null)
     {
         ProjectFileReading reading = WriteOne(_folder, pipeline, records);
         IReadOnlyList<PieceCard> cards = [Card(ACard, lifecycle)];
@@ -181,7 +181,7 @@ internal sealed class ProjectViews
     }
 
     /// <summary>One's view, its card named by a second project, alpha, too: read as the shell reads it, through the projects.</summary>
-    public ProjectViewModel OneAlsoInAlpha()
+    public ProjectViewModel OneAlsoInAlpha(ProjectCommands? actions = null)
     {
         WriteOne(_folder, "feature", null);
         _folder.Write("alpha/project.md", TestProjectsFolder.ProjectText("Alpha", body: "## Phase 0: Start\n\n### Objective 0.1: X\n"
@@ -193,8 +193,8 @@ internal sealed class ProjectViews
             .Named(OneProject)!;
         ProjectOverview overview = one.Overview(new ProjectOverviewFacts([], [], key => $"title of {key}"));
 
-        return ProjectViewModel.Build(one.Reading, one.Pieces, LinksOn([], cards), Tabs(OneProject), Settings, Actions, null, Edits, null,
-            overview);
+        return ProjectViewModel.Build(one.Reading, one.Pieces, LinksOn([], cards), Tabs(OneProject), Settings, actions ?? Actions, null, Edits,
+            null, overview);
     }
 
     /// <summary>One tab per project in the folder that reads, this one open.</summary>
