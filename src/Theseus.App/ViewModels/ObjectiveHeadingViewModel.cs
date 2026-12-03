@@ -57,13 +57,13 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
     /// The items of Waits for you that belong to this objective, with their buttons: its mark says waiting for you exactly
     /// when there are any (project-view-usability item 6).
     /// </summary>
-    public IReadOnlyList<WaitItemViewModel> Waits { get; }
+    public IReadOnlyList<WaitItemViewModel> Waits { get; private set; }
 
     /// <summary>Whether any item of Waits for you belongs to this objective.</summary>
     public bool HasWaits => Waits.Count > 0;
 
     /// <summary>The objective, or null for the pieces no project file lists.</summary>
-    public ProjectObjective? Objective { get; }
+    public ProjectObjective? Objective { get; private set; }
 
     /// <summary>Its number, such as "1.1", or null.</summary>
     public string? Number => Objective?.Number;
@@ -72,7 +72,7 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
     public string Title => Objective is { } objective ? $"{objective.Number} {objective.Title}" : UnlistedTitle;
 
     /// <summary>"Phase 1: Evidence", the phase it is under, or null.</summary>
-    public string? PhaseTitle { get; }
+    public string? PhaseTitle { get; private set; }
 
     /// <summary>
     /// "6 of 8 criteria met": what the count counts, said, since "6/8" beside a waiting mark read as six of eight things
@@ -95,7 +95,7 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
         : "Linked into the project by a hand-over, but listed in no project file";
 
     /// <summary>Its pieces of work, counted as the summary counts them.</summary>
-    public ProjectSummary Summary { get; }
+    public ProjectSummary Summary { get; private set; }
 
     /// <summary>
     /// The summary's chips for its pieces, zeros left out (AC 46), "waiting on you" counting its items of Waits for you.
@@ -103,10 +103,10 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
     public IReadOnlyList<StateCountViewModel> Counts => StateCountViewModel.For(Summary, zeros: false, Waits.Count);
 
     /// <summary>Its pieces of work, in file order, as the Flow's boxes.</summary>
-    public IReadOnlyList<PieceNodeViewModel> Pieces { get; }
+    public IReadOnlyList<PieceNodeViewModel> Pieces { get; private set; }
 
     /// <summary>Its rolled-up mark, shown even when folded; null for the heading of unlisted pieces.</summary>
-    public Rollup? Rollup { get; }
+    public Rollup? Rollup { get; private set; }
 
     /// <summary>"◆ Waiting for you · Theseus 1.1g", or empty.</summary>
     public string RollupText => Rollup is { } rollup ? rollup.Text + (rollup.Who.Length > 0 ? $" · {rollup.Who}" : string.Empty) : string.Empty;
@@ -118,13 +118,13 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
     public bool ShowsPieces => _isOpen && Pieces.Count > 0;
 
     /// <summary>Its criteria, ticked in the project file, for Properties.</summary>
-    public IReadOnlyList<CriterionViewModel> Criteria { get; }
+    public IReadOnlyList<CriterionViewModel> Criteria { get; private set; }
 
     /// <summary>Rename objective…, or null when the view cannot edit or there is no objective.</summary>
-    public ICommand? EditObjectiveCommand { get; }
+    public ICommand? EditObjectiveCommand { get; private set; }
 
     /// <summary>Its right-click menu: Properties (the default), then Rename objective….</summary>
-    public IReadOnlyList<PieceActionViewModel> MenuItems { get; }
+    public IReadOnlyList<PieceActionViewModel> MenuItems { get; private set; }
 
     /// <summary>Its right-click menu as drawn: each item with the access key the menu gave it (W26, C9).</summary>
     public IReadOnlyList<MenuEntryViewModel> MenuEntries => MenuAccessKeys.For(MenuItems);
@@ -185,4 +185,26 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
 
     /// <summary>Selects it, to show it in Properties.</summary>
     public ICommand SelectCommand { get; }
+
+    /// <summary>Takes what a new reading of the same objective shows, keeping its fold and selection.</summary>
+    internal void Refresh(ObjectiveHeadingViewModel fresh)
+    {
+        KeptList kept = new KeptList();
+        Criteria = SameCriteria(fresh) ? Criteria : fresh.Criteria;
+        Objective = fresh.Objective;
+        PhaseTitle = fresh.PhaseTitle;
+        Summary = fresh.Summary;
+        Pieces = kept.Of(Pieces, fresh.Pieces);
+        Waits = kept.Of(Waits, fresh.Waits);
+        Rollup = fresh.Rollup;
+        EditObjectiveCommand = fresh.EditObjectiveCommand;
+        MenuItems = kept.Of(MenuItems, fresh.MenuItems);
+        Raise(string.Empty);
+    }
+
+    // A kept tick box ticks the line it was made for, so it is kept only while every criterion is on the same line as shown.
+    private bool SameCriteria(ObjectiveHeadingViewModel fresh) =>
+        (Objective?.Criteria ?? []).Select(criterion => (criterion.Text, criterion.IsTicked, criterion.Line))
+            .SequenceEqual((fresh.Objective?.Criteria ?? []).Select(criterion => (criterion.Text, criterion.IsTicked, criterion.Line)))
+        && Criteria.Select(criterion => criterion.Waiting).SequenceEqual(fresh.Criteria.Select(criterion => criterion.Waiting));
 }

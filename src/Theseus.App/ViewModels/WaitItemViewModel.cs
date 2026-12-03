@@ -26,15 +26,16 @@ public sealed class WaitItemViewModel : ObservableObject
         Item = item;
         Question = question.Question;
         Why = question.Why;
-        Choices = [.. answers.Where(answer => !answer.IsOwnWords)];
-        OwnWords = answers.FirstOrDefault(answer => answer.IsOwnWords);
+        List<WaitAnswerViewModel> forwarded = [.. answers.Select(answer => answer with { Command = new ForwardCommand(answer.Command) })];
+        Choices = [.. forwarded.Where(answer => !answer.IsOwnWords)];
+        OwnWords = forwarded.FirstOrDefault(answer => answer.IsOwnWords);
         Answers = OwnWords is null ? Choices : [.. Choices, OwnWords];
         Codes = codes;
         Links = links;
     }
 
     /// <summary>The wait.</summary>
-    public WaitItem Item { get; }
+    public WaitItem Item { get; private set; }
 
     /// <summary>What is asked, in one sentence.</summary>
     public string Question { get; }
@@ -95,5 +96,19 @@ public sealed class WaitItemViewModel : ObservableObject
     {
         get => _isSearchHit;
         set => Set(ref _isSearchHit, value);
+    }
+
+    internal string Face => string.Join("", new[] { Item.Kind.ToString(), Item.Text, Item.CardKey, Text, string.Join(",", Item.Pieces) }
+        .Concat(Answers.Select(answer => $"{answer.Label}|{answer.Then}|{answer.IsOwnWords}")));
+
+    /// <summary>Takes a new reading of the same line: what its answers act on, keeping its buttons on screen.</summary>
+    internal void TakeOver(WaitItemViewModel fresh)
+    {
+        Item = fresh.Item;
+
+        foreach ((WaitAnswerViewModel shown, WaitAnswerViewModel next) in Answers.Zip(fresh.Answers))
+        {
+            ((ForwardCommand)shown.Command).TakeInnerOf((ForwardCommand)next.Command);
+        }
     }
 }

@@ -12,8 +12,7 @@ namespace Theseus.Tests.ViewModels;
 
 /// <summary>
 /// The project view's model (1.1d AC 17 to 22, 26 to 30, 32 and 36), on the accepted mockup's two projects: the summary
-/// and its counts, the Waiting on you band, the toolbar and legend, the tabs, each box's stages and actions, selection,
-/// and the signature that decides a rebuild.
+/// and its counts, the Waiting on you band, the toolbar and legend, the tabs, each box's stages and actions, and selection.
 /// </summary>
 [TestFixture]
 public class ProjectViewModelTests
@@ -101,6 +100,18 @@ public class ProjectViewModelTests
         wait.Command!.Execute(null);
 
         Assert.That(_views.Ran, Is.EqualTo(new[] { "ReviewProposal:pr-7" }), "sessions-run-the-project 0.2: not the card's links");
+    }
+
+    [Test]
+    public void ACardTwoProjectsName_WaitsForYou_WithKeepItInEachProject()
+    {
+        WaitItemViewModel wait = _views.OneAlsoInAlpha().Waits.Single(each => each.Item.Kind == WaitKind.KeepInOneProject);
+
+        Assert.That(wait.Answers.Select(answer => answer.Label), Is.EqualTo(new[] { "Keep it in alpha", $"Keep it in {OneProject}" }));
+
+        wait.Answers[1].Command.Execute(null);
+
+        Assert.That(_views.Ran, Is.EqualTo(new[] { $"KeepInProject:{ACard}:{OneProject}" }));
     }
 
     [Test]
@@ -504,68 +515,5 @@ public class ProjectViewModelTests
         ProjectViewModel other = _views.BuildYourMarket(previous: theseus);
 
         Assert.That(other.Selection, Is.Null);
-    }
-
-    [Test]
-    public void TheSameProjectBuiltTwice_HasTheSameSignature()
-    {
-        string first = _views.Theseus().Signature;
-        string second = _views.Theseus().Signature;
-
-        Assert.That(second, Is.EqualTo(first));
-    }
-
-    // 1.1 PR 2 review, item 4, kept for the rebuilt view: what is read but not drawn never rebuilds it. Records are now
-    // plain files in the project's home (1.1b), with no branch or commit, so a rewrite and a fresh read are the cases.
-    [Test]
-    public void ARecordRewrittenWithoutChangingWhatIsDrawn_OrAFreshRead_KeepsTheSignature_SoTheViewIsNotRebuilt()
-    {
-        string before = _views.Theseus().Signature;
-
-        _folder.Write($"{TheseusProject}/work/stop-timing/plan.md", "# A plan, rewritten in other words\n");
-        _folder.Write($"{TheseusProject}/work/project-view/review.md", "# A review, rewritten\n");
-
-        Assert.That(_views.Of(Read(_folder, TheseusProject), [Card(Git22, SessionLifecycle.Idle)]).Signature, Is.EqualTo(before),
-            "records rewritten");
-        Assert.That(_views.Of(Read(_folder, TheseusProject), [Card(Git22, SessionLifecycle.Idle)]).Signature, Is.EqualTo(before),
-            "read again");
-    }
-
-    [Test]
-    public void TheSignature_ChangesWithALiveSessionsState()
-    {
-        Assert.That(_views.Theseus(SessionLifecycle.Running).Signature, Is.Not.EqualTo(_views.Theseus(SessionLifecycle.Idle).Signature));
-        Assert.That(_views.Theseus(SessionLifecycle.NotStarted).Signature, Is.Not.EqualTo(_views.Theseus(SessionLifecycle.Idle).Signature));
-    }
-
-    [Test]
-    public void TheSignature_ChangesWithAStageState_AMarkAndAStart()
-    {
-        string before = _views.BuildYourMarket().Signature;
-        _folder.Write($"{ProjectViewFixtures.BuildYourMarket}/work/bym-mcp-host/evidence.md", FailedEvidence);
-        ProjectFileReading reading = Read(_folder, ProjectViewFixtures.BuildYourMarket);
-        IReadOnlyList<PieceCard> cards = BuildYourMarketBoard();
-        IReadOnlyList<Link> links = BuildYourMarketLinks();
-
-        string stuck = _views.Of(reading, cards, links).Signature;
-        string noMarks = _views.Of(reading, cards, [.. links.Where(link => link.Kind != Theseus.Model.Links.LinkKind.ReportsBack)]).Signature;
-
-        Assert.That(stuck, Is.Not.EqualTo(before));
-        Assert.That(noMarks, Is.Not.EqualTo(stuck));
-        Assert.That(_views.Theseus(SessionLifecycle.NotStarted, canStart: false).Signature,
-            Is.Not.EqualTo(_views.Theseus(SessionLifecycle.NotStarted).Signature), "Start offered or not");
-    }
-
-    [Test]
-    public void TheSignature_ChangesWhenACriterionIsTicked()
-    {
-        string before = _views.Theseus().Signature;
-        string path = Path.Combine(_folder.Home(TheseusProject), "project.md");
-        File.WriteAllText(path, File.ReadAllText(path).Replace("- [ ] A criterion.", "- [x] A criterion.", StringComparison.Ordinal));
-
-        ProjectFileReading reading = Read(_folder, TheseusProject);
-        ProjectViewModel view = _views.Of(reading, [Card(Git22, SessionLifecycle.Idle)]);
-
-        Assert.That(view.Signature, Is.Not.EqualTo(before));
     }
 }

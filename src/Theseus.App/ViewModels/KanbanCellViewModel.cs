@@ -40,29 +40,46 @@ public sealed class KanbanCellViewModel : ObservableObject
     public string AutomationName => $"{Column.Name}, {Shown} {(Shown == 1 ? "card" : "cards")}";
 
     /// <summary>Takes the next drawing's cards, replacing only those that changed; a card drawn in full stays so.</summary>
-    internal void Adopt(KanbanCellViewModel next)
+    /// <summary>
+    /// Takes the cards of a new drawing of this cell: a card already on the row for the same piece takes the new one's
+    /// content and stays, moved into place if its order changed; the others are added and the gone ones removed.
+    /// </summary>
+    /// <param name="next">The cell as drawn now.</param>
+    /// <param name="shown">The row's cards on screen, by piece name; a card used here is taken out.</param>
+    internal void Update(KanbanCellViewModel next, Dictionary<string, KanbanCardViewModel> shown)
     {
-        if (Cards.Select(card => card.Box.Name).SequenceEqual(next.Cards.Select(card => card.Box.Name), StringComparer.Ordinal))
-        {
-            for (int index = 0; index < Cards.Count; index++)
-            {
-                if (Cards[index].Signature != next.Cards[index].Signature)
-                {
-                    next.Cards[index].IsRealised = Cards[index].IsRealised;
-                    Cards[index] = next.Cards[index];
-                }
-            }
-
-            return;
-        }
-
-        HashSet<string> drawn = Cards.Where(card => card.IsRealised).Select(card => card.Box.Name).ToHashSet(StringComparer.Ordinal);
-        Cards.Clear();
+        List<KanbanCardViewModel> wanted = [];
 
         foreach (KanbanCardViewModel card in next.Cards)
         {
-            card.IsRealised = drawn.Contains(card.Box.Name);
-            Cards.Add(card);
+            if (shown.Remove(card.Box.Name, out KanbanCardViewModel? kept))
+            {
+                kept.Refresh(card);
+                wanted.Add(kept);
+            }
+            else
+            {
+                wanted.Add(card);
+            }
+        }
+
+        foreach (KanbanCardViewModel gone in Cards.Where(card => !wanted.Contains(card)).ToList())
+        {
+            Cards.Remove(gone);
+        }
+
+        for (int index = 0; index < wanted.Count; index++)
+        {
+            int at = Cards.IndexOf(wanted[index]);
+
+            if (at < 0)
+            {
+                Cards.Insert(index, wanted[index]);
+            }
+            else if (at != index)
+            {
+                Cards.Move(at, index);
+            }
         }
     }
 

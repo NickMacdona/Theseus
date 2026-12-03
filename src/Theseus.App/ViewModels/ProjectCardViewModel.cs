@@ -20,7 +20,6 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     private string _objectivesText = string.Empty;
     private IReadOnlyList<string> _waiting = [];
     private bool _isDimmed;
-    private string? _warning;
     private string? _problem;
     private string _colourHex = NoColour;
     private string _sentence = string.Empty;
@@ -334,24 +333,8 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
         Raise(nameof(CountText));
     }
 
-    /// <summary>
-    /// What is wrong with what its file says that the owner should know, such as a card it names that another project
-    /// names too (1.1c AC 2), or null.
-    /// </summary>
-    public string? Warning
-    {
-        get => _warning;
-        set
-        {
-            if (Set(ref _warning, value))
-            {
-                Raise(nameof(ToolTipText));
-            }
-        }
-    }
-
-    /// <summary>The card's tooltip: its title, why its file does not read, and its warning, when it has them.</summary>
-    public string ToolTipText => string.Join(Environment.NewLine, new[] { Title, _problem, _warning }.OfType<string>());
+    /// <summary>The card's tooltip: its title, and why its file does not read when it does not.</summary>
+    public string ToolTipText => string.Join(Environment.NewLine, new[] { Title, _problem }.OfType<string>());
 
     /// <summary>
     /// Why its project.md does not read, for the session that updates it: in the tooltip and Project properties, never on

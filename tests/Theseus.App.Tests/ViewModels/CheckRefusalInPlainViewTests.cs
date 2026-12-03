@@ -34,7 +34,7 @@ public class CheckRefusalInPlainViewTests
     [TearDown]
     public void TearDown() => _folder.Dispose();
 
-    private ProjectViewActions Refusing(string reason, string? wayOn, Action? ranWayOn = null) => _views.Actions with
+    private ProjectCommands Refusing(string reason, string? wayOn, Action? ranWayOn = null) => _views.Actions with
     {
         WhyNot = (_, action) => action == StageAction.VerifyWithHoldouts ? reason : null,
         WayOn = (_, action) => action == StageAction.VerifyWithHoldouts && wayOn is not null
@@ -73,7 +73,7 @@ public class CheckRefusalInPlainViewTests
         {
             VerifyWithHoldoutsCommand = new Command(_ => { }, _ => false),
         };
-        ProjectViewActions actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
+        ProjectCommands actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
             new Command(_ => { }), new Command(_ => { }), new Command(_ => { }),
             _ => { }, _ => { }, _ => { }, notices.Add, null, (_, _) => NoScenarios, (_, _) => null,
             (title, text) => _explained.Add($"{title}: {text}"));

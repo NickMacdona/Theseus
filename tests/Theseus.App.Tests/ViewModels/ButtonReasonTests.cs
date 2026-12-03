@@ -29,7 +29,7 @@ public class ButtonReasonTests
     [TearDown]
     public void TearDown() => _folder.Dispose();
 
-    private IReadOnlyList<PieceActionViewModel> ActionsOf(ProjectViewActions actions) =>
+    private IReadOnlyList<PieceActionViewModel> ActionsOf(ProjectCommands actions) =>
         _views.Theseus(actions: actions).AllNodes.Single(node => node.Name == "projects-and-method-ui").Actions;
 
     [Test]
@@ -67,7 +67,7 @@ public class ButtonReasonTests
     public void TheShellsReasons_AreAskedByCard_AndACardNotOnTheBoard_SaysSo()
     {
         WorkstreamCardViewModel card = new WorkstreamCardViewModel(ProjectCards.Card(Git22));
-        ProjectViewActions actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
+        ProjectCommands actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
             new Command(_ => { }), new Command(_ => { }), new Command(_ => { }),
             _ => { }, _ => { }, _ => { }, _ => { }, null,
             (asked, action) => $"{asked.Key}:{action}", (_, _) => null);

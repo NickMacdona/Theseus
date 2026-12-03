@@ -21,10 +21,7 @@ public sealed partial class ShellViewModel
     private string? _lastOpenedProject;
     private ProjectViewModel? _projectView;
 
-    // Set when an edit was refused because the view is older than the file, so the next wiring draws it again even
-    // though its Signature, which holds no line numbers, has not changed (1.1d PR 4 review, finding 1).
-    private bool _redrawProjectView;
-    private ProjectViewActions? _projectActions;
+    private ProjectCommands? _projectActions;
     private ProjectRun? _runner;
     private bool _projectStartSaid;
     private string _grantSaid = string.Empty;
@@ -1247,6 +1244,9 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>Remove from project on a card (1.1c AC 7): removes its rows; its records stay.</summary>
+    private void KeepInProject(string cardKey, string keep) => _projectReads.Members.LeftBy(cardKey, keep).ToList().ForEach(other => EditProject(other,
+        text => ProjectFileEditor.RemoveRows(text, cardKey), $"{Board.Card(cardKey)?.Title ?? cardKey} is kept in {keep}, and is no longer in {other}."));
+
     private void RemoveFromProject(WorkstreamCardViewModel card)
     {
         if (card.Workstream.Project is not { } project)
@@ -1307,11 +1307,7 @@ public sealed partial class ShellViewModel
     private ProjectViewEdits EditsOf(string project) =>
         ProjectViewFileEdits.For(project, EditProject, () => AskObjective?.Invoke(),
             (title, prompt, current) => AskText?.Invoke(title, prompt, current),
-            () =>
-            {
-                _redrawProjectView = true;
-                WireProjectChoices();
-            },
+            WireProjectChoices,
             (objective, index, ticked) => PieceEvents?.Criterion(project, objective, index, ticked, byCard: null));
 
     /// <summary>
@@ -1393,16 +1389,9 @@ public sealed partial class ShellViewModel
     /// </summary>
     private Func<WorkstreamCardViewModel, ProjectMember?> ApplyMembership(ProjectMembers members)
     {
-        Dictionary<string, string> subjects = (Chains?.AllLinks ?? [])
-            .Where(link => link.Kind == LinkKind.ReportsBack)
-            .GroupBy(link => link.From, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.Last().To, StringComparer.OrdinalIgnoreCase);
+        CardPlaces places = new CardPlaces(members, Chains?.AllLinks ?? []);
 
-        ProjectMember? MemberOf(WorkstreamCardViewModel card) =>
-            members.Of(card.Key)
-            ?? (card.Workstream.Role == WorkstreamRole.Verifier && subjects.TryGetValue(card.Key, out string? subject)
-                ? members.Of(subject)
-                : null);
+        ProjectMember? MemberOf(WorkstreamCardViewModel card) => places.Of(card.Key, card.Workstream.Role);
 
         foreach (WorkstreamCardViewModel card in Board.Cards)
         {
@@ -1457,9 +1446,6 @@ public sealed partial class ShellViewModel
         TheseusSettings queueSettings = _settings.Read();
         ProjectViewModel? openView = null;
 
-        // Read once per wiring, not once per project.
-        IReadOnlyList<SpecAcceptance> acceptances = readable.Count == 0 ? [] : _stores.Acceptances.Load();
-        IReadOnlyList<ReportedAcceptance> reportedAcceptances = readable.Count == 0 ? [] : _stores.Reported.Load();
         _handIns = readable.Count == 0 ? new Dictionary<string, CardEvent>() : _stores.CardEvents.LatestHandIns();
         _runStarts = readable.Count == 0
             ? new Dictionary<string, DateTimeOffset>()
@@ -1467,6 +1453,9 @@ public sealed partial class ShellViewModel
                 .ToDictionary(group => group.Key, group => group.Max(run => run.StartedUtc), StringComparer.OrdinalIgnoreCase);
         IReadOnlyList<PieceCard> pieceCards = readable.Count == 0 ? [] : [.. cards.Select(PieceCardOf)];
         IReadOnlyList<Link> links = Chains?.AllLinks ?? [];
+        ProjectSet projects = new ProjectSet(readable, _projectReads.Members, readable.Count == 0
+            ? ProjectBoardFacts.Empty
+            : new ProjectBoardFacts(_stores.Acceptances.Load(), _stores.Reported.Load(), pieceCards, links, StageReports));
         List<ProjectFileReading> dimmed = readings.Where(reading =>
                 !reading.IsReadable && reading.Folder is { } home && File.Exists(Path.Combine(home, ProjectFile.FileName)))
             .ToList();
@@ -1479,26 +1468,21 @@ public sealed partial class ShellViewModel
 
         ForgetStandupStages();
 
-        foreach (ProjectFileReading? reading in readable)
+        foreach (Project project in projects.All)
         {
-            IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, slug => acceptances.LastOrDefault(acceptance =>
-                    string.Equals(acceptance.Project, reading.Name, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(acceptance.Slug, slug, StringComparison.OrdinalIgnoreCase)),
-                pieceCards, links, _projectReads.Members, StageReports);
-            pieces = PiecesOfWork.WithReports(pieces, reading, reportedAcceptances);
+            ProjectFileReading reading = project.Reading;
+            IReadOnlyList<PieceOfWork> pieces = project.Pieces;
             RememberStandupStages(pieces);
-            HashSet<string> working = pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null)
-                .Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            IReadOnlyList<PieceCard> others = [.. cards
-                .Where(card => string.Equals(card.Workstream.Project, reading.Name, StringComparison.OrdinalIgnoreCase) && !working.Contains(card.Key))
-                .Select(PieceCardOf)];
             CheckPlan checkPlan = CheckPlanOf(reading, pieces);
-            ProjectOverview overview = ProjectOverview.For(reading.File!, pieces, links, Chains?.Proposals?.Pending.Select(row => row.Proposal) ?? [],
-                acceptances.Count(acceptance => string.Equals(acceptance.Project, reading.Name, StringComparison.OrdinalIgnoreCase)),
-                StartRequests.Pending, key => Board.Card(key)?.Title ?? key, WrongVerifiersOf(reading.Name), ClearUpNoticeOf(reading),
-                checkPlan.Underway, others,
-                WaitsOnTheChecks(reading, pieces, checkPlan, cards),
-                OwnerAccount.Names);
+            ProjectOverview overview = project.Overview(new ProjectOverviewFacts(
+                Chains?.Proposals?.Pending.Select(row => row.Proposal) ?? [], StartRequests.Pending, key => Board.Card(key)?.Title ?? key)
+            {
+                WrongVerifiers = WrongVerifiersOf(reading.Name),
+                ClearUpNotice = ClearUpNoticeOf(reading),
+                Underway = checkPlan.Underway,
+                OtherWaits = WaitsOnTheChecks(reading, pieces, checkPlan, cards),
+                OwnerNames = OwnerAccount.Names,
+            });
             // A closed project's checks wait for it to be reopened, as its other starts do.
             if (!IsProjectClosed(reading.Name))
             {
@@ -1506,7 +1490,7 @@ public sealed partial class ShellViewModel
             }
             ProjectFile file = reading.File!;
 
-            foreach (PieceOfWork? piece in pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null))
+            foreach (PieceOfWork piece in project.WorkedPieces)
             {
                 if (Board.Card(piece.CardKey) is { } card && reading.Artefacts.GetValueOrDefault(piece.Name) is { } artefacts)
                 {
@@ -1522,9 +1506,6 @@ public sealed partial class ShellViewModel
             string name = reading.Name;
 
             projectCard.OpenCommand ??= new Command(_ => OpenProject(name));
-            projectCard.Warning = _projectReads.Members.Clashes.Contains(name, StringComparer.OrdinalIgnoreCase)
-                ? $"A card this project names is also named by another project ({string.Join(", ", _projectReads.Members.Clashes.Where(other => !string.Equals(other, name, StringComparison.OrdinalIgnoreCase)))}); it shows in the first by name."
-                : null;
             projectCard.OpenFileCommand ??= new Command(_ => OpenFile(Path.Combine(reading.Folder!, ProjectFile.FileName)));
             projectCard.AddObjectiveCommand ??= new Command(_ =>
                 AddObjective(name, Readable(name)?.File?.CurrentPhase?.Number ?? Readable(name)?.File?.Phases.LastOrDefault()?.Number ?? 0));
@@ -1539,7 +1520,7 @@ public sealed partial class ShellViewModel
             projectCard.FocusLeadCommand = _commands.Track(new Command(_ => FocusCardCommand.Execute(leadCard), _ => leadCard is not null && FocusCardCommand.CanExecute(leadCard), projectCard));
 
             if (ProjectCardFace.Fill(projectCard, pieces, _settings.Read().ProjectRunStates.GetValueOrDefault(name),
-                    _settings.Read().CardsStoppedByOwner, overview, lead, others))
+                    _settings.Read().CardsStoppedByOwner, overview, lead, project.Others))
             {
                 _commands.RaiseAll();
             }
@@ -1668,12 +1649,15 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        if (openView is not null && (_redrawProjectView || openView.Signature != ProjectView?.Signature))
+        if (openView is not null && !ReferenceEquals(openView, ProjectView))
         {
             ProjectView = openView;
         }
-
-        _redrawProjectView = false;
+        else
+        {
+            CarrySearch(openView);
+            Raise(nameof(FocusLeadToolTip));
+        }
 
         WireSpecChoices();
         WireProjectWindow(cards);
@@ -1770,6 +1754,7 @@ public sealed partial class ShellViewModel
                 UndoClearVerifiers = UndoClearUp,
                 DismissClearUp = DismissClearUp,
                 CloseProject = name => PutProjectAway(name, ProjectClosureKind.Closed),
+                KeepInProject = KeepInProject,
                 ArchiveProject = name => PutProjectAway(name, ProjectClosureKind.Archived),
                 WhoStarts = WhoStartsCard,
                 ReportOpened = _stores.ReportsOpened.HasOpened,

@@ -26,7 +26,7 @@ public static class ProjectViewCommands
     /// Says in a dialog, under a title naming what could not be done, why a button pressed cannot act after all (WB3's
     /// two-argument Refuse; checklist G9: a title says what happened), or null for the status bar.
     /// </param>
-    public static ProjectViewActions For(Func<string, WorkstreamCardViewModel?> cardOf, ICommand focus, ICommand start, ICommand stop,
+    public static ProjectCommands For(Func<string, WorkstreamCardViewModel?> cardOf, ICommand focus, ICommand start, ICommand stop,
         Action<SpecAtGate> openSpec, Action<SpecAtGate> acceptSpec, Action<string> openPath, Action<string> notice,
         Action<WorkstreamCardViewModel, string>? addToProject = null,
         Func<WorkstreamCardViewModel, StageAction, string?>? whyNot = null,
@@ -72,7 +72,7 @@ public static class ProjectViewCommands
             }
         }
 
-        ProjectViewActions actions = new ProjectViewActions(openSpec, acceptSpec,
+        ProjectCommands actions = new ProjectCommands(openSpec, acceptSpec,
             key => OnCard(key, StageAction.VerifyWithHoldouts, card => card.VerifyWithHoldoutsCommand, passCard: false),
             key => OnCard(key, StageAction.Focus, _ => focus, passCard: true),
             key => OnCard(key, StageAction.Start, _ => start, passCard: true),

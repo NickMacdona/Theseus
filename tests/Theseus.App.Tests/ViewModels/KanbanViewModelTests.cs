@@ -190,16 +190,7 @@ public class KanbanViewModelTests
         foreach (KanbanCardViewModel? card in branched)
         {
             Assert.That(card.BranchToolTip, Does.Contain(card.Box.Piece.Branch), card.Title);
-            Assert.That(card.Signature, Does.Contain(card.BranchText), card.Title);
         }
-    }
-
-    [Test]
-    public void TheSignature_HoldsEachCardsTitle()
-    {
-        KanbanViewModel kanban = Kanban(Theseus());
-
-        Assert.That(kanban.Cards.All(card => card.Signature.Contains(card.Title, StringComparison.Ordinal)), Is.True);
     }
 
     [Test]
@@ -234,12 +225,14 @@ public class KanbanViewModelTests
     }
 
     [Test]
-    public void TheSignature_IsTheSame_WhenNothingChanged_AndMovesWhenAWaitDoes()
+    public void ARedraw_ShowsARowsNewWaits_OnTheSameRow()
     {
-        string first = Kanban(Theseus(), BuildYourMarket()).Signature;
+        KanbanViewModel kanban = Kanban(Theseus(), BuildYourMarket());
+        KanbanRowViewModel row = kanban.Rows[0];
 
-        Assert.That(Kanban(Theseus(), BuildYourMarket()).Signature, Is.EqualTo(first));
-        Assert.That(Kanban(Theseus(waiting: 2), BuildYourMarket()).Signature, Is.Not.EqualTo(first));
+        Assert.That(kanban.TryUpdate(Kanban(Theseus(waiting: 2), BuildYourMarket())), Is.True);
+        Assert.That(kanban.Rows[0], Is.SameAs(row));
+        Assert.That(row.WaitsText, Is.EqualTo("◆ 2 waiting"));
     }
 
     [Test]

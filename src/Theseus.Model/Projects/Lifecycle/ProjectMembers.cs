@@ -9,10 +9,10 @@ public sealed class ProjectMembers
 {
     private readonly Dictionary<string, ProjectMember> _byCard;
 
-    private ProjectMembers(Dictionary<string, ProjectMember> byCard, IReadOnlyList<string> clashes)
+    private ProjectMembers(Dictionary<string, ProjectMember> byCard, IReadOnlyList<ProjectClash> cardClashes)
     {
         _byCard = byCard;
-        Clashes = clashes;
+        CardClashes = cardClashes;
     }
 
     /// <summary>No cards in any project.</summary>
@@ -21,8 +21,16 @@ public sealed class ProjectMembers
     /// <summary>Every card named, by its key.</summary>
     public IReadOnlyDictionary<string, ProjectMember> ByCard => _byCard;
 
-    /// <summary>The projects that name a card another project names too, each once.</summary>
-    public IReadOnlyList<string> Clashes { get; }
+    /// <summary>The cards two or more projects name, each with those projects by name.</summary>
+    public IReadOnlyList<ProjectClash> CardClashes { get; }
+
+    /// <summary>The projects that name a card another project names too, each once, by name.</summary>
+    public IReadOnlyList<string> Clashes => [.. CardClashes.SelectMany(clash => clash.Projects)
+        .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>The projects whose rows naming a card go when the owner keeps it in <paramref name="kept"/>; none when it clashes nowhere.</summary>
+    public IReadOnlyList<string> LeftBy(string cardKey, string kept) =>
+        CardClashes.FirstOrDefault(clash => string.Equals(clash.CardKey, cardKey, StringComparison.OrdinalIgnoreCase))?.LeftBy(kept) ?? [];
 
     /// <summary>The card's place, or null when no readable project names it.</summary>
     public ProjectMember? Of(string cardKey) => _byCard.GetValueOrDefault(cardKey);
@@ -33,7 +41,7 @@ public sealed class ProjectMembers
         ArgumentNullException.ThrowIfNull(readings);
 
         Dictionary<string, ProjectMember> byCard = new Dictionary<string, ProjectMember>(StringComparer.OrdinalIgnoreCase);
-        SortedSet<string> clashes = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, List<string>> namedBy = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
 
         foreach (ProjectFile? file in readings.Where(reading => reading.IsReadable).Select(reading => reading.File!)
                      .OrderBy(file => file.Name, StringComparer.OrdinalIgnoreCase))
@@ -47,19 +55,21 @@ public sealed class ProjectMembers
 
             foreach ((string? card, string? slug) in lastSlug)
             {
-                if (byCard.TryGetValue(card, out ProjectMember? earlier))
+                if (namedBy.TryGetValue(card, out List<string>? projects))
                 {
-                    clashes.Add(earlier.Project);
-                    clashes.Add(file.Name);
+                    projects.Add(file.Name);
 
                     continue;
                 }
 
+                namedBy[card] = [file.Name];
                 byCard[card] = new ProjectMember(file.Name, slug);
             }
         }
 
-        return new ProjectMembers(byCard, [.. clashes]);
+        return new ProjectMembers(byCard, [.. namedBy.Where(entry => entry.Value.Count > 1)
+            .OrderBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(entry => new ProjectClash(entry.Key, entry.Value))]);
     }
 
     /// <summary>The same members, each carrying its piece's id where <paramref name="idFor"/> knows one (7.3).</summary>
@@ -70,7 +80,7 @@ public sealed class ProjectMembers
         return new ProjectMembers(
             _byCard.ToDictionary(entry => entry.Key, entry => entry.Value with { PieceId = idFor(entry.Value) ?? entry.Value.PieceId },
                 StringComparer.OrdinalIgnoreCase),
-            Clashes);
+            CardClashes);
     }
 
     /// <summary>Members remembered from an earlier run, as <see cref="ByCard"/> gave them.</summary>

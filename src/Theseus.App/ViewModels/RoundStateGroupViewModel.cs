@@ -37,7 +37,7 @@ public sealed class RoundStateGroupViewModel : ObservableObject, IFoldable
     public StageNodeState State { get; }
 
     /// <summary>Its boxes, in the round's order.</summary>
-    public IReadOnlyList<PieceNodeViewModel> Boxes { get; }
+    public IReadOnlyList<PieceNodeViewModel> Boxes { get; private set; }
 
     /// <inheritdoc />
     public string FoldName { get; }
@@ -107,4 +107,11 @@ public sealed class RoundStateGroupViewModel : ObservableObject, IFoldable
 
     /// <summary>Opens or folds it.</summary>
     public ICommand ToggleCommand { get; }
+
+    /// <summary>Takes the boxes a new reading puts under this heading, keeping its fold.</summary>
+    internal void Refresh(RoundStateGroupViewModel fresh)
+    {
+        Boxes = new KeptList().Of(Boxes, fresh.Boxes);
+        Raise(string.Empty);
+    }
 }

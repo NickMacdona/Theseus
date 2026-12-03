@@ -69,7 +69,7 @@ public class OwnerActionLinesTests
     public void AWritersResetBreakerLine_ResetsAndStartsThatCard()
     {
         List<string> ran = new List<string>();
-        ProjectViewActions actions = _views.Actions with
+        ProjectCommands actions = _views.Actions with
         {
             ResetBreaker = key => ran.Add($"Reset:{key}"),
             ResetBreakerAndStart = key => ran.Add($"ResetAndStart:{key}"),
@@ -90,7 +90,7 @@ public class OwnerActionLinesTests
     public void ACardTheOwnerMade_HasResetBreakerOnly()
     {
         List<string> ran = new List<string>();
-        ProjectViewActions actions = _views.Actions with
+        ProjectCommands actions = _views.Actions with
         {
             ResetBreaker = key => ran.Add($"Reset:{key}"),
             ResetBreakerAndStart = key => ran.Add($"ResetAndStart:{key}"),

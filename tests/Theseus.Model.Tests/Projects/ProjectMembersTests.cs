@@ -48,5 +48,9 @@ public class ProjectMembersTests
 
         Assert.That(members.Of("shared"), Is.EqualTo(new ProjectMember("a-project", "a-slug")));
         Assert.That(members.Clashes, Is.EqualTo(new[] { "a-project", "b-project" }));
+        Assert.That(members.CardClashes.Single().CardKey, Is.EqualTo("shared"));
+        Assert.That(members.CardClashes.Single().Projects, Is.EqualTo(new[] { "a-project", "b-project" }));
+        Assert.That(members.LeftBy("shared", "b-project"), Is.EqualTo(new[] { "a-project" }));
+        Assert.That(members.LeftBy("not-clashing", "b-project"), Is.Empty);
     }
 }

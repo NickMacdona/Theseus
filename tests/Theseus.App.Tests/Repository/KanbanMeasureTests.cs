@@ -28,7 +28,7 @@ public class KanbanMeasureTests
         }
 
         MemorySettingsStore settings = new MemorySettingsStore();
-        ProjectViewActions actions = new ProjectViewActions(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
+        ProjectCommands actions = new ProjectCommands(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
         List<ProjectFileReading> readings = new ProjectFileRepository().ReadAll(folder).Where(reading => reading.IsReadable).ToList();
         Stopwatch watch = Stopwatch.StartNew();
         List<KanbanProjectSource> sources = readings.Select(reading => new KanbanProjectSource(reading.Name, reading.File!.Title,
@@ -49,6 +49,6 @@ public class KanbanMeasureTests
         TestContext.Out.WriteLine($"project views {views.TotalMilliseconds:F0} ms; kanban {built.TotalMilliseconds:F0} ms");
 
         Assert.That(built.TotalMilliseconds, Is.LessThan(300));
-        Assert.That(again.Signature, Is.EqualTo(kanban.Signature));
+        Assert.That(kanban.TryUpdate(again), Is.True);
     }
 }

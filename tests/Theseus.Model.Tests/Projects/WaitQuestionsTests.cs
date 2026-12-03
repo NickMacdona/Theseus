@@ -24,7 +24,12 @@ public class WaitQuestionsTests
                 Who = kind == WaitKind.Outside ? "the gateway team" : null,
                 Ask = "an answer",
                 Question = kind is WaitKind.Answer or WaitKind.Decide or WaitKind.Outside ? "Which route should the check take?" : null,
-                Options = kind is WaitKind.Answer or WaitKind.Decide ? ["A scratch harness in %TEMP%", "I sign in"] : [],
+                Options = kind switch
+                {
+                    WaitKind.Answer or WaitKind.Decide => ["A scratch harness in %TEMP%", "I sign in"],
+                    WaitKind.KeepInOneProject => ["alpha", "beta"],
+                    _ => [],
+                },
                 Holds = "objective 1.7, The independent check actually runs",
                 NextPhase = 2,
                 Since = since,

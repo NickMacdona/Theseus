@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Theseus.Model.Projects;
 using Theseus.Model.Questions;
 using Theseus.Model.Waits;
@@ -8,7 +9,7 @@ namespace Theseus.App.ViewModels;
 public sealed class ProjectWaitLines
 {
     private readonly ProjectViewModel _view;
-    private readonly ProjectViewActions _actions;
+    private readonly IProjectCommands _actions;
     private readonly ProjectViewEdits? _edits;
     private readonly Func<string?> _leadKey;
 
@@ -17,7 +18,7 @@ public sealed class ProjectWaitLines
     /// <param name="actions">What the view's buttons run.</param>
     /// <param name="edits">Edits of the project file, or null where the view cannot edit.</param>
     /// <param name="leadKey">The project's lead card, or null with none.</param>
-    public ProjectWaitLines(ProjectViewModel view, ProjectViewActions actions, ProjectViewEdits? edits, Func<string?> leadKey)
+    public ProjectWaitLines(ProjectViewModel view, IProjectCommands actions, ProjectViewEdits? edits, Func<string?> leadKey)
     {
         _view = view;
         _actions = actions;
@@ -43,9 +44,12 @@ public sealed class ProjectWaitLines
 
         List<WaitAnswerViewModel> answers =
         [
-            .. question.Answers.Select(answer => AnswerCommand(item, question, answer, project) is { } command
-                ? new WaitAnswerViewModel(answer.Label, answer.Then, command, answer.Action == WaitAnswerAction.OwnWords)
-                : null).OfType<WaitAnswerViewModel>(),
+            .. question.Answers.Select(answer => AnswerCommand(item, question, answer, project) switch
+            {
+                UnavailableCommand off => new WaitAnswerViewModel(answer.Label, off.Reason, off, answer.Action == WaitAnswerAction.OwnWords),
+                { } command => new WaitAnswerViewModel(answer.Label, answer.Then, command, answer.Action == WaitAnswerAction.OwnWords),
+                null => null,
+            }).OfType<WaitAnswerViewModel>(),
         ];
 
         // Its own answers cannot be carried out here, such as a plan not yet readable: it still counts on the board and in the
@@ -108,50 +112,53 @@ public sealed class ProjectWaitLines
             (WaitAnswerAction.NotNow, WaitKind.Decide) when CanEdit && int.TryParse(answer.Value, out int phase) => new Command(_ =>
                 _edits!.EditFile!(text => ProjectFileEditor.AddDecision(WaitEdits.Later(text, item.Criteria, phase), Today(),
                     $"Not now, asked again when phase {phase} starts: {question.Question}", "owner"), $"Moved to Later in {_view.Title}.")),
-            (WaitAnswerAction.Choose, WaitKind.Answer) when card is not null && _actions.AnswerQuestion is { } give =>
-                new Command(_ => give(card, answer.Value)),
-            (WaitAnswerAction.OwnWords, WaitKind.Answer) when card is not null && _actions.AnswerQuestion is { } give =>
-                new Command(_ => give(card, null)),
+            (WaitAnswerAction.Choose, WaitKind.Answer) when card is not null =>
+                Run(ProjectCommand.AnswerQuestion, () => _actions.AnswerQuestion(card, answer.Value)),
+            (WaitAnswerAction.OwnWords, WaitKind.Answer) when card is not null => Run(ProjectCommand.AnswerQuestion, () => _actions.AnswerQuestion(card, null)),
             (WaitAnswerAction.GoToTerminal, WaitKind.Unblock) when node?.PrimaryAction is { } action => action.Command,
             (WaitAnswerAction.GoToTerminal, _) when card is not null => new Command(_ => _actions.Focus(card)),
             (WaitAnswerAction.ReadAndDecide, WaitKind.AcceptSpec or WaitKind.ConfirmAcceptance) when node?.Spec is { } spec =>
                 new Command(_ => _actions.OpenSpec(spec)),
             (WaitAnswerAction.ReadAndDecide, WaitKind.AcceptSpec) when node?.PrimaryAction is { } action => action.Command,
             (WaitAnswerAction.RecordAcceptance, _) when node?.Spec is { } spec => new Command(_ => _actions.AcceptSpec(spec)),
-            (WaitAnswerAction.ReadAndDecide, WaitKind.Proposal) when item.ProposalId is { } proposal && _actions.ReviewProposal is { } review =>
-                new Command(_ => review(proposal)),
-            (WaitAnswerAction.ReadAndDecide, WaitKind.ConfirmReport or WaitKind.Proposal) when card is not null && _actions.OpenLinks is { } open =>
-                new Command(_ => open(card)),
-            (WaitAnswerAction.StartCheckAgain, _) when card is not null => new Command(_ => (_actions.StartVerifier ?? _actions.Start)(card)),
-            (WaitAnswerAction.LetItRun, WaitKind.CheckCannotRun) when card is not null && _actions.UnpauseAndStart is { } unpause =>
-                new Command(_ => unpause(card)),
-            (WaitAnswerAction.LetItRun, _) when item.AndStart && card is not null && _actions.ResetBreakerAndStart is { } resetAndStart =>
-                new Command(_ => resetAndStart(card)),
-            (WaitAnswerAction.LetItRun, _) when !item.AndStart && card is not null && _actions.ResetBreaker is { } reset =>
-                new Command(_ => reset(card)),
-            (WaitAnswerAction.LeavePaused, _) when card is not null && item.Since is { } since && _actions.LeavePaused is { } leave =>
-                new Command(_ => leave(card, since)),
-            (WaitAnswerAction.AllowStart, _) when item.StartRequestId is { } request && _actions.AnswerStartRequest is { } decide =>
-                new Command(_ => decide(request, true)),
-            (WaitAnswerAction.KeepPaused, _) when item.StartRequestId is { } request && _actions.AnswerStartRequest is { } decide =>
-                new Command(_ => decide(request, false)),
-            (WaitAnswerAction.ChooseObjective, _) when card is not null && _actions.AddToProject is { } add => new Command(_ => add(project, card)),
-            (WaitAnswerAction.ChangeLimit, _) when _actions.OpenOptions is { } options => new Command(_ => options()),
-            (WaitAnswerAction.ClearUp, _) when _actions.ClearVerifiers is { } clear => new Command(_ => clear(project)),
-            (WaitAnswerAction.WayOn, _) when card is not null && _actions.WayOn?.Invoke(card, StageAction.VerifyWithHoldouts) is { } wayOn =>
-                wayOn.Command,
-            (WaitAnswerAction.StartProject, _) when _actions.StartProject is { } start => new Command(_ => start()),
-            (WaitAnswerAction.RunAgain, _) when card is not null && _actions.RunWriterAgain is { } again => new Command(_ => again(card)),
-            (WaitAnswerAction.OpenCard, _) when card is not null && _actions.OpenCard is { } open => new Command(_ => open(card)),
-            (WaitAnswerAction.AskLead, _) when _leadKey() is { } lead && _actions.TellCard is { } tell => new Command(_ =>
+            (WaitAnswerAction.ReadAndDecide, WaitKind.Proposal) when item.ProposalId is { } proposal && _actions.WhyNot(ProjectCommand.ReviewProposal) is null =>
+                new Command(_ => _actions.ReviewProposal(proposal)),
+            (WaitAnswerAction.ReadAndDecide, WaitKind.ConfirmReport or WaitKind.Proposal) when card is not null =>
+                Run(ProjectCommand.OpenLinks, () => _actions.OpenLinks(card)),
+            (WaitAnswerAction.StartCheckAgain, _) when card is not null => new Command(_ => _actions.StartVerifier(card)),
+            (WaitAnswerAction.LetItRun, WaitKind.CheckCannotRun) when card is not null && _actions.WhyNot(ProjectCommand.UnpauseAndStart) is null =>
+                new Command(_ => _actions.UnpauseAndStart(card)),
+            (WaitAnswerAction.LetItRun, _) when item.AndStart && card is not null =>
+                Run(ProjectCommand.ResetBreakerAndStart, () => _actions.ResetBreakerAndStart(card)),
+            (WaitAnswerAction.LetItRun, _) when !item.AndStart && card is not null => Run(ProjectCommand.ResetBreaker, () => _actions.ResetBreaker(card)),
+            (WaitAnswerAction.LeavePaused, _) when card is not null && item.Since is { } since =>
+                Run(ProjectCommand.LeavePaused, () => _actions.LeavePaused(card, since)),
+            (WaitAnswerAction.AllowStart, _) when item.StartRequestId is { } request =>
+                Run(ProjectCommand.AnswerStartRequest, () => _actions.AnswerStartRequest(request, true)),
+            (WaitAnswerAction.KeepPaused, _) when item.StartRequestId is { } request =>
+                Run(ProjectCommand.AnswerStartRequest, () => _actions.AnswerStartRequest(request, false)),
+            (WaitAnswerAction.ChooseObjective, _) when card is not null => Run(ProjectCommand.AddToProject, () => _actions.AddToProject(project, card)),
+            (WaitAnswerAction.ChangeLimit, _) => Run(ProjectCommand.OpenOptions, _actions.OpenOptions),
+            (WaitAnswerAction.ClearUp, _) => Run(ProjectCommand.ClearVerifiers, () => _actions.ClearVerifiers(project)),
+            (WaitAnswerAction.WayOn, _) when card is not null && _actions.WayOn(card, StageAction.VerifyWithHoldouts) is { } wayOn => wayOn.Command,
+            (WaitAnswerAction.StartProject, _) => Run(ProjectCommand.StartProject, _actions.StartProject),
+            (WaitAnswerAction.RunAgain, _) when card is not null => Run(ProjectCommand.RunWriterAgain, () => _actions.RunWriterAgain(card)),
+            (WaitAnswerAction.OpenCard, _) when card is not null => Run(ProjectCommand.OpenCard, () => _actions.OpenCard(card)),
+            (WaitAnswerAction.KeepInProject, _) when card is not null && answer.Value is { } keep =>
+                Run(ProjectCommand.KeepInProject, () => _actions.KeepInProject(card, keep)),
+            (WaitAnswerAction.AskLead, _) when _leadKey() is { } lead => Run(ProjectCommand.TellCard, () =>
             {
-                tell(lead, $"The owner asks you to chase this in {_view.Title}: {question.Question} Record the answer with record_decision, "
-                           + "and take the ask off its criterion with set_waiting.");
+                _actions.TellCard(lead, $"The owner asks you to chase this in {_view.Title}: {question.Question} Record the answer with record_decision, "
+                                        + "and take the ask off its criterion with set_waiting.");
                 _actions.Focus(lead);
             }),
             _ => null,
         };
     }
+
+    // A command this host cannot run still shows, disabled, saying why.
+    private ICommand Run(ProjectCommand command, Action run) =>
+        _actions.WhyNot(command) is { } reason ? new UnavailableCommand(reason) : new Command(_ => run());
 
     private bool CanEdit => _edits?.EditFile is not null && _edits.AskText is not null;
 

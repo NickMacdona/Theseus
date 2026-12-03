@@ -13,6 +13,7 @@ public sealed class KanbanCardViewModel : ObservableObject
 {
     private bool _isRealised;
     private bool _isShown = true;
+    private int _drawnVersion;
 
     internal KanbanCardViewModel(PieceNodeViewModel box, KanbanColumn column, string projectTitle, KanbanCardLinks links,
         Action open)
@@ -22,19 +23,20 @@ public sealed class KanbanCardViewModel : ObservableObject
         ProjectTitle = projectTitle;
         Links = links;
         OpenCommand = new Command(_ => open());
+        _drawnVersion = box.Version;
     }
 
     /// <summary>The project view's box for the piece.</summary>
-    public PieceNodeViewModel Box { get; }
+    public PieceNodeViewModel Box { get; private set; }
 
     /// <summary>The column it sits in.</summary>
-    public KanbanColumn Column { get; }
+    public KanbanColumn Column { get; private set; }
 
     /// <summary>Its project's title.</summary>
-    public string ProjectTitle { get; }
+    public string ProjectTitle { get; private set; }
 
     /// <summary>Its board card's links.</summary>
-    public KanbanCardLinks Links { get; }
+    public KanbanCardLinks Links { get; private set; }
 
     /// <summary>Its title.</summary>
     public string Title => Box.Title.Length > 0 ? Box.Title : Box.Name;
@@ -134,8 +136,23 @@ public sealed class KanbanCardViewModel : ObservableObject
     /// <summary>What a screen reader says (AC 24): "title, state word, in column, project".</summary>
     public string AutomationName => $"{Title}, {Box.Status.Word}, in {KanbanColumns.Name(Column)}, {ProjectTitle}";
 
-    /// <summary>Its text, for the kanban's signature.</summary>
-    internal string Signature => string.Join("|", Box.Name, Title, BranchText, Column, Box.StatusText, Box.WhoActs, Box.SessionMark, Box.ReportBackText,
-        VerifierText, PrimaryAction?.Label, PrimaryAction?.IsEnabled, Links.Signature,
-        string.Join(",", Box.Actions.Select(action => action.Label + action.IsEnabled)));
+    /// <summary>
+    /// Takes a new drawing of the same piece, keeping this card on screen; it redraws only when its box, column or links
+    /// changed.
+    /// </summary>
+    internal void Refresh(KanbanCardViewModel next)
+    {
+        bool changed = !ReferenceEquals(Box, next.Box) || next.Box.Version != _drawnVersion || Column != next.Column
+                       || ProjectTitle != next.ProjectTitle || !Links.ShowsSameAs(next.Links);
+        Box = next.Box;
+        Column = next.Column;
+        ProjectTitle = next.ProjectTitle;
+        Links = next.Links;
+        _drawnVersion = Box.Version;
+
+        if (changed)
+        {
+            Raise(string.Empty);
+        }
+    }
 }

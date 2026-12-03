@@ -41,7 +41,7 @@ public class ProjectViewCommandsTests
     private Command Recording(string name) =>
         new(parameter => _ran.Add($"{name}:{(parameter as WorkstreamCardViewModel)?.Key}"), _ => _canRun);
 
-    private ProjectViewActions Actions() => ProjectViewCommands.For(key => key == Git22 ? _git22 : null,
+    private ProjectCommands Actions() => ProjectViewCommands.For(key => key == Git22 ? _git22 : null,
         Recording("Focus"), Recording("Start"), Recording("Stop"),
         spec => _ran.Add($"OpenSpec:{spec.Slug}"), spec => _ran.Add($"AcceptSpec:{spec.Slug}"),
         path => _ran.Add($"Open:{Path.GetFileName(path)}"), _notices.Add);

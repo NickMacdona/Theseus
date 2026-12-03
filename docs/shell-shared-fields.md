@@ -56,6 +56,7 @@ they merge. The project's primary branch integrates the others, so it is not che
 | nigel/board-and-workstreams | Shell, Frame, Board, Workstreams, Sessions, Links, Runs, Questions, Duties, Projects |
 | nigel/projects-on-the-layers | Shell, Frame, Projects, Proposals, Sessions |
 | nigel/responsive-board | Frame, Board, Workstreams, Sessions, Runs, Projects |
+| nigel/project-aggregate | Projects |
 <!-- /branches -->
 
 ## The shared fields, and who may delete each

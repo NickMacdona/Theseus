@@ -81,7 +81,7 @@ public class RecordsViewTests
     {
         ProjectViews views = new ProjectViews(_folder);
         List<string> shown = new List<string>();
-        ProjectViewActions actions = views.Actions with { ShowRecords = (piece, stage) => shown.Add($"{piece.Name}:{stage}") };
+        ProjectCommands actions = views.Actions with { ShowRecords = (piece, stage) => shown.Add($"{piece.Name}:{stage}") };
         ProjectViewModel view = views.Theseus(actions: actions);
 
         view.AllNodes.Single(node => node.Name == "project-view").Actions.Single(action => action.Label == "Open records").Command.Execute(null);
