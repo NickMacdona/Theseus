@@ -49,10 +49,10 @@ public static class DayReport
         ArgumentNullException.ThrowIfNull(handedOverToday);
         ArgumentNullException.ThrowIfNull(isLive);
 
-        var from = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), now.Offset);
-        var to = from.AddDays(1);
+        DateTimeOffset from = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), now.Offset);
+        DateTimeOffset to = from.AddDays(1);
 
-        var byKey = workstreams
+        Dictionary<string, Workstream> byKey = workstreams
             .GroupBy(workstream => workstream.Key, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 
@@ -111,7 +111,7 @@ public static class DayReport
         runs.GroupBy(run => run.ClaudeSessionId, StringComparer.OrdinalIgnoreCase)
             .SelectMany(session =>
             {
-                var ordered = session.OrderBy(run => run.StartedUtc).ToList();
+                List<SessionRun> ordered = session.OrderBy(run => run.StartedUtc).ToList();
 
                 return ordered.Select((run, index) =>
                 {
@@ -120,7 +120,7 @@ public static class DayReport
                         return run;
                     }
 
-                    var next = ordered[index + 1].StartedUtc;
+                    DateTimeOffset next = ordered[index + 1].StartedUtc;
 
                     return run with
                     {
@@ -156,8 +156,8 @@ public static class DayReport
             return run.StartedUtc < to ? null : TimeSpan.Zero;
         }
 
-        var ended = run.EndedUtc ?? now;
-        var overlap = (ended < to ? ended : to) - (run.StartedUtc > from ? run.StartedUtc : from);
+        DateTimeOffset ended = run.EndedUtc ?? now;
+        TimeSpan overlap = (ended < to ? ended : to) - (run.StartedUtc > from ? run.StartedUtc : from);
 
         return overlap > TimeSpan.Zero ? overlap : TimeSpan.Zero;
     }
@@ -169,9 +169,9 @@ public static class DayReport
         Func<string, bool> handedOverToday,
         Func<string, bool> isLive)
     {
-        var all = runs.ToList();
-        var measured = all.Where(pair => pair.Worked is { } worked && worked > TimeSpan.Zero).ToList();
-        var workstream = byKey.GetValueOrDefault(key);
+        List<(SessionRun Run, TimeSpan? Worked)> all = runs.ToList();
+        List<(SessionRun Run, TimeSpan? Worked)> measured = all.Where(pair => pair.Worked is { } worked && worked > TimeSpan.Zero).ToList();
+        Workstream? workstream = byKey.GetValueOrDefault(key);
 
         return new DayReportEntry(
             key,

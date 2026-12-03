@@ -67,12 +67,12 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
 
         if (server.Start() && startup.Launcher is { } launcher)
         {
-            var port = server.Port;
+            int port = server.Port;
             launcher.McpConfigFor = sessionId => Theseus.Model.Mcp.TheseusMcp.ConfigJson(port, sessionId);
 
             // Sessions learn from a file, not an event, that Theseus has stopped or restarted: once it
-            // has gone it can tell them nothing (Nigel, 2026-10-30).
-            var hook = Path.Combine(AppContext.BaseDirectory, "Theseus.Hook.exe");
+            // has gone it can tell them nothing.
+            string hook = Path.Combine(AppContext.BaseDirectory, "Theseus.Hook.exe");
             launcher.SessionSettings = File.Exists(hook) ? Theseus.Model.Status.TheseusHookSettings.Json(hook) : null;
             launcher.UnattendedSessionSettings = File.Exists(hook) ? Theseus.Model.Status.TheseusHookSettings.Json(hook, unattended: true) : null;
             launcher.Launched = sessionId => new Theseus.Model.Status.StatusSeenStore().Write(sessionId,

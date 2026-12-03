@@ -16,8 +16,8 @@ public static class ProcessSnapshot
     /// <summary>Takes a snapshot, returning an empty list if the operating system refuses.</summary>
     public static IReadOnlyList<ProcessSnapshotEntry> Capture()
     {
-        var entries = new List<ProcessSnapshotEntry>();
-        var snapshot = CreateToolhelp32Snapshot(Snapprocess, 0);
+        List<ProcessSnapshotEntry> entries = new List<ProcessSnapshotEntry>();
+        nint snapshot = CreateToolhelp32Snapshot(Snapprocess, 0);
 
         if (snapshot == IntPtr.Zero || snapshot == new IntPtr(-1))
         {
@@ -26,7 +26,7 @@ public static class ProcessSnapshot
 
         try
         {
-            var entry = new Processentry32 { DwSize = Marshal.SizeOf<Processentry32>() };
+            Processentry32 entry = new Processentry32 { DwSize = Marshal.SizeOf<Processentry32>() };
 
             if (!Process32First(snapshot, ref entry))
             {

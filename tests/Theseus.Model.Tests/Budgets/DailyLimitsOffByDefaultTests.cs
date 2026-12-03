@@ -14,7 +14,7 @@ public class DailyLimitsOffByDefaultTests
     [Test]
     public void TheDefaults_HaveNoDayLimit()
     {
-        var defaults = BudgetSettings.Default;
+        BudgetSettings defaults = BudgetSettings.Default;
 
         Assert.That((defaults.CardDayCostLimitUsd, defaults.ProjectDayCostLimitUsd), Is.EqualTo(((decimal?)null, (decimal?)null)));
     }
@@ -22,7 +22,7 @@ public class DailyLimitsOffByDefaultTests
     [Test]
     public void WithTheDefaults_ACardAndProjectThatSpentALotToday_StillStart()
     {
-        var verdict = DayBudget.Check(BudgetSettings.Default, [Run(cost: 100m), Run("other", cost: 100m)], "card", "proj", Noon, TimeZoneInfo.Utc);
+        BudgetVerdict verdict = DayBudget.Check(BudgetSettings.Default, [Run(cost: 100m), Run("other", cost: 100m)], "card", "proj", Noon, TimeZoneInfo.Utc);
 
         Assert.That(verdict.Allowed, Is.True);
         Assert.That(verdict.Limits!.CostUsd, Is.Null);
@@ -31,7 +31,7 @@ public class DailyLimitsOffByDefaultTests
     [Test]
     public void ADayLimitSwitchedOn_StillHolds()
     {
-        var verdict = DayBudget.Check(BudgetSettings.Default with { ProjectDayCostLimitUsd = 60m },
+        BudgetVerdict verdict = DayBudget.Check(BudgetSettings.Default with { ProjectDayCostLimitUsd = 60m },
             [Run("other", cost: 66.69m)], "card", "proj", Noon, TimeZoneInfo.Utc);
 
         Assert.That(verdict.Reached, Is.EqualTo(BudgetLimit.ProjectDay));

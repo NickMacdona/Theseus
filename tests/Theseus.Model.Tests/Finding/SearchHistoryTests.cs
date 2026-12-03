@@ -8,7 +8,7 @@ public class SearchHistoryTests
     [Test]
     public void TheLatestSearch_IsFirst_AndARepeatMovesUp()
     {
-        var history = new SearchHistory();
+        SearchHistory history = new SearchHistory();
         history.Add("one");
         history.Add("two");
         history.Add("one");
@@ -19,9 +19,9 @@ public class SearchHistoryTests
     [Test]
     public void OnlyTheLastFew_AreKept()
     {
-        var history = new SearchHistory();
+        SearchHistory history = new SearchHistory();
 
-        for (var index = 0; index < SearchHistory.Capacity + 3; index++)
+        for (int index = 0; index < SearchHistory.Capacity + 3; index++)
         {
             history.Add($"search {index}");
         }
@@ -36,7 +36,7 @@ public class SearchHistoryTests
     [Test]
     public void BlankText_IsNotKept()
     {
-        var history = new SearchHistory();
+        SearchHistory history = new SearchHistory();
 
         Assert.Multiple(() =>
         {

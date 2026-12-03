@@ -31,14 +31,14 @@ public static class OwnWindowPlacement
             return null;
         }
 
-        var placement = new Placement { Length = Marshal.SizeOf<Placement>() };
+        Placement placement = new Placement { Length = Marshal.SizeOf<Placement>() };
 
         if (!GetWindowPlacement(window, ref placement))
         {
             return null;
         }
 
-        var normal = placement.NormalPosition;
+        Rect normal = placement.NormalPosition;
 
         return new WindowPlacement(
             new LayoutRect(
@@ -65,9 +65,9 @@ public static class OwnWindowPlacement
             return;
         }
 
-        var bounds = placement.Bounds;
+        LayoutRect bounds = placement.Bounds;
 
-        var wanted = new Placement
+        Placement wanted = new Placement
         {
             Length = Marshal.SizeOf<Placement>(),
             ShowCommand = placement.IsMaximised ? Maximised : Normal,
@@ -86,7 +86,7 @@ public static class OwnWindowPlacement
     /// <summary>Whether a window is minimised, which is not a position worth remembering.</summary>
     public static bool IsMinimised(nint window)
     {
-        var placement = new Placement { Length = Marshal.SizeOf<Placement>() };
+        Placement placement = new Placement { Length = Marshal.SizeOf<Placement>() };
 
         return window != nint.Zero
                && GetWindowPlacement(window, ref placement)

@@ -121,11 +121,11 @@ public sealed class PermissionPromptStore : IPermissionPromptBook
             return;
         }
 
-        var waiting = new HashSet<string>(waitingSessionIds, StringComparer.OrdinalIgnoreCase);
+        HashSet<string> waiting = new HashSet<string>(waitingSessionIds, StringComparer.OrdinalIgnoreCase);
 
         try
         {
-            foreach (var path in Directory.GetFiles(_root, "*.json"))
+            foreach (string path in Directory.GetFiles(_root, "*.json"))
             {
                 if (!waiting.Contains(Path.GetFileNameWithoutExtension(path))
                     && File.GetLastWriteTimeUtc(path) < (nowUtc - Grace).UtcDateTime)
@@ -142,7 +142,7 @@ public sealed class PermissionPromptStore : IPermissionPromptBook
 
     // As in OwnerQuestionStore: the identifier comes from a hook's standard input, so it becomes a path only as a session id.
     private string? PathFor(string? sessionId) =>
-        Guid.TryParseExact(sessionId, "D", out var id) ? Path.Combine(_root, $"{id:D}.json") : null;
+        Guid.TryParseExact(sessionId, "D", out Guid id) ? Path.Combine(_root, $"{id:D}.json") : null;
 
     private void Apply(string? sessionId)
     {

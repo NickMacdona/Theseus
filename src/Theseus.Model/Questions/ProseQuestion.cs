@@ -24,9 +24,9 @@ public static partial class ProseQuestion
             return null;
         }
 
-        var paragraphs = Paragraphs(message);
-        var tail = paragraphs.Skip(Math.Max(0, paragraphs.Count - 2)).SelectMany(Lines).ToList();
-        var asking = tail.LastOrDefault(Asks);
+        List<string> paragraphs = Paragraphs(message);
+        List<string> tail = paragraphs.Skip(Math.Max(0, paragraphs.Count - 2)).SelectMany(Lines).ToList();
+        string? asking = tail.LastOrDefault(Asks);
 
         if (asking is null && !Phrase(string.Join('\n', tail)))
         {
@@ -38,7 +38,7 @@ public static partial class ProseQuestion
 
     private static bool Asks(string line)
     {
-        var clean = Clean(line);
+        string clean = Clean(line);
 
         return clean.EndsWith('?') || SentenceQuestion().IsMatch(Quoted().Replace(clean, "Q")) || Phrase(line);
     }
@@ -47,7 +47,7 @@ public static partial class ProseQuestion
 
     private static List<string> Paragraphs(string message)
     {
-        var body = Fence().Replace(message.Replace("\r", string.Empty, StringComparison.Ordinal), string.Empty);
+        string body = Fence().Replace(message.Replace("\r", string.Empty, StringComparison.Ordinal), string.Empty);
 
         return [.. ParagraphBreak().Split(body)
             .Select(paragraph => paragraph.Trim())
@@ -60,7 +60,7 @@ public static partial class ProseQuestion
 
     private static string Shown(string line)
     {
-        var shown = ListMarker().Replace(line.Trim(), string.Empty).Replace("**", string.Empty, StringComparison.Ordinal).Trim();
+        string shown = ListMarker().Replace(line.Trim(), string.Empty).Replace("**", string.Empty, StringComparison.Ordinal).Trim();
 
         return shown.Length <= MaxLength ? shown : $"{shown[..(MaxLength - 1)]}…";
     }

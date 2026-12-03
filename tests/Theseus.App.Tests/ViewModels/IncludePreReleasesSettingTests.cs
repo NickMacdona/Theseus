@@ -29,15 +29,15 @@ public class IncludePreReleasesSettingTests
     [Test]
     public void ChangingThePanelKeepsTheChoice()
     {
-        var store = new SettingsStore(Path.Combine(_folder, "settings.json"));
-        var panel = new SettingsViewModel(store, () => { });
+        SettingsStore store = new SettingsStore(Path.Combine(_folder, "settings.json"));
+        SettingsViewModel panel = new SettingsViewModel(store, () => { });
 
         panel.OpenCommand.Execute(null);
         panel.IncludePreReleases = true;
 
         Assert.That(store.Read().IncludePreReleases, Is.True);
 
-        var reopened = new SettingsViewModel(store, () => { });
+        SettingsViewModel reopened = new SettingsViewModel(store, () => { });
         reopened.OpenCommand.Execute(null);
 
         Assert.That(reopened.IncludePreReleases, Is.True);

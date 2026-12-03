@@ -4,7 +4,7 @@ using Theseus.Model.Domain;
 namespace Theseus.Tests.Domain;
 
 /// <summary>
-/// card-branches, implement pass 2 (2026-11-19): what verify part 1 found. A card with no repos shows what it showed
+/// card-branches, implement pass 2: what verify part 1 found. A card with no repos shows what it showed
 /// before (the tooltip was the bare branch: WPF ignores StringFormat on a ToolTip); a network folder does not stall
 /// the board; a repo is counted once by its real location; one origin written two ways is one origin.
 /// </summary>
@@ -32,7 +32,7 @@ public class CardBranchesFixTests
     [Test]
     public void ACardWithNoRepos_HasTheBareBranchAsItsTooltip_AsTheBoardShowedBefore()
     {
-        var working = Clone("notes", "main");
+        string working = Clone("notes", "main");
 
         Assert.That(BranchLines.For(working, []).Tooltip, Is.EqualTo("main"));
     }
@@ -40,9 +40,9 @@ public class CardBranchesFixTests
     [Test]
     public void ANetworkFolder_IsSkippedWithoutBeingTouched()
     {
-        var watch = Stopwatch.StartNew();
+        Stopwatch watch = Stopwatch.StartNew();
 
-        var repos = CardRepos.Find([@"\\theseus-no-such-host.invalid\share\feature"]);
+        IReadOnlyList<string> repos = CardRepos.Find([@"\\theseus-no-such-host.invalid\share\feature"]);
 
         Assert.That(repos, Is.Empty);
         Assert.That(watch.ElapsedMilliseconds, Is.LessThan(200), "an unreachable server must not stall a refresh");
@@ -51,9 +51,9 @@ public class CardBranchesFixTests
     [Test]
     public void AFeatureFolder_ListsItsReposByName()
     {
-        var feature = Path.Combine(_root, "feature");
-        var zeta = Clone(Path.Combine("feature", "zeta"), "main");
-        var alpha = Clone(Path.Combine("feature", "alpha"), "main");
+        string feature = Path.Combine(_root, "feature");
+        string zeta = Clone(Path.Combine("feature", "zeta"), "main");
+        string alpha = Clone(Path.Combine("feature", "alpha"), "main");
 
         Assert.That(CardRepos.Find([feature]), Is.EqualTo(new[] { alpha, zeta }));
     }
@@ -61,8 +61,8 @@ public class CardBranchesFixTests
     [Test]
     public void AWorktreeWithARelativeGitDirectory_IsRead()
     {
-        var worktree = Directory.CreateDirectory(Path.Combine(_root, "feature", "api")).FullName;
-        var gitDirectory = Directory.CreateDirectory(Path.Combine(_root, "store", "worktrees", "api")).FullName;
+        string worktree = Directory.CreateDirectory(Path.Combine(_root, "feature", "api")).FullName;
+        string gitDirectory = Directory.CreateDirectory(Path.Combine(_root, "store", "worktrees", "api")).FullName;
         File.WriteAllText(Path.Combine(gitDirectory, "HEAD"), "ref: refs/heads/user/feature\n");
         File.WriteAllText(Path.Combine(worktree, ".git"), "gitdir: ../../store/worktrees/api\n");
 
@@ -72,10 +72,10 @@ public class CardBranchesFixTests
     [Test]
     public void AWorkingDirectoryThatIsARepo_IsNotShown_WhenTheCardDeclaresOtherRepos()
     {
-        var working = Clone("notes", "main");
-        var api = Clone("api", "user/feature");
+        string working = Clone("notes", "main");
+        string api = Clone("api", "user/feature");
 
-        var line = BranchLines.For(working, CardRepos.Read([api]));
+        BranchLine line = BranchLines.For(working, CardRepos.Read([api]));
 
         Assert.That(line.Text, Is.EqualTo("on user/feature"));
         Assert.That(line.Tooltip, Does.Not.Contain("main"));
@@ -84,8 +84,8 @@ public class CardBranchesFixTests
     [Test]
     public void ALinkToARepo_IsTheSameRepo()
     {
-        var api = Clone("api", "main");
-        var link = Path.Combine(_root, "api-link");
+        string api = Clone("api", "main");
+        string link = Path.Combine(_root, "api-link");
 
         try
         {
@@ -105,11 +105,11 @@ public class CardBranchesFixTests
     [TestCase("ssh://git@github.com/owner/app.git", "https://github.com/owner/app")]
     public void OneOriginWrittenTwoWays_IsOneOrigin(string first, string second)
     {
-        var api = Clone("api", "main");
-        var ui = Clone("ui", "main");
-        var remotes = new Remotes { [api] = first, [ui] = second };
+        string api = Clone("api", "main");
+        string ui = Clone("ui", "main");
+        Remotes remotes = new Remotes { [api] = first, [ui] = second };
 
-        var link = new PullRequestResolver(remotes).Resolve(Card([api, ui], "Review PR 42.")).Single();
+        PullRequestLink link = new PullRequestResolver(remotes).Resolve(Card([api, ui], "Review PR 42.")).Single();
 
         Assert.That(link.Url, Is.Not.Null, "the two repos share an origin, so the number can only be in it");
         Assert.That(link.Note, Is.Null);
@@ -117,8 +117,8 @@ public class CardBranchesFixTests
 
     private string Clone(string relative, string branch)
     {
-        var path = Directory.CreateDirectory(Path.Combine(_root, relative)).FullName;
-        var git = Directory.CreateDirectory(Path.Combine(path, ".git")).FullName;
+        string path = Directory.CreateDirectory(Path.Combine(_root, relative)).FullName;
+        string git = Directory.CreateDirectory(Path.Combine(path, ".git")).FullName;
         File.WriteAllText(Path.Combine(git, "HEAD"), $"ref: refs/heads/{branch}\n");
 
         return path;
@@ -136,6 +136,6 @@ public class CardBranchesFixTests
         }
 
         public string? ReadOriginUrl(string? directory) =>
-            directory is not null && TryGetValue(directory, out var url) ? url : null;
+            directory is not null && TryGetValue(directory, out string? url) ? url : null;
     }
 }

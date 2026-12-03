@@ -40,8 +40,8 @@ public class LockScriptTests
             new RegistryLockLiveness(new ProcessProbe(), new NoSessions(), new SystemClock()),
             new SystemClock());
 
-        var port = FreePort();
-        var handler = new McpHandler(new WorkLog(Path.Combine(_directory, "work.jsonl")), () => [], _ => null, () => DateTimeOffset.UtcNow);
+        int port = FreePort();
+        McpHandler handler = new McpHandler(new WorkLog(Path.Combine(_directory, "work.jsonl")), () => [], _ => null, () => DateTimeOffset.UtcNow);
 
         _server = new McpHttpServer(handler, port, new LocalRequestGate(), new LockHttpApi(_book, () => DateTimeOffset.UtcNow));
         Assert.That(_server.Start(), Is.True);
@@ -65,13 +65,13 @@ public class LockScriptTests
     [Test]
     public void Run_TakesTheLockRunsTheCommandAndReleasesIt()
     {
-        var (exitCode, output) = Script("run \"Legacy job migration\" \"PersistenceTests.Jobs\" -- bash -c 'exit 7'");
+        (int exitCode, string? output) = Script("run \"Legacy job migration\" \"PersistenceTests.Jobs\" -- bash -c 'exit 7'");
 
         Assert.That(exitCode, Is.EqualTo(7), output);
         Assert.That(output, Does.Contain("LOCK HELD"));
         Assert.That(_book.Snapshot(), Is.Empty);
 
-        var kinds = new LockHistory(Path.Combine(_directory, "locks-history.jsonl")).Read().Select(lockEvent => lockEvent.Kind);
+        IEnumerable<LockEventKind> kinds = new LockHistory(Path.Combine(_directory, "locks-history.jsonl")).Read().Select(lockEvent => lockEvent.Kind);
         Assert.That(kinds, Is.EqualTo(new[] { LockEventKind.Requested, LockEventKind.Granted, LockEventKind.Attached, LockEventKind.Released }));
     }
 
@@ -80,7 +80,7 @@ public class LockScriptTests
     {
         HoldTestsLock();
 
-        var (exitCode, output) = Script("run \"KITE-1190\" \"Api.Contacts.Tests\" -- bash -c 'exit 0'");
+        (int exitCode, string? output) = Script("run \"KITE-1190\" \"Api.Contacts.Tests\" -- bash -c 'exit 0'");
 
         Assert.That(exitCode, Is.EqualTo(1), output);
         Assert.That(output, Does.Contain("LOCK BUSY"));
@@ -91,12 +91,12 @@ public class LockScriptTests
     [Test]
     public void WaitThenRunWithToken_RunsUnderTheGrantedLock()
     {
-        var (waitCode, waitOutput) = Script("wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 30");
+        (int waitCode, string? waitOutput) = Script("wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 30");
 
         Assert.That(waitCode, Is.Zero, waitOutput);
 
-        var token = waitOutput.Split("Token: ")[1].Split('\n')[0].Trim();
-        var (runCode, runOutput) = Script($"run --token {token} -- bash -c 'exit 0'");
+        string token = waitOutput.Split("Token: ")[1].Split('\n')[0].Trim();
+        (int runCode, string? runOutput) = Script($"run --token {token} -- bash -c 'exit 0'");
 
         Assert.That(runCode, Is.Zero, runOutput);
         Assert.That(_book.Snapshot(), Is.Empty);
@@ -107,7 +107,7 @@ public class LockScriptTests
     {
         HoldTestsLock();
 
-        var (_, output) = Script("status");
+        (int _, string? output) = Script("status");
 
         Assert.That(output, Does.Contain("tests: HELD by Legacy job migration for PersistenceTests.Jobs"));
         Assert.That(output, Does.Contain("dev-stack: free"));
@@ -118,7 +118,7 @@ public class LockScriptTests
     {
         _url = "http://localhost:1/locks";
 
-        var (exitCode, output) = Script("run \"KITE-1190\" \"Api.Contacts.Tests\" -- bash -c 'exit 0'");
+        (int exitCode, string? output) = Script("run \"KITE-1190\" \"Api.Contacts.Tests\" -- bash -c 'exit 0'");
 
         Assert.That(exitCode, Is.EqualTo(1), output);
         Assert.That(output, Does.Contain("THESEUS NOT REACHABLE"));
@@ -134,12 +134,12 @@ public class LockScriptTests
     public void TheseusNotRunning_WhileWaiting_SaysWhyFromItsStatusFile(string stopped, string reason)
     {
         _url = "http://localhost:1/locks";
-        var localAppData = Path.Combine(_directory, "LocalAppData");
+        string localAppData = Path.Combine(_directory, "LocalAppData");
         Directory.CreateDirectory(Path.Combine(localAppData, "Theseus"));
         File.WriteAllText(Path.Combine(localAppData, "Theseus", "status.json"),
             "{\n  \"processId\": 999999,\n  \"startedUtc\": \"2026-11-10T07:05:00+00:00\",\n  " + stopped + "\n}\n");
 
-        var (exitCode, output) = Script("run \"Release checks\" \"Contacts.Tests\" -- bash -c 'exit 0'",
+        (int exitCode, string? output) = Script("run \"Release checks\" \"Contacts.Tests\" -- bash -c 'exit 0'",
             new Dictionary<string, string>
             {
                 ["LOCALAPPDATA"] = localAppData.Replace('\\', '/'),
@@ -156,7 +156,7 @@ public class LockScriptTests
         Directory.CreateDirectory(LegacyLockDirectory);
         File.WriteAllText(Path.Combine(LegacyLockDirectory, "holder"), "who:     Old run\npid:     999999\nmode:    run\n");
 
-        var (exitCode, output) = Script("run \"KITE-1190\" \"Api.Contacts.Tests\" -- bash -c 'exit 0'");
+        (int exitCode, string? output) = Script("run \"KITE-1190\" \"Api.Contacts.Tests\" -- bash -c 'exit 0'");
 
         Assert.That(exitCode, Is.Zero, output);
         Assert.That(Directory.Exists(LegacyLockDirectory), Is.False);
@@ -167,14 +167,14 @@ public class LockScriptTests
     {
         HoldTestsLock();
 
-        var (waitCode, waitOutput) = Script("wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 1");
+        (int waitCode, string? waitOutput) = Script("wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 1");
 
         Assert.That(waitCode, Is.EqualTo(1), waitOutput);
         Assert.That(waitOutput, Does.Contain("QUEUED for the tests lock. Token: "));
         Assert.That(waitOutput, Does.Contain("leave \"KITE-1190\" \"Api.Contacts.Tests\""));
         Assert.That(_book.Snapshot(), Has.Count.EqualTo(2), "a wait that runs out keeps its place");
 
-        var (leaveCode, leaveOutput) = Script("leave \"KITE-1190\" \"Api.Contacts.Tests\"");
+        (int leaveCode, string? leaveOutput) = Script("leave \"KITE-1190\" \"Api.Contacts.Tests\"");
 
         Assert.That(leaveCode, Is.Zero, leaveOutput);
         Assert.That(leaveOutput, Does.Contain("Left the queue"));
@@ -213,10 +213,10 @@ public class LockScriptTests
     public void AQueuedWait_ReleasedByItsToken_LeavesTheQueue()
     {
         HoldTestsLock();
-        var (_, waitOutput) = Script("wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 1");
-        var token = waitOutput.Split("Token: ")[1].Split('\n')[0].Trim();
+        (int _, string? waitOutput) = Script("wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 1");
+        string token = waitOutput.Split("Token: ")[1].Split('\n')[0].Trim();
 
-        var (code, output) = Script($"release {token}");
+        (int code, string? output) = Script($"release {token}");
 
         Assert.That(code, Is.Zero, output);
         Assert.That(_book.Snapshot(), Has.Count.EqualTo(1));
@@ -226,9 +226,9 @@ public class LockScriptTests
     public void InterruptingAWait_GivesThePlaceUp()
     {
         HoldTestsLock();
-        var script = Path.Combine(new SourceTree().Root, "tools", "locks", "ndc-test-lock.sh").Replace('\\', '/');
+        string script = Path.Combine(new SourceTree().Root, "tools", "locks", "ndc-test-lock.sh").Replace('\\', '/');
 
-        var (code, output) = Bash(
+        (int code, string? output) = Bash(
             $"out=$(mktemp); \"{script}\" wait \"KITE-1190\" \"Api.Contacts.Tests\" --wait 120 >\"$out\" 2>&1 & waiter=$!; " +
             "for i in $(seq 1 400); do grep -q QUEUED \"$out\" && break; sleep 0.1; done; " +
             "kill -TERM $waiter; wait $waiter; echo \"exit=$?\"; cat \"$out\"; rm -f \"$out\"");
@@ -241,7 +241,7 @@ public class LockScriptTests
     [Test]
     public void Leave_NeverReleasesAHeldLock()
     {
-        var answer = _book.Request(new LockRequest(LockNames.Tests, "KITE-1190", "Api.Contacts.Tests", HoldMode.Process,
+        LockAnswer answer = _book.Request(new LockRequest(LockNames.Tests, "KITE-1190", "Api.Contacts.Tests", HoldMode.Process,
             Path.GetTempPath().TrimEnd('\\').Replace('\\', '/')));
 
         Assert.That(answer.Status, Is.EqualTo(LockStatus.Granted));
@@ -253,7 +253,7 @@ public class LockScriptTests
     [Test]
     public void Acquire_IsGone()
     {
-        var (exitCode, output) = Script("acquire \"Someone\" \"Something\"");
+        (int exitCode, string? output) = Script("acquire \"Someone\" \"Something\"");
 
         Assert.That(exitCode, Is.EqualTo(2));
         Assert.That(output, Does.Contain("lock_acquire"));
@@ -262,16 +262,16 @@ public class LockScriptTests
     [Test]
     public void Run_SendsItsCommand_SoABuildRunsBesideASqlSuite_AndItsExitIsRecorded()
     {
-        var suite = _book.Request(new LockRequest(string.Empty, "suite", "PersistenceTests", HoldMode.Process,
+        LockAnswer suite = _book.Request(new LockRequest(string.Empty, "suite", "PersistenceTests", HoldMode.Process,
             Scope: [new ResourceClaim(ResourceTable.SqlContainers, 1)]));
         _book.Attach(suite.Token!, Environment.ProcessId);
 
-        var (exitCode, output) = Script("run \"Build card\" \"sln build\" -- bash -c 'exit 4; dotnet build Fabrikam.sln'",
+        (int exitCode, string? output) = Script("run \"Build card\" \"sln build\" -- bash -c 'exit 4; dotnet build Fabrikam.sln'",
             new Dictionary<string, string> { ["THESEUS_CARD"] = "build-card", ["THESEUS_SESSION_ID"] = "session-9" });
 
         Assert.That(exitCode, Is.EqualTo(4), output);
         Assert.That(output, Does.Contain("LOCK HELD (cpu-build + worktree:"));
-        var run = _book.RecentRuns().Single();
+        RunResult run = _book.RecentRuns().Single();
         Assert.That(run.ExitCode, Is.EqualTo(4));
         Assert.That(run.Card, Is.EqualTo("build-card"));
         Assert.That(run.Command, Does.Contain("dotnet build Fabrikam.sln"));
@@ -280,7 +280,7 @@ public class LockScriptTests
     [Test]
     public void Run_WithoutTheSeparator_RunsTheWholeCommand_AsItAlwaysHas()
     {
-        var (exitCode, output) = Script("run \"Old caller\" \"suite\" bash -c 'exit 6' -- ignored");
+        (int exitCode, string? output) = Script("run \"Old caller\" \"suite\" bash -c 'exit 6' -- ignored");
 
         Assert.That(exitCode, Is.EqualTo(6), output);
         Assert.That(_book.RecentRuns().Single().Command, Does.StartWith("bash -c"));
@@ -289,7 +289,7 @@ public class LockScriptTests
     [Test]
     public void Steps_RunsEachCommandUnderItsOwnHold_AndStopsAtTheFirstFailure()
     {
-        var (exitCode, output) = Script("steps \"Seq card\" \"build then suites\" -- bash -c 'exit 0' ::: bash -c 'exit 3' ::: bash -c 'exit 0'");
+        (int exitCode, string? output) = Script("steps \"Seq card\" \"build then suites\" -- bash -c 'exit 0' ::: bash -c 'exit 3' ::: bash -c 'exit 0'");
 
         Assert.That(exitCode, Is.EqualTo(3), output);
         Assert.That(output, Does.Contain("STEP 1 of 3").And.Contain("STEP 2 of 3").And.Not.Contain("STEP 3 of 3"));
@@ -301,20 +301,20 @@ public class LockScriptTests
 
     private void HoldTestsLock()
     {
-        var answer = _book.Request(new LockRequest(LockNames.Tests, "Legacy job migration", "PersistenceTests.Jobs", HoldMode.Process));
+        LockAnswer answer = _book.Request(new LockRequest(LockNames.Tests, "Legacy job migration", "PersistenceTests.Jobs", HoldMode.Process));
         _book.Attach(answer.Token!, Environment.ProcessId);
     }
 
     private (int ExitCode, string Output) Script(string arguments, IReadOnlyDictionary<string, string>? environment = null)
     {
-        var script = Path.Combine(new SourceTree().Root, "tools", "locks", "ndc-test-lock.sh").Replace('\\', '/');
+        string script = Path.Combine(new SourceTree().Root, "tools", "locks", "ndc-test-lock.sh").Replace('\\', '/');
 
         return Bash($"\"{script}\" {arguments}", environment);
     }
 
     private (int ExitCode, string Output) Bash(string commandLine, IReadOnlyDictionary<string, string>? environment = null)
     {
-        var start = new ProcessStartInfo(GitBash)
+        ProcessStartInfo start = new ProcessStartInfo(GitBash)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -328,14 +328,14 @@ public class LockScriptTests
         start.Environment["THESEUS_LOCK_TOKENS_DIR"] = Path.Combine(_directory, "lock-tokens").Replace('\\', '/');
         start.Environment["NDC_TEST_LOCK_DIR"] = LegacyLockDirectory.Replace('\\', '/');
 
-        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+        foreach ((string? name, string? value) in environment ?? new Dictionary<string, string>())
         {
             start.Environment[name] = value;
         }
 
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
+        using Process process = Process.Start(start)!;
+        Task<string> output = process.StandardOutput.ReadToEndAsync();
+        Task<string> error = process.StandardError.ReadToEndAsync();
 
         Assert.That(process.WaitForExit(TimeSpan.FromSeconds(60)), Is.True, "the script did not finish");
 
@@ -344,10 +344,10 @@ public class LockScriptTests
 
     private static int FreePort()
     {
-        var listener = new TcpListener(IPAddress.Loopback, 0);
+        TcpListener listener = new TcpListener(IPAddress.Loopback, 0);
 
         listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
 
         return port;

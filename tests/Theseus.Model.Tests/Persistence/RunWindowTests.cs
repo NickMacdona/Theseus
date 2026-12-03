@@ -29,8 +29,8 @@ public class RunWindowTests
     [Test]
     public void TheWindow_IsKept_AndSurvivesTheRunsEnd()
     {
-        var log = new RunLog(_path);
-        var run = Run() with { WindowName = "theseus-project-p" };
+        RunLog log = new RunLog(_path);
+        SessionRun run = Run() with { WindowName = "theseus-project-p" };
         log.Append(run);
         log.AppendEnd(new RunEnd(run.Id, new DateTimeOffset(2026, 11, 20, 10, 0, 0, TimeSpan.Zero), 0, SessionExitReason.ClosedCleanly));
 
@@ -44,7 +44,7 @@ public class RunWindowTests
             """{"id":"6f1a2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b","claudeSessionId":"s1","workstreamKey":"a-card","workingDirectory":"C:\\work","transcriptPath":null,"launchMode":"FirstRun","openingPrompt":"Carry on.","tabTitle":"A card","colorHex":"#208DD7","startedUtc":"2026-11-19T09:00:00+00:00","endedUtc":null,"shimProcessId":null,"claudeProcessId":null,"exitCode":null,"exitReason":"Unknown"}"""
             + Environment.NewLine);
 
-        var run = new RunLog(_path).Read().Single();
+        SessionRun run = new RunLog(_path).Read().Single();
 
         Assert.That((run.WorkstreamKey, run.WindowName), Is.EqualTo(("a-card", (string?)null)));
     }

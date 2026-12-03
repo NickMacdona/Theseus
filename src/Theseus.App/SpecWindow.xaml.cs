@@ -70,13 +70,13 @@ public partial class SpecWindow : Window
     /// </summary>
     public void FindNext()
     {
-        var query = _model.Search;
+        string query = _model.Search;
 
         if (_model.IsSource)
         {
-            var count = TextFind.Count(SourceView.Text, query);
+            int count = TextFind.Count(SourceView.Text, query);
             Say(query, count);
-            var from = SourceView.SelectionLength > 0 ? SourceView.SelectionStart + 1 : SourceView.SelectionStart;
+            int from = SourceView.SelectionLength > 0 ? SourceView.SelectionStart + 1 : SourceView.SelectionStart;
 
             if (count > 0 && TextFind.Next(SourceView.Text, query, from) is var at and >= 0)
             {
@@ -92,8 +92,8 @@ public partial class SpecWindow : Window
             return;
         }
 
-        var drawn = new TextRange(document.ContentStart, document.ContentEnd).Text;
-        var matches = TextFind.Count(drawn, query);
+        string drawn = new TextRange(document.ContentStart, document.ContentEnd).Text;
+        int matches = TextFind.Count(drawn, query);
         Say(query, matches);
 
         if (matches == 0)
@@ -123,15 +123,15 @@ public partial class SpecWindow : Window
     // The next match in the drawn document from a point, run by run; a match never spans two runs.
     private static TextRange? FindIn(FlowDocument document, TextPointer from, string query)
     {
-        for (var at = from; at is not null && at.CompareTo(document.ContentEnd) < 0; at = at.GetNextContextPosition(LogicalDirection.Forward))
+        for (TextPointer? at = from; at is not null && at.CompareTo(document.ContentEnd) < 0; at = at.GetNextContextPosition(LogicalDirection.Forward))
         {
             if (at.GetPointerContext(LogicalDirection.Forward) != TextPointerContext.Text)
             {
                 continue;
             }
 
-            var run = at.GetTextInRun(LogicalDirection.Forward);
-            var index = run.IndexOf(query, StringComparison.OrdinalIgnoreCase);
+            string run = at.GetTextInRun(LogicalDirection.Forward);
+            int index = run.IndexOf(query, StringComparison.OrdinalIgnoreCase);
 
             if (index >= 0 && at.GetPositionAtOffset(index) is { } start && start.GetPositionAtOffset(query.Length) is { } end)
             {

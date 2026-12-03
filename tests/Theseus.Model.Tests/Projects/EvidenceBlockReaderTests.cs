@@ -21,7 +21,7 @@ public class EvidenceBlockReaderTests
                             + "  \"scenarios\": [ { \"name\": \"stop-with-handoff\", \"result\": \"not-run\", \"by\": null } ],\r\n"
                             + "  \"gates\": [ { \"gate\": \"spec\", \"accepted\": \"2026-11-19T21:30:00Z\" }, { \"gate\": \"plan\", \"accepted\": null } ]\r\n}\r\n```\r\n";
 
-        var block = EvidenceBlockReader.Last(text)!;
+        EvidenceBlock block = EvidenceBlockReader.Last(text)!;
 
         Assert.That(block.Passes, Is.True);
         Assert.That(block.Gates, Is.EqualTo(new[]

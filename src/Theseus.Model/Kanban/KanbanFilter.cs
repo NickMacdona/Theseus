@@ -39,7 +39,7 @@ public sealed record KanbanFilter(bool RunningOnly, IReadOnlySet<PieceKind> Kind
     /// <summary>With one kind chosen or not.</summary>
     public KanbanFilter WithKind(PieceKind kind, bool on)
     {
-        var kinds = new HashSet<PieceKind>(Kinds);
+        HashSet<PieceKind> kinds = new HashSet<PieceKind>(Kinds);
 
         if (on)
         {
@@ -58,13 +58,13 @@ public sealed record KanbanFilter(bool RunningOnly, IReadOnlySet<PieceKind> Kind
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        if (!settings.ViewFolds.TryGetValue(ViewFoldsKey, out var words))
+        if (!settings.ViewFolds.TryGetValue(ViewFoldsKey, out IReadOnlyList<string>? words))
         {
             return All;
         }
 
         return new KanbanFilter(words.Contains(RunningWord, StringComparer.Ordinal),
-            words.Select(word => Enum.TryParse<PieceKind>(word, out var kind) ? (PieceKind?)kind : null).OfType<PieceKind>().ToHashSet());
+            words.Select(word => Enum.TryParse<PieceKind>(word, out PieceKind kind) ? (PieceKind?)kind : null).OfType<PieceKind>().ToHashSet());
     }
 
     /// <summary>The settings with this filter written into them, and nothing else changed.</summary>

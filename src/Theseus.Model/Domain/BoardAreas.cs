@@ -45,9 +45,9 @@ public static class BoardAreas
             return Default;
         }
 
-        var kept = new List<string>();
+        List<string> kept = new List<string>();
 
-        foreach (var area in areas.Select(area => area?.Trim()).OfType<string>())
+        foreach (string area in areas.Select(area => area?.Trim()).OfType<string>())
         {
             if (area.Length > 0 && !kept.Any(existing => Same(existing, area)))
             {

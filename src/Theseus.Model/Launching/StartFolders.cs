@@ -5,7 +5,7 @@ using Theseus.Model.Trust;
 namespace Theseus.Model.Launching;
 
 /// <summary>
-/// Where a card with worktrees starts (objective 1.3f, Nigel 2026-11-27): in its workstream folder,
+/// Where a card with worktrees starts: in its workstream folder,
 /// <c>&lt;worktrees&gt;\&lt;slug&gt;</c>, the plain folder that holds its worktrees, with its records folder added. Claude Code
 /// asks about an added folder unless it is trusted itself, and a worktree is keyed by its main clone, so adding worktrees
 /// made every card ask; a plain folder under the trusted worktrees folder is never asked about, nor are the repositories
@@ -29,8 +29,8 @@ public static class StartFolders
             return new StartArrangement(workstream, null);
         }
 
-        var worktrees = workstream.AddDirectories.Where(folder => Within(Full(folder), start)).Select(Full).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var others = workstream.AddDirectories.Where(folder => !Within(Full(folder), start)).ToList();
+        List<string> worktrees = workstream.AddDirectories.Where(folder => Within(Full(folder), start)).Select(Full).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        List<string> others = workstream.AddDirectories.Where(folder => !Within(Full(folder), start)).ToList();
         // A resume starts in the workstream folder only if it was recorded there; any other, such as a session started
         // before this rule, stays in the card's own folder and adds the workstream folder, so its conversation is found.
         if (resumedUnder is not null && !string.Equals(resumedUnder, ProjectFolderName(start), StringComparison.OrdinalIgnoreCase))
@@ -40,7 +40,7 @@ public static class StartFolders
                 null);
         }
 
-        var added = new[] { workstream.WorkingDirectory }.Concat(others)
+        List<string> added = new[] { workstream.WorkingDirectory }.Concat(others)
             .Where(folder => !string.IsNullOrWhiteSpace(folder))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -57,10 +57,10 @@ public static class StartFolders
     public static string ProjectFolderName(string folder)
     {
         ArgumentNullException.ThrowIfNull(folder);
-        var full = Full(folder);
-        var name = new StringBuilder(full.Length);
+        string full = Full(folder);
+        StringBuilder name = new StringBuilder(full.Length);
 
-        foreach (var character in full)
+        foreach (char character in full)
         {
             name.Append(char.IsAsciiLetterOrDigit(character) ? character : '-');
         }
@@ -71,8 +71,8 @@ public static class StartFolders
     // The single workstream folder all the card's worktrees are in, when it is a plain folder that exists.
     private static string? WorkstreamFolder(Workstream workstream, string worktreesFolder)
     {
-        var root = Full(worktreesFolder);
-        var folders = workstream.AddDirectories
+        string root = Full(worktreesFolder);
+        List<string> folders = workstream.AddDirectories
             .Select(Full)
             .Select(folder => Path.GetDirectoryName(folder) is { } parent && string.Equals(Path.GetDirectoryName(parent), root, StringComparison.OrdinalIgnoreCase) ? parent : null)
             .OfType<string>()
@@ -93,12 +93,12 @@ public static class StartFolders
 
     private static string Told(string startsIn, string holder, IReadOnlyList<string> worktrees)
     {
-        var text = new StringBuilder();
+        StringBuilder text = new StringBuilder();
         text.AppendLine(string.Equals(startsIn, holder, StringComparison.OrdinalIgnoreCase)
             ? $"This session starts in {holder}, the folder that holds your repositories:"
             : $"This session starts in {startsIn}; your repositories are in {holder}:");
 
-        foreach (var worktree in worktrees)
+        foreach (string worktree in worktrees)
         {
             text.AppendLine($"- {worktree}");
         }
@@ -116,14 +116,14 @@ public static class StartFolders
             return null;
         }
 
-        var name = ProjectFolderName(RepositoryRoot.MainOf(recordsFolder) ?? recordsFolder);
+        string name = ProjectFolderName(RepositoryRoot.MainOf(recordsFolder) ?? recordsFolder);
 
         return name.Length > 200 ? null : Path.Combine(claudeProjectsFolder, name, "memory");
     }
 
     private static string Full(string path)
     {
-        var full = Path.GetFullPath(path.Replace('/', Path.DirectorySeparatorChar));
+        string full = Path.GetFullPath(path.Replace('/', Path.DirectorySeparatorChar));
 
         return string.Equals(Path.GetPathRoot(full), full, StringComparison.OrdinalIgnoreCase) ? full : Path.TrimEndingDirectorySeparator(full);
     }

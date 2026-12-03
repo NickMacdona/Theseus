@@ -47,9 +47,9 @@ public sealed record ProjectUpdaterCard(string Title, string WorkingDirectory, s
         ArgumentNullException.ThrowIfNull(problem);
         ArgumentNullException.ThrowIfNull(shape);
 
-        var file = Path.Combine(folder, ProjectCatalog.ProjectFileName);
+        string file = Path.Combine(folder, ProjectCatalog.ProjectFileName);
 
-        var title = $"Update the project file of {project}";
+        string title = $"Update the project file of {project}";
 
         return new ProjectUpdaterCard(title, folder, string.Join(Environment.NewLine,
             $"Theseus cannot read {file}: {problem.Trim().TrimEnd('.')}.",

@@ -16,7 +16,7 @@ public static class TheseusStatusFile
     {
         try
         {
-            var text = AtomicFile.TryReadAllText(path ?? DefaultPath);
+            string? text = AtomicFile.TryReadAllText(path ?? DefaultPath);
 
             return string.IsNullOrWhiteSpace(text) ? null : JsonSerializer.Deserialize<TheseusStatus>(text, TheseusJson.Readable);
         }
@@ -31,7 +31,7 @@ public static class TheseusStatusFile
     {
         try
         {
-            var target = path ?? DefaultPath;
+            string target = path ?? DefaultPath;
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             AtomicFile.WriteAllText(target, JsonSerializer.Serialize(status, TheseusJson.Readable));
         }
@@ -48,7 +48,7 @@ public static class TheseusStatusFile
     {
         try
         {
-            using var process = Process.GetProcessById(processId);
+            using Process process = Process.GetProcessById(processId);
 
             return !process.HasExited && process.ProcessName.Equals("Theseus", StringComparison.OrdinalIgnoreCase);
         }

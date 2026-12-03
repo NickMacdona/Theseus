@@ -1,4 +1,5 @@
 using Theseus.Model.Projects;
+using Theseus.Model.Proposals;
 
 namespace Theseus.App.ViewModels;
 
@@ -72,7 +73,7 @@ public sealed partial class ShellViewModel
             return Theseus.Model.Proposals.ProposalApproval.Refused($"{proposal.RequesterKey} is not in a project, so its proposals wait for the user.");
         }
 
-        var made = Approve(proposal, startNow, bySession: true);
+        ProposalApproval made = Approve(proposal, startNow, bySession: true);
 
         // The card is made before its row is written, so a row that could not be written leaves it ad hoc: say so.
         return made.Key is { } key && !string.Equals(Board.Card(key)?.Workstream.Project, project, StringComparison.OrdinalIgnoreCase)

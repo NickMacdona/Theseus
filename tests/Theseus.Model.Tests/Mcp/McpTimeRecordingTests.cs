@@ -54,7 +54,7 @@ public class McpTimeRecordingTests
         _intervals = [new AttentionInterval(AttentionKind.Machine, "alpha", Nine, Nine.AddHours(1)) { Session = "session-1" }];
         _handler.LockWaits = () => [new LockWait("alpha", "session-1", "tests", Nine.AddMinutes(10), Nine.AddMinutes(25))];
 
-        var report = TimeFor("2026-11-27T09:00:00Z");
+        JsonNode report = TimeFor("2026-11-27T09:00:00Z");
 
         Assert.That((report["machineMinutes"]!.GetValue<int>(), report["lockWaitMinutes"]!.GetValue<int>()), Is.EqualTo((45, 15)));
     }
@@ -68,7 +68,7 @@ public class McpTimeRecordingTests
             new AttentionInterval(AttentionKind.Attended, "alpha", Nine.AddMinutes(20), Nine.AddMinutes(30)) { Source = AttentionSampling.TerminalSource },
         ];
 
-        var report = TimeFor("2026-11-27T09:00:00Z");
+        JsonNode report = TimeFor("2026-11-27T09:00:00Z");
 
         Assert.That((report["attendedInTheseusMinutes"]!.GetValue<int>(), report["attendedInTerminalMinutes"]!.GetValue<int>()),
             Is.EqualTo((20, 10)));
@@ -79,7 +79,7 @@ public class McpTimeRecordingTests
     {
         _handler.MethodBreaksRecorded = () => [new MethodBreak(MethodBreaks.AllTimeRecorded, Nine, "x")];
 
-        var report = TimeFor("2026-11-27T09:00:00Z");
+        JsonNode report = TimeFor("2026-11-27T09:00:00Z");
 
         Assert.That(report["attendedMinutes"], Is.Null);
         Assert.That(report["attended"]!.GetValue<string>(), Does.StartWith(MethodBreaks.UnmeasuredLabel));
@@ -91,7 +91,7 @@ public class McpTimeRecordingTests
     {
         _handler.MethodBreaksRecorded = () => [new MethodBreak(MethodBreaks.AllTimeRecorded, Nine.AddMinutes(30), "machine time counts every session")];
 
-        var report = TimeFor("2026-11-27T09:00:00Z");
+        JsonNode report = TimeFor("2026-11-27T09:00:00Z");
 
         Assert.That(report["measurementChanged"]!.GetValue<string>(), Does.Contain("Measurement changed on 2026-11-27"));
     }
@@ -112,7 +112,7 @@ public class McpTimeRecordingTests
 
     private JsonNode TimeFor(string from)
     {
-        var response = _handler.Handle("session-1", new JsonObject
+        McpResponse response = _handler.Handle("session-1", new JsonObject
         {
             ["jsonrpc"] = "2.0", ["id"] = 2, ["method"] = "tools/call",
             ["params"] = new JsonObject { ["name"] = "time_for", ["arguments"] = new JsonObject { ["issue"] = "KITE-1", ["from"] = from } },

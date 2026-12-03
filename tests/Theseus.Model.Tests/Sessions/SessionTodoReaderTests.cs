@@ -36,7 +36,7 @@ public class SessionTodoReaderTests
             }
             """);
 
-        var todo = _reader.Read(SessionId).Single();
+        SessionTodo todo = _reader.Read(SessionId).Single();
 
         Assert.That(todo.Subject, Is.EqualTo("Port Core TextRenderingTests (17) to KITE"));
         Assert.That(todo.ActiveForm, Is.EqualTo("Porting TextRenderingTests"));
@@ -46,7 +46,7 @@ public class SessionTodoReaderTests
     [Test]
     public void Read_OrdersTheListTheWayTheSessionNumberedItRatherThanAlphabetically()
     {
-        foreach (var id in new[] { "1", "2", "10" })
+        foreach (string? id in new[] { "1", "2", "10" })
         {
             Write(id, $$"""{"id":"{{id}}","subject":"Item {{id}}","status":"pending"}""");
         }

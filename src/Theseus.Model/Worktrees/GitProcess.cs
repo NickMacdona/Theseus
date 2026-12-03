@@ -28,11 +28,11 @@ public sealed class GitProcess : IGit
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var cap = IsChange(arguments) ? _changeCap : _queryCap;
+        TimeSpan cap = IsChange(arguments) ? _changeCap : _queryCap;
 
         try
         {
-            var start = new ProcessStartInfo("git")
+            ProcessStartInfo start = new ProcessStartInfo("git")
             {
                 WorkingDirectory = workingDirectory,
                 UseShellExecute = false,
@@ -44,20 +44,20 @@ public sealed class GitProcess : IGit
             // A credential prompt would wait for a person who is not there.
             start.Environment["GIT_TERMINAL_PROMPT"] = "0";
 
-            foreach (var argument in arguments)
+            foreach (string argument in arguments)
             {
                 start.ArgumentList.Add(argument);
             }
 
-            using var git = Process.Start(start);
+            using Process? git = Process.Start(start);
 
             if (git is null)
             {
                 return new GitResult(-1, string.Empty, "git could not be started");
             }
 
-            var output = git.StandardOutput.ReadToEndAsync();
-            var error = git.StandardError.ReadToEndAsync();
+            Task<string> output = git.StandardOutput.ReadToEndAsync();
+            Task<string> error = git.StandardError.ReadToEndAsync();
 
             if (!git.WaitForExit(cap))
             {
@@ -83,7 +83,7 @@ public sealed class GitProcess : IGit
 
     private static bool IsChange(string[] arguments)
     {
-        var at = Array.IndexOf(arguments, "worktree");
+        int at = Array.IndexOf(arguments, "worktree");
 
         return at >= 0 && at + 1 < arguments.Length && arguments[at + 1] is "add" or "remove";
     }

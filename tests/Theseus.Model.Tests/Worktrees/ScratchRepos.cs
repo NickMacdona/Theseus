@@ -28,11 +28,11 @@ internal sealed class ScratchRepos : IDisposable
     /// <summary>Makes a repo with one commit on main, pushed to its origin, and returns its clone.</summary>
     public string Repo(string name)
     {
-        var origin = Path.Combine(Root, "origins", $"{name}.git");
+        string origin = Path.Combine(Root, "origins", $"{name}.git");
         Directory.CreateDirectory(origin);
         Must(origin, "init", "--bare", "-b", "main");
 
-        var clone = Path.Combine(Clones, "github", "owner", name);
+        string clone = Path.Combine(Clones, "github", "owner", name);
         Directory.CreateDirectory(Path.GetDirectoryName(clone)!);
         Must(Root, "clone", origin, clone);
         File.WriteAllText(Path.Combine(clone, "readme.txt"), name);
@@ -60,7 +60,7 @@ internal sealed class ScratchRepos : IDisposable
 
     public GitResult Must(string folder, params string[] arguments)
     {
-        var result = Git.Run(folder, ["-c", "core.hooksPath=", .. arguments]);
+        GitResult result = Git.Run(folder, ["-c", "core.hooksPath=", .. arguments]);
 
         Assert.That(result.Succeeded, Is.True, $"git {string.Join(' ', arguments)} in {folder}: {result.Error}");
 
@@ -69,7 +69,7 @@ internal sealed class ScratchRepos : IDisposable
 
     public string? Upstream(string folder, string branch)
     {
-        var result = Git.Run(folder, "rev-parse", "--abbrev-ref", $"{branch}@{{upstream}}");
+        GitResult result = Git.Run(folder, "rev-parse", "--abbrev-ref", $"{branch}@{{upstream}}");
 
         return result.Succeeded ? result.Output.Trim() : null;
     }
@@ -85,7 +85,7 @@ internal sealed class ScratchRepos : IDisposable
         }
 
         // Git writes its objects read-only.
-        foreach (var file in Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories))
+        foreach (string file in Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories))
         {
             File.SetAttributes(file, FileAttributes.Normal);
         }

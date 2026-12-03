@@ -44,7 +44,7 @@ public sealed record ProjectViewActions(
 
     /// <summary>
     /// Whether the owner has opened a later report, by link id and the report's time; null treats none as opened.
-    /// Opening it clears its box's line (Nigel, 2026-11-23).
+    /// Opening it clears its box's line.
     /// </summary>
     public Func<string, DateTimeOffset, bool>? ReportOpened { get; init; }
 
@@ -52,7 +52,7 @@ public sealed record ProjectViewActions(
     public Action<string, DateTimeOffset, string>? OpenReport { get; init; }
 
     /// <summary>
-    /// Opens a piece's Records window, a stage's document chosen when one is named (Nigel, 2026-11-22);
+    /// Opens a piece's Records window, a stage's document chosen when one is named;
     /// when null, Open records opens the folder as before.
     /// </summary>
     public Action<PieceOfWork, string?>? ShowRecords { get; init; }
@@ -62,7 +62,7 @@ public sealed record ProjectViewActions(
 
     /// <summary>
     /// A piece's card's own board actions, for its box and Properties: Archive, Remove from project or Unlink from its
-    /// parent, Properties (Nigel, 2026-11-22; item 3 and walkthrough row 32, 2026-11-23); null in tests.
+    /// parent, Properties; null in tests.
     /// </summary>
     public Func<PieceOfWork, IReadOnlyList<PieceActionViewModel>>? CardActions { get; init; }
 
@@ -108,13 +108,13 @@ public sealed record ProjectViewActions(
     /// <summary>Clear up verifiers… for a project: stops, archives and rejects the verifier cards that should not be kept.</summary>
     public Action<string>? ClearVerifiers { get; init; }
 
-    /// <summary>Resets a card's tripped breaker, by key (Nigel, 2026-11-24).</summary>
+    /// <summary>Resets a card's tripped breaker, by key.</summary>
     public Action<string>? ResetBreaker { get; init; }
 
     /// <summary>Resets a card's tripped breaker and starts it, by key: the line's button for a card Theseus made.</summary>
     public Action<string>? ResetBreakerAndStart { get; init; }
 
-    /// <summary>Check it now, by card key: the next step of its piece's independent check (Nigel, 2026-11-28); null offers none.</summary>
+    /// <summary>Check it now, by card key: the next step of its piece's independent check; null offers none.</summary>
     public Action<string>? CheckNow { get; init; }
 
     /// <summary>Starts a project's scenario writer again, by its key: the Waits question's Run it again.</summary>
@@ -122,7 +122,7 @@ public sealed record ProjectViewActions(
 
     /// <summary>
     /// Opens another project at a place in it, for a link in a question to a card of the asking card's project when another
-    /// project is open (Nigel, 2026-12-02).
+    /// project is open.
     /// </summary>
     public Action<ViewPlace>? GoToPlace { get; init; }
 

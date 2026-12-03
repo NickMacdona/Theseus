@@ -20,7 +20,7 @@ public class NewWorkstreamPlacementTests
     [Test]
     public void Open_OffersTheBoardsCellsAndStartsOnTheFirstOne()
     {
-        var composer = Composer(out _);
+        NewWorkstreamViewModel composer = Composer(out _);
 
         composer.OpenCommand.Execute(null);
 
@@ -37,7 +37,7 @@ public class NewWorkstreamPlacementTests
     [Test]
     public void Create_SaysWhichCellTheWorkstreamBelongsIn()
     {
-        var composer = Composer(out var created);
+        NewWorkstreamViewModel composer = Composer(out List<NewWorkstream>? created);
 
         composer.OpenCommand.Execute(null);
         composer.Title = "Contact forms";
@@ -54,7 +54,7 @@ public class NewWorkstreamPlacementTests
     [Test]
     public void HasAreas_IsFalseOnABoardWithOneRowBecauseThatIsNotAChoice()
     {
-        var composer = Composer(out _, areas: ["Research"]);
+        NewWorkstreamViewModel composer = Composer(out _, areas: ["Research"]);
 
         composer.OpenCommand.Execute(null);
 
@@ -64,7 +64,7 @@ public class NewWorkstreamPlacementTests
     [Test]
     public void Place_PutsTheCardInTheCellItWasCreatedIn()
     {
-        var fixture = new BoardFixture(lanes: Stages, areas: Areas).With("one");
+        BoardFixture fixture = new BoardFixture(lanes: Stages, areas: Areas).With("one");
         fixture.Board.Refresh();
 
         fixture.Board.Place("one", "Done", "Dev");
@@ -76,7 +76,7 @@ public class NewWorkstreamPlacementTests
     [Test]
     public void Place_KeepsTheCardOnTheBoardWhenItIsGivenACellTheBoardDoesNotHave()
     {
-        var fixture = new BoardFixture(lanes: Stages, areas: Areas).With("one", "In progress", "Dev");
+        BoardFixture fixture = new BoardFixture(lanes: Stages, areas: Areas).With("one", "In progress", "Dev");
         fixture.Board.Refresh();
 
         fixture.Board.Place("one", "Nowhere", "Nobody");
@@ -88,7 +88,7 @@ public class NewWorkstreamPlacementTests
     [Test]
     public void Place_DoesNothingForAWorkstreamTheBoardDoesNotHold()
     {
-        var fixture = new BoardFixture(lanes: Stages, areas: Areas).With("one");
+        BoardFixture fixture = new BoardFixture(lanes: Stages, areas: Areas).With("one");
         fixture.Board.Refresh();
 
         Assert.DoesNotThrow(() => fixture.Board.Place("never-made", "Done", "Dev"));
@@ -97,7 +97,7 @@ public class NewWorkstreamPlacementTests
     private static NewWorkstreamViewModel Composer(
         out List<NewWorkstream> created, IReadOnlyList<string>? areas = null)
     {
-        var made = new List<NewWorkstream>();
+        List<NewWorkstream> made = new List<NewWorkstream>();
 
         created = made;
 

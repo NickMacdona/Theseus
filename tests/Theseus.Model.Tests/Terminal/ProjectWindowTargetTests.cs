@@ -22,7 +22,7 @@ public class ProjectWindowTargetTests
     [Test]
     public void ALiveSessionLaunchedIntoTheProjectsWindow_IsTheOneUsed()
     {
-        var target = ProjectWindowTarget.For("p", Window,
+        ProjectWindowTarget target = ProjectWindowTarget.For("p", Window,
             [("other", "s2", true), ("a-card", "s1", true)],
             [Run("s1", Window, 9), Run("s2", "theseus-dev", 9, "other")]);
 
@@ -32,7 +32,7 @@ public class ProjectWindowTargetTests
     [Test]
     public void WithNoLiveSession_ThereIsNoneAndTheReasonSaysSo()
     {
-        var target = ProjectWindowTarget.For("p", Window, [("a-card", "s1", false)], [Run("s1", Window, 9)]);
+        ProjectWindowTarget target = ProjectWindowTarget.For("p", Window, [("a-card", "s1", false)], [Run("s1", Window, 9)]);
 
         Assert.That(target.SessionId, Is.Null);
         Assert.That(target.Reason, Is.EqualTo($"No session of p is running, so its window {Window} has nothing to bring forward"));
@@ -41,7 +41,7 @@ public class ProjectWindowTargetTests
     [Test]
     public void ALiveSessionLaunchedElsewhere_IsNotUsed_AndTheReasonSaysWhy()
     {
-        var target = ProjectWindowTarget.For("p", Window, [("a-card", "s1", true)], [Run("s1", "theseus-dev", 9)]);
+        ProjectWindowTarget target = ProjectWindowTarget.For("p", Window, [("a-card", "s1", true)], [Run("s1", "theseus-dev", 9)]);
 
         Assert.That(target.SessionId, Is.Null);
         Assert.That(target.Reason, Does.StartWith($"None of p's running sessions was launched into {Window}"));
@@ -50,9 +50,9 @@ public class ProjectWindowTargetTests
     [Test]
     public void ASessionsLatestRun_Decides()
     {
-        var resumedElsewhere = ProjectWindowTarget.For("p", Window, [("a-card", "s1", true)],
+        ProjectWindowTarget resumedElsewhere = ProjectWindowTarget.For("p", Window, [("a-card", "s1", true)],
             [Run("s1", Window, 9), Run("s1", "theseus-dev", 10)]);
-        var resumedHere = ProjectWindowTarget.For("p", Window, [("a-card", "s1", true)],
+        ProjectWindowTarget resumedHere = ProjectWindowTarget.For("p", Window, [("a-card", "s1", true)],
             [Run("s1", "theseus-dev", 9), Run("s1", Window, 10)]);
 
         Assert.That((resumedElsewhere.SessionId, resumedHere.SessionId), Is.EqualTo(((string?)null, "s1")));
@@ -62,7 +62,7 @@ public class ProjectWindowTargetTests
     public void AResumeRemintedUnderANewSession_StillCountsByItsCard()
     {
         // The card now follows s2, the reminted session; the run it was launched as still says s1.
-        var target = ProjectWindowTarget.For("p", Window, [("a-card", "s2", true)], [Run("s1", Window, 9)]);
+        ProjectWindowTarget target = ProjectWindowTarget.For("p", Window, [("a-card", "s2", true)], [Run("s1", Window, 9)]);
 
         Assert.That(target.SessionId, Is.EqualTo("s2"));
     }

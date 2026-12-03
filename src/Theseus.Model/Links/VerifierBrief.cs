@@ -1,7 +1,7 @@
 namespace Theseus.Model.Links;
 
 /// <summary>
-/// A verifier card's fixed brief, in the words of the verifier-card spec (AC 11, approved by Nigel 2026-11-19). Its
+/// A verifier card's fixed brief, in the words of the verifier-card spec. Its
 /// summary is limited to a verdict per scenario, because the card it checks reads that summary and must not learn the
 /// scenarios from it.
 /// </summary>

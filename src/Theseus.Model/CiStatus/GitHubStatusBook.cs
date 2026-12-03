@@ -36,7 +36,7 @@ public sealed class GitHubStatusBook
     /// <summary>How often each repository is read when <paramref name="repositories"/> are polled.</summary>
     public static TimeSpan Interval(int repositories)
     {
-        var spread = TimeSpan.FromMinutes(60.0 * CallsPerRead * Math.Max(repositories, 1) / PollingCallsPerHour);
+        TimeSpan spread = TimeSpan.FromMinutes(60.0 * CallsPerRead * Math.Max(repositories, 1) / PollingCallsPerHour);
 
         return spread > MinimumInterval ? spread : MinimumInterval;
     }
@@ -48,7 +48,7 @@ public sealed class GitHubStatusBook
     /// <summary>Until when GitHub refuses calls without a token, or null when it does not now.</summary>
     public DateTimeOffset? LimitedUntil(DateTimeOffset now)
     {
-        var fromReadings = _readings.Values
+        DateTimeOffset? fromReadings = _readings.Values
             .Where(reading => reading.Kind == RepoReadingKind.Limited && reading.LimitResetsAt > now)
             .Select(reading => reading.LimitResetsAt)
             .Max();
@@ -76,7 +76,7 @@ public sealed class GitHubStatusBook
     {
         ArgumentNullException.ThrowIfNull(repos);
 
-        var distinct = repos.DistinctBy(repo => repo.Key).ToList();
+        List<GitHubRepoRef> distinct = repos.DistinctBy(repo => repo.Key).ToList();
         Polled = distinct.Count;
 
         if (LimitedUntil(now) is not null)
@@ -87,7 +87,7 @@ public sealed class GitHubStatusBook
         if (refresh)
         {
             // Refresh never takes the calls left below the reserve (review should-fix 3).
-            var affordable = Budget is { } budget && budget.ResetsAt > now
+            int affordable = Budget is { } budget && budget.ResetsAt > now
                 ? Math.Max(0, (budget.Remaining - Reserve) / CallsPerRead)
                 : distinct.Count;
 

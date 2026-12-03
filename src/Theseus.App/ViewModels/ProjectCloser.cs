@@ -69,9 +69,9 @@ public sealed class ProjectCloser
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        var running = project.StopPlan?.Keys ?? [];
-        var members = Members(project.Name, project.MemberKeys);
-        var cards = Cards(members, running);
+        IReadOnlyList<string> running = project.StopPlan?.Keys ?? [];
+        List<string> members = Members(project.Name, project.MemberKeys);
+        List<ProjectCloseCard> cards = Cards(members, running);
 
         return ProjectClose.For(kind, project.Title, cards, DutiesToPause(members).Count,
             _settings.Read().Duties.QueueIsOn(project.Name));
@@ -86,7 +86,7 @@ public sealed class ProjectCloser
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        var plan = Plan(project, kind);
+        ProjectClose plan = Plan(project, kind);
 
         if (!_confirm(plan.Caption, plan.Question, plan.Action))
         {
@@ -95,8 +95,8 @@ public sealed class ProjectCloser
 
         _stop(project);
 
-        var covered = project.StopPlan?.Keys ?? [];
-        var members = Members(project.Name, project.MemberKeys);
+        IReadOnlyList<string> covered = project.StopPlan?.Keys ?? [];
+        List<string> members = Members(project.Name, project.MemberKeys);
         List<WorkstreamCardViewModel> others =
         [
             .. members.Where(key => !covered.Contains(key, StringComparer.OrdinalIgnoreCase))
@@ -108,10 +108,10 @@ public sealed class ProjectCloser
             StopCards?.Invoke(others);
         }
 
-        var paused = new List<string>();
-        var reason = kind == ProjectClosureKind.Archived ? "its project is archived" : "its project is closed";
+        List<string> paused = new List<string>();
+        string reason = kind == ProjectClosureKind.Archived ? "its project is archived" : "its project is closed";
 
-        foreach (var duty in DutiesToPause(members))
+        foreach (Duty duty in DutiesToPause(members))
         {
             if (_duties!.Pause(duty.Id, Duty.Theseus, reason) is { PausedBy: Duty.Theseus })
             {
@@ -124,7 +124,7 @@ public sealed class ProjectCloser
 
         ArchiveDue(project.Name, project.MemberKeys);
 
-        var word = kind == ProjectClosureKind.Archived ? "Archived" : "Closed";
+        string word = kind == ProjectClosureKind.Archived ? "Archived" : "Closed";
         _notice($"{word} {project.Title}. It is under Archived on the board until you reopen it.");
         Changed?.Invoke();
 
@@ -139,7 +139,7 @@ public sealed class ProjectCloser
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        var (settings, closure) = ProjectClosures.Reopen(_settings.Read(), name);
+        (TheseusSettings? settings, ProjectClosure? closure) = ProjectClosures.Reopen(_settings.Read(), name);
 
         if (closure is null)
         {
@@ -148,7 +148,7 @@ public sealed class ProjectCloser
 
         _settings.Write(settings);
 
-        foreach (var id in closure.PausedDuties)
+        foreach (string id in closure.PausedDuties)
         {
             if (_duties?.Get(id) is { PausedBy: Duty.Theseus })
             {
@@ -176,21 +176,21 @@ public sealed class ProjectCloser
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(memberKeys);
 
-        var closure = ProjectClosures.Of(_settings.Read(), name);
+        ProjectClosure? closure = ProjectClosures.Of(_settings.Read(), name);
 
         if (closure is not { Kind: ProjectClosureKind.Archived })
         {
             return;
         }
 
-        var due = ProjectClosures.DueToArchive(closure, Cards(Members(name, memberKeys), []));
+        IReadOnlyList<string> due = ProjectClosures.DueToArchive(closure, Cards(Members(name, memberKeys), []));
 
         if (due.Count == 0)
         {
             return;
         }
 
-        foreach (var card in due.Select(_cardOf).OfType<WorkstreamCardViewModel>())
+        foreach (WorkstreamCardViewModel card in due.Select(_cardOf).OfType<WorkstreamCardViewModel>())
         {
             _archive(card);
         }

@@ -16,7 +16,7 @@ public class FoldHeadingMarkupTests
     [Test]
     public void Waits_LaterHeading_IsAFoldHeading()
     {
-        var later = XDocument.Load(Path.Combine(AppRoot(), "WaitsWindow.xaml")).Descendants(Presentation + "ToggleButton")
+        XElement later = XDocument.Load(Path.Combine(AppRoot(), "WaitsWindow.xaml")).Descendants(Presentation + "ToggleButton")
             .Single(toggle => (string?)toggle.Attribute(Xaml + "Name") == "LaterToggle");
 
         Assert.That((string?)later.Attribute("Style"), Is.EqualTo("{DynamicResource FoldHeading}"));
@@ -25,7 +25,7 @@ public class FoldHeadingMarkupTests
     [Test]
     public void AFoldHeading_DoesNotChangeItsLookWhenOpen()
     {
-        var style = XDocument.Load(Path.Combine(AppRoot(), "Themes", "Interactive.xaml")).Descendants(Presentation + "Style")
+        XElement style = XDocument.Load(Path.Combine(AppRoot(), "Themes", "Interactive.xaml")).Descendants(Presentation + "Style")
             .Single(each => (string?)each.Attribute(Xaml + "Key") == "FoldHeading");
 
         Assert.That(style.Descendants(Presentation + "Trigger").Select(trigger => (string?)trigger.Attribute("Property")),

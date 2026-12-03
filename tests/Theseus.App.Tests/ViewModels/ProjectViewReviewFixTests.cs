@@ -12,9 +12,9 @@ public class ProjectViewReviewFixTests
     [Test]
     public void AProjectCard_IsNotMoved_WhereCardsCannotBeDropped()
     {
-        var fixture = new BoardFixture().With("ad-hoc");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc");
         fixture.Board.Refresh();
-        var project = new ProjectCardViewModel("p", "P");
+        ProjectCardViewModel project = new ProjectCardViewModel("p", "P");
         fixture.Board.ShowProjects([project]);
         fixture.Board.ColumnsBySessionState = true;
         fixture.Board.RowsByProject = true;

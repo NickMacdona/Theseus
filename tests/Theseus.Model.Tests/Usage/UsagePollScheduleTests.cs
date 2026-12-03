@@ -52,11 +52,11 @@ public class UsagePollScheduleTests
     public void RecordThrottled_DoublesTheWaitEachTimeTheServiceRefuses()
     {
         _schedule.RecordThrottled();
-        var first = _schedule.NextAllowedUtc - _clock.UtcNow;
+        TimeSpan first = _schedule.NextAllowedUtc - _clock.UtcNow;
 
         _clock.Advance(first);
         _schedule.RecordThrottled();
-        var second = _schedule.NextAllowedUtc - _clock.UtcNow;
+        TimeSpan second = _schedule.NextAllowedUtc - _clock.UtcNow;
 
         Assert.That(second, Is.EqualTo(first * 2));
     }
@@ -64,7 +64,7 @@ public class UsagePollScheduleTests
     [Test]
     public void RecordThrottled_StopsGrowingAtTheCeiling()
     {
-        for (var attempt = 0; attempt < 10; attempt++)
+        for (int attempt = 0; attempt < 10; attempt++)
         {
             _schedule.RecordThrottled();
             _clock.Advance(_schedule.NextAllowedUtc - _clock.UtcNow);

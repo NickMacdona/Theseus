@@ -37,9 +37,9 @@ public class HoldoutChecksTests
     [Test]
     public void ARecordedRepositoryWithNoClone_RefusesVerifyWithItsReason_AndOffersSetTheHoldoutFolder()
     {
-        var home = Path.Combine(_root, "src", "Repo");
+        string home = Path.Combine(_root, "src", "Repo");
         Directory.CreateDirectory(home);
-        var checks = new HoldoutChecks(_root);
+        HoldoutChecks checks = new HoldoutChecks(_root);
         checks.Refresh(Chosen(), _ => new HoldoutConvention(home, new RecordedHoldout(null)), [Card()]);
 
         Assert.That(checks.WhyCannotVerify(Card(), "A card"), Is.EqualTo(
@@ -51,7 +51,7 @@ public class HoldoutChecksTests
     [Test]
     public void ARecordedRepositoryWithNoHomeClone_SaysNeitherIsFound()
     {
-        var checks = new HoldoutChecks(_root);
+        HoldoutChecks checks = new HoldoutChecks(_root);
         checks.Refresh(Chosen(), _ => new HoldoutConvention(null, new RecordedHoldout("Repo-holdout")), [Card()]);
 
         Assert.That(checks.WhyCannotVerify(Card(), "A card"),
@@ -61,7 +61,7 @@ public class HoldoutChecksTests
     [Test]
     public void CardsInNoProject_AlwaysUseTheseussOwnAdHocFolder_WhateverIsChosen()
     {
-        var checks = new HoldoutChecks(_root);
+        HoldoutChecks checks = new HoldoutChecks(_root);
         checks.Refresh(new Dictionary<string, string> { [""] = Path.Combine(_root, "mine") },
             _ => new HoldoutConvention(_root, new RecordedHoldout(null)), [Card(project: null)]);
 
@@ -71,7 +71,7 @@ public class HoldoutChecksTests
     [Test]
     public void AProjectWithNoScenarios_SaysSo_AndOffersWriteScenarios()
     {
-        var checks = new HoldoutChecks(_root);
+        HoldoutChecks checks = new HoldoutChecks(_root);
         checks.Refresh(Chosen(), _ => HoldoutConvention.None, [Card()]);
 
         Assert.That(checks.WhyCannotVerify(Card(), "A card"), Is.EqualTo("No holdout scenarios for this project yet"));
@@ -81,7 +81,7 @@ public class HoldoutChecksTests
     [Test]
     public void ScenariosWritten_AreSeenAtTheNextRefresh_NotOnEveryQuery()
     {
-        var checks = new HoldoutChecks(_root);
+        HoldoutChecks checks = new HoldoutChecks(_root);
         checks.Refresh(Chosen(), _ => HoldoutConvention.None, [Card()]);
         Directory.CreateDirectory(Path.GetDirectoryName(Scenario("p"))!);
         File.WriteAllText(Scenario("p"), "Checks: a-card");
@@ -96,7 +96,7 @@ public class HoldoutChecksTests
     [Test]
     public void ScenariosThatNameOtherWork_MakeNoVerifierForThisBuild_AndSayWhy()
     {
-        var checks = new HoldoutChecks(_root);
+        HoldoutChecks checks = new HoldoutChecks(_root);
         Directory.CreateDirectory(Path.GetDirectoryName(Scenario("p"))!);
         File.WriteAllText(Scenario("p"), "# Stop with handoff\nChecks: another-card\n");
         checks.Refresh(Chosen(), _ => HoldoutConvention.None, [Card()]);
@@ -110,8 +110,8 @@ public class HoldoutChecksTests
     [Test]
     public void AScenarioNamingTheBuildsSlug_LetsItBeVerified()
     {
-        var card = ProjectCards.Card("a-card", "p", slug: "verifier-runs");
-        var checks = new HoldoutChecks(_root);
+        Workstream card = ProjectCards.Card("a-card", "p", slug: "verifier-runs");
+        HoldoutChecks checks = new HoldoutChecks(_root);
         Directory.CreateDirectory(Path.GetDirectoryName(Scenario("p"))!);
         File.WriteAllText(Scenario("p"), "Checks: close-step, Verifier-Runs");
         checks.Refresh(Chosen(), _ => HoldoutConvention.None, [card]);
@@ -122,8 +122,8 @@ public class HoldoutChecksTests
     [Test]
     public void AChosenFolderThatIsMissing_SaysSo_AndOffersSetTheHoldoutFolder()
     {
-        var missing = Path.Combine(_root, "gone");
-        var checks = new HoldoutChecks(_root);
+        string missing = Path.Combine(_root, "gone");
+        HoldoutChecks checks = new HoldoutChecks(_root);
         checks.Refresh(Chosen(missing), _ => HoldoutConvention.None, [Card()]);
 
         Assert.That(checks.WhyCannotVerify(Card(), "A card"), Is.EqualTo($"The holdout folder {missing} is missing"));
@@ -133,7 +133,7 @@ public class HoldoutChecksTests
     [Test]
     public void SetTheHoldoutFolder_IsNeverOfferedForTheDefault()
     {
-        var checks = new HoldoutChecks(_root);
+        HoldoutChecks checks = new HoldoutChecks(_root);
         checks.Refresh(Chosen(), _ => HoldoutConvention.None, [Card()]);
 
         Assert.That(checks.WayOn(Card()), Is.Not.EqualTo(HoldoutWayOn.SetFolder));
@@ -142,7 +142,7 @@ public class HoldoutChecksTests
     [Test]
     public void AVerifierOrScenarioWriterOrArchivedCard_IsNotVerified_AndOffersNothing()
     {
-        var checks = new HoldoutChecks(_root);
+        HoldoutChecks checks = new HoldoutChecks(_root);
         checks.Refresh(Chosen(), _ => HoldoutConvention.None, [Card()]);
 
         Assert.That(checks.WhyCannotVerify(Card(role: WorkstreamRole.Verifier), "V"), Is.EqualTo("V checks or writes holdout scenarios itself"));
@@ -154,8 +154,8 @@ public class HoldoutChecksTests
     [Test]
     public void WhileACardIsWritingTheScenarios_WriteScenariosIsNotOfferedAgain()
     {
-        var checks = new HoldoutChecks(_root);
-        var writer = Card("writer", null, WorkstreamRole.ScenarioWriter) with
+        HoldoutChecks checks = new HoldoutChecks(_root);
+        Workstream writer = Card("writer", null, WorkstreamRole.ScenarioWriter) with
         {
             WorkingDirectory = Path.Combine(_root, "Theseus", "holdouts", "p"),
         };
@@ -169,7 +169,7 @@ public class HoldoutChecksTests
     [Test]
     public void AFolderThatCannotBeRead_LeavesWhetherABuildIsNamedUnknown_NotUnnamed()
     {
-        var checks = new HoldoutChecks(_root);
+        HoldoutChecks checks = new HoldoutChecks(_root);
         checks.Refresh(Chosen(Path.Combine(_root, "gone")), _ => HoldoutConvention.None, [Card()]);
 
         Assert.That(checks.Names(Card()), Is.Null,
@@ -179,10 +179,10 @@ public class HoldoutChecksTests
     [Test]
     public void AFolderWithScenariosNamingOtherWork_SaysTheBuildIsNotNamed()
     {
-        var scenario = Scenario("p");
+        string scenario = Scenario("p");
         Directory.CreateDirectory(Path.GetDirectoryName(scenario)!);
         File.WriteAllText(scenario, "# Stop\n\nChecks: other-work\n");
-        var checks = new HoldoutChecks(_root);
+        HoldoutChecks checks = new HoldoutChecks(_root);
         checks.Refresh(Chosen(), _ => HoldoutConvention.None, [Card()]);
 
         Assert.That(checks.Names(Card()), Is.False);

@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Win32;
 using Theseus.App.ViewModels;
+using Theseus.Model.Trust;
 
 namespace Theseus.App.Composition;
 
@@ -25,14 +27,14 @@ public sealed class SettingsModule(StartupState startup)
         {
             trust.ChooseFolder = () =>
             {
-                var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Choose a base folder to keep trusted" };
+                OpenFolderDialog dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Choose a base folder to keep trusted" };
 
                 return dialog.ShowDialog(startup.ActiveWindow) == true ? dialog.FolderName : null;
             };
 
             // An install that had a projects or worktrees folder gets the base folders' defaults once, and is told (1.3f).
-            var upgraded = trust.SetDefaultsOnUpgrade();
-            var kept = trust.Keep();
+            bool upgraded = trust.SetDefaultsOnUpgrade();
+            BaseTrustOutcome kept = trust.Keep();
 
             if (upgraded)
             {

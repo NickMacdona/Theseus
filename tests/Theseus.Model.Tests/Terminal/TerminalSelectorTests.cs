@@ -12,7 +12,7 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_PrefersTheExecutableHostingTheMostWindows()
     {
-        var resolution = TerminalSelector.Choose([Preview, Stable, Stable], Alias);
+        TerminalResolution resolution = TerminalSelector.Choose([Preview, Stable, Stable], Alias);
 
         Assert.That(resolution.ExecutablePath, Is.EqualTo(Stable));
         Assert.That(resolution.Source, Is.EqualTo(TerminalSource.RunningInstance));
@@ -21,7 +21,7 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_ReportsThatTwoPackagesAreRunningSoTheUserCanBeWarned()
     {
-        var resolution = TerminalSelector.Choose([Preview, Stable, Stable], Alias);
+        TerminalResolution resolution = TerminalSelector.Choose([Preview, Stable, Stable], Alias);
 
         Assert.That(resolution.DistinctRunningPackages, Is.EqualTo(2));
     }
@@ -29,7 +29,7 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_IgnoresTheAliasWhileAnythingIsRunningBecauseNamedWindowsDoNotCrossPackages()
     {
-        var resolution = TerminalSelector.Choose([Preview], Alias);
+        TerminalResolution resolution = TerminalSelector.Choose([Preview], Alias);
 
         Assert.That(resolution.ExecutablePath, Is.EqualTo(Preview));
     }
@@ -37,8 +37,8 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_BreaksATieDeterministicallySoTabsDoNotWanderBetweenRuns()
     {
-        var first = TerminalSelector.Choose([Preview, Stable], Alias);
-        var second = TerminalSelector.Choose([Stable, Preview], Alias);
+        TerminalResolution first = TerminalSelector.Choose([Preview, Stable], Alias);
+        TerminalResolution second = TerminalSelector.Choose([Stable, Preview], Alias);
 
         Assert.That(first.ExecutablePath, Is.EqualTo(second.ExecutablePath));
     }
@@ -46,7 +46,7 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_TreatsPathsCaseInsensitivelyBecauseWindowsDoes()
     {
-        var resolution = TerminalSelector.Choose([Stable, Stable.ToUpperInvariant(), Preview], Alias);
+        TerminalResolution resolution = TerminalSelector.Choose([Stable, Stable.ToUpperInvariant(), Preview], Alias);
 
         Assert.That(resolution.DistinctRunningPackages, Is.EqualTo(2));
         Assert.That(resolution.ExecutablePath, Is.EqualTo(Stable));
@@ -55,7 +55,7 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_FallsBackToTheAliasWhenNothingIsRunning()
     {
-        var resolution = TerminalSelector.Choose([], Alias);
+        TerminalResolution resolution = TerminalSelector.Choose([], Alias);
 
         Assert.That(resolution.ExecutablePath, Is.EqualTo(Alias));
         Assert.That(resolution.Source, Is.EqualTo(TerminalSource.ExecutionAlias));
@@ -64,7 +64,7 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_ReportsNoTerminalRatherThanGuessing()
     {
-        var resolution = TerminalSelector.Choose([], null);
+        TerminalResolution resolution = TerminalSelector.Choose([], null);
 
         Assert.That(resolution.Source, Is.EqualTo(TerminalSource.None));
         Assert.That(resolution.ExecutablePath, Is.Empty);
@@ -73,7 +73,7 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_SkipsBlankPathsFromProcessesItCouldNotInspect()
     {
-        var resolution = TerminalSelector.Choose(["", "   ", Stable], Alias);
+        TerminalResolution resolution = TerminalSelector.Choose(["", "   ", Stable], Alias);
 
         Assert.That(resolution.ExecutablePath, Is.EqualTo(Stable));
         Assert.That(resolution.DistinctRunningPackages, Is.EqualTo(1));
@@ -102,7 +102,7 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_PrefersAnInstalledStableTerminalOverTheAliasWhenNothingIsRunning()
     {
-        var resolution = TerminalSelector.Choose([], Alias, [Stable, Preview]);
+        TerminalResolution resolution = TerminalSelector.Choose([], Alias, [Stable, Preview]);
 
         Assert.That(resolution.ExecutablePath, Is.EqualTo(Stable),
             "both packages claim the alias, so on the first launch after a restart it opens preview");
@@ -124,8 +124,8 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_UsesTheAliasWhenOnlyOnePackageIsInstalled()
     {
-        var cold = TerminalSelector.Choose([], Alias, [Preview]);
-        var warm = TerminalSelector.Choose([Stable, Stable], Alias, [Stable]);
+        TerminalResolution cold = TerminalSelector.Choose([], Alias, [Preview]);
+        TerminalResolution warm = TerminalSelector.Choose([Stable, Stable], Alias, [Stable]);
 
         Assert.Multiple(() =>
         {
@@ -138,10 +138,10 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_GoesToTheAliasOnceWindowsHasRefusedAPackage()
     {
-        var refused = new RefusedTerminals();
+        RefusedTerminals refused = new RefusedTerminals();
         refused.Add(Stable);
 
-        var resolution = TerminalSelector.Choose([Stable], Alias, [Stable, Preview], refused);
+        TerminalResolution resolution = TerminalSelector.Choose([Stable], Alias, [Stable, Preview], refused);
 
         Assert.That((resolution.ExecutablePath, resolution.Source), Is.EqualTo((Alias, TerminalSource.RefusedFallback)),
             "the running instance is refused too, and the other package would be refused or would open the preview");
@@ -150,7 +150,7 @@ public class TerminalSelectorTests
     [Test]
     public void Choose_WithARefusalAndNoAlias_TriesWhatIsThere()
     {
-        var refused = new RefusedTerminals();
+        RefusedTerminals refused = new RefusedTerminals();
         refused.Add(Stable);
 
         Assert.That(TerminalSelector.Choose([], null, [Stable, Preview], refused).Source, Is.EqualTo(TerminalSource.RunningInstance),

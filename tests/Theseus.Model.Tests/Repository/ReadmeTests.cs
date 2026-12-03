@@ -14,13 +14,13 @@ public class ReadmeTests
     [Test]
     public void TheRuntimeTheReadmeAsksFor_IsTheOneTheAppTargets()
     {
-        var root = new SourceTree().Root;
-        var project = File.ReadAllText(new SourceTree().AppProjectFile);
-        var readme = File.ReadAllText(Path.Combine(root, "README.md"));
+        string root = new SourceTree().Root;
+        string project = File.ReadAllText(new SourceTree().AppProjectFile);
+        string readme = File.ReadAllText(Path.Combine(root, "README.md"));
 
-        var targeted = Regex.Match(project, @"<TargetFramework>net(\d+)\.0-windows</TargetFramework>").Groups[1].Value;
-        var named = Regex.Match(readme, @"\.NET (\d+) Desktop Runtime").Groups[1].Value;
-        var linked = Regex.Match(readme, @"dotnet\.microsoft\.com/download/dotnet/(\d+)\.0").Groups[1].Value;
+        string targeted = Regex.Match(project, @"<TargetFramework>net(\d+)\.0-windows</TargetFramework>").Groups[1].Value;
+        string named = Regex.Match(readme, @"\.NET (\d+) Desktop Runtime").Groups[1].Value;
+        string linked = Regex.Match(readme, @"dotnet\.microsoft\.com/download/dotnet/(\d+)\.0").Groups[1].Value;
 
         Assert.That(targeted, Is.Not.Empty, "the App project's target framework");
         Assert.That(named, Is.EqualTo(targeted), "the runtime the README names");

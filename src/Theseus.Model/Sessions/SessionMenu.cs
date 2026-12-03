@@ -5,7 +5,7 @@ namespace Theseus.Model.Sessions;
 ///
 /// Committing a jump list is a blocking COM call into the shell, made on the UI thread. It was being
 /// made on every change to the sessions list - seven times a refresh with six sessions running,
-/// whether or not anything had changed - and on 2026-09-15 a dump of the frozen board had the UI
+/// whether or not anything had changed - and a dump of the frozen board had the UI
 /// thread stuck inside it. The entries only change when a session starts, ends or is renamed, so
 /// that is the only time it needs committing.
 /// </summary>

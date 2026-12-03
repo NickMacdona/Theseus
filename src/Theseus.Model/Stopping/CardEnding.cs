@@ -33,7 +33,7 @@ public static class CardEnding
             return null;
         }
 
-        var since = facts.LastHandInUtc is { } handIn && handIn > facts.SessionStartedUtc ? handIn : facts.SessionStartedUtc;
+        DateTimeOffset since = facts.LastHandInUtc is { } handIn && handIn > facts.SessionStartedUtc ? handIn : facts.SessionStartedUtc;
 
         return facts.Role switch
         {

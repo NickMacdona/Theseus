@@ -63,7 +63,7 @@ public static class WindowPlacementFit
             return false;
         }
 
-        var visible = screens.Sum(screen => bounds.Intersect(screen).Area);
+        long visible = screens.Sum(screen => bounds.Intersect(screen).Area);
 
         if (visible < bounds.Area * MinimumVisible)
         {
@@ -72,7 +72,7 @@ public static class WindowPlacementFit
 
         // Area alone is not enough. A window can be three-quarters on screen with its title bar
         // above the top edge, and then it cannot be moved with a mouse at all.
-        var titleBar = new LayoutRect(bounds.X, bounds.Y, bounds.Width, Math.Min(GrabHeight, bounds.Height));
+        LayoutRect titleBar = new LayoutRect(bounds.X, bounds.Y, bounds.Width, Math.Min(GrabHeight, bounds.Height));
 
         return screens.Any(screen => titleBar.Intersect(screen) is { Height: > 0 } grab
                                      && grab.Width >= Math.Min(GrabWidth, bounds.Width));
@@ -88,8 +88,8 @@ public static class WindowPlacementFit
     /// </summary>
     private static LayoutRect Rescue(LayoutRect bounds, LayoutRect screen)
     {
-        var width = Math.Min(bounds.Width, screen.Width);
-        var height = Math.Min(bounds.Height, screen.Height);
+        int width = Math.Min(bounds.Width, screen.Width);
+        int height = Math.Min(bounds.Height, screen.Height);
 
         return new LayoutRect(
             Math.Clamp(bounds.X, screen.X, screen.X + screen.Width - width),

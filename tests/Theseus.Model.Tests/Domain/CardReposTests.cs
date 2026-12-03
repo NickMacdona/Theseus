@@ -30,7 +30,7 @@ public class CardReposTests
     [Test]
     public void AClone_IsOneRepo()
     {
-        var clone = Clone("api", "main");
+        string clone = Clone("api", "main");
 
         Assert.That(CardRepos.Find([clone]), Is.EqualTo(new[] { clone }));
     }
@@ -38,9 +38,9 @@ public class CardReposTests
     [Test]
     public void AWorktree_IsOneRepo_ReadThroughItsGitFile()
     {
-        var worktree = Worktree(Path.Combine("feature", "api"), "user/feature");
+        string worktree = Worktree(Path.Combine("feature", "api"), "user/feature");
 
-        var repos = CardRepos.Read([worktree]);
+        IReadOnlyList<CardRepo> repos = CardRepos.Read([worktree]);
 
         Assert.That(repos.Select(repo => repo.Path), Is.EqualTo(new[] { worktree }));
         Assert.That(repos[0].Branch, Is.EqualTo("user/feature"));
@@ -50,8 +50,8 @@ public class CardReposTests
     [Test]
     public void AFolderInsideARepo_CountsAsThatRepo()
     {
-        var clone = Clone("api", "main");
-        var inside = Directory.CreateDirectory(Path.Combine(clone, "src", "deep")).FullName;
+        string clone = Clone("api", "main");
+        string inside = Directory.CreateDirectory(Path.Combine(clone, "src", "deep")).FullName;
 
         Assert.That(CardRepos.Find([inside]), Is.EqualTo(new[] { clone }));
     }
@@ -59,8 +59,8 @@ public class CardReposTests
     [Test]
     public void AFeatureFolder_CountsAsEachRepoDirectlyUnderIt()
     {
-        var api = Worktree(Path.Combine("feature", "api"), "user/feature");
-        var ui = Worktree(Path.Combine("feature", "ui"), "user/feature");
+        string api = Worktree(Path.Combine("feature", "api"), "user/feature");
+        string ui = Worktree(Path.Combine("feature", "ui"), "user/feature");
         Directory.CreateDirectory(Path.Combine(_root, "feature", "notes"));
 
         Assert.That(CardRepos.Find([Path.Combine(_root, "feature")]), Is.EquivalentTo(new[] { api, ui }));
@@ -69,8 +69,8 @@ public class CardReposTests
     [Test]
     public void TheSameRepoReachedTwice_IsCountedOnce_InTheOrderFirstReached()
     {
-        var api = Clone("api", "main");
-        var ui = Clone("ui", "main");
+        string api = Clone("api", "main");
+        string ui = Clone("ui", "main");
 
         Assert.That(CardRepos.Find([ui, Path.Combine(api, "."), api, ui]), Is.EqualTo(new[] { ui, api }));
     }
@@ -78,7 +78,7 @@ public class CardReposTests
     [Test]
     public void AMissingFolder_OrOneWithNoRepos_ContributesNothing()
     {
-        var empty = Directory.CreateDirectory(Path.Combine(_root, "empty")).FullName;
+        string empty = Directory.CreateDirectory(Path.Combine(_root, "empty")).FullName;
 
         Assert.That(CardRepos.Find([Path.Combine(_root, "not-there"), empty, "", "   "]), Is.Empty);
     }
@@ -91,8 +91,8 @@ public class CardReposTests
 
     private string Clone(string name, string branch)
     {
-        var path = Directory.CreateDirectory(Path.Combine(_root, name)).FullName;
-        var git = Directory.CreateDirectory(Path.Combine(path, ".git")).FullName;
+        string path = Directory.CreateDirectory(Path.Combine(_root, name)).FullName;
+        string git = Directory.CreateDirectory(Path.Combine(path, ".git")).FullName;
         File.WriteAllText(Path.Combine(git, "HEAD"), $"ref: refs/heads/{branch}\n");
 
         return path;
@@ -100,8 +100,8 @@ public class CardReposTests
 
     private string Worktree(string relative, string branch)
     {
-        var path = Directory.CreateDirectory(Path.Combine(_root, relative)).FullName;
-        var gitDirectory = Directory.CreateDirectory(Path.Combine(_root, "gitdirs", Guid.NewGuid().ToString("N"))).FullName;
+        string path = Directory.CreateDirectory(Path.Combine(_root, relative)).FullName;
+        string gitDirectory = Directory.CreateDirectory(Path.Combine(_root, "gitdirs", Guid.NewGuid().ToString("N"))).FullName;
         File.WriteAllText(Path.Combine(gitDirectory, "HEAD"), $"ref: refs/heads/{branch}\n");
         File.WriteAllText(Path.Combine(path, ".git"), $"gitdir: {gitDirectory}\n");
 

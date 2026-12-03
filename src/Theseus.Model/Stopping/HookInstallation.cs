@@ -10,7 +10,7 @@ namespace Theseus.Model.Stopping;
 /// configuration governing what runs inside every session on the machine, on its own initiative, is
 /// a tool nobody can reason about. The one way the hook is written for the owner is the setup's
 /// <see cref="Setup.StopHookRegistration"/>, after showing the exact entry and only on the owner's
-/// consent (first-run-setup, Nigel 2026-11-25).
+/// consent.
 /// </summary>
 public static class HookInstallation
 {
@@ -34,9 +34,9 @@ public static class HookInstallation
 
         try
         {
-            using var document = JsonDocument.Parse(settingsJson);
+            using JsonDocument document = JsonDocument.Parse(settingsJson);
 
-            return document.RootElement.TryGetProperty("hooks", out var hooks)
+            return document.RootElement.TryGetProperty("hooks", out JsonElement hooks)
                    && Mentions(hooks);
         }
         catch (JsonException exception)
@@ -57,9 +57,9 @@ public static class HookInstallation
     /// </summary>
     public static string Snippet(string hookExecutablePath)
     {
-        var quoted = JsonSerializer.Serialize($"\"{hookExecutablePath}\"");
+        string quoted = JsonSerializer.Serialize($"\"{hookExecutablePath}\"");
 
-        var events = Events.Select(name =>
+        IEnumerable<string> events = Events.Select(name =>
             $$"""
                   "{{name}}": [
                     {

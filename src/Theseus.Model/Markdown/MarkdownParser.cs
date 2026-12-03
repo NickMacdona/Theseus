@@ -12,10 +12,10 @@ public static partial class MarkdownParser
     /// <summary>The blocks of a text, in order.</summary>
     public static IReadOnlyList<MarkdownBlock> Blocks(string? text)
     {
-        var lines = (text ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
-        var blocks = new List<MarkdownBlock>();
-        var paragraph = new List<string>();
-        var index = 0;
+        string[] lines = (text ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        List<MarkdownBlock> blocks = new List<MarkdownBlock>();
+        List<string> paragraph = new List<string>();
+        int index = 0;
 
         void EndParagraph()
         {
@@ -28,7 +28,7 @@ public static partial class MarkdownParser
 
         while (index < lines.Length)
         {
-            var line = lines[index];
+            string line = lines[index];
 
             if (string.IsNullOrWhiteSpace(line))
             {
@@ -41,7 +41,7 @@ public static partial class MarkdownParser
             if (Fence().Match(line) is { Success: true } fence)
             {
                 EndParagraph();
-                var code = new List<string>();
+                List<string> code = new List<string>();
                 index++;
 
                 while (index < lines.Length && !lines[index].TrimStart().StartsWith(fence.Groups[1].Value, StringComparison.Ordinal))
@@ -80,7 +80,7 @@ public static partial class MarkdownParser
             if (line.TrimStart().StartsWith('|') && index + 1 < lines.Length && TableSeparator().IsMatch(lines[index + 1]))
             {
                 EndParagraph();
-                var rows = new List<IReadOnlyList<string>> { Cells(line) };
+                List<IReadOnlyList<string>> rows = new List<IReadOnlyList<string>> { Cells(line) };
                 index += 2;
 
                 while (index < lines.Length && lines[index].TrimStart().StartsWith('|'))
@@ -97,7 +97,7 @@ public static partial class MarkdownParser
             if (Quote().Match(line) is { Success: true })
             {
                 EndParagraph();
-                var quoted = new List<string>();
+                List<string> quoted = new List<string>();
 
                 while (index < lines.Length && Quote().Match(lines[index]) is { Success: true } more)
                 {
@@ -114,7 +114,7 @@ public static partial class MarkdownParser
             {
                 EndParagraph();
                 index++;
-                var carried = new StringBuilder(item.Text);
+                StringBuilder carried = new StringBuilder(item.Text);
 
                 // A line indented under an item, with no marker of its own, carries on its text.
                 while (index < lines.Length && lines[index].Length > 0 && char.IsWhiteSpace(lines[index][0])
@@ -143,10 +143,10 @@ public static partial class MarkdownParser
     /// <summary>The inline spans of a block's text, in order.</summary>
     public static IReadOnlyList<MarkdownInline> Inlines(string? text)
     {
-        var spans = new List<MarkdownInline>();
-        var plain = new StringBuilder();
-        var source = text ?? string.Empty;
-        var index = 0;
+        List<MarkdownInline> spans = new List<MarkdownInline>();
+        StringBuilder plain = new StringBuilder();
+        string source = text ?? string.Empty;
+        int index = 0;
 
         void Add(MarkdownInline span)
         {
@@ -161,8 +161,8 @@ public static partial class MarkdownParser
 
         while (index < source.Length)
         {
-            var rest = source.AsSpan(index);
-            var at = source[index];
+            ReadOnlySpan<char> rest = source.AsSpan(index);
+            char at = source[index];
 
             if (at == '\\' && index + 1 < source.Length && (char.IsPunctuation(source[index + 1]) || char.IsSymbol(source[index + 1])))
             {
@@ -211,7 +211,7 @@ public static partial class MarkdownParser
             if ((at == 'h' || at == '<') && BareUrl().Match(source, index) is { Success: true } url && url.Index == index
                 && (index == 0 || !char.IsLetterOrDigit(source[index - 1])))
             {
-                var address = url.Groups[1].Value.TrimEnd('.', ',', ';', ':', ')');
+                string address = url.Groups[1].Value.TrimEnd('.', ',', ';', ':', ')');
                 Add(new MarkdownInline(MarkdownInlineKind.Link, address, address));
                 index += at == '<' ? url.Length : address.Length;
 
@@ -254,7 +254,7 @@ public static partial class MarkdownParser
             return new MarkdownBlock(MarkdownBlockKind.Numbered, numbered.Groups[3].Value)
             {
                 Depth = numbered.Groups[1].Value.Replace("\t", "  ", StringComparison.Ordinal).Length / 2,
-                Number = int.TryParse(numbered.Groups[2].Value, out var number) ? number : 1,
+                Number = int.TryParse(numbered.Groups[2].Value, out int number) ? number : 1,
             };
         }
 
@@ -263,7 +263,7 @@ public static partial class MarkdownParser
 
     private static List<string> Cells(string line)
     {
-        var trimmed = line.Trim();
+        string trimmed = line.Trim();
         trimmed = trimmed.StartsWith('|') ? trimmed[1..] : trimmed;
         trimmed = trimmed.EndsWith('|') && !trimmed.EndsWith("\\|", StringComparison.Ordinal) ? trimmed[..^1] : trimmed;
 

@@ -12,7 +12,7 @@ public class CiStatusViewModelTests
     [Test]
     public async Task AClientThatThrows_LeavesTheRepoUnknown_AndThePollDoesNotThrow()
     {
-        var poller = new CiStatusViewModel(new ThrowingClient(), () => Now, tick: false);
+        CiStatusViewModel poller = new CiStatusViewModel(new ThrowingClient(), () => Now, tick: false);
         poller.SetRepositories([new GitHubRepoRef("owner", "repo")]);
 
         await poller.PollAsync(refresh: true);
@@ -24,8 +24,8 @@ public class CiStatusViewModelTests
     [Test]
     public async Task ThePoll_StopsAtTheLimit_WithoutAskingForTheOtherRepos()
     {
-        var client = new LimitedClient(Now.AddMinutes(30));
-        var poller = new CiStatusViewModel(client, () => Now, tick: false);
+        LimitedClient client = new LimitedClient(Now.AddMinutes(30));
+        CiStatusViewModel poller = new CiStatusViewModel(client, () => Now, tick: false);
         poller.SetRepositories([new GitHubRepoRef("owner", "one"), new GitHubRepoRef("owner", "two")]);
 
         await poller.PollAsync(refresh: true);
@@ -37,8 +37,8 @@ public class CiStatusViewModelTests
     [Test]
     public async Task OnePollReadsEachRepoOnce_HoweverManyCardsShareIt()
     {
-        var client = new LimitedClient(null);
-        var poller = new CiStatusViewModel(client, () => Now, tick: false);
+        LimitedClient client = new LimitedClient(null);
+        CiStatusViewModel poller = new CiStatusViewModel(client, () => Now, tick: false);
         poller.SetRepositories([new GitHubRepoRef("owner", "repo"), new GitHubRepoRef("Owner", "Repo")]);
 
         await poller.PollAsync(refresh: true);

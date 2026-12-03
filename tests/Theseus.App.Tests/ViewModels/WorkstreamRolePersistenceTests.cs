@@ -1,3 +1,4 @@
+using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
 
 namespace Theseus.Tests.ViewModels;
@@ -13,7 +14,7 @@ public class WorkstreamRolePersistenceTests
     [Test]
     public void ACardWithNoRoleSet_HasNone()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
 
         Assert.That(fixture.Card("one")!.Workstream.Role, Is.EqualTo(WorkstreamRole.None));
@@ -22,10 +23,10 @@ public class WorkstreamRolePersistenceTests
     [Test]
     public void Persist_KeepsAVerifiersRoleAcrossARefresh()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
 
-        var card = fixture.Card("one")!;
+        WorkstreamCardViewModel card = fixture.Card("one")!;
         card.Workstream = card.Workstream with { Role = WorkstreamRole.Verifier };
         fixture.Board.Persist(card);
         fixture.Board.Refresh();
@@ -36,10 +37,10 @@ public class WorkstreamRolePersistenceTests
     [Test]
     public void Persist_OfAnotherChange_DoesNotDropTheRole()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
 
-        var card = fixture.Card("one")!;
+        WorkstreamCardViewModel card = fixture.Card("one")!;
         card.Workstream = card.Workstream with { Role = WorkstreamRole.Verifier };
         fixture.Board.Persist(card);
         fixture.Board.Refresh();

@@ -44,9 +44,9 @@ public sealed class GuardFile
 
     private static string Read(string resource)
     {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)
+        using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)
                            ?? throw new InvalidOperationException($"{resource} is not in this build");
-        using var reader = new StreamReader(stream);
+        using StreamReader reader = new StreamReader(stream);
 
         return reader.ReadToEnd().Replace("\r\n", "\n", StringComparison.Ordinal);
     }

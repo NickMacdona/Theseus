@@ -7,7 +7,7 @@ using Theseus.Model.Settings;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The links between workstreams on the board (Nigel, 2026-10-21): the Chains tab beside Locks, the
+/// The links between workstreams on the board: the Chains tab beside Locks, the
 /// link line on every card, and the Related section of the drawer. Links are made by hand here;
 /// sessions only report on them, and a report waits under Needs you for Nigel's Confirm. Ready is
 /// shown and counted, never acted on: nothing in here can start a session.
@@ -88,7 +88,7 @@ public sealed class ChainsViewModel : ObservableObject
         _folding = true;
         _folds.Clear();
 
-        foreach (var node in AllRows())
+        foreach (ChainNodeViewModel node in AllRows())
         {
             node.IsExpanded = expanded;
             _folds[node.Key] = expanded;
@@ -201,7 +201,7 @@ public sealed class ChainsViewModel : ObservableObject
                 return string.Empty;
             }
 
-            var hidden = new[]
+            IEnumerable<string> hidden = new[]
             {
                 (_filters.HideCompleted, _view.HiddenByHideCompleted, "Hide completed"),
                 (_filters.ActiveOnly, _view.HiddenByActiveOnly, "Active only"),
@@ -436,7 +436,7 @@ public sealed class ChainsViewModel : ObservableObject
     /// </summary>
     public string? ChainName(string key)
     {
-        if (!ChainRoots.Of(_book.Active).TryGetValue(key, out var root))
+        if (!ChainRoots.Of(_book.Active).TryGetValue(key, out string? root))
         {
             return null;
         }
@@ -487,7 +487,7 @@ public sealed class ChainsViewModel : ObservableObject
 
         Targets.Clear();
 
-        foreach (var card in _cards()
+        foreach (WorkstreamCardViewModel? card in _cards()
                      .Where(card => !card.IsArchived && !string.Equals(card.Key, key, StringComparison.OrdinalIgnoreCase))
                      .OrderBy(card => card.Title, StringComparer.CurrentCultureIgnoreCase))
         {
@@ -504,27 +504,27 @@ public sealed class ChainsViewModel : ObservableObject
     /// </summary>
     public void Update()
     {
-        var cards = _cards();
+        IReadOnlyList<WorkstreamCardViewModel> cards = _cards();
 
         _status = Current(cards);
 
-        foreach (var card in cards)
+        foreach (WorkstreamCardViewModel card in cards)
         {
             card.Links = LinkLine.For(card.Key, _status);
         }
 
-        var rows = cards.Where(card => _status.For(card.Key).Count > 0).ToList();
-        var shared = rows.GroupBy(card => card.Title, StringComparer.CurrentCultureIgnoreCase)
+        List<WorkstreamCardViewModel> rows = cards.Where(card => _status.For(card.Key).Count > 0).ToList();
+        HashSet<string> shared = rows.GroupBy(card => card.Title, StringComparer.CurrentCultureIgnoreCase)
             .Where(group => group.Count() > 1)
             .Select(group => group.Key)
             .ToHashSet(StringComparer.CurrentCultureIgnoreCase);
-        var nodes = rows.ToDictionary(card => card.Key, card => Node(card, shared.Contains(card.Title)), StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, ChainNodeViewModel> nodes = rows.ToDictionary(card => card.Key, card => Node(card, shared.Contains(card.Title)), StringComparer.OrdinalIgnoreCase);
         _facts = rows.ToDictionary(card => card.Key, Facts, StringComparer.OrdinalIgnoreCase);
         _searchable = rows.ToDictionary(card => card.Key, card => card.Searchable, StringComparer.OrdinalIgnoreCase);
         _projects = rows.ToDictionary(card => card.Key, card => card.Workstream.Project ?? string.Empty, StringComparer.OrdinalIgnoreCase);
 
         // The session's mark, the row's state and Focus are left out: they change on every turn, and are updated on the rows in place.
-        var shape = string.Join("|", nodes.Values.Select(node =>
+        string shape = string.Join("|", nodes.Values.Select(node =>
             $"{node.Key}:{node.Title}:{node.State}:{node.WaitsOn}:{node.ReportsBack}:{Parent(node.Key)}:{node.Copy}:{_projects[node.Key]}"));
 
         if (shape != _treeShape)
@@ -535,9 +535,9 @@ public sealed class ChainsViewModel : ObservableObject
         }
         else
         {
-            foreach (var (key, fresh) in nodes)
+            foreach ((string? key, ChainNodeViewModel? fresh) in nodes)
             {
-                if (_shown.TryGetValue(key, out var shown))
+                if (_shown.TryGetValue(key, out ChainNodeViewModel? shown))
                 {
                     shown.Session = fresh.Session;
                     shown.Focus = fresh.HasFocus == shown.HasFocus ? shown.Focus : fresh.Focus;
@@ -545,9 +545,9 @@ public sealed class ChainsViewModel : ObservableObject
             }
         }
 
-        foreach (var (key, node) in _shown)
+        foreach ((string? key, ChainNodeViewModel? node) in _shown)
         {
-            if (_facts.TryGetValue(key, out var facts))
+            if (_facts.TryGetValue(key, out ChainRowFacts? facts))
             {
                 node.RowState = ChainRowStates.Of(facts);
             }
@@ -565,12 +565,12 @@ public sealed class ChainsViewModel : ObservableObject
     /// <summary>Outlines the cards linked to this one while the pointer is over it, or clears the outline.</summary>
     public void Highlight(string? key)
     {
-        var linked = key is null
+        HashSet<string> linked = key is null
             ? []
             : _status.For(key).Select(link => Same(link.From, key) ? link.To : link.From)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var card in _cards())
+        foreach (WorkstreamCardViewModel card in _cards())
         {
             card.IsLinkHighlighted = linked.Contains(card.Key);
         }
@@ -584,16 +584,16 @@ public sealed class ChainsViewModel : ObservableObject
 
     private void UpdateNeedsYou(IReadOnlyList<WorkstreamCardViewModel> cards)
     {
-        var rows = _status.Links
+        List<(Link Link, LinkState State, bool SetAside)> rows = _status.Links
             .Select(link => (Link: link, State: _status.StateOf(link)))
             .Where(item => item.State is LinkState.Reported or LinkState.ReportLost)
             .Select(item => (item.Link, item.State,
-                SetAside: item.Link.LatestReport is { } report && _setAside.TryGetValue(item.Link.Id, out var at) && at == report.AtUtc))
+                SetAside: item.Link.LatestReport is { } report && _setAside.TryGetValue(item.Link.Id, out DateTimeOffset at) && at == report.AtUtc))
             .OrderBy(item => item.SetAside)
             .ThenByDescending(item => item.Link.LatestReport?.AtUtc ?? item.Link.CreatedUtc)
             .ToList();
 
-        var shape = string.Join("|", rows.Select(row => $"{row.Link.Id}:{row.State}:{row.Link.LatestReport?.AtUtc:o}:{row.SetAside}"));
+        string shape = string.Join("|", rows.Select(row => $"{row.Link.Id}:{row.State}:{row.Link.LatestReport?.AtUtc:o}:{row.SetAside}"));
 
         if (shape == _needsShape)
         {
@@ -603,9 +603,9 @@ public sealed class ChainsViewModel : ObservableObject
         _needsShape = shape;
         NeedsYou.Clear();
 
-        foreach (var (link, state, setAside) in rows)
+        foreach ((Link? link, LinkState state, bool setAside) in rows)
         {
-            var writer = cards.FirstOrDefault(card => Same(card.Key, link.From));
+            WorkstreamCardViewModel? writer = cards.FirstOrDefault(card => Same(card.Key, link.From));
 
             NeedsYou.Add(new NeedsYouRowViewModel(link, state, $"{Title(link.From)} → {Title(link.To)}",
                 Detail(link, state, writer), writer?.ColorHex ?? "#808080",
@@ -636,11 +636,11 @@ public sealed class ChainsViewModel : ObservableObject
 
     private void AnnounceReports()
     {
-        foreach (var link in _status.Links.Where(link => link.LatestReport is not null && link.SatisfiedUtc is null))
+        foreach (Link? link in _status.Links.Where(link => link.LatestReport is not null && link.SatisfiedUtc is null))
         {
-            var at = link.LatestReport!.AtUtc;
+            DateTimeOffset at = link.LatestReport!.AtUtc;
 
-            if (_seenReports.TryGetValue(link.Id, out var seen) && seen == at)
+            if (_seenReports.TryGetValue(link.Id, out DateTimeOffset seen) && seen == at)
             {
                 continue;
             }
@@ -672,9 +672,9 @@ public sealed class ChainsViewModel : ObservableObject
 
     private ChainNodeViewModel Node(WorkstreamCardViewModel card, bool titleShared)
     {
-        var readiness = _status.ReadinessOf(card.Key);
-        var inputs = _status.Inputs(card.Key);
-        var reportsTo = _status.For(card.Key)
+        CardReadiness readiness = _status.ReadinessOf(card.Key);
+        IReadOnlyList<Link> inputs = _status.Inputs(card.Key);
+        Link? reportsTo = _status.For(card.Key)
             .FirstOrDefault(link => link.Kind == LinkKind.ReportsBack && Same(link.From, card.Key));
 
         return new ChainNodeViewModel(
@@ -712,9 +712,9 @@ public sealed class ChainsViewModel : ObservableObject
 
         List<ChainNodeViewModel> chains = [];
 
-        foreach (var node in nodes.Values)
+        foreach (ChainNodeViewModel node in nodes.Values)
         {
-            if (Parent(node.Key) is { } parent && nodes.TryGetValue(parent, out var parentNode))
+            if (Parent(node.Key) is { } parent && nodes.TryGetValue(parent, out ChainNodeViewModel? parentNode))
             {
                 parentNode.Children.Add(node);
             }
@@ -734,27 +734,27 @@ public sealed class ChainsViewModel : ObservableObject
         _entries = [.. chains.Select(Entry)];
         _folding = true;
 
-        foreach (var (node, entry) in chains.Zip(_entries))
+        foreach ((ChainNodeViewModel? node, ChainEntry? entry) in chains.Zip(_entries))
         {
             SetInitialFolds(node, entry);
         }
 
-        var byProject = chains.GroupBy(node => _projects[node.Key], StringComparer.OrdinalIgnoreCase).ToList();
+        List<IGrouping<string, ChainNodeViewModel>> byProject = chains.GroupBy(node => _projects[node.Key], StringComparer.OrdinalIgnoreCase).ToList();
 
         if (byProject.Count > 1 && byProject.Any(group => group.Key.Length > 0))
         {
-            foreach (var group in byProject
+            foreach (IGrouping<string, ChainNodeViewModel>? group in byProject
                          .OrderBy(group => group.Key.Length == 0)
                          .ThenBy(group => TitleOfProject(group.Key), StringComparer.CurrentCultureIgnoreCase))
             {
-                var header = Header(group.Key, group.Count() + group.Sum(node => Count(node.Children)));
+                ChainNodeViewModel header = Header(group.Key, group.Count() + group.Sum(node => Count(node.Children)));
 
-                foreach (var node in group)
+                foreach (ChainNodeViewModel? node in group)
                 {
                     header.Children.Add(node);
                 }
 
-                header.IsExpanded = !_folds.TryGetValue(header.Key, out var unfolded) || unfolded;
+                header.IsExpanded = !_folds.TryGetValue(header.Key, out bool unfolded) || unfolded;
                 header.PropertyChanged += RowFoldChanged;
                 _groups.Add(header);
                 Roots.Add(header);
@@ -762,7 +762,7 @@ public sealed class ChainsViewModel : ObservableObject
         }
         else
         {
-            foreach (var node in chains)
+            foreach (ChainNodeViewModel node in chains)
             {
                 Roots.Add(node);
             }
@@ -777,7 +777,7 @@ public sealed class ChainsViewModel : ObservableObject
 
     private ChainNodeViewModel Header(string project, int count)
     {
-        var title = project.Length == 0 ? "Not in a project" : TitleOfProject(project);
+        string title = project.Length == 0 ? "Not in a project" : TitleOfProject(project);
 
         return new ChainNodeViewModel(GroupPrefix + project, $"{title} · {count}", "#00000000", string.Empty, false,
             string.Empty, string.Empty, new Command(_ => { }))
@@ -794,9 +794,9 @@ public sealed class ChainsViewModel : ObservableObject
     // A row the owner folded or unfolded keeps that; any other starts folded when everything below it is finished.
     private void SetInitialFolds(ChainNodeViewModel node, ChainEntry entry)
     {
-        node.IsExpanded = _folds.TryGetValue(node.Key, out var unfolded) ? unfolded : !ChainView.IsFinishedBelow(entry);
+        node.IsExpanded = _folds.TryGetValue(node.Key, out bool unfolded) ? unfolded : !ChainView.IsFinishedBelow(entry);
 
-        foreach (var (child, childEntry) in node.Children.Zip(entry.Children))
+        foreach ((ChainNodeViewModel? child, ChainEntry? childEntry) in node.Children.Zip(entry.Children))
         {
             SetInitialFolds(child, childEntry);
         }
@@ -829,7 +829,7 @@ public sealed class ChainsViewModel : ObservableObject
 
     private ChainRowFacts Facts(WorkstreamCardViewModel card)
     {
-        var written = _status.Links.Where(link => Same(link.From, card.Key)).Select(link => _status.StateOf(link)).ToList();
+        List<LinkState> written = _status.Links.Where(link => Same(link.From, card.Key)).Select(link => _status.StateOf(link)).ToList();
 
         return new ChainRowFacts(card.Lifecycle)
         {
@@ -847,18 +847,18 @@ public sealed class ChainsViewModel : ObservableObject
     // The search and filters over the tree, as they stand: what shows, what each filter hides, and the folds a search needs.
     private void ApplyView()
     {
-        var query = SearchQuery.Parse(_searchText);
-        var view = ChainView.Apply(_entries, query, _filters);
+        SearchQuery query = SearchQuery.Parse(_searchText);
+        ChainViewResult view = ChainView.Apply(_entries, query, _filters);
 
-        foreach (var (key, node) in _shown)
+        foreach ((string? key, ChainNodeViewModel? node) in _shown)
         {
-            var visibility = view.Of(key);
+            ChainVisibility visibility = view.Of(key);
             node.IsShown = visibility != ChainVisibility.Hidden;
             node.IsContext = visibility == ChainVisibility.Context;
             node.TitleHighlights = visibility == ChainVisibility.Shown ? CardSearch.Highlights(node.Title, query.Words) : [];
         }
 
-        foreach (var header in _groups)
+        foreach (ChainNodeViewModel header in _groups)
         {
             header.IsShown = header.Children.Any(node => node.IsShown);
         }
@@ -866,14 +866,14 @@ public sealed class ChainsViewModel : ObservableObject
         ApplySearchFolds(query, view);
 
         _view = view;
-        var search = new CardFilter(query, [], TagMatch.Any);
-        var ready = Ready.Where(node => _searchable.TryGetValue(node.Key, out var card) && search.Admits(card)).ToList();
+        CardFilter search = new CardFilter(query, [], TagMatch.Any);
+        List<ChainNodeViewModel> ready = Ready.Where(node => _searchable.TryGetValue(node.Key, out SearchableCard? card) && search.Admits(card)).ToList();
 
         if (!ready.SequenceEqual(ShownReady))
         {
             ShownReady.Clear();
 
-            foreach (var node in ready)
+            foreach (ChainNodeViewModel? node in ready)
             {
                 ShownReady.Add(node);
             }
@@ -899,7 +899,7 @@ public sealed class ChainsViewModel : ObservableObject
         {
             _foldsBeforeSearch ??= AllRows().ToDictionary(node => node.Key, node => node.IsExpanded, StringComparer.OrdinalIgnoreCase);
 
-            foreach (var node in AllRows().Where(node => view.Unfold.Contains(node.Key, StringComparer.OrdinalIgnoreCase)
+            foreach (ChainNodeViewModel? node in AllRows().Where(node => view.Unfold.Contains(node.Key, StringComparer.OrdinalIgnoreCase)
                                                          || (node.IsGroup && node.IsShown)))
             {
                 node.IsExpanded = true;
@@ -907,9 +907,9 @@ public sealed class ChainsViewModel : ObservableObject
         }
         else if (_foldsBeforeSearch is { } before)
         {
-            foreach (var node in AllRows())
+            foreach (ChainNodeViewModel node in AllRows())
             {
-                if (before.TryGetValue(node.Key, out var unfolded))
+                if (before.TryGetValue(node.Key, out bool unfolded))
                 {
                     node.IsExpanded = unfolded;
                 }
@@ -940,14 +940,14 @@ public sealed class ChainsViewModel : ObservableObject
 
         if (_focusKey is { } key)
         {
-            foreach (var link in _status.For(key).OrderBy(link => link.CreatedUtc))
+            foreach (Link? link in _status.For(key).OrderBy(link => link.CreatedUtc))
             {
-                var here = string.Equals(link.From, key, StringComparison.OrdinalIgnoreCase);
-                var other = here ? link.To : link.From;
-                var row = new RelatedLinkViewModel(link, Describe(key, link), _status.StateOf(link), Satisfy, Remove,
+                bool here = string.Equals(link.From, key, StringComparison.OrdinalIgnoreCase);
+                string other = here ? link.To : link.From;
+                RelatedLinkViewModel row = new RelatedLinkViewModel(link, Describe(key, link), _status.StateOf(link), Satisfy, Remove,
                     other, Title(other), new Command(_ => _showCard(other)), Confirm);
 
-                var group = (link.Kind, here) switch
+                ObservableCollection<RelatedLinkViewModel> group = (link.Kind, here) switch
                 {
                     (LinkKind.HandsOver, false) => Parents,
                     (LinkKind.HandsOver, true) => Children,
@@ -973,8 +973,8 @@ public sealed class ChainsViewModel : ObservableObject
 
     private string Describe(string key, Link link)
     {
-        var here = string.Equals(link.From, key, StringComparison.OrdinalIgnoreCase);
-        var other = Title(here ? link.To : link.From);
+        bool here = string.Equals(link.From, key, StringComparison.OrdinalIgnoreCase);
+        string other = Title(here ? link.To : link.From);
 
         return (link.Kind, here) switch
         {
@@ -987,10 +987,10 @@ public sealed class ChainsViewModel : ObservableObject
 
     private string? Satisfy(string id, string reason) => Changed(_book.Satisfy(id, reason));
 
-    /// <summary>Rejects a link's report for the reason given (git-22, 2026-11-23); it leaves NEEDS YOU on the update.</summary>
+    /// <summary>Rejects a link's report for the reason given; it leaves NEEDS YOU on the update.</summary>
     public string? Reject(string id, string reason)
     {
-        var refusal = Changed(_book.Reject(id, reason));
+        string? refusal = Changed(_book.Reject(id, reason));
 
         if (refusal is null)
         {
@@ -1008,8 +1008,8 @@ public sealed class ChainsViewModel : ObservableObject
 
     private string? Confirm(string id)
     {
-        var link = _book.All.FirstOrDefault(each => string.Equals(each.Id, id, StringComparison.Ordinal));
-        var refusal = Changed(_book.Confirm(id));
+        Link? link = _book.All.FirstOrDefault(each => string.Equals(each.Id, id, StringComparison.Ordinal));
+        string? refusal = Changed(_book.Confirm(id));
 
         if (refusal is null && link is not null)
         {
@@ -1035,7 +1035,7 @@ public sealed class ChainsViewModel : ObservableObject
 
     /// <summary>
     /// Removes the standing hand-over from one card to another, and its report back with it; the reason it was refused,
-    /// or null. For a box shown in a project only by that hand-over (Nigel, 2026-11-22).
+    /// or null. For a box shown in a project only by that hand-over.
     /// </summary>
     public string? RemoveHandOver(string from, string to) =>
         _book.Active.FirstOrDefault(link => link.Kind == LinkKind.HandsOver && Same(link.From, from) && Same(link.To, to)) is { } link
@@ -1059,8 +1059,8 @@ public sealed class ChainsViewModel : ObservableObject
             return;
         }
 
-        var (from, to) = _kind.ThisCardIsFrom ? (key, target.Key) : (target.Key, key);
-        var change = _book.Add(_kind.Kind, from, to, output: Output);
+        (string? from, string? to) = _kind.ThisCardIsFrom ? (key, target.Key) : (target.Key, key);
+        LinkChange change = _book.Add(_kind.Kind, from, to, output: Output);
 
         LinkRefusal = change.Refusal ?? string.Empty;
 
@@ -1079,7 +1079,7 @@ public sealed class ChainsViewModel : ObservableObject
             return;
         }
 
-        var writer = _kind.ThisCardIsFrom ? _focusKey : _target.Key;
+        string writer = _kind.ThisCardIsFrom ? _focusKey : _target.Key;
 
         if (_cards().FirstOrDefault(card => string.Equals(card.Key, writer, StringComparison.OrdinalIgnoreCase)) is { } card)
         {

@@ -2,12 +2,13 @@ using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using Theseus.App.ViewModels;
 using Theseus.Model.Abstractions;
+using Theseus.Model.Running;
 using Theseus.Model.Settings;
 
 namespace Theseus.App.Composition;
 
 /// <summary>
-/// Headless runs (Nigel, 2026-11-24): the runner, its ledger and logs, the faces it keeps current, and what a run's
+/// Headless runs: the runner, its ledger and logs, the faces it keeps current, and what a run's
 /// end, a breaker's trip or a refused queued start tells the board.
 /// </summary>
 public sealed class RunsModule(StartupState startup)
@@ -26,7 +27,7 @@ public sealed class RunsModule(StartupState startup)
 
         // The one instance the Time window and the MCP tools read too: a second over the same file lost lines (RUN-18).
         Theseus.Model.Running.RunLedger runLedger = services.GetRequiredService<Theseus.Model.Running.RunLedger>();
-        var runner = new Theseus.Model.Running.HeadlessRunner(
+        HeadlessRunner runner = new Theseus.Model.Running.HeadlessRunner(
             runLedger,
             settings.Read,
             new SystemClock(),

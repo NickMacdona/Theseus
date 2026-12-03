@@ -1,6 +1,6 @@
 namespace Theseus.Model.Settings;
 
-/// <summary>What the board's columns show (Nigel, 2026-10-30, Option E: View > Columns by).</summary>
+/// <summary>What the board's columns show.</summary>
 public enum BoardColumnsBy
 {
     /// <summary>How far along the work is: the configured stages. Cards can be dragged between them.</summary>

@@ -20,7 +20,7 @@ public class ProjectTitleTests
     [Test]
     public void SetTitle_ChangesOnlyTheFirstLine_KeepingTheFilesLineEndings()
     {
-        var edited = ProjectFileEditor.SetTitle(File, "Theseus bootstrap", "  Theseus ");
+        string edited = ProjectFileEditor.SetTitle(File, "Theseus bootstrap", "  Theseus ");
 
         Assert.That(edited, Is.EqualTo("# Theseus" + File["# Theseus bootstrap".Length..]));
         Assert.That(ProjectFileReader.Read("theseus", edited).File!.Title, Is.EqualTo("Theseus"));
@@ -38,9 +38,9 @@ public class ProjectTitleTests
     [Test]
     public void TheDialog_WritesAChangedTitleAtOk_AndKeepsARefusalShown()
     {
-        var written = new List<string>();
+        List<string> written = new List<string>();
         string? refusal = "theseus: project.md's title is now \"X\", not \"Theseus bootstrap\": it changed since this was opened";
-        var properties = new ProjectPropertiesViewModel("theseus", "Theseus bootstrap", "#2F7D32", @"<root>\theseus\project.md")
+        ProjectPropertiesViewModel properties = new ProjectPropertiesViewModel("theseus", "Theseus bootstrap", "#2F7D32", @"<root>\theseus\project.md")
         {
             WriteTitle = title =>
             {
@@ -67,8 +67,8 @@ public class ProjectTitleTests
     [Test]
     public void TheDialog_RefusesAnEmptyTitle_WithoutWriting_AndTyping_ClearsTheRefusal()
     {
-        var written = 0;
-        var properties = new ProjectPropertiesViewModel("theseus", "Theseus bootstrap", "#2F7D32", @"<root>\theseus\project.md")
+        int written = 0;
+        ProjectPropertiesViewModel properties = new ProjectPropertiesViewModel("theseus", "Theseus bootstrap", "#2F7D32", @"<root>\theseus\project.md")
         {
             WriteTitle = _ =>
             {

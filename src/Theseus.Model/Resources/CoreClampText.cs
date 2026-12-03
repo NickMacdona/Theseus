@@ -18,7 +18,7 @@ public static class CoreClampText
     {
         ArgumentNullException.ThrowIfNull(sample);
 
-        var figures = $"{sample.Parked} of {sample.Total} parked; the rest {Whole(sample.RunningBusyPercent)}% busy"
+        string figures = $"{sample.Parked} of {sample.Total} parked; the rest {Whole(sample.RunningBusyPercent)}% busy"
                       + (sample.ClockPercent is { } clock ? $"; clock {Whole(clock)}% of base" : string.Empty) + ".";
 
         return string.Join("\n",

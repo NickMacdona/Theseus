@@ -73,7 +73,7 @@ public class ChainRowStatesTests
     [Test]
     public void EveryState_HasAMarkAndAWord()
     {
-        foreach (var state in Enum.GetValues<ChainRowState>())
+        foreach (ChainRowState state in Enum.GetValues<ChainRowState>())
         {
             Assert.That(ChainRowStates.Mark(state), Is.Not.Empty, state.ToString());
             Assert.That(ChainRowStates.Word(state), Is.Not.Empty, state.ToString());

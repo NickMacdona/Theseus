@@ -24,8 +24,8 @@ public class RunLedgerTests
     [Test]
     public void ARecord_ReadsBackAsWritten()
     {
-        var ledger = new RunLedger(_path);
-        var record = Run(cost: 1.25m) with { Limit = BudgetLimit.RunTokens, LimitDetail = "x", Tokens = new RunTokens(1, 2, 3, 4) };
+        RunLedger ledger = new RunLedger(_path);
+        RunRecord record = Run(cost: 1.25m) with { Limit = BudgetLimit.RunTokens, LimitDetail = "x", Tokens = new RunTokens(1, 2, 3, 4) };
 
         ledger.Append(record);
 
@@ -43,7 +43,7 @@ public class RunLedgerTests
     [Test]
     public void ADamagedLine_CostsOnlyThatRun()
     {
-        var ledger = new RunLedger(_path);
+        RunLedger ledger = new RunLedger(_path);
         ledger.Append(Run());
         File.AppendAllText(_path, "{not json\n");
         ledger.Append(Run());

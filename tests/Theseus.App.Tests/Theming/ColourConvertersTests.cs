@@ -74,7 +74,7 @@ public class ColourConvertersTests
     [TestCase("HexToSwatch", "HexToSwatchConverter")]
     public void EachConverter_IsRegisteredInTheApplication_SoAnyWindowCanUseIt(string key, string type)
     {
-        var registered = ThemeFiles.App().Descendants()
+        IEnumerable<string> registered = ThemeFiles.App().Descendants()
             .Where(element => (string?)element.Attribute(ThemeFiles.Xaml + "Key") == key)
             .Select(element => element.Name.LocalName);
 

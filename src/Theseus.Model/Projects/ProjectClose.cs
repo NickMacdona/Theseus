@@ -3,7 +3,7 @@ namespace Theseus.Model.Projects;
 /// <summary>
 /// What closing or archiving a project does, said once before it is done (archive-a-project, brief item 2): how many of
 /// its cards are running and are asked to hand over and stop, how many duties pause, whether its overnight queue goes
-/// off, and, for an archive, that its cards are archived while its records stay where they are (Nigel, 2026-11-26).
+/// off, and, for an archive, that its cards are archived while its records stay where they are.
 /// </summary>
 public sealed class ProjectClose
 {
@@ -39,8 +39,8 @@ public sealed class ProjectClose
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(cards);
 
-        var running = cards.Where(card => card.HasSession).ToList();
-        var lines = new List<string>
+        List<ProjectCloseCard> running = cards.Where(card => card.HasSession).ToList();
+        List<string> lines = new List<string>
         {
             running.Count switch
             {
@@ -62,7 +62,7 @@ public sealed class ProjectClose
 
         if (kind == ProjectClosureKind.Archived)
         {
-            var archived = cards.Count(card => !card.IsArchived);
+            int archived = cards.Count(card => !card.IsArchived);
 
             if (archived > 0)
             {

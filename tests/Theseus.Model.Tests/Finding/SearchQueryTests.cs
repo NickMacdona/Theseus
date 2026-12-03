@@ -14,7 +14,7 @@ public class SearchQueryTests
     [Test]
     public void AHashWord_IsATag_NotAWord()
     {
-        var query = SearchQuery.Parse("#bym search");
+        SearchQuery query = SearchQuery.Parse("#bym search");
 
         Assert.Multiple(() =>
         {
@@ -26,7 +26,7 @@ public class SearchQueryTests
     [Test]
     public void ALoneHash_OrAnInvalidTag_IsDropped()
     {
-        var query = SearchQuery.Parse("# #a!b");
+        SearchQuery query = SearchQuery.Parse("# #a!b");
 
         Assert.Multiple(() =>
         {

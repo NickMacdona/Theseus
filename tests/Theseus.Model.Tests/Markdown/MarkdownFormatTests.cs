@@ -9,11 +9,11 @@ public class MarkdownFormatTests
     // The text after the change, with the selection marked « and ».
     private static string After(MarkdownAction action, string marked)
     {
-        var start = marked.IndexOf('«', StringComparison.Ordinal);
-        var end = marked.IndexOf('»', StringComparison.Ordinal);
-        var text = marked.Remove(end, 1).Remove(start, 1);
-        var change = MarkdownFormat.Apply(action, text, start, end - start - 1);
-        var result = change.ApplyTo(text);
+        int start = marked.IndexOf('«', StringComparison.Ordinal);
+        int end = marked.IndexOf('»', StringComparison.Ordinal);
+        string text = marked.Remove(end, 1).Remove(start, 1);
+        MarkdownChange change = MarkdownFormat.Apply(action, text, start, end - start - 1);
+        string result = change.ApplyTo(text);
 
         return result.Insert(change.SelectionStart + change.SelectionLength, "»").Insert(change.SelectionStart, "«");
     }

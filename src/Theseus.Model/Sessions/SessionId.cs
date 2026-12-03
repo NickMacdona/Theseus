@@ -4,7 +4,7 @@ namespace Theseus.Model.Sessions;
 
 /// <summary>
 /// The id Claude Code gives a session, which names its transcript and resumes it.
-/// The id is a GUID, so its case carries no meaning (Nigel, 2026-12-01).
+/// The id is a GUID, so its case carries no meaning.
 /// </summary>
 [JsonConverter(typeof(SessionIdJsonConverter))]
 public sealed class SessionId : IEquatable<SessionId>

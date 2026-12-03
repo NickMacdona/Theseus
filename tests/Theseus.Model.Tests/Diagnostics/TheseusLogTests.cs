@@ -11,9 +11,9 @@ public class TheseusLogTests
     [Test]
     public void ALine_HasTheDateTimeLevelInFullAndSource_AsTheEstatesLogsDo()
     {
-        var at = new DateTimeOffset(2026, 11, 24, 12, 25, 3, 456, TimeSpan.Zero);
-        var message = new MessageTemplateParser().Parse("Cleared up launcher {Pid}");
-        var line = new StringWriter();
+        DateTimeOffset at = new DateTimeOffset(2026, 11, 24, 12, 25, 3, 456, TimeSpan.Zero);
+        MessageTemplate message = new MessageTemplateParser().Parse("Cleared up launcher {Pid}");
+        StringWriter line = new StringWriter();
 
         new MessageTemplateTextFormatter(TheseusLog.LineTemplate).Format(
             new LogEvent(at, LogEventLevel.Information, null, message, [new LogEventProperty("Pid", new ScalarValue(4242))]), line);

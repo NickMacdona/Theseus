@@ -8,7 +8,7 @@ public class JiraKeyExtractorTests
     [Test]
     public void Extract_FindsTheKeysInTheRealLedgerPrompt()
     {
-        var keys = JiraKeyExtractor.Extract(
+        IReadOnlyList<string> keys = JiraKeyExtractor.Extract(
             "Pick up the LEDGER link-not-data work for the MCP server (PROJ-101 / API-202).");
 
         Assert.That(keys, Is.EqualTo(new[] { "PROJ-101", "API-202" }));
@@ -17,7 +17,7 @@ public class JiraKeyExtractorTests
     [Test]
     public void Extract_FindsSeveralKeysBecauseAWorkstreamRoutinelySpansThem()
     {
-        var keys = JiraKeyExtractor.Extract("Migrate the legacy jobs (PROJ-201 and PROJ-202, plus OPS-376).");
+        IReadOnlyList<string> keys = JiraKeyExtractor.Extract("Migrate the legacy jobs (PROJ-201 and PROJ-202, plus OPS-376).");
 
         Assert.That(keys, Is.EqualTo(new[] { "PROJ-201", "PROJ-202", "OPS-376" }));
     }
@@ -25,7 +25,7 @@ public class JiraKeyExtractorTests
     [Test]
     public void Extract_IgnoresStatusDocumentFilenamesThatMerelyLookLikeKeys()
     {
-        var keys = JiraKeyExtractor.Extract(
+        IReadOnlyList<string> keys = JiraKeyExtractor.Extract(
             "Read SESSION-STATUS-2026-08-21-admin-console.md first (PROJ-102).");
 
         Assert.That(keys, Is.EqualTo(new[] { "PROJ-102" }));
@@ -40,7 +40,7 @@ public class JiraKeyExtractorTests
     [Test]
     public void Extract_ReportsEachKeyOnceHoweverOftenThePromptRepeatsIt()
     {
-        var keys = JiraKeyExtractor.Extract("PROJ-101 blocks PROJ-101 which blocks PROJ-101.");
+        IReadOnlyList<string> keys = JiraKeyExtractor.Extract("PROJ-101 blocks PROJ-101 which blocks PROJ-101.");
 
         Assert.That(keys, Is.EqualTo(new[] { "PROJ-101" }));
     }
@@ -48,7 +48,7 @@ public class JiraKeyExtractorTests
     [Test]
     public void Extract_KeepsTheOrderTheKeysFirstAppearIn()
     {
-        var keys = JiraKeyExtractor.Extract("API-202 came before PROJ-101.");
+        IReadOnlyList<string> keys = JiraKeyExtractor.Extract("API-202 came before PROJ-101.");
 
         Assert.That(keys, Is.EqualTo(new[] { "API-202", "PROJ-101" }));
     }

@@ -35,7 +35,7 @@ public class ProjectUpdateTests
     [Test]
     public void TheUpdatersPrompt_NamesTheFileItsProblemAndTheShape_AndKeepsItToTheShape()
     {
-        var updater = ProjectUpdaterCard.For("bym", @"<projects>ym", Problem + ".", ProjectStarter.ShapeText());
+        ProjectUpdaterCard updater = ProjectUpdaterCard.For("bym", @"<projects>ym", Problem + ".", ProjectStarter.ShapeText());
 
         Assert.That(updater.Title, Is.EqualTo("Update the project file of bym"));
         Assert.That(updater.WorkingDirectory, Is.EqualTo(@"<projects>ym"));
@@ -48,7 +48,7 @@ public class ProjectUpdateTests
     [Test]
     public void TheShape_IsTheMethodsDescription_WithWhatIsReadAndTheRules_NotTheGates()
     {
-        var shape = ProjectStarter.ShapeText();
+        string shape = ProjectStarter.ShapeText();
 
         Assert.That(shape, Does.StartWith("## Shape").And.Contain("## What is read").And.Contain("## Rules").And.Contain("**Pipeline:**"));
         Assert.That(shape, Does.Not.Contain("## The owner's gates"));
@@ -57,7 +57,7 @@ public class ProjectUpdateTests
     [Test]
     public void ACardStaysTheProjects_AfterItsFileStopsReading()
     {
-        var history = new ProjectMemberHistory();
+        ProjectMemberHistory history = new ProjectMemberHistory();
         history.Remember(ProjectMembers.Remembered(new Dictionary<string, ProjectMember> { ["w7"] = new("bym", "w7") }));
         history.Remember(ProjectMembers.None);
 
@@ -70,9 +70,9 @@ epo", history.CardsOf("bym"), @"<projects>ym"), Is.True, "named before");
     [Test]
     public void AnUpdaterIsAskedToStop_OnlyOnceTheFileHasChanged_AndItsTurnHasEnded()
     {
-        var started = ProjectUpdate.Fingerprint("# bym");
-        var changed = ProjectFileReading.Unreadable("bym", "x") with { Text = "# bym, half converted" };
-        var same = ProjectFileReading.Unreadable("bym", "x") with { Text = "# bym" };
+        string started = ProjectUpdate.Fingerprint("# bym");
+        ProjectFileReading changed = ProjectFileReading.Unreadable("bym", "x") with { Text = "# bym, half converted" };
+        ProjectFileReading same = ProjectFileReading.Unreadable("bym", "x") with { Text = "# bym" };
 
         Assert.That(ProjectUpdate.IsDone(started, changed, turnEnded: false), Is.False, "still writing");
         Assert.That(ProjectUpdate.IsDone(started, same, turnEnded: true), Is.False, "nothing changed");
@@ -83,14 +83,14 @@ epo", history.CardsOf("bym"), @"<projects>ym"), Is.True, "named before");
     [Test]
     public void ABrokenProjectsMembers_AreRememberedForTheNextRun_AndAGoneProjectsAreNot()
     {
-        var before = ProjectMembers.Remembered(new Dictionary<string, ProjectMember>
+        ProjectMembers before = ProjectMembers.Remembered(new Dictionary<string, ProjectMember>
         {
             ["w7"] = new("bym", "w7"),
             ["old"] = new("gone", "old"),
         });
         IReadOnlyList<ProjectFileReading> readings = [ProjectFileReading.Unreadable("bym", "line 3")];
 
-        var kept = ProjectUpdate.KeepBroken(ProjectMembers.None, before, readings);
+        ProjectMembers kept = ProjectUpdate.KeepBroken(ProjectMembers.None, before, readings);
 
         Assert.That(kept.ByCard.Keys, Is.EquivalentTo(new[] { "w7" }));
     }
@@ -114,14 +114,14 @@ epo", history.CardsOf("bym"), @"<projects>ym"), Is.True, "named before");
     [Test]
     public void AFolderSaidNotToBeAProject_IsListedInOptions_AndShownAgainAtOnce()
     {
-        var folder = Path.Combine(Path.GetTempPath(), $"theseus-hidden-{Guid.NewGuid():N}");
+        string folder = Path.Combine(Path.GetTempPath(), $"theseus-hidden-{Guid.NewGuid():N}");
         Directory.CreateDirectory(folder);
 
         try
         {
-            var store = new SettingsStore(Path.Combine(folder, "settings.json"));
+            SettingsStore store = new SettingsStore(Path.Combine(folder, "settings.json"));
             store.Write(store.Read() with { HiddenProjectFolders = ["leadpro-mcp", "notes"] });
-            var options = new SettingsViewModel(store, () => { });
+            SettingsViewModel options = new SettingsViewModel(store, () => { });
 
             options.OpenCommand.Execute(null);
 
@@ -140,7 +140,7 @@ epo", history.CardsOf("bym"), @"<projects>ym"), Is.True, "named before");
     [Test]
     public void ProjectProperties_ShowsWhyTheFileDoesNotRead()
     {
-        var properties = new ProjectPropertiesViewModel("bym", "bym", "#2F7D32", @"<projects>\bym\project.md")
+        ProjectPropertiesViewModel properties = new ProjectPropertiesViewModel("bym", "bym", "#2F7D32", @"<projects>\bym\project.md")
         {
             Problem = "Pinned to method-v0.1: its project.md is in the older shape",
         };

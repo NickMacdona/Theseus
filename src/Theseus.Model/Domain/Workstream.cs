@@ -71,13 +71,13 @@ public sealed record Workstream(
     /// </summary>
     public string? EveryStartPrompt { get; init; }
 
-    /// <summary>What this card's sessions are for: none, or verifier (verifier-card, 2026-11-19).</summary>
+    /// <summary>What this card's sessions are for: none, or verifier.</summary>
     public WorkstreamRole Role { get; init; }
 
     /// <summary>The owner's tags on the card, from its sidecar (card-search-and-tags item 9).</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
 
-    /// <summary>The card's own run mode, tab or headless; null to take its project's default, then its role's (Nigel, 2026-11-24).</summary>
+    /// <summary>The card's own run mode, tab or headless; null to take its project's default, then its role's.</summary>
     public Running.RunMode? RunMode { get; init; }
 
     /// <summary>The circuit breaker that tripped on this card, kept until the owner resets it; null when none has.</summary>

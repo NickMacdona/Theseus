@@ -20,11 +20,11 @@ public static class HomeRepo
             return null;
         }
 
-        var inRepos = false;
+        bool inRepos = false;
 
-        foreach (var raw in projectText.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
+        foreach (string raw in projectText.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
         {
-            var line = raw.Trim();
+            string line = raw.Trim();
 
             if (line.StartsWith('#'))
             {
@@ -38,7 +38,7 @@ public static class HomeRepo
                 continue;
             }
 
-            var cells = line.Trim('|').Split('|');
+            string[] cells = line.Trim('|').Split('|');
 
             if (IsHoldoutRole(cells) || RepoName(cells[0]) is not { } name)
             {
@@ -63,12 +63,12 @@ public static class HomeRepo
             return null;
         }
 
-        var inRepos = false;
+        bool inRepos = false;
         RecordedHoldout? mentioned = null;
 
-        foreach (var raw in projectText.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
+        foreach (string raw in projectText.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
         {
-            var line = raw.Trim();
+            string line = raw.Trim();
 
             if (line.StartsWith('#'))
             {
@@ -82,11 +82,11 @@ public static class HomeRepo
                 continue;
             }
 
-            var cells = line.Trim('|').Split('|');
+            string[] cells = line.Trim('|').Split('|');
 
             if (inRepos && IsHoldoutRole(cells))
             {
-                var described = cells[0].Split(['`', '('])[0].Trim();
+                string described = cells[0].Split(['`', '('])[0].Trim();
 
                 return new RecordedHoldout(described.Contains(' ', StringComparison.Ordinal) ? null : RepoName(cells[0]));
             }
@@ -110,7 +110,7 @@ public static class HomeRepo
     // A row's first token, its last path segment; a local notes folder, a wildcard, a placeholder or the header is none.
     private static string? RepoName(string cell)
     {
-        var token = cell.Trim().Split([' ', '\t', '`', '('], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
+        string token = cell.Trim().Split([' ', '\t', '`', '('], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
 
         if (token.Length == 0 || token.StartsWith('-') || token.StartsWith('<') || token.Contains('*', StringComparison.Ordinal)
             || string.Equals(token, "Repo", StringComparison.OrdinalIgnoreCase)
@@ -119,7 +119,7 @@ public static class HomeRepo
             return null;
         }
 
-        var name = token.TrimEnd('/', ':').Split('/', '\\')[^1];
+        string name = token.TrimEnd('/', ':').Split('/', '\\')[^1];
 
         return name.Length > 0 && name.All(character => char.IsLetterOrDigit(character) || character is '.' or '-' or '_') ? name : null;
     }
@@ -133,7 +133,7 @@ public static class HomeRepo
     {
         ArgumentNullException.ThrowIfNull(cardFolders);
 
-        foreach (var folder in cardFolders.Where(folder => !string.IsNullOrWhiteSpace(folder))
+        foreach (string? folder in cardFolders.Where(folder => !string.IsNullOrWhiteSpace(folder))
                      .Select(Path.TrimEndingDirectorySeparator).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase))
         {
             if (PrimaryClone(folder) is { } clone
@@ -154,7 +154,7 @@ public static class HomeRepo
             return null;
         }
 
-        var beside = Path.Combine(parent, $"{Path.GetFileName(Path.TrimEndingDirectorySeparator(clone))}{HoldoutSuffix}");
+        string beside = Path.Combine(parent, $"{Path.GetFileName(Path.TrimEndingDirectorySeparator(clone))}{HoldoutSuffix}");
 
         return Directory.Exists(beside) ? beside : null;
     }
@@ -163,9 +163,9 @@ public static class HomeRepo
     // commondir, to the primary clone, beside which the holdout sits.
     private static string? PrimaryClone(string folder)
     {
-        for (var at = new DirectoryInfo(folder); at is not null; at = at.Parent)
+        for (DirectoryInfo? at = new DirectoryInfo(folder); at is not null; at = at.Parent)
         {
-            var git = Path.Combine(at.FullName, ".git");
+            string git = Path.Combine(at.FullName, ".git");
 
             if (Directory.Exists(git))
             {
@@ -185,16 +185,16 @@ public static class HomeRepo
     {
         try
         {
-            var line = File.ReadLines(gitFile).FirstOrDefault(each => each.StartsWith("gitdir:", StringComparison.Ordinal));
+            string? line = File.ReadLines(gitFile).FirstOrDefault(each => each.StartsWith("gitdir:", StringComparison.Ordinal));
 
             if (line is null)
             {
                 return null;
             }
 
-            var gitDir = Path.GetFullPath(line["gitdir:".Length..].Trim(), Path.GetDirectoryName(gitFile)!);
-            var common = Path.Combine(gitDir, "commondir");
-            var commonDir = File.Exists(common) ? Path.GetFullPath(File.ReadAllText(common).Trim(), gitDir) : gitDir;
+            string gitDir = Path.GetFullPath(line["gitdir:".Length..].Trim(), Path.GetDirectoryName(gitFile)!);
+            string common = Path.Combine(gitDir, "commondir");
+            string commonDir = File.Exists(common) ? Path.GetFullPath(File.ReadAllText(common).Trim(), gitDir) : gitDir;
 
             return string.Equals(Path.GetFileName(Path.TrimEndingDirectorySeparator(commonDir)), ".git", StringComparison.OrdinalIgnoreCase)
                 ? Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(commonDir))

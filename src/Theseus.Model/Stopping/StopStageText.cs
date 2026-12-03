@@ -1,7 +1,7 @@
 namespace Theseus.Model.Stopping;
 
 /// <summary>
-/// What the card's stopping icon says, in the words of the close-step spec (AC 6 and 9, approved by Nigel 2026-11-19).
+/// What the card's stopping icon says, in the words of the close-step spec.
 /// A failed /exit says why and what to do: Close now only where nothing was typed for certain.
 /// </summary>
 public static class StopStageText
@@ -12,7 +12,7 @@ public static class StopStageText
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(zone);
 
-        var at = TimeZoneInfo.ConvertTime(state.AtUtc, zone).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        string at = TimeZoneInfo.ConvertTime(state.AtUtc, zone).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
         return state.Stage switch
         {

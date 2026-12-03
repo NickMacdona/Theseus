@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// The quiet line a clear-up leaves under the project's heading (Nigel, 2026-11-23): what was done and when Undo ends. It
+/// The quiet line a clear-up leaves under the project's heading: what was done and when Undo ends. It
 /// asks nothing of him, so it is not a wait; it lapses after a day, or when the project's next round starts.
 /// </summary>
 public static class ClearUpNotice
@@ -26,9 +26,9 @@ public static class ClearUpNotice
             return null;
         }
 
-        var count = record.Cards.Count;
-        var ends = (record.AtUtc + UndoLasts).ToOffset(now.Offset);
-        var day = ends.Date == now.Date ? "today"
+        int count = record.Cards.Count;
+        DateTimeOffset ends = (record.AtUtc + UndoLasts).ToOffset(now.Offset);
+        string day = ends.Date == now.Date ? "today"
             : ends.Date == now.Date.AddDays(1) ? "tomorrow"
             : ends.ToString("d MMMM", CultureInfo.InvariantCulture);
 

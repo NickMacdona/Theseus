@@ -24,23 +24,23 @@ public class GitHubStatusBookTests
     [TestCase(40)]
     public void ScheduledPolling_MakesAtMost48CallsInAnyHour_HoweverManyRepositories(int repositories)
     {
-        var book = new GitHubStatusBook();
-        var repos = Enumerable.Range(0, repositories).Select(index => new GitHubRepoRef("owner", $"r{index}")).ToList();
-        var reads = new List<DateTimeOffset>();
+        GitHubStatusBook book = new GitHubStatusBook();
+        List<GitHubRepoRef> repos = Enumerable.Range(0, repositories).Select(index => new GitHubRepoRef("owner", $"r{index}")).ToList();
+        List<DateTimeOffset> reads = new List<DateTimeOffset>();
 
         // A timer ticking every minute for three hours, every read answered with plenty left.
-        for (var minute = 0; minute < 180; minute++)
+        for (int minute = 0; minute < 180; minute++)
         {
-            var now = Now.AddMinutes(minute);
+            DateTimeOffset now = Now.AddMinutes(minute);
 
-            foreach (var repo in book.Due(repos, now, refresh: false))
+            foreach (GitHubRepoRef repo in book.Due(repos, now, refresh: false))
             {
                 book.Record(repo, Read(now, remaining: 50), now);
                 reads.Add(now);
             }
         }
 
-        var worstHour = reads.Max(start => reads.Count(at => at >= start && at < start.AddHours(1)));
+        int worstHour = reads.Max(start => reads.Count(at => at >= start && at < start.AddHours(1)));
 
         Assert.That(worstHour * GitHubStatusBook.CallsPerRead, Is.LessThanOrEqualTo(GitHubStatusBook.PollingCallsPerHour));
     }
@@ -48,7 +48,7 @@ public class GitHubStatusBookTests
     [Test]
     public void OnSchedule_OneRepositoryIsReadAtATime_TheOneWaitingLongest()
     {
-        var book = new GitHubStatusBook();
+        GitHubStatusBook book = new GitHubStatusBook();
 
         Assert.That(book.Due([One, Two, new GitHubRepoRef("Owner", "One")], Now, refresh: false), Is.EqualTo(new[] { One }));
         book.Record(One, Read(Now, remaining: 50), Now);
@@ -60,7 +60,7 @@ public class GitHubStatusBookTests
     [Test]
     public void ARepositoryRead_IsNotDueAgain_UntilFiveMinutesHavePassed()
     {
-        var book = new GitHubStatusBook();
+        GitHubStatusBook book = new GitHubStatusBook();
         book.Record(One, Read(Now, remaining: 50), Now);
 
         Assert.That(book.Due([One], Now.AddMinutes(4), refresh: false), Is.Empty);
@@ -70,7 +70,7 @@ public class GitHubStatusBookTests
     [Test]
     public void Refresh_ReadsEveryRepositoryAtOnce_WhileTheCallsLeftAllowItAboveTheReserve()
     {
-        var book = new GitHubStatusBook();
+        GitHubStatusBook book = new GitHubStatusBook();
         book.Record(One, Read(Now, remaining: GitHubStatusBook.Reserve + 4), Now);
 
         Assert.That(book.Due([One, Two], Now.AddMinutes(1), refresh: true), Is.EquivalentTo(new[] { One, Two }));
@@ -79,7 +79,7 @@ public class GitHubStatusBookTests
     [Test]
     public void Refresh_ReadsOnlyAsManyAsKeepTheReserve()
     {
-        var book = new GitHubStatusBook();
+        GitHubStatusBook book = new GitHubStatusBook();
         book.Record(One, Read(Now, remaining: GitHubStatusBook.Reserve + 3), Now);
 
         Assert.That(book.Due([One, Two], Now.AddMinutes(1), refresh: true), Is.EqualTo(new[] { Two }));
@@ -88,7 +88,7 @@ public class GitHubStatusBookTests
     [Test]
     public void Refresh_ReadsNothing_OnceTheReserveIsReached()
     {
-        var book = new GitHubStatusBook();
+        GitHubStatusBook book = new GitHubStatusBook();
         book.Record(One, Read(Now, remaining: GitHubStatusBook.Reserve + 1), Now);
 
         Assert.That(book.Due([One], Now.AddMinutes(1), refresh: true), Is.Empty);
@@ -97,8 +97,8 @@ public class GitHubStatusBookTests
     [Test]
     public void NothingIsDue_WhileTheLimitIsUsedUp_RefreshIncluded_UntilItResets()
     {
-        var book = new GitHubStatusBook();
-        var reset = Now.AddMinutes(20);
+        GitHubStatusBook book = new GitHubStatusBook();
+        DateTimeOffset reset = Now.AddMinutes(20);
         book.Record(One, new GitHubRead(RepoReading.Unknown(RepoReadingKind.Limited, Now) with { LimitResetsAt = reset },
             new GitHubBudget(60, 0, reset)), Now);
 
@@ -112,7 +112,7 @@ public class GitHubStatusBookTests
     [Test]
     public void FewerCallsLeftThanARead_CountsAsTheLimit()
     {
-        var book = new GitHubStatusBook();
+        GitHubStatusBook book = new GitHubStatusBook();
         book.Record(One, Read(Now, remaining: 1), Now);
 
         Assert.That(book.LimitedUntil(Now), Is.Not.Null);
@@ -122,7 +122,7 @@ public class GitHubStatusBookTests
     [Test]
     public void LastReadAt_MovesOnlyWithASuccessfulRead()
     {
-        var book = new GitHubStatusBook();
+        GitHubStatusBook book = new GitHubStatusBook();
         book.Record(One, Read(Now, remaining: 50), Now);
         book.Record(Two, new GitHubRead(RepoReading.Unknown(RepoReadingKind.Failed, Now.AddMinutes(1)), null), Now.AddMinutes(1));
 

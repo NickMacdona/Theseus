@@ -9,7 +9,7 @@ public class HandoffPinTests
     [Test]
     public void Pin_SettlesAPathForAWorkstreamThatHasNone()
     {
-        var pinned = HandoffPin.Pin(Workstream());
+        Workstream pinned = HandoffPin.Pin(Workstream());
 
         Assert.That(pinned.StatusDocumentPath, Is.EqualTo(@"C:\work\repo\HANDOFF-contact-forms.md"));
     }
@@ -17,7 +17,7 @@ public class HandoffPinTests
     [Test]
     public void Pin_LeavesAWorkstreamThatAlreadyHasOneExactlyAsItWas()
     {
-        var settled = Workstream() with { StatusDocumentPath = @"C:\notes\HANDOFF-contact-forms.md" };
+        Workstream settled = Workstream() with { StatusDocumentPath = @"C:\notes\HANDOFF-contact-forms.md" };
 
         Assert.That(HandoffPin.Pin(settled), Is.SameAs(settled),
             "a path is chosen once; revising it underneath a running session strands its notes");
@@ -26,8 +26,8 @@ public class HandoffPinTests
     [Test]
     public void Pin_IsTheSameAnswerTheSecondTimeAsTheFirst()
     {
-        var once = HandoffPin.Pin(Workstream());
-        var twice = HandoffPin.Pin(once);
+        Workstream once = HandoffPin.Pin(Workstream());
+        Workstream twice = HandoffPin.Pin(once);
 
         Assert.That(twice.StatusDocumentPath, Is.EqualTo(once.StatusDocumentPath),
             "launch and stop both pin, and they have to agree or the notes go astray");

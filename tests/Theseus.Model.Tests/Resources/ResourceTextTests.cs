@@ -25,7 +25,7 @@ public class ResourceTextTests
     [Test]
     public void Tooltip_ListsTheBusiestProcesses()
     {
-        var tooltip = ResourceText.Tooltip(Busy, hasRates: true);
+        string tooltip = ResourceText.Tooltip(Busy, hasRates: true);
 
         Assert.That(tooltip, Does.StartWith("9 processes in this session's tree:"));
         Assert.That(tooltip, Does.Contain("dotnet ×2  CPU 8%  900 MB"));

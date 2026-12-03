@@ -29,8 +29,8 @@ public static class TileShape
         // abandoned: for two windows on a 1.65 screen, stacked and side-by-side are exactly equally
         // far from it, and the tie fell to whichever was tested first. The symmetry was the flaw -
         // too narrow and too short are not equally bad when the content is a terminal.
-        var columns = (int)Math.Ceiling(Math.Sqrt(count));
-        var rows = (int)Math.Ceiling(count / (double)columns);
+        int columns = (int)Math.Ceiling(Math.Sqrt(count));
+        int rows = (int)Math.Ceiling(count / (double)columns);
 
         return area.Height > area.Width ? (rows, columns) : (columns, rows);
     }

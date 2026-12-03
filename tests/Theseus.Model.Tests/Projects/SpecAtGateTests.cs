@@ -30,7 +30,7 @@ public class SpecAtGateTests
     [Test]
     public void TheQuestion_NamesTheSlugAndTheVersion()
     {
-        var spec = SpecAtGate.For("a-project", "a-slug", PipelineKind.Feature, Artefacts)!;
+        SpecAtGate spec = SpecAtGate.For("a-project", "a-slug", PipelineKind.Feature, Artefacts)!;
 
         Assert.That(spec.ConfirmationQuestion, Does.StartWith(
             "Accept the spec of a-slug in a-project, version abcdef1 (read from work/a-slug)?"));
@@ -39,9 +39,9 @@ public class SpecAtGateTests
     [Test]
     public void OnlyAYes_WritesTheStore()
     {
-        var store = new SpecAcceptanceStore(Path.Combine(_folder, "spec-acceptances.json"));
-        var spec = SpecAtGate.For("a-project", "a-slug", PipelineKind.Feature, Artefacts)!;
-        var asked = new List<string>();
+        SpecAcceptanceStore store = new SpecAcceptanceStore(Path.Combine(_folder, "spec-acceptances.json"));
+        SpecAtGate spec = SpecAtGate.For("a-project", "a-slug", PipelineKind.Feature, Artefacts)!;
+        List<string> asked = new List<string>();
 
         Assert.That(store.AcceptIfConfirmed(spec, question => { asked.Add(question); return false; }, DateTimeOffset.UnixEpoch), Is.False);
         Assert.That(store.AcceptIfConfirmed(spec, null, DateTimeOffset.UnixEpoch), Is.False, "no one to ask accepts nothing");
@@ -56,12 +56,12 @@ public class SpecAtGateTests
     [Test]
     public void ABugsSpec_IsItsRule()
     {
-        var bug = Artefacts with
+        WorkstreamArtefacts bug = Artefacts with
         {
             FixText = "# Fix\n\n## Spec\n1. The rule.\n\n## Cause\nWhy.\n", RuleHash = "rule-hash",
         };
 
-        var spec = SpecAtGate.For("a-project", "a-slug", PipelineKind.Bug, bug)!;
+        SpecAtGate spec = SpecAtGate.For("a-project", "a-slug", PipelineKind.Bug, bug)!;
 
         Assert.That((spec.Text, spec.ContentHash), Is.EqualTo(("## Spec\n1. The rule.\n\n", "rule-hash")));
     }

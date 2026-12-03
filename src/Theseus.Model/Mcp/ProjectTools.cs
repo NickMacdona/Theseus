@@ -98,19 +98,19 @@ public sealed class ProjectTools
 
     private ProjectToolOutcome NowAt(McpSession session, ProjectMember member, ProjectFileReading reading, JsonObject arguments)
     {
-        var stageWord = Text(arguments, "stage");
-        var doing = Text(arguments, "doing");
+        string? stageWord = Text(arguments, "stage");
+        string? doing = Text(arguments, "doing");
 
         if (stageWord is null || doing is null)
         {
             return ProjectToolOutcome.Refused("now_at needs a stage and what you are doing.");
         }
 
-        var file = reading.File!;
-        var objective = file.ObjectiveOf(member.Slug);
-        var artefacts = reading.Artefacts.GetValueOrDefault(member.Slug) ?? WorkstreamArtefacts.NotStarted(member.Slug);
-        var pipeline = objective is null ? null : StageCalculator.PipelineFor(objective.Pipelines, artefacts.Files);
-        var stages = pipeline is { } chosen ? StageCalculator.StagesOf(chosen) : [];
+        ProjectFile file = reading.File!;
+        ProjectObjective? objective = file.ObjectiveOf(member.Slug);
+        WorkstreamArtefacts artefacts = reading.Artefacts.GetValueOrDefault(member.Slug) ?? WorkstreamArtefacts.NotStarted(member.Slug);
+        PipelineKind? pipeline = objective is null ? null : StageCalculator.PipelineFor(objective.Pipelines, artefacts.Files);
+        IReadOnlyList<PipelineStage> stages = pipeline is { } chosen ? StageCalculator.StagesOf(chosen) : [];
         PipelineStage? stage = null;
 
         if (stages.Count == 0)
@@ -132,7 +132,7 @@ public sealed class ProjectTools
 
         if (doing.StartsWith(SkippedPrefix, StringComparison.OrdinalIgnoreCase))
         {
-            var reason = doing[SkippedPrefix.Length..].Trim();
+            string reason = doing[SkippedPrefix.Length..].Trim();
 
             if (stage is not { } skipped || reason.Length == 0 || reason.Length > 200 || reason.Contains('\n'))
             {
@@ -168,20 +168,20 @@ public sealed class ProjectTools
 
     private ProjectToolOutcome RecordRound(McpSession session, ProjectFileReading reading, JsonObject arguments)
     {
-        var name = Text(arguments, "name");
-        var why = Text(arguments, "why");
-        var objectives = Strings(arguments, "objectives");
+        string? name = Text(arguments, "name");
+        string? why = Text(arguments, "why");
+        List<string> objectives = Strings(arguments, "objectives");
 
         if (name is null || why is null || objectives.Count == 0)
         {
             return ProjectToolOutcome.Refused("record_round needs the round's name, why the requirements changed, and the objectives it adds or reopens.");
         }
 
-        var by = Text(arguments, "by") ?? "Nigel";
-        var number = 0;
+        string by = Text(arguments, "by") ?? "Nigel";
+        int number = 0;
         Write(reading, text =>
         {
-            var (edited, round) = ProjectFileEditor.AddRound(text, name, why, by, Today(), objectives);
+            (string? edited, int round) = ProjectFileEditor.AddRound(text, name, why, by, Today(), objectives);
             number = round;
 
             return edited;
@@ -199,8 +199,8 @@ public sealed class ProjectTools
             return ProjectToolOutcome.Refused("tick_criterion needs the objective's number, the criterion's number from 1 and its text as the file has it.");
         }
 
-        var ticked = arguments["ticked"] is JsonValue value && value.TryGetValue<bool>(out var flag) ? flag : true;
-        var evidence = Text(arguments, "evidence");
+        bool ticked = arguments["ticked"] is JsonValue value && value.TryGetValue<bool>(out bool flag) ? flag : true;
+        string? evidence = Text(arguments, "evidence");
 
         if (ticked && evidence is null)
         {
@@ -209,7 +209,7 @@ public sealed class ProjectTools
 
         Write(reading, text =>
         {
-            var edited = ProjectFileEditor.SetCriterion(text, at.Objective, at.Index, at.Text, ticked);
+            string edited = ProjectFileEditor.SetCriterion(text, at.Objective, at.Index, at.Text, ticked);
 
             // An unticked criterion keeps no evidence: the pointer said it was met.
             return ProjectFileEditor.SetCriterionNote(edited, at.Objective, at.Index, at.Text, ProjectCriterion.EvidenceLabel,
@@ -223,11 +223,11 @@ public sealed class ProjectTools
 
     private ProjectToolOutcome AddObjective(McpSession session, ProjectFileReading reading, JsonObject arguments)
     {
-        var title = Text(arguments, "title");
-        var criteria = Strings(arguments, "criteria");
-        var waiting = Strings(arguments, "waiting");
+        string? title = Text(arguments, "title");
+        List<string> criteria = Strings(arguments, "criteria");
+        List<string> waiting = Strings(arguments, "waiting");
 
-        if (arguments["phase"] is not JsonValue phaseValue || !phaseValue.TryGetValue<int>(out var phase) || title is null)
+        if (arguments["phase"] is not JsonValue phaseValue || !phaseValue.TryGetValue<int>(out int phase) || title is null)
         {
             return ProjectToolOutcome.Refused("add_objective needs the phase's number and the objective's title.");
         }
@@ -246,14 +246,14 @@ public sealed class ProjectTools
             return ProjectToolOutcome.Refused("waiting has one entry per criterion, in the same order; it has more than there are criteria.");
         }
 
-        var notes = waiting.Select(Waiting).ToList();
-        var number = string.Empty;
+        List<CriterionWaiting?> notes = waiting.Select(Waiting).ToList();
+        string number = string.Empty;
         Write(reading, text =>
         {
-            var (edited, added) = ProjectFileEditor.AddObjective(text, phase, title, criteria, pipeline);
+            (string? edited, string? added) = ProjectFileEditor.AddObjective(text, phase, title, criteria, pipeline);
             number = added;
 
-            for (var index = 0; index < notes.Count; index++)
+            for (int index = 0; index < notes.Count; index++)
             {
                 if (notes[index] is { } note)
                 {
@@ -272,9 +272,9 @@ public sealed class ProjectTools
 
     private ProjectToolOutcome SetCriteria(McpSession session, ProjectFileReading reading, JsonObject arguments)
     {
-        var objective = Text(arguments, "objective");
-        var criteria = Strings(arguments, "criteria");
-        var waiting = Strings(arguments, "waiting");
+        string? objective = Text(arguments, "objective");
+        List<string> criteria = Strings(arguments, "criteria");
+        List<string> waiting = Strings(arguments, "waiting");
 
         if (objective is null || criteria.Count == 0)
         {
@@ -286,14 +286,14 @@ public sealed class ProjectTools
             return ProjectToolOutcome.Refused("waiting has one entry per criterion, in the same order; it has more than there are criteria.");
         }
 
-        var notes = waiting.Select(Waiting).ToList();
-        var first = 0;
+        List<CriterionWaiting?> notes = waiting.Select(Waiting).ToList();
+        int first = 0;
         Write(reading, text =>
         {
-            var (edited, at) = ProjectFileEditor.SetCriteria(text, objective, criteria);
+            (string? edited, int at) = ProjectFileEditor.SetCriteria(text, objective, criteria);
             first = at;
 
-            for (var index = 0; index < notes.Count; index++)
+            for (int index = 0; index < notes.Count; index++)
             {
                 if (notes[index] is { } note)
                 {
@@ -304,7 +304,7 @@ public sealed class ProjectTools
 
             return edited;
         });
-        var span = criteria.Count == 1 ? $"criterion {first + 1}" : $"criteria {first + 1} to {first + criteria.Count}";
+        string span = criteria.Count == 1 ? $"criterion {first + 1}" : $"criteria {first + 1} to {first + criteria.Count}";
         Log(session, reading, $"{span} of objective {objective}");
         _pieceEvents?.Wrote(session.WorkstreamKey, reading.Name, PieceEventKind.CriteriaSet, span, objective, first + 1);
 
@@ -313,8 +313,8 @@ public sealed class ProjectTools
 
     private ProjectToolOutcome RecordDecision(McpSession session, ProjectFileReading reading, JsonObject arguments)
     {
-        var decision = Text(arguments, "decision");
-        var by = Text(arguments, "by");
+        string? decision = Text(arguments, "decision");
+        string? by = Text(arguments, "by");
 
         if (decision is null || by is null)
         {
@@ -336,10 +336,10 @@ public sealed class ProjectTools
         }
 
         // The owner is a value of its own; anyone else is named, and the line says "on <who>:", so a wait on someone else is
-        // never counted as his (git-22 for Nigel, 2026-11-24).
-        var named = Text(arguments, "who")?.Trim();
-        var who = named?.ToLowerInvariant() is "owner" or "work" or "none" ? named.ToLowerInvariant() : named;
-        var what = Text(arguments, "what");
+        // never counted as his.
+        string? named = Text(arguments, "who")?.Trim();
+        string? who = named?.ToLowerInvariant() is "owner" or "work" or "none" ? named.ToLowerInvariant() : named;
+        string? what = Text(arguments, "what");
 
         if (!WaitingAsk.IsWritableWho(who) || (who == "work" && what is null))
         {
@@ -356,8 +356,8 @@ public sealed class ProjectTools
         // 2026-11-27: "I and my colleagues really have no idea what is being asked here").
         if (who is not ("work" or "none"))
         {
-            var question = Text(arguments, "question");
-            var options = Strings(arguments, "options").Select(option => option.Trim()).Where(option => option.Length > 0).ToList();
+            string? question = Text(arguments, "question");
+            List<string> options = Strings(arguments, "options").Select(option => option.Trim()).Where(option => option.Length > 0).ToList();
 
             if (question is null || !question.EndsWith('?') || options.Count < AskOwnerTool.MinOptions || options.Count > AskOwnerTool.MaxOptions
                 || options.Any(option => option.IndexOfAny(['|', '[', ']', ';']) >= 0) || question.IndexOfAny(['[', ']', '|']) >= 0)
@@ -377,7 +377,7 @@ public sealed class ProjectTools
             what = WaitingAsk.Words(question, options, null);
         }
 
-        var note = who switch { "none" => null, "owner" or "work" => $"{who}: {what}", _ => $"on {who}: {what}" };
+        string? note = who switch { "none" => null, "owner" or "work" => $"{who}: {what}", _ => $"on {who}: {what}" };
         Write(reading, text => ProjectFileEditor.SetCriterionNote(text, at.Objective, at.Index, at.Text, CriterionWaiting.Label, note));
         Log(session, reading, $"criterion {at.Index + 1} of objective {at.Objective} waits on {who}");
         _pieceEvents?.Wrote(session.WorkstreamKey, reading.Name, PieceEventKind.Waiting, note ?? "none", at.Objective, at.Index + 1);
@@ -390,7 +390,7 @@ public sealed class ProjectTools
     // The owner's answer to a question, from the Decisions row the Waits window writes, or null when he has not answered it.
     private static string? Answered(ProjectFileReading reading, string question)
     {
-        var row = $"{WaitEdits.AnsweredPrefix}{question} → ";
+        string row = $"{WaitEdits.AnsweredPrefix}{question} → ";
 
         return reading.Text?.Split('\n').Select(line => line.IndexOf(row, StringComparison.OrdinalIgnoreCase) is var at and >= 0 ? line[(at + row.Length)..] : null)
             .OfType<string>().Select(rest => rest.Split('|')[0].Trim()).FirstOrDefault();
@@ -405,7 +405,7 @@ public sealed class ProjectTools
             return null;
         }
 
-        var waiting = CriterionWaiting.Parse($"{CriterionWaiting.Label} {entry.Trim()}")
+        CriterionWaiting waiting = CriterionWaiting.Parse($"{CriterionWaiting.Label} {entry.Trim()}")
                       ?? throw new ProjectEditRefusedException($"waiting entry '{entry}' is not 'work: <what>'");
 
         return waiting.OwnerAsks.Count > 0
@@ -416,10 +416,10 @@ public sealed class ProjectTools
 
     private static (string Objective, int Index, string Text)? Criterion(ProjectFileReading reading, JsonObject arguments)
     {
-        var objective = Text(arguments, "objective");
-        var text = Text(arguments, "text");
+        string? objective = Text(arguments, "objective");
+        string? text = Text(arguments, "text");
 
-        if (objective is null || text is null || arguments["criterion"] is not JsonValue value || !value.TryGetValue<int>(out var number))
+        if (objective is null || text is null || arguments["criterion"] is not JsonValue value || !value.TryGetValue<int>(out int number))
         {
             return null;
         }
@@ -453,10 +453,10 @@ public sealed class ProjectTools
     };
 
     private static string? Text(JsonObject arguments, string name) =>
-        arguments[name] is JsonValue value && value.TryGetValue<string>(out var text) && text.Trim().Length > 0 ? text.Trim() : null;
+        arguments[name] is JsonValue value && value.TryGetValue<string>(out string? text) && text.Trim().Length > 0 ? text.Trim() : null;
 
     private static List<string> Strings(JsonObject arguments, string name) =>
         arguments[name] is JsonArray array
-            ? [.. array.Select(item => item is JsonValue value && value.TryGetValue<string>(out var text) ? text : string.Empty)]
+            ? [.. array.Select(item => item is JsonValue value && value.TryGetValue<string>(out string? text) ? text : string.Empty)]
             : [];
 }

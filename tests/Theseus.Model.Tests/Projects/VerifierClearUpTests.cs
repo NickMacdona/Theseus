@@ -17,7 +17,7 @@ public class VerifierClearUpTests
     [Test]
     public void ItStopsTheRunningOnes_AndRetiresEveryReportBackLinkTheyWrite()
     {
-        var clearUp = VerifierClearUp.Plan("bym", Wrong(), Links());
+        VerifierClearUp clearUp = VerifierClearUp.Plan("bym", Wrong(), Links());
 
         Assert.That(clearUp.ToStop, Is.EqualTo(new[] { "verify-w1" }));
         Assert.That(clearUp.Before.Select(link => link.Id), Is.EquivalentTo(new[] { "reported-w1", "satisfied-w2", "waiting-w2" }),
@@ -27,8 +27,8 @@ public class VerifierClearUpTests
     [Test]
     public void ACardIsArchivedOnlyOnceItsSessionHasGone()
     {
-        var clearUp = VerifierClearUp.Plan("bym", Wrong(), Links());
-        var live = new HashSet<string> { "verify-w1" };
+        VerifierClearUp clearUp = VerifierClearUp.Plan("bym", Wrong(), Links());
+        HashSet<string> live = new HashSet<string> { "verify-w1" };
 
         Assert.That(clearUp.Due(live.Contains), Is.EqualTo(new[] { "verify-w2-2" }), "the stopped one goes at once");
         Assert.That(clearUp.IsDone, Is.False);
@@ -44,11 +44,11 @@ public class VerifierClearUpTests
     [Test]
     public void ItsRecord_CarriesOnAfterARestart()
     {
-        var at = new DateTimeOffset(2026, 11, 23, 17, 24, 0, TimeSpan.Zero);
-        var clearUp = VerifierClearUp.Plan("bym", Wrong(), Links(), at, round: 2);
+        DateTimeOffset at = new DateTimeOffset(2026, 11, 23, 17, 24, 0, TimeSpan.Zero);
+        VerifierClearUp clearUp = VerifierClearUp.Plan("bym", Wrong(), Links(), at, round: 2);
         clearUp.Due(key => key == "verify-w1");
 
-        var resumed = VerifierClearUp.From(clearUp.Record);
+        VerifierClearUp resumed = VerifierClearUp.From(clearUp.Record);
 
         Assert.That((resumed.Record.AtUtc, resumed.Record.Round), Is.EqualTo((at, 2)), "its Undo lapses a day after the press");
 
@@ -61,7 +61,7 @@ public class VerifierClearUpTests
     [Test]
     public void ItCoversItsCards_SoASecondPressDoesNotListThemAgain()
     {
-        var clearUp = VerifierClearUp.Plan("bym", Wrong(), Links());
+        VerifierClearUp clearUp = VerifierClearUp.Plan("bym", Wrong(), Links());
 
         Assert.That(clearUp.Covers("verify-w1"), Is.True);
         Assert.That(clearUp.Covers("verify-kept"), Is.False);

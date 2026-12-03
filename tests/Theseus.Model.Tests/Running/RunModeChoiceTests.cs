@@ -33,7 +33,7 @@ public class RunModeChoiceTests
     [Test]
     public void TheProjectsDefault_ComesBeforeTheRole()
     {
-        var modes = new Dictionary<string, RunMode> { ["proj"] = RunMode.Tab };
+        Dictionary<string, RunMode> modes = new Dictionary<string, RunMode> { ["proj"] = RunMode.Tab };
 
         Assert.That(RunModeChoice.For(Card(project: "proj", role: WorkstreamRole.Verifier), modes), Is.EqualTo(RunMode.Tab));
     }
@@ -41,7 +41,7 @@ public class RunModeChoiceTests
     [Test]
     public void TheCardsOwnMode_ComesFirst()
     {
-        var modes = new Dictionary<string, RunMode> { ["proj"] = RunMode.Headless };
+        Dictionary<string, RunMode> modes = new Dictionary<string, RunMode> { ["proj"] = RunMode.Headless };
 
         Assert.That(RunModeChoice.For(Card(RunMode.Tab, "proj"), modes), Is.EqualTo(RunMode.Tab));
     }

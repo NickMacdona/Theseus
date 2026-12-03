@@ -46,7 +46,7 @@ public class ProjectWindowNameTests
     [Test]
     public void TheProjectWindow_ComesBeforeTheAreasAndTheAreasKeptName()
     {
-        var kept = new Dictionary<string, string> { ["Dev"] = "old-dev" };
+        Dictionary<string, string> kept = new Dictionary<string, string> { ["Dev"] = "old-dev" };
 
         Assert.That(WindowGroupName.For("theseus", Card("theseus-bootstrap"), kept, Readable), Is.EqualTo("theseus-project-theseus-bootstrap"));
     }
@@ -72,9 +72,9 @@ public class ProjectWindowNameTests
         [Values(null, "Dev", "Research and design")] string? area,
         [Values("New", "In progress")] string lane)
     {
-        var card = Card(project, area, lane);
-        var kept = new Dictionary<string, string> { ["Research and design"] = "research" };
-        var before = WindowGroupName.For("theseus", card with { Project = null }, kept);
+        Workstream card = Card(project, area, lane);
+        Dictionary<string, string> kept = new Dictionary<string, string> { ["Research and design"] = "research" };
+        string before = WindowGroupName.For("theseus", card with { Project = null }, kept);
 
         Assert.That(WindowGroupName.For("theseus", card, kept), Is.EqualTo(before), "no projects listed");
         Assert.That(WindowGroupName.For("theseus", card, kept, new HashSet<string>()), Is.EqualTo(before), "none readable");

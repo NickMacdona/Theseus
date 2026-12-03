@@ -13,7 +13,7 @@ namespace Theseus.Tests.Repository;
 
 /// <summary>
 /// A title too long for the Chains panel gives way, not the state beside it: the title ends in "…" and the state
-/// still shows in full, inside the panel (links-tree-scrollbar rule 3 and 4, Nigel 2026-11-19). Laid out as the board
+/// still shows in full, inside the panel. Laid out as the board
 /// lays it out, under the Fluent theme (P11).
 /// </summary>
 [TestFixture]
@@ -27,8 +27,8 @@ public class ChainsTreeTitleTests
     [Test]
     public void ALongTitle_IsTrimmedWithinThePanel()
     {
-        var tree = LaidOut();
-        var title = Descendants<TextBlock>(tree).First(text => text.Text == LongTitle);
+        TreeView tree = LaidOut();
+        TextBlock title = Descendants<TextBlock>(tree).First(text => text.Text == LongTitle);
 
         Assert.That(title.TextTrimming, Is.EqualTo(TextTrimming.CharacterEllipsis));
         Assert.That(title.TranslatePoint(new Point(title.ActualWidth, 0), tree).X,
@@ -41,9 +41,9 @@ public class ChainsTreeTitleTests
     [Test]
     public void ALongTitle_LeavesTheStateShowingInsideThePanel()
     {
-        var tree = LaidOut();
-        var state = Descendants<TextBlock>(tree).First(text => text.Text == WaitingState);
-        var left = state.TranslatePoint(new Point(0, 0), tree).X;
+        TreeView tree = LaidOut();
+        TextBlock state = Descendants<TextBlock>(tree).First(text => text.Text == WaitingState);
+        double left = state.TranslatePoint(new Point(0, 0), tree).X;
 
         Assert.That(state.ActualWidth, Is.GreaterThan(0));
         Assert.That(left + state.ActualWidth, Is.LessThanOrEqualTo(PanelContentWidth + 0.5),
@@ -53,15 +53,15 @@ public class ChainsTreeTitleTests
     [Test]
     public void ALongTitle_LeavesTheStateItsFullWidth()
     {
-        var state = Descendants<TextBlock>(LaidOut()).First(text => text.Text == WaitingState);
+        TextBlock state = Descendants<TextBlock>(LaidOut()).First(text => text.Text == WaitingState);
 
         // The width the state's text needs with nothing pressing on it, against the room it was laid out in and the
         // size it was drawn at. Its desired size shrinks with the room offered, so it cannot show a squeeze
         // (re-verify should-fix 2).
-        var alone = new TextBlock { Text = state.Text, FontSize = state.FontSize, FontFamily = state.FontFamily };
+        TextBlock alone = new TextBlock { Text = state.Text, FontSize = state.FontSize, FontFamily = state.FontFamily };
         alone.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var needed = alone.DesiredSize.Width;
-        var room = LayoutInformation.GetLayoutSlot(state).Width - state.Margin.Left - state.Margin.Right;
+        double needed = alone.DesiredSize.Width;
+        double room = LayoutInformation.GetLayoutSlot(state).Width - state.Margin.Left - state.Margin.Right;
 
         TestContext.Out.WriteLine($"state needs {needed:0.##}, has room {room:0.##}, drawn {state.RenderSize.Width:0.##}");
         Assert.That(room, Is.GreaterThanOrEqualTo(needed - 0.5), "the title gives way, not the state (rule 4)");
@@ -70,13 +70,13 @@ public class ChainsTreeTitleTests
 
     private static TreeView LaidOut()
     {
-        var node = new ChainNodeViewModel("long", LongTitle, "#C0392B", "waiting", IsReady: false,
+        ChainNodeViewModel node = new ChainNodeViewModel("long", LongTitle, "#C0392B", "waiting", IsReady: false,
             string.Empty, string.Empty, new Command(_ => { }))
         {
             RowState = Theseus.Model.Links.ChainRowState.WaitingOnInputs,
         };
 
-        var host = (Border)XamlReader.Parse(PanelMarkup());
+        Border host = (Border)XamlReader.Parse(PanelMarkup());
         host.DataContext = new Board(new Chains(new ObservableCollection<ChainNodeViewModel>([node])));
         host.Width = PanelContentWidth;
         host.Height = 600;
@@ -89,8 +89,8 @@ public class ChainsTreeTitleTests
 
     private static string PanelMarkup()
     {
-        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
-        var tree = window.Descendants(Presentation + "TreeView")
+        XDocument window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
+        XElement tree = window.Descendants(Presentation + "TreeView")
             .Single(element => (string?)element.Attribute("ItemsSource") == "{Binding Chains.Roots}");
         tree.Attribute("PreviewMouseWheel")?.Remove(); // a code-behind handler, which a parsed fragment cannot hold
         const string converters = "clr-namespace:Theseus.App.Converters;assembly=Theseus";
@@ -117,16 +117,16 @@ public class ChainsTreeTitleTests
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

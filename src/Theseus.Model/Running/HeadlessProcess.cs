@@ -34,7 +34,7 @@ public sealed class HeadlessProcess : IHeadlessProcess, IDisposable
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(exited);
 
-        var startInfo = new ProcessStartInfo
+        ProcessStartInfo startInfo = new ProcessStartInfo
         {
             FileName = request.ExecutablePath,
             WorkingDirectory = request.WorkingDirectory,
@@ -48,24 +48,24 @@ public sealed class HeadlessProcess : IHeadlessProcess, IDisposable
             StandardErrorEncoding = Utf8,
         };
 
-        foreach (var argument in request.Arguments)
+        foreach (string argument in request.Arguments)
         {
             startInfo.ArgumentList.Add(argument);
         }
 
-        foreach (var (name, value) in request.Environment)
+        foreach ((string? name, string? value) in request.Environment)
         {
             startInfo.Environment[name] = value;
         }
 
-        var process = Process.Start(startInfo)
+        Process process = Process.Start(startInfo)
             ?? throw new InvalidOperationException($"Could not start '{request.ExecutablePath}'.");
 
-        var owner = new HeadlessProcess(process);
+        HeadlessProcess owner = new HeadlessProcess(process);
 
         _ = Task.Run(async () =>
         {
-            var errors = Task.Run(async () =>
+            Task errors = Task.Run(async () =>
             {
                 while (await process.StandardError.ReadLineAsync().ConfigureAwait(false) is { } error)
                 {

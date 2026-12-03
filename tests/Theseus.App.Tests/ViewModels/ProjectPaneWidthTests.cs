@@ -24,8 +24,8 @@ public class ProjectPaneWidthTests
     [Test]
     public void ThePane_StartsAt320_AndIsRememberedAcrossARestart_ForAnyProject()
     {
-        using var folder = TestProjectsFolder.Create();
-        var views = new ProjectViews(folder);
+        using TestProjectsFolder folder = TestProjectsFolder.Create();
+        ProjectViews views = new ProjectViews(folder);
 
         Assert.That(views.Theseus().PaneWidth, Is.EqualTo(320));
 
@@ -39,9 +39,9 @@ public class ProjectPaneWidthTests
     [Test]
     public void ADoubleClick_ResetsItTo320_AndRemembersThat()
     {
-        using var folder = TestProjectsFolder.Create();
-        var views = new ProjectViews(folder);
-        var view = views.Theseus();
+        using TestProjectsFolder folder = TestProjectsFolder.Create();
+        ProjectViews views = new ProjectViews(folder);
+        ProjectViewModel view = views.Theseus();
         view.RememberPaneWidth(420);
 
         Assert.That(view.ResetPaneWidth(), Is.EqualTo(320));

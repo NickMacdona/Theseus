@@ -25,7 +25,7 @@ public class ThemeApplierHighContrastTests
     [TestCase(true)]
     public void UnderAContrastTheme_TheHighContrastColoursAreMerged_WhateverTheTheme(bool dark)
     {
-        var resources = new ResourceDictionary();
+        ResourceDictionary resources = new ResourceDictionary();
         ThemeApplier.IsHighContrast = () => true;
 
         ThemeApplier.ApplyStateColours(resources, dark);
@@ -37,7 +37,7 @@ public class ThemeApplierHighContrastTests
     [Test]
     public void WhenTheContrastThemeIsTurnedOff_TheThemesOwnColoursReplaceTheContrastOnes()
     {
-        var resources = new ResourceDictionary();
+        ResourceDictionary resources = new ResourceDictionary();
         ThemeApplier.IsHighContrast = () => true;
         ThemeApplier.ApplyStateColours(resources, dark: true);
         ThemeApplier.IsHighContrast = () => false;
@@ -50,10 +50,10 @@ public class ThemeApplierHighContrastTests
     [Test]
     public void UnderAContrastTheme_ApplyingAgain_LoadsTheDictionaryAfresh_SoAChangedContrastThemeIsRead()
     {
-        var resources = new ResourceDictionary();
+        ResourceDictionary resources = new ResourceDictionary();
         ThemeApplier.IsHighContrast = () => true;
         ThemeApplier.ApplyStateColours(resources, dark: false);
-        var first = resources.MergedDictionaries.Single();
+        ResourceDictionary first = resources.MergedDictionaries.Single();
 
         ThemeApplier.ApplyStateColours(resources, dark: false);
 
@@ -63,10 +63,10 @@ public class ThemeApplierHighContrastTests
     [Test]
     public void OutsideAContrastTheme_ApplyingTheSameThemeAgain_KeepsTheMergedDictionary()
     {
-        var resources = new ResourceDictionary();
+        ResourceDictionary resources = new ResourceDictionary();
         ThemeApplier.IsHighContrast = () => false;
         ThemeApplier.ApplyStateColours(resources, dark: true);
-        var first = resources.MergedDictionaries.Single();
+        ResourceDictionary first = resources.MergedDictionaries.Single();
 
         ThemeApplier.ApplyStateColours(resources, dark: true);
 
@@ -76,7 +76,7 @@ public class ThemeApplierHighContrastTests
     [Test]
     public void OutsideAContrastTheme_TheLightColoursAreMergedForTheLightTheme()
     {
-        var resources = new ResourceDictionary();
+        ResourceDictionary resources = new ResourceDictionary();
         ThemeApplier.IsHighContrast = () => false;
 
         ThemeApplier.ApplyStateColours(resources, dark: false);

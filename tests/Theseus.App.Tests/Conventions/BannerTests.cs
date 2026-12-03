@@ -6,7 +6,7 @@ using System.Xml.Linq;
 namespace Theseus.Tests.Conventions;
 
 /// <summary>
-/// Every banner's text can be selected and copied (Nigel, 2026-11-27, 1.3e): each banner is marked, draws its text with the
+/// Every banner's text can be selected and copied: each banner is marked, draws its text with the
 /// shared SelectableText style and has a Copy button that puts its whole text on the clipboard. The markup tests are a
 /// ratchet: a banner added later without the style or the button fails here.
 /// </summary>

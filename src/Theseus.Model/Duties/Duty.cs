@@ -2,7 +2,7 @@ namespace Theseus.Model.Duties;
 
 /// <summary>
 /// An instruction Theseus gives one card again and again on a cadence, so periodic work needs no loop in a session's tab
-/// that dies with it and that nobody else can see or stop (Nigel, 2026-11-24).
+/// that dies with it and that nobody else can see or stop.
 /// </summary>
 /// <param name="Id">"d-" and eight hex digits.</param>
 /// <param name="Card">The card's key.</param>
@@ -60,7 +60,7 @@ public sealed record Duty(
     /// <summary>The instruction's first line, cut to <paramref name="length"/> characters.</summary>
     public string FirstLine(int length = 80)
     {
-        var line = Instruction.Split('\n')[0].Trim();
+        string line = Instruction.Split('\n')[0].Trim();
 
         return line.Length <= length ? line : $"{line[..(length - 1)]}…";
     }

@@ -58,8 +58,8 @@ public static class HookQuestion
             return;
         }
 
-        var open = store.Read(sessionId);
-        var tail = open is { IsGuess: false } || input.LastAssistantMessage is null ? readTail(input.TranscriptPath) : null;
+        OwnerQuestion? open = store.Read(sessionId);
+        string? tail = open is { IsGuess: false } || input.LastAssistantMessage is null ? readTail(input.TranscriptPath) : null;
 
         if (open is { IsGuess: false } asked && TranscriptTail.QuestionToolAnsweredSince(tail, asked.AskedUtc))
         {

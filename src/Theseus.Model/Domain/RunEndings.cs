@@ -20,7 +20,7 @@ namespace Theseus.Model.Domain;
 /// identifier as the last one, so "this session was seen live" says nothing about which run's
 /// process that was: a registry entry belongs to the newest run issued before its process started.
 /// And Claude Code rewrites an entry every time its status changes, so a single read can find the
-/// file half-written and report the session gone; on 2026-09-30 that ended a run twenty-two seconds
+/// file half-written and report the session gone; that ended a run twenty-two seconds
 /// into a session that ran on all morning. A run has to be missed twice running before it is over.
 /// </summary>
 public sealed class RunEndings
@@ -51,11 +51,11 @@ public sealed class RunEndings
         ArgumentNullException.ThrowIfNull(log);
         ArgumentNullException.ThrowIfNull(live);
 
-        var runs = log.Read();
-        var running = RunsWithAProcess(runs, live);
-        var wrote = false;
+        IReadOnlyList<SessionRun> runs = log.Read();
+        HashSet<Guid> running = RunsWithAProcess(runs, live);
+        bool wrote = false;
 
-        foreach (var run in runs.Where(run => !run.HasEnded))
+        foreach (SessionRun? run in runs.Where(run => !run.HasEnded))
         {
             if (running.Contains(run.Id))
             {
@@ -84,11 +84,11 @@ public sealed class RunEndings
     /// </summary>
     private static HashSet<Guid> RunsWithAProcess(IReadOnlyList<SessionRun> runs, IReadOnlyList<LiveSession> live)
     {
-        var running = new HashSet<Guid>();
+        HashSet<Guid> running = new HashSet<Guid>();
 
-        foreach (var session in live)
+        foreach (LiveSession session in live)
         {
-            var owner = runs
+            SessionRun? owner = runs
                 .Where(run => string.Equals(run.ClaudeSessionId, session.SessionId, StringComparison.OrdinalIgnoreCase))
                 .Where(run => run.StartedUtc <= session.StartedUtc + StartTolerance)
                 .OrderByDescending(run => run.StartedUtc)

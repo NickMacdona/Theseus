@@ -28,18 +28,18 @@ public static class ProcessAncestry
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        var byId = snapshot.ToDictionary(entry => entry.ProcessId);
-        var seen = new HashSet<int> { processId };
-        var current = processId;
+        Dictionary<int, ProcessSnapshotEntry> byId = snapshot.ToDictionary(entry => entry.ProcessId);
+        HashSet<int> seen = new HashSet<int> { processId };
+        int current = processId;
 
-        for (var depth = 0; depth < maximumDepth; depth++)
+        for (int depth = 0; depth < maximumDepth; depth++)
         {
-            if (!byId.TryGetValue(current, out var entry) || entry.ParentProcessId <= 0)
+            if (!byId.TryGetValue(current, out ProcessSnapshotEntry? entry) || entry.ParentProcessId <= 0)
             {
                 return null;
             }
 
-            if (!byId.TryGetValue(entry.ParentProcessId, out var parent) || !seen.Add(parent.ProcessId))
+            if (!byId.TryGetValue(entry.ParentProcessId, out ProcessSnapshotEntry? parent) || !seen.Add(parent.ProcessId))
             {
                 return null;
             }

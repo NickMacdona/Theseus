@@ -13,7 +13,7 @@ public class BoardProjectTests
     private static BoardFixture Board()
     {
         // "member" and "other-member" are the cards a-project's file names; the rule below looks them up by key (1.1c).
-        var fixture = new BoardFixture().With("ad-hoc").With("member").With("other-member", column: "In progress");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc").With("member").With("other-member", column: "In progress");
         fixture.Board.Refresh();
 
         return fixture;
@@ -28,7 +28,7 @@ public class BoardProjectTests
     [Test]
     public void WithNoProjects_EveryCardIsInTheGrid_AndNoCellHoldsAProjectCard()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.ShowProjects([]);
 
         Assert.That(InTheGrid(fixture), Is.EqualTo(new[] { "ad-hoc", "member", "other-member" }));
@@ -38,7 +38,7 @@ public class BoardProjectTests
     [Test]
     public void AReadableProjectsCards_LeaveTheGrid_ButAreStillTheBoardsCards()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         ReadableProject(fixture);
         fixture.Board.ShowProjects([new ProjectCardViewModel("a-project", "A project")]);
 
@@ -50,7 +50,7 @@ public class BoardProjectTests
     [Test]
     public void WhenTheProjectCanNoLongerBeRead_ItsCardsComeBackToTheGrid()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         ReadableProject(fixture);
         fixture.Board.ShowProjects([new ProjectCardViewModel("a-project", "A project")]);
 
@@ -64,32 +64,32 @@ public class BoardProjectTests
     [Test]
     public void AProjectCard_SitsInTheFirstCellUntilDragged_ThenWhereItWasDropped_AcrossARestart()
     {
-        var fixture = Board();
-        var project = new ProjectCardViewModel("a-project", "A project");
+        BoardFixture fixture = Board();
+        ProjectCardViewModel project = new ProjectCardViewModel("a-project", "A project");
         fixture.Board.ShowProjects([project]);
 
         Assert.That(fixture.Board.Cells.First().Projects, Is.EqualTo(new[] { project }));
 
         fixture.Board.MoveProject("a-project", "In progress", "Dev");
 
-        var cell = fixture.Board.Cells.Single(each => each.Projects.Contains(project));
+        ColumnViewModel cell = fixture.Board.Cells.Single(each => each.Projects.Contains(project));
         Assert.That((cell.Column, cell.Area), Is.EqualTo(("In progress", "Dev")));
 
-        var reopened = fixture.Reopen();
+        BoardViewModel reopened = fixture.Reopen();
         reopened.ShowProjects([project]);
 
-        var again = reopened.Cells.Single(each => each.Projects.Contains(project));
+        ColumnViewModel again = reopened.Cells.Single(each => each.Projects.Contains(project));
         Assert.That((again.Column, again.Area), Is.EqualTo(("In progress", "Dev")));
     }
 
     [Test]
     public void WhileTheProjectViewIsOpen_ShiftSelectsARunInTheViewsOrder()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         ReadableProject(fixture);
-        var member = fixture.Card("member")!;
-        var other = fixture.Card("other-member")!;
-        var adHoc = fixture.Card("ad-hoc")!;
+        WorkstreamCardViewModel member = fixture.Card("member")!;
+        WorkstreamCardViewModel other = fixture.Card("other-member")!;
+        WorkstreamCardViewModel adHoc = fixture.Card("ad-hoc")!;
         fixture.Board.SelectionOrder = () => [other, member];
 
         fixture.Board.ClickSelect(other, toggle: false, extend: false);

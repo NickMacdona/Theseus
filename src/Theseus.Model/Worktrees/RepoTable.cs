@@ -11,12 +11,12 @@ public static class RepoTable
             return [];
         }
 
-        var rows = new List<RepoTableRow>();
-        var inSection = false;
+        List<RepoTableRow> rows = new List<RepoTableRow>();
+        bool inSection = false;
 
-        foreach (var raw in projectText.Split('\n'))
+        foreach (string raw in projectText.Split('\n'))
         {
-            var line = raw.TrimEnd('\r').Trim();
+            string line = raw.TrimEnd('\r').Trim();
 
             if (line.StartsWith("## ", StringComparison.Ordinal))
             {
@@ -30,7 +30,7 @@ public static class RepoTable
                 continue;
             }
 
-            var cells = line.Trim('|').Split('|').Select(cell => cell.Trim()).ToArray();
+            string[] cells = line.Trim('|').Split('|').Select(cell => cell.Trim()).ToArray();
 
             if (cells.Length < 2 || string.Equals(cells[0], "Repo", StringComparison.OrdinalIgnoreCase)
                 || cells[0].All(character => character is '-' or ':' or ' '))

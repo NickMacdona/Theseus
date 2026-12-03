@@ -16,7 +16,7 @@ public static class HandoffRename
     /// <summary>The new path to offer, or null when no rename should be offered.</summary>
     public static string? Offered(string currentFile, string title, bool isBusy, bool isShared, bool fileExists, bool targetExists)
     {
-        var target = Target(currentFile, title);
+        string target = Target(currentFile, title);
 
         return !isBusy && !isShared && fileExists && !targetExists
                && !string.Equals(Path.GetFileName(currentFile), Path.GetFileName(target), StringComparison.OrdinalIgnoreCase)

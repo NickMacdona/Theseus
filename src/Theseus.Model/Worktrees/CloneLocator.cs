@@ -30,11 +30,11 @@ public sealed class CloneLocator
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reference);
 
-        var segments = RepoEntries.Segments(reference);
+        IReadOnlyList<string> segments = RepoEntries.Segments(reference);
 
         if (segments.Count > 1)
         {
-            var direct = Path.Combine([_clonesFolder, .. segments]);
+            string direct = Path.Combine([_clonesFolder, .. segments]);
 
             if (IsClone(direct))
             {
@@ -43,8 +43,8 @@ public sealed class CloneLocator
         }
 
         // The host is the one segment written differently (github.com in a URL, github in the layout), so it is not compared.
-        var tail = segments.Count > 1 ? segments.Skip(1).ToList() : [.. segments];
-        var found = Clones().Where(clone => EndsWith(RelativeSegments(clone), tail) || EndsWith(RemoteSegments(clone), tail)).ToList();
+        List<string> tail = segments.Count > 1 ? segments.Skip(1).ToList() : [.. segments];
+        List<string> found = Clones().Where(clone => EndsWith(RelativeSegments(clone), tail) || EndsWith(RemoteSegments(clone), tail)).ToList();
 
         return new CloneMatch(found.Count == 1 ? found[0] : null, found);
     }
@@ -64,7 +64,7 @@ public sealed class CloneLocator
             return [];
         }
 
-        var path = url.Contains("://", StringComparison.Ordinal) && Uri.TryCreate(url, UriKind.Absolute, out var uri)
+        string path = url.Contains("://", StringComparison.Ordinal) && Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)
             ? Uri.UnescapeDataString(uri.AbsolutePath)
             : url[(url.IndexOf(':', StringComparison.Ordinal) + 1)..];
 
@@ -104,7 +104,7 @@ public sealed class CloneLocator
             return;
         }
 
-        foreach (var child in children)
+        foreach (string child in children)
         {
             if (IsClone(child))
             {

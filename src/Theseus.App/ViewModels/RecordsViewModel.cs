@@ -5,7 +5,7 @@ using Theseus.Model.Projects;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The Records window of a piece of work (Nigel, 2026-11-22): its documents one row per stage, each with
+/// The Records window of a piece of work: its documents one row per stage, each with
 /// its purpose in plain words and its state, and the chosen one shown formatted. The folder itself is a small link at the
 /// foot, one click further: Theseus's own screen first, the raw file second.
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class RecordsViewModel : ObservableObject
         Title = $"Records of {piece.Title}";
         Entries = PieceRecords.For(piece);
         NoneText = PieceRecords.NoneText(piece);
-        var folder = piece.RecordsFolder;
+        string? folder = piece.RecordsFolder;
         OpenFolderCommand = new Command(_ => openPath(folder!), _ => folder is not null && Directory.Exists(folder), this);
         OpenInEditorCommand = new Command(_ => openPath(_selected!.File!), _ => _selected?.HasFile == true, this);
         PreviewCommand = new Command(_ => IsSource = false);
@@ -34,7 +34,7 @@ public sealed class RecordsViewModel : ObservableObject
 
     /// <summary>
     /// Shows one document on its own, such as a proposal's brief: Theseus's own Markdown view rather than whatever editor
-    /// the file type opens in (Nigel, 2026-11-22).
+    /// the file type opens in.
     /// </summary>
     public RecordsViewModel(string title, RecordEntry document, Action<string> openPath)
     {
@@ -43,7 +43,7 @@ public sealed class RecordsViewModel : ObservableObject
 
         Title = title;
         Entries = [document];
-        var folder = document.File is { } file ? Path.GetDirectoryName(file) : null;
+        string? folder = document.File is { } file ? Path.GetDirectoryName(file) : null;
         OpenFolderCommand = new Command(_ => openPath(folder!), _ => folder is not null && Directory.Exists(folder), this);
         OpenInEditorCommand = new Command(_ => openPath(_selected!.File!), _ => _selected?.HasFile == true, this);
         PreviewCommand = new Command(_ => IsSource = false);

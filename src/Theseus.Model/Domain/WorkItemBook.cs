@@ -47,7 +47,7 @@ public sealed class WorkItemBook
     /// </summary>
     public string? TitleOf(WorkItemKind kind, string id)
     {
-        var key = kind == WorkItemKind.Jira ? id.Trim().ToUpperInvariant() : id.Trim().TrimStart('#', '!');
+        string key = kind == WorkItemKind.Jira ? id.Trim().ToUpperInvariant() : id.Trim().TrimStart('#', '!');
 
         lock (_gate)
         {
@@ -64,7 +64,7 @@ public sealed class WorkItemBook
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        var id = item.Id.Trim();
+        string id = item.Id.Trim();
 
         if (id.Length == 0)
         {
@@ -77,14 +77,14 @@ public sealed class WorkItemBook
         }
 
         id = item.Kind == WorkItemKind.Jira ? id.ToUpperInvariant() : id.TrimStart('#', '!');
-        var title = string.IsNullOrWhiteSpace(item.Title) ? null : item.Title.Trim();
-        var url = string.IsNullOrWhiteSpace(item.Url) ? null : item.Url.Trim();
+        string? title = string.IsNullOrWhiteSpace(item.Title) ? null : item.Title.Trim();
+        string? url = string.IsNullOrWhiteSpace(item.Url) ? null : item.Url.Trim();
 
         lock (_gate)
         {
-            var index = _items.FindIndex(existing => Same(existing.Workstream, item.Workstream)
+            int index = _items.FindIndex(existing => Same(existing.Workstream, item.Workstream)
                                                      && existing.Kind == item.Kind && Same(existing.Id, id));
-            var recorded = item with { Id = id, Title = title, Url = url };
+            WorkItem recorded = item with { Id = id, Title = title, Url = url };
 
             if (index >= 0)
             {

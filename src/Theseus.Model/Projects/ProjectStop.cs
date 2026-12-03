@@ -36,7 +36,7 @@ public sealed class ProjectStop
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(pieces);
 
-        var live = pieces
+        List<PieceCard> live = pieces
             .Where(piece => piece.IsCurrentPiece && piece.Card is { HasSession: true })
             .Select(piece => piece.Card!)
             .DistinctBy(card => card.Key, StringComparer.OrdinalIgnoreCase)

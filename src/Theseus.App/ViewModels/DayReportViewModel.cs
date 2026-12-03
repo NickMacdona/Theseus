@@ -98,7 +98,7 @@ public sealed class DayReportViewModel : ObservableObject
     {
         _day = day;
 
-        var entries = DayReport.For(
+        IReadOnlyList<DayReportEntry> entries = DayReport.For(
             day, _runs.Read(), _workstreams(), HandedOverToday, _isLive, DateTimeOffset.Now);
 
         Markdown = DayReportMarkdown.For(day, entries);
@@ -113,7 +113,7 @@ public sealed class DayReportViewModel : ObservableObject
     /// </summary>
     private bool HandedOverToday(string key)
     {
-        var workstream = _workstreams().FirstOrDefault(candidate =>
+        Workstream? workstream = _workstreams().FirstOrDefault(candidate =>
             string.Equals(candidate.Key, key, StringComparison.OrdinalIgnoreCase));
 
         if (workstream is null || HandoffPath.For(workstream) is not { } path)

@@ -22,7 +22,7 @@ public sealed record CardFilter(SearchQuery Query, IReadOnlyList<string> TickedT
     public bool AdmitsTags(IReadOnlyList<string> cardTags)
     {
         ArgumentNullException.ThrowIfNull(cardTags);
-        var tags = Tags;
+        IReadOnlyList<string> tags = Tags;
 
         if (tags.Count == 0)
         {
@@ -53,8 +53,8 @@ public sealed record CardFilter(SearchQuery Query, IReadOnlyList<string> TickedT
             return string.Empty;
         }
 
-        var parts = new List<string>();
-        var tags = Tags;
+        List<string> parts = new List<string>();
+        IReadOnlyList<string> tags = Tags;
 
         if (tags.Count > 0)
         {

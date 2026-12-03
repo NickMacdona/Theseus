@@ -12,7 +12,7 @@ public class FlaggedStartTests
     [Test]
     public void Among_FindsOnlyTheMarkedOnes()
     {
-        var marked = FlaggedStart.Among([Card("plain"), Card("paused", paused: true), Card("blocked", blocked: true)]);
+        IReadOnlyList<Workstream> marked = FlaggedStart.Among([Card("plain"), Card("paused", paused: true), Card("blocked", blocked: true)]);
 
         Assert.That(marked.Select(workstream => workstream.Key), Is.EqualTo(new[] { "paused", "blocked" }));
     }
@@ -20,7 +20,7 @@ public class FlaggedStartTests
     [Test]
     public void Question_NamesEachMarkAndHowManyOfTheCardsStartingAreMarked()
     {
-        var question = FlaggedStart.Question([Card("auth", paused: true, blocked: true)], others: 2);
+        string question = FlaggedStart.Question([Card("auth", paused: true, blocked: true)], others: 2);
 
         Assert.Multiple(() =>
         {
@@ -33,7 +33,7 @@ public class FlaggedStartTests
     [Test]
     public void Question_WhenNothingElseIsStarting()
     {
-        var question = FlaggedStart.Question([Card("auth", paused: true), Card("cache", blocked: true)], others: 0);
+        string question = FlaggedStart.Question([Card("auth", paused: true), Card("cache", blocked: true)], others: 0);
 
         Assert.That(question, Does.StartWith("The 2 cards you are starting are marked paused or blocked:"));
         Assert.That(question, Does.Contain("Cache is marked blocked."));
@@ -42,7 +42,7 @@ public class FlaggedStartTests
     [Test]
     public void Cleared_TakesBothMarksOff()
     {
-        var cleared = FlaggedStart.Cleared(Card("auth", paused: true, blocked: true));
+        Workstream cleared = FlaggedStart.Cleared(Card("auth", paused: true, blocked: true));
 
         Assert.That((cleared.IsPaused, cleared.IsBlocked), Is.EqualTo((false, false)));
     }

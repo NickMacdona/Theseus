@@ -31,7 +31,7 @@ public class PullRequestSiteTests
     [Test]
     public void Url_StripsCredentialsRatherThanPuttingThemInALinkThatGetsOpened()
     {
-        var url = PullRequestSite.Url("https://someone:secret@tfs.example.com/ORG/P/_git/R", 7);
+        string? url = PullRequestSite.Url("https://someone:secret@tfs.example.com/ORG/P/_git/R", 7);
 
         Assert.That(url, Is.EqualTo("https://tfs.example.com/ORG/P/_git/R/pullrequest/7"));
         Assert.That(url, Does.Not.Contain("secret"));

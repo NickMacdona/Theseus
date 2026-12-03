@@ -29,7 +29,7 @@ namespace Theseus.Model.Locks;
 /// <param name="HeldAlone">Held clashing with every other hold.</param>
 /// <param name="HeldUntilReleased">
 /// Held by nobody known, because the lock state could not be read: it never ends by itself, only when the owner releases
-/// it (Nigel, 2026-12-01).
+/// it.
 /// </param>
 public sealed record LockTicket(
     string Token,

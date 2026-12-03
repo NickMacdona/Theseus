@@ -21,7 +21,7 @@ public class ProjectStarterTests
     [Test]
     public void TheShippedStarter_IsTheRepositorysStarter()
     {
-        var repository = File.ReadAllText(Path.Combine(new SourceTree().Root, "method", "starter", "project.md"));
+        string repository = File.ReadAllText(Path.Combine(new SourceTree().Root, "method", "starter", "project.md"));
 
         Assert.That(ProjectStarter.StarterText(), Is.EqualTo(repository));
     }
@@ -37,12 +37,12 @@ public class ProjectStarterTests
     [Test]
     public void ANewProject_IsReadable_WithItsNameAsTitle_AndAnEmptyWorkFolder()
     {
-        var home = ProjectStarter.Start(_projects.Folder, "my-project");
+        string home = ProjectStarter.Start(_projects.Folder, "my-project");
 
         Assert.That(home, Is.EqualTo(_projects.Home("my-project")));
         Assert.That(Directory.EnumerateFileSystemEntries(Path.Combine(home, "work")), Is.Empty);
 
-        var reading = ProjectCatalog.Read(_projects.Folder).Single();
+        ProjectFileReading reading = ProjectCatalog.Read(_projects.Folder).Single();
 
         Assert.That((reading.Name, reading.Reason, reading.File!.Title, reading.File.Kit),
             Is.EqualTo(("my-project", (string?)null, "my-project", MethodKits.Current)));
@@ -51,15 +51,15 @@ public class ProjectStarterTests
     [Test]
     public void ANewProjectsDetails_FillTheStarter_OnOneLineEach_AndWhatIsLeftEmptyKeepsItsPrompt()
     {
-        var home = ProjectStarter.Start(_projects.Folder,
+        string home = ProjectStarter.Start(_projects.Folder,
             new NewProjectDetails("shop", "The shop", "Customers pay\r\nwithout calling us.", "dana/shop"));
-        var file = ProjectCatalog.Read(_projects.Folder).Single().File!;
-        var text = File.ReadAllText(Path.Combine(home, "project.md"));
+        ProjectFile file = ProjectCatalog.Read(_projects.Folder).Single().File!;
+        string text = File.ReadAllText(Path.Combine(home, "project.md"));
 
         Assert.That((file.Title, file.PrimaryBranch), Is.EqualTo(("The shop", "dana/shop")));
         Assert.That(text, Does.Contain("Customers pay without calling us."));
 
-        var bare = ProjectStarter.Filled(new NewProjectDetails("bare", "", "", ""));
+        string bare = ProjectStarter.Filled(new NewProjectDetails("bare", "", "", ""));
 
         Assert.That(bare, Does.StartWith("# bare"));
         Assert.That(bare, Does.Contain("One paragraph: the outcome the whole project exists for."));
@@ -93,7 +93,7 @@ public class ProjectStarterTests
     [Test]
     public void StartingOverAnExistingProject_NeverOverwritesItsFile()
     {
-        var home = Directory.CreateDirectory(_projects.Home("raced")).FullName;
+        string home = Directory.CreateDirectory(_projects.Home("raced")).FullName;
         File.WriteAllText(Path.Combine(home, "project.md"), "# Theirs\n");
 
         Assert.Throws<InvalidOperationException>(() => ProjectStarter.Start(_projects.Folder, "raced"));

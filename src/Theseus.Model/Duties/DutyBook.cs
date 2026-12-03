@@ -28,8 +28,8 @@ public sealed class DutyBook
         _clock = clock;
         _zone = zone ?? TimeZoneInfo.Local;
 
-        var file = store.Load();
-        var now = clock.UtcNow;
+        DutyFile file = store.Load();
+        DateTimeOffset now = clock.UtcNow;
 
         _duties = [.. file.Duties.Where(duty => duty.EndedUtc is not { } ended || now - ended <= EndedKeptFor)];
         _queue = [.. file.Queue];
@@ -95,11 +95,11 @@ public sealed class DutyBook
             return (null, false, "A daily cap is at least 1 run.");
         }
 
-        var now = _clock.UtcNow;
+        DateTimeOffset now = _clock.UtcNow;
 
         lock (_gate)
         {
-            var existing = _duties.FirstOrDefault(duty => !duty.IsEnded
+            Duty? existing = _duties.FirstOrDefault(duty => !duty.IsEnded
                 && string.Equals(duty.Card, card, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(duty.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
@@ -108,16 +108,16 @@ public sealed class DutyBook
                 return (null, false, $"The duty \"{existing.Name}\" on this card was set by the user: only they change it.");
             }
 
-            var cadenceChanged = existing is null || existing.Cadence != cadence;
-            var anchor = cadenceChanged ? now : existing!.SetUtc;
-            var state = existing?.State ?? new DutyRunState(cadence.NextAfter(now, now, _zone));
+            bool cadenceChanged = existing is null || existing.Cadence != cadence;
+            DateTimeOffset anchor = cadenceChanged ? now : existing!.SetUtc;
+            DutyRunState state = existing?.State ?? new DutyRunState(cadence.NextAfter(now, now, _zone));
 
             if (cadenceChanged)
             {
                 state = state with { NextDueUtc = cadence.NextAfter(anchor, now, _zone) };
             }
 
-            var duty = new Duty(existing?.Id ?? NewId(), card, name.Trim(), instruction.Trim(), cadence, end, existing is null || setBy is null ? setBy : existing.SetBy, anchor, state)
+            Duty duty = new Duty(existing?.Id ?? NewId(), card, name.Trim(), instruction.Trim(), cadence, end, existing is null || setBy is null ? setBy : existing.SetBy, anchor, state)
             {
                 DailyRunCap = dailyRunCap,
                 ThroughQuietHours = throughQuietHours,
@@ -159,7 +159,7 @@ public sealed class DutyBook
     {
         lock (_gate)
         {
-            var removed = _duties.RemoveAll(duty => string.Equals(duty.Id, id, StringComparison.OrdinalIgnoreCase)) > 0;
+            bool removed = _duties.RemoveAll(duty => string.Equals(duty.Id, id, StringComparison.OrdinalIgnoreCase)) > 0;
 
             if (removed)
             {
@@ -177,10 +177,10 @@ public sealed class DutyBook
     /// <summary>Records a run given to the card. The next due time moves on from now unless this was a Run now.</summary>
     public Duty? Ran(string id) => Change(id, duty =>
     {
-        var now = _clock.UtcNow;
-        var state = duty.State;
-        var today = Today(now);
-        var next = state.RunNowRequested && state.NextDueUtc > now ? state.NextDueUtc : duty.Cadence.NextAfter(duty.SetUtc, now, _zone);
+        DateTimeOffset now = _clock.UtcNow;
+        DutyRunState state = duty.State;
+        DateOnly today = Today(now);
+        DateTimeOffset next = state.RunNowRequested && state.NextDueUtc > now ? state.NextDueUtc : duty.Cadence.NextAfter(duty.SetUtc, now, _zone);
 
         return duty with
         {
@@ -215,7 +215,7 @@ public sealed class DutyBook
     /// <summary>Records why a due run waits, or that it no longer does. Saved only when the reason changes.</summary>
     public Duty? Waiting(string id, string? reason)
     {
-        var duty = Get(id);
+        Duty? duty = Get(id);
 
         return duty is null || string.Equals(duty.State.Waiting, reason, StringComparison.Ordinal)
             ? duty
@@ -225,7 +225,7 @@ public sealed class DutyBook
     /// <summary>Records that the card was seen working on the run in flight.</summary>
     public Duty? SeenWorking(string id)
     {
-        var duty = Get(id);
+        Duty? duty = Get(id);
 
         return duty is null || duty.State.SeenWorking
             ? duty
@@ -239,11 +239,11 @@ public sealed class DutyBook
     /// <returns>The duty, and whether this outcome paused it.</returns>
     public (Duty? Duty, bool Paused) Outcome(string id, DutyOutcome outcome, string? detail, int failureLimit)
     {
-        var paused = false;
-        var duty = Change(id, each =>
+        bool paused = false;
+        Duty? duty = Change(id, each =>
         {
-            var failures = outcome == DutyOutcome.Finished ? 0 : each.State.FailuresInRow + 1;
-            var changed = each with
+            int failures = outcome == DutyOutcome.Finished ? 0 : each.State.FailuresInRow + 1;
+            Duty changed = each with
             {
                 State = each.State with
                 {
@@ -284,13 +284,13 @@ public sealed class DutyBook
     /// <summary>Records that the queue resumed a card at this status.</summary>
     public QueueRecord QueueResumed(string card, string status)
     {
-        var now = _clock.UtcNow;
-        var today = Today(now);
+        DateTimeOffset now = _clock.UtcNow;
+        DateOnly today = Today(now);
 
         lock (_gate)
         {
-            var existing = _queue.FirstOrDefault(each => string.Equals(each.Card, card, StringComparison.OrdinalIgnoreCase));
-            var record = new QueueRecord(card, now, status, today, (existing?.ResumesOn(today) ?? 0) + 1);
+            QueueRecord? existing = _queue.FirstOrDefault(each => string.Equals(each.Card, card, StringComparison.OrdinalIgnoreCase));
+            QueueRecord record = new QueueRecord(card, now, status, today, (existing?.ResumesOn(today) ?? 0) + 1);
 
             if (existing is not null)
             {
@@ -311,14 +311,14 @@ public sealed class DutyBook
     {
         lock (_gate)
         {
-            var existing = _duties.FirstOrDefault(duty => string.Equals(duty.Id, id, StringComparison.OrdinalIgnoreCase));
+            Duty? existing = _duties.FirstOrDefault(duty => string.Equals(duty.Id, id, StringComparison.OrdinalIgnoreCase));
 
             if (existing is null)
             {
                 return null;
             }
 
-            var changed = change(existing);
+            Duty changed = change(existing);
 
             if (changed != existing)
             {
@@ -331,7 +331,7 @@ public sealed class DutyBook
 
     private void Replace(Duty? existing, Duty duty)
     {
-        var index = existing is null ? -1 : _duties.IndexOf(existing);
+        int index = existing is null ? -1 : _duties.IndexOf(existing);
 
         if (index < 0)
         {

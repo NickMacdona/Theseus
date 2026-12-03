@@ -26,10 +26,10 @@ public class ProposalBookTests
     [Test]
     public void Propose_TheSameTitleTwiceFromOneWorkstreamGivesOneProposal()
     {
-        var book = Book();
+        ProposalBook book = Book();
 
-        var first = book.Propose("auth-research", "s1", Request("Cache spike"), Passed);
-        var second = book.Propose("auth-research", "s2", Request("  cache   SPIKE ") with { Reason = "Updated." }, Passed);
+        ProposalOutcome first = book.Propose("auth-research", "s1", Request("Cache spike"), Passed);
+        ProposalOutcome second = book.Propose("auth-research", "s2", Request("  cache   SPIKE ") with { Reason = "Updated." }, Passed);
 
         Assert.That(book.Pending, Has.Count.EqualTo(1));
         Assert.That(second.IsRepeat, Is.True);
@@ -41,14 +41,14 @@ public class ProposalBookTests
     [Test]
     public void Propose_RefusesTheFourthPendingProposalFromOneWorkstream()
     {
-        var book = Book();
+        ProposalBook book = Book();
 
-        foreach (var title in new[] { "One", "Two", "Three" })
+        foreach (string? title in new[] { "One", "Two", "Three" })
         {
             Assert.That(book.Propose("auth-research", "s1", Request(title), Passed).Refusal, Is.Null);
         }
 
-        var fourth = book.Propose("auth-research", "s1", Request("Four"), Passed);
+        ProposalOutcome fourth = book.Propose("auth-research", "s1", Request("Four"), Passed);
 
         Assert.That(fourth.Refusal, Does.Contain("3 proposals from this workstream are already waiting"));
         Assert.That(book.Propose("token-spike", "s9", Request("Four"), Passed).Refusal, Is.Null, "the limit is per workstream");
@@ -57,8 +57,8 @@ public class ProposalBookTests
     [Test]
     public void Propose_ADecidedProposalFreesItsPlace()
     {
-        var book = Book();
-        var ids = new[] { "One", "Two", "Three" }.Select(title => book.Propose("auth-research", "s1", Request(title), Passed).Proposal!.Id).ToList();
+        ProposalBook book = Book();
+        List<string> ids = new[] { "One", "Two", "Three" }.Select(title => book.Propose("auth-research", "s1", Request(title), Passed).Proposal!.Id).ToList();
 
         book.Reject(ids[0], "Not now.");
 
@@ -68,9 +68,9 @@ public class ProposalBookTests
     [Test]
     public void Propose_RefusesWhatTheCheckRefused()
     {
-        var book = Book();
+        ProposalBook book = Book();
 
-        var outcome = book.Propose("auth-research", "s1", Request("Cache spike"), ProposalCheckResult.Refused("No brief."));
+        ProposalOutcome outcome = book.Propose("auth-research", "s1", Request("Cache spike"), ProposalCheckResult.Refused("No brief."));
 
         Assert.That(outcome.Refusal, Is.EqualTo("No brief."));
         Assert.That(book.All, Is.Empty);
@@ -79,12 +79,12 @@ public class ProposalBookTests
     [Test]
     public void Withdraw_WorksOnlyOnTheCallersOwnPendingProposal()
     {
-        var book = Book();
-        var id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed).Proposal!.Id;
+        ProposalBook book = Book();
+        string id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed).Proposal!.Id;
 
         Assert.That(book.Withdraw("token-spike", "s9", id).Refusal, Does.Contain("another workstream"));
 
-        var withdrawn = book.Withdraw("auth-research", "s1", id);
+        ProposalOutcome withdrawn = book.Withdraw("auth-research", "s1", id);
 
         Assert.That(withdrawn.Proposal!.Status, Is.EqualTo(ProposalStatus.Withdrawn));
         Assert.That(book.Withdraw("auth-research", "s1", id).Refusal, Does.Contain("already withdrawn"));
@@ -93,8 +93,8 @@ public class ProposalBookTests
     [Test]
     public void Approve_RecordsTheCardItCreated()
     {
-        var book = Book();
-        var id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed).Proposal!.Id;
+        ProposalBook book = Book();
+        string id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed).Proposal!.Id;
 
         book.Approve(id, "cache-spike");
 
@@ -107,8 +107,8 @@ public class ProposalBookTests
     [Test]
     public void Create_RecordsTheCardItsSessionMade_WithoutTheOwner()
     {
-        var book = Book();
-        var id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed, capped: false).Proposal!.Id;
+        ProposalBook book = Book();
+        string id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed, capped: false).Proposal!.Id;
 
         book.Create(id, "cache-spike");
 
@@ -124,10 +124,10 @@ public class ProposalBookTests
     [Test]
     public void ACardASessionMade_IsNoAdHocAncestorsDescendant()
     {
-        var book = Book();
-        var approved = book.Propose("ad-hoc", "s1", Request("Approved one"), Passed).Proposal!.Id;
+        ProposalBook book = Book();
+        string approved = book.Propose("ad-hoc", "s1", Request("Approved one"), Passed).Proposal!.Id;
         book.Approve(approved, "approved-one");
-        var made = book.Propose("approved-one", "s2", Request("Made one"), Passed, capped: false).Proposal!.Id;
+        string made = book.Propose("approved-one", "s2", Request("Made one"), Passed, capped: false).Proposal!.Id;
         book.Create(made, "made-one");
 
         Assert.That(WorkstreamDescendants.Of("ad-hoc", book.All), Is.EqualTo(new[] { "approved-one" }),
@@ -137,15 +137,15 @@ public class ProposalBookTests
     [Test]
     public void MadeBySession_SurvivesARestart()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"theseus-proposals-{Guid.NewGuid():N}.json");
+        string path = Path.Combine(Path.GetTempPath(), $"theseus-proposals-{Guid.NewGuid():N}.json");
 
         try
         {
-            var book = new ProposalBook(new ProposalStateStore(path), new FixedClock(DateTimeOffset.UnixEpoch));
-            var id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed, capped: false).Proposal!.Id;
+            ProposalBook book = new ProposalBook(new ProposalStateStore(path), new FixedClock(DateTimeOffset.UnixEpoch));
+            string id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed, capped: false).Proposal!.Id;
             book.Create(id, "cache-spike");
 
-            var reopened = new ProposalBook(new ProposalStateStore(path), new FixedClock(DateTimeOffset.UnixEpoch));
+            ProposalBook reopened = new ProposalBook(new ProposalStateStore(path), new FixedClock(DateTimeOffset.UnixEpoch));
 
             Assert.That(reopened.Find(id)!.MadeBySession, Is.True);
         }
@@ -158,9 +158,9 @@ public class ProposalBookTests
     [Test]
     public void AnUncappedProposal_IsFiled_PastTheCap()
     {
-        var book = Book();
+        ProposalBook book = Book();
 
-        for (var each = 0; each < ProposalBook.MaximumPending; each++)
+        for (int each = 0; each < ProposalBook.MaximumPending; each++)
         {
             book.Propose("auth-research", "s1", Request($"Spike {each}"), Passed);
         }
@@ -175,8 +175,8 @@ public class ProposalBookTests
     [Test]
     public void Reject_KeepsNigelsNoteForTheProposer()
     {
-        var book = Book();
-        var id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed).Proposal!.Id;
+        ProposalBook book = Book();
+        string id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed).Proposal!.Id;
 
         book.Reject(id, "  Fold it into the research.  ");
 
@@ -186,10 +186,10 @@ public class ProposalBookTests
     [Test]
     public void AProposalSurvivesARestart()
     {
-        var id = Book().Propose("auth-research", "s1", Request("Cache spike"), new ProposalCheckResult(null, ["Looks like X."]))
+        string id = Book().Propose("auth-research", "s1", Request("Cache spike"), new ProposalCheckResult(null, ["Looks like X."]))
             .Proposal!.Id;
 
-        var reopened = Book();
+        ProposalBook reopened = Book();
 
         Assert.That(reopened.Pending.Single().Id, Is.EqualTo(id));
         Assert.That(reopened.Pending.Single().Request.Brief, Is.EqualTo(@"C:\work\proposals\cache-spike\BRIEF.md"));
@@ -199,11 +199,11 @@ public class ProposalBookTests
     [Test]
     public void Changed_IsRaisedForEachChangeButNotForARefusal()
     {
-        var book = Book();
-        var raised = 0;
+        ProposalBook book = Book();
+        int raised = 0;
         book.Changed += (_, _) => raised++;
 
-        var id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed).Proposal!.Id;
+        string id = book.Propose("auth-research", "s1", Request("Cache spike"), Passed).Proposal!.Id;
         book.Withdraw("token-spike", "s9", id);
         book.Reject(id, null);
 

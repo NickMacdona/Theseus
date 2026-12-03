@@ -4,7 +4,7 @@ namespace Theseus.Model.Launching;
 
 /// <summary>
 /// A start refused because a card's breaker tripped or a cost limit was reached: the two refusals only the owner can clear,
-/// so the board says them where Start was pressed (Nigel, 2026-11-25).
+/// so the board says them where Start was pressed.
 /// </summary>
 /// <param name="Key">The card's key.</param>
 /// <param name="Title">The card's title.</param>

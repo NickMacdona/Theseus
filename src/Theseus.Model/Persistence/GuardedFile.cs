@@ -6,7 +6,7 @@ namespace Theseus.Model.Persistence;
 /// <summary>
 /// The one way a store opens and saves its file. A file that is there but cannot be read is never taken for an empty one:
 /// a copy is kept aside, the store opens in its stated <see cref="StoreFailureMode"/>, and the board is told, so the next
-/// ordinary save cannot overwrite real data with nothing (Nigel, 2026-12-01). Once unreadable, a file stays so until
+/// ordinary save cannot overwrite real data with nothing. Once unreadable, a file stays so until
 /// Theseus restarts, which is how each of the owner's ways out takes effect.
 /// </summary>
 public sealed class GuardedFile

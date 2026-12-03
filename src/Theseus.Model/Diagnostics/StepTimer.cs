@@ -2,7 +2,7 @@ namespace Theseus.Model.Diagnostics;
 
 /// <summary>
 /// Times the steps of a pass, such as a refresh or start-up, and knows which step is running, so the UI-lag heartbeat
-/// can name what held the thread (Nigel, 2026-12-01). A pass begun inside another counts as
+/// can name what held the thread. A pass begun inside another counts as
 /// one step of it. Meant for the UI thread; the gate only keeps a reader on another thread from seeing a torn list.
 /// </summary>
 public sealed class StepTimer

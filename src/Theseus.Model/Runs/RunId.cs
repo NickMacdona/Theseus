@@ -4,7 +4,7 @@ namespace Theseus.Model.Runs;
 
 /// <summary>
 /// The id of one run, from its launch to its end in both logs. Runs have been keyed by a GUID since the run log began,
-/// and the GUID is kept, so a run's id is the same in old records and new (Nigel, 2026-12-01).
+/// and the GUID is kept, so a run's id is the same in old records and new.
 /// </summary>
 [JsonConverter(typeof(RunIdJsonConverter))]
 public sealed class RunId : IEquatable<RunId>

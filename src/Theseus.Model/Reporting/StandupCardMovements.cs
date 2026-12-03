@@ -34,7 +34,7 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
     /// <summary>The issue start_work named for the moment, or null when none was being worked on.</summary>
     public string? IssueAt(StandupCard card, DateTimeOffset at)
     {
-        var mark = Marks(card).LastOrDefault(each => each.At <= at);
+        WorkMark? mark = Marks(card).LastOrDefault(each => each.At <= at);
 
         return mark is { Kind: WorkMarkKind.Start, Issue: { } issue } && !string.IsNullOrWhiteSpace(issue) ? issue.Trim() : null;
     }
@@ -50,9 +50,9 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
 
     private IEnumerable<StandupMovement> Worked(StandupCard card)
     {
-        var marks = Marks(card);
+        List<WorkMark> marks = Marks(card);
 
-        for (var index = 0; index < marks.Count; index++)
+        for (int index = 0; index < marks.Count; index++)
         {
             if (marks[index] is not { Kind: WorkMarkKind.Start, Issue: { } issue } start || string.IsNullOrWhiteSpace(issue))
             {
@@ -66,9 +66,9 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
                 continue;
             }
 
-            var begun = start.At < _from ? _from : start.At;
-            var since = words.Clock(start.At);
-            var text = end is { } stopped && stopped <= _to
+            DateTimeOffset begun = start.At < _from ? _from : start.At;
+            string since = words.Clock(start.At);
+            string text = end is { } stopped && stopped <= _to
                 ? $"Worked on from {since} to {words.Clock(stopped)}."
                 : $"Worked on since {since}.";
 
@@ -78,10 +78,10 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
 
     private IEnumerable<StandupMovement> CardEvents(StandupCard card)
     {
-        var events = records.CardEvents.Where(each => Same(each.CardKey, card.Key) && In(each.AtUtc)).OrderBy(each => each.AtUtc).ToList();
-        var duties = events.Where(each => DutyRun().IsMatch(each.Text)).ToList();
+        List<CardEvent> events = records.CardEvents.Where(each => Same(each.CardKey, card.Key) && In(each.AtUtc)).OrderBy(each => each.AtUtc).ToList();
+        List<CardEvent> duties = events.Where(each => DutyRun().IsMatch(each.Text)).ToList();
 
-        foreach (var each in events.Where(each => !each.Text.StartsWith("Duty ", StringComparison.Ordinal)))
+        foreach (CardEvent? each in events.Where(each => !each.Text.StartsWith("Duty ", StringComparison.Ordinal)))
         {
             yield return new StandupMovement(each.AtUtc,
                 new StandupLine($"{StandupWords.Lead(each.Text)} {words.At(each.AtUtc)}.", $"card-events.jsonl: {Clip(each.Text)}"));
@@ -112,15 +112,15 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
 
     private IEnumerable<StandupMovement> Reports(StandupCard card)
     {
-        var journalled = records.PieceEvents.Where(each => each.Kind == PieceEventKind.Reported && Same(each.By, card.Key) && In(each.At)).ToList();
+        List<PieceEvent> journalled = records.PieceEvents.Where(each => each.Kind == PieceEventKind.Reported && Same(each.By, card.Key) && In(each.At)).ToList();
 
-        foreach (var each in journalled)
+        foreach (PieceEvent? each in journalled)
         {
             yield return new StandupMovement(each.At, new StandupLine(
                 $"Reported {each.Verdict ?? "back"} to {TitleOf(each.Card)} {words.At(each.At)}.", $"piece-events.jsonl: report on {each.Link}"));
         }
 
-        foreach (var link in records.Links.Where(link => Same(link.From, card.Key)))
+        foreach (Link? link in records.Links.Where(link => Same(link.From, card.Key)))
         {
             if (link.LatestReport is { } report && In(report.AtUtc) && !journalled.Any(each => Same(each.Link, link.Id)))
             {
@@ -138,29 +138,29 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
 
     private IEnumerable<StandupMovement> Journal(StandupCard card)
     {
-        var events = records.PieceEvents
+        List<PieceEvent> events = records.PieceEvents
             .Where(each => In(each.At) && (Same(each.By, card.Key)
                                            || (each.By == PieceEvent.Owner && card.Slug is not null && Same(each.Slug, card.Slug) && Same(each.Project, card.Project))))
             .OrderBy(each => each.At)
             .ToList();
 
-        foreach (var ticks in events.Where(each => each.Kind is PieceEventKind.CriterionTicked or PieceEventKind.CriterionUnticked)
+        foreach (IGrouping<(PieceEventKind Kind, string? Objective), PieceEvent> ticks in events.Where(each => each.Kind is PieceEventKind.CriterionTicked or PieceEventKind.CriterionUnticked)
                      .GroupBy(each => (each.Kind, each.Objective)))
         {
-            var numbers = ticks.Select(each => each.Criterion ?? 0).Distinct().Order().Select(number => number.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
-            var last = ticks.Max(each => each.At);
-            var verb = ticks.Key.Kind == PieceEventKind.CriterionTicked ? "ticked" : "unticked";
-            var which = numbers.Count == 1 ? $"Criterion {numbers[0]}" : $"Criteria {StandupWords.List(numbers)}";
+            List<string> numbers = ticks.Select(each => each.Criterion ?? 0).Distinct().Order().Select(number => number.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            DateTimeOffset last = ticks.Max(each => each.At);
+            string verb = ticks.Key.Kind == PieceEventKind.CriterionTicked ? "ticked" : "unticked";
+            string which = numbers.Count == 1 ? $"Criterion {numbers[0]}" : $"Criteria {StandupWords.List(numbers)}";
 
             yield return new StandupMovement(last, new StandupLine($"{which} of objective {ticks.Key.Objective} {verb} {words.At(last)}.",
                 $"piece-events.jsonl: {numbers.Count} criteria {verb}"));
         }
 
-        var note = events.LastOrDefault(each => each.Kind == PieceEventKind.StandupNote);
+        PieceEvent? note = events.LastOrDefault(each => each.Kind == PieceEventKind.StandupNote);
 
-        foreach (var each in events)
+        foreach (PieceEvent? each in events)
         {
-            var text = each.Kind switch
+            string? text = each.Kind switch
             {
                 PieceEventKind.Stage => $"At {each.Stage} from {words.Clock(each.At)}: {StandupWords.Sentence(each.Detail ?? string.Empty)}",
                 PieceEventKind.StageSkipped => $"{each.Stage} skipped {words.At(each.At)}: {StandupWords.Sentence(each.Detail ?? string.Empty)}",
@@ -183,7 +183,7 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
 
     private IEnumerable<StandupMovement> Artefacts(StandupCard card)
     {
-        var made = card.Artefacts.Where(each => In(each.Created)).OrderBy(each => each.Created).ToList();
+        List<(string Name, DateTimeOffset Created)> made = card.Artefacts.Where(each => In(each.Created)).OrderBy(each => each.Created).ToList();
 
         if (made.Count > 0)
         {
@@ -195,7 +195,7 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
 
     private IEnumerable<StandupMovement> Branches(StandupCard card)
     {
-        foreach (var branch in card.Branches.Where(branch => !branch.IsEmpty))
+        foreach (BranchMovement? branch in card.Branches.Where(branch => !branch.IsEmpty))
         {
             List<string> parts = [];
 
@@ -213,16 +213,16 @@ internal sealed partial class StandupCardMovements(StandupRecords records, Stand
                 parts.Add($"{branch.Commits.Count} commits{(branch.IsTrunk ? " to its folder" : string.Empty)} from {words.Clock(branch.Commits[0].At)} to {words.Clock(branch.Commits[^1].At)}");
             }
 
-            foreach (var merged in branch.Merges.GroupBy(each => (each.Kind, each.Detail)))
+            foreach (IGrouping<(BranchReflogKind Kind, string Detail), BranchReflogEntry> merged in branch.Merges.GroupBy(each => (each.Kind, each.Detail)))
             {
-                var what = merged.Key.Detail.Length == 0 ? "another branch"
+                string what = merged.Key.Detail.Length == 0 ? "another branch"
                     : Sha().IsMatch(merged.Key.Detail) ? $"commit {merged.Key.Detail[..8]}"
                     : merged.Key.Detail;
-                var verb = merged.Key.Kind == BranchReflogKind.FastForward ? "fast-forwarded" : "merged in";
+                string verb = merged.Key.Kind == BranchReflogKind.FastForward ? "fast-forwarded" : "merged in";
                 parts.Add($"{what} {verb} at {StandupWords.List([.. merged.Select(each => words.Clock(each.At))])}");
             }
 
-            var last = new[] { branch.Cut?.At, branch.Commits.LastOrDefault()?.At, branch.Merges.LastOrDefault()?.At }.Max()!.Value;
+            DateTimeOffset last = new[] { branch.Cut?.At, branch.Commits.LastOrDefault()?.At, branch.Merges.LastOrDefault()?.At }.Max()!.Value;
 
             yield return new StandupMovement(last, new StandupLine($"Branch {branch.Branch}: {string.Join("; ", parts)}.",
                 branch.IsTrunk ? $"git log of {branch.Branch} in {branch.Repo}, the card's folder only" : $"git reflog of {branch.Branch} in {branch.Repo}"));

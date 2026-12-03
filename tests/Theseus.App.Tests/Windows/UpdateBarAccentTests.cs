@@ -7,7 +7,7 @@ using Theseus.Tests.Theming;
 namespace Theseus.Tests.Windows;
 
 /// <summary>
-/// The new-release bar stands out (Nigel, 2026-11-24, "yes, it should stand out"): an informational InfoBar on the
+/// The new-release bar stands out: an informational InfoBar on the
 /// system accent, with the matching on-accent text, and Highlight and HighlightText under a contrast theme; never the
 /// caution amber; the critical red only once an update has stopped (W46; checklist G149, G150, G160).
 /// </summary>

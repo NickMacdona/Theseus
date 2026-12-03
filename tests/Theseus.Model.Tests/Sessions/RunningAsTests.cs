@@ -14,7 +14,7 @@ public class RunningAsTests
     [Test]
     public void For_ExplainsTheOldNameWhenAWorkstreamHasBeenRenamed()
     {
-        var said = RunningAs.For("Contact forms", "Contact form validation");
+        string said = RunningAs.For("Contact forms", "Contact form validation");
 
         Assert.That(said, Does.Contain("Contact form validation"));
         Assert.That(said, Does.Contain("restarted"), "the note has to say what would fix it");

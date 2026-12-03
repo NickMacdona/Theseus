@@ -40,8 +40,8 @@ public class OwnerEventsTests
     [Test]
     public void Accept_QueuesForARunningCard_AndLeavesAStoppedOneToBeStarted_LoggingBoth()
     {
-        var tells = Tells(out var waiting, out var log);
-        var text = AcceptedTell.Text(Spec());
+        SessionTells tells = Tells(out StopRequestStore? waiting, out OwnerEventLog? log);
+        string text = AcceptedTell.Text(Spec());
 
         Assert.That(text, Is.EqualTo($"Your spec (version {Spec().ShortVersion}) was accepted: carry on to the plan."));
         Assert.That(AcceptedTell.Text(Spec(rule: true)), Does.StartWith("Your rule"));
@@ -56,7 +56,7 @@ public class OwnerEventsTests
     [Test]
     public void SeveralTells_AreJoined_AndAStartTakesThem()
     {
-        var tells = Tells(out var waiting, out _);
+        SessionTells tells = Tells(out StopRequestStore? waiting, out _);
         tells.Tell("w7", "W7", true, Session, "first", Nine);
         tells.Tell("w7", "W7", true, Session, "second", Nine);
 
@@ -69,11 +69,11 @@ public class OwnerEventsTests
     [Test]
     public void TheHook_DeliversAStopFirst_ThenATell_EachOnce()
     {
-        var stops = new StopRequestStore(Path.Combine(_folder, "stops"));
-        var tells = Tells(out var waiting, out _);
+        StopRequestStore stops = new StopRequestStore(Path.Combine(_folder, "stops"));
+        SessionTells tells = Tells(out StopRequestStore? waiting, out _);
         tells.Tell("w7", "W7", true, Session, "Your spec was accepted", Nine);
         stops.Write(new PendingStopRequest(Session, "w7", "W7", "Please stop", Nine, Nine.AddHours(1)));
-        var input = StopHookInput.Parse($$"""{"session_id":"{{Session}}","hook_event_name":"Stop"}""");
+        StopHookInput? input = StopHookInput.Parse($$"""{"session_id":"{{Session}}","hook_event_name":"Stop"}""");
 
         Assert.That(HookTurn.Deliver(input, stops, waiting, Nine)?.Text, Is.EqualTo("Please stop"));
         Assert.That(HookTurn.Deliver(input, stops, waiting, Nine)?.Text, Is.EqualTo("Your spec was accepted"));
@@ -84,7 +84,7 @@ public class OwnerEventsTests
     [Test]
     public void Events_GivesOnlyWhatIsNewSinceTheSessionLastAsked_ForItsOwnCard()
     {
-        var log = new OwnerEventLog(Path.Combine(_folder, "owner-events.jsonl"));
+        OwnerEventLog log = new OwnerEventLog(Path.Combine(_folder, "owner-events.jsonl"));
         log.Add(new OwnerEvent("w7", OwnerEvents.Approved("Cache spike", "Cache spike", "cache-spike"), Nine));
         log.Add(new OwnerEvent("w8", "not yours", Nine));
 

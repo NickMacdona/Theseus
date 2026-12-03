@@ -41,7 +41,7 @@ public class UsageFormatterTests
     [Test]
     public void Reset_CountsDownInMinutesWithinTheHour()
     {
-        var limit = Limit("session", resets: Now.AddMinutes(56));
+        UsageLimit limit = Limit("session", resets: Now.AddMinutes(56));
 
         Assert.That(UsageFormatter.Reset(limit, Now), Is.EqualTo("resets in 56m"));
     }
@@ -49,7 +49,7 @@ public class UsageFormatterTests
     [Test]
     public void Reset_CountsDownInHoursAndMinutesWithinTheDay()
     {
-        var limit = Limit("session", resets: Now.AddHours(3).AddMinutes(12));
+        UsageLimit limit = Limit("session", resets: Now.AddHours(3).AddMinutes(12));
 
         Assert.That(UsageFormatter.Reset(limit, Now), Is.EqualTo("resets in 3h 12m"));
     }
@@ -64,7 +64,7 @@ public class UsageFormatterTests
     [Test]
     public void Reset_NamesTheDayOnceItIsMoreThanADayAwayBecauseACountdownStopsMeaningAnything()
     {
-        var text = UsageFormatter.Reset(Limit("weekly_all", resets: Now.AddDays(4)), Now);
+        string text = UsageFormatter.Reset(Limit("weekly_all", resets: Now.AddDays(4)), Now);
 
         Assert.That(text, Does.StartWith("resets "));
         Assert.That(text, Does.Not.Contain("in "));
@@ -86,7 +86,7 @@ public class UsageFormatterTests
     [Test]
     public void Describe_ReadsAsOneLine()
     {
-        var limit = Limit("session", percent: 66, resets: Now.AddMinutes(56));
+        UsageLimit limit = Limit("session", percent: 66, resets: Now.AddMinutes(56));
 
         Assert.That(UsageFormatter.Describe(limit, Now), Is.EqualTo("5h 66% · resets in 56m"));
     }

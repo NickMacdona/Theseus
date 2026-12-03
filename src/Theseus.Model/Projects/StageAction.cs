@@ -14,7 +14,7 @@ public enum StageAction
 
     /// <summary>
     /// Takes the next step of the independent check of the card's current piece: starts it, or starts the session that
-    /// writes its test cases, and says what it did or why it cannot (Nigel, 2026-11-28).
+    /// writes its test cases, and says what it did or why it cannot.
     /// </summary>
     CheckNow,
 

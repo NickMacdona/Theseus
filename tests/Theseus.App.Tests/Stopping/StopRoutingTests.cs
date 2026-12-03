@@ -31,7 +31,7 @@ public class StopRoutingTests
     [Test]
     public void For_FallsBackToTheClipboardWhenNoHookIsInstalled()
     {
-        foreach (var lifecycle in new[]
+        foreach (SessionLifecycle lifecycle in new[]
                  {
                      SessionLifecycle.Running, SessionLifecycle.Idle, SessionLifecycle.NeedsAttention,
                  })
@@ -44,7 +44,7 @@ public class StopRoutingTests
     [Test]
     public void For_HasNothingToDoForASessionThatIsNotRunning()
     {
-        foreach (var lifecycle in new[]
+        foreach (SessionLifecycle lifecycle in new[]
                  {
                      SessionLifecycle.NotStarted, SessionLifecycle.Ended, SessionLifecycle.Ghost,
                  })

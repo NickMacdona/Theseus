@@ -12,9 +12,9 @@ public static partial class DutyText
     /// <summary>An interval such as "20m", "20 min", "2h", "1.5 hours" or "90"; minutes when no unit is given.</summary>
     public static TimeSpan? Interval(string? text)
     {
-        var match = IntervalPattern().Match(text?.Trim() ?? string.Empty);
+        Match match = IntervalPattern().Match(text?.Trim() ?? string.Empty);
 
-        if (!match.Success || !double.TryParse(match.Groups["n"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var amount))
+        if (!match.Success || !double.TryParse(match.Groups["n"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double amount))
         {
             return null;
         }
@@ -25,12 +25,12 @@ public static partial class DutyText
     /// <summary>Times of day such as "07:00, 13:30"; null when any one cannot be read.</summary>
     public static IReadOnlyList<TimeOnly>? Times(string? text)
     {
-        var parts = (text ?? string.Empty).Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries);
-        var times = new List<TimeOnly>();
+        string[] parts = (text ?? string.Empty).Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries);
+        List<TimeOnly> times = new List<TimeOnly>();
 
-        foreach (var part in parts)
+        foreach (string part in parts)
         {
-            if (!TimeOnly.TryParseExact(part, ["H:mm", "HH:mm"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+            if (!TimeOnly.TryParseExact(part, ["H:mm", "HH:mm"], CultureInfo.InvariantCulture, DateTimeStyles.None, out TimeOnly time))
             {
                 return null;
             }
@@ -44,18 +44,18 @@ public static partial class DutyText
     /// <summary>Weekdays such as "Mon-Fri", "Mon, Wed, Fri" or "every day"; empty for every day; null when they cannot be read.</summary>
     public static IReadOnlyList<DayOfWeek>? Days(string? text)
     {
-        var trimmed = text?.Trim() ?? string.Empty;
+        string trimmed = text?.Trim() ?? string.Empty;
 
         if (trimmed.Length == 0 || trimmed.Equals("every day", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("daily", StringComparison.OrdinalIgnoreCase))
         {
             return [];
         }
 
-        var days = new List<DayOfWeek>();
+        List<DayOfWeek> days = new List<DayOfWeek>();
 
-        foreach (var part in trimmed.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries))
+        foreach (string part in trimmed.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries))
         {
-            var range = part.Split(['-', '–'], 2);
+            string[] range = part.Split(['-', '–'], 2);
 
             if (Day(range[0]) is not { } first)
             {
@@ -73,10 +73,10 @@ public static partial class DutyText
                 return null;
             }
 
-            var from = Array.IndexOf(Week, first);
-            var to = Array.IndexOf(Week, last);
+            int from = Array.IndexOf(Week, first);
+            int to = Array.IndexOf(Week, last);
 
-            for (var index = from; ; index = (index + 1) % 7)
+            for (int index = from; ; index = (index + 1) % 7)
             {
                 days.Add(Week[index]);
 
@@ -95,14 +95,14 @@ public static partial class DutyText
     /// </summary>
     public static DutyEnd? End(string? text)
     {
-        var trimmed = text?.Trim() ?? string.Empty;
+        string trimmed = text?.Trim() ?? string.Empty;
 
         if (trimmed.Length == 0 || trimmed.Equals("never", StringComparison.OrdinalIgnoreCase))
         {
             return DutyEnd.Never;
         }
 
-        if (DateOnly.TryParseExact(trimmed, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        if (DateOnly.TryParseExact(trimmed, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
         {
             return new DutyEnd(DutyEndKind.OnDate, date);
         }

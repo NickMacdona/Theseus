@@ -10,7 +10,7 @@ public class LinkStatusTests
     [Test]
     public void StateOf_AnUnacceptedHandOverIsWaiting()
     {
-        var status = Status([Feeds("spike", "implementation")], Card("spike"), Card("implementation"));
+        LinkStatus status = Status([Feeds("spike", "implementation")], Card("spike"), Card("implementation"));
 
         Assert.That(status.StateOf(Feeds("spike", "implementation")), Is.EqualTo(LinkState.Waiting));
     }
@@ -18,7 +18,7 @@ public class LinkStatusTests
     [Test]
     public void StateOf_AnAcceptedHandOverIsSatisfied()
     {
-        var link = Feeds("spike", "implementation", satisfied: Nine);
+        Link link = Feeds("spike", "implementation", satisfied: Nine);
 
         Assert.That(Status([link], Card("spike"), Card("implementation")).StateOf(link),
             Is.EqualTo(LinkState.Satisfied));
@@ -27,7 +27,7 @@ public class LinkStatusTests
     [Test]
     public void StateOf_AHandOverWithNoDocumentIsLineage()
     {
-        var link = Lineage("research", "spike");
+        Link link = Lineage("research", "spike");
 
         Assert.That(Status([link], Card("research"), Card("spike")).StateOf(link), Is.EqualTo(LinkState.Lineage));
     }
@@ -36,7 +36,7 @@ public class LinkStatusTests
     [TestCase("implementation")]
     public void StateOf_ALinkWithACardGoneIsCardMissing(string present)
     {
-        var link = Feeds("spike", "implementation", satisfied: Nine);
+        Link link = Feeds("spike", "implementation", satisfied: Nine);
 
         Assert.That(Status([link], Card(present)).StateOf(link), Is.EqualTo(LinkState.CardMissing));
     }
@@ -44,7 +44,7 @@ public class LinkStatusTests
     [Test]
     public void ReadinessOf_ACardWithNoInputsIsUnlinked()
     {
-        var status = Status([Lineage("research", "spike")], Card("research"), Card("spike"));
+        LinkStatus status = Status([Lineage("research", "spike")], Card("research"), Card("spike"));
 
         Assert.That(status.ReadinessOf("spike"), Is.EqualTo(CardReadiness.None));
     }
@@ -52,7 +52,7 @@ public class LinkStatusTests
     [Test]
     public void ReadinessOf_AReportBackNeverHoldsTheParentBack()
     {
-        var status = Status([Lineage("research", "spike"), Feeds("spike", "research") with { Kind = LinkKind.ReportsBack }],
+        LinkStatus status = Status([Lineage("research", "spike"), Feeds("spike", "research") with { Kind = LinkKind.ReportsBack }],
             Card("research"), Card("spike"));
 
         Assert.That(status.ReadinessOf("research"), Is.EqualTo(CardReadiness.None));
@@ -62,7 +62,7 @@ public class LinkStatusTests
     [Test]
     public void ReadinessOf_ACardWhoseHandOverIsAcceptedIsReady()
     {
-        var status = Status([Feeds("one", "implementation", satisfied: Nine)], Card("one"), Card("implementation"));
+        LinkStatus status = Status([Feeds("one", "implementation", satisfied: Nine)], Card("one"), Card("implementation"));
 
         Assert.That(status.ReadinessOf("implementation"), Is.EqualTo(CardReadiness.Ready));
     }
@@ -70,7 +70,7 @@ public class LinkStatusTests
     [Test]
     public void ReadinessOf_ACardWhoseHandOverIsOutstandingIsWaiting()
     {
-        var status = Status([Feeds("one", "implementation")], Card("one"), Card("implementation"));
+        LinkStatus status = Status([Feeds("one", "implementation")], Card("one"), Card("implementation"));
 
         Assert.That(status.ReadinessOf("implementation"), Is.EqualTo(CardReadiness.Waiting));
     }
@@ -78,7 +78,7 @@ public class LinkStatusTests
     [Test]
     public void ReadinessOf_ALiveCardIsNeitherReadyNorWaiting()
     {
-        var status = Status([Feeds("one", "implementation")], Card("one"), Card("implementation", live: true));
+        LinkStatus status = Status([Feeds("one", "implementation")], Card("one"), Card("implementation", live: true));
 
         Assert.That(status.ReadinessOf("implementation"), Is.EqualTo(CardReadiness.None));
     }
@@ -86,7 +86,7 @@ public class LinkStatusTests
     [Test]
     public void ReadinessOf_AnArchivedCardIsNeverReady()
     {
-        var status = Status([Feeds("one", "implementation", satisfied: Nine)],
+        LinkStatus status = Status([Feeds("one", "implementation", satisfied: Nine)],
             Card("one"), Card("implementation", archived: true));
 
         Assert.That(status.ReadinessOf("implementation"), Is.EqualTo(CardReadiness.None));
@@ -95,7 +95,7 @@ public class LinkStatusTests
     [Test]
     public void ReadinessOf_ABlockedCardIsNeverReady()
     {
-        var status = Status([Feeds("one", "implementation", satisfied: Nine)],
+        LinkStatus status = Status([Feeds("one", "implementation", satisfied: Nine)],
             Card("one"), Card("implementation", blocked: true));
 
         Assert.That(status.ReadinessOf("implementation"), Is.EqualTo(CardReadiness.None));
@@ -104,7 +104,7 @@ public class LinkStatusTests
     [Test]
     public void ReadinessOf_ACardThatRanSinceItsInputsWereSatisfiedIsNoLongerReady()
     {
-        var status = Status([Feeds("one", "implementation", satisfied: Nine)],
+        LinkStatus status = Status([Feeds("one", "implementation", satisfied: Nine)],
             Card("one"), Card("implementation", lastRun: Nine.AddHours(1)));
 
         Assert.That(status.ReadinessOf("implementation"), Is.EqualTo(CardReadiness.None));
@@ -113,7 +113,7 @@ public class LinkStatusTests
     [Test]
     public void ReadinessOf_ACardThatRanOnlyBeforeItsInputsWereSatisfiedIsReady()
     {
-        var status = Status([Feeds("one", "implementation", satisfied: Nine)],
+        LinkStatus status = Status([Feeds("one", "implementation", satisfied: Nine)],
             Card("one"), Card("implementation", lastRun: Nine.AddHours(-1)));
 
         Assert.That(status.ReadinessOf("implementation"), Is.EqualTo(CardReadiness.Ready));
@@ -122,7 +122,7 @@ public class LinkStatusTests
     [Test]
     public void ReadinessOf_IgnoresRemovedLinks()
     {
-        var status = Status([Feeds("one", "implementation") with { RemovedUtc = Nine }],
+        LinkStatus status = Status([Feeds("one", "implementation") with { RemovedUtc = Nine }],
             Card("one"), Card("implementation"));
 
         Assert.That(status.ReadinessOf("implementation"), Is.EqualTo(CardReadiness.None));
@@ -131,7 +131,7 @@ public class LinkStatusTests
     [Test]
     public void WaitingOn_NamesTheParentWhileItsHandOverIsOutstanding()
     {
-        var status = Status([Feeds("one", "implementation")], Card("one"), Card("implementation"));
+        LinkStatus status = Status([Feeds("one", "implementation")], Card("one"), Card("implementation"));
 
         Assert.That(status.WaitingOn("implementation"), Is.EqualTo(new[] { "one" }));
     }

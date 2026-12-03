@@ -33,7 +33,7 @@ public class ClaudeAccountSourceTests
     public void Refresh_NoticesTheSwitchToTheOtherAccount()
     {
         SignIn("first@example.com");
-        var source = Source();
+        ClaudeAccountSource source = Source();
 
         SignIn("second@example.com");
 
@@ -45,7 +45,7 @@ public class ClaudeAccountSourceTests
     public void Refresh_SaysNothingChangedWhenNobodyHasSignedInOrOut()
     {
         SignIn("first@example.com");
-        var source = Source();
+        ClaudeAccountSource source = Source();
 
         Assert.That(source.Refresh(), Is.False);
     }
@@ -54,7 +54,7 @@ public class ClaudeAccountSourceTests
     public void Refresh_DoesNotReportASwitchWhenTheFileIsRewrittenWithTheSameAccount()
     {
         SignIn("first@example.com");
-        var source = Source();
+        ClaudeAccountSource source = Source();
 
         SignIn("first@example.com");
 
@@ -66,7 +66,7 @@ public class ClaudeAccountSourceTests
     public void Refresh_NoticesSigningOutAltogether()
     {
         SignIn("first@example.com");
-        var source = Source();
+        ClaudeAccountSource source = Source();
 
         File.WriteAllText(_config, "{}");
         Touch(_config);

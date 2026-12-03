@@ -16,9 +16,9 @@ public static class StandupText
     {
         ArgumentNullException.ThrowIfNull(report);
 
-        var text = Header(report);
+        StringBuilder text = Header(report);
 
-        foreach (var project in report.Projects.Where(project => project.Moved))
+        foreach (StandupProject? project in report.Projects.Where(project => project.Moved))
         {
             Project(text, project);
         }
@@ -33,10 +33,10 @@ public static class StandupText
     {
         ArgumentNullException.ThrowIfNull(report);
 
-        var text = Header(report);
-        var shown = report.Projects.Where(each => string.Equals(each.Name, project, StringComparison.OrdinalIgnoreCase)).ToList();
+        StringBuilder text = Header(report);
+        List<StandupProject> shown = report.Projects.Where(each => string.Equals(each.Name, project, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        foreach (var each in shown)
+        foreach (StandupProject? each in shown)
         {
             Project(text, each);
         }
@@ -51,7 +51,7 @@ public static class StandupText
     {
         ArgumentNullException.ThrowIfNull(report);
 
-        var text = Header(report);
+        StringBuilder text = Header(report);
         Summary(text, report.Projects);
 
         return text.ToString();
@@ -70,20 +70,20 @@ public static class StandupText
     {
         ArgumentNullException.ThrowIfNull(report);
 
-        var from = TimeZoneInfo.ConvertTime(report.Span.From, report.Zone);
-        var to = TimeZoneInfo.ConvertTime(report.Span.To, report.Zone);
-        var end = report.Span.IsToday ? $"{to.ToString("HH:mm", English)} today" : to.ToString("dddd d MMMM HH:mm", English);
+        DateTimeOffset from = TimeZoneInfo.ConvertTime(report.Span.From, report.Zone);
+        DateTimeOffset to = TimeZoneInfo.ConvertTime(report.Span.To, report.Zone);
+        string end = report.Span.IsToday ? $"{to.ToString("HH:mm", English)} today" : to.ToString("dddd d MMMM HH:mm", English);
 
         return $"Since {from.ToString("dddd d MMMM HH:mm", English)}, up to {end}.";
     }
 
     private static StringBuilder Header(StandupReport report)
     {
-        var text = new StringBuilder();
+        StringBuilder text = new StringBuilder();
         text.AppendLine(Title(report));
         text.AppendLine(Since(report));
 
-        foreach (var notice in report.Notices)
+        foreach (StandupLine notice in report.Notices)
         {
             text.AppendLine(notice.Text);
         }
@@ -95,7 +95,7 @@ public static class StandupText
     {
         text.AppendLine().AppendLine(project.Title.ToUpper(English));
 
-        foreach (var item in project.Items)
+        foreach (StandupItem item in project.Items)
         {
             Item(text, item);
         }
@@ -104,7 +104,7 @@ public static class StandupText
         {
             text.AppendLine().AppendLine(StandupProject.UntrackedTitle);
 
-            foreach (var item in project.Untracked)
+            foreach (StandupItem item in project.Untracked)
             {
                 Item(text, item);
             }
@@ -125,14 +125,14 @@ public static class StandupText
             text.AppendLine(now.Text);
         }
 
-        foreach (var objective in item.Objectives)
+        foreach (StandupLine objective in item.Objectives)
         {
             text.AppendLine(objective.Text);
         }
 
-        foreach (var part in item.Parts)
+        foreach (StandupPart part in item.Parts)
         {
-            foreach (var line in part.Lines)
+            foreach (StandupLine line in part.Lines)
             {
                 text.AppendLine(part.Name is null ? $"- {line.Text}" : $"- {part.Name}: {line.Text}");
             }
@@ -141,7 +141,7 @@ public static class StandupText
 
     private static void Summary(StringBuilder text, IReadOnlyList<StandupProject> projects)
     {
-        var lines = projects.SelectMany(project => project.Summary).ToList();
+        List<StandupLine> lines = projects.SelectMany(project => project.Summary).ToList();
 
         if (lines.Count == 0)
         {
@@ -150,7 +150,7 @@ public static class StandupText
 
         text.AppendLine().AppendLine("SUMMARY");
 
-        foreach (var line in lines)
+        foreach (StandupLine? line in lines)
         {
             text.AppendLine(line.Text);
         }

@@ -5,7 +5,7 @@ namespace Theseus.Model.Workstreams;
 
 /// <summary>
 /// An issue key in a tracker, such as <c>ABC-123</c>: a project prefix, a hyphen and a number.
-/// Keys typed in either case name one issue, as the tracker treats them (Nigel, 2026-12-01).
+/// Keys typed in either case name one issue, as the tracker treats them.
 /// </summary>
 [JsonConverter(typeof(JiraKeyJsonConverter))]
 public sealed partial class JiraKey : IEquatable<JiraKey>

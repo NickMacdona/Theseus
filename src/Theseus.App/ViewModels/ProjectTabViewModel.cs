@@ -54,7 +54,7 @@ public sealed record ProjectTabViewModel(string Name, string Title, bool IsOpen,
     /// <summary>The key that opens it (Ctrl+1 to Ctrl+9), or null when no number key reaches it.</summary>
     public string? Key { get; init; }
 
-    /// <summary>Close project, on the tab's menu (archive-a-project, 2026-11-26); null offers none.</summary>
+    /// <summary>Close project, on the tab's menu; null offers none.</summary>
     public ICommand? CloseCommand { get; init; }
 
     /// <summary>Archive project, on the tab's menu; null offers none.</summary>

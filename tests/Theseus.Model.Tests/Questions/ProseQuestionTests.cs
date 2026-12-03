@@ -91,7 +91,7 @@ public class ProseQuestionTests
     {
         Assert.That(ProseQuestion.AskingLine("Done.\n\n- **Shall I raise the PR?**"), Is.EqualTo("Shall I raise the PR?"));
 
-        var shown = ProseQuestion.AskingLine($"Shall I {new string('x', 300)}?")!;
+        string shown = ProseQuestion.AskingLine($"Shall I {new string('x', 300)}?")!;
 
         Assert.That(shown, Has.Length.EqualTo(ProseQuestion.MaxLength));
         Assert.That(shown, Does.EndWith("…"));

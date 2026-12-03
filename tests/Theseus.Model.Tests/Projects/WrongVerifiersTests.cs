@@ -17,7 +17,7 @@ public class WrongVerifiersTests
     [Test]
     public void TheNewestCorrectVerifier_Stays_AndItsOlderCopiesGo()
     {
-        var wrong = WrongVerifiers.Among(
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among(
         [
             Verifier("verify-1-1e", "theseus-1-1e", TheseusHoldout, Nine),
             Verifier("verify-1-1e-2", "theseus-1-1e", TheseusHoldout, Nine.AddMinutes(1)),
@@ -31,7 +31,7 @@ public class WrongVerifiersTests
     [Test]
     public void AVerifierThatRanAHoldoutOwnedByAnotherProject_Goes_EvenWhenItIsTheOnlyOne()
     {
-        var wrong = WrongVerifiers.Among([Verifier("verify-w1", "bym-w1", TheseusHoldout, Nine, running: true)], OwnerOf);
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among([Verifier("verify-w1", "bym-w1", TheseusHoldout, Nine, running: true)], OwnerOf);
 
         Assert.That(wrong.Single().Key, Is.EqualTo("verify-w1"));
         Assert.That(wrong.Single().IsRunning, Is.True);
@@ -42,7 +42,7 @@ public class WrongVerifiersTests
     [Test]
     public void AVerifierMadeBeforeChecksLines_Goes_UnlessItsReportWasConfirmed()
     {
-        var wrong = WrongVerifiers.Among(
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among(
         [
             Verifier("verify-old", "theseus-1-3", TheseusHoldout, Nine) with { BriefNamesChecks = false },
             Verifier("verify-kept", "theseus-1-1e", TheseusHoldout, Nine, confirmed: true) with { BriefNamesChecks = false },
@@ -55,7 +55,7 @@ public class WrongVerifiersTests
     [Test]
     public void AVerifierWhoseReportHasArrived_IsNotStranded_ItWaitsForHisConfirmation()
     {
-        var wrong = WrongVerifiers.Among([Verifier("verify-x", "theseus-1-3", TheseusHoldout, Nine) with { SubjectNamed = false, HasReport = true }], OwnerOf);
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among([Verifier("verify-x", "theseus-1-3", TheseusHoldout, Nine) with { SubjectNamed = false, HasReport = true }], OwnerOf);
 
         Assert.That(wrong, Is.Empty, "review of the follow-ups, S2: Clear up rejected a report waiting under Confirm the report…");
     }
@@ -63,7 +63,7 @@ public class WrongVerifiersTests
     [Test]
     public void AnOldBriefVerifierThatReported_Goes_UnlessHeConfirmedTheReport()
     {
-        var wrong = WrongVerifiers.Among(
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among(
         [
             Verifier("verify-read", "theseus-1-3", TheseusHoldout, Nine) with { BriefNamesChecks = false, HasReport = true, ReportRead = true },
             Verifier("verify-confirmed", "theseus-1-6", TheseusHoldout, Nine, confirmed: true) with { BriefNamesChecks = false, HasReport = true, ReportRead = true },
@@ -77,7 +77,7 @@ public class WrongVerifiersTests
     [Test]
     public void AnOldBriefVerifierWhoseReportIsUnread_IsLeftForConfirmTheReport()
     {
-        var wrong = WrongVerifiers.Among(
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among(
             [Verifier("verify-unread", "theseus-1-3", TheseusHoldout, Nine) with { BriefNamesChecks = false, HasReport = true }], OwnerOf);
 
         Assert.That(wrong, Is.Empty, "review of the old-brief reports, S1: offering it here as well as under Confirm the report… is a double offer");
@@ -86,7 +86,7 @@ public class WrongVerifiersTests
     [Test]
     public void ARunningVerifierOfABuildNoScenarioNames_IsLeftToRun()
     {
-        var wrong = WrongVerifiers.Among([Verifier("verify-x", "theseus-1-3", TheseusHoldout, Nine, running: true) with { SubjectNamed = false }], OwnerOf);
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among([Verifier("verify-x", "theseus-1-3", TheseusHoldout, Nine, running: true) with { SubjectNamed = false }], OwnerOf);
 
         Assert.That(wrong, Is.Empty, "a Checks line read mid-rewrite must not stop a running check");
     }
@@ -94,7 +94,7 @@ public class WrongVerifiersTests
     [Test]
     public void AVerifierOfABuildNoScenarioNames_Goes()
     {
-        var wrong = WrongVerifiers.Among([Verifier("verify-x", "theseus-1-3", TheseusHoldout, Nine) with { SubjectNamed = false }], OwnerOf);
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among([Verifier("verify-x", "theseus-1-3", TheseusHoldout, Nine) with { SubjectNamed = false }], OwnerOf);
 
         Assert.That(wrong.Single().Why, Is.EqualTo("no scenario names its build, so it has nothing it may run"));
     }
@@ -102,7 +102,7 @@ public class WrongVerifiersTests
     [Test]
     public void AConfirmedVerifierOfAnotherProjectsHoldout_StillGoes()
     {
-        var wrong = WrongVerifiers.Among([Verifier("verify-w1", "bym-w1", TheseusHoldout, Nine, confirmed: true)], OwnerOf);
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among([Verifier("verify-w1", "bym-w1", TheseusHoldout, Nine, confirmed: true)], OwnerOf);
 
         Assert.That(wrong.Single().Key, Is.EqualTo("verify-w1"), "review of item 5, M2: its confirmation is taken back with it");
     }
@@ -110,7 +110,7 @@ public class WrongVerifiersTests
     [Test]
     public void AVerifierOfAProjectsOwnEarlierHoldout_IsNotAnotherProjects()
     {
-        var wrong = WrongVerifiers.Among([Verifier("verify-old", "theseus-1-3", @"C:\old\Theseus-holdout", Nine, confirmed: true)], OwnerOf);
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among([Verifier("verify-old", "theseus-1-3", @"C:\old\Theseus-holdout", Nine, confirmed: true)], OwnerOf);
 
         Assert.That(wrong, Is.Empty, "review of item 5, S6: a moved holdout made every earlier verifier read as another project's");
     }
@@ -118,7 +118,7 @@ public class WrongVerifiersTests
     [Test]
     public void ACorrectVerifierNewerThanAWrongOne_Stays()
     {
-        var wrong = WrongVerifiers.Among(
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among(
         [
             Verifier("verify-w1", "bym-w1", TheseusHoldout, Nine.AddMinutes(5)),
             Verifier("verify-w1-right", "bym-w1", BymHoldout, Nine),
@@ -131,7 +131,7 @@ public class WrongVerifiersTests
     [Test]
     public void AVerifierWhoseReportWasConfirmed_Stays()
     {
-        var wrong = WrongVerifiers.Among(
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among(
         [
             Verifier("verify-old", "theseus-1-3", TheseusHoldout, Nine, confirmed: true),
             Verifier("verify-new", "theseus-1-3", TheseusHoldout, Nine.AddMinutes(1)),
@@ -143,7 +143,7 @@ public class WrongVerifiersTests
     [Test]
     public void ArchivedVerifiers_AreNotCountedAtAll()
     {
-        var wrong = WrongVerifiers.Among(
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among(
         [
             Verifier("verify-a", "theseus-1-3", TheseusHoldout, Nine.AddMinutes(1), archived: true),
             Verifier("verify-b", "theseus-1-3", TheseusHoldout, Nine),
@@ -155,7 +155,7 @@ public class WrongVerifiersTests
     [Test]
     public void AHoldoutNoProjectOwns_IsJudgedOnCopiesAlone()
     {
-        var wrong = WrongVerifiers.Among([Verifier("verify-x", "bym-w9", @"C:\shared\scenarios", Nine)], OwnerOf);
+        IReadOnlyList<WrongVerifier> wrong = WrongVerifiers.Among([Verifier("verify-x", "bym-w9", @"C:\shared\scenarios", Nine)], OwnerOf);
 
         Assert.That(wrong, Is.Empty);
     }

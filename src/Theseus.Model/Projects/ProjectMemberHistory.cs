@@ -16,9 +16,9 @@ public sealed class ProjectMemberHistory
 
         lock (_gate)
         {
-            foreach (var (card, member) in members.ByCard)
+            foreach ((string? card, ProjectMember? member) in members.ByCard)
             {
-                if (!_byProject.TryGetValue(member.Project, out var cards))
+                if (!_byProject.TryGetValue(member.Project, out HashSet<string>? cards))
                 {
                     _byProject[member.Project] = cards = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 }
@@ -33,7 +33,7 @@ public sealed class ProjectMemberHistory
     {
         lock (_gate)
         {
-            return _byProject.TryGetValue(project, out var cards)
+            return _byProject.TryGetValue(project, out HashSet<string>? cards)
                 ? new HashSet<string>(cards, StringComparer.OrdinalIgnoreCase)
                 : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         }

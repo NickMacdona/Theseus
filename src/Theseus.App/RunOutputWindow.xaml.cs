@@ -35,7 +35,7 @@ public partial class RunOutputWindow : Window
 
         try
         {
-            using var stream = new FileStream(_log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using FileStream stream = new FileStream(_log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
             if (stream.Length <= _read)
             {
@@ -43,7 +43,7 @@ public partial class RunOutputWindow : Window
             }
 
             stream.Seek(_read, SeekOrigin.Begin);
-            using var reader = new StreamReader(stream, Encoding.UTF8);
+            using StreamReader reader = new StreamReader(stream, Encoding.UTF8);
             added = reader.ReadToEnd();
         }
         catch (IOException)
@@ -51,7 +51,7 @@ public partial class RunOutputWindow : Window
             return;
         }
 
-        var complete = added.LastIndexOf('\n');
+        int complete = added.LastIndexOf('\n');
 
         if (complete < 0)
         {
@@ -60,7 +60,7 @@ public partial class RunOutputWindow : Window
 
         _read += Encoding.UTF8.GetByteCount(added[..(complete + 1)]);
 
-        var lines = added[..complete].Split('\n').Select(RunOutputText.Render).OfType<string>().ToList();
+        List<string> lines = added[..complete].Split('\n').Select(RunOutputText.Render).OfType<string>().ToList();
 
         if (lines.Count == 0)
         {

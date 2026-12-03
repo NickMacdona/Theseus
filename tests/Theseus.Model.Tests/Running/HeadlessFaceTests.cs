@@ -11,7 +11,7 @@ public class HeadlessFaceTests
     [Test]
     public void ARunGoing_ShowsHowLongAndItsTokens()
     {
-        var state = new HeadlessCardState(true, null, Noon.AddMinutes(-12), "Bash: ls", new RunTokens(Output: 431_000), null, null, null);
+        HeadlessCardState state = new HeadlessCardState(true, null, Noon.AddMinutes(-12), "Bash: ls", new RunTokens(Output: 431_000), null, null, null);
 
         Assert.That(Face(state), Is.EqualTo("Headless · running 12m · 431k tokens"));
     }
@@ -25,7 +25,7 @@ public class HeadlessFaceTests
     [Test]
     public void AnEndedRun_ShowsWhenItsCostAndTokens()
     {
-        var last = Run(cost: 1.42m, ended: Noon.AddHours(-1)) with { Tokens = new RunTokens(Output: 2_200_000) };
+        RunRecord last = Run(cost: 1.42m, ended: Noon.AddHours(-1)) with { Tokens = new RunTokens(Output: 2_200_000) };
 
         Assert.That(Face(new HeadlessCardState(false, null, null, null, last.Tokens, 1.42m, last, null)),
             Is.EqualTo("Headless · ended 11:00 · $1.42 · 2.2M tokens"));
@@ -34,7 +34,7 @@ public class HeadlessFaceTests
     [Test]
     public void ARunStoppedAtALimit_SaysWhichAndByHowMuch()
     {
-        var last = Run(cost: 5.03m, outcome: RunOutcome.StoppedAtLimit) with { LimitDetail = "Stopped at its limit: run cost $5.03 of $5.00." };
+        RunRecord last = Run(cost: 5.03m, outcome: RunOutcome.StoppedAtLimit) with { LimitDetail = "Stopped at its limit: run cost $5.03 of $5.00." };
 
         Assert.That(Face(new HeadlessCardState(false, null, null, null, last.Tokens, 5.03m, last, null)),
             Does.EndWith("Stopped at its limit: run cost $5.03 of $5.00."));

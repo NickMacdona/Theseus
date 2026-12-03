@@ -47,7 +47,7 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
     }
 
     /// <summary>
-    /// Whether a project is closed or archived, by name (archive-a-project, 2026-11-26): a session then starts and resumes
+    /// Whether a project is closed or archived, by name: a session then starts and resumes
     /// none of its cards, since only the owner reopens it. Null treats every project as open.
     /// </summary>
     public Func<string, bool>? IsProjectClosed { get; set; }
@@ -60,14 +60,14 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return refusal;
         }
 
-        var card = _board.Card(key)!;
+        WorkstreamCardViewModel card = _board.Card(key)!;
 
         if (card.IsLive)
         {
             return HandIn(card, instruction!, caller);
         }
 
-        var verb = string.IsNullOrWhiteSpace(card.Workstream.LastSessionId) ? "Started" : "Restarted";
+        string verb = string.IsNullOrWhiteSpace(card.Workstream.LastSessionId) ? "Started" : "Restarted";
 
         if (_start([card.Workstream with { StartInstruction = Instruction(instruction) }], "StartedBySession") is { } notStarted)
         {
@@ -87,7 +87,7 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return refusal;
         }
 
-        var card = _board.Card(key)!;
+        WorkstreamCardViewModel card = _board.Card(key)!;
 
         if (_stop(card) is { } notStopped)
         {
@@ -107,8 +107,8 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return refusal;
         }
 
-        var card = _board.Card(key)!;
-        var live = card.IsLive;
+        WorkstreamCardViewModel card = _board.Card(key)!;
+        bool live = card.IsLive;
         card.Workstream = card.Workstream with { IsPaused = true, PausedBy = caller, PauseReason = Instruction(reason) };
         _board.Persist(card);
 
@@ -134,8 +134,8 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return refusal;
         }
 
-        var card = _board.Card(key)!;
-        var paused = card.Workstream;
+        WorkstreamCardViewModel card = _board.Card(key)!;
+        Workstream paused = card.Workstream;
         card.Workstream = paused with { IsPaused = false, PausedBy = null, PauseReason = null };
         _board.Persist(card);
 
@@ -178,11 +178,11 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return $"{key} is not on the board just now (it may be archived, or the board is showing archived cards); ask again later.";
         }
 
-        var workstream = card.Workstream;
+        Workstream workstream = card.Workstream;
 
         // In a project any session's pause may be taken over or cleared (sessions-run-the-project item 9).
-        var callersProject = _board.Card(caller)?.Workstream.Project;
-        var inProject = callersProject is not null
+        string? callersProject = _board.Card(caller)?.Workstream.Project;
+        bool inProject = callersProject is not null
                         && string.Equals(workstream.Project, callersProject, StringComparison.OrdinalIgnoreCase);
 
         // A card that left the caller's project since the session looked is no longer its to act on (item 11).

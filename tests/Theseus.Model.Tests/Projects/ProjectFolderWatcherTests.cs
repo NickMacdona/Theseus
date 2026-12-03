@@ -46,7 +46,7 @@ public class ProjectFolderWatcherTests
     {
         _watcher.Watch(_projects.Folder);
 
-        for (var file = 0; file < 10; file++)
+        for (int file = 0; file < 10; file++)
         {
             _projects.Write($"a-project/work/a-slug/file-{file}.md", "text");
         }
@@ -55,7 +55,7 @@ public class ProjectFolderWatcherTests
 
         // Windows can hand over some of a burst's events late, after the first call; what matters is that ten writes do
         // not cost ten reads.
-        var more = 0;
+        int more = 0;
 
         while (_calls.Wait(TimeSpan.FromMilliseconds(1500)))
         {
@@ -69,8 +69,8 @@ public class ProjectFolderWatcherTests
     public void SteadyWriting_StillCallsBack_WithinTheLimit()
     {
         _watcher.Watch(_projects.Folder);
-        var started = DateTimeOffset.UtcNow;
-        var called = false;
+        DateTimeOffset started = DateTimeOffset.UtcNow;
+        bool called = false;
 
         // A write every 100 ms never goes quiet for 200 ms; only the 1 s limit lets the call through.
         while (!called && DateTimeOffset.UtcNow - started < TimeSpan.FromSeconds(5))
@@ -92,7 +92,7 @@ public class ProjectFolderWatcherTests
     [Test]
     public void AFolderThatIsNotThere_IsNotWatched_UntilItIs_ThenStarts()
     {
-        var later = Path.Combine(_projects.Folder, "later");
+        string later = Path.Combine(_projects.Folder, "later");
 
         Assert.That(_watcher.Watch(later), Is.EqualTo(ProjectFolderWatch.NotWatching));
 
@@ -105,7 +105,7 @@ public class ProjectFolderWatcherTests
     [Test]
     public void AFolderGoneFromUnderTheWatcher_IsNoLongerWatched_AndStartsAgainWhenBack()
     {
-        var folder = Path.Combine(_projects.Folder, "moving");
+        string folder = Path.Combine(_projects.Folder, "moving");
         Directory.CreateDirectory(folder);
         _watcher.Watch(folder);
 

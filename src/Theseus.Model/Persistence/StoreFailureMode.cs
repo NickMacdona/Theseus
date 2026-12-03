@@ -1,6 +1,6 @@
 namespace Theseus.Model.Persistence;
 
-/// <summary>How a store opens when its file is there but cannot be read (Nigel, 2026-12-01).</summary>
+/// <summary>How a store opens when its file is there but cannot be read.</summary>
 public enum StoreFailureMode
 {
     /// <summary>Opens empty and refuses every write, so the file is never overwritten.</summary>

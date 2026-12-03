@@ -15,8 +15,8 @@ public static class TimeCaveats
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(table);
 
-        var lines = new List<string>();
-        var range = table.Query.Filter.Range;
+        List<string> lines = new List<string>();
+        TimeRange range = table.Query.Filter.Range;
 
         if (data.Facts.Count > 0)
         {
@@ -32,10 +32,10 @@ public static class TimeCaveats
             lines.Add($"Coverage {coverage.Text}");
         }
 
-        var from = new DateTimeOffset(range.First.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(-1);
-        var to = new DateTimeOffset(range.Last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(1);
-        var gaps = data.Gaps.Where(gap => gap.To > from && gap.From < to).ToList();
-        var gapHours = gaps.Sum(gap => gap.Length.TotalHours);
+        DateTimeOffset from = new DateTimeOffset(range.First.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(-1);
+        DateTimeOffset to = new DateTimeOffset(range.Last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(1);
+        List<AttentionGap> gaps = data.Gaps.Where(gap => gap.To > from && gap.From < to).ToList();
+        double gapHours = gaps.Sum(gap => gap.Length.TotalHours);
         lines.Add(gaps.Count switch
         {
             0 => "No gaps not measured",

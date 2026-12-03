@@ -17,11 +17,11 @@ public static class Displays
     /// <summary>The usable area of every attached screen, taskbars excluded.</summary>
     public static IReadOnlyList<LayoutRect> WorkAreas()
     {
-        var found = new List<LayoutRect>();
+        List<LayoutRect> found = new List<LayoutRect>();
 
         EnumDisplayMonitors(nint.Zero, nint.Zero, (monitor, _, _, _) =>
         {
-            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            MonitorInfo info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
 
             if (GetMonitorInfo(monitor, ref info))
             {

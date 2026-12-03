@@ -29,16 +29,16 @@ public class ClarityViewTests
 
     private ProjectViewModel Bym()
     {
-        var reading = WriteBym(_folder);
-        var pieces = BymPieces(_folder);
+        ProjectFileReading reading = WriteBym(_folder);
+        IReadOnlyList<PieceOfWork> pieces = BymPieces(_folder);
 
         return ProjectViewModel.Build(reading, pieces, ProjectViewFixtures.LinksOn(BymLinks(), BymBoard()), [], _views.Settings, _views.Actions);
     }
 
     private ProjectViewModel Theseus(IReadOnlyList<Link>? links = null)
     {
-        var reading = WriteTheseus(_folder);
-        var pieces = PiecesOfWork.Build(reading, slug => reading.Artefacts[slug].SpecHash is { } hash
+        ProjectFileReading reading = WriteTheseus(_folder);
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, slug => reading.Artefacts[slug].SpecHash is { } hash
             ? new SpecAcceptance(ClarityFixtures.Theseus, slug, hash, DateTimeOffset.UnixEpoch)
             : null, TheseusBoard(), links ?? []);
 
@@ -51,7 +51,7 @@ public class ClarityViewTests
     [Test]
     public void BuildYourMarket_ListsItsTwoRounds_Round1Folded_AndRound2Open()
     {
-        var view = Bym();
+        ProjectViewModel view = Bym();
 
         Assert.That(view.Rounds.Select(round => (round.Title, round.Dates, round.IsOpen)), Is.EqualTo(new[]
         {
@@ -63,7 +63,7 @@ public class ClarityViewTests
     [Test]
     public void TheChangeBanner_SitsBeforeTheLaterRound_SayingWhenWhoAndWhy_AndNamingItsObjectives()
     {
-        var rounds = Bym().Rounds;
+        IReadOnlyList<RoundViewModel> rounds = Bym().Rounds;
 
         Assert.That(rounds[0].HasBanner, Is.False);
         Assert.That(rounds[1].Banner, Is.EqualTo(
@@ -74,7 +74,7 @@ public class ClarityViewTests
     [Test]
     public void ARound_SetsOutToMeetItsObjectives_EachWithItsCriteriaTicked()
     {
-        var chips = Bym().Rounds[1].Objectives;
+        IReadOnlyList<RoundObjectiveViewModel> chips = Bym().Rounds[1].Objectives;
 
         Assert.That(chips.Select(chip => chip.Text), Is.EqualTo(new[]
         {
@@ -88,7 +88,7 @@ public class ClarityViewTests
     [Test]
     public void EachRound_HoldsItsOwnPieces()
     {
-        var rounds = Bym().Rounds;
+        IReadOnlyList<RoundViewModel> rounds = Bym().Rounds;
 
         Assert.That(rounds[0].Boxes.Select(box => box.Title), Does.Contain("Specify the BuildYourMarket MCP server"));
         Assert.That(rounds[1].Boxes.Select(box => box.Name), Is.SupersetOf(new[]
@@ -101,7 +101,7 @@ public class ClarityViewTests
     [Test]
     public void AFileWithNoRounds_ShowsRound1Open()
     {
-        var round = Theseus().Rounds.Single();
+        RoundViewModel round = Theseus().Rounds.Single();
 
         Assert.That((round.Title, round.IsOpen, round.HasBanner), Is.EqualTo(("Round 1", true, false)));
     }
@@ -109,7 +109,7 @@ public class ClarityViewTests
     [Test]
     public void ARoundsFold_IsRemembered_AndCollapseAllLeavesRoundsAlone()
     {
-        var view = Bym();
+        ProjectViewModel view = Bym();
         view.Rounds[0].ToggleCommand.Execute(null);
         view.CollapseAllCommand.Execute(null);
 
@@ -120,7 +120,7 @@ public class ClarityViewTests
     [Test]
     public void ABox_HasItsKindsTitleBar_WithTheKindsMeaningInItsHover()
     {
-        var spec = Box(Bym(), Spec1);
+        PieceNodeViewModel spec = Box(Bym(), Spec1);
 
         Assert.That((spec.KindLabel, spec.KindBrushKey, spec.Title), Is.EqualTo(("✎ Spec", "KindSpecBrush", "Specify the BuildYourMarket MCP server")));
         Assert.That(spec.KindToolTip, Does.Contain("hands the building on").And.EndWith("Worked out by Theseus from the pipeline and branch."));
@@ -129,9 +129,9 @@ public class ClarityViewTests
     [Test]
     public void TheGateDiamond_SitsAfterSpec_PassedWaitingOrNotReached_AndFreeformHasNone()
     {
-        var view = Bym();
-        var w1 = Box(view, "bym-mcp-identity");
-        var w7 = Box(view, "bym-mcp-gui-search-reads");
+        ProjectViewModel view = Bym();
+        PieceNodeViewModel w1 = Box(view, "bym-mcp-identity");
+        PieceNodeViewModel w7 = Box(view, "bym-mcp-gui-search-reads");
 
         Assert.That(w1.StripItems[2], Is.InstanceOf<GateMarkViewModel>(), "between Spec and Plan");
         Assert.That((w1.Gate!.Mark, w1.Gate.ToolTip), Is.EqualTo(("◆", "Passed: you accepted the spec " + DateTimeOffset.UnixEpoch.ToLocalTime().ToString("d MMM"))));
@@ -142,7 +142,7 @@ public class ClarityViewTests
     [Test]
     public void AFoldedBox_ShowsOneAction_ItsStatuses()
     {
-        var view = Bym();
+        ProjectViewModel view = Bym();
 
         Assert.That(Box(view, "bym-mcp-gui-search-reads").PrimaryAction?.Label, Does.StartWith("⧉ Focus"), "its session asks: answer it there");
         Assert.That(Box(view, Spec2).Status.State, Is.Not.EqualTo(StageNodeState.Stuck), "a spec kept outside its records is not Stuck");

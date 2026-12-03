@@ -44,7 +44,7 @@ public sealed class KanbanCellViewModel : ObservableObject
     {
         if (Cards.Select(card => card.Box.Name).SequenceEqual(next.Cards.Select(card => card.Box.Name), StringComparer.Ordinal))
         {
-            for (var index = 0; index < Cards.Count; index++)
+            for (int index = 0; index < Cards.Count; index++)
             {
                 if (Cards[index].Signature != next.Cards[index].Signature)
                 {
@@ -56,10 +56,10 @@ public sealed class KanbanCellViewModel : ObservableObject
             return;
         }
 
-        var drawn = Cards.Where(card => card.IsRealised).Select(card => card.Box.Name).ToHashSet(StringComparer.Ordinal);
+        HashSet<string> drawn = Cards.Where(card => card.IsRealised).Select(card => card.Box.Name).ToHashSet(StringComparer.Ordinal);
         Cards.Clear();
 
-        foreach (var card in next.Cards)
+        foreach (KanbanCardViewModel card in next.Cards)
         {
             card.IsRealised = drawn.Contains(card.Box.Name);
             Cards.Add(card);

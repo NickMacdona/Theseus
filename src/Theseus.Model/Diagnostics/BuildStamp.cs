@@ -27,7 +27,7 @@ public static class BuildStamp
     /// </summary>
     public static string Describe(string? version)
     {
-        var shown = Format(version);
+        string shown = Format(version);
 
         if (shown.Length == 0)
         {
@@ -51,13 +51,13 @@ public static class BuildStamp
     /// </summary>
     public static DateTimeOffset? BuiltAt(string? version)
     {
-        var parts = Format(version).Split('.');
+        string[] parts = Format(version).Split('.');
 
         if (parts.Length != 4
-            || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var year)
-            || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var month)
-            || !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var day)
-            || !int.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out var halves))
+            || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int year)
+            || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int month)
+            || !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int day)
+            || !int.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out int halves))
         {
             return null;
         }
@@ -84,8 +84,8 @@ public static class BuildStamp
     /// </summary>
     private static string Trimmed(string version)
     {
-        var trimmed = version.Trim();
-        var plus = trimmed.IndexOf('+', StringComparison.Ordinal);
+        string trimmed = version.Trim();
+        int plus = trimmed.IndexOf('+', StringComparison.Ordinal);
 
         return plus >= 0 ? trimmed[..plus] : trimmed;
     }

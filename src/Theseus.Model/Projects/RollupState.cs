@@ -1,6 +1,6 @@
 namespace Theseus.Model.Projects;
 
-/// <summary>Where an objective or a phase stands, rolled up (Nigel, 2026-11-22).</summary>
+/// <summary>Where an objective or a phase stands, rolled up.</summary>
 public enum RollupState
 {
     /// <summary>Every criterion ticked; for a phase, every objective met.</summary>

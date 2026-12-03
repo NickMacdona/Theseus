@@ -17,10 +17,10 @@ public class SpecGatesTests
     [Test]
     public void TheGate_ForEachState()
     {
-        var spec = Spec("v2");
-        var accepted = spec.Accept(Nine) with { By = "nigel", How = SpecAcceptance.OnTheBoard };
-        var older = Spec("v1").Accept(Nine);
-        var reported = new ReportedAcceptance("bym", "w7", spec.ContentHash, "w7", "W7", "yes, accept it", Nine);
+        SpecAtGate spec = Spec("v2");
+        SpecAcceptance accepted = spec.Accept(Nine) with { By = "nigel", How = SpecAcceptance.OnTheBoard };
+        SpecAcceptance older = Spec("v1").Accept(Nine);
+        ReportedAcceptance reported = new ReportedAcceptance("bym", "w7", spec.ContentHash, "w7", "W7", "yes, accept it", Nine);
 
         Assert.That(SpecGates.State(null, null, null).Status, Is.EqualTo(OwnerGateStatus.NotWritten));
         Assert.That(SpecGates.State(spec, null, null).Status, Is.EqualTo(OwnerGateStatus.WaitingForOwner));
@@ -33,8 +33,8 @@ public class SpecGatesTests
     [Test]
     public void GatesSays_WhereItStands_AndWhetherToPlan()
     {
-        var spec = Spec("v2");
-        var accepted = spec.Accept(Nine) with { By = "nigel", How = SpecAcceptance.SaidIn("W7") };
+        SpecAtGate spec = Spec("v2");
+        SpecAcceptance accepted = spec.Accept(Nine) with { By = "nigel", How = SpecAcceptance.SaidIn("W7") };
 
         Assert.That(SpecGates.Describe(SpecGates.State(spec, accepted, null), "bym", "w7", TimeZoneInfo.Utc),
             Is.EqualTo($"The spec of w7 in bym, version {spec.ShortVersion}: accepted (version {spec.ShortVersion}, 22 Nov 2026, 09:00, by nigel, said in W7's tab, confirmed on the board). You may plan."));
@@ -45,9 +45,9 @@ public class SpecGatesTests
     [Test]
     public void AReport_IsKeptForTheCurrentVersion_AndRefusedForAStaleOne()
     {
-        var spec = Spec("v2");
+        SpecAtGate spec = Spec("v2");
 
-        var (report, refusal) = SpecGates.Report(spec, spec.ShortVersion, "w7", "W7", " yes, accept it ", Nine);
+        (ReportedAcceptance? report, string? refusal) = SpecGates.Report(spec, spec.ShortVersion, "w7", "W7", " yes, accept it ", Nine);
 
         Assert.That((refusal, report), Is.EqualTo(((string?)null, new ReportedAcceptance("bym", "w7", spec.ContentHash, "w7", "W7", "yes, accept it", Nine))));
         Assert.That(SpecGates.Report(spec, Spec("v1").ShortVersion, "w7", "W7", "yes", Nine).Refusal,
@@ -60,7 +60,7 @@ public class SpecGatesTests
     [Test]
     public void TheSpecOfAWorkstream_IsReadFromItsProject()
     {
-        var reading = ProjectFileReader.Read("bym", TestProjectsFolder.ProjectText("BYM", body: TestProjectsFolder.OneObjective("w7"))) with
+        ProjectFileReading reading = ProjectFileReader.Read("bym", TestProjectsFolder.ProjectText("BYM", body: TestProjectsFolder.OneObjective("w7"))) with
         {
             Artefacts = new Dictionary<string, WorkstreamArtefacts>
             {
@@ -92,8 +92,8 @@ public class SpecGatesTests
     [Test]
     public void TheQuestion_NamesTheCardItReaches_AndTheOwnersWordsWhenReported()
     {
-        var spec = Spec("v2");
-        var report = new ReportedAcceptance("bym", "w7", spec.ContentHash, "w7", "W7", "yes, accept it", Nine);
+        SpecAtGate spec = Spec("v2");
+        ReportedAcceptance report = new ReportedAcceptance("bym", "w7", spec.ContentHash, "w7", "W7", "yes, accept it", Nine);
 
         Assert.That(spec.QuestionFor("W7"), Does.EndWith("Theseus then tells W7 to carry on to the plan."));
         Assert.That(spec.QuestionFor("W7", cardIsRunning: false), Does.EndWith("W7 is stopped: Theseus then starts it, told to carry on to the plan."));
@@ -105,17 +105,17 @@ public class SpecGatesTests
     [Test]
     public void TheRecord_KeepsWhoAndHow_AndAnOldRecordReadsAsOnTheBoard()
     {
-        var folder = Path.Combine(Path.GetTempPath(), $"theseus-acceptances-{Guid.NewGuid():N}");
+        string folder = Path.Combine(Path.GetTempPath(), $"theseus-acceptances-{Guid.NewGuid():N}");
         Directory.CreateDirectory(folder);
 
         try
         {
-            var store = new SpecAcceptanceStore(Path.Combine(folder, "acceptances.json"));
-            var spec = Spec("v2");
+            SpecAcceptanceStore store = new SpecAcceptanceStore(Path.Combine(folder, "acceptances.json"));
+            SpecAtGate spec = Spec("v2");
 
             Assert.That(store.AcceptIfConfirmed(spec, _ => true, Nine, spec.QuestionFor("W7"), "nigel", SpecAcceptance.SaidIn("W7")), Is.True);
 
-            var kept = store.Latest("bym", "w7")!;
+            SpecAcceptance kept = store.Latest("bym", "w7")!;
             Assert.That((kept.By, kept.How), Is.EqualTo(("nigel", "said in W7's tab, confirmed on the board")));
             Assert.That(new SpecAcceptance("bym", "w7", spec.ContentHash, Nine).Describe(TimeZoneInfo.Utc), Does.EndWith(", on the board"));
             Assert.That(store.AcceptIfConfirmed(Spec("v3"), _ => false, Nine, "?", "nigel", null), Is.False, "a No accepts nothing");
@@ -129,12 +129,12 @@ public class SpecGatesTests
     [Test]
     public void AReport_IsReplacedByALaterOne_AndRemovedOnceConfirmed()
     {
-        var folder = Path.Combine(Path.GetTempPath(), $"theseus-reported-{Guid.NewGuid():N}");
+        string folder = Path.Combine(Path.GetTempPath(), $"theseus-reported-{Guid.NewGuid():N}");
         Directory.CreateDirectory(folder);
 
         try
         {
-            var store = new ReportedAcceptanceStore(Path.Combine(folder, "reported.json"));
+            ReportedAcceptanceStore store = new ReportedAcceptanceStore(Path.Combine(folder, "reported.json"));
             store.Report(new ReportedAcceptance("bym", "w7", "a", "w7", "W7", "first", Nine));
             store.Report(new ReportedAcceptance("bym", "w7", "b", "w7", "W7", "second", Nine));
             store.Report(new ReportedAcceptance("bym", "w8", "c", "w8", "W8", "other", Nine));

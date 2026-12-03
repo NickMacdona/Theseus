@@ -1,7 +1,7 @@
 namespace Theseus.Model.Links;
 
 /// <summary>
-/// How one workstream relates to another (Nigel, 2026-10-23): a flow of stages, each handing over to
+/// How one workstream relates to another: a flow of stages, each handing over to
 /// the next, where a parent may have several children and a child may report back. Two peers working
 /// together are a note on their cards, not a kind.
 /// </summary>

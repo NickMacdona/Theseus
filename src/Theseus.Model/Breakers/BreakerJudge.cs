@@ -17,14 +17,14 @@ public static class BreakerJudge
         ArgumentNullException.ThrowIfNull(runs);
         ArgumentNullException.ThrowIfNull(settings);
 
-        var recent = runs.Where(run => !run.IsHandoffRun).OrderByDescending(run => run.EndedUtc).ToList();
+        List<RunRecord> recent = runs.Where(run => !run.IsHandoffRun).OrderByDescending(run => run.EndedUtc).ToList();
 
         if (recent.Count == 0)
         {
             return null;
         }
 
-        var last = recent[0];
+        RunRecord last = recent[0];
 
         if (last.Outcome == RunOutcome.OverTime)
         {

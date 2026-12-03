@@ -4,7 +4,7 @@ using Theseus.Tests.Architecture;
 namespace Theseus.Tests.Repository;
 
 /// <summary>
-/// Where Start the checks… and Independent check are drawn, a refusal is in plain view (Nigel, 2026-11-23): the
+/// Where Start the checks… and Independent check are drawn, a refusal is in plain view: the
 /// menus' own text names the reason, a box's disabled button has its reason beside it, and the Waits button keeps its
 /// tooltip while disabled.
 /// </summary>
@@ -24,8 +24,8 @@ public class CheckRefusalMarkupTests
     [TestCase("{Binding VerifySelectedWithHoldoutsCommand}", "{Binding VerifySelectedOffReason}")]
     public void BothVerifyMenuItems_KeepAFixedLabel_WithTheReasonOnASecondLine(string command, string reason)
     {
-        // The label never changes with the state (W30, G62); the reason is still in plain view, under it (Nigel, 2026-11-23).
-        var item = MenuItemFor(Load("MainWindow.xaml"), command);
+        // The label never changes with the state (W30, G62); the reason is still in plain view, under it.
+        XElement item = MenuItemFor(Load("MainWindow.xaml"), command);
 
         Assert.That(item.Attribute("Header"), Is.Null, "no label bound to the state");
         Assert.That(item.Descendants(Presentation + "AccessText").Select(text => (string?)text.Attribute("Text")),
@@ -37,9 +37,9 @@ public class CheckRefusalMarkupTests
     [Test]
     public void AProjectViewMenuItem_ShowsItsEntry()
     {
-        var style = Load("Views", "ProjectView.xaml").Descendants(Presentation + "Style")
+        XElement style = Load("Views", "ProjectView.xaml").Descendants(Presentation + "Style")
             .Single(each => (string?)each.Attribute(Xaml + "Key") == "StageMenuItem");
-        var header = style.Elements(Presentation + "Setter").Single(setter => (string?)setter.Attribute("Property") == "Header");
+        XElement header = style.Elements(Presentation + "Setter").Single(setter => (string?)setter.Attribute("Property") == "Header");
 
         Assert.That((string?)header.Attribute("Value"), Is.EqualTo("{Binding}"),
             "the entry itself: its header with its access key, and its reason on a second line (W26, W30)");
@@ -49,7 +49,7 @@ public class CheckRefusalMarkupTests
     public void ABoxsButton_HasItsNoteInPlainView_UnderTheRow()
     {
         // The actions are icons (walkthrough rows 24, 32), so a disabled one's reason is listed under the row, not beside it.
-        var notes = Load("Views", "ProjectView.xaml").Descendants(Presentation + "ItemsControl")
+        XElement notes = Load("Views", "ProjectView.xaml").Descendants(Presentation + "ItemsControl")
             .First(each => (string?)each.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == "ActionNotes");
 
         Assert.That(notes.Descendants(Presentation + "Run").Any(run => (string?)run.Attribute("Text") == "{Binding Note, Mode=OneWay}"),
@@ -59,7 +59,7 @@ public class CheckRefusalMarkupTests
     [Test]
     public void TheWaitsButton_KeepsItsTooltipWhileDisabled()
     {
-        var button = Load("Views", "ProjectView.xaml").Descendants(Presentation + "Button")
+        XElement button = Load("Views", "ProjectView.xaml").Descendants(Presentation + "Button")
             .Single(each => (string?)each.Attribute(Xaml + "Name") == "WaitButton");
 
         Assert.That(((string?)button.Attribute("ToolTip"), (string?)button.Attribute("ToolTipService.ShowOnDisabled")),

@@ -49,7 +49,7 @@ public sealed class SessionTells
             return false;
         }
 
-        var before = _waiting.Waiting(sessionId)?.Text;
+        string? before = _waiting.Waiting(sessionId)?.Text;
         _waiting.Write(new PendingStopRequest(sessionId, cardKey, cardTitle,
             before is null ? text : $"{before}{Environment.NewLine}{Environment.NewLine}{text}", now, now + AcceptedTell.Waits));
 

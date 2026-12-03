@@ -27,10 +27,10 @@ public class LinkBookParentPieceTests
     [Test]
     public void AHandOver_RecordsTheFromCardsCurrentPiece_AtTheMomentItIsMade()
     {
-        var current = "bym-mcp-gui-parity-spec";
-        var book = Open(card => card == "spec" ? current : null);
+        string current = "bym-mcp-gui-parity-spec";
+        LinkBook book = Open(card => card == "spec" ? current : null);
 
-        var link = book.Add(LinkKind.HandsOver, "spec", "w6").Link!;
+        Link link = book.Add(LinkKind.HandsOver, "spec", "w6").Link!;
         current = "a-later-piece";
 
         Assert.That(link.ParentPiece, Is.EqualTo("bym-mcp-gui-parity-spec"));
@@ -40,7 +40,7 @@ public class LinkBookParentPieceTests
     [Test]
     public void AReportBack_RecordsNoParentPiece()
     {
-        var book = Open(_ => "a-piece");
+        LinkBook book = Open(_ => "a-piece");
         book.Add(LinkKind.HandsOver, "spec", "w6");
 
         Assert.That(book.Add(LinkKind.ReportsBack, "w6", "spec").Link!.ParentPiece, Is.Null);
@@ -49,8 +49,8 @@ public class LinkBookParentPieceTests
     [Test]
     public void TheParentPiece_SurvivesSatisfyRemoveAndAReload()
     {
-        var book = Open(_ => "the-spec");
-        var link = book.Add(LinkKind.HandsOver, "spec", "w6", output: @"C:\work\DESIGN.md").Link!;
+        LinkBook book = Open(_ => "the-spec");
+        Link link = book.Add(LinkKind.HandsOver, "spec", "w6", output: @"C:\work\DESIGN.md").Link!;
 
         book.Satisfy(link.Id, "read it");
         book.Remove(link.Id);

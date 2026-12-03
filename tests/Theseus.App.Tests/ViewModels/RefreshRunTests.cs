@@ -3,7 +3,7 @@ using Theseus.App.ViewModels;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// Refresh shows it is working (board-small-changes item 1, Nigel, 2026-11-26): busy, with a status line, while the board
+/// Refresh shows it is working: busy, with a status line, while the board
 /// is read again and the update check answers, and it cannot be pressed twice.
 /// </summary>
 [TestFixture]
@@ -33,7 +33,7 @@ public class RefreshRunTests
     [Test]
     public void WhileTheCheckIsOut_ItIsBusy_SaysRefreshing_AndCannotBePressedAgain()
     {
-        var run = Run();
+        RefreshRun run = Run();
 
         run.Command.Execute(null);
 
@@ -43,8 +43,8 @@ public class RefreshRunTests
     [Test]
     public async Task OnceTheCheckAnswers_ItIsNoLongerBusy_AndSaysWhatItFound()
     {
-        var run = Run();
-        var running = run.RunAsync();
+        RefreshRun run = Run();
+        Task running = run.RunAsync();
 
         _check.SetResult("Theseus 2026.11.27.1 is available (you have 2026.11.26.1).");
         await running;
@@ -56,8 +56,8 @@ public class RefreshRunTests
     [Test]
     public async Task ASecondPressWhileBusy_RefreshesNothingMore()
     {
-        var run = Run();
-        var first = run.RunAsync();
+        RefreshRun run = Run();
+        Task first = run.RunAsync();
 
         await run.RunAsync();
         _check.SetResult("Theseus is up to date.");
@@ -69,8 +69,8 @@ public class RefreshRunTests
     [Test]
     public async Task WhatTheRefreshItselfSaid_IsKept_AndTheFindingFollowsIt()
     {
-        var run = Run(() => _notice = "A project can no longer be read.");
-        var running = run.RunAsync();
+        RefreshRun run = Run(() => _notice = "A project can no longer be read.");
+        Task running = run.RunAsync();
 
         _check.SetResult("Theseus is up to date.");
         await running;
@@ -81,7 +81,7 @@ public class RefreshRunTests
     [Test]
     public void ARefreshThatThrows_LeavesItNoLongerBusy()
     {
-        var run = Run(() => throw new InvalidOperationException("broken"));
+        RefreshRun run = Run(() => throw new InvalidOperationException("broken"));
 
         Assert.ThrowsAsync<InvalidOperationException>(run.RunAsync);
         Assert.That(run.IsBusy, Is.False);
@@ -90,8 +90,8 @@ public class RefreshRunTests
     [Test]
     public void IsBusy_IsRaised_SoTheWindowCanShowTheBusyCursor()
     {
-        var run = Run();
-        var raised = new List<string?>();
+        RefreshRun run = Run();
+        List<string?> raised = new List<string?>();
         run.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         run.Command.Execute(null);

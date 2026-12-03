@@ -4,7 +4,7 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// The name of a stage of a piece of work's pipeline, such as Research, Build or Review.
-/// A stage named in any case is the same stage, as sessions and the project file have always been read (Nigel, 2026-12-01).
+/// A stage named in any case is the same stage, as sessions and the project file have always been read.
 /// </summary>
 [JsonConverter(typeof(StageNameJsonConverter))]
 public sealed class StageName : IEquatable<StageName>

@@ -2,7 +2,7 @@ namespace Theseus.Model.Persistence;
 
 /// <summary>
 /// What reading a stored file found. Missing and unreadable are never the same answer: a file that exists but could not
-/// be read is real data that the next save must not replace with nothing (Nigel, 2026-12-01).
+/// be read is real data that the next save must not replace with nothing.
 /// </summary>
 public enum FileReadOutcome
 {

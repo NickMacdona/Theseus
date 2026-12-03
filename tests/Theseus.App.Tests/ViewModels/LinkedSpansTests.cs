@@ -19,7 +19,7 @@ public class LinkedSpansTests
     [Test]
     public void ATokenThatLeadsSomewhere_IsALink_AndTheRestStaysText()
     {
-        var spans = LinkedSpans.Of("W4 serves Objective 1.4; W99 is gone.",
+        IReadOnlyList<LinkedSpan> spans = LinkedSpans.Of("W4 serves Objective 1.4; W99 is gone.",
             token => token is "W4" or "Objective 1.4" ? (() => { }, "Go") : null);
 
         Assert.That(spans.Select(span => (span.Text, span.Follow is not null)), Is.EqualTo(new[]
@@ -31,7 +31,7 @@ public class LinkedSpansTests
     [Test]
     public void TheView_ResolvesObjectivesAndWCodes_ToWhatItShows_AndNothingElse()
     {
-        var view = ProjectViewModel.Build(WriteBym(_folder), BymPieces(_folder), ProjectViewFixtures.LinksOn(BymLinks(), BymBoard()), [],
+        ProjectViewModel view = ProjectViewModel.Build(WriteBym(_folder), BymPieces(_folder), ProjectViewFixtures.LinksOn(BymLinks(), BymBoard()), [],
             new MemorySettingsStore(), new ProjectViews(_folder).Actions);
 
         Assert.That(view.LinkTarget("Objective 1.4")?.ToolTip, Is.EqualTo("Go to objective 1.4"));

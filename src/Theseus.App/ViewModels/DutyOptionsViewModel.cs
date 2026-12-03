@@ -49,27 +49,27 @@ public sealed class DutyOptionsViewModel : ObservableObject
 
     /// <summary>Sets the daily cap; why not, or null once saved.</summary>
     public string? SetCap(string text) =>
-        int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var cap) && cap >= 1
+        int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int cap) && cap >= 1
             ? Save(duties => duties with { DailyRunCap = cap })
             : "Give a whole number of runs, at least 1.";
 
     /// <summary>Sets the failure limit; why not, or null once saved.</summary>
     public string? SetFailures(string text) =>
-        int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var limit) && limit >= 1
+        int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int limit) && limit >= 1
             ? Save(duties => duties with { FailureLimit = limit })
             : "Give a whole number of runs, at least 1.";
 
     /// <summary>Sets quiet hours from "off" or "22:00-07:00"; why not, or null once saved.</summary>
     public string? SetQuiet(string text)
     {
-        var trimmed = text.Trim();
+        string trimmed = text.Trim();
 
         if (trimmed.Equals("off", StringComparison.OrdinalIgnoreCase) || trimmed.Length == 0)
         {
             return Save(duties => duties with { QuietHoursOn = false });
         }
 
-        var parts = trimmed.Split(['-', '–'], 2);
+        string[] parts = trimmed.Split(['-', '–'], 2);
 
         return parts.Length == 2 && DutyText.Times(parts[0]) is [var from] && DutyText.Times(parts[1]) is [var until] && from != until
             ? Save(duties => duties with { QuietHoursOn = true, QuietFrom = from, QuietUntil = until })
@@ -79,20 +79,20 @@ public sealed class DutyOptionsViewModel : ObservableObject
     /// <summary>Sets the queue's threshold and cap from "30m, 6"; why not, or null once saved.</summary>
     public string? SetQueue(string text)
     {
-        var parts = text.Split(',', 2);
+        string[] parts = text.Split(',', 2);
 
         return parts.Length == 2 && DutyText.Interval(parts[0]) is { } idle && idle >= TimeSpan.FromMinutes(5)
-               && int.TryParse(parts[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var cap) && cap >= 1
+               && int.TryParse(parts[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int cap) && cap >= 1
             ? Save(duties => duties with { QueueIdleThreshold = idle, QueueDailyCapPerCard = cap })
             : "Give the idle time, at least 5 minutes, then the most times a day, such as 30m, 6.";
     }
 
     private string? Save(Func<DutySettings, DutySettings> change)
     {
-        var settings = _store.Read();
+        TheseusSettings settings = _store.Read();
         _store.Write(settings with { Duties = change(settings.Duties) });
 
-        foreach (var name in new[] { nameof(CapValue), nameof(FailureValue), nameof(QuietValue), nameof(QueueValue), nameof(QueueProjectsValue),
+        foreach (string? name in new[] { nameof(CapValue), nameof(FailureValue), nameof(QuietValue), nameof(QueueValue), nameof(QueueProjectsValue),
                      nameof(CapText), nameof(FailureText), nameof(QuietText), nameof(QueueText) })
         {
             Raise(name);

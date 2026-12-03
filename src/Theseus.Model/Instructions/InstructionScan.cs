@@ -46,8 +46,8 @@ public static class InstructionScan
         ArgumentNullException.ThrowIfNull(additionalDirectories);
         ArgumentNullException.ThrowIfNull(userClaudeDirectory);
 
-        var home = Path.GetDirectoryName(Path.GetFullPath(userClaudeDirectory)) ?? userClaudeDirectory;
-        var scan = new Collector(home);
+        string home = Path.GetDirectoryName(Path.GetFullPath(userClaudeDirectory)) ?? userClaudeDirectory;
+        Collector scan = new Collector(home);
 
         scan.Add(managedFile, InstructionScope.Managed, InstructionLoad.AtStart,
             "At start, for everyone on this machine. No setting can exclude it.");
@@ -58,13 +58,13 @@ public static class InstructionScan
 
         if (!string.IsNullOrWhiteSpace(workingDirectory) && Directory.Exists(workingDirectory))
         {
-            var chain = DirectoryWalk.RootDownTo(workingDirectory);
+            IReadOnlyList<string> chain = DirectoryWalk.RootDownTo(workingDirectory);
 
-            foreach (var directory in chain)
+            foreach (string directory in chain)
             {
-                var isHere = ReferenceEquals(directory, chain[^1]);
-                var scope = isHere ? InstructionScope.Project : InstructionScope.Ancestor;
-                var when = isHere
+                bool isHere = ReferenceEquals(directory, chain[^1]);
+                InstructionScope scope = isHere ? InstructionScope.Project : InstructionScope.Ancestor;
+                string when = isHere
                     ? "At start, after everything above it."
                     : "At start, before the files nearer the working directory.";
 
@@ -77,19 +77,19 @@ public static class InstructionScan
             scan.Rules(Path.Combine(workingDirectory, ".claude", "rules"), InstructionScope.ProjectRule,
                 InstructionLoad.AtStart, "At start, alongside .claude/CLAUDE.md.");
 
-            foreach (var (directory, relative) in DirectoryWalk.Below(workingDirectory, SubdirectoryDepth))
+            foreach ((string? directory, string? relative) in DirectoryWalk.Below(workingDirectory, SubdirectoryDepth))
             {
-                var when = $"When files under {relative} are read.";
+                string when = $"When files under {relative} are read.";
 
                 scan.Add(Path.Combine(directory, "CLAUDE.md"), InstructionScope.Subdirectory, InstructionLoad.OnDemand, when);
                 scan.Add(Path.Combine(directory, "CLAUDE.local.md"), InstructionScope.Subdirectory, InstructionLoad.OnDemand, when);
             }
         }
 
-        foreach (var directory in additionalDirectories.Where(directory => !string.IsNullOrWhiteSpace(directory)))
+        foreach (string? directory in additionalDirectories.Where(directory => !string.IsNullOrWhiteSpace(directory)))
         {
-            var load = additionalDirectoriesLoad ? InstructionLoad.AtStart : InstructionLoad.NotLoaded;
-            var when = additionalDirectoriesLoad
+            InstructionLoad load = additionalDirectoriesLoad ? InstructionLoad.AtStart : InstructionLoad.NotLoaded;
+            string when = additionalDirectoriesLoad
                 ? "At start, from a directory added to the session."
                 : $"Not read. An added directory's instructions load only when {AdditionalDirectoriesVariable}=1.";
 
@@ -115,7 +115,7 @@ public static class InstructionScan
                 return;
             }
 
-            var full = Path.GetFullPath(path);
+            string full = Path.GetFullPath(path);
 
             if (!_seen.Add(full))
             {
@@ -129,7 +129,7 @@ public static class InstructionScan
                 return;
             }
 
-            foreach (var reference in ImportReferences.In(DirectoryWalk.Text(full)))
+            foreach (string reference in ImportReferences.In(DirectoryWalk.Text(full)))
             {
                 if (ImportReferences.Resolve(reference, full, home) is { } imported)
                 {
@@ -141,9 +141,9 @@ public static class InstructionScan
 
         public void Rules(string directory, InstructionScope scope, InstructionLoad load, string when)
         {
-            foreach (var rule in DirectoryWalk.Files(directory, "*.md", recursive: true))
+            foreach (string rule in DirectoryWalk.Files(directory, "*.md", recursive: true))
             {
-                var paths = Frontmatter.Read(DirectoryWalk.Text(rule)).GetValueOrDefault("paths");
+                string? paths = Frontmatter.Read(DirectoryWalk.Text(rule)).GetValueOrDefault("paths");
 
                 if (string.IsNullOrWhiteSpace(paths) || load == InstructionLoad.NotLoaded)
                 {

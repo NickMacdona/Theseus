@@ -5,7 +5,7 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// Options › Advanced, Restore from snapshot: the data folder's zipped copies, one of which is restored when Theseus
-/// restarts, before any store opens (Nigel, 2026-12-01).
+/// restarts, before any store opens.
 /// </summary>
 public sealed class SnapshotsViewModel : ObservableObject
 {

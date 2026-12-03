@@ -18,7 +18,7 @@ public class LockColoursTests
     [Test]
     public void ASessionHold_IsMatchedBySessionEvenWhenTheNameDiffers()
     {
-        var ticket = Ticket("someone else", sessionId: "session-legacy");
+        LockTicket ticket = Ticket("someone else", sessionId: "session-legacy");
 
         Assert.That(LockColours.For(ticket, Cards), Is.EqualTo("#C0392B"));
     }

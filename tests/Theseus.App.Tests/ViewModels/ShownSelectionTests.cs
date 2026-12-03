@@ -12,7 +12,7 @@ public class ShownSelectionTests
 {
     private static BoardFixture Board(bool projectReads = true)
     {
-        var fixture = new BoardFixture().With("ad-hoc").With("other-ad-hoc").With("member");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc").With("other-ad-hoc").With("member");
         fixture.Board.Refresh();
 
         if (projectReads)
@@ -34,7 +34,7 @@ public class ShownSelectionTests
     [Test]
     public void OnTheBoard_SelectAll_TicksOnlyTheGridsCards()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         fixture.Board.ChooseShown(true);
 
@@ -45,7 +45,7 @@ public class ShownSelectionTests
     [Test]
     public void OnTheBoard_Invert_TurnsOverOnlyTheGridsCards()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Card("ad-hoc")!.IsSelected = true;
 
         fixture.Board.InvertShown();
@@ -56,7 +56,7 @@ public class ShownSelectionTests
     [Test]
     public void OnTheBoard_SelectLive_TicksOnlyTheGridsLiveCards()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Card("ad-hoc")!.Lifecycle = SessionLifecycle.Running;
         fixture.Card("member")!.Lifecycle = SessionLifecycle.Running;
 
@@ -68,7 +68,7 @@ public class ShownSelectionTests
     [Test]
     public void InTheView_SelectAllInvertAndSelectLive_ActOnTheViewsCards()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         OpenView(fixture);
         fixture.Card("member")!.Lifecycle = SessionLifecycle.Running;
 
@@ -85,7 +85,7 @@ public class ShownSelectionTests
     [Test]
     public void OpeningTheView_UnticksTheBoardsCards_AndClosingItUnticksTheViews()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Card("ad-hoc")!.IsSelected = true;
 
         OpenView(fixture);
@@ -101,7 +101,7 @@ public class ShownSelectionTests
     [Test]
     public void WithNoProjects_SelectAll_TicksEveryCard_AsBefore()
     {
-        var fixture = Board(projectReads: false);
+        BoardFixture fixture = Board(projectReads: false);
 
         fixture.Board.ChooseShown(true);
 
@@ -111,7 +111,7 @@ public class ShownSelectionTests
     [Test]
     public void ACardInAFoldedRow_IsStillTickedBySelectAll_AsBefore()
     {
-        var fixture = Board(projectReads: false);
+        BoardFixture fixture = Board(projectReads: false);
         fixture.Board.ToggleRow(fixture.Board.Rows.First(row => row.Cells.Any(cell => cell.Cards.Count > 0)));
 
         fixture.Board.ChooseShown(true);

@@ -50,7 +50,7 @@ public class ProjectToolsTests
     [Test]
     public void NowAt_RecordsTheStageAndWhatTheSessionIsDoing()
     {
-        var outcome = Call("now_at", new JsonObject { ["stage"] = "Build", ["doing"] = "writing the reader" });
+        ProjectToolOutcome outcome = Call("now_at", new JsonObject { ["stage"] = "Build", ["doing"] = "writing the reader" });
 
         Assert.That(outcome.IsError, Is.False, outcome.Text);
         Assert.That(_book.NowAtOf("card"), Is.EqualTo(new SessionStageReport(PipelineStage.Implement, "writing the reader", Now)));
@@ -59,7 +59,7 @@ public class ProjectToolsTests
     [Test]
     public void NowAt_RefusesAStageThePieceDoesNotHave_NamingItsStages()
     {
-        var outcome = Call("now_at", new JsonObject { ["stage"] = "Reproduce", ["doing"] = "x" });
+        ProjectToolOutcome outcome = Call("now_at", new JsonObject { ["stage"] = "Reproduce", ["doing"] = "x" });
 
         Assert.That(outcome.IsError, Is.False, "Reproduce names Research, which a feature has");
         Assert.That(Call("now_at", new JsonObject { ["stage"] = "Dance", ["doing"] = "x" }).Text,
@@ -78,7 +78,7 @@ public class ProjectToolsTests
     [TestCase("Verify")]
     public void NowAt_RefusesASkipOfTheSpecGateOrTheCheck_AndKeepsNothing(string stage)
     {
-        var outcome = Call("now_at", new JsonObject { ["stage"] = stage, ["doing"] = "skipped: not needed" });
+        ProjectToolOutcome outcome = Call("now_at", new JsonObject { ["stage"] = stage, ["doing"] = "skipped: not needed" });
 
         Assert.That(outcome.IsError, Is.True);
         Assert.That(outcome.Text, Does.Contain("cannot be skipped"));
@@ -88,8 +88,8 @@ public class ProjectToolsTests
     [Test]
     public void TheToolsWrite_ThroughTheWriterTheyAreGiven()
     {
-        var written = new List<string>();
-        var tools = new ProjectTools(_ => new ProjectMember(Project, "build-it"), _ => ProjectViewFixtures.Read(_folder, Project), _book,
+        List<string> written = new List<string>();
+        ProjectTools tools = new ProjectTools(_ => new ProjectMember(Project, "build-it"), _ => ProjectViewFixtures.Read(_folder, Project), _book,
             () => Now, TimeZoneInfo.Utc, (project, edit) =>
             {
                 written.Add(project);
@@ -106,10 +106,10 @@ public class ProjectToolsTests
     [Test]
     public void AWriteThatFails_IsRefusedWithItsReason()
     {
-        var tools = new ProjectTools(_ => new ProjectMember(Project, "build-it"), _ => ProjectViewFixtures.Read(_folder, Project), _book,
+        ProjectTools tools = new ProjectTools(_ => new ProjectMember(Project, "build-it"), _ => ProjectViewFixtures.Read(_folder, Project), _book,
             () => Now, TimeZoneInfo.Utc, (_, _) => throw new IOException("the file is locked"));
 
-        var outcome = tools.Call("record_decision", _session, new JsonObject { ["decision"] = "x", ["by"] = "Nigel" });
+        ProjectToolOutcome outcome = tools.Call("record_decision", _session, new JsonObject { ["decision"] = "x", ["by"] = "Nigel" });
 
         Assert.That((outcome.IsError, outcome.Text), Is.EqualTo((true, "Refused: the file could not be written (the file is locked).")));
     }
@@ -135,16 +135,16 @@ public class ProjectToolsTests
     [Test]
     public void EditsAfterAFinalLineWithNoNewline_NeverJoinIt()
     {
-        var bare = TestProjectsFolder.ProjectText("P", body: "## Phase 0: Start\n\n### Objective 0.1: Build it\n- [ ] Last.\n\n"
+        string bare = TestProjectsFolder.ProjectText("P", body: "## Phase 0: Start\n\n### Objective 0.1: Build it\n- [ ] Last.\n\n"
             + "**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n| card | build-it | owner/b | r |\n\n"
             + "## Decisions\n\n| Date | Decision | By |\n|---|---|---|\n| 2026-11-01 | a | Nigel |");
 
-        var decided = ProjectFileEditor.AddDecision(bare, new DateOnly(2026, 11, 22), "b", "Ana");
+        string decided = ProjectFileEditor.AddDecision(bare, new DateOnly(2026, 11, 22), "b", "Ana");
 
         Assert.That(decided, Does.EndWith("| 2026-11-01 | a | Nigel |\n| 2026-11-22 | b | Ana |"));
 
-        var criterionLast = bare[..bare.IndexOf("\n\n**Pipeline:**", StringComparison.Ordinal)];
-        var noted = ProjectFileEditor.SetCriterionNote(criterionLast + "\n\n**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|",
+        string criterionLast = bare[..bare.IndexOf("\n\n**Pipeline:**", StringComparison.Ordinal)];
+        string noted = ProjectFileEditor.SetCriterionNote(criterionLast + "\n\n**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|",
             "0.1", 0, "Last.", CriterionWaiting.Label, "owner: x");
 
         Assert.That(ProjectFileReader.Read("p", noted).File!.Objectives[0].Criteria[0].Waiting, Is.EqualTo(new CriterionWaiting(true, "x")));
@@ -153,10 +153,10 @@ public class ProjectToolsTests
     [Test]
     public void AddRound_PutsTheRoundLineUnderTheRealHeading_NotAFencedExample()
     {
-        var text = TestProjectsFolder.ProjectText("P", body: "An example:\n\n```\n### Objective 0.1: Example\n```\n\n## Phase 0: Start\n\n"
+        string text = TestProjectsFolder.ProjectText("P", body: "An example:\n\n```\n### Objective 0.1: Example\n```\n\n## Phase 0: Start\n\n"
             + "### Objective 0.1: Build it\n- [ ] One.\n\n**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n");
 
-        var (edited, _) = ProjectFileEditor.AddRound(text, "Two", "why", "Nigel", new DateOnly(2026, 11, 22), ["0.1"]);
+        (string? edited, int _) = ProjectFileEditor.AddRound(text, "Two", "why", "Nigel", new DateOnly(2026, 11, 22), ["0.1"]);
 
         Assert.That(edited, Does.Contain("```\n### Objective 0.1: Example\n```"));
         Assert.That(ProjectFileReader.Read("p", edited).File!.Objectives[0].Round, Is.EqualTo(2));
@@ -165,7 +165,7 @@ public class ProjectToolsTests
     [Test]
     public void NowAt_ForAFreeformPiece_TakesOnlyWork()
     {
-        var other = new McpSession("s2", "other", "Other");
+        McpSession other = new McpSession("s2", "other", "Other");
 
         Assert.That(Call("now_at", new JsonObject { ["stage"] = "Work", ["doing"] = "inventory" }, other).IsError, Is.False);
         Assert.That(Call("now_at", new JsonObject { ["stage"] = "Plan", ["doing"] = "x" }, other).Text, Does.Contain("its one stage is Work"));
@@ -176,7 +176,7 @@ public class ProjectToolsTests
     {
         Call("now_at", new JsonObject { ["stage"] = "Research", ["doing"] = "skipped: the 1.1d research holds" });
 
-        var reopened = new StageReportBook(Path.Combine(_folder.Folder, "stage-skips.json"));
+        StageReportBook reopened = new StageReportBook(Path.Combine(_folder.Folder, "stage-skips.json"));
 
         Assert.That(reopened.SkipsOf(Project, "build-it"), Is.EquivalentTo(new Dictionary<PipelineStage, string>
         {
@@ -195,13 +195,13 @@ public class ProjectToolsTests
     [Test]
     public void RecordRound_MakesTheTableWithRound1_AndPutsARoundLineOnEachObjective()
     {
-        var outcome = Call("record_round", new JsonObject
+        ProjectToolOutcome outcome = Call("record_round", new JsonObject
         {
             ["name"] = "GUI parity",
             ["why"] = "Built from tickets, not the GUI",
             ["objectives"] = new JsonArray("0.2"),
         });
-        var file = File();
+        ProjectFile file = File();
 
         Assert.That(outcome.IsError, Is.False, outcome.Text);
         Assert.That(file.RoundsTable.Select(round => (round.Number, round.Name, round.By)), Is.EqualTo(new[]
@@ -219,7 +219,7 @@ public class ProjectToolsTests
     {
         Call("record_round", new JsonObject { ["name"] = "Two", ["why"] = "a", ["objectives"] = new JsonArray("0.2") });
         Call("record_round", new JsonObject { ["name"] = "Three", ["why"] = "b", ["objectives"] = new JsonArray("0.1"), ["by"] = "Ana" });
-        var file = File();
+        ProjectFile file = File();
 
         Assert.That(file.RoundsTable.Select(round => round.Name), Is.EqualTo(new[] { "Round 1", "Two", "Three" }));
         Assert.That(file.RoundsTable[2].By, Is.EqualTo("Ana"));
@@ -229,7 +229,7 @@ public class ProjectToolsTests
     [Test]
     public void RecordRound_RefusesAnObjectiveTheFileDoesNotHave_AndWritesNothing()
     {
-        var outcome = Call("record_round", new JsonObject { ["name"] = "X", ["why"] = "y", ["objectives"] = new JsonArray("9.9") });
+        ProjectToolOutcome outcome = Call("record_round", new JsonObject { ["name"] = "X", ["why"] = "y", ["objectives"] = new JsonArray("9.9") });
 
         Assert.That(outcome.IsError, Is.True);
         Assert.That(System.IO.File.ReadAllText(_folder.Home(Project) + "/project.md"), Is.EqualTo(Text));
@@ -238,11 +238,11 @@ public class ProjectToolsTests
     [Test]
     public void AnEdit_IsRefused_WhenTheFileChangedSinceTheseusReadIt()
     {
-        var stale = ProjectViewFixtures.Read(_folder, Project);
-        var tools = new ProjectTools(_ => new ProjectMember(Project, "build-it"), _ => stale, _book, () => Now, TimeZoneInfo.Utc);
+        ProjectFileReading stale = ProjectViewFixtures.Read(_folder, Project);
+        ProjectTools tools = new ProjectTools(_ => new ProjectMember(Project, "build-it"), _ => stale, _book, () => Now, TimeZoneInfo.Utc);
         _folder.Write($"{Project}/project.md", Text + "\nA note.\n");
 
-        var outcome = tools.Call("record_decision", _session, new JsonObject { ["decision"] = "x", ["by"] = "Nigel" });
+        ProjectToolOutcome outcome = tools.Call("record_decision", _session, new JsonObject { ["decision"] = "x", ["by"] = "Nigel" });
 
         Assert.That(outcome.IsError, Is.True);
         Assert.That(outcome.Text, Does.Contain("changed since Theseus read it"));
@@ -251,14 +251,14 @@ public class ProjectToolsTests
     [Test]
     public void TickCriterion_TicksIt_AndKeepsTheEvidenceBesideIt()
     {
-        var outcome = Call("tick_criterion", new JsonObject
+        ProjectToolOutcome outcome = Call("tick_criterion", new JsonObject
         {
             ["objective"] = "0.1",
             ["criterion"] = 2,
             ["text"] = "Two.",
             ["evidence"] = "evidence.md: 33 of 33 passed",
         });
-        var criterion = File().Objectives[0].Criteria[1];
+        ProjectCriterion criterion = File().Objectives[0].Criteria[1];
 
         Assert.That(outcome.IsError, Is.False, outcome.Text);
         Assert.That((criterion.IsTicked, criterion.Text, criterion.Evidence), Is.EqualTo((true, "Two.", "evidence.md: 33 of 33 passed")));
@@ -278,7 +278,7 @@ public class ProjectToolsTests
     [Test]
     public void AddObjective_AddsItWithItsPipelineCriteriaAndWaitingNotes()
     {
-        var outcome = Call("add_objective", new JsonObject
+        ProjectToolOutcome outcome = Call("add_objective", new JsonObject
         {
             ["phase"] = 0,
             ["title"] = "Ship it",
@@ -286,7 +286,7 @@ public class ProjectToolsTests
             ["pipeline"] = "feature",
             ["waiting"] = new JsonArray("work: the release built", ""),
         });
-        var added = File().Objectives[^1];
+        ProjectObjective added = File().Objectives[^1];
 
         Assert.That(outcome.Text, Is.EqualTo("Added objective 0.3: Ship it."));
         Assert.That((added.Number, added.Title, added.Pipelines.Single()), Is.EqualTo(("0.3", "Ship it", PipelineKind.Feature)));
@@ -318,7 +318,7 @@ public class ProjectToolsTests
     [Test]
     public void ACriterionWrittenWithAWaitOnAPerson_IsRefused_AndPointedToSetWaiting()
     {
-        var refused = Call("add_objective", new JsonObject
+        ProjectToolOutcome refused = Call("add_objective", new JsonObject
         {
             ["phase"] = 0, ["title"] = "Ship it", ["criteria"] = new JsonArray("Released."), ["pipeline"] = "feature",
             ["waiting"] = new JsonArray("owner: approve the release"),
@@ -350,7 +350,7 @@ public class ProjectToolsTests
     {
         Call("record_decision", new JsonObject { ["decision"] = "Rounds are recorded by tool", ["by"] = "Nigel" });
         Call("record_decision", new JsonObject { ["decision"] = "A second | with a bar", ["by"] = "Ana" });
-        var text = System.IO.File.ReadAllText(_folder.Home(Project) + "/project.md");
+        string text = System.IO.File.ReadAllText(_folder.Home(Project) + "/project.md");
 
         Assert.That(text, Does.EndWith("## Decisions\n\n| Date | Decision | By |\n|---|---|---|\n"
                                        + "| 2026-11-22 | Rounds are recorded by tool | Nigel |\n| 2026-11-22 | A second / with a bar | Ana |\n"));
@@ -387,7 +387,7 @@ public class ProjectToolsTests
     [Test]
     public void SetWaiting_OnAPerson_WithoutAQuestionAndOptions_IsRefused_AndSaysWhatToGive()
     {
-        var topic = Call("set_waiting", new JsonObject
+        ProjectToolOutcome topic = Call("set_waiting", new JsonObject
         {
             ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One.", ["who"] = "owner", ["what"] = "a night to run it",
         });
@@ -404,11 +404,11 @@ public class ProjectToolsTests
     [Test]
     public void SetWaiting_AQuestionTheOwnerHasAnswered_IsRefused_AndGivesHisAnswer()
     {
-        var path = _folder.Home(Project) + "/project.md";
+        string path = _folder.Home(Project) + "/project.md";
         System.IO.File.WriteAllText(path, ProjectFileEditor.AddDecision(System.IO.File.ReadAllText(path), new DateOnly(2026, 11, 28),
             "Answered: Which night can it run? → Tonight", "owner"));
 
-        var refused = Call("set_waiting", Ask("owner", "Which night can it run?", "Tonight", "Tomorrow"));
+        ProjectToolOutcome refused = Call("set_waiting", Ask("owner", "Which night can it run?", "Tonight", "Tomorrow"));
 
         Assert.That(refused.Text, Does.Contain("already answered").And.Contain(": Tonight."));
         Assert.That(File().Objectives[0].Criteria[0].Waiting, Is.Null);
@@ -433,10 +433,10 @@ public class ProjectToolsTests
     [Test]
     public void TheReader_KeepsWaitingAndEvidenceLinesOutOfTheCriterionsText()
     {
-        var file = ProjectFileReader.Read("x", TestProjectsFolder.ProjectText("X", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
+        ProjectFile file = ProjectFileReader.Read("x", TestProjectsFolder.ProjectText("X", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
             + "- [ ] A long criterion\n      that wraps.\n      Waiting: owner: name the pilot users\n- [x] Done.\n      Evidence: review.md\n"
             + "- [ ] No note.\n\n**Pipeline:** freeform\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n")).File!;
-        var criteria = file.Objectives[0].Criteria;
+        IReadOnlyList<ProjectCriterion> criteria = file.Objectives[0].Criteria;
 
         Assert.That(criteria.Select(criterion => criterion.Text), Is.EqualTo(new[] { "A long criterion that wraps.", "Done.", "No note." }));
         Assert.That(criteria[0].Waiting, Is.EqualTo(new CriterionWaiting(true, "name the pilot users")));

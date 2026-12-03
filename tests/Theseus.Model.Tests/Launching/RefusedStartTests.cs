@@ -22,7 +22,7 @@ public class RefusedStartTests
     [Test]
     public void ABreaker_SaysWhy_AndOffersToResetIt()
     {
-        var refused = RefusedStart.For([new StartBlock("verify-1", "verify-1", RefusalReason.BreakerTripped, Tripped)])!;
+        RefusedStart refused = RefusedStart.For([new StartBlock("verify-1", "verify-1", RefusalReason.BreakerTripped, Tripped)])!;
 
         Assert.That(refused.Title, Is.EqualTo("Couldn't start verify-1"));
         Assert.That(refused.Text, Does.Contain(Tripped).And.Contain("Reset the breaker"));
@@ -33,7 +33,7 @@ public class RefusedStartTests
     [Test]
     public void ADayLimit_SaysWhy_AndWhereToChangeIt_WithNoBreakerToReset()
     {
-        var refused = RefusedStart.For([new StartBlock("verify-1", "verify-1", RefusalReason.BudgetReached, Spent)])!;
+        RefusedStart refused = RefusedStart.For([new StartBlock("verify-1", "verify-1", RefusalReason.BudgetReached, Spent)])!;
 
         Assert.That(refused.Text, Does.Contain(Spent).And.Contain("Options › General › Headless runs"));
         Assert.That(refused.BreakerKeys, Is.Empty);
@@ -43,7 +43,7 @@ public class RefusedStartTests
     [Test]
     public void SeveralRefused_AreNamedTogether_InOneMessage()
     {
-        var refused = RefusedStart.For(
+        RefusedStart refused = RefusedStart.For(
         [
             new StartBlock("verify-1", "verify-1", RefusalReason.BreakerTripped, Tripped),
             new StartBlock("verify-2", "verify-2", RefusalReason.BudgetReached, Spent),

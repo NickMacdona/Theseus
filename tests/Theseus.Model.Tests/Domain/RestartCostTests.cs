@@ -44,7 +44,7 @@ public class RestartCostTests
     [Test]
     public void Tooltip_GivesBothTheProportionAndTheSize()
     {
-        var said = RestartCost.Tooltip(23 * Megabyte, 30 * Megabyte);
+        string said = RestartCost.Tooltip(23 * Megabyte, 30 * Megabyte);
 
         Assert.Multiple(() =>
         {

@@ -5,7 +5,7 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// Every fold of the locks panel, by key (<c>lock:&lt;name&gt;</c>, <c>queue:&lt;name&gt;</c>, <c>section:&lt;name&gt;</c>), so the
-/// panel reads as a list of lock names to unfold for details and actions (Nigel, 2026-11-26). A fold changed by hand is
+/// panel reads as a list of lock names to unfold for details and actions. A fold changed by hand is
 /// remembered in settings; Expand all and Collapse all replace what was remembered with the one choice, as the Chains
 /// panel's do.
 /// </summary>
@@ -44,9 +44,9 @@ public sealed class LockFolds
             _remembered = new Dictionary<string, bool>(read.LocksFolds, StringComparer.Ordinal);
             _bulk = true;
 
-            foreach (var state in _states.Values)
+            foreach (FoldState state in _states.Values)
             {
-                if (_remembered.TryGetValue(state.Key, out var open))
+                if (_remembered.TryGetValue(state.Key, out bool open))
                 {
                     state.IsExpanded = open;
                 }
@@ -59,12 +59,12 @@ public sealed class LockFolds
     /// <summary>The fold for a key: as remembered, or <paramref name="open"/> when it never was.</summary>
     public FoldState For(string key, bool open)
     {
-        if (_states.TryGetValue(key, out var existing))
+        if (_states.TryGetValue(key, out FoldState? existing))
         {
             return existing;
         }
 
-        var state = new FoldState(key, _remembered.TryGetValue(key, out var remembered) ? remembered : open);
+        FoldState state = new FoldState(key, _remembered.TryGetValue(key, out bool remembered) ? remembered : open);
         state.PropertyChanged += Changed;
         _states[key] = state;
 
@@ -76,7 +76,7 @@ public sealed class LockFolds
         _bulk = true;
         _remembered.Clear();
 
-        foreach (var state in _states.Values)
+        foreach (FoldState state in _states.Values)
         {
             state.IsExpanded = open;
             _remembered[state.Key] = open;

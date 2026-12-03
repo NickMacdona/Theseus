@@ -26,7 +26,7 @@ public class StartNoticeTests
     [Test]
     public void For_GivesTheReasonWhenTheTerminalRefusedEveryStart()
     {
-        var notice = StartNotice.For([], [StartNotice.Refusal("Theseus", "Access is denied.")]);
+        string notice = StartNotice.For([], [StartNotice.Refusal("Theseus", "Access is denied.")]);
 
         Assert.That(notice, Is.EqualTo(
             "Theseus did not start: the terminal would not start (Access is denied.). The log has the details."));
@@ -35,7 +35,7 @@ public class StartNoticeTests
     [Test]
     public void For_SaysWhatStartedAndWhatDidNotWhenOnlySomeWereRefused()
     {
-        var notice = StartNotice.For(["Tailhawk"], [StartNotice.Refusal("Theseus", "Access is denied.")]);
+        string notice = StartNotice.For(["Tailhawk"], [StartNotice.Refusal("Theseus", "Access is denied.")]);
 
         Assert.That(notice, Does.StartWith("Started Tailhawk. "));
         Assert.That(notice, Does.Contain("Theseus did not start"));

@@ -19,7 +19,7 @@ public class WorkstreamArtefactReaderTests
 
     private ProjectFile Project(string header = "")
     {
-        var text = TestProjectsFolder.ProjectText("A project", body: TestProjectsFolder.OneObjective("a-slug", "old-slug"), header: header);
+        string text = TestProjectsFolder.ProjectText("A project", body: TestProjectsFolder.OneObjective("a-slug", "old-slug"), header: header);
         _projects.Write("a-project/project.md", text);
 
         return ProjectFileReader.Read("a-project", text).File ?? throw new AssertionException("the test's project file did not read");
@@ -31,7 +31,7 @@ public class WorkstreamArtefactReaderTests
     [Test]
     public void ASlugWithNoFolder_IsNotStarted()
     {
-        var artefacts = Read();
+        WorkstreamArtefacts artefacts = Read();
 
         Assert.That((artefacts.Source.Exists, artefacts.Source.Describe, artefacts.Files.Count), Is.EqualTo((false, "no work folder yet", 0)));
     }
@@ -42,7 +42,7 @@ public class WorkstreamArtefactReaderTests
         _projects.Write("a-project/work/a-slug/spec.md", "# Spec\n");
         _projects.Write("a-project/work/a-slug/evidence.md", "# Evidence\n");
 
-        var artefacts = Read();
+        WorkstreamArtefacts artefacts = Read();
 
         Assert.That(artefacts.Files, Is.EquivalentTo(new[] { "spec.md", "evidence.md" }));
         Assert.That((artefacts.SpecText, artefacts.EvidenceText), Is.EqualTo(("# Spec\n", "# Evidence\n")));
@@ -61,7 +61,7 @@ public class WorkstreamArtefactReaderTests
     public void ABugsRuleIdentity_IsItsSpecSectionAlone_SoWritingTheFixDoesNotChangeIt()
     {
         _projects.Write("a-project/work/a-slug/fix.md", "# Fix\n\n## Spec\n1. The rule.\n");
-        var before = Read().RuleHash;
+        string? before = Read().RuleHash;
 
         _projects.Write("a-project/work/a-slug/fix.md", "# Fix\n\n## Spec\n1. The rule.\n\n## Cause\nWhy.\n");
 
@@ -71,7 +71,7 @@ public class WorkstreamArtefactReaderTests
     [Test]
     public void ASlugTheProjectFileNamesAsBeforeTheKit_IsBeforeTheKit_AndOthersAreNot()
     {
-        var project = Project(header: "**Before method-v0.2:** old-slug, `another`\n");
+        ProjectFile project = Project(header: "**Before method-v0.2:** old-slug, `another`\n");
         _projects.Write("a-project/work/old-slug/spec.md", "# Spec\n");
         _projects.Write("a-project/work/a-slug/spec.md", "# Spec\n");
 

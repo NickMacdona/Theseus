@@ -11,7 +11,7 @@ public class TimeViewModelTests
     [Test]
     public void TheScreen_ShowsTheQuerysRows_InOrder_WithTheTotalLast()
     {
-        var model = SecondaryWindows.Time();
+        TimeViewModel model = SecondaryWindows.Time();
 
         Assert.That(model.Rows.Select(row => row.Label),
             Is.EqualTo(model.Table!.Rows.Select(row => row.Label).Append(TimeLabels.Total)));
@@ -21,8 +21,8 @@ public class TimeViewModelTests
     [Test]
     public void TickingAGroup_TicksEveryRowUnderIt()
     {
-        var model = SecondaryWindows.Time();
-        var project = model.Rows.First(row => row.Label == "atlas");
+        TimeViewModel model = SecondaryWindows.Time();
+        TimeRowViewModel project = model.Rows.First(row => row.Label == "atlas");
 
         project.IsTicked = true;
 
@@ -33,7 +33,7 @@ public class TimeViewModelTests
     [Test]
     public void CommandsOnTickedRows_AreDisabled_UntilARowIsTicked()
     {
-        var model = SecondaryWindows.Time();
+        TimeViewModel model = SecondaryWindows.Time();
 
         Assert.That(model.ShowIntervalsCommand.CanExecute(null), Is.False);
 
@@ -45,8 +45,8 @@ public class TimeViewModelTests
     [Test]
     public void DrillingIntoARow_ShowsItsIntervals_OnTheDetailedTab()
     {
-        var model = SecondaryWindows.Time();
-        var card = model.Rows.First(row => row.Label == "Auth research");
+        TimeViewModel model = SecondaryWindows.Time();
+        TimeRowViewModel card = model.Rows.First(row => row.Label == "Auth research");
 
         model.DrillInto(card);
 
@@ -57,7 +57,7 @@ public class TimeViewModelTests
     [Test]
     public void CopyAsWorklogText_IsAChoiceOfClockEachTime_AndGoesToTheClipboard()
     {
-        var model = SecondaryWindows.Time();
+        TimeViewModel model = SecondaryWindows.Time();
         string? copied = null;
         model.SetClipboard = text => copied = text;
         model.Rows.First(row => row.Label == "Cache spike").IsTicked = true;
@@ -70,7 +70,7 @@ public class TimeViewModelTests
     [Test]
     public void TheColumnChooser_AddsAColumn_InItsPlace()
     {
-        var model = SecondaryWindows.Time();
+        TimeViewModel model = SecondaryWindows.Time();
 
         model.ToggleMeasureCommand.Execute(TimeMeasure.Wall);
 
@@ -81,7 +81,7 @@ public class TimeViewModelTests
     [Test]
     public void TheFilterBar_SwitchesTheClock_AndTheQueryFollows()
     {
-        var model = SecondaryWindows.Time();
+        TimeViewModel model = SecondaryWindows.Time();
 
         model.IsAttendedOnly = true;
 
@@ -91,7 +91,7 @@ public class TimeViewModelTests
     [Test]
     public void Previous_StepsTheRangeBackADay()
     {
-        var model = SecondaryWindows.Time();
+        TimeViewModel model = SecondaryWindows.Time();
 
         model.PreviousCommand.Execute(null);
 
@@ -101,15 +101,15 @@ public class TimeViewModelTests
     [Test]
     public void ExportCsv_WritesTheSummaryAsShown_WithAByteOrderMark()
     {
-        var model = SecondaryWindows.Time();
-        var path = Path.Combine(Path.GetTempPath(), "theseus-time-" + Guid.NewGuid().ToString("N") + ".csv");
+        TimeViewModel model = SecondaryWindows.Time();
+        string path = Path.Combine(Path.GetTempPath(), "theseus-time-" + Guid.NewGuid().ToString("N") + ".csv");
         model.AskSavePath = (_, _) => path;
 
         try
         {
             model.ExportCsvCommand.Execute(null);
 
-            var bytes = File.ReadAllBytes(path);
+            byte[] bytes = File.ReadAllBytes(path);
             Assert.That(bytes.Take(3), Is.EqualTo(new byte[] { 0xEF, 0xBB, 0xBF }));
             Assert.That(File.ReadAllText(path), Is.EqualTo(TimeCsv.Summary(model.Table!)));
         }

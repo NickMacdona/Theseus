@@ -41,9 +41,9 @@ public sealed class SessionPathRule
             return $"{path} is in Theseus's own data, which only Theseus writes.";
         }
 
-        foreach (var card in board.Cards)
+        foreach (BoardSnapshotCard card in board.Cards)
         {
-            var handoffs = new[]
+            string?[] handoffs = new[]
             {
                 card.Handoff,
                 card.Workstream.StatusDocumentPath,

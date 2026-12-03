@@ -30,7 +30,7 @@ public sealed record BranchMovement(
     {
         ArgumentNullException.ThrowIfNull(reflog);
 
-        var inSpan = reflog.Where(entry => entry.At >= from && entry.At < to).OrderBy(entry => entry.At).ToList();
+        List<BranchReflogEntry> inSpan = reflog.Where(entry => entry.At >= from && entry.At < to).OrderBy(entry => entry.At).ToList();
 
         return new BranchMovement(repo, branch,
             inSpan.FirstOrDefault(entry => entry.Kind == BranchReflogKind.Created),
@@ -43,18 +43,18 @@ public sealed record BranchMovement(
     {
         ArgumentNullException.ThrowIfNull(git);
 
-        var result = git.Run(repo, "log", $"--since={from.ToString("O", CultureInfo.InvariantCulture)}",
+        GitResult result = git.Run(repo, "log", $"--since={from.ToString("O", CultureInfo.InvariantCulture)}",
             $"--until={to.ToString("O", CultureInfo.InvariantCulture)}", "--format=%H%x09%aI%x09%s", "--", folder);
         List<BranchReflogEntry> commits = [];
 
         if (result.Succeeded)
         {
-            foreach (var line in result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            foreach (string line in result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
-                var fields = line.Split('\t', 3);
+                string[] fields = line.Split('\t', 3);
 
                 if (fields.Length == 3
-                    && DateTimeOffset.TryParse(fields[1], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)
+                    && DateTimeOffset.TryParse(fields[1], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset at)
                     && at >= from && at < to)
                 {
                     commits.Add(new BranchReflogEntry(at, BranchReflogKind.Commit, fields[2]));

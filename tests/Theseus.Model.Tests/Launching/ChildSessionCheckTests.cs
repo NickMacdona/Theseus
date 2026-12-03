@@ -15,7 +15,7 @@ public class ChildSessionCheckTests
     [TestCase("CLAUDECODE")]
     public void Warning_SpeaksUpWhenStartedFromInsideASession(string marker)
     {
-        var warning = ChildSessionCheck.Warning(name => name == marker ? "1" : null);
+        string? warning = ChildSessionCheck.Warning(name => name == marker ? "1" : null);
 
         Assert.That(warning, Is.Not.Null);
         Assert.That(warning, Does.Contain("cannot be resumed"));
@@ -24,7 +24,7 @@ public class ChildSessionCheckTests
     [Test]
     public void Warning_SaysWhatToDoAboutIt()
     {
-        var warning = ChildSessionCheck.Warning(_ => "1");
+        string? warning = ChildSessionCheck.Warning(_ => "1");
 
         Assert.That(warning, Does.Contain("Start Menu"));
     }

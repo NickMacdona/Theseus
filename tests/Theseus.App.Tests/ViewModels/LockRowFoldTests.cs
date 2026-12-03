@@ -5,7 +5,7 @@ namespace Theseus.Tests.ViewModels;
 
 /// <summary>
 /// A lock folded to one line: its name, a short state with the holds and waits counts, an amber mark when it waits on the
-/// owner, and a queue that folds on its own (Nigel, 2026-11-26).
+/// owner, and a queue that folds on its own.
 /// </summary>
 [TestFixture]
 public class LockRowFoldTests
@@ -15,7 +15,7 @@ public class LockRowFoldTests
     [Test]
     public void ALock_StartsFolded_ItsQueueOpen()
     {
-        var row = Row();
+        LockRowViewModel row = Row();
 
         Assert.That(row.Fold.IsExpanded, Is.False);
         Assert.That(row.QueueFold.IsExpanded, Is.True);
@@ -28,8 +28,8 @@ public class LockRowFoldTests
     [TestCase(1, 3, "held by 1 · 3 waiting")]
     public void TheFoldedLine_SaysItsStateAndCounts(int holds, int waits, string state)
     {
-        var table = ResourceTable.Seeded().With(new ResourceRule(ResourceTable.CpuBuild, 3, [], "measured"));
-        var row = new LockRowViewModel(ResourceTable.CpuBuild, _ => { }, _ => { }, _ => { }, _ => { });
+        ResourceTable table = ResourceTable.Seeded().With(new ResourceRule(ResourceTable.CpuBuild, 3, [], "measured"));
+        LockRowViewModel row = new LockRowViewModel(ResourceTable.CpuBuild, _ => { }, _ => { }, _ => { }, _ => { });
         List<LockTicket> tickets =
         [
             .. Enumerable.Range(0, holds).Select(index => Build($"h{index}", Nine)),
@@ -46,7 +46,7 @@ public class LockRowFoldTests
     [Test]
     public void ALockWithStoppedDeadlocks_SaysSo()
     {
-        var row = Row();
+        LockRowViewModel row = Row();
 
         row.Update([], Nine, stoppedDeadlocks: 2);
 
@@ -56,7 +56,7 @@ public class LockRowFoldTests
     [Test]
     public void AnIdleHold_ShowsItsAmberMarkFolded_InWordsAsWellAsColour()
     {
-        var row = Row(LockNames.DevStack);
+        LockRowViewModel row = Row(LockNames.DevStack);
 
         row.Update([Session()], Nine, idleOf: _ => "session idle 42m");
 
@@ -68,7 +68,7 @@ public class LockRowFoldTests
     [Test]
     public void ALongHold_ShowsItsAmberMarkFolded()
     {
-        var row = Row();
+        LockRowViewModel row = Row();
 
         row.Update([Holder(Nine - LocksViewModel.LongHold - TimeSpan.FromMinutes(1))], Nine);
 
@@ -79,7 +79,7 @@ public class LockRowFoldTests
     [Test]
     public void ALockThatGainsAnOwnerAction_StaysFolded_WithItsMarkOnItsLine()
     {
-        var row = Row(LockNames.DevStack);
+        LockRowViewModel row = Row(LockNames.DevStack);
         row.Update([Session()], Nine);
 
         row.Update([Session()], Nine, idleOf: _ => "session idle 42m");
@@ -92,7 +92,7 @@ public class LockRowFoldTests
     [Test]
     public void TheQueue_FoldsIndependentlyOfItsLock()
     {
-        var row = Row();
+        LockRowViewModel row = Row();
         row.Fold.IsExpanded = true;
 
         row.QueueFold.IsExpanded = false;
@@ -104,7 +104,7 @@ public class LockRowFoldTests
     [Test]
     public void TheQueueHeading_CountsTheQueue()
     {
-        var row = Row();
+        LockRowViewModel row = Row();
 
         row.Update([Holder(Nine), Waiter("a"), Waiter("b")], Nine);
 
@@ -114,8 +114,8 @@ public class LockRowFoldTests
     [Test]
     public void Folds_AreSharedThroughTheBook_SoExpandAllReachesTheRow()
     {
-        var folds = new LockFolds();
-        var row = new LockRowViewModel(LockNames.Tests, _ => { }, _ => { }, _ => { }, _ => { }, folds);
+        LockFolds folds = new LockFolds();
+        LockRowViewModel row = new LockRowViewModel(LockNames.Tests, _ => { }, _ => { }, _ => { }, _ => { }, folds);
 
         folds.ExpandAllCommand.Execute(null);
 

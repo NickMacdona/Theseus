@@ -45,16 +45,16 @@ public static class HoldoutGuardProof
             return new GuardOutcome(false, "Node is not on the PATH, so the hook cannot run the guard.");
         }
 
-        var fixture = Path.Combine(Path.GetTempPath(), "theseus-guard-check", Guid.NewGuid().ToString("N"));
+        string fixture = Path.Combine(Path.GetTempPath(), "theseus-guard-check", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(fixture, "local", "Theseus"));
-        var settings = Path.Combine(fixture, "settings.json");
-        var holdout = Path.Combine(fixture, "hold");
+        string settings = Path.Combine(fixture, "settings.json");
+        string holdout = Path.Combine(fixture, "hold");
         File.WriteAllText(settings, JsonSerializer.Serialize(new { holdoutFolder = holdout }), new UTF8Encoding(false));
-        var scenario = Path.Combine(holdout, "scenarios", "check.md");
+        string scenario = Path.Combine(holdout, "scenarios", "check.md");
 
         try
         {
-            var noRole = Refuses(node, guardPath, fixture, settings, scenario, role: null, timeout, errors);
+            bool? noRole = Refuses(node, guardPath, fixture, settings, scenario, role: null, timeout, errors);
             if (noRole is null)
             {
                 return new GuardOutcome(false, $"Checked on a fixture folder: the installed guard did not answer within {timeout.TotalSeconds:0} seconds.");
@@ -66,7 +66,7 @@ public static class HoldoutGuardProof
                     "Checked on a fixture folder: the installed guard did not refuse a read of the holdout by a session with no role, so it protects nothing.");
             }
 
-            var verifier = Refuses(node, guardPath, fixture, settings, scenario, role: "verifier", timeout, errors);
+            bool? verifier = Refuses(node, guardPath, fixture, settings, scenario, role: "verifier", timeout, errors);
             if (verifier is null)
             {
                 return new GuardOutcome(false, $"Checked on a fixture folder: the installed guard did not answer within {timeout.TotalSeconds:0} seconds.");
@@ -98,7 +98,7 @@ public static class HoldoutGuardProof
     private static bool? Refuses(string node, string guardPath, string fixture, string settings, string scenario, string? role,
         TimeSpan timeout, List<string> errors)
     {
-        var start = new ProcessStartInfo(node)
+        ProcessStartInfo start = new ProcessStartInfo(node)
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -118,7 +118,7 @@ public static class HoldoutGuardProof
             start.Environment["THESEUS_ROLE"] = role;
         }
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("Node did not start.");
+        using Process process = Process.Start(start) ?? throw new InvalidOperationException("Node did not start.");
         process.StandardInput.Write(JsonSerializer.Serialize(new
         {
             cwd = fixture,
@@ -126,8 +126,8 @@ public static class HoldoutGuardProof
             tool_input = new { file_path = scenario },
         }));
         process.StandardInput.Close();
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
+        Task<string> output = process.StandardOutput.ReadToEndAsync();
+        Task<string> error = process.StandardError.ReadToEndAsync();
 
         if (!process.WaitForExit(timeout))
         {

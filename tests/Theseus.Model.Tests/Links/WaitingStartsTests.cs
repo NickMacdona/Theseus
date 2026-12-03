@@ -11,11 +11,11 @@ public class WaitingStartsTests
     [Test]
     public void Among_HoldsBackOnlyTheCardsStillWaitingOnAnInput()
     {
-        var status = Status(
+        LinkStatus status = Status(
             Feeds("token-spike", "auth-implementation"),
             Feeds("cache-spike", "cache-fix", satisfied: true));
 
-        var held = WaitingStarts.Among(
+        IReadOnlyList<Workstream> held = WaitingStarts.Among(
             [Workstream("auth-implementation"), Workstream("cache-fix"), Workstream("unlinked")], status);
 
         Assert.That(held.Select(workstream => workstream.Key), Is.EqualTo(new[] { "auth-implementation" }));
@@ -24,9 +24,9 @@ public class WaitingStartsTests
     [Test]
     public void Summary_NamesEachHeldCardAndWhatItWaitsOn()
     {
-        var status = Status(Feeds("token-spike", "auth-implementation"), Feeds("cache-spike", "cache-fix"));
+        LinkStatus status = Status(Feeds("token-spike", "auth-implementation"), Feeds("cache-spike", "cache-fix"));
 
-        var summary = WaitingStarts.Summary([Workstream("auth-implementation"), Workstream("cache-fix")], status);
+        string summary = WaitingStarts.Summary([Workstream("auth-implementation"), Workstream("cache-fix")], status);
 
         Assert.That(summary, Is.EqualTo(
             "2 cards are waiting on inputs: Auth implementation (on Token spike), Cache fix (on Cache spike)."));
@@ -35,7 +35,7 @@ public class WaitingStartsTests
     [Test]
     public void Summary_SpeaksOfOneCardInTheSingular()
     {
-        var summary = WaitingStarts.Summary([Workstream("auth-implementation")],
+        string summary = WaitingStarts.Summary([Workstream("auth-implementation")],
             Status(Feeds("token-spike", "auth-implementation")));
 
         Assert.That(summary, Is.EqualTo("Auth implementation is waiting on an input (on Token spike)."));
@@ -43,7 +43,7 @@ public class WaitingStartsTests
 
     private static LinkStatus Status(params Link[] links)
     {
-        var keys = links.SelectMany(link => new[] { link.From, link.To }).Append("unlinked").Distinct();
+        IEnumerable<string> keys = links.SelectMany(link => new[] { link.From, link.To }).Append("unlinked").Distinct();
 
         return new LinkStatus(links, keys.Select(key => new LinkCard(key, Title(key), false, false, false, null)));
     }

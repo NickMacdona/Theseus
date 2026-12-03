@@ -46,7 +46,7 @@ public sealed class TimeRowViewModel : ObservableObject
     public string Spoken => string.Join(", ", new[] { Label }.Concat(Row.Cells.Select(cell => $"{TimeMeasures.Heading(cell.Key)} {cell.Value.Text}")));
 
     /// <summary>A figure, by the measure's name, for a column's binding.</summary>
-    public string this[string measure] => Enum.TryParse<TimeMeasure>(measure, out var parsed) ? Row[parsed].Text : string.Empty;
+    public string this[string measure] => Enum.TryParse<TimeMeasure>(measure, out TimeMeasure parsed) ? Row[parsed].Text : string.Empty;
 
     /// <summary>Whether it is ticked. Ticking or unticking a group does the same to every row under it.</summary>
     public bool IsTicked
@@ -68,7 +68,7 @@ public sealed class TimeRowViewModel : ObservableObject
             return false;
         }
 
-        foreach (var child in Children)
+        foreach (TimeRowViewModel child in Children)
         {
             child.SetQuietly(value);
         }

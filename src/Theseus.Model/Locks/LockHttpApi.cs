@@ -7,7 +7,7 @@ namespace Theseus.Model.Locks;
 
 /// <summary>
 /// The lock book over plain HTTP, for the wrapper script and the guard hook, which cannot call MCP tools
-/// (Nigel, 2026-10-06). Every call is a POST of one JSON object to <c>/locks/&lt;verb&gt;</c>, and a GET of
+/// . Every call is a POST of one JSON object to <c>/locks/&lt;verb&gt;</c>, and a GET of
 /// <c>/locks/</c> lists what is held and waiting.
 ///
 /// A token is only ever returned to the request that created it, never in a listing, so only the
@@ -54,12 +54,12 @@ public sealed class LockHttpApi
         {
             "request" => Answer(_book.Request(Asked(request))),
             "leave" => Answer(_book.Leave(Asked(request) with { Mode = HoldMode.Process })),
-            "finish" => request["exit"] is JsonValue exit && exit.TryGetValue<int>(out var exitCode)
+            "finish" => request["exit"] is JsonValue exit && exit.TryGetValue<int>(out int exitCode)
                 ? WithToken(request, token => _book.Finish(token, exitCode))
                 : Json(400, Problem("finish needs the command's exit code as exit.")),
             "check" => WithToken(request, _book.Check),
             "release" => WithToken(request, _book.Release),
-            "attach" => request["pid"] is JsonValue pid && pid.TryGetValue<int>(out var processId)
+            "attach" => request["pid"] is JsonValue pid && pid.TryGetValue<int>(out int processId)
                 ? WithToken(request, token => _book.Attach(token, processId))
                 : Json(400, Problem("attach needs the Windows process id as pid.")),
             _ => Json(404, Problem($"Unknown lock call '{verb}'. Use request, check, attach, finish, release or leave.")),
@@ -79,9 +79,9 @@ public sealed class LockHttpApi
         Card: Text(request, "card"),
         Command: Text(request, "command"),
         Commit: Text(request, "commit"),
-        Again: request["again"] is JsonValue again && (again.TryGetValue<bool>(out var flag) ? flag : string.Equals(Text(request, "again"), "true", StringComparison.OrdinalIgnoreCase)),
+        Again: request["again"] is JsonValue again && (again.TryGetValue<bool>(out bool flag) ? flag : string.Equals(Text(request, "again"), "true", StringComparison.OrdinalIgnoreCase)),
         Root: Text(request, "root"),
-        Since: DateTimeOffset.TryParse(Text(request, "since"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var since) ? since : null);
+        Since: DateTimeOffset.TryParse(Text(request, "since"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset since) ? since : null);
 
     private McpResponse WithToken(JsonObject request, Func<string, LockAnswer> call) =>
         Text(request, "token") is { } token
@@ -90,7 +90,7 @@ public sealed class LockHttpApi
 
     private McpResponse Answer(LockAnswer answer)
     {
-        var json = new JsonObject
+        JsonObject json = new JsonObject
         {
             ["status"] = answer.Status.ToString().ToLowerInvariant(),
             ["detail"] = answer.Detail,
@@ -111,16 +111,16 @@ public sealed class LockHttpApi
     /// </summary>
     private JsonObject Listing()
     {
-        var tickets = _book.Snapshot();
-        var table = _book.Table;
+        IReadOnlyList<LockTicket> tickets = _book.Snapshot();
+        ResourceTable table = _book.Table;
 
         return new JsonObject
         {
             ["now"] = _clock().ToString("o", CultureInfo.InvariantCulture),
             ["locks"] = new JsonArray([.. LockNames.All.Select(name =>
             {
-                var scope = PredefinedScopes.Find(name, table)!;
-                var clashing = tickets.Where(ticket => !table.Fits(scope, [ticket.Claims])).ToList();
+                IReadOnlyList<ResourceClaim> scope = PredefinedScopes.Find(name, table)!;
+                List<LockTicket> clashing = tickets.Where(ticket => !table.Fits(scope, [ticket.Claims])).ToList();
 
                 return (JsonNode?)new JsonObject
                 {
@@ -207,7 +207,7 @@ public sealed class LockHttpApi
     private static McpResponse Json(int status, JsonObject body) => new(status, body.ToJsonString());
 
     private static string? Text(JsonObject request, string name) =>
-        request[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text)
+        request[name] is JsonValue value && value.TryGetValue<string>(out string? text) && !string.IsNullOrWhiteSpace(text)
             ? text.Trim()
             : null;
 }

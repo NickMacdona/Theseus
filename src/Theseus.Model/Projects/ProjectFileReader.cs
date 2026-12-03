@@ -44,7 +44,7 @@ public static partial class ProjectFileReader
 
     private static string[] Cells(string line)
     {
-        var trimmed = line.Trim();
+        string trimmed = line.Trim();
 
         if (trimmed.StartsWith('|'))
         {
@@ -86,7 +86,7 @@ public static partial class ProjectFileReader
 
     private static DateOnly? Date(string text) =>
         DateOnly.TryParseExact(text.Trim().Trim('`'), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out var date)
+            System.Globalization.DateTimeStyles.None, out DateOnly date)
             ? date
             : null;
 
@@ -110,16 +110,16 @@ public static partial class ProjectFileReader
 
         public ProjectFileReading Parse()
         {
-            var titleIndex = Array.FindIndex(lines, line => line.Trim().Length > 0);
+            int titleIndex = Array.FindIndex(lines, line => line.Trim().Length > 0);
 
             if (titleIndex < 0 || !lines[titleIndex].StartsWith("# ", StringComparison.Ordinal))
             {
                 throw new RefusalException(titleIndex + 1, "the file must start with a '# <title>' heading");
             }
 
-            var title = lines[titleIndex][2..].Trim();
-            var titleLine = titleIndex + 1;
-            var (kit, kitLine, primary, beforeKit) = ReadHeader(titleIndex + 1);
+            string title = lines[titleIndex][2..].Trim();
+            int titleLine = titleIndex + 1;
+            (string? kit, int kitLine, string? primary, IReadOnlySet<string>? beforeKit) = ReadHeader(titleIndex + 1);
 
             if (kit is null)
             {
@@ -137,7 +137,7 @@ public static partial class ProjectFileReader
                 return ProjectFileReading.PinnedTo(name);
             }
 
-            var readKit = MethodKits.Readable(kit)
+            string readKit = MethodKits.Readable(kit)
                           ?? throw new RefusalException(kitLine, $"kit {kit} is not one this Theseus reads (it reads {string.Join(" and ", MethodKits.Read)})");
 
             if (primary is null)
@@ -167,10 +167,10 @@ public static partial class ProjectFileReader
         {
             string? kit = null;
             string? primary = null;
-            var kitLine = 0;
-            var beforeKit = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int kitLine = 0;
+            HashSet<string> beforeKit = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            for (var index = start; index < lines.Length && !lines[index].StartsWith("## ", StringComparison.Ordinal); index++)
+            for (int index = start; index < lines.Length && !lines[index].StartsWith("## ", StringComparison.Ordinal); index++)
             {
                 if (kit is null && Value(lines[index], "**Kit:**") is { } found)
                 {
@@ -191,12 +191,12 @@ public static partial class ProjectFileReader
 
         private void ReadBody(int start)
         {
-            var inFence = false;
+            bool inFence = false;
 
-            for (var index = start; index < lines.Length; index++)
+            for (int index = start; index < lines.Length; index++)
             {
-                var line = lines[index];
-                var number = index + 1;
+                string line = lines[index];
+                int number = index + 1;
 
                 if (line.TrimStart().StartsWith("```", StringComparison.Ordinal))
                 {
@@ -271,14 +271,14 @@ public static partial class ProjectFileReader
                 return;
             }
 
-            var match = PhaseHeading().Match(line.TrimEnd());
+            Match match = PhaseHeading().Match(line.TrimEnd());
 
             if (!match.Success)
             {
                 throw new RefusalException(number, "a phase heading is '## Phase <n>: <name>'");
             }
 
-            var phaseNumber = int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            int phaseNumber = int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
 
             if (phaseNumber != _phases.Count)
             {
@@ -295,14 +295,14 @@ public static partial class ProjectFileReader
                 return;
             }
 
-            var match = ObjectiveHeading().Match(line.TrimEnd());
+            Match match = ObjectiveHeading().Match(line.TrimEnd());
 
             if (!match.Success)
             {
                 throw new RefusalException(number, "an objective heading is '### Objective <n>.<m>: <title>'");
             }
 
-            var objectiveNumber = $"{match.Groups[1].Value}.{match.Groups[2].Value}";
+            string objectiveNumber = $"{match.Groups[1].Value}.{match.Groups[2].Value}";
 
             if (_phase is null)
             {
@@ -325,7 +325,7 @@ public static partial class ProjectFileReader
 
         private int ReadExitGate(int index)
         {
-            var parts = new List<string> { lines[index]["**Exit gate:**".Length..].Trim() };
+            List<string> parts = new List<string> { lines[index]["**Exit gate:**".Length..].Trim() };
 
             while (index + 1 < lines.Length && IsContinuation(lines[index + 1]))
             {
@@ -340,7 +340,7 @@ public static partial class ProjectFileReader
 
         private static bool IsContinuation(string line)
         {
-            var trimmed = line.Trim();
+            string trimmed = line.Trim();
 
             return trimmed.Length > 0
                    && !trimmed.StartsWith('#') && !trimmed.StartsWith('|') && !trimmed.StartsWith("- ", StringComparison.Ordinal)
@@ -349,13 +349,13 @@ public static partial class ProjectFileReader
 
         private int ReadObjectiveLine(int index)
         {
-            var objective = _objective!;
-            var line = lines[index];
-            var number = index + 1;
+            ObjectiveBuilder objective = _objective!;
+            string line = lines[index];
+            int number = index + 1;
 
             if (CriterionLine().Match(line) is { Success: true } criterion)
             {
-                var parts = new List<string> { criterion.Groups[2].Value.Trim() };
+                List<string> parts = new List<string> { criterion.Groups[2].Value.Trim() };
                 CriterionWaiting? waiting = null;
                 string? evidence = null;
 
@@ -365,7 +365,7 @@ public static partial class ProjectFileReader
                        && lines[index + 1].Trim().Length > 0 && !CriterionLine().IsMatch(lines[index + 1]))
                 {
                     index++;
-                    var continuation = lines[index].Trim();
+                    string continuation = lines[index].Trim();
 
                     if (CriterionWaiting.Parse(continuation) is { } note)
                     {
@@ -403,7 +403,7 @@ public static partial class ProjectFileReader
                 }
 
                 if (!int.TryParse(round.Groups[1].Value.Trim(), System.Globalization.NumberStyles.None,
-                        System.Globalization.CultureInfo.InvariantCulture, out var roundNumber) || roundNumber < 1)
+                        System.Globalization.CultureInfo.InvariantCulture, out int roundNumber) || roundNumber < 1)
                 {
                     throw new RefusalException(number, $"objective {objective.Number}'s **Round:** line is not a round number");
                 }
@@ -454,10 +454,10 @@ public static partial class ProjectFileReader
 
         private int ReadTable(int index)
         {
-            var objective = _objective!;
-            var number = index + 1;
+            ObjectiveBuilder objective = _objective!;
+            int number = index + 1;
 
-            var header = Cells(lines[index]);
+            string[] header = Cells(lines[index]);
 
             if (!header.SequenceEqual(TableHeader, StringComparer.Ordinal) && !header.SequenceEqual(TableHeaderWithWhat, StringComparer.Ordinal))
             {
@@ -495,7 +495,7 @@ public static partial class ProjectFileReader
 
         private ProjectWorkstreamRow Row(string line, int number, int columns)
         {
-            var cells = Cells(line);
+            string[] cells = Cells(line);
 
             if (cells.Length != columns)
             {
@@ -503,7 +503,7 @@ public static partial class ProjectFileReader
             }
 
             // What may be left empty by a session that has not written it yet; the four before it may not.
-            for (var cell = 0; cell < TableHeader.Length; cell++)
+            for (int cell = 0; cell < TableHeader.Length; cell++)
             {
                 if (cells[cell].Length == 0)
                 {
@@ -511,14 +511,14 @@ public static partial class ProjectFileReader
                 }
             }
 
-            var slug = cells[1].Trim('`');
+            string slug = cells[1].Trim('`');
 
             if (!ProjectMembership.IsSlug(slug))
             {
                 throw new RefusalException(number, $"slug '{slug}' is not lower-case letters, digits and hyphens");
             }
 
-            if (_slugLines.TryGetValue(slug, out var first))
+            if (_slugLines.TryGetValue(slug, out int first))
             {
                 throw new RefusalException(number, $"slug '{slug}' is listed twice (first at line {first})");
             }
@@ -575,7 +575,7 @@ public static partial class ProjectFileReader
 
         private ProjectRound RoundRow(string line, int number)
         {
-            var cells = Cells(line);
+            string[] cells = Cells(line);
 
             if (cells.Length != RoundsHeader.Length)
             {
@@ -583,7 +583,7 @@ public static partial class ProjectFileReader
             }
 
             if (!int.TryParse(cells[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,
-                    out var round) || round != _rounds.Count + 1)
+                    out int round) || round != _rounds.Count + 1)
             {
                 throw new RefusalException(number, $"round '{cells[0]}' is out of order: rounds are numbered from 1, one after another");
             }
@@ -593,7 +593,7 @@ public static partial class ProjectFileReader
                 throw new RefusalException(number, $"round {round} has no name");
             }
 
-            var began = Date(cells[2]) ?? throw new RefusalException(number, $"round {round}'s Began is not a date written yyyy-MM-dd");
+            DateOnly began = Date(cells[2]) ?? throw new RefusalException(number, $"round {round}'s Began is not a date written yyyy-MM-dd");
 
             return new ProjectRound(round, cells[1], began, cells[3], cells[4], number);
         }
@@ -601,9 +601,9 @@ public static partial class ProjectFileReader
         // Decisions is prose the reader otherwise leaves alone, so a table it cannot read gives no date rather than a refusal.
         private void ReadFirstDecision(int index)
         {
-            for (var at = index + 1; at < lines.Length && !lines[at].StartsWith("## ", StringComparison.Ordinal); at++)
+            for (int at = index + 1; at < lines.Length && !lines[at].StartsWith("## ", StringComparison.Ordinal); at++)
             {
-                var trimmed = lines[at].Trim();
+                string trimmed = lines[at].Trim();
 
                 if (!trimmed.StartsWith('|') || SeparatorRow().IsMatch(trimmed))
                 {
@@ -621,7 +621,7 @@ public static partial class ProjectFileReader
 
         private void CheckRoundLines()
         {
-            foreach (var (objective, round, line) in _roundLines)
+            foreach ((string? objective, int round, int line) in _roundLines)
             {
                 if (round > Math.Max(1, _rounds.Count))
                 {

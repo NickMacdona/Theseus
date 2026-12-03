@@ -36,7 +36,7 @@ public sealed class ClaudeAccountSource
     /// </summary>
     public bool Refresh()
     {
-        var stamp = Stamp();
+        (DateTime, DateTime) stamp = Stamp();
 
         if (stamp == _seen)
         {
@@ -45,8 +45,8 @@ public sealed class ClaudeAccountSource
 
         _seen = stamp;
 
-        var account = _reader.Read();
-        var changed = !string.Equals(account.EmailAddress, Current.EmailAddress, StringComparison.OrdinalIgnoreCase);
+        ClaudeAccount account = _reader.Read();
+        bool changed = !string.Equals(account.EmailAddress, Current.EmailAddress, StringComparison.OrdinalIgnoreCase);
 
         Current = account;
 

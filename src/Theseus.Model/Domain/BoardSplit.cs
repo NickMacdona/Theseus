@@ -39,10 +39,10 @@ public static class BoardSplit
     public static (IReadOnlyList<string> Stages, IReadOnlyList<string> Areas) Split(
         IReadOnlyList<string>? lanes)
     {
-        var kept = BoardLanes.Sanitise(lanes);
+        IReadOnlyList<string> kept = BoardLanes.Sanitise(lanes);
 
-        var stages = kept.Where(IsStage).ToList();
-        var areas = kept.Where(lane => !IsStage(lane)).Select(Base).Distinct(LooseName.Comparer).ToList();
+        List<string> stages = kept.Where(IsStage).ToList();
+        List<string> areas = kept.Where(lane => !IsStage(lane)).Select(Base).Distinct(LooseName.Comparer).ToList();
 
         // A board of nothing but categories still needs somewhere for work to be in progress, and one
         // of nothing but stages needs a row to put its cards in.
@@ -92,7 +92,7 @@ public static class BoardSplit
     /// </summary>
     private static string Base(string lane)
     {
-        var cut = lane.IndexOf('-', StringComparison.Ordinal);
+        int cut = lane.IndexOf('-', StringComparison.Ordinal);
 
         return cut > 0 ? lane[..cut].Trim() : lane.Trim();
     }

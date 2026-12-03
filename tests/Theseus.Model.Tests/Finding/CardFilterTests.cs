@@ -10,7 +10,7 @@ public class CardFilterTests
     [Test]
     public void TickedTags_InAny_AdmitACardWithAnyOfThem()
     {
-        var filter = new CardFilter(SearchQuery.Empty, ["bym", "security"], TagMatch.Any);
+        CardFilter filter = new CardFilter(SearchQuery.Empty, ["bym", "security"], TagMatch.Any);
 
         Assert.Multiple(() =>
         {
@@ -22,7 +22,7 @@ public class CardFilterTests
     [Test]
     public void TickedTags_InAll_AdmitOnlyACardWithEveryOne()
     {
-        var filter = new CardFilter(SearchQuery.Empty, ["bym", "security"], TagMatch.All);
+        CardFilter filter = new CardFilter(SearchQuery.Empty, ["bym", "security"], TagMatch.All);
 
         Assert.Multiple(() =>
         {
@@ -34,8 +34,8 @@ public class CardFilterTests
     [Test]
     public void AHashTagInTheBox_IsTheSameAsTickingIt()
     {
-        var typed = new CardFilter(SearchQuery.Parse("#bym"), [], TagMatch.Any);
-        var ticked = new CardFilter(SearchQuery.Empty, ["bym"], TagMatch.Any);
+        CardFilter typed = new CardFilter(SearchQuery.Parse("#bym"), [], TagMatch.Any);
+        CardFilter ticked = new CardFilter(SearchQuery.Empty, ["bym"], TagMatch.Any);
 
         Assert.Multiple(() =>
         {
@@ -48,7 +48,7 @@ public class CardFilterTests
     [Test]
     public void WordsAndTags_Combine_BothMustHold()
     {
-        var filter = new CardFilter(SearchQuery.Parse("#bym search"), [], TagMatch.Any);
+        CardFilter filter = new CardFilter(SearchQuery.Parse("#bym search"), [], TagMatch.Any);
 
         Assert.Multiple(() =>
         {
@@ -72,7 +72,7 @@ public class CardFilterTests
     [Test]
     public void Describe_SaysTheTagsTheWordsAndTheCount()
     {
-        var filter = new CardFilter(SearchQuery.Parse("search"), ["bym"], TagMatch.Any);
+        CardFilter filter = new CardFilter(SearchQuery.Parse("search"), ["bym"], TagMatch.Any);
 
         Assert.That(filter.Describe(3, 112), Is.EqualTo("Filtered: #bym · 'search' · 3 of 112"));
     }

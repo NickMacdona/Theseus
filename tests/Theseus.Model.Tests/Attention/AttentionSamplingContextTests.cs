@@ -14,7 +14,7 @@ public class AttentionSamplingContextTests
     [Test]
     public void Sample_GivesTimeAtACardsWindowInTheseusToThatCard()
     {
-        var sample = Sample(terminalInFront: false, theseus: new TheseusFocus("alpha", null));
+        AttentionSample sample = Sample(terminalInFront: false, theseus: new TheseusFocus("alpha", null));
 
         Assert.That((sample.Attending, sample.AttendingSource, sample.AttendingSession), Is.EqualTo(("alpha", "theseus", "s-last")));
     }
@@ -22,7 +22,7 @@ public class AttentionSamplingContextTests
     [Test]
     public void Sample_GivesTimeAtAProjectsViewToTheProject()
     {
-        var sample = Sample(terminalInFront: false, theseus: new TheseusFocus(null, "theseus"));
+        AttentionSample sample = Sample(terminalInFront: false, theseus: new TheseusFocus(null, "theseus"));
 
         Assert.That(sample.Attending, Is.EqualTo(AttentionSampling.ProjectPrefix + "theseus"));
         Assert.That(sample.AttendingStamp, Is.EqualTo(new AttentionStamp("theseus", null, null)));
@@ -31,7 +31,7 @@ public class AttentionSamplingContextTests
     [Test]
     public void Sample_KeepsTimeAtTheseusWithNothingInView_AsUntracked()
     {
-        var sample = Sample(terminalInFront: false, theseus: new TheseusFocus(null, null));
+        AttentionSample sample = Sample(terminalInFront: false, theseus: new TheseusFocus(null, null));
 
         Assert.That(sample.Attending, Is.EqualTo(AttentionSampling.UnmatchedPrefix + AttentionSampling.TheseusName));
     }
@@ -39,7 +39,7 @@ public class AttentionSamplingContextTests
     [Test]
     public void Sample_AttendsNothingWhenNeitherTheTerminalNorTheseusIsInFront()
     {
-        var sample = Sample(terminalInFront: false, theseus: null);
+        AttentionSample sample = Sample(terminalInFront: false, theseus: null);
 
         Assert.That(sample.Attending, Is.Null);
     }
@@ -47,7 +47,7 @@ public class AttentionSamplingContextTests
     [Test]
     public void Sample_TakesTheTerminalOverTheseus_AndSaysWhereItWasSeen()
     {
-        var sample = Sample(terminalInFront: true, theseus: new TheseusFocus("beta", null), tab: "Alpha");
+        AttentionSample sample = Sample(terminalInFront: true, theseus: new TheseusFocus("beta", null), tab: "Alpha");
 
         Assert.That((sample.Attending, sample.AttendingSource), Is.EqualTo(("alpha", "terminal")));
     }
@@ -55,7 +55,7 @@ public class AttentionSamplingContextTests
     [Test]
     public void Sample_CountsABusySessionTheRunLogGivesToACard_ThoughItIsNotTheCardsLast()
     {
-        var sample = Sample(terminalInFront: false, theseus: null, live: [Live("s-verifier-run"), Live("s-last"), Live("s-stranger")]);
+        AttentionSample sample = Sample(terminalInFront: false, theseus: null, live: [Live("s-verifier-run"), Live("s-last"), Live("s-stranger")]);
 
         Assert.That(sample.BusySessions.Select(session => (session.Workstream, session.SessionId)),
             Is.EquivalentTo(new[] { ("alpha", (string?)"s-verifier-run"), ("alpha", (string?)"s-last") }));
@@ -65,7 +65,7 @@ public class AttentionSamplingContextTests
     [Test]
     public void Sample_StampsTheCardsPieceAndTheOffsetInForce()
     {
-        var sample = Sample(terminalInFront: false, theseus: new TheseusFocus("alpha", null), live: [Live("s-last")]);
+        AttentionSample sample = Sample(terminalInFront: false, theseus: new TheseusFocus("alpha", null), live: [Live("s-last")]);
 
         Assert.That(sample.Offset, Is.EqualTo("+02:00"));
         Assert.That(sample.AttendingStamp, Is.EqualTo(new AttentionStamp("theseus", "piece-a", "Implement")));
@@ -74,7 +74,7 @@ public class AttentionSamplingContextTests
 
     private static AttentionSample Sample(bool terminalInFront, TheseusFocus? theseus, string? tab = null, IReadOnlyList<LiveSession>? live = null)
     {
-        var context = new AttentionContext(theseus,
+        AttentionContext context = new AttentionContext(theseus,
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["s-verifier-run"] = "alpha", ["s-last"] = "alpha" },
             card => card.Key == "alpha" ? new AttentionStamp("theseus", "piece-a", "Implement") : null,
             Sast);

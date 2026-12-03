@@ -28,7 +28,7 @@ public class TagNamesTests
     [Test]
     public void ATagLongerThanTheLimit_IsRefused_SayingWhy()
     {
-        var typed = new string('a', TagNames.MaximumLength + 1);
+        string typed = new string('a', TagNames.MaximumLength + 1);
 
         Assert.Multiple(() =>
         {

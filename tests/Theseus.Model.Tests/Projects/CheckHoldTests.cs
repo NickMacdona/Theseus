@@ -41,7 +41,7 @@ public class CheckHoldTests
     [Test]
     public void AWriterStoppedByItsBreaker_IsNamed_WithWhy_AndResetBreakerOnItsCard()
     {
-        var wait = For(writer: Writer(NoProgress), writerHeld: true)!;
+        WaitItem wait = For(writer: Writer(NoProgress), writerHeld: true)!;
 
         Assert.Multiple(() =>
         {
@@ -59,7 +59,7 @@ public class CheckHoldTests
     [Test]
     public void AWriterTheOwnerPaused_IsNamed_WithStartItFromItsCard()
     {
-        var wait = For(writer: Writer(), writerHeld: true)!;
+        WaitItem wait = For(writer: Writer(), writerHeld: true)!;
 
         Assert.That((wait.Kind, wait.CheckBlock, wait.CardKey), Is.EqualTo((WaitKind.CheckCannotRun, Theseus.Model.Waits.CheckBlock.WriterPaused, "writer")));
         Assert.That(wait.Text, Does.Contain("Write holdout scenarios for LeadPro writes them"));
@@ -68,7 +68,7 @@ public class CheckHoldTests
     [Test]
     public void AWriterTheOwnerPaused_SaysSinceWhen_SoLeavingItPausedHoldsForThatPause()
     {
-        var at = new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero);
+        DateTimeOffset at = new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero);
 
         Assert.That(For(writer: Writer() with { IsPaused = true, PausedUtc = at }, writerHeld: true)!.Since, Is.EqualTo(at));
         Assert.That(For(writer: Writer() with { IsPaused = true, PausedBy = "lead", PausedUtc = at }, writerHeld: true)!.Since, Is.Null,
@@ -78,7 +78,7 @@ public class CheckHoldTests
     [Test]
     public void AStoppedProject_SaysTheseusStartsNoChecks_UntilItIsStarted_ForNamedBuildsToo()
     {
-        var wait = For(projectStopped: true, writer: Writer(NoProgress), writerHeld: true, isNamed: _ => true)!;
+        WaitItem wait = For(projectStopped: true, writer: Writer(NoProgress), writerHeld: true, isNamed: _ => true)!;
 
         Assert.Multiple(() =>
         {
@@ -92,7 +92,7 @@ public class CheckHoldTests
     [Test]
     public void OnlyTheBuildsNoScenarioNames_WaitForTheWriter()
     {
-        var wait = For(writer: Writer(NoProgress), writerHeld: true, isNamed: piece => piece.Name == "lead-search")!;
+        WaitItem wait = For(writer: Writer(NoProgress), writerHeld: true, isNamed: piece => piece.Name == "lead-search")!;
 
         Assert.That(wait.Pieces, Is.EqualTo(new[] { "lead-notes" }));
         Assert.That(wait.Text, Does.StartWith("Until it runs, Lead notes cannot be checked:"));

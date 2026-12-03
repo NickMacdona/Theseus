@@ -26,7 +26,7 @@ public class ChainsTreeRowTemplateTests
     [Test]
     public void ARowWithChildren_ShowsAChevron()
     {
-        var (tree, _) = LaidOut();
+        (TreeView? tree, Border _) = LaidOut();
 
         Assert.That(Chevron(Row(tree, "Parent")).Visibility, Is.EqualTo(Visibility.Visible));
     }
@@ -34,7 +34,7 @@ public class ChainsTreeRowTemplateTests
     [Test]
     public void ARowWithoutChildren_HidesItsChevron_KeepingItsPlace()
     {
-        var (tree, _) = LaidOut();
+        (TreeView? tree, Border _) = LaidOut();
 
         Assert.That(Chevron(Row(tree, "Child")).Visibility, Is.EqualTo(Visibility.Hidden),
             "hidden, not collapsed, so titles stay aligned");
@@ -43,7 +43,7 @@ public class ChainsTreeRowTemplateTests
     [Test]
     public void CollapsingARow_HidesItsChildren()
     {
-        var (tree, host) = LaidOut();
+        (TreeView? tree, Border? host) = LaidOut();
 
         Chevron(Row(tree, "Parent")).IsChecked = false;
         host.UpdateLayout();
@@ -55,9 +55,9 @@ public class ChainsTreeRowTemplateTests
     [Test]
     public void AChild_IsIndentedUnderItsParent()
     {
-        var (tree, _) = LaidOut();
-        var parent = Row(tree, "Parent").TranslatePoint(new Point(0, 0), tree).X;
-        var child = Row(tree, "Child").TranslatePoint(new Point(0, 0), tree).X;
+        (TreeView? tree, Border _) = LaidOut();
+        double parent = Row(tree, "Parent").TranslatePoint(new Point(0, 0), tree).X;
+        double child = Row(tree, "Child").TranslatePoint(new Point(0, 0), tree).X;
 
         Assert.That(child - parent, Is.EqualTo(16).Within(0.5));
     }
@@ -70,10 +70,10 @@ public class ChainsTreeRowTemplateTests
 
     private static (TreeView Tree, Border Host) LaidOut()
     {
-        var parent = Node("Parent");
+        ChainNodeViewModel parent = Node("Parent");
         parent.Children.Add(Node("Child"));
 
-        var host = (Border)XamlReader.Parse(PanelMarkup());
+        Border host = (Border)XamlReader.Parse(PanelMarkup());
         host.DataContext = new Board(new Chains(new ObservableCollection<ChainNodeViewModel>([parent])));
         host.Width = PanelContentWidth;
         host.Height = 600;
@@ -89,8 +89,8 @@ public class ChainsTreeRowTemplateTests
 
     private static string PanelMarkup()
     {
-        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
-        var tree = window.Descendants(Presentation + "TreeView")
+        XDocument window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
+        XElement tree = window.Descendants(Presentation + "TreeView")
             .Single(element => (string?)element.Attribute("ItemsSource") == "{Binding Chains.Roots}");
         tree.Attribute("PreviewMouseWheel")?.Remove(); // a code-behind handler, which a parsed fragment cannot hold
         const string converters = "clr-namespace:Theseus.App.Converters;assembly=Theseus";
@@ -117,16 +117,16 @@ public class ChainsTreeRowTemplateTests
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

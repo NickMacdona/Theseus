@@ -2,7 +2,7 @@ namespace Theseus.Model.Diagnostics;
 
 /// <summary>
 /// Ticked by a timer on the UI thread: a tick later than its interval by more than the threshold means the thread was
-/// busy, and is logged with the step that held it (Nigel, 2026-12-01). The board froze for
+/// busy, and is logged with the step that held it. The board froze for
 /// seconds at a time with nothing in the log to say why.
 /// </summary>
 public sealed class UiLagHeartbeat

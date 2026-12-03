@@ -4,7 +4,7 @@ using Theseus.Tests.Projects;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// Properties in a narrow window (1.1d AC 52 to 54; Nigel's decision 6, 2026-11-21): below the flow's minimum, the
+/// Properties in a narrow window: below the flow's minimum, the
 /// splitter and the pane's minimum the pane is not docked and the status bar says so once; selecting then opens
 /// Properties as an overlay that × and Esc close, leaving the selection; with room again it docks.
 /// </summary>
@@ -39,7 +39,7 @@ public class ProjectPaneDockTests
     [Test]
     public void TooNarrow_ThePaneIsNotDocked_AndTheStatusBarSaysSoOnce()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         view.PaneFits(false);
         view.PaneFits(false);
@@ -51,11 +51,11 @@ public class ProjectPaneDockTests
     [Test]
     public void ARebuild_WhileTooNarrow_SaysNothingAgain_AndKeepsTheOverlayAsItWas()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.PaneFits(false);
         view.Select(Box(view, "project-view"));
 
-        var rebuilt = _views.Theseus(previous: view);
+        ProjectViewModel rebuilt = _views.Theseus(previous: view);
 
         Assert.That((rebuilt.IsPaneDocked, rebuilt.IsOverlayOpen), Is.EqualTo((false, true)));
         Assert.That(_views.Notices, Has.Count.EqualTo(1));
@@ -64,7 +64,7 @@ public class ProjectPaneDockTests
     [Test]
     public void WhileNotDocked_SelectingABoxAStageOrAHeading_OpensTheOverlay()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.PaneFits(false);
 
         view.Select(Box(view, "stop-timing"));
@@ -83,7 +83,7 @@ public class ProjectPaneDockTests
     [Test]
     public void WhileDocked_SelectingOpensNoOverlay()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         view.Select(Box(view, "stop-timing"));
 
@@ -93,9 +93,9 @@ public class ProjectPaneDockTests
     [Test]
     public void TheCloseButton_AndEsc_CloseTheOverlay_LeavingTheSelection_AndASecondEscClearsIt()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.PaneFits(false);
-        var box = Box(view, "stop-timing");
+        PieceNodeViewModel box = Box(view, "stop-timing");
         view.Select(box);
 
         view.CloseOverlayCommand.Execute(null);
@@ -113,9 +113,9 @@ public class ProjectPaneDockTests
     [Test]
     public void TheWindowsEsc_ThroughTheHost_ClosesTheOverlayBeforeClearingTheSelection()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.PaneFits(false);
-        var box = Box(view, "stop-timing");
+        PieceNodeViewModel box = Box(view, "stop-timing");
         view.Select(box);
 
         Assert.That(ProjectViewHost.ClearViewSelection(view), Is.True);
@@ -128,9 +128,9 @@ public class ProjectPaneDockTests
     [Test]
     public void WithRoomAgain_ThePaneDocks_AndTheOverlayCloses_KeepingTheSelection()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.PaneFits(false);
-        var box = Box(view, "stop-timing");
+        PieceNodeViewModel box = Box(view, "stop-timing");
         view.Select(box);
 
         view.PaneFits(true);

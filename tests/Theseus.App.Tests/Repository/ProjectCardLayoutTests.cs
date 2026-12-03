@@ -35,7 +35,7 @@ public class ProjectCardLayoutTests
 
     private ProjectCardViewModel Theseus(SessionLifecycle git22 = SessionLifecycle.Idle)
     {
-        var card = new ProjectCardViewModel(TheseusProject, "Theseus bootstrap") { ColourHex = Colour, PhaseText = "Phase 1: Evidence" };
+        ProjectCardViewModel card = new ProjectCardViewModel(TheseusProject, "Theseus bootstrap") { ColourHex = Colour, PhaseText = "Phase 1: Evidence" };
         ProjectCardFace.Fill(card, TheseusPieces(_folder, git22));
 
         return card;
@@ -43,7 +43,7 @@ public class ProjectCardLayoutTests
 
     private static Border LaidOut(ProjectCardViewModel card, double width = 280)
     {
-        var host = (ContentControl)XamlReader.Parse(HostMarkup());
+        ContentControl host = (ContentControl)XamlReader.Parse(HostMarkup());
         host.Content = card;
         host.Width = width;
 
@@ -57,9 +57,9 @@ public class ProjectCardLayoutTests
     [Test]
     public void AProjectCard_IsUnmistakablyAProject_AStripeTheMarkAndTheWordProject_InItsOwnColour()
     {
-        var face = LaidOut(Theseus());
-        var stripe = Named<Border>(face, "ProjectStripe");
-        var mark = Descendants<StackedCardMark>(face).Single();
+        Border face = LaidOut(Theseus());
+        Border stripe = Named<Border>(face, "ProjectStripe");
+        StackedCardMark mark = Descendants<StackedCardMark>(face).Single();
 
         Assert.That(face.CornerRadius, Is.EqualTo(new CornerRadius(4)), "an in-page card takes the control radius (W37)");
         Assert.That((stripe.ActualWidth, ((SolidColorBrush)stripe.Background).Color.ToString()), Is.EqualTo((5.0, "#FF8674D6")));
@@ -72,8 +72,8 @@ public class ProjectCardLayoutTests
     [Test]
     public void TheAccentBorder_MeansSelected_AsOnACard()
     {
-        var card = Theseus();
-        var face = LaidOut(card);
+        ProjectCardViewModel card = Theseus();
+        Border face = LaidOut(card);
 
         Assert.That(face.BorderThickness, Is.EqualTo(new Thickness(1)), "no permanent accent border");
 
@@ -86,10 +86,10 @@ public class ProjectCardLayoutTests
     [Test]
     public void WhereItIs_TheSentenceOnOneLine_TrimmedWithItWholeInTheTooltip_ThenTheChipsThatAreNotZero()
     {
-        var card = Theseus();
-        var face = LaidOut(card);
-        var sentence = Named<TextBlock>(face, "ProjectSentence");
-        var chips = Descendants<StateCountChip>(Named<ItemsControl>(face, "ProjectCounts")).Select(chip => ((TextBlock)chip.Child).Text);
+        ProjectCardViewModel card = Theseus();
+        Border face = LaidOut(card);
+        TextBlock sentence = Named<TextBlock>(face, "ProjectSentence");
+        IEnumerable<string> chips = Descendants<StateCountChip>(Named<ItemsControl>(face, "ProjectCounts")).Select(chip => ((TextBlock)chip.Child).Text);
 
         Assert.That((sentence.Text, sentence.ToolTip), Is.EqualTo((card.Sentence, (object)card.Sentence)));
         Assert.That((sentence.TextWrapping, sentence.TextTrimming), Is.EqualTo((TextWrapping.NoWrap, TextTrimming.CharacterEllipsis)));
@@ -100,10 +100,10 @@ public class ProjectCardLayoutTests
     [Test]
     public void StartAndStop_AreTheCardsOwnIconButtons_WithTheirReasonsAsTooltips()
     {
-        var card = Theseus(SessionLifecycle.Running);
-        var face = LaidOut(card);
-        var start = Named<Button>(face, "ProjectStart");
-        var stop = Named<Button>(face, "ProjectStop");
+        ProjectCardViewModel card = Theseus(SessionLifecycle.Running);
+        Border face = LaidOut(card);
+        Button start = Named<Button>(face, "ProjectStart");
+        Button stop = Named<Button>(face, "ProjectStop");
 
         Assert.That(Named<StackPanel>(face, "ProjectButtons").Visibility, Is.EqualTo(Visibility.Visible));
         Assert.That((start.ToolTip, stop.ToolTip), Is.EqualTo(((object)card.StartToolTip, (object)card.StopToolTip)));
@@ -113,14 +113,14 @@ public class ProjectCardLayoutTests
     [Test]
     public void ACardThatNeedsUpdating_SaysOnlyThat_KeepsItsMarkAndColour_AndOffersUpdateNotOpenStartOrStop()
     {
-        var card = new ProjectCardViewModel("bym", "bym")
+        ProjectCardViewModel card = new ProjectCardViewModel("bym", "bym")
         {
             IsDimmed = true,
             ColourHex = Colour,
             PhaseText = "Needs updating",
             Problem = "Pinned to method-v0.1: its project.md is in the older shape",
         };
-        var face = LaidOut(card);
+        Border face = LaidOut(card);
 
         Assert.That(face.Opacity, Is.EqualTo(0.55));
         Assert.That(Named<Button>(face, "ProjectOpen").Visibility, Is.EqualTo(Visibility.Collapsed), "its ↗ becomes Update (1.1e AC 18)");
@@ -138,12 +138,12 @@ public class ProjectCardLayoutTests
     [Test]
     public void Open_IsTheFirstButton_BeforeStartAndStop_AndOpensTheProject()
     {
-        var opened = 0;
-        var card = Theseus();
+        int opened = 0;
+        ProjectCardViewModel card = Theseus();
         card.OpenCommand = new Command(_ => opened++);
-        var face = LaidOut(card);
-        var buttons = Descendants<Button>(Named<StackPanel>(face, "ProjectButtons")).Select(button => button.Name);
-        var open = Named<Button>(face, "ProjectOpen");
+        Border face = LaidOut(card);
+        IEnumerable<string> buttons = Descendants<Button>(Named<StackPanel>(face, "ProjectButtons")).Select(button => button.Name);
+        Button open = Named<Button>(face, "ProjectOpen");
 
         Assert.That(buttons, Is.EqualTo(new[] { "ProjectOpen", "ProjectUpdate", "ProjectFocusLead", "ProjectStart", "ProjectStop" }),
             "Update stands in for ↗ only on a card that needs updating (1.1e AC 18)");
@@ -158,10 +158,10 @@ public class ProjectCardLayoutTests
     [Test]
     public void ALongTitle_IsTrimmedWithATooltip_AndPushesNothingOffTheCard()
     {
-        var card = new ProjectCardViewModel("long", "A project whose title is a great deal longer than any cell is wide") { ColourHex = Colour };
-        var face = LaidOut(card, 240);
-        var title = Named<TextBlock>(face, "ProjectTitle");
-        var tag = Named<TextBlock>(face, "ProjectTag");
+        ProjectCardViewModel card = new ProjectCardViewModel("long", "A project whose title is a great deal longer than any cell is wide") { ColourHex = Colour };
+        Border face = LaidOut(card, 240);
+        TextBlock title = Named<TextBlock>(face, "ProjectTitle");
+        TextBlock tag = Named<TextBlock>(face, "ProjectTag");
 
         Assert.That((title.TextTrimming, title.ToolTip), Is.EqualTo((TextTrimming.CharacterEllipsis, (object)card.Title)));
         Assert.That(tag.TranslatePoint(new Point(tag.ActualWidth, 0), face).X, Is.LessThanOrEqualTo(face.ActualWidth));
@@ -169,21 +169,21 @@ public class ProjectCardLayoutTests
 
     private static string HostMarkup()
     {
-        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
-        var template = new XElement(window.Descendants(Presentation + "DataTemplate")
+        XDocument window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
+        XElement template = new XElement(window.Descendants(Presentation + "DataTemplate")
             .Single(element => (string?)element.Attribute(Xaml + "Key") == "ProjectCardTemplate"));
 
         template.Attribute(Xaml + "Key")!.Remove();
 
         // The window's handlers need the window behind them; what they do is tested apart (BoardGestureTests).
-        foreach (var handled in template.Descendants().Attributes()
+        foreach (XAttribute? handled in template.Descendants().Attributes()
                      .Where(attribute => attribute.Name.LocalName is "MouseLeftButtonDown" or "MouseLeftButtonUp" or "PreviewMouseRightButtonDown" or "Opened" or "Click")
                      .ToList())
         {
             handled.Remove();
         }
 
-        var host = new XElement(Presentation + "ContentControl",
+        XElement host = new XElement(Presentation + "ContentControl",
             new XAttribute(XNamespace.Xmlns + "x", Xaml.NamespaceName),
             new XAttribute(XNamespace.Xmlns + "vm", "clr-namespace:Theseus.App.ViewModels;assembly=Theseus"),
             new XAttribute(XNamespace.Xmlns + "controls", "clr-namespace:Theseus.App.Controls;assembly=Theseus"),
@@ -206,18 +206,18 @@ public class ProjectCardLayoutTests
             new XElement(Presentation + "ContentControl.ContentTemplate", template));
 
         // The window's own namespaces name no assembly, which a parsed fragment needs.
-        foreach (var element in host.DescendantsAndSelf().Where(element => element.Name.NamespaceName.StartsWith("clr-namespace:Theseus.App.", StringComparison.Ordinal)
+        foreach (XElement? element in host.DescendantsAndSelf().Where(element => element.Name.NamespaceName.StartsWith("clr-namespace:Theseus.App.", StringComparison.Ordinal)
                      && !element.Name.NamespaceName.Contains(";assembly=", StringComparison.Ordinal)))
         {
             element.Name = XName.Get(element.Name.LocalName, element.Name.NamespaceName + ";assembly=Theseus");
         }
 
         // So are attached properties, such as the search's highlighted title (card-search-and-tags item 3).
-        foreach (var attribute in host.DescendantsAndSelf().Attributes().Where(attribute =>
+        foreach (XAttribute? attribute in host.DescendantsAndSelf().Attributes().Where(attribute =>
                      attribute.Name.NamespaceName.StartsWith("clr-namespace:Theseus.App.", StringComparison.Ordinal)
                      && !attribute.Name.NamespaceName.Contains(";assembly=", StringComparison.Ordinal)).ToList())
         {
-            var parent = attribute.Parent!;
+            XElement parent = attribute.Parent!;
             attribute.Remove();
             parent.Add(new XAttribute(XName.Get(attribute.Name.LocalName, attribute.Name.NamespaceName + ";assembly=Theseus"), attribute.Value));
         }
@@ -237,16 +237,16 @@ public class ProjectCardLayoutTests
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

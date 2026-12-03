@@ -4,6 +4,8 @@ using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 using Theseus.ViewModels.Primitives;
+using Theseus.Model.Links;
+using Theseus.Model.Proposals;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -36,7 +38,7 @@ public class ProjectViewModelTests
     [Test]
     public void TheSummary_IsTheModelsSentence_AndSixChipsZerosIncluded()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         Assert.That(view.Sentence, Is.EqualTo(view.Overview.Sentence));
         Assert.That(view.Sentence, Is.EqualTo("Nothing is moving. Three things wait for you."), "1.1f G33, replacing 1.1d AC 8");
@@ -51,7 +53,7 @@ public class ProjectViewModelTests
     [Test]
     public void WaitsForYou_HasALinePerWaitingPiece_InFileOrder_EachWithItsButton()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         Assert.That(view.HasWaits, Is.True);
         Assert.That(view.Waits.Select(wait => (wait.Item.Pieces.Single(), wait.Button)), Is.EqualTo(new[]
@@ -65,7 +67,7 @@ public class ProjectViewModelTests
     [Test]
     public void AWaitsButton_OpensThatPiecesPlan_WithAcceptAndSendBackAtItsFoot()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         view.Waits[0].Command!.Execute(null);
 
@@ -75,8 +77,8 @@ public class ProjectViewModelTests
     [Test]
     public void ASessionWaitingInItsTerminal_AsksToGoThere_AndItsButtonFocusesIt()
     {
-        var view = _views.One("feature", Files("research.md"), SessionLifecycle.NeedsAttention);
-        var wait = view.Waits.Single();
+        ProjectViewModel view = _views.One("feature", Files("research.md"), SessionLifecycle.NeedsAttention);
+        WaitItemViewModel wait = view.Waits.Single();
 
         Assert.That((wait.Button, wait.Text), Is.EqualTo(("Go to its terminal", "Something is waiting for you in its terminal. Go there?")));
 
@@ -88,10 +90,10 @@ public class ProjectViewModelTests
     [Test]
     public void AProposalsWaitsButton_OpensTheProposalWindow_ForThatProposal()
     {
-        var proposal = new Theseus.Model.Proposals.WorkstreamProposal("pr-7", Theseus.Model.Proposals.ProposalStatus.Pending, ACard, "s",
+        WorkstreamProposal proposal = new Theseus.Model.Proposals.WorkstreamProposal("pr-7", Theseus.Model.Proposals.ProposalStatus.Pending, ACard, "s",
             new Theseus.Model.Proposals.ProposalRequest("A follow-up", "brief.md", false, null, "done", [], null), [],
             DateTimeOffset.UnixEpoch);
-        var wait = _views.OneWith([proposal]).Waits.Single(each => each.Item.Kind == WaitKind.Proposal);
+        WaitItemViewModel wait = _views.OneWith([proposal]).Waits.Single(each => each.Item.Kind == WaitKind.Proposal);
 
         Assert.That(wait.Button, Is.EqualTo("Read the proposal and decide…"));
 
@@ -103,10 +105,10 @@ public class ProjectViewModelTests
     [Test]
     public void ASessionsStartOfACardYouPaused_WaitsForYou_WithLetItStartAndKeepItPaused()
     {
-        var waiting = new StartRequest("sr-1", ACard, "lead", null, "its spec is accepted", DateTimeOffset.UnixEpoch);
-        var elsewhere = new StartRequest("sr-2", "not-in-this-project", "lead", null, null, DateTimeOffset.UnixEpoch);
-        var decided = new StartRequest("sr-3", ACard, "lead", null, null, DateTimeOffset.UnixEpoch, StartRequestStatus.Refused);
-        var wait = _views.OneWith([], [waiting, elsewhere, decided]).Waits.Single(each => each.Item.Kind == WaitKind.StartRequest);
+        StartRequest waiting = new StartRequest("sr-1", ACard, "lead", null, "its spec is accepted", DateTimeOffset.UnixEpoch);
+        StartRequest elsewhere = new StartRequest("sr-2", "not-in-this-project", "lead", null, null, DateTimeOffset.UnixEpoch);
+        StartRequest decided = new StartRequest("sr-3", ACard, "lead", null, null, DateTimeOffset.UnixEpoch, StartRequestStatus.Refused);
+        WaitItemViewModel wait = _views.OneWith([], [waiting, elsewhere, decided]).Waits.Single(each => each.Item.Kind == WaitKind.StartRequest);
 
         Assert.That(wait.Why, Is.EqualTo("title of lead wants to start Something, which you paused: its spec (the plan of what will be built) is accepted"),
             "the session's own words, with Theseus's terms said plainly (1.6b point 3b)");
@@ -120,7 +122,7 @@ public class ProjectViewModelTests
     [Test]
     public void ABugsWaitsButton_AcceptsTheRule()
     {
-        var view = _views.One("bug", new Dictionary<string, string>
+        ProjectViewModel view = _views.One("bug", new Dictionary<string, string>
         {
             ["reproduction.md"] = "# Reproduction\n", ["fix.md"] = "# Fix\n\n## Spec\nThe rule.\n",
         });
@@ -133,7 +135,7 @@ public class ProjectViewModelTests
     [Test]
     public void TheChipFilter_ShowsOneState_CtrlAddsOne_TheSameChipClears_AndARebuildKeepsIt()
     {
-        var view = _views.BuildYourMarket();
+        ProjectViewModel view = _views.BuildYourMarket();
 
         view.ToggleFilter(StageNodeState.HoldoutsNotRun, add: false);
 
@@ -145,7 +147,7 @@ public class ProjectViewModelTests
 
         Assert.That(view.Filter, Is.EquivalentTo(new[] { StageNodeState.HoldoutsNotRun, StageNodeState.NotInProject }));
 
-        var rebuilt = _views.BuildYourMarket(view);
+        ProjectViewModel rebuilt = _views.BuildYourMarket(view);
 
         Assert.That(rebuilt.Filter, Is.EquivalentTo(view.Filter), "a refresh keeps it on");
 
@@ -158,7 +160,7 @@ public class ProjectViewModelTests
     [Test]
     public void Esc_ClearsTheFilter_WhenNothingIsSelected()
     {
-        var view = _views.BuildYourMarket();
+        ProjectViewModel view = _views.BuildYourMarket();
         view.ToggleFilter(StageNodeState.Done, add: false);
 
         view.ClearSelectionCommand.Execute(null);
@@ -169,7 +171,7 @@ public class ProjectViewModelTests
     [Test]
     public void CollapseAllAndExpandAll_FoldAndOpenEveryBox()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         view.ExpandAllCommand.Execute(null);
         Assert.That(view.AllNodes, Has.All.Matches<PieceNodeViewModel>(node => node.IsOpen));
@@ -181,7 +183,7 @@ public class ProjectViewModelTests
     [Test]
     public void OpenWhatNeedsAttention_OpensBusyWaitingStuckAndHoldouts_AndFoldsTheRest()
     {
-        var view = _views.Theseus(SessionLifecycle.Running);
+        ProjectViewModel view = _views.Theseus(SessionLifecycle.Running);
         view.ExpandAllCommand.Execute(null);
 
         view.OpenWhatNeedsAttentionCommand.Execute(null);
@@ -195,8 +197,8 @@ public class ProjectViewModelTests
     [Test]
     public void TheToolbar_ActsOnTheOpenProjectOnly()
     {
-        var theseus = _views.Theseus();
-        var buildYourMarket = _views.BuildYourMarket();
+        ProjectViewModel theseus = _views.Theseus();
+        ProjectViewModel buildYourMarket = _views.BuildYourMarket();
 
         theseus.ExpandAllCommand.Execute(null);
 
@@ -219,7 +221,7 @@ public class ProjectViewModelTests
         WriteBuildYourMarket(_folder);
         _folder.Write("broken/project.md", "# Not a project file in any shape\n");
 
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         Assert.That(view.Tabs.Select(tab => (tab.Title, tab.IsOpen)), Is.EquivalentTo(new[]
         {
@@ -230,10 +232,10 @@ public class ProjectViewModelTests
     [Test]
     public void AProjectTab_OpensItsProject()
     {
-        var opened = new List<string>();
+        List<string> opened = new List<string>();
         WriteTheseus(_folder);
 
-        var tabs = ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), "elsewhere",
+        IReadOnlyList<ProjectTabViewModel> tabs = ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), "elsewhere",
             name => new Command(_ => opened.Add(name)));
         tabs.Single().OpenCommand!.Execute(null);
 
@@ -244,7 +246,7 @@ public class ProjectViewModelTests
     [Test]
     public void AFoldedBox_ShowsItsNameMetaStatusAndAStripOfStages()
     {
-        var box = Box(_views.Theseus(), "readme-runtime");
+        PieceNodeViewModel box = Box(_views.Theseus(), "readme-runtime");
 
         Assert.That((box.IsOpen, box.BoxWidth, box.Chevron, box.ChevronToolTip), Is.EqualTo((false, PieceNodeViewModel.FoldedWidth, FoldGlyph.Folded, "Open into its stages")));
         Assert.That((box.Workstream, box.KindWord, box.ObjectiveLabel), Is.EqualTo(("git-22", "bug", "objective 0.3")));
@@ -257,9 +259,9 @@ public class ProjectViewModelTests
     [Test]
     public void AReportBack_IsAMarkOnTheChildsBox_WithItsTooltip()
     {
-        var view = _views.BuildYourMarket();
-        var identity = Box(view, "bym-mcp-identity");
-        var fixes = Box(view, ClientFixes);
+        ProjectViewModel view = _views.BuildYourMarket();
+        PieceNodeViewModel identity = Box(view, "bym-mcp-identity");
+        PieceNodeViewModel fixes = Box(view, ClientFixes);
 
         Assert.That((identity.ReportBackText, identity.ReportBackToolTip), Is.EqualTo(
             ("↩ reported back to Specify the BuildYourMarket MCP server", "Reported back to Specify the BuildYourMarket MCP server")));
@@ -270,7 +272,7 @@ public class ProjectViewModelTests
     [Test]
     public void APieceWhoseCardIsNotOnTheBoard_IsGrey()
     {
-        var view = _views.Of(WriteTheseus(_folder), []);
+        ProjectViewModel view = _views.Of(WriteTheseus(_folder), []);
 
         Assert.That(view.AllNodes.Select(node => node.ColourHex).Distinct(), Is.EqualTo(new[] { PieceNodeViewModel.NoCardColour }));
     }
@@ -278,8 +280,8 @@ public class ProjectViewModelTests
     [Test]
     public void AnOpenBox_Is640Wide_WithItsActionsInOrder()
     {
-        var view = _views.Theseus();
-        var box = Box(view, "projects-and-method-ui");
+        ProjectViewModel view = _views.Theseus();
+        PieceNodeViewModel box = Box(view, "projects-and-method-ui");
 
         view.Toggle(box);
 
@@ -294,8 +296,8 @@ public class ProjectViewModelTests
     [Test]
     public void ABoxWhoseSessionRuns_ShowsItsMarkAndFocus_OnItsTitleBar()
     {
-        var running = Box(_views.Theseus(SessionLifecycle.Running), "projects-and-method-ui");
-        var stopped = Box(_views.Theseus(SessionLifecycle.NotStarted), "projects-and-method-ui");
+        PieceNodeViewModel running = Box(_views.Theseus(SessionLifecycle.Running), "projects-and-method-ui");
+        PieceNodeViewModel stopped = Box(_views.Theseus(SessionLifecycle.NotStarted), "projects-and-method-ui");
         running.FocusAction!.Command.Execute(null);
 
         Assert.Multiple(() =>
@@ -310,7 +312,7 @@ public class ProjectViewModelTests
     [Test]
     public void ACardWithNoSession_OffersStart_NotFocusOrStop()
     {
-        var box = Box(_views.Theseus(SessionLifecycle.NotStarted), "projects-and-method-ui");
+        PieceNodeViewModel box = Box(_views.Theseus(SessionLifecycle.NotStarted), "projects-and-method-ui");
 
         Assert.That(box.Actions.Select(action => action.Label), Is.EqualTo(new[]
         {
@@ -323,9 +325,9 @@ public class ProjectViewModelTests
     {
         // Nigel, 2026-11-23: a plain ▶ Start then asked "part of <project>, which decides what runs. Start it anyway?".
         const string who = "Theseus starts it, when the project's plan reaches it: Theseus is running and decides what runs.";
-        var view = _views.One("freeform", actions: _views.Actions with { WhoStarts = _ => new ProjectRunStart(who) });
-        var box = view.AllNodes.Single();
-        var start = box.Actions.Single(action => action.Label == "Start anyway…");
+        ProjectViewModel view = _views.One("freeform", actions: _views.Actions with { WhoStarts = _ => new ProjectRunStart(who) });
+        PieceNodeViewModel box = view.AllNodes.Single();
+        PieceActionViewModel start = box.Actions.Single(action => action.Label == "Start anyway…");
 
         start.Command.Execute(null);
 
@@ -343,8 +345,8 @@ public class ProjectViewModelTests
     public void InARunningProject_ABoxWaitingOnYouKeepsItsOwnAnswer()
     {
         // Found on the live data: a build waiting for its check read "its turn has not come yet".
-        var view = _views.Theseus(SessionLifecycle.NotStarted, actions: _views.Actions with { WhoStarts = _ => new ProjectRunStart("Lead starts it.") });
-        var box = Box(view, "projects-and-method-ui");
+        ProjectViewModel view = _views.Theseus(SessionLifecycle.NotStarted, actions: _views.Actions with { WhoStarts = _ => new ProjectRunStart("Lead starts it.") });
+        PieceNodeViewModel box = Box(view, "projects-and-method-ui");
 
         Assert.That(box.Actions.Select(action => action.Label), Does.Contain("Start anyway…"));
         Assert.That(box.WhoActs, Is.EqualTo(box.Piece.Status.WhoActs));
@@ -353,7 +355,7 @@ public class ProjectViewModelTests
     [Test]
     public void InARunningProject_ACardTheOwnerHolds_StillHasStartAnyway_AndKeepsItsOwnAnswer()
     {
-        var box = _views.One("freeform", actions: _views.Actions with { WhoStarts = _ => new ProjectRunStart(null) }).AllNodes.Single();
+        PieceNodeViewModel box = _views.One("freeform", actions: _views.Actions with { WhoStarts = _ => new ProjectRunStart(null) }).AllNodes.Single();
 
         Assert.That(box.Actions.Select(action => action.Label), Does.Contain("Start anyway…"));
         Assert.That(box.WhoActs, Is.EqualTo(box.Piece.Status.WhoActs));
@@ -362,7 +364,7 @@ public class ProjectViewModelTests
     [Test]
     public void WhereTheOwnerStartsIt_TheBoxKeepsAPlainStart()
     {
-        var box = Box(_views.Theseus(SessionLifecycle.NotStarted, actions: _views.Actions with { WhoStarts = _ => null }), "projects-and-method-ui");
+        PieceNodeViewModel box = Box(_views.Theseus(SessionLifecycle.NotStarted, actions: _views.Actions with { WhoStarts = _ => null }), "projects-and-method-ui");
 
         Assert.That(box.Actions.Select(action => action.Label), Does.Contain("▶ Start"));
         Assert.That(box.StartedBy, Is.Null);
@@ -371,10 +373,10 @@ public class ProjectViewModelTests
     [Test]
     public void TheActions_RunTheShellsCommands_ForTheirCard()
     {
-        var view = _views.Theseus(SessionLifecycle.NotStarted);
-        var box = Box(view, "projects-and-method-ui");
+        ProjectViewModel view = _views.Theseus(SessionLifecycle.NotStarted);
+        PieceNodeViewModel box = Box(view, "projects-and-method-ui");
 
-        foreach (var action in box.Actions)
+        foreach (PieceActionViewModel action in box.Actions)
         {
             action.Command.Execute(null);
         }
@@ -389,7 +391,7 @@ public class ProjectViewModelTests
     [Test]
     public void OpenRecords_WithNoRecordsFolder_IsDisabledSayingSo()
     {
-        var records = Box(_views.BuildYourMarket(), ClientFixes).Actions.Single(action => action.Label == "Open records");
+        PieceActionViewModel records = Box(_views.BuildYourMarket(), ClientFixes).Actions.Single(action => action.Label == "Open records");
 
         Assert.That((records.IsEnabled, records.ToolTip), Is.EqualTo((false, "No records folder in the project yet")));
         Assert.That(records.Command.CanExecute(null), Is.False);
@@ -398,7 +400,7 @@ public class ProjectViewModelTests
     [Test]
     public void VerifyWithHoldouts_OnAPieceItsCardHasLeft_IsDisabledSayingWhy()
     {
-        var verify = Box(_views.Theseus(), "project-view").Actions.Single(action => action.Label == "Independent check…");
+        PieceActionViewModel verify = Box(_views.Theseus(), "project-view").Actions.Single(action => action.Label == "Independent check…");
 
         Assert.That(verify.IsEnabled, Is.False);
         Assert.That(verify.ToolTip, Is.EqualTo(
@@ -408,8 +410,8 @@ public class ProjectViewModelTests
     [Test]
     public void AStagesMenu_HoldsPropertiesFirstAndBold_ThenItsActions()
     {
-        var view = _views.Theseus();
-        var spec = StageOf(view, "project-view", "Spec");
+        ProjectViewModel view = _views.Theseus();
+        StageNodeViewModel spec = StageOf(view, "project-view", "Spec");
 
         Assert.That(spec.MenuItems.Select(item => item.Label), Is.EqualTo(new[]
         {
@@ -425,13 +427,13 @@ public class ProjectViewModelTests
     [Test]
     public void StateIsNeverColourAlone_EveryStageChipAndStatusHasItsMarkAndWord()
     {
-        var view = _views.Theseus(SessionLifecycle.Running);
+        ProjectViewModel view = _views.Theseus(SessionLifecycle.Running);
 
-        foreach (var node in view.AllNodes)
+        foreach (PieceNodeViewModel node in view.AllNodes)
         {
             Assert.That(node.StatusText, Does.StartWith(StageNodeStates.Mark(node.State) + " "));
 
-            foreach (var stage in node.Stages)
+            foreach (StageNodeViewModel stage in node.Stages)
             {
                 Assert.That(stage.Label, Is.EqualTo($"{stage.Mark} {stage.Name}"));
                 Assert.That(stage.ToolTip, Is.EqualTo($"{stage.Name}: {StageNodeStates.Word(stage.State)}"));
@@ -442,8 +444,8 @@ public class ProjectViewModelTests
     [Test]
     public void SelectingAPiece_SelectsItsBox_AndAStage_SelectsTheStageAndItsBox()
     {
-        var view = _views.Theseus();
-        var box = Box(view, "stop-timing");
+        ProjectViewModel view = _views.Theseus();
+        PieceNodeViewModel box = Box(view, "stop-timing");
 
         box.SelectCommand.Execute(null);
         Assert.That((view.Selection, box.IsSelected), Is.EqualTo(((object)box, true)));
@@ -459,7 +461,7 @@ public class ProjectViewModelTests
     [Test]
     public void Esc_ClearsTheSelection()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         Assert.That(view.ClearSelectionCommand.CanExecute(null), Is.False);
 
         Box(view, "stop-timing").SelectCommand.Execute(null);
@@ -473,7 +475,7 @@ public class ProjectViewModelTests
     [Test]
     public void AChevron_OnlyFoldsOrOpens_ItNeverSelects()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         Box(view, "stop-timing").ToggleCommand.Execute(null);
 
@@ -483,10 +485,10 @@ public class ProjectViewModelTests
     [Test]
     public void ARefresh_KeepsTheSelection_WhileThePieceAndStageStillExist()
     {
-        var first = _views.Theseus();
+        ProjectViewModel first = _views.Theseus();
         StageOf(first, "stop-timing", "Plan").SelectCommand.Execute(null);
 
-        var second = _views.Theseus(SessionLifecycle.Running, previous: first);
+        ProjectViewModel second = _views.Theseus(SessionLifecycle.Running, previous: first);
 
         Assert.That(second.Selection, Is.SameAs(StageOf(second, "stop-timing", "Plan")));
         Assert.That(second.Properties.Heading, Is.EqualTo("Plan of Five changes through the method by hand"));
@@ -495,10 +497,10 @@ public class ProjectViewModelTests
     [Test]
     public void SwitchingProject_ClearsTheSelection()
     {
-        var theseus = _views.Theseus();
+        ProjectViewModel theseus = _views.Theseus();
         Box(theseus, "stop-timing").SelectCommand.Execute(null);
 
-        var other = _views.BuildYourMarket(previous: theseus);
+        ProjectViewModel other = _views.BuildYourMarket(previous: theseus);
 
         Assert.That(other.Selection, Is.Null);
     }
@@ -506,8 +508,8 @@ public class ProjectViewModelTests
     [Test]
     public void TheSameProjectBuiltTwice_HasTheSameSignature()
     {
-        var first = _views.Theseus().Signature;
-        var second = _views.Theseus().Signature;
+        string first = _views.Theseus().Signature;
+        string second = _views.Theseus().Signature;
 
         Assert.That(second, Is.EqualTo(first));
     }
@@ -517,7 +519,7 @@ public class ProjectViewModelTests
     [Test]
     public void ARecordRewrittenWithoutChangingWhatIsDrawn_OrAFreshRead_KeepsTheSignature_SoTheViewIsNotRebuilt()
     {
-        var before = _views.Theseus().Signature;
+        string before = _views.Theseus().Signature;
 
         _folder.Write($"{TheseusProject}/work/stop-timing/plan.md", "# A plan, rewritten in other words\n");
         _folder.Write($"{TheseusProject}/work/project-view/review.md", "# A review, rewritten\n");
@@ -538,14 +540,14 @@ public class ProjectViewModelTests
     [Test]
     public void TheSignature_ChangesWithAStageState_AMarkAndAStart()
     {
-        var before = _views.BuildYourMarket().Signature;
+        string before = _views.BuildYourMarket().Signature;
         _folder.Write($"{ProjectViewFixtures.BuildYourMarket}/work/bym-mcp-host/evidence.md", FailedEvidence);
-        var reading = Read(_folder, ProjectViewFixtures.BuildYourMarket);
-        var cards = BuildYourMarketBoard();
-        var links = BuildYourMarketLinks();
+        ProjectFileReading reading = Read(_folder, ProjectViewFixtures.BuildYourMarket);
+        IReadOnlyList<PieceCard> cards = BuildYourMarketBoard();
+        IReadOnlyList<Link> links = BuildYourMarketLinks();
 
-        var stuck = _views.Of(reading, cards, links).Signature;
-        var noMarks = _views.Of(reading, cards, [.. links.Where(link => link.Kind != Theseus.Model.Links.LinkKind.ReportsBack)]).Signature;
+        string stuck = _views.Of(reading, cards, links).Signature;
+        string noMarks = _views.Of(reading, cards, [.. links.Where(link => link.Kind != Theseus.Model.Links.LinkKind.ReportsBack)]).Signature;
 
         Assert.That(stuck, Is.Not.EqualTo(before));
         Assert.That(noMarks, Is.Not.EqualTo(stuck));
@@ -556,12 +558,12 @@ public class ProjectViewModelTests
     [Test]
     public void TheSignature_ChangesWhenACriterionIsTicked()
     {
-        var before = _views.Theseus().Signature;
-        var path = Path.Combine(_folder.Home(TheseusProject), "project.md");
+        string before = _views.Theseus().Signature;
+        string path = Path.Combine(_folder.Home(TheseusProject), "project.md");
         File.WriteAllText(path, File.ReadAllText(path).Replace("- [ ] A criterion.", "- [x] A criterion.", StringComparison.Ordinal));
 
-        var reading = Read(_folder, TheseusProject);
-        var view = _views.Of(reading, [Card(Git22, SessionLifecycle.Idle)]);
+        ProjectFileReading reading = Read(_folder, TheseusProject);
+        ProjectViewModel view = _views.Of(reading, [Card(Git22, SessionLifecycle.Idle)]);
 
         Assert.That(view.Signature, Is.Not.EqualTo(before));
     }

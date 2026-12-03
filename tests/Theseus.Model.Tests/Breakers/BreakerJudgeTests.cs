@@ -15,7 +15,7 @@ public class BreakerJudgeTests
     [Test]
     public void ThreeCrashesInARow_TripTheCrashBreaker()
     {
-        var trip = Judge(At(1, RunOutcome.Crashed), At(2, RunOutcome.FailedStart), At(3, RunOutcome.Crashed, error: "boom"));
+        BreakerTrip? trip = Judge(At(1, RunOutcome.Crashed), At(2, RunOutcome.FailedStart), At(3, RunOutcome.Crashed, error: "boom"));
 
         Assert.That(trip!.Kind, Is.EqualTo(BreakerKind.Crashes));
         Assert.That(trip.Detail, Does.Contain("3 crashes").And.Contain("boom"));
@@ -30,7 +30,7 @@ public class BreakerJudgeTests
     [Test]
     public void ThreeRunsWithoutProgress_TripTheNoProgressBreaker()
     {
-        var trip = Judge(At(1, progress: false), At(2, progress: false), At(3, progress: false));
+        BreakerTrip? trip = Judge(At(1, progress: false), At(2, progress: false), At(3, progress: false));
 
         Assert.That(trip!.Kind, Is.EqualTo(BreakerKind.NoProgress));
     }
@@ -38,7 +38,7 @@ public class BreakerJudgeTests
     [Test]
     public void TheSameErrorThreeTimes_TripsTheSameErrorBreaker_BeforeNoProgress()
     {
-        var trip = Judge(At(1, RunOutcome.Failed, false, "API Error: 500"), At(2, RunOutcome.Failed, false, "API Error: 500"),
+        BreakerTrip? trip = Judge(At(1, RunOutcome.Failed, false, "API Error: 500"), At(2, RunOutcome.Failed, false, "API Error: 500"),
             At(3, RunOutcome.Failed, false, "API Error: 500"));
 
         Assert.That(trip!.Kind, Is.EqualTo(BreakerKind.SameError));
@@ -48,7 +48,7 @@ public class BreakerJudgeTests
     [Test]
     public void DifferentErrors_DoNotTripTheSameErrorBreaker()
     {
-        var trip = Judge(At(1, RunOutcome.Failed, error: "a"), At(2, RunOutcome.Failed, error: "b"), At(3, RunOutcome.Failed, error: "a"));
+        BreakerTrip? trip = Judge(At(1, RunOutcome.Failed, error: "a"), At(2, RunOutcome.Failed, error: "b"), At(3, RunOutcome.Failed, error: "a"));
 
         Assert.That(trip, Is.Null);
     }
@@ -62,7 +62,7 @@ public class BreakerJudgeTests
     [Test]
     public void AHandoffRun_IsNotCountedByTheBreakers()
     {
-        var trip = Judge(At(1, progress: false), At(2, progress: false), At(3, progress: false, handoff: true));
+        BreakerTrip? trip = Judge(At(1, progress: false), At(2, progress: false), At(3, progress: false, handoff: true));
 
         Assert.That(trip, Is.Null);
     }

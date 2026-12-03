@@ -209,7 +209,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     public bool ShowsRunButtons => !_isDimmed && _closure is null;
 
     /// <summary>
-    /// How the owner put the project away, or null while it is open (archive-a-project, 2026-11-26): a put-away project is
+    /// How the owner put the project away, or null while it is open: a put-away project is
     /// shown only under Archived, starts and stops nothing, and offers Reopen.
     /// </summary>
     public ProjectClosure? Closure

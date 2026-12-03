@@ -21,13 +21,13 @@ public static class LauncherClearUp
     /// <param name="now">The time now.</param>
     public static int Run(string launcherRoot, string currentLauncher, DateTimeOffset now)
     {
-        var parents = ProcessSnapshot.Capture().Select(entry => entry.ParentProcessId).ToHashSet();
-        var running = new List<LauncherProcess>();
-        var processes = Process.GetProcessesByName(LauncherName);
+        HashSet<int> parents = ProcessSnapshot.Capture().Select(entry => entry.ParentProcessId).ToHashSet();
+        List<LauncherProcess> running = new List<LauncherProcess>();
+        Process[] processes = Process.GetProcessesByName(LauncherName);
 
         try
         {
-            foreach (var process in processes)
+            foreach (Process process in processes)
             {
                 if (Describe(process, parents) is { } launcher)
                 {
@@ -35,9 +35,9 @@ public static class LauncherClearUp
                 }
             }
 
-            var cleared = 0;
+            int cleared = 0;
 
-            foreach (var stray in StrayLaunchers.Among(running, launcherRoot, Path.GetDirectoryName(currentLauncher) ?? launcherRoot, now))
+            foreach (LauncherProcess stray in StrayLaunchers.Among(running, launcherRoot, Path.GetDirectoryName(currentLauncher) ?? launcherRoot, now))
             {
                 if (End(processes.First(process => process.Id == stray.ProcessId), stray))
                 {
@@ -49,7 +49,7 @@ public static class LauncherClearUp
         }
         finally
         {
-            foreach (var process in processes)
+            foreach (Process process in processes)
             {
                 process.Dispose();
             }

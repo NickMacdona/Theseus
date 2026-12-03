@@ -7,7 +7,7 @@ namespace Theseus.Model.Duties;
 /// The overnight queue: a project's built-in duty that wakes a card left idle with its piece of work unfinished and nothing
 /// waiting on the owner, so unattended hours are not lost (objective 2.3's evidence: a card idle from 22:04 to 07:15 on
 /// 2026-11-21). It is off unless the owner switches it on for the project, and it only ever wakes an open session: a
-/// stopped card is the owner's, or its project's Start's, to start (Nigel, 2026-11-24).
+/// stopped card is the owner's, or its project's Start's, to start.
 /// </summary>
 public static class OvernightQueue
 {
@@ -24,7 +24,7 @@ public static class OvernightQueue
         ArgumentNullException.ThrowIfNull(records);
         ArgumentNullException.ThrowIfNull(settings);
 
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(nowUtc, zone).DateTime);
+        DateOnly today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(nowUtc, zone).DateTime);
 
         return [.. candidates
             .Where(candidate => Refusal(candidate, records(candidate.Card.Key), settings, nowUtc, today) is null)
@@ -37,7 +37,7 @@ public static class OvernightQueue
         ArgumentNullException.ThrowIfNull(candidate);
         ArgumentNullException.ThrowIfNull(settings);
 
-        var card = candidate.Card;
+        DutyCard card = candidate.Card;
 
         return candidate switch
         {
@@ -66,7 +66,7 @@ public static class OvernightQueue
     {
         ArgumentNullException.ThrowIfNull(candidate);
 
-        var since = candidate.StatusSinceUtc is { } at
+        string since = candidate.StatusSinceUtc is { } at
             ? TimeZoneInfo.ConvertTime(at, zone).ToString("HH:mm", CultureInfo.InvariantCulture)
             : "a while";
 

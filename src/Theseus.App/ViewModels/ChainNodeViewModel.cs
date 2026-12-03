@@ -96,7 +96,7 @@ public sealed record ChainNodeViewModel(
 
     /// <summary>
     /// Whether it is a project's header rather than a card: shown only when the chains span two or more projects, with
-    /// no state and no Focus (chains-panel-at-scale criterion 18, Nigel 2026-11-25).
+    /// no state and no Focus.
     /// </summary>
     public bool IsGroup { get; init; }
 
@@ -171,7 +171,7 @@ public sealed record ChainNodeViewModel(
 
     private void Notify(params string[] names)
     {
-        foreach (var name in names)
+        foreach (string name in names)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         }

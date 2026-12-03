@@ -1,3 +1,5 @@
+using Theseus.Model.Budgets;
+
 namespace Theseus.Model.Settings;
 
 /// <summary>Everything the user can configure.</summary>
@@ -53,7 +55,7 @@ public sealed record TheseusSettings(
     /// </summary>
     public bool ShowArchived { get; init; }
 
-    /// <summary>Which cards the board shows: all, only project cards, or only workstreams (Nigel, 2026-11-23).</summary>
+    /// <summary>Which cards the board shows: all, only project cards, or only workstreams.</summary>
     public BoardShows BoardShows { get; init; }
 
     /// <summary>
@@ -77,7 +79,7 @@ public sealed record TheseusSettings(
     /// </summary>
     public IReadOnlyList<string> Areas { get; init; } = [];
 
-    /// <summary>The figures behind the cores-held-back warning in the status bar (parked-cores, 2026-11-19).</summary>
+    /// <summary>The figures behind the cores-held-back warning in the status bar.</summary>
     public CoreClampSettings CoreClamp { get; init; } = new();
 
     /// <summary>The limits for duties and the overnight queue.</summary>
@@ -85,7 +87,7 @@ public sealed record TheseusSettings(
 
     /// <summary>
     /// The folder a spawned workstream's brief and report go in, named relative to the working
-    /// directory of the workstream that spawned it, never as an absolute path (Nigel, 2026-10-21).
+    /// directory of the workstream that spawned it, never as an absolute path.
     /// </summary>
     public string BriefFolderName { get; init; } = Links.BriefFolder.DefaultName;
 
@@ -93,7 +95,7 @@ public sealed record TheseusSettings(
     /// The clone of the private holdout scenarios. The holdout guard reads it from this file (it keeps no path of its
     /// own, P19), and a verifier card has it in reach to read the scenarios and write its report. Empty: no holdout, and
     /// the guard allows everything
-    /// (verifier-card AC 4 and 7, Nigel 2026-11-19).
+    /// .
     /// </summary>
     public string HoldoutFolder { get; init; } = string.Empty;
 
@@ -126,7 +128,7 @@ public sealed record TheseusSettings(
 
     /// <summary>
     /// Whether the owner finished or skipped the first-run setup, so it does not open by itself again; Tools › Set up Theseus…
-    /// still opens it (first-run-setup, Nigel 2026-11-25).
+    /// still opens it.
     /// </summary>
     public bool FirstRunSetupDone { get; init; }
 
@@ -182,7 +184,7 @@ public sealed record TheseusSettings(
 
     /// <summary>
     /// Whether the update check also offers pre-releases: the builds CI publishes from a project's primary branch, so
-    /// the owner can try them live before merging into main (Nigel, 2026-11-20). Off reads releases from main only.
+    /// the owner can try them live before merging into main. Off reads releases from main only.
     /// </summary>
     public bool IncludePreReleases { get; init; }
 
@@ -242,20 +244,20 @@ public sealed record TheseusSettings(
         new Dictionary<string, IReadOnlyList<string>>();
 
     /// <summary>
-    /// The projects the owner closed or archived, by project name (archive-a-project, 2026-11-26): each with what its
+    /// The projects the owner closed or archived, by project name: each with what its
     /// close changed, so Reopen undoes exactly that. Kept here, never in project.md, whose records are never moved.
     /// </summary>
     public IReadOnlyDictionary<string, Projects.ProjectClosure> ClosedProjects { get; init; } =
         new Dictionary<string, Projects.ProjectClosure>();
 
     /// <summary>
-    /// The projects the owner stopped with Stop the project, by project name (project-view-as-tabs, 2026-11-26): what the
+    /// The projects the owner stopped with Stop the project, by project name: what the
     /// stop paused, so Start resumes exactly that, and the cards whose locks are still to release once they have stopped.
     /// </summary>
     public IReadOnlyDictionary<string, Projects.ProjectStopping> StoppedProjects { get; init; } =
         new Dictionary<string, Projects.ProjectStopping>();
 
-    /// <summary>Each project's lead card, by project name, as chosen in Project properties (Nigel, 2026-11-22).</summary>
+    /// <summary>Each project's lead card, by project name, as chosen in Project properties.</summary>
     public IReadOnlyDictionary<string, string> ProjectLeads { get; init; } = new Dictionary<string, string>();
 
     /// <summary>
@@ -322,21 +324,21 @@ public sealed record TheseusSettings(
     /// <summary>Which project cards were folded, by project name, as cards are.</summary>
     public IReadOnlyList<string> CollapsedProjects { get; init; } = [];
 
-    /// <summary>Whether the board shows only what is active: cards with a session or waiting on the owner (Nigel, 2026-11-24).</summary>
+    /// <summary>Whether the board shows only what is active: cards with a session or waiting on the owner.</summary>
     public bool ShowActiveOnly { get; init; }
 
-    /// <summary>The Chains panel's filters, as last chosen; Hide completed on by default (Nigel, 2026-11-25).</summary>
+    /// <summary>The Chains panel's filters, as last chosen; Hide completed on by default.</summary>
     public Links.ChainFilters ChainsFilters { get; init; } = new();
 
     /// <summary>
     /// The Chains rows the owner folded (false) or unfolded (true) by hand, by card key, or <c>project:&lt;name&gt;</c> for a
-    /// project's header. A row not here takes its default: folded when everything below it is finished (Nigel, 2026-11-25).
+    /// project's header. A row not here takes its default: folded when everything below it is finished.
     /// </summary>
     public IReadOnlyDictionary<string, bool> ChainsFolds { get; init; } = new Dictionary<string, bool>();
 
     /// <summary>
     /// The locks panel's folds the owner chose, by <c>lock:&lt;name&gt;</c>, <c>queue:&lt;name&gt;</c> or <c>section:&lt;name&gt;</c>.
-    /// A fold not here takes its default: a lock folded to one line, its queue open (Nigel, 2026-11-26).
+    /// A fold not here takes its default: a lock folded to one line, its queue open.
     /// </summary>
     public IReadOnlyDictionary<string, bool> LocksFolds { get; init; } = new Dictionary<string, bool>();
 
@@ -351,17 +353,17 @@ public sealed record TheseusSettings(
     public Layout.WindowPlacement? SpecWindow { get; init; }
 
 
-    /// <summary>The limits headless runs work inside, unless their project has its own (Nigel, 2026-11-24).</summary>
+    /// <summary>The limits headless runs work inside, unless their project has its own.</summary>
     public Budgets.BudgetSettings Budgets { get; init; } = Theseus.Model.Budgets.BudgetSettings.Default;
 
     /// <summary>A project's own limits for its headless runs, by project name, replacing <see cref="Budgets"/> whole.</summary>
     public IReadOnlyDictionary<string, Budgets.BudgetSettings> ProjectBudgets { get; init; } =
         new Dictionary<string, Budgets.BudgetSettings>();
 
-    /// <summary>The thresholds of the circuit breakers on every card (Nigel, 2026-11-24).</summary>
+    /// <summary>The thresholds of the circuit breakers on every card.</summary>
     public Breakers.BreakerSettings Breakers { get; init; } = Theseus.Model.Breakers.BreakerSettings.Default;
 
-    /// <summary>How many headless runs may go at once on this machine; the rest queue (Nigel, 2026-11-24).</summary>
+    /// <summary>How many headless runs may go at once on this machine; the rest queue.</summary>
     public int MaxHeadlessRuns { get; init; } = 3;
 
     /// <summary>
@@ -376,7 +378,7 @@ public sealed record TheseusSettings(
 
     /// <summary>The budget limits in force for a project's cards: its own, or the app's.</summary>
     public Budgets.BudgetSettings BudgetsFor(string? project) =>
-        project is not null && ProjectBudgets.TryGetValue(project, out var own) ? own : Budgets;
+        project is not null && ProjectBudgets.TryGetValue(project, out BudgetSettings? own) ? own : Budgets;
 
     /// <summary>Where workstreams are kept until the user points Theseus somewhere of their own.</summary>
     public static string DefaultPlanDirectory { get; } = Path.Combine(

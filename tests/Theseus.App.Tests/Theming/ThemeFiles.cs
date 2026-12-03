@@ -36,8 +36,8 @@ internal static class ThemeFiles
     /// <summary>The WCAG 2.2 contrast ratio of two opaque colours, from 1 to 21.</summary>
     public static double Contrast(Color first, Color second)
     {
-        var a = Luminance(first);
-        var b = Luminance(second);
+        double a = Luminance(first);
+        double b = Luminance(second);
 
         return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
     }
@@ -45,7 +45,7 @@ internal static class ThemeFiles
     /// <summary>A translucent colour laid over an opaque one.</summary>
     public static Color Over(Color top, Color bottom)
     {
-        var alpha = top.A / 255.0;
+        double alpha = top.A / 255.0;
 
         byte Mix(byte up, byte down) => (byte)Math.Round(up * alpha + down * (1 - alpha));
 
@@ -57,7 +57,7 @@ internal static class ThemeFiles
 
     private static double Linear(byte channel)
     {
-        var value = channel / 255.0;
+        double value = channel / 255.0;
 
         return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
     }

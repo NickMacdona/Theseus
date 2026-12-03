@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// One ask of a criterion's waiting note: a note may list several, each on its own whom (project-view-scale, 2026-11-24).
+/// One ask of a criterion's waiting note: a note may list several, each on its own whom.
 /// </summary>
 /// <param name="IsOwner">Whether it is written as the owner's (<c>owner:</c>).</param>
 /// <param name="What">What it waits for, in plain words.</param>
@@ -43,14 +43,14 @@ public sealed record WaitingAsk(bool IsOwner, string What)
             return null;
         }
 
-        var colon = What.IndexOf(": ", StringComparison.Ordinal);
+        int colon = What.IndexOf(": ", StringComparison.Ordinal);
 
         if (colon <= 0 || colon > LongestWho)
         {
             return null;
         }
 
-        var who = What[..colon].Trim();
+        string who = What[..colon].Trim();
 
         // A wait naming the owner and others, "the product team with <owner>", is his.
         return who.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > MostWordsInAWho || NamesTheOwner(who, ownerNames) ? null : who;
@@ -61,7 +61,7 @@ public sealed record WaitingAsk(bool IsOwner, string What)
 
     /// <summary>
     /// What it asks, without its options or phase: a question a colleague understands with no context, for an ask written
-    /// since 1.6b, or an older ask's own words (Nigel, 2026-11-27).
+    /// since 1.6b, or an older ask's own words.
     /// </summary>
     public string Question => Parts.Match(What).Groups["question"].Value.Trim();
 

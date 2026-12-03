@@ -94,7 +94,7 @@ public class PieceEventsTests
     [Test]
     public void ReportConfirmed_FinishesThePiece_WhenItsVerifiersPassingReportIsConfirmed()
     {
-        var link = Report("verify-card", "card", "done");
+        Link link = Report("verify-card", "card", "done");
 
         _events.ReportConfirmed(link, Card("verify-card") with { Role = WorkstreamRole.Verifier });
 

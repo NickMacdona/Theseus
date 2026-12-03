@@ -10,9 +10,9 @@ public static class DutyToolsList
     {
         ArgumentNullException.ThrowIfNull(list);
 
-        var tools = (JsonArray)list["tools"]!;
+        JsonArray tools = (JsonArray)list["tools"]!;
 
-        foreach (var definition in DutyTools.Definitions())
+        foreach (JsonObject definition in DutyTools.Definitions())
         {
             tools.Add(definition);
         }

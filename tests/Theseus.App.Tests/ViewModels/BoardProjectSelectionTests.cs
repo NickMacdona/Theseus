@@ -82,7 +82,7 @@ public class BoardProjectSelectionTests
     [Test]
     public void SelectAllAndInvert_PassOverAProjectCardInAFoldedRowOrColumn()
     {
-        var cell = Board.Cells.Single(each => each.Projects.Contains(_project));
+        ColumnViewModel cell = Board.Cells.Single(each => each.Projects.Contains(_project));
         Board.Rows.Single(row => row.Cells.Contains(cell)).IsCollapsed = true;
 
         Board.ChooseShown(true);

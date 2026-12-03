@@ -37,7 +37,7 @@ public sealed record WorkstreamSidecar(
 
     /// <summary>
     /// Whether the work is paused: set aside on purpose, keeping its stage. A flag like blocked, and
-    /// no longer a column (Nigel, 2026-10-30), because a paused card in a Paused column had lost where
+    /// no longer a column, because a paused card in a Paused column had lost where
     /// it was up to.
     /// </summary>
     public bool IsPaused { get; init; }
@@ -74,11 +74,11 @@ public sealed record WorkstreamSidecar(
 
     /// <summary>
     /// The owner's tags on the card (card-search-and-tags item 9), lower case. Kept here, per machine, and never in a
-    /// plan file or a repo: sessions rewrite plan files, and tags are the owner's alone (decisions 3 and 4, 2026-11-21).
+    /// plan file or a repo: sessions rewrite plan files, and tags are the owner's alone.
     /// </summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
 
-    /// <summary>The card's own run mode, tab or headless; null to take its project's default, then its role's (Nigel, 2026-11-24).</summary>
+    /// <summary>The card's own run mode, tab or headless; null to take its project's default, then its role's.</summary>
     public Running.RunMode? RunMode { get; init; }
 
     /// <summary>The circuit breaker that tripped on this card, kept until the owner resets it; null when none has.</summary>

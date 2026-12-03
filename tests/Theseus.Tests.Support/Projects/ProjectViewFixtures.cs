@@ -62,7 +62,7 @@ public static class ProjectViewFixtures
     {
         folder.Write($"{TheseusProject}/project.md", TheseusText);
 
-        foreach (var slug in new[] { "stop-timing", "card-branches", "parked-cores" })
+        foreach (string? slug in new[] { "stop-timing", "card-branches", "parked-cores" })
         {
             Records(folder, TheseusProject, slug, AllFeatureFiles);
         }
@@ -78,7 +78,7 @@ public static class ProjectViewFixtures
         Records(folder, TheseusProject, "project-home-folders", "spec.md", "plan.md", "implementation.md", "review.md");
         Records(folder, TheseusProject, "projects-and-method-ui", "spec.md", "plan.md", "implementation.md", "review.md");
 
-        foreach (var slug in new[] { "project-view", "project-home-folders", "projects-and-method-ui" })
+        foreach (string? slug in new[] { "project-view", "project-home-folders", "projects-and-method-ui" })
         {
             folder.Write($"{TheseusProject}/work/{slug}/evidence.md", OpenEvidence);
         }
@@ -108,12 +108,12 @@ public static class ProjectViewFixtures
         Records(folder, BuildYourMarket, "bym-mcp-preconditions", "plan.md");
         Records(folder, BuildYourMarket, "bym-mcp-config", "spec.md", "plan.md", "implementation.md", "review.md");
 
-        foreach (var slug in new[] { "bym-mcp-identity", "bym-mcp-read-api", "bym-mcp-host", "bym-mcp-infra" })
+        foreach (string? slug in new[] { "bym-mcp-identity", "bym-mcp-read-api", "bym-mcp-host", "bym-mcp-infra" })
         {
             Records(folder, BuildYourMarket, slug, "spec.md", "plan.md", "implementation.md", "review.md", "lessons.md");
         }
 
-        foreach (var slug in AcceptedBuildYourMarketSpecs)
+        foreach (string slug in AcceptedBuildYourMarketSpecs)
         {
             folder.Write($"{BuildYourMarket}/work/{slug}/evidence.md", NoBlock);
         }
@@ -130,10 +130,10 @@ public static class ProjectViewFixtures
     {
         string CardOf(string piece) => BuildYourMarketCards.Single(entry => entry.Piece == piece).Card;
 
-        var reported = DateTimeOffset.UnixEpoch.AddDays(2);
-        var links = new List<Link>();
+        DateTimeOffset reported = DateTimeOffset.UnixEpoch.AddDays(2);
+        List<Link> links = new List<Link>();
 
-        foreach (var piece in new[] { "bym-mcp-preconditions", "bym-mcp-identity", "bym-mcp-config", "bym-mcp-read-api", "bym-mcp-host", "bym-mcp-infra" })
+        foreach (string? piece in new[] { "bym-mcp-preconditions", "bym-mcp-identity", "bym-mcp-config", "bym-mcp-read-api", "bym-mcp-host", "bym-mcp-infra" })
         {
             links.Add(NewLink(LinkKind.HandsOver, ServerSpec, CardOf(piece)));
             links.Add(NewLink(LinkKind.ReportsBack, CardOf(piece), ServerSpec) with { Output = "report.md", SatisfiedUtc = reported });
@@ -150,7 +150,7 @@ public static class ProjectViewFixtures
     public static IReadOnlyList<PieceOfWork> BuildYourMarketPieces(TestProjectsFolder folder, IReadOnlyList<PieceCard>? cards = null,
         IReadOnlyList<Link>? links = null)
     {
-        var reading = WriteBuildYourMarket(folder);
+        ProjectFileReading reading = WriteBuildYourMarket(folder);
 
         return PiecesOfWork.Build(reading, slug => Accepted(reading, slug), cards ?? BuildYourMarketBoard(),
             links ?? BuildYourMarketLinks());
@@ -169,7 +169,7 @@ public static class ProjectViewFixtures
     public static ProjectFileReading WriteOne(TestProjectsFolder folder, string pipeline,
         IReadOnlyDictionary<string, string>? records = null, bool beforeKit = false, bool objectiveDone = false)
     {
-        var objective = Objective("0.1", "Something", pipeline, (ACard, APiece));
+        string objective = Objective("0.1", "Something", pipeline, (ACard, APiece));
 
         if (objectiveDone)
         {
@@ -179,7 +179,7 @@ public static class ProjectViewFixtures
         folder.Write($"{OneProject}/project.md", TestProjectsFolder.ProjectText("One", header: beforeKit ? $"**Before method-v0.2:** {APiece}\n" : "",
             body: "## Phase 0: Start\n\n" + objective));
 
-        foreach (var (file, text) in records ?? new Dictionary<string, string>())
+        foreach ((string? file, string? text) in records ?? new Dictionary<string, string>())
         {
             folder.Write($"{OneProject}/work/{APiece}/{file}", text);
         }
@@ -191,9 +191,9 @@ public static class ProjectViewFixtures
     public static PieceOfWork OnePiece(TestProjectsFolder folder, string pipeline, IReadOnlyDictionary<string, string>? records = null,
         PieceCard? card = null, bool accepted = false, bool beforeKit = false, bool objectiveDone = false, StageReports? reports = null)
     {
-        var reading = WriteOne(folder, pipeline, records, beforeKit, objectiveDone);
-        var artefacts = reading.Artefacts[APiece];
-        var hash = artefacts.SpecHash ?? artefacts.RuleHash;
+        ProjectFileReading reading = WriteOne(folder, pipeline, records, beforeKit, objectiveDone);
+        WorkstreamArtefacts artefacts = reading.Artefacts[APiece];
+        string? hash = artefacts.SpecHash ?? artefacts.RuleHash;
         SpecAcceptance? acceptance = accepted && hash is not null ? new SpecAcceptance(OneProject, APiece, hash, DateTimeOffset.UnixEpoch) : null;
 
         return PiecesOfWork.Build(reading, _ => acceptance, [card ?? Card(ACard)], [], reports: reports).Single();
@@ -215,7 +215,7 @@ public static class ProjectViewFixtures
 
     public static void Records(TestProjectsFolder folder, string project, string slug, params string[] files)
     {
-        foreach (var file in files)
+        foreach (string file in files)
         {
             folder.Write($"{project}/work/{slug}/{file}", file == "evidence.md" ? PassingEvidence : $"# {file}\n");
         }
@@ -245,7 +245,7 @@ public static class ProjectViewFixtures
                   + Objective("1.1", "Checks shown on cards", "feature",
                       (Git22, "project-view"), (Git22, "project-home-folders"), (Git22, "projects-and-method-ui")));
 
-    // The shape of the real file since its move to method-v0.2 (2026-11-21): phases renumbered from 0, the spec finished
+    // The shape of the real file since its move to method-v0.2: phases renumbered from 0, the spec finished
     // under method-v0.1 and listed as such, its objective ticked, two objectives nothing works on yet and an empty last
     // phase. The identityserver-client-api-and-cli-fixes row the real file has since gained is left out, so AC 13's
     // card that no project file lists keeps its case.

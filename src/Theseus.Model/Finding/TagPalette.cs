@@ -16,7 +16,7 @@ public static class TagPalette
     public static string Next(IEnumerable<string> used)
     {
         ArgumentNullException.ThrowIfNull(used);
-        var counts = used.GroupBy(colour => colour, StringComparer.OrdinalIgnoreCase)
+        Dictionary<string, int> counts = used.GroupBy(colour => colour, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
 
         return Colours.OrderBy(colour => counts.GetValueOrDefault(colour)).First();
@@ -30,16 +30,16 @@ public static class TagPalette
     {
         ArgumentNullException.ThrowIfNull(colours);
         ArgumentNullException.ThrowIfNull(tags);
-        var missing = tags.Where(tag => !colours.ContainsKey(tag)).Distinct(StringComparer.Ordinal).ToList();
+        List<string> missing = tags.Where(tag => !colours.ContainsKey(tag)).Distinct(StringComparer.Ordinal).ToList();
 
         if (missing.Count == 0)
         {
             return colours;
         }
 
-        var assigned = new Dictionary<string, string>(colours, StringComparer.Ordinal);
+        Dictionary<string, string> assigned = new Dictionary<string, string>(colours, StringComparer.Ordinal);
 
-        foreach (var tag in missing)
+        foreach (string? tag in missing)
         {
             assigned[tag] = Next(assigned.Values);
         }

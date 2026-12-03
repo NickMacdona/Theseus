@@ -27,7 +27,7 @@ public class ProjectFileReaderTests
     [Test]
     public void AFileWithNoPhases_ReadsItsTitleKitAndPrimaryBranch()
     {
-        var file = File("## Objective\nThe outcome.\n");
+        ProjectFile file = File("## Objective\nThe outcome.\n");
 
         Assert.That((file.Name, file.Title, file.Kit, file.PrimaryBranch),
             Is.EqualTo(("a-project", "A project", "method-v0.2", "owner/project")));
@@ -36,7 +36,7 @@ public class ProjectFileReaderTests
     [Test]
     public void APhase_ReadsItsNumberNameAndObjectives()
     {
-        var file = File("## Phase 0: Seed\n**Exit gate:** the owner accepts.\n\n" + Objective());
+        ProjectFile file = File("## Phase 0: Seed\n**Exit gate:** the owner accepts.\n\n" + Objective());
 
         Assert.That(file.Phases.Single().Number, Is.EqualTo(0));
         Assert.That(file.Phases.Single().Name, Is.EqualTo("Seed"));
@@ -47,9 +47,9 @@ public class ProjectFileReaderTests
     [Test]
     public void Criteria_AreReadTickedAndNot_WithTheirContinuationLines()
     {
-        var file = File("## Phase 0: Seed\n" + Objective(criteria: "- [x] Done one.\n- [ ] Open one,\n      carried on.\n- [X] Also done.\n"));
+        ProjectFile file = File("## Phase 0: Seed\n" + Objective(criteria: "- [x] Done one.\n- [ ] Open one,\n      carried on.\n- [X] Also done.\n"));
 
-        var criteria = file.Objectives.Single().Criteria;
+        IReadOnlyList<ProjectCriterion> criteria = file.Objectives.Single().Criteria;
 
         Assert.That(criteria.Select(criterion => (criterion.Text, criterion.IsTicked)), Is.EqualTo(new[]
         {
@@ -62,7 +62,7 @@ public class ProjectFileReaderTests
     [Test]
     public void APlainBulletOrParagraph_AmongTheCriteria_IsProse()
     {
-        var file = File("## Phase 0: Seed\n" + Objective(criteria: "What it must achieve.\n- [ ] One.\n- Settled: something,\n  carried on.\n- [ ] Two.\n"));
+        ProjectFile file = File("## Phase 0: Seed\n" + Objective(criteria: "What it must achieve.\n- [ ] One.\n- Settled: something,\n  carried on.\n- [ ] Two.\n"));
 
         Assert.That(file.Objectives.Single().Criteria.Select(criterion => criterion.Text), Is.EqualTo(new[] { "One.", "Two." }));
     }
@@ -70,10 +70,10 @@ public class ProjectFileReaderTests
     [Test]
     public void ThePipelineAndTheTable_AreRead()
     {
-        var file = File("## Phase 0: Seed\n" + Objective(table: Table
+        ProjectFile file = File("## Phase 0: Seed\n" + Objective(table: Table
             + "| A workstream | first-slug | owner/first-slug | Repo, Other |\n| A workstream | second-slug | main | Repo |\n"));
 
-        var objective = file.Objectives.Single();
+        ProjectObjective objective = file.Objectives.Single();
 
         Assert.That(objective.Pipelines, Is.EqualTo(new[] { PipelineKind.Feature }));
         Assert.That(objective.Workstreams.Select(row => (row.Workstream, row.Slug, row.Branch, row.Repos)), Is.EqualTo(new[]
@@ -88,7 +88,7 @@ public class ProjectFileReaderTests
     [TestCase("Feature", PipelineKind.Feature)]
     public void EachPipeline_IsRead(string written, PipelineKind expected)
     {
-        var file = File("## Phase 0: Seed\n" + Objective(pipeline: $"**Pipeline:** {written}\n"));
+        ProjectFile file = File("## Phase 0: Seed\n" + Objective(pipeline: $"**Pipeline:** {written}\n"));
 
         Assert.That(file.Objectives.Single().Pipelines, Is.EqualTo(new[] { expected }));
     }
@@ -96,7 +96,7 @@ public class ProjectFileReaderTests
     [Test]
     public void TwoPipelines_AreBothRead()
     {
-        var file = File("## Phase 0: Seed\n" + Objective(pipeline: "**Pipeline:** feature or bug\n"));
+        ProjectFile file = File("## Phase 0: Seed\n" + Objective(pipeline: "**Pipeline:** feature or bug\n"));
 
         Assert.That(file.Objectives.Single().Pipelines, Is.EqualTo(new[] { PipelineKind.Feature, PipelineKind.Bug }));
     }
@@ -104,7 +104,7 @@ public class ProjectFileReaderTests
     [Test]
     public void APipelineToBeChosen_ReadsAsNoneYet_WithAnEmptyTable()
     {
-        var file = File("## Phase 0: Seed\n" + Objective(pipeline: "**Pipeline:** [to be chosen]\n", table: Table));
+        ProjectFile file = File("## Phase 0: Seed\n" + Objective(pipeline: "**Pipeline:** [to be chosen]\n", table: Table));
 
         Assert.That(file.Objectives.Single().Pipelines, Is.Empty);
         Assert.That(file.Objectives.Single().Workstreams, Is.Empty);
@@ -113,7 +113,7 @@ public class ProjectFileReaderTests
     [Test]
     public void SeveralExitGates_AreJoinedInOrder_WithTheirContinuationLines()
     {
-        var file = File("## Phase 0: Seed\n**Exit gate:** first part,\ncarried on.\n\n" + Objective("0.1")
+        ProjectFile file = File("## Phase 0: Seed\n**Exit gate:** first part,\ncarried on.\n\n" + Objective("0.1")
                         + "**Exit gate:** second part.\n\n**Changes go through pull requests.** Prose.\n");
 
         Assert.That(file.Phases.Single().ExitGate, Is.EqualTo("first part, carried on. second part."));
@@ -122,7 +122,7 @@ public class ProjectFileReaderTests
     [Test]
     public void AHeadingInsideAFencedBlock_IsNotRead()
     {
-        var file = File("## Phase 0: Seed\n" + Objective() + "```markdown\n### Objective 9.9: an example\n```\n");
+        ProjectFile file = File("## Phase 0: Seed\n" + Objective() + "```markdown\n### Objective 9.9: an example\n```\n");
 
         Assert.That(file.Objectives.Select(objective => objective.Number), Is.EqualTo(new[] { "0.1" }));
     }
@@ -130,7 +130,7 @@ public class ProjectFileReaderTests
     [Test]
     public void OtherSections_EndAPhase_AndTheirCriteriaAreNotAnObjectives()
     {
-        var file = File("## Acceptance criteria\n- [ ] The project's own.\n\n## Phase 0: Seed\n" + Objective()
+        ProjectFile file = File("## Acceptance criteria\n- [ ] The project's own.\n\n## Phase 0: Seed\n" + Objective()
                         + "## Decisions\n| Date | Decision | By |\n|---|---|---|\n");
 
         Assert.That(file.Objectives.Single().Criteria.Select(criterion => criterion.Text), Is.EqualTo(new[] { "One." }));
@@ -139,7 +139,7 @@ public class ProjectFileReaderTests
     [Test]
     public void AnObjective_IsDone_OnlyWhenEveryCriterionIsTicked()
     {
-        var file = File("## Phase 0: Seed\n" + Objective("0.1", "- [x] One.\n- [x] Two.\n", table: Table)
+        ProjectFile file = File("## Phase 0: Seed\n" + Objective("0.1", "- [x] One.\n- [x] Two.\n", table: Table)
                         + Objective("0.2", "- [x] One.\n- [ ] Two.\n", table: Table)
                         + Objective("0.3", "[criteria to be written]\n", table: Table));
 
@@ -151,7 +151,7 @@ public class ProjectFileReaderTests
     [Test]
     public void TheCurrentPhase_IsTheFirstWithAnObjectiveNotDone()
     {
-        var file = File("## Phase 0: Seed\n" + Objective("0.1", "- [x] One.\n", table: Table)
+        ProjectFile file = File("## Phase 0: Seed\n" + Objective("0.1", "- [x] One.\n", table: Table)
                         + "## Phase 1: Evidence\n" + Objective("1.1", "- [ ] One.\n", table: Table)
                         + "## Phase 2: Later\n" + Objective("2.1", "- [ ] One.\n", table: Table));
 
@@ -161,7 +161,7 @@ public class ProjectFileReaderTests
     [Test]
     public void WhenEveryObjectiveIsDone_ThereIsNoCurrentPhase()
     {
-        var file = File("## Phase 0: Seed\n" + Objective("0.1", "- [x] One.\n", table: Table));
+        ProjectFile file = File("## Phase 0: Seed\n" + Objective("0.1", "- [x] One.\n", table: Table));
 
         Assert.That(file.CurrentPhase, Is.Null);
     }
@@ -169,8 +169,8 @@ public class ProjectFileReaderTests
     [Test]
     public void TheStarterProjectFile_IsReadable_AsANewProjectGetsIt()
     {
-        var path = Path.Combine(new SourceTree().Root, "method", "starter", "project.md");
-        var reading = ProjectFileReader.Read("a-project", System.IO.File.ReadAllText(path));
+        string path = Path.Combine(new SourceTree().Root, "method", "starter", "project.md");
+        ProjectFileReading reading = ProjectFileReader.Read("a-project", System.IO.File.ReadAllText(path));
 
         Assert.That(reading.Reason, Is.Null, "a new project starts readable (1.1b AC 7 and 8)");
         Assert.That(reading.File!.Kit, Is.EqualTo(MethodKits.Current));
@@ -181,7 +181,7 @@ public class ProjectFileReaderTests
     public void AFileWhoseProseKitLineNamesV01_IsPinned_NotUnreadable()
     {
         // As the BuildYourMarket MCP and LeadPro project files say it, written before the shape was fixed.
-        var reading = Read("## Objective\nAnything.\n",
+        ProjectFileReading reading = Read("## Objective\nAnything.\n",
             "# A project\n\nProject file in the format of the method kit.\nKit: Theseus method-v0.1 (https://example.invalid/method-v0.1)\n\n");
 
         Assert.That(reading.Status, Is.EqualTo(ProjectReadingStatus.Pinned));
@@ -190,7 +190,7 @@ public class ProjectFileReaderTests
     [Test]
     public void AFileWithNoKitLineAtAll_IsStillUnreadable()
     {
-        var reading = Read("## Objective\nAnything.\n", "# A project\n\nNo kit named anywhere.\n\n");
+        ProjectFileReading reading = Read("## Objective\nAnything.\n", "# A project\n\nNo kit named anywhere.\n\n");
 
         Assert.That(reading.Reason, Is.EqualTo("line 1: no **Kit:** line under the title"));
     }
@@ -198,7 +198,7 @@ public class ProjectFileReaderTests
     [Test]
     public void AFileAtMethodV01_IsPinned_AndNotReadFurther()
     {
-        var reading = Read("## Phase 0: anything at all\n- not the shape\n", "# A project\n\n**Kit:** method-v0.1\n\n");
+        ProjectFileReading reading = Read("## Phase 0: anything at all\n- not the shape\n", "# A project\n\n**Kit:** method-v0.1\n\n");
 
         Assert.That(reading.Status, Is.EqualTo(ProjectReadingStatus.Pinned));
         Assert.That(reading.Describe, Is.EqualTo("a-project: pinned to method-v0.1"));
@@ -236,7 +236,7 @@ public class ProjectFileReaderTests
     [TestCaseSource(nameof(Refusals))]
     public void AFileOutOfShape_IsUnreadable_WithItsLineAndReason(string body, string header, string reason)
     {
-        var reading = Read(body, header);
+        ProjectFileReading reading = Read(body, header);
 
         Assert.That(reading.Status, Is.EqualTo(ProjectReadingStatus.Unreadable));
         Assert.That(reading.File, Is.Null, "never read as empty or guessed");
@@ -246,7 +246,7 @@ public class ProjectFileReaderTests
     [Test]
     public void AnUnreadableFile_IsDescribedAsTheSpecWordsIt()
     {
-        var reading = Read("", "# A project\n\n**Kit:** method-v0.2\n\n");
+        ProjectFileReading reading = Read("", "# A project\n\n**Kit:** method-v0.2\n\n");
 
         Assert.That(reading.Describe, Is.EqualTo("a-project: unreadable: line 1: no **Primary branch:** line under the title"));
     }
@@ -254,8 +254,8 @@ public class ProjectFileReaderTests
     [Test]
     public void TheBeforeTheKitLine_NamesSlugs_AndAFileWithoutOneNamesNone()
     {
-        var named = File("## Objective\nThe outcome.\n");
-        var listed = Read("", Header.TrimEnd('\n') + "\n**Before method-v0.2:** old-one, `old-two`\n\n").File!;
+        ProjectFile named = File("## Objective\nThe outcome.\n");
+        ProjectFile listed = Read("", Header.TrimEnd('\n') + "\n**Before method-v0.2:** old-one, `old-two`\n\n").File!;
 
         Assert.That(named.BeforeKit, Is.Empty);
         Assert.That(listed.BeforeKit, Is.EquivalentTo(new[] { "old-one", "old-two" }));

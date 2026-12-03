@@ -43,7 +43,7 @@ public class HeadlessRunnerTests
     private HeadlessRunner Runner() =>
         new(_ledger, () => _settings, _clock, (request, line, exited) =>
             {
-                var process = new FakeHeadlessProcess(request, line, exited);
+                FakeHeadlessProcess process = new FakeHeadlessProcess(request, line, exited);
                 _processes.Add(process);
 
                 return process;
@@ -70,7 +70,7 @@ public class HeadlessRunnerTests
     {
         Assert.That(_runner.Submit(Submission()), Is.Null);
 
-        var process = _processes.Single();
+        FakeHeadlessProcess process = _processes.Single();
         Assert.That(process.Request.Arguments, Does.Contain("-p").And.Contain("--max-budget-usd"));
         Assert.That(process.Input.Single(), Does.Contain("Read your brief."));
     }
@@ -93,7 +93,7 @@ public class HeadlessRunnerTests
 
         _processes[0].Completes(0.42m);
 
-        var record = _ledger.Read().Single();
+        RunRecord record = _ledger.Read().Single();
         Assert.That(record.CostUsd, Is.EqualTo(0.42m));
         Assert.That(record.Outcome, Is.EqualTo(RunOutcome.Completed));
         Assert.That(_runner.StateOf("card")!.Last, Is.EqualTo(record));
@@ -127,7 +127,7 @@ public class HeadlessRunnerTests
     [Test]
     public void ATrippedCard_IsRefused_UntilReset()
     {
-        var trip = new BreakerTrip(BreakerKind.Crashes, "Breaker tripped: 3 crashes in a row.", _clock.UtcNow);
+        BreakerTrip trip = new BreakerTrip(BreakerKind.Crashes, "Breaker tripped: 3 crashes in a row.", _clock.UtcNow);
 
         Assert.That(_runner.Refusal(Card(breaker: trip)), Does.Contain("3 crashes"));
         Assert.That(_runner.Refusal(Card()), Is.Null);
@@ -136,7 +136,7 @@ public class HeadlessRunnerTests
     [Test]
     public void ATrippedCard_IsBlockedByItsBreaker_ForTheBoardToOfferTheReset()
     {
-        var trip = new BreakerTrip(BreakerKind.NoProgress, "Breaker tripped: 3 runs in a row with no progress.", _clock.UtcNow);
+        BreakerTrip trip = new BreakerTrip(BreakerKind.NoProgress, "Breaker tripped: 3 runs in a row with no progress.", _clock.UtcNow);
 
         Assert.That(_runner.Block(Card(breaker: trip)), Is.EqualTo(new StartBlock("card", "CARD", RefusalReason.BreakerTripped, trip.Detail)));
     }
@@ -163,7 +163,7 @@ public class HeadlessRunnerTests
     [Test]
     public void ThreeCrashesInARow_TripTheCardsBreaker()
     {
-        for (var attempt = 0; attempt < 3; attempt++)
+        for (int attempt = 0; attempt < 3; attempt++)
         {
             _runner.Submit(Submission());
             _processes[^1].Writes(StreamLines.Init);
@@ -185,7 +185,7 @@ public class HeadlessRunnerTests
         _processes[0].Exits(1);
 
         Assert.That(_processes, Has.Count.EqualTo(2));
-        var handoff = _processes[1];
+        FakeHeadlessProcess handoff = _processes[1];
         Assert.That(handoff.Request.Arguments, Does.Contain("--resume").And.Contain("session-card"));
         Assert.That(handoff.Input.Single(), Does.Contain("cost limit").And.Contain("Write your handoff and stop."));
 
@@ -222,7 +222,7 @@ public class HeadlessRunnerTests
         _runner.Submit(Submission());
         _processes[0].Writes(StreamLines.Init);
 
-        var exited = _runner.InterruptAsync("card");
+        Task exited = _runner.InterruptAsync("card");
         Assert.That(exited.IsCompleted, Is.False);
         Assert.That(_processes[0].Input.Last(), Does.Contain("interrupt"));
 
@@ -258,7 +258,7 @@ public class HeadlessRunnerTests
         _runner.Submit(Submission());
         _processes[0].Completes(0.1m);
 
-        var log = _runner.StateOf("card")!.LogPath!;
+        string log = _runner.StateOf("card")!.LogPath!;
         Assert.That(File.ReadAllLines(log), Has.Length.EqualTo(2));
     }
 
@@ -267,7 +267,7 @@ public class HeadlessRunnerTests
     {
         _runner.Submit(Submission("a"));
         _runner.Submit(Submission("b"));
-        var stopped = false;
+        bool stopped = false;
         _runner.Heads = folders =>
         {
             // Prepare reads the repositories' HEADs before the process starts: the stop lands then.
@@ -312,7 +312,7 @@ public class HeadlessRunnerTests
     {
         _runner = new HeadlessRunner(new FailingLedger(), () => _settings, _clock, (request, line, exited) =>
             {
-                var process = new FakeHeadlessProcess(request, line, exited);
+                FakeHeadlessProcess process = new FakeHeadlessProcess(request, line, exited);
                 _processes.Add(process);
 
                 return process;
@@ -337,7 +337,7 @@ public class HeadlessRunnerTests
         _processes[0].Exits(1);
         _processes[1].Completes(0.3m);
 
-        var last = _runner.StateOf("card")!.Last!;
+        RunRecord last = _runner.StateOf("card")!.Last!;
         Assert.That(last.Outcome, Is.EqualTo(RunOutcome.StoppedAtLimit));
         Assert.That(last.IsHandoffRun, Is.False);
     }

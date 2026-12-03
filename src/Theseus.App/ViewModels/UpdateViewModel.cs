@@ -33,7 +33,7 @@ public sealed class UpdateViewModel : ObservableObject
     /// <param name="install">Runs a verified installer and closes Theseus, given its path.</param>
     /// <param name="signature">
     /// Checks the installer's signature before it runs. None by default until releases are signed; then
-    /// <c>new AuthenticodeSignature(AuthenticodeSignature.TheseusPublisher)</c> (Nigel, 2026-12-02).
+    /// <c>new AuthenticodeSignature(AuthenticodeSignature.TheseusPublisher)</c>.
     /// </param>
     public UpdateViewModel(IReleaseFeed feed, string currentVersion, string downloadDirectory, Action<string> install,
         IInstallerSignature? signature = null)
@@ -230,7 +230,7 @@ public sealed class UpdateViewModel : ObservableObject
 
         try
         {
-            var latest = await _feed.LatestAsync(cancellationToken);
+            AvailableRelease? latest = await _feed.LatestAsync(cancellationToken);
 
             if (latest is null)
             {

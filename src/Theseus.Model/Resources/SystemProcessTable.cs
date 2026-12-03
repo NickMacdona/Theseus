@@ -9,7 +9,7 @@ namespace Theseus.Model.Resources;
 ///
 /// Opening each process in turn would not work for the two processes that matter most here:
 /// Defender's engine, and the virtual machine Docker's containers run in. Both belong to the system,
-/// and an unelevated process cannot open either (measured 2026-11-06: error 5 for both). This call
+/// and an unelevated process cannot open either. This call
 /// needs no process handle, so it sees them. It also costs one system call for the whole machine
 /// instead of one per process.
 /// </summary>
@@ -37,22 +37,22 @@ public static class SystemProcessTable
     /// <summary>Takes the table, or returns an empty one if the operating system refuses.</summary>
     public static ProcessTable Capture()
     {
-        var now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = DateTimeOffset.UtcNow;
 
         if (IntPtr.Size != 8)
         {
             return ProcessTable.Empty(now);
         }
 
-        var (idle, total) = ProcessorTimes();
-        var buffer = IntPtr.Zero;
+        (long idle, long total) = ProcessorTimes();
+        nint buffer = IntPtr.Zero;
 
         try
         {
             while (true)
             {
                 buffer = Marshal.AllocHGlobal(_bufferSize);
-                var status = NtQuerySystemInformation(SystemProcessInformation, buffer, _bufferSize, out var needed);
+                int status = NtQuerySystemInformation(SystemProcessInformation, buffer, _bufferSize, out int needed);
 
                 if (status == InfoLengthMismatch)
                 {
@@ -84,15 +84,15 @@ public static class SystemProcessTable
 
     private static List<ProcessCounters> Walk(IntPtr buffer)
     {
-        var processes = new List<ProcessCounters>();
-        var offset = 0;
+        List<ProcessCounters> processes = new List<ProcessCounters>();
+        int offset = 0;
 
         while (true)
         {
-            var entry = buffer + offset;
-            var nameLength = (ushort)Marshal.ReadInt16(entry, ImageNameLength);
-            var nameBuffer = Marshal.ReadIntPtr(entry, ImageNameBuffer);
-            var image = nameBuffer == IntPtr.Zero ? "Idle" : Marshal.PtrToStringUni(nameBuffer, nameLength / 2);
+            nint entry = buffer + offset;
+            ushort nameLength = (ushort)Marshal.ReadInt16(entry, ImageNameLength);
+            nint nameBuffer = Marshal.ReadIntPtr(entry, ImageNameBuffer);
+            string image = nameBuffer == IntPtr.Zero ? "Idle" : Marshal.PtrToStringUni(nameBuffer, nameLength / 2);
 
             processes.Add(new ProcessCounters(
                 (int)Marshal.ReadInt64(entry, UniqueProcessId),
@@ -105,7 +105,7 @@ public static class SystemProcessTable
                 + Marshal.ReadInt64(entry, WriteOperationCount)
                 + Marshal.ReadInt64(entry, OtherOperationCount)));
 
-            var next = Marshal.ReadInt32(entry, NextEntryOffset);
+            int next = Marshal.ReadInt32(entry, NextEntryOffset);
 
             if (next == 0)
             {
@@ -117,7 +117,7 @@ public static class SystemProcessTable
     }
 
     private static (long Idle, long Total) ProcessorTimes() =>
-        GetSystemTimes(out var idle, out var kernel, out var user) ? (idle, kernel + user) : (0, 0);
+        GetSystemTimes(out long idle, out long kernel, out long user) ? (idle, kernel + user) : (0, 0);
 
     [DllImport("ntdll.dll")]
     private static extern int NtQuerySystemInformation(int informationClass, IntPtr buffer, int length, out int needed);

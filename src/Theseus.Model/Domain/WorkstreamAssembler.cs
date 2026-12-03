@@ -17,7 +17,7 @@ public static class WorkstreamAssembler
         ArgumentNullException.ThrowIfNull(plans);
         ArgumentNullException.ThrowIfNull(sidecars);
 
-        var byKey = sidecars.ToDictionary(sidecar => sidecar.Key, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, WorkstreamSidecar> byKey = sidecars.ToDictionary(sidecar => sidecar.Key, StringComparer.OrdinalIgnoreCase);
 
         return plans
             .Select(entry => Build(entry.Key, entry.Value, byKey.GetValueOrDefault(entry.Key)))
@@ -30,7 +30,7 @@ public static class WorkstreamAssembler
     public static DateTimeOffset ParseWrittenAt(string? writtenAt)
     {
         if (DateTime.TryParse(writtenAt, CultureInfo.InvariantCulture,
-                DateTimeStyles.AllowWhiteSpaces, out var parsed))
+                DateTimeStyles.AllowWhiteSpaces, out DateTime parsed))
         {
             return new DateTimeOffset(DateTime.SpecifyKind(parsed, DateTimeKind.Local));
         }

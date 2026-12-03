@@ -34,7 +34,7 @@ public class LinkBookLoggingTests
     [Test]
     public void Add_LogsALinkMade()
     {
-        var link = _book.Add(LinkKind.HandsOver, "token-spike", "auth-implementation", output: @"C:\work\REPORT.md").Link!;
+        Link link = _book.Add(LinkKind.HandsOver, "token-spike", "auth-implementation", output: @"C:\work\REPORT.md").Link!;
 
         Assert.That(Log(), Does.Contain($"Link {link.Id} made by board: HandsOver token-spike -> auth-implementation, output C:\\work\\REPORT.md"));
     }
@@ -53,7 +53,7 @@ public class LinkBookLoggingTests
     [Test]
     public void Remove_LogsTheLinkRemoved()
     {
-        var link = _book.Add(LinkKind.HandsOver, "auth-research", "token-spike").Link!;
+        Link link = _book.Add(LinkKind.HandsOver, "auth-research", "token-spike").Link!;
 
         _book.Remove(link.Id);
 
@@ -63,7 +63,7 @@ public class LinkBookLoggingTests
     [Test]
     public void Satisfy_LogsARefusalWithItsReason()
     {
-        var link = _book.Add(LinkKind.HandsOver, "auth-research", "token-spike").Link!;
+        Link link = _book.Add(LinkKind.HandsOver, "auth-research", "token-spike").Link!;
 
         _book.Satisfy(link.Id, "read it");
 

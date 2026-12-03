@@ -74,8 +74,8 @@ public static class SessionClosing
             return false;
         }
 
-        var handed = delivered.DeliveredUtc ?? delivered.RequestedUtc;
-        var currentBeforeTheStop = sessionStartedUtc is { } started && written >= started
+        DateTimeOffset handed = delivered.DeliveredUtc ?? delivered.RequestedUtc;
+        bool currentBeforeTheStop = sessionStartedUtc is { } started && written >= started
                                    && statusSinceUtc is { } idleSince && idleSince >= handed && idleSince <= handed + AnswerWindow;
 
         if (written < delivered.RequestedUtc && !currentBeforeTheStop)

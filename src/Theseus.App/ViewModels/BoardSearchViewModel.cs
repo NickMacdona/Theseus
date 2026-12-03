@@ -4,7 +4,7 @@ using Theseus.Model.Finding;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The board's search box and tag filter (card-search-and-tags, Nigel 2026-11-21): what is typed, what is ticked, whether
+/// The board's search box and tag filter: what is typed, what is ticked, whether
 /// the rest is dimmed or hidden, and what the status bar and the title line say about it. The board applies it; this
 /// holds the owner's choices and the readings the board gives back.
 /// </summary>
@@ -76,11 +76,11 @@ public sealed class BoardSearchViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(inUse);
         ArgumentNullException.ThrowIfNull(colourOf);
         TagRows.Clear();
-        var filtered = Filter.Tags;
-        var rows = inUse.Concat(filtered.Where(tag => inUse.All(use => use.Tag != tag)).Select(tag => new TagCount(tag, 0)))
+        IReadOnlyList<string> filtered = Filter.Tags;
+        IOrderedEnumerable<TagCount> rows = inUse.Concat(filtered.Where(tag => inUse.All(use => use.Tag != tag)).Select(tag => new TagCount(tag, 0)))
             .OrderBy(use => use.Tag, StringComparer.Ordinal);
 
-        foreach (var use in rows)
+        foreach (TagCount? use in rows)
         {
             TagRows.Add(new TagFilterRowViewModel(use.Tag, use.Count, colourOf(use.Tag), filtered.Contains(use.Tag), Tick));
         }
@@ -99,7 +99,7 @@ public sealed class BoardSearchViewModel : ObservableObject
             return;
         }
 
-        var parts = _text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+        IEnumerable<string> parts = _text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .Select(part => part.StartsWith('#') && TagNames.Normalise(part[1..]) == from ? (to is null ? null : "#" + to) : part)
             .OfType<string>();
         Text = string.Join(' ', parts);
@@ -108,9 +108,9 @@ public sealed class BoardSearchViewModel : ObservableObject
     // The list's ticks and the button's count follow both the ticked tags and the #tags typed (review T4).
     private void ShowTicks()
     {
-        var filtered = Filter.Tags;
+        IReadOnlyList<string> filtered = Filter.Tags;
 
-        foreach (var row in TagRows)
+        foreach (TagFilterRowViewModel row in TagRows)
         {
             row.Show(filtered.Contains(row.Tag));
         }
@@ -218,9 +218,9 @@ public sealed class BoardSearchViewModel : ObservableObject
         }
 
         // Moved and inserted, never cleared: clearing the list the box shows empties its text, and with it the search (review R2).
-        for (var index = 0; index < _history.Items.Count; index++)
+        for (int index = 0; index < _history.Items.Count; index++)
         {
-            var at = History.IndexOf(_history.Items[index]);
+            int at = History.IndexOf(_history.Items[index]);
 
             if (at < 0)
             {
@@ -310,8 +310,8 @@ public sealed class BoardSearchViewModel : ObservableObject
 
     private string Describe()
     {
-        var filter = Filter;
-        var parts = filter.Tags.Select(tag => "#" + tag).Concat(filter.Query.Words);
+        CardFilter filter = Filter;
+        IEnumerable<string> parts = filter.Tags.Select(tag => "#" + tag).Concat(filter.Query.Words);
 
         return $"'{string.Join(' ', parts)}'";
     }

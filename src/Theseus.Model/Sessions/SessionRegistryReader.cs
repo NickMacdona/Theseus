@@ -35,13 +35,13 @@ public sealed class SessionRegistryReader : IClaudeSessionRegistry
             return SessionRegistrySnapshot.Empty;
         }
 
-        var live = new List<LiveSession>();
-        var corpses = 0;
-        var unreadable = 0;
+        List<LiveSession> live = new List<LiveSession>();
+        int corpses = 0;
+        int unreadable = 0;
 
-        foreach (var file in Directory.EnumerateFiles(_directory, "*.json"))
+        foreach (string file in Directory.EnumerateFiles(_directory, "*.json"))
         {
-            var entry = TryRead(file);
+            SessionRegistryEntry? entry = TryRead(file);
             if (entry is null)
             {
                 unreadable++;
@@ -84,7 +84,7 @@ public sealed class SessionRegistryReader : IClaudeSessionRegistry
 
     private bool IsAlive(SessionRegistryEntry entry)
     {
-        var actual = _probe.GetStartFileTime(entry.Pid);
+        string? actual = _probe.GetStartFileTime(entry.Pid);
 
         return actual is not null
             && !string.IsNullOrWhiteSpace(entry.ProcStart)
@@ -104,7 +104,7 @@ public sealed class SessionRegistryReader : IClaudeSessionRegistry
     /// </summary>
     private static SessionRegistryEntry? TryRead(string file)
     {
-        for (var attempt = 1; ; attempt++)
+        for (int attempt = 1; ; attempt++)
         {
             try
             {

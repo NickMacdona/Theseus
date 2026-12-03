@@ -73,7 +73,7 @@ public class TransportErrorTests
     [Test]
     public void AnErrorAlreadyTriedFor_IsNotTriedAgain_ButTheNextErrorIs_AfterALongerWait()
     {
-        var later = At.AddMinutes(3);
+        DateTimeOffset later = At.AddMinutes(3);
 
         Assert.Multiple(() =>
         {

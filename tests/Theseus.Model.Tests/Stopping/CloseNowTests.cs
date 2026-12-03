@@ -15,10 +15,10 @@ public class CloseNowTests
     [Test]
     public void APressOnAStopThatTypedNothing_MakesTheAttempt()
     {
-        var exits = Failed(ExitResult.FocusLost);
-        var attempted = false;
+        ExitsTyped exits = Failed(ExitResult.FocusLost);
+        bool attempted = false;
 
-        var decision = exits.TryCloseNow(Request(), () =>
+        CloseDecision? decision = exits.TryCloseNow(Request(), () =>
         {
             attempted = true;
 
@@ -32,9 +32,9 @@ public class CloseNowTests
     [Test]
     public void APressWhenNotOffered_AttemptsNothing()
     {
-        var attempted = false;
+        bool attempted = false;
 
-        var decision = Failed(ExitResult.Refused).TryCloseNow(Request(), () =>
+        CloseDecision? decision = Failed(ExitResult.Refused).TryCloseNow(Request(), () =>
         {
             attempted = true;
 
@@ -50,7 +50,7 @@ public class CloseNowTests
     [TestCase(CloseVerdict.Retire)]
     public void APressWhenTheSessionIsNotReady_LeavesNothingToRetryLater(CloseVerdict verdict)
     {
-        var exits = Failed(ExitResult.FocusLost);
+        ExitsTyped exits = Failed(ExitResult.FocusLost);
 
         exits.TryCloseNow(Request(), () => new CloseDecision(verdict));
 
@@ -78,7 +78,7 @@ public class CloseNowTests
 
     private static ExitsTyped Failed(ExitResult result)
     {
-        var exits = new ExitsTyped();
+        ExitsTyped exits = new ExitsTyped();
         exits.Attempted(Request(), new ExitAttempt(result, Asked.AddMinutes(2)));
 
         return exits;

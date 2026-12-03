@@ -11,7 +11,7 @@ public class WorkstreamIdentityTests
     [Test]
     public void For_TellsTheSessionWhichWorkstreamItIs()
     {
-        var identity = WorkstreamIdentity.For(Workstream(), Handoff);
+        string identity = WorkstreamIdentity.For(Workstream(), Handoff);
 
         Assert.That(identity, Does.Contain("Contact form validation"));
         Assert.That(identity, Does.Contain("contact-forms"));
@@ -26,7 +26,7 @@ public class WorkstreamIdentityTests
     [Test]
     public void For_WarnsThatTheNotesNearbyBelongToOtherWorkstreams()
     {
-        var identity = WorkstreamIdentity.For(Workstream(), Handoff);
+        string identity = WorkstreamIdentity.For(Workstream(), Handoff);
 
         Assert.That(identity, Does.Contain("Other workstreams"));
         Assert.That(identity, Does.Contain("say so rather than doing it"),
@@ -36,7 +36,7 @@ public class WorkstreamIdentityTests
     [Test]
     public void For_FallsBackToTheKeyWhenAWorkstreamHasNoTitle()
     {
-        var identity = WorkstreamIdentity.For(Workstream() with { Title = "  " }, Handoff);
+        string identity = WorkstreamIdentity.For(Workstream() with { Title = "  " }, Handoff);
 
         Assert.That(identity, Does.Contain("\"contact-forms\""));
     }
@@ -49,7 +49,7 @@ public class WorkstreamIdentityTests
     [Test]
     public void For_TellsASessionWhereToRecordAnIssueItRaises()
     {
-        var identity = WorkstreamIdentity.For(Workstream(), Handoff, @"C:\plans\contact-forms.json");
+        string identity = WorkstreamIdentity.For(Workstream(), Handoff, @"C:\plans\contact-forms.json");
 
         Assert.That(identity, Does.Contain(@"C:\plans\contact-forms.json"));
         Assert.That(identity, Does.Contain("jiraKeys"));
@@ -65,7 +65,7 @@ public class WorkstreamIdentityTests
     [Test]
     public void For_UsesTheWordingFromSettingsInPlaceOfTheBuiltInText()
     {
-        var identity = WorkstreamIdentity.For(Workstream(), Handoff, template: "Workstream {title} ({key}); notes at {handoff}.");
+        string identity = WorkstreamIdentity.For(Workstream(), Handoff, template: "Workstream {title} ({key}); notes at {handoff}.");
 
         Assert.That(identity, Is.EqualTo($"Workstream Contact form validation (contact-forms); notes at {Handoff}."));
     }
@@ -73,7 +73,7 @@ public class WorkstreamIdentityTests
     [Test]
     public void For_FillsInThePlanFileWhenThereIsOne()
     {
-        var identity = WorkstreamIdentity.For(Workstream(), Handoff, @"C:\plans\contact-forms.json", "Card: {plan}");
+        string identity = WorkstreamIdentity.For(Workstream(), Handoff, @"C:\plans\contact-forms.json", "Card: {plan}");
 
         Assert.That(identity, Is.EqualTo(@"Card: C:\plans\contact-forms.json"));
     }
@@ -81,7 +81,7 @@ public class WorkstreamIdentityTests
     [Test]
     public void For_LeavesOutALineNamingThePlanFileWhenThereIsNone()
     {
-        var identity = WorkstreamIdentity.For(Workstream(), Handoff, template: "Line one.\r\nYour card is {plan}.\nLine three.");
+        string identity = WorkstreamIdentity.For(Workstream(), Handoff, template: "Line one.\r\nYour card is {plan}.\nLine three.");
 
         Assert.That(identity, Is.EqualTo($"Line one.{Environment.NewLine}Line three."));
     }
@@ -98,9 +98,9 @@ public class WorkstreamIdentityTests
     [Test]
     public void DefaultTemplate_LeavesNoPlaceholderUnfilled()
     {
-        var identity = WorkstreamIdentity.For(Workstream(), Handoff, @"C:\plans\contact-forms.json");
+        string identity = WorkstreamIdentity.For(Workstream(), Handoff, @"C:\plans\contact-forms.json");
 
-        foreach (var placeholder in new[] { WorkstreamIdentity.TitlePlaceholder, WorkstreamIdentity.KeyPlaceholder,
+        foreach (string? placeholder in new[] { WorkstreamIdentity.TitlePlaceholder, WorkstreamIdentity.KeyPlaceholder,
                      WorkstreamIdentity.PlanPlaceholder, SessionOpening.HandoffPlaceholder })
         {
             Assert.That(identity, Does.Not.Contain(placeholder));

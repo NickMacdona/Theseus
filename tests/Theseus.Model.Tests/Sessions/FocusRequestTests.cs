@@ -39,7 +39,7 @@ public class FocusRequestTests
     [Test]
     public void ArgumentsFor_AndSessionIdIn_AgreeOnWhatWasAsked()
     {
-        var arguments = FocusRequest.ArgumentsFor("abc-123").Replace("\"", string.Empty).Split(' ');
+        string[] arguments = FocusRequest.ArgumentsFor("abc-123").Replace("\"", string.Empty).Split(' ');
 
         Assert.That(FocusRequest.SessionIdIn(arguments), Is.EqualTo("abc-123"));
     }

@@ -34,7 +34,7 @@ public class HookPromptTests
     [Test]
     public void APermissionPrompt_IsRecorded_AsClaudeCodeSendsIt()
     {
-        var input = StopHookInput.Parse($$"""
+        StopHookInput input = StopHookInput.Parse($$"""
             {"session_id":"{{SessionId}}","transcript_path":"t.jsonl","cwd":"C:\\work","hook_event_name":"Notification",
              "message":"Claude needs your permission to use Bash","notification_type":"permission_prompt"}
             """)!;
@@ -74,7 +74,7 @@ public class HookPromptTests
     [Test]
     public void TheLaunchSettings_RegisterTheHookOnExactlyThePromptsThatStopASession()
     {
-        var notification = JsonDocument.Parse(TheseusHookSettings.Json(@"C:\Theseus\Theseus.Hook.exe")).RootElement
+        JsonElement notification = JsonDocument.Parse(TheseusHookSettings.Json(@"C:\Theseus\Theseus.Hook.exe")).RootElement
             .GetProperty("hooks").GetProperty("Notification")[0];
 
         Assert.That(notification.GetProperty("matcher").GetString(), Is.EqualTo("permission_prompt|elicitation_dialog"));

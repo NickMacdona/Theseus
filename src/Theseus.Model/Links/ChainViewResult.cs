@@ -18,5 +18,5 @@ public sealed record ChainViewResult(
     IReadOnlyCollection<string> Unfold)
 {
     /// <summary>A row's visibility; a key it does not know is hidden.</summary>
-    public ChainVisibility Of(string key) => Visibility.TryGetValue(key, out var visibility) ? visibility : ChainVisibility.Hidden;
+    public ChainVisibility Of(string key) => Visibility.TryGetValue(key, out ChainVisibility visibility) ? visibility : ChainVisibility.Hidden;
 }

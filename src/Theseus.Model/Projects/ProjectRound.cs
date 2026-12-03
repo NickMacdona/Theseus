@@ -2,7 +2,7 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// One round of a project: a row of its <c>## Rounds</c> table, begun when the owner changed the requirements and work
-/// went back to research (1.1f B6; Nigel chose the Rounds table with a Round line, 2026-11-21).
+/// went back to research.
 /// </summary>
 /// <param name="Number">Its number, from 1.</param>
 /// <param name="Name">Its name, such as "GUI parity".</param>

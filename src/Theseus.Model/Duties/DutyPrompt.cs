@@ -23,14 +23,14 @@ public static class DutyPrompt
         ArgumentNullException.ThrowIfNull(duty);
         ArgumentNullException.ThrowIfNull(changes);
 
-        var state = duty.State;
-        var last = state.LastRunUtc is { } at
+        DutyRunState state = duty.State;
+        string last = state.LastRunUtc is { } at
             ? $"last run {TimeZoneInfo.ConvertTime(at, zone).ToString("HH:mm", CultureInfo.InvariantCulture)}, {Word(state.LastOutcome)}"
             : "first run";
-        var catchingUp = missed > 0 ? $"; catching up: {missed} run{(missed == 1 ? string.Empty : "s")} missed" : string.Empty;
-        var header = $"Duty \"{duty.Name}\" ({duty.Cadence.Describe()}; run {state.RunCount + 1}; {last}{catchingUp}).";
-        var since = changes.Count == 0 ? NothingRecorded : string.Join(Environment.NewLine, changes.Select(each => $"- {each}"));
-        var lead = changes.Count == 0 ? "Since the last run, as far as Theseus knows: " : $"Since the last run, as far as Theseus knows:{Environment.NewLine}";
+        string catchingUp = missed > 0 ? $"; catching up: {missed} run{(missed == 1 ? string.Empty : "s")} missed" : string.Empty;
+        string header = $"Duty \"{duty.Name}\" ({duty.Cadence.Describe()}; run {state.RunCount + 1}; {last}{catchingUp}).";
+        string since = changes.Count == 0 ? NothingRecorded : string.Join(Environment.NewLine, changes.Select(each => $"- {each}"));
+        string lead = changes.Count == 0 ? "Since the last run, as far as Theseus knows: " : $"Since the last run, as far as Theseus knows:{Environment.NewLine}";
 
         return string.Join(Environment.NewLine + Environment.NewLine,
             $"{header} {duty.Instruction}",

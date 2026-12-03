@@ -90,7 +90,7 @@ public sealed class MarkdownBox : DockPanel
         SetDock(tabs, Dock.Right);
         bar.Children.Add(tabs);
 
-        var tools = new StackPanel { Orientation = Orientation.Horizontal };
+        StackPanel tools = new StackPanel { Orientation = Orientation.Horizontal };
         tools.Children.Add(Tool(MarkdownAction.Bold, "B", "Bold", "Ctrl+B", text: true, weight: FontWeights.Bold));
         tools.Children.Add(Tool(MarkdownAction.Italic, "I", "Italic", "Ctrl+I", text: true, style: FontStyles.Italic));
         tools.Children.Add(Tool(MarkdownAction.Heading, "H", "Heading", text: true));
@@ -104,7 +104,7 @@ public sealed class MarkdownBox : DockPanel
 
         SetDock(bar, Dock.Top);
         Children.Add(bar);
-        var body = new Grid();
+        Grid body = new Grid();
         body.Children.Add(Editor);
         body.Children.Add(_viewer);
         Children.Add(body);
@@ -179,7 +179,7 @@ public sealed class MarkdownBox : DockPanel
             return;
         }
 
-        var change = MarkdownFormat.Apply(action, Editor.Text, Editor.SelectionStart, Editor.SelectionLength);
+        MarkdownChange change = MarkdownFormat.Apply(action, Editor.Text, Editor.SelectionStart, Editor.SelectionLength);
         Editor.BeginChange();
         Editor.Select(change.Start, change.Length);
         Editor.SelectedText = change.Replacement;
@@ -225,7 +225,7 @@ public sealed class MarkdownBox : DockPanel
         FontWeight? weight = null, FontStyle? style = null)
     {
         string toolTip = key is not null ? $"{name} ({key})" : explanation is not null ? $"{name}: {explanation}" : name;
-        var button = new Button { Content = glyph, ToolTip = toolTip, Tag = toolTip, Focusable = false };
+        Button button = new Button { Content = glyph, ToolTip = toolTip, Tag = toolTip, Focusable = false };
         button.SetResourceReference(StyleProperty, "ToolButton");
 
         if (text)
@@ -303,7 +303,7 @@ public sealed class MarkdownBox : DockPanel
         Editor.IsReadOnly = IsReadOnly;
 
         // A disabled button says why (1.1e AC 6a).
-        foreach (var tool in _tools)
+        foreach (ButtonBase tool in _tools)
         {
             tool.IsEnabled = !IsReadOnly && !_isPreviewing;
             tool.ToolTip = IsReadOnly ? ReadOnlyReason

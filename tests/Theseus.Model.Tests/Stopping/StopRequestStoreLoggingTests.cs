@@ -5,7 +5,7 @@ namespace Theseus.Tests.Stopping;
 
 /// <summary>
 /// What the stop store records in the Theseus log, and how a stop asked for again is treated
-/// (resumed-stop, fix pass 2, 2026-11-18).
+/// .
 /// </summary>
 [TestFixture]
 public class StopRequestStoreLoggingTests
@@ -52,7 +52,7 @@ public class StopRequestStoreLoggingTests
         _store.Write(Request(Asked));
         _store.Claim(SessionId);
 
-        var gone = _store.Sweep(Asked.AddHours(5), finished: _ => true);
+        int gone = _store.Sweep(Asked.AddHours(5), finished: _ => true);
 
         Assert.That(gone, Is.EqualTo(1), "it is still removed");
         Assert.That(Log(), Does.Not.Contain("did not finish"));
@@ -66,7 +66,7 @@ public class StopRequestStoreLoggingTests
     public void Write_StartsAFreshStop_WhenTheWaitingOneIsFromAnEarlierRunOfTheSession()
     {
         _store.Write(Request(Asked));
-        var resumed = Asked.AddMinutes(3);
+        DateTimeOffset resumed = Asked.AddMinutes(3);
 
         _store.Write(Request(Asked.AddMinutes(4)), sessionStartedUtc: resumed);
 
@@ -77,7 +77,7 @@ public class StopRequestStoreLoggingTests
     [Test]
     public void Write_KeepsTheFirstTime_WhenTheWaitingOneIsFromThisRunOfTheSession()
     {
-        var started = Asked.AddMinutes(-10);
+        DateTimeOffset started = Asked.AddMinutes(-10);
         _store.Write(Request(Asked));
 
         _store.Write(Request(Asked.AddSeconds(37)), sessionStartedUtc: started);

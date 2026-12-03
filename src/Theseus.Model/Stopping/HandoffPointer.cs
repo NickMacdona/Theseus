@@ -4,7 +4,7 @@ namespace Theseus.Model.Stopping;
 
 /// <summary>
 /// A card's own handover file, given when it stops sharing one: named for its key, beside the shared file, and
-/// starting with a line that says where its notes were, so nothing is lost (handoff-names AC 2, Nigel 2026-11-19).
+/// starting with a line that says where its notes were, so nothing is lost.
 /// </summary>
 public static class HandoffPointer
 {

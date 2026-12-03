@@ -34,7 +34,7 @@ public sealed class ClaudeAccountReader
     /// <summary>The signed-in account, or an empty one when it cannot be established.</summary>
     public ClaudeAccount Read()
     {
-        var account = FromConfig();
+        ClaudeAccount account = FromConfig();
 
         return account with { SubscriptionType = FromCredentials() };
     }
@@ -48,7 +48,7 @@ public sealed class ClaudeAccountReader
 
         using (document)
         {
-            return document.RootElement.TryGetProperty("oauthAccount", out var oauth)
+            return document.RootElement.TryGetProperty("oauthAccount", out JsonElement oauth)
                 ? new ClaudeAccount(Text(oauth, "emailAddress"), Text(oauth, "organizationName"), null)
                 : new ClaudeAccount(null, null, null);
         }
@@ -63,7 +63,7 @@ public sealed class ClaudeAccountReader
 
         using (document)
         {
-            return document.RootElement.TryGetProperty("claudeAiOauth", out var oauth)
+            return document.RootElement.TryGetProperty("claudeAiOauth", out JsonElement oauth)
                 ? Text(oauth, "subscriptionType")
                 : null;
         }
@@ -73,7 +73,7 @@ public sealed class ClaudeAccountReader
     {
         try
         {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+            using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read,
                 FileShare.ReadWrite | FileShare.Delete);
 
             return JsonDocument.Parse(stream);
@@ -89,7 +89,7 @@ public sealed class ClaudeAccountReader
     }
 
     private static string? Text(JsonElement element, string property) =>
-        element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
+        element.TryGetProperty(property, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
 }

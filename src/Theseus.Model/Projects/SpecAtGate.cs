@@ -39,7 +39,7 @@ public sealed record SpecAtGate(string Project, string Slug, string ContentHash,
             return this;
         }
 
-        var text = IsRule ? BugArtefacts.RuleText(file) : file;
+        string? text = IsRule ? BugArtefacts.RuleText(file) : file;
 
         return text is null ? null : this with { Text = text, ContentHash = SpecIdentity.Hash(text) };
     }
@@ -52,7 +52,7 @@ public sealed record SpecAtGate(string Project, string Slug, string ContentHash,
     {
         ArgumentNullException.ThrowIfNull(artefacts);
 
-        var (text, hash) = pipeline == PipelineKind.Bug
+        (string? text, string? hash) = pipeline == PipelineKind.Bug
             ? (BugArtefacts.RuleText(artefacts.FixText), artefacts.RuleHash)
             : (artefacts.SpecText, artefacts.SpecHash);
 
@@ -72,11 +72,11 @@ public sealed record SpecAtGate(string Project, string Slug, string ContentHash,
     /// </summary>
     public string QuestionFor(string? cardTitle, ReportedAcceptance? report = null, bool cardIsRunning = true)
     {
-        var noun = IsRule ? "rule" : "spec";
-        var said = report is null
+        string noun = IsRule ? "rule" : "spec";
+        string said = report is null
             ? string.Empty
             : $"{Environment.NewLine}{Environment.NewLine}{report.CardTitle}'s session reports you said: \"{report.OwnerWords}\"";
-        var tells = cardTitle is null
+        string tells = cardTitle is null
             ? $"{Environment.NewLine}{Environment.NewLine}No card works it, so no session will be told."
             : cardIsRunning
                 ? $"{Environment.NewLine}{Environment.NewLine}Theseus then tells {cardTitle} to carry on to the plan."

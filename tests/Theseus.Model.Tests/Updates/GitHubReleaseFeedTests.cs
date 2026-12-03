@@ -8,7 +8,7 @@ public class GitHubReleaseFeedTests
     [Test]
     public void Parse_ReadsTheVersionInstallerChecksumsAndPage()
     {
-        var release = GitHubReleaseFeed.Parse(Release("v2026.10.29.21000"));
+        AvailableRelease? release = GitHubReleaseFeed.Parse(Release("v2026.10.29.21000"));
 
         Assert.That(release, Is.Not.Null);
         Assert.That(release!.Version, Is.EqualTo("2026.10.29.21000"));
@@ -40,7 +40,7 @@ public class GitHubReleaseFeedTests
     [Test]
     public void Newest_PicksTheNewestBuildStamp_PreReleasesIncluded()
     {
-        var list = $"[{Release("v2026.11.19.29130")},{Release("v2026.11.20.12909", flag: "prerelease")},{Release("v2026.11.18.31498")}]";
+        string list = $"[{Release("v2026.11.19.29130")},{Release("v2026.11.20.12909", flag: "prerelease")},{Release("v2026.11.18.31498")}]";
 
         Assert.That(GitHubReleaseFeed.Newest(list)!.Version, Is.EqualTo("2026.11.20.12909"));
     }
@@ -48,7 +48,7 @@ public class GitHubReleaseFeedTests
     [Test]
     public void Newest_PicksAReleaseFromMainWhenItIsNewerThanEveryPreRelease()
     {
-        var list = $"[{Release("v2026.11.20.12909", flag: "prerelease")},{Release("v2026.11.21.01000")}]";
+        string list = $"[{Release("v2026.11.20.12909", flag: "prerelease")},{Release("v2026.11.21.01000")}]";
 
         Assert.That(GitHubReleaseFeed.Newest(list)!.Version, Is.EqualTo("2026.11.21.01000"));
     }
@@ -56,7 +56,7 @@ public class GitHubReleaseFeedTests
     [Test]
     public void Newest_SkipsDraftsAndReleasesWithNoInstaller()
     {
-        var list = $"[{Release("v2026.11.22.01000", flag: "draft")},{Release("v2026.11.21.01000", installer: false)},{Release("v2026.11.20.12909")}]";
+        string list = $"[{Release("v2026.11.22.01000", flag: "draft")},{Release("v2026.11.21.01000", installer: false)},{Release("v2026.11.20.12909")}]";
 
         Assert.That(GitHubReleaseFeed.Newest(list)!.Version, Is.EqualTo("2026.11.20.12909"));
     }
@@ -77,7 +77,7 @@ public class GitHubReleaseFeedTests
 
     private static string Release(string tag, bool installer = true, string? flag = null)
     {
-        var assets = installer
+        string assets = installer
             ? $$"""
                 {"name":"Theseus.msi","browser_download_url":"https://github.com/nigelbasel/Theseus/releases/download/{{tag}}/Theseus.msi"},
                 {"name":"SHA256SUMS.txt","browser_download_url":"https://github.com/nigelbasel/Theseus/releases/download/{{tag}}/SHA256SUMS.txt"}

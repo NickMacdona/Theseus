@@ -7,7 +7,7 @@ using Theseus.Model.Locks;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The machine's locks on the board (Nigel, 2026-10-06): a panel at the side of the board, opened from the
+/// The machine's locks on the board: a panel at the side of the board, opened from the
 /// command bar like the live sessions panel, and a count in the status bar. Nigel reorders, cancels and
 /// releases from here and nowhere else. Every change to the book goes off the UI thread, because a
 /// change can clear up after a dead test run, which waits on Docker.
@@ -32,7 +32,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
     /// <summary>Creates the view over a lock book, refreshed on every change and twice a minute for the times.</summary>
     /// <param name="colourOf">
     /// The tab colour of the workstream a ticket belongs to, so each entry carries the colour of the
-    /// session it came from (Nigel, 2026-10-06), or null when no card matches.
+    /// session it came from, or null when no card matches.
     /// </param>
     /// <param name="containers">Docker's Testcontainers containers, for the unowned list; null leaves it empty.</param>
     /// <param name="idleOf">For a session hold whose session has idled half an hour or gone, how long; otherwise null.</param>
@@ -89,7 +89,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
     /// <summary>Resources asked for that nobody has ruled on yet; until then each is held alone.</summary>
     public string NeedsRuling { get; private set; } = string.Empty;
 
-    /// <summary>Where the panel's folds are kept between runs (Nigel, 2026-11-26); without one, they last as long as the panel.</summary>
+    /// <summary>Where the panel's folds are kept between runs; without one, they last as long as the panel.</summary>
     public Theseus.Model.Settings.ISettingsStore? Settings
     {
         get => _folds.Settings;
@@ -129,7 +129,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
     {
         get
         {
-            var busy = Rows.Select(row => row.Summary).Where(text => text.Length > 0).ToList();
+            List<string> busy = Rows.Select(row => row.Summary).Where(text => text.Length > 0).ToList();
 
             return busy.Count == 0 ? "Locks: all free" : string.Join("  ·  ", busy);
         }
@@ -144,14 +144,14 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
     /// <summary>Brings every row into line with the lock book.</summary>
     public void Refresh()
     {
-        var tickets = _book.Snapshot();
-        var now = _clock();
-        var table = _book.Table;
+        IReadOnlyList<LockTicket> tickets = _book.Snapshot();
+        DateTimeOffset now = _clock();
+        ResourceTable table = _book.Table;
 
         SyncRows(tickets, table);
         List<StoppedDeadlock> deadlocks = [.. _book.StoppedDeadlocks().Reverse().Take(10)];
 
-        foreach (var row in Rows)
+        foreach (LockRowViewModel row in Rows)
         {
             row.Update(tickets, now, _colourOf, table, _idleOf is null ? null : ticket => _idleOf(ticket, now),
                 deadlocks.Count(stopped => stopped.Resources.Contains(row.Name, StringComparer.Ordinal)));
@@ -198,7 +198,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
             .Concat(tickets.SelectMany(ticket => ticket.Claims).Select(claim => claim.Resource))
             .Distinct(StringComparer.Ordinal)];
 
-        for (var index = Rows.Count - 1; index >= 0; index--)
+        for (int index = Rows.Count - 1; index >= 0; index--)
         {
             if (!names.Contains(Rows[index].Name))
             {
@@ -206,9 +206,9 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
             }
         }
 
-        for (var index = 0; index < names.Count; index++)
+        for (int index = 0; index < names.Count; index++)
         {
-            var existing = Rows.FirstOrDefault(row => row.Name == names[index]);
+            LockRowViewModel? existing = Rows.FirstOrDefault(row => row.Name == names[index]);
 
             if (existing is null)
             {
@@ -223,7 +223,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
 
     private void SyncRulings(ResourceTable table)
     {
-        var ruled = table.Rules.Where(rule => rule.RuledBy is not null).ToList();
+        List<ResourceRule> ruled = table.Rules.Where(rule => rule.RuledBy is not null).ToList();
 
         if (ruled.Count == Rulings.Count && ruled.Select(rule => rule.Name).SequenceEqual(Rulings.Select(ruling => ruling.Name)))
         {
@@ -232,9 +232,9 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
 
         Rulings.Clear();
 
-        foreach (var rule in ruled)
+        foreach (ResourceRule? rule in ruled)
         {
-            var clashes = rule.ClashesWith.Count == 0 ? "nothing" : string.Join(", ", rule.ClashesWith);
+            string clashes = rule.ClashesWith.Count == 0 ? "nothing" : string.Join(", ", rule.ClashesWith);
             Rulings.Add(new LockRulingViewModel(rule.Name,
                 $"{rule.Name}: {rule.Capacity} slot(s), clashes with {clashes}. {rule.Why} ({rule.RuledBy}{(rule.RuledUtc is { } when ? $", {when.ToLocalTime():d MMM HH:mm}" : string.Empty)})",
                 Overturn));
@@ -250,7 +250,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
 
         target.Clear();
 
-        foreach (var item in items)
+        foreach (string item in items)
         {
             target.Add(item);
         }
@@ -260,7 +260,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
 
     private void UpdateUnowned(IReadOnlyList<TestContainer> unowned, IReadOnlyList<LockTicket> tickets, DateTimeOffset now)
     {
-        for (var index = Unowned.Count - 1; index >= 0; index--)
+        for (int index = Unowned.Count - 1; index >= 0; index--)
         {
             if (!unowned.Any(container => container.Id == Unowned[index].Id))
             {
@@ -268,10 +268,10 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
             }
         }
 
-        for (var index = 0; index < unowned.Count; index++)
+        for (int index = 0; index < unowned.Count; index++)
         {
-            var container = unowned[index];
-            var existing = Unowned.FirstOrDefault(entry => entry.Id == container.Id);
+            TestContainer container = unowned[index];
+            UnownedContainerViewModel? existing = Unowned.FirstOrDefault(entry => entry.Id == container.Id);
 
             if (existing is null)
             {
@@ -302,7 +302,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
         {
             try
             {
-                var listed = _containers.List();
+                IReadOnlyList<TestContainer> listed = _containers.List();
                 _dispatcher.BeginInvoke(() =>
                 {
                     _lastContainers = listed;

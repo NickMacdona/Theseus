@@ -34,7 +34,7 @@ public static class SpecGates
             return new OwnerGate("spec", null, OwnerGateStatus.NotWritten);
         }
 
-        var gate = spec.IsRule ? "rule" : "spec";
+        string gate = spec.IsRule ? "rule" : "spec";
 
         if (accepted is not null && string.Equals(accepted.ContentHash, spec.ContentHash, StringComparison.Ordinal))
         {
@@ -87,7 +87,7 @@ public static class SpecGates
     {
         ArgumentNullException.ThrowIfNull(gate);
         ArgumentNullException.ThrowIfNull(zone);
-        var what = $"The {gate.Gate} of {slug} in {project}";
+        string what = $"The {gate.Gate} of {slug} in {project}";
 
         return gate.Status switch
         {
@@ -113,7 +113,7 @@ public static class SpecGates
             return (null, "This workstream has no spec written, so there is nothing to accept.");
         }
 
-        var named = (version ?? string.Empty).Trim();
+        string named = (version ?? string.Empty).Trim();
 
         if (named.Length < 7 || !spec.ContentHash.StartsWith(named, StringComparison.OrdinalIgnoreCase))
         {

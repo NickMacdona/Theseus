@@ -143,7 +143,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
         StatusButtonText = status.ButtonText;
         StatusState = status.State;
 
-        var rows = status.Rows.Select(row => new CardItemRow(row.Text, null, row.Url, tooltip: row.Tooltip)).ToList();
+        List<CardItemRow> rows = status.Rows.Select(row => new CardItemRow(row.Text, null, row.Url, tooltip: row.Tooltip)).ToList();
 
         if (!rows.Select(row => row.Display + row.Url + row.Tooltip).SequenceEqual(StatusItems.Select(row => row.Display + row.Url + row.Tooltip)))
         {
@@ -332,7 +332,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
         }
 
         // The tooltip is compared too: a PR that cannot be opened says why there, and the reason changes with the
-        // card's repos (card-branches review should-fix 2, 2026-11-19).
+        // card's repos.
         if (!pullRequests.Select(row => row.Display + row.Url + row.Tooltip)
                 .SequenceEqual(PullRequestItems.Select(row => row.Display + row.Url + row.Tooltip)))
         {
@@ -868,7 +868,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
 
     /// <summary>
     /// Why Independent check… cannot run on this card, or null when it can: the dimmer second line of the card menu's item,
-    /// since a disabled menu item's tooltip alone is not plain view (Nigel, 2026-11-23; W30).
+    /// since a disabled menu item's tooltip alone is not plain view.
     /// </summary>
     public string? VerifyOffReason
     {
@@ -926,7 +926,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
 
     /// <summary>
     /// The project a scenario writer works for, which no project file names, so its <see cref="Workstream"/> carries none:
-    /// the board's search finds its project through it (Nigel, 2026-11-26: "nothing shows when I search for write holdout").
+    /// the board's search finds its project through it.
     /// Null for every other card.
     /// </summary>
     public string? ProjectOfRole { get; set; }
@@ -1015,12 +1015,12 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
 
     private string Since(string verb)
     {
-        var elapsed = Converters.RelativeTimeConverter.Format(LifecycleSinceUtc, DateTimeOffset.UtcNow);
+        string elapsed = Converters.RelativeTimeConverter.Format(LifecycleSinceUtc, DateTimeOffset.UtcNow);
 
         return string.IsNullOrEmpty(elapsed) ? verb : $"{verb} {elapsed}";
     }
 
-    /// <summary>The card's headless run: going, queued or ended, with its measured tokens and cost; empty for none (Nigel, 2026-11-24).</summary>
+    /// <summary>The card's headless run: going, queued or ended, with its measured tokens and cost; empty for none.</summary>
     public string HeadlessLine
     {
         get => _headlessLine;

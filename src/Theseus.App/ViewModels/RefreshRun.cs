@@ -60,10 +60,10 @@ public sealed class RefreshRun : ObservableObject
         {
             await _letTheWindowDraw();
             _refresh();
-            var found = $"Refreshed. {await _check()}";
+            string found = $"Refreshed. {await _check()}";
 
             // A warning the refresh itself gave stays: the finding follows it rather than replacing it.
-            var now = _notice();
+            string now = _notice();
             _say(string.IsNullOrWhiteSpace(now) || string.Equals(now, Started, StringComparison.Ordinal) ? found : $"{now} {found}");
         }
         finally

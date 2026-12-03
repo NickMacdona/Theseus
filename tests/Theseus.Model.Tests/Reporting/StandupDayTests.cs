@@ -14,9 +14,9 @@ public class StandupDayTests
     [Test]
     public void Monday_CoversFriday_TheWeekend_AndMondayMorning()
     {
-        var now = new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
+        DateTimeOffset now = new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
 
-        var window = StandupDay.For(new DateOnly(2026, 11, 30), now, London);
+        StandupDay window = StandupDay.For(new DateOnly(2026, 11, 30), now, London);
 
         Assert.Multiple(() =>
         {
@@ -30,9 +30,9 @@ public class StandupDayTests
     [Test]
     public void Friday_CoversThursday_AndFridayMorning()
     {
-        var now = new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero);
+        DateTimeOffset now = new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero);
 
-        var window = StandupDay.For(new DateOnly(2026, 11, 27), now, London);
+        StandupDay window = StandupDay.For(new DateOnly(2026, 11, 27), now, London);
 
         Assert.That(window.From, Is.EqualTo(new DateTimeOffset(2026, 11, 26, 0, 0, 0, TimeSpan.Zero)));
     }
@@ -40,9 +40,9 @@ public class StandupDayTests
     [Test]
     public void APastDay_EndsAtMidnightAfterIt()
     {
-        var now = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
+        DateTimeOffset now = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
 
-        var window = StandupDay.For(new DateOnly(2026, 11, 26), now, London);
+        StandupDay window = StandupDay.For(new DateOnly(2026, 11, 26), now, London);
 
         Assert.Multiple(() =>
         {
@@ -55,7 +55,7 @@ public class StandupDayTests
     [Test]
     public void ASaturday_CoversFriday()
     {
-        var now = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
+        DateTimeOffset now = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
 
         Assert.That(StandupDay.For(new DateOnly(2026, 11, 28), now, London).Since, Is.EqualTo(new DateOnly(2026, 11, 27)));
     }
@@ -88,9 +88,9 @@ public class StandupDayTests
     [Test]
     public void ADayAfterTheClocksGoForward_StartsAtLocalMidnight()
     {
-        var now = new DateTimeOffset(2027, 3, 30, 9, 0, 0, TimeSpan.FromHours(1));
+        DateTimeOffset now = new DateTimeOffset(2027, 3, 30, 9, 0, 0, TimeSpan.FromHours(1));
 
-        var window = StandupDay.For(new DateOnly(2027, 3, 30), now, London);
+        StandupDay window = StandupDay.For(new DateOnly(2027, 3, 30), now, London);
 
         Assert.Multiple(() =>
         {

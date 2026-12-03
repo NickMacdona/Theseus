@@ -33,8 +33,8 @@ public static class CommandScan
         ArgumentNullException.ThrowIfNull(additionalDirectories);
         ArgumentNullException.ThrowIfNull(plugins);
 
-        var found = new List<CommandEntry>();
-        var personal = Path.GetFullPath(userClaudeDirectory);
+        List<CommandEntry> found = new List<CommandEntry>();
+        string personal = Path.GetFullPath(userClaudeDirectory);
 
         found.AddRange(Skills(Path.Combine(personal, "skills"), CommandOrigin.Personal, string.Empty));
         found.AddRange(Commands(Path.Combine(personal, "commands"), CommandOrigin.Personal, string.Empty));
@@ -42,9 +42,9 @@ public static class CommandScan
 
         if (!string.IsNullOrWhiteSpace(workingDirectory) && Directory.Exists(workingDirectory))
         {
-            foreach (var directory in UpToRepositoryRoot(workingDirectory))
+            foreach (string directory in UpToRepositoryRoot(workingDirectory))
             {
-                var claude = Path.Combine(directory, ".claude");
+                string claude = Path.Combine(directory, ".claude");
 
                 if (string.Equals(Path.GetFullPath(claude), personal, StringComparison.OrdinalIgnoreCase))
                 {
@@ -56,22 +56,22 @@ public static class CommandScan
                 found.AddRange(Agents(Path.Combine(claude, "agents"), CommandOrigin.Project, string.Empty));
             }
 
-            foreach (var (directory, relative) in DirectoryWalk.Below(workingDirectory, NestedDepth))
+            foreach ((string? directory, string? relative) in DirectoryWalk.Below(workingDirectory, NestedDepth))
             {
                 found.AddRange(Skills(Path.Combine(directory, ".claude", "skills"), CommandOrigin.Nested,
                     relative.Replace('\\', '/') + ":"));
             }
         }
 
-        foreach (var directory in additionalDirectories.Where(directory => !string.IsNullOrWhiteSpace(directory)))
+        foreach (string? directory in additionalDirectories.Where(directory => !string.IsNullOrWhiteSpace(directory)))
         {
             found.AddRange(Skills(Path.Combine(directory, ".claude", "skills"), CommandOrigin.AdditionalDirectory, string.Empty));
             found.AddRange(Agents(Path.Combine(directory, ".claude", "agents"), CommandOrigin.AdditionalDirectory, string.Empty));
         }
 
-        foreach (var plugin in plugins)
+        foreach (InstalledPlugin plugin in plugins)
         {
-            var prefix = plugin.Name + ":";
+            string prefix = plugin.Name + ":";
 
             found.AddRange(Skills(Path.Combine(plugin.InstallPath, "skills"), CommandOrigin.Plugin, prefix));
             found.AddRange(Commands(Path.Combine(plugin.InstallPath, "commands"), CommandOrigin.Plugin, prefix));
@@ -87,17 +87,17 @@ public static class CommandScan
 
     private static IEnumerable<CommandEntry> Skills(string directory, CommandOrigin origin, string prefix)
     {
-        foreach (var skill in DirectoryWalk.Children(directory))
+        foreach (string skill in DirectoryWalk.Children(directory))
         {
-            var file = Path.Combine(skill, "SKILL.md");
+            string file = Path.Combine(skill, "SKILL.md");
 
             if (!File.Exists(file))
             {
                 continue;
             }
 
-            var fields = Frontmatter.Read(DirectoryWalk.Text(file));
-            var name = origin == CommandOrigin.Plugin && fields.GetValueOrDefault("name") is { Length: > 0 } named
+            IReadOnlyDictionary<string, string> fields = Frontmatter.Read(DirectoryWalk.Text(file));
+            string name = origin == CommandOrigin.Plugin && fields.GetValueOrDefault("name") is { Length: > 0 } named
                 ? named
                 : Path.GetFileName(skill);
 
@@ -117,8 +117,8 @@ public static class CommandScan
     private static IEnumerable<CommandEntry> Agents(string directory, CommandOrigin origin, string prefix) =>
         DirectoryWalk.Files(directory, "*.md", recursive: true).Select(file =>
         {
-            var fields = Frontmatter.Read(DirectoryWalk.Text(file));
-            var name = fields.GetValueOrDefault("name") is { Length: > 0 } named
+            IReadOnlyDictionary<string, string> fields = Frontmatter.Read(DirectoryWalk.Text(file));
+            string name = fields.GetValueOrDefault("name") is { Length: > 0 } named
                 ? named
                 : Path.GetFileNameWithoutExtension(file);
 
@@ -128,13 +128,13 @@ public static class CommandScan
 
     private static IReadOnlyList<string> UpToRepositoryRoot(string directory)
     {
-        var chain = new List<string>();
+        List<string> chain = new List<string>();
 
-        for (var current = new DirectoryInfo(directory); current is not null; current = current.Parent)
+        for (DirectoryInfo? current = new DirectoryInfo(directory); current is not null; current = current.Parent)
         {
             chain.Add(current.FullName);
 
-            var marker = Path.Combine(current.FullName, ".git");
+            string marker = Path.Combine(current.FullName, ".git");
 
             if (Directory.Exists(marker) || File.Exists(marker))
             {
@@ -147,17 +147,17 @@ public static class CommandScan
 
     private static void Hide(List<CommandEntry> entries, Func<CommandEntry, bool> competes, Func<CommandEntry, int> rank)
     {
-        var contests = entries
+        IEnumerable<IGrouping<string, (CommandEntry Entry, int Index)>> contests = entries
             .Select((entry, index) => (Entry: entry, Index: index))
             .Where(candidate => competes(candidate.Entry))
             .GroupBy(candidate => candidate.Entry.Name, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var contest in contests)
+        foreach (IGrouping<string, (CommandEntry Entry, int Index)> contest in contests)
         {
-            var ordered = contest.OrderBy(candidate => rank(candidate.Entry)).ThenBy(candidate => candidate.Index).ToList();
-            var winner = ordered[0].Entry;
+            List<(CommandEntry Entry, int Index)> ordered = contest.OrderBy(candidate => rank(candidate.Entry)).ThenBy(candidate => candidate.Index).ToList();
+            CommandEntry winner = ordered[0].Entry;
 
-            foreach (var (entry, index) in ordered.Skip(1))
+            foreach ((CommandEntry? entry, int index) in ordered.Skip(1))
             {
                 entries[index] = entry with { HiddenBy = winner.Path };
             }

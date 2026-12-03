@@ -79,7 +79,7 @@ public class StandupTextTests
     [Test]
     public void OneProjectsText_IsTheHeaderAndThatProjectOnly()
     {
-        var text = StandupText.OfProject(Report, "tool");
+        string text = StandupText.OfProject(Report, "tool");
 
         Assert.Multiple(() =>
         {
@@ -92,7 +92,7 @@ public class StandupTextTests
     [Test]
     public void TheSummarysText_IsTheHeaderAndTheSummary()
     {
-        var text = StandupText.OfSummary(Report);
+        string text = StandupText.OfSummary(Report);
 
         Assert.That(text, Does.Contain("SUMMARY").And.Not.Contain("ABC-1"));
     }
@@ -100,7 +100,7 @@ public class StandupTextTests
     [Test]
     public void APastDay_SaysWhereItsSpanEnds()
     {
-        var past = Report with { Span = StandupDay.For(new DateOnly(2026, 11, 26), Now, TimeZoneInfo.Utc) };
+        StandupReport past = Report with { Span = StandupDay.For(new DateOnly(2026, 11, 26), Now, TimeZoneInfo.Utc) };
 
         Assert.That(StandupText.Of(past), Does.Contain("Since Wednesday 25 November 00:00, up to Friday 27 November 00:00."));
     }
@@ -108,7 +108,7 @@ public class StandupTextTests
     [Test]
     public void TheMarkdown_LinksTheHeadings_EscapesTheirText_AndListsTheLines()
     {
-        var markdown = StandupMarkdown.Of(Report);
+        string markdown = StandupMarkdown.Of(Report);
 
         Assert.Multiple(() =>
         {

@@ -11,6 +11,8 @@ using Theseus.Model.Projects;
 using Theseus.Model.Sessions;
 using Theseus.Model.Stopping;
 using Theseus.Model.Terminal;
+using Theseus.Model.Settings;
+using Theseus.Model.Questions;
 
 namespace Theseus.App.ViewModels;
 
@@ -33,7 +35,7 @@ public sealed partial class ShellViewModel
     /// A request survives the board being closed on purpose: the session was asked to stop, wrote its
     /// handoff, and nothing ever typed the exit. But completing it silently on the next launch means
     /// starting the board kills sessions within a second, with no chance to change your mind — which
-    /// is what happened to two of Nigel's on 2026-09-02, 0.8s after startup. So they wait here until
+    /// is what happened to two of Nigel's, 0.8s after startup. So they wait here until
     /// he says.
     /// </summary>
     private readonly HashSet<string> _unconfirmed = new(StringComparer.OrdinalIgnoreCase);
@@ -82,14 +84,14 @@ public sealed partial class ShellViewModel
     {
         get
         {
-            var waiting = UnconfirmedStops();
+            IReadOnlyList<WorkstreamCardViewModel> waiting = UnconfirmedStops();
 
             if (waiting.Count == 0)
             {
                 return string.Empty;
             }
 
-            var names = string.Join(" · ", waiting.Select(card => card.Title));
+            string names = string.Join(" · ", waiting.Select(card => card.Title));
 
             return waiting.Count == 1
                 ? $"{names} was asked to stop before Theseus last closed."
@@ -127,14 +129,14 @@ public sealed partial class ShellViewModel
     /// </summary>
     private string? StartForSession(IReadOnlyList<Workstream> workstreams, string trigger)
     {
-        var key = workstreams[0].Key;
+        string key = workstreams[0].Key;
         int Runs() => _runs.Read().Count(run => string.Equals(run.WorkstreamKey, key, StringComparison.OrdinalIgnoreCase));
-        var before = Runs();
-        var said = Notice;
+        int before = Runs();
+        string said = Notice;
         NoticeSeverity saidSeverity = NoticeSeverity;
 
         Notice = string.Empty;
-        // A session's start answers the session; a dialog here would hold every MCP call behind the owner (review, 2026-11-25).
+        // A session's start answers the session; a dialog here would hold every MCP call behind the owner.
         StartMany(workstreams, startMode: StartMode.Resume, explain: false, trigger: trigger);
 
         if (Runs() > before)
@@ -142,7 +144,7 @@ public sealed partial class ShellViewModel
             return null;
         }
 
-        var why = string.IsNullOrWhiteSpace(Notice) ? "Theseus could not start it just now" : Notice;
+        string why = string.IsNullOrWhiteSpace(Notice) ? "Theseus could not start it just now" : Notice;
         if (string.IsNullOrWhiteSpace(Notice))
         {
             SetNotice(saidSeverity, said);
@@ -204,7 +206,7 @@ public sealed partial class ShellViewModel
     /// <summary>Start selected (1.1e AC 10, 11).</summary>
     private void StartSelected()
     {
-        var startable = ChosenToStart();
+        IReadOnlyList<Workstream> startable = ChosenToStart();
 
         RunCommands.StartSelected([.. startable.Select(card => Board.Card(card.Key)).OfType<WorkstreamCardViewModel>()], startable,
             Board.ChosenProjects);
@@ -219,7 +221,7 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void StartChosen(WorkstreamCardViewModel card, StartMode mode, string trigger)
     {
-        var targets = Targets(card).Where(CanStartCard).ToList();
+        List<WorkstreamCardViewModel> targets = Targets(card).Where(CanStartCard).ToList();
 
         if (RunCommands.Allowed(targets, "Start"))
         {
@@ -314,8 +316,8 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var by = Board.Card(request.RequesterKey)?.Title ?? request.RequesterKey;
-        var question = $"{by} wants to start {card.Title}, which you paused"
+        string by = Board.Card(request.RequesterKey)?.Title ?? request.RequesterKey;
+        string question = $"{by} wants to start {card.Title}, which you paused"
                        + (string.IsNullOrWhiteSpace(request.Reason) ? "." : $": {request.Reason.Trim()}")
                        + (string.IsNullOrWhiteSpace(request.Instruction) ? string.Empty : $"\n\nIts instruction: {request.Instruction.Trim()}");
 
@@ -327,7 +329,7 @@ public sealed partial class ShellViewModel
 
         if (!allow)
         {
-            var note = AskText?.Invoke("Refuse the start", $"Why, for {by} (optional)", string.Empty);
+            string? note = AskText?.Invoke("Refuse the start", $"Why, for {by} (optional)", string.Empty);
             StartRequests.Decide(request.Id, StartRequestStatus.Refused, note);
             TellKey(request.RequesterKey, OwnerEvents.StartRefused(card.Title, note));
             Notice = $"Refused {by}'s start of {card.Title}; it stays paused.";
@@ -335,7 +337,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var paused = card.Workstream;
+        Workstream paused = card.Workstream;
         card.Workstream = paused with { IsPaused = false, PausedBy = null, PauseReason = null };
         Board.Persist(card);
 
@@ -371,11 +373,11 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        foreach (var request in StartRequests.Pending)
+        foreach (StartRequest request in StartRequests.Pending)
         {
-            var card = Board.Card(request.CardKey);
-            var requester = Board.Card(request.RequesterKey);
-            var why = StartRequestLapse.Why(card?.Workstream, card?.IsLive ?? false, requester?.Workstream);
+            WorkstreamCardViewModel? card = Board.Card(request.CardKey);
+            WorkstreamCardViewModel? requester = Board.Card(request.RequesterKey);
+            string? why = StartRequestLapse.Why(card?.Workstream, card?.IsLive ?? false, requester?.Workstream);
 
             if (why is not null && StartRequests.Decide(request.Id, StartRequestStatus.Lapsed, why) is not null)
             {
@@ -415,19 +417,19 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var installed = HookInstallation.IsInstalled(SettingsFile());
-        var asked = 0;
-        var waiting = 0;
-        var unreached = 0;
-        var blocked = 0;
-        var interrupted = 0;
-        var underway = 0;
-        var heldBack = 0;
-        var stuck = new List<(string Title, StopState State)>();
+        bool installed = HookInstallation.IsInstalled(SettingsFile());
+        int asked = 0;
+        int waiting = 0;
+        int unreached = 0;
+        int blocked = 0;
+        int interrupted = 0;
+        int underway = 0;
+        int heldBack = 0;
+        List<(string Title, StopState State)> stuck = new List<(string Title, StopState State)>();
 
-        foreach (var step in steps)
+        foreach (StopStep step in steps)
         {
-            // A headless run has no console to type into: its stop is written into the run itself (Nigel, 2026-11-24).
+            // A headless run has no console to type into: its stop is written into the run itself.
             if (Headless is { } runner && runner.Holds(step.WorkstreamKey))
             {
                 TheseusLog.Information("Asked the headless run of {Workstream} to hand over and stop", step.WorkstreamKey);
@@ -444,9 +446,9 @@ public sealed partial class ShellViewModel
                 continue;
             }
 
-            var alreadyAsked = _stores.StopRequests.Waiting(step.SessionId) is not null;
+            bool alreadyAsked = _stores.StopRequests.Waiting(step.SessionId) is not null;
 
-            var alreadyDelivered = StillHandingOver(step);
+            bool alreadyDelivered = StillHandingOver(step);
 
             switch (StopRouting.For(step.Lifecycle, installed, alreadyAsked, alreadyDelivered))
             {
@@ -481,14 +483,14 @@ public sealed partial class ShellViewModel
 
                 case StopRoute.Interrupt:
                 case StopRoute.Nudge:
-                    var cutIn = StopRouting.For(step.Lifecycle, installed, alreadyAsked) == StopRoute.Interrupt;
+                    bool cutIn = StopRouting.For(step.Lifecycle, installed, alreadyAsked) == StopRoute.Interrupt;
 
                     Ask(step);
 
                     // An idle session is woken through its console first, which takes no focus; typing into its tab is kept for
                     // when that cannot join the console, and for cutting a turn short.
-                    var woken = cutIn ? ConsoleTypingOutcome.NotAttached : Wake(step, StopRouting.NudgeMarker);
-                    var nudge = woken == ConsoleTypingOutcome.Sent ? NudgeOutcome.Sent
+                    ConsoleTypingOutcome woken = cutIn ? ConsoleTypingOutcome.NotAttached : Wake(step, StopRouting.NudgeMarker);
+                    NudgeOutcome nudge = woken == ConsoleTypingOutcome.Sent ? NudgeOutcome.Sent
                         : NothingTyped(woken) ? TabNudge.Nudge(step.Pid, step.SessionName, StopRouting.NudgeMarker, cutIn)
                         : NudgeOutcome.Refused;
 
@@ -556,7 +558,7 @@ public sealed partial class ShellViewModel
             return "Nothing to stop.";
         }
 
-        var said = new List<string>();
+        List<string> said = new List<string>();
 
         if (heldBack > 0)
         {
@@ -678,7 +680,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var step = _stopQueue[0];
+        StopStep step = _stopQueue[0];
         _stopQueue.RemoveAt(0);
 
         if (!ClipboardText.TryCopy(step.Text))
@@ -697,8 +699,8 @@ public sealed partial class ShellViewModel
 
     private IReadOnlyList<StopStep> StepsFor(IEnumerable<WorkstreamCardViewModel> cards)
     {
-        var prompt = _settings.Read().StopPrompt;
-        var names = SessionNames();
+        string prompt = _settings.Read().StopPrompt;
+        IReadOnlyDictionary<string, string> names = SessionNames();
 
         return
         [
@@ -734,12 +736,12 @@ public sealed partial class ShellViewModel
     /// <summary>Brings every card's state into line with what is running and what ran today.</summary>
     public void SyncLifecycles()
     {
-        var now = _clock.UtcNow.ToLocalTime();
-        var runs = _endings.Reconcile(_runs, Sessions.Snapshot.Live, _clock.UtcNow);
+        DateTimeOffset now = _clock.UtcNow.ToLocalTime();
+        IReadOnlyList<SessionRun> runs = _endings.Reconcile(_runs, Sessions.Snapshot.Live, _clock.UtcNow);
         _refreshRuns = runs;
-        var preferred = _settings.Read().DefaultStartMode;
-        var lastStage = Board.Stages.LastOrDefault();
-        var reasons = _settings.Read();
+        StartMode preferred = _settings.Read().DefaultStartMode;
+        string? lastStage = Board.Stages.LastOrDefault();
+        TheseusSettings reasons = _settings.Read();
         _branchGrants = reasons.ProjectBranchRules;
         RefreshHoldouts([.. Board.Cards.Select(card => card.Workstream)]);
         Questions.RemoveExcept(Sessions.Snapshot.Live.Select(session => session.SessionId), _clock.UtcNow.AddMinutes(-10),
@@ -748,14 +750,14 @@ public sealed partial class ShellViewModel
             .Where(session => string.Equals(session.Status, "waiting", StringComparison.OrdinalIgnoreCase))
             .Select(session => session.SessionId), _clock.UtcNow);
 
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
-            var session = Sessions.Find(card.Workstream.LastSessionId);
-            var live = session is not null;
+            LiveSessionViewModel? session = Sessions.Find(card.Workstream.LastSessionId);
+            bool live = session is not null;
             // A question asked outright stays with its card once the session ends, so it can be answered on the board; a
             // guess is only ever of a running session (2.4e).
-            var question = Questions.Read(card.Workstream.LastSessionId) is { } read && (live || !read.IsGuess) ? read : null;
-            var state = CardLifecycle.For(card.Key, session?.Status, live, runs, now, hasOpenQuestion: question is { IsOpen: true });
+            OwnerQuestion? question = Questions.Read(card.Workstream.LastSessionId) is { } read && (live || !read.IsGuess) ? read : null;
+            CardState state = CardLifecycle.For(card.Key, session?.Status, live, runs, now, hasOpenQuestion: question is { IsOpen: true });
 
             card.Question = question;
             card.Prompt = live ? Theseus.Model.Questions.PermissionPrompt.Showing(Prompts.Read(card.Workstream.LastSessionId), session?.Status, question) : null;
@@ -764,7 +766,7 @@ public sealed partial class ShellViewModel
             {
                 _notYetRegistered.Remove(registered);
             }
-            else if (card.Workstream.LastSessionId is { } launching && _notYetRegistered.TryGetValue(launching, out var launchedUtc)
+            else if (card.Workstream.LastSessionId is { } launching && _notYetRegistered.TryGetValue(launching, out DateTimeOffset launchedUtc)
                      && Theseus.Model.Questions.TrustPrompt.For(launching, isRegistered: false, _launcher.InFlight.IsInFlight(card.Key),
                          Settings.FolderTrust?.NeedsFor(SessionFolders(card.Workstream)).Select(need => need.Key).ToList() ?? [],
                          launchedUtc) is { } trust)
@@ -798,7 +800,7 @@ public sealed partial class ShellViewModel
             // The other way to start, whichever the board prefers. Named explicitly in the log: the
             // caller's own name here would be this method's, which says nothing about the gesture.
             // The card's menu acts on the whole selection when the card is part of it, as a
-            // right-click does in Explorer (Nigel, 2026-10-30); otherwise on this card alone.
+            // right-click does in Explorer; otherwise on this card alone.
             card.ResumeCommand ??= _commands.Track(new Command(
                 _ => StartChosen(card, StartMode.Resume, "ResumeCard"),
                 _ => Targets(card).Any(target => CanStartCard(target) && target.CanResume), card));
@@ -810,14 +812,14 @@ public sealed partial class ShellViewModel
             // needed for them. A context menu cannot reach the window's commands, so these are the card's.
             card.ToggleBlockedCommand ??= new Command(_ =>
             {
-                var blocked = !card.Workstream.IsBlocked;
+                bool blocked = !card.Workstream.IsBlocked;
                 SetFlagsOn(Targets(card), workstream => workstream with { IsBlocked = blocked });
             });
             card.TogglePausedCommand ??= new Command(_ => SetFlags(card,
                 card.Workstream with { IsPaused = !card.Workstream.IsPaused }));
             card.ToggleReopenTomorrowCommand ??= new Command(_ =>
             {
-                var reopen = !card.Workstream.ReopenTomorrow;
+                bool reopen = !card.Workstream.ReopenTomorrow;
                 SetFlagsOn(Targets(card), workstream => workstream with { ReopenTomorrow = reopen });
             });
             card.SpawnFollowOnCommand ??= _commands.Track(new Command(
@@ -847,7 +849,7 @@ public sealed partial class ShellViewModel
         ArchiveClearedUp();
         RefreshStandingVerifiers();
 
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
             SetVerifyTexts(card);
         }
@@ -858,9 +860,9 @@ public sealed partial class ShellViewModel
 
         Chains?.Update();
 
-        var handoffs = Board.Cards.ToDictionary(card => card, card => HandoffPath.For(card.Workstream));
+        Dictionary<WorkstreamCardViewModel, string> handoffs = Board.Cards.ToDictionary(card => card, card => HandoffPath.For(card.Workstream));
 
-        var busy = BusyCards(runs);
+        HashSet<string> busy = BusyCards(runs);
 
         ResolveSharedHandoffs(handoffs, busy);
         SyncClashes(handoffs);
@@ -869,7 +871,7 @@ public sealed partial class ShellViewModel
         CloseFinishedSessions();
 
         // An updater's turn ending, or its session ending, changes its project card's face and may ask it to stop.
-        var updaters = string.Join(",", Board.Cards.Where(card => card.Workstream.Role == ProjectUpdaterCard.Role)
+        string updaters = string.Join(",", Board.Cards.Where(card => card.Workstream.Role == ProjectUpdaterCard.Role)
             .Select(card => $"{card.Key}:{card.Lifecycle}"));
 
         if (ReviewUpdaters(_projectReads.Current) || !string.Equals(updaters, _updaterStates, StringComparison.Ordinal))
@@ -882,9 +884,9 @@ public sealed partial class ShellViewModel
     /// <summary>Shows on every card what the transcripts have told the board so far.</summary>
     private void ApplyTranscripts()
     {
-        var preferred = _settings.Read().DefaultStartMode;
+        StartMode preferred = _settings.Read().DefaultStartMode;
 
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
             ApplyTranscript(card, card.IsLive, preferred);
         }
@@ -894,8 +896,8 @@ public sealed partial class ShellViewModel
     // session that is already running.
     private void ApplyTranscript(WorkstreamCardViewModel card, bool live, StartMode preferred)
     {
-        var fact = _transcripts.Known(card.Workstream.LastSessionId);
-        var measured = live ? default : fact.Measured;
+        TranscriptFact fact = _transcripts.Known(card.Workstream.LastSessionId);
+        Services.TranscriptTail.Measurement measured = live ? default : fact.Measured;
 
         card.CanResume = measured.TotalBytes > 0;
         card.ResumeTooltip = Theseus.Model.Domain.RestartCost.Tooltip(measured.TailBytes, measured.TotalBytes);
@@ -917,13 +919,13 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void CloseFinishedSessions()
     {
-        var now = _clock.UtcNow;
-        var waiting = new List<DateTimeOffset>();
+        DateTimeOffset now = _clock.UtcNow;
+        List<DateTimeOffset> waiting = new List<DateTimeOffset>();
 
         EndFinishedCards(now, waiting);
         ResumeAfterTransportErrors(now, waiting);
 
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
             if (CloseOne(card, now) is { Verdict: CloseVerdict.Wait, QuietEndsUtc: { } quietEnds })
             {
@@ -946,9 +948,9 @@ public sealed partial class ShellViewModel
             return new CloseDecision(CloseVerdict.Skip);
         }
 
-        var delivered = _stores.StopRequests.Delivered(sessionId);
-        var handoffWritten = StopTiming.HandoffWrittenUtc(delivered?.HandoffPath);
-        var decision = SessionClosing.Decide(delivered, session.StartedUtc, handoffWritten, session.Status,
+        PendingStopRequest? delivered = _stores.StopRequests.Delivered(sessionId);
+        DateTimeOffset? handoffWritten = StopTiming.HandoffWrittenUtc(delivered?.HandoffPath);
+        CloseDecision decision = SessionClosing.Decide(delivered, session.StartedUtc, handoffWritten, session.Status,
             session.StatusSinceUtc, now, _closed.AlreadyTyped(delivered));
 
         if (decision.Verdict == CloseVerdict.Retire)
@@ -972,8 +974,8 @@ public sealed partial class ShellViewModel
 
         _closed.Typed(delivered!);
 
-        var typed = ConsoleTyping.TypeLine(session.Pid, SessionClosing.ExitCommand);
-        var outcome = typed == ConsoleTypingOutcome.Sent ? NudgeOutcome.Sent
+        ConsoleTypingOutcome typed = ConsoleTyping.TypeLine(session.Pid, SessionClosing.ExitCommand);
+        NudgeOutcome outcome = typed == ConsoleTypingOutcome.Sent ? NudgeOutcome.Sent
             : NothingTyped(typed) ? TabNudge.Nudge(session.Pid, session.Name, SessionClosing.ExitCommand)
             : NudgeOutcome.Refused;
 
@@ -1043,7 +1045,7 @@ public sealed partial class ShellViewModel
             };
         }
 
-        var delay = due - _clock.UtcNow;
+        TimeSpan delay = due - _clock.UtcNow;
 
         _closeRecheck.Stop();
         _closeRecheck.Interval = delay > TimeSpan.Zero ? delay : TimeSpan.Zero;
@@ -1053,9 +1055,9 @@ public sealed partial class ShellViewModel
     /// <summary>Tells each card whether a stop is under way for it, how far it has got, and whether Close now is offered.</summary>
     private void SyncStopStates()
     {
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
-            var view = StopViewOf(card);
+            StopView? view = StopViewOf(card);
 
             card.IsStopping = view?.State is not null;
             card.StopTooltip = view is null ? string.Empty : StopStageText.For(view, TimeZoneInfo.Local);
@@ -1072,7 +1074,7 @@ public sealed partial class ShellViewModel
             return null;
         }
 
-        var delivered = _stores.StopRequests.Delivered(sessionId);
+        PendingStopRequest? delivered = _stores.StopRequests.Delivered(sessionId);
 
         return StopView.Of(_stores.StopRequests.Waiting(sessionId), delivered, StopTiming.HandoffWrittenUtc(delivered?.HandoffPath),
             _closed, sessionId, session.StartedUtc, _unconfirmed.Contains(sessionId));
@@ -1104,8 +1106,8 @@ public sealed partial class ShellViewModel
     /// <summary>The cards whose sessions are running or being started, read once per refresh (AC 3).</summary>
     private HashSet<string> BusyCards(IReadOnlyList<SessionRun>? refreshRuns = null)
     {
-        var runs = refreshRuns ?? _runs.Read();
-        var now = _clock.UtcNow;
+        IReadOnlyList<SessionRun> runs = refreshRuns ?? _runs.Read();
+        DateTimeOffset now = _clock.UtcNow;
 
         return Board.Cards
             .Where(card => HandoffBusy.Of(card.Key, card.IsLive, runs, now))
@@ -1132,7 +1134,7 @@ public sealed partial class ShellViewModel
     /// <summary>Lets the held-back stops run their course, which closes those sessions.</summary>
     private void ConfirmStops()
     {
-        var count = UnconfirmedStops().Count;
+        int count = UnconfirmedStops().Count;
 
         _unconfirmed.Clear();
         StopsChanged();
@@ -1146,11 +1148,11 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void AbandonStops()
     {
-        var count = UnconfirmedStops().Count;
+        int count = UnconfirmedStops().Count;
 
-        foreach (var sessionId in _unconfirmed)
+        foreach (string sessionId in _unconfirmed)
         {
-            var handed = _stores.StopRequests.Delivered(sessionId);
+            PendingStopRequest? handed = _stores.StopRequests.Delivered(sessionId);
 
             if (_stores.StopRequests.Retire(sessionId) && handed is not null)
             {
@@ -1186,12 +1188,12 @@ public sealed partial class ShellViewModel
     {
         try
         {
-            var titles = TerminalWindows.All()
+            List<string> titles = TerminalWindows.All()
                 .SelectMany(window => window.Tabs)
                 .ToList();
 
-            var starting = workstreams.Select(workstream => workstream.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var occupied = Board.Cards
+            HashSet<string> starting = workstreams.Select(workstream => workstream.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            List<string> occupied = Board.Cards
                 .Where(card => card.IsLive && !starting.Contains(card.Key))
                 .Select(card => card.Title)
                 .ToList();
@@ -1226,8 +1228,8 @@ public sealed partial class ShellViewModel
 
     /// <summary>
     /// Starts what was asked for. Anything that already has a tab of its own name with nothing running in it starts too,
-    /// and the board says so: a second tab beside an abandoned one surprised Nigel on 2026-09-07, and asking first made
-    /// every Start two presses (Nigel, 2026-11-23).
+    /// and the board says so: a second tab beside an abandoned one surprised Nigel, and asking first made
+    /// every Start two presses.
     /// </summary>
     private void StartMany(IReadOnlyList<Workstream> workstreams,
         StartMode? startMode = null, bool evenIfWaiting = false, bool chosenOnTheCard = false, bool explain = true,
@@ -1235,7 +1237,7 @@ public sealed partial class ShellViewModel
     {
         // Which gesture asked, recorded before anything can go wrong with it. There are four callers
         // — a card's own button, Start selected, Start without inputs, and creating a workstream — and
-        // when one press produced two launches on 2026-09-08 nothing said whether one caller had run
+        // when one press produced two launches nothing said whether one caller had run
         // twice or two callers had each run once. Those want different fixes.
         TheseusLog.Information("{Trigger} asked to start {Count} workstream(s) ({StartMode}): {Keys}",
             trigger, workstreams.Count, startMode?.ToString() ?? "board default", string.Join(", ", workstreams.Select(workstream => workstream.Key)));
@@ -1248,7 +1250,7 @@ public sealed partial class ShellViewModel
         }
 
         // A closed project starts nothing until the owner reopens it, whoever asks: a duty, a check, a session or a press.
-        var settingsNow = _settings.Read();
+        TheseusSettings settingsNow = _settings.Read();
 
         if (workstreams.Where(workstream => ProjectClosures.Holds(settingsNow, workstream)).ToList() is { Count: > 0 } held)
         {
@@ -1264,7 +1266,7 @@ public sealed partial class ShellViewModel
 
         if (FlaggedStart.Among(workstreams) is { Count: > 0 } flagged)
         {
-            var others = workstreams.Count - flagged.Count;
+            int others = workstreams.Count - flagged.Count;
             bool? answer = ConfirmFlaggedStart is { } confirm
                 ? confirm(FlaggedStart.Question(flagged, others), others > 0)
                 : false;
@@ -1279,7 +1281,7 @@ public sealed partial class ShellViewModel
 
             if (answer == true)
             {
-                foreach (var workstream in flagged)
+                foreach (Workstream workstream in flagged)
                 {
                     if (Board.Card(workstream.Key) is { } card)
                     {
@@ -1319,18 +1321,18 @@ public sealed partial class ShellViewModel
             }
         }
 
-        // One press opens the tab (Nigel, 2026-11-23: "this seems onerous"): a tab already open under the same name
+        // One press opens the tab: a tab already open under the same name
         // with nothing running in it is said on the board, not asked about first.
-        var withOldTabs = Abandoned(workstreams);
+        IReadOnlyList<Workstream> withOldTabs = Abandoned(workstreams);
 
-        var started = new List<string>();
-        var startedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var startedFolders = new List<string>();
-        var refusals = new List<string>();
-        var blocks = new List<(StartBlock Block, Workstream Asked)>();
-        var worktreeNotes = new List<string>();
+        List<string> started = new List<string>();
+        HashSet<string> startedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        List<string> startedFolders = new List<string>();
+        List<string> refusals = new List<string>();
+        List<(StartBlock Block, Workstream Asked)> blocks = new List<(StartBlock Block, Workstream Asked)>();
+        List<string> worktreeNotes = new List<string>();
 
-        foreach (var candidate in workstreams)
+        foreach (Workstream candidate in workstreams)
         {
             if (WithWorktrees(AimedWriter(Board.Pin(candidate)), refusals, worktreeNotes) is not { } workstream)
             {
@@ -1339,8 +1341,8 @@ public sealed partial class ShellViewModel
 
             // What the owner's board actions told its last session, still waiting, is given with this start instead, so it
             // is neither lost nor told twice (review of PR 6, finding 3).
-            var previousSession = workstream.LastSessionId;
-            var tookTell = Tells.TakeForStart(workstream.LastSessionId, _clock.UtcNow);
+            string? previousSession = workstream.LastSessionId;
+            string? tookTell = Tells.TakeForStart(workstream.LastSessionId, _clock.UtcNow);
 
             if (tookTell is { } waitingTell)
             {
@@ -1389,7 +1391,7 @@ public sealed partial class ShellViewModel
             // identifier, so a request nobody collected outlives the session it was meant for and is
             // handed to the next one on its opening prompt - told to write a handoff and exit before
             // it has done anything at all.
-            var undelivered = _stores.StopRequests.Waiting(sessionId);
+            PendingStopRequest? undelivered = _stores.StopRequests.Waiting(sessionId);
 
             if (_stores.StopRequests.Cancel(sessionId))
             {
@@ -1406,7 +1408,7 @@ public sealed partial class ShellViewModel
             // to stop, handed over, and was never closed; Nigel restarted it, and because the resumed
             // session kept the same identifier, the delivered request was still on disk. Two minutes
             // later the close step found it idle with a fresh handoff and typed /exit into the new one.
-            var handed = _stores.StopRequests.Delivered(sessionId);
+            PendingStopRequest? handed = _stores.StopRequests.Delivered(sessionId);
 
             if (_stores.StopRequests.Retire(sessionId))
             {
@@ -1428,8 +1430,8 @@ public sealed partial class ShellViewModel
             startedFolders.AddRange(SessionFolders(workstream));
         }
 
-        var untrusted = Settings.FolderTrust?.NeedsFor(startedFolders).Select(need => need.Key).ToList() ?? [];
-        var oldTabs = withOldTabs.Where(workstream => startedKeys.Contains(workstream.Key)).Select(workstream => workstream.Title).ToList();
+        List<string> untrusted = Settings.FolderTrust?.NeedsFor(startedFolders).Select(need => need.Key).ToList() ?? [];
+        List<string> oldTabs = withOldTabs.Where(workstream => startedKeys.Contains(workstream.Key)).Select(workstream => workstream.Title).ToList();
         Notice = string.Join(" ", new[]
         {
             StartNotice.For(started, refusals), worktreeNotes.Count == 0 ? null : string.Join(" ", worktreeNotes),
@@ -1445,12 +1447,12 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>
-    /// Asks whether to reset a breaker and start, with the reason, and starts what it resets (Nigel, 2026-11-25). Set by the
+    /// Asks whether to reset a breaker and start, with the reason, and starts what it resets. Set by the
     /// app; without it a refused start is explained with <see cref="ExplainRefusal"/>.
     /// </summary>
     public Func<string, string, string, bool>? AskRefusedStart { get; set; }
 
-    // A start a breaker or limit refused says so at once where it was pressed, with what clears it: on 2026-11-25 it was
+    // A start a breaker or limit refused says so at once where it was pressed, with what clears it: it was
     // only a log Warning and Nigel saw "Start again did not do anything".
     private void ExplainBlocked(IReadOnlyList<(StartBlock Block, Workstream Asked)> blocks, StartMode? startMode, bool evenIfWaiting,
         bool chosenOnTheCard)
@@ -1472,7 +1474,7 @@ public sealed partial class ShellViewModel
             ResetBreakers(refused.BreakerKeys);
 
             // The card as reset, with what the refused start carried: an accepted spec's tell, or a tell already taken for it.
-            var again = blocks
+            List<Workstream> again = blocks
                 .Where(blocked => refused.BreakerKeys.Contains(blocked.Block.Key, StringComparer.OrdinalIgnoreCase))
                 .Select(blocked => Board.Card(blocked.Block.Key) is { } card
                     ? card.Workstream with { StartInstruction = blocked.Asked.StartInstruction }
@@ -1486,7 +1488,7 @@ public sealed partial class ShellViewModel
     // The folders a session starts in or adds, which Claude Code asks the owner to trust, as the launch arranges them.
     private IEnumerable<string> SessionFolders(Workstream workstream)
     {
-        var arranged = Theseus.Model.Launching.StartFolders.Arrange(workstream, _settings.Read().WorktreesFolder, null, TranscriptLocator.ProjectsRoot).Workstream;
+        Workstream arranged = Theseus.Model.Launching.StartFolders.Arrange(workstream, _settings.Read().WorktreesFolder, null, TranscriptLocator.ProjectsRoot).Workstream;
 
         return new[] { arranged.WorkingDirectory }.Concat(arranged.AddDirectories);
     }
@@ -1514,12 +1516,12 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void OfferLostSessions(IReadOnlyList<WorkstreamCardViewModel> cards)
     {
-        var lost = LostSessions.Find(Workstreams(), Sessions.Snapshot.Live)
+        Dictionary<string, LostSession> lost = LostSessions.Find(Workstreams(), Sessions.Snapshot.Live)
             .ToDictionary(entry => entry.WorkstreamKey, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var card in cards)
+        foreach (WorkstreamCardViewModel card in cards)
         {
-            if (!lost.TryGetValue(card.Key, out var found))
+            if (!lost.TryGetValue(card.Key, out LostSession? found))
             {
                 card.LostSessionName = string.Empty;
                 card.AdoptLostCommand = null;
@@ -1527,7 +1529,7 @@ public sealed partial class ShellViewModel
                 continue;
             }
 
-            var target = card;
+            WorkstreamCardViewModel target = card;
 
             card.LostSessionName = found.SessionName;
             card.AdoptLostCommand = new Command(_ =>
@@ -1542,25 +1544,25 @@ public sealed partial class ShellViewModel
 
     private void WireAdoption()
     {
-        var cards = Board.Cards.ToList();
+        List<WorkstreamCardViewModel> cards = Board.Cards.ToList();
 
         OfferLostSessions(cards);
 
-        foreach (var session in Sessions.Sessions)
+        foreach (LiveSessionViewModel session in Sessions.Sessions)
         {
             session.AdoptTargets.Clear();
             session.IsAdopted = cards.Any(card => string.Equals(
                 card.Workstream.LastSessionId, session.SessionId, StringComparison.OrdinalIgnoreCase));
 
-            var running = session;
+            LiveSessionViewModel running = session;
 
             session.AdoptTargets.Add(new AdoptTarget(
                 "New workstream from this session",
                 new Command(_ => CreateFrom(running))));
 
-            foreach (var card in cards)
+            foreach (WorkstreamCardViewModel? card in cards)
             {
-                var target = card;
+                WorkstreamCardViewModel target = card;
 
                 session.AdoptTargets.Add(new AdoptTarget(
                     card.Title,
@@ -1577,18 +1579,18 @@ public sealed partial class ShellViewModel
     private void CreateFrom(LiveSessionViewModel session)
     {
         IReadOnlyList<string> taken = [.. _plans.Keys(), .. Chains?.TakenKeys ?? []];
-        var key = WorkstreamKey.Unique(session.Name, taken);
+        string key = WorkstreamKey.Unique(session.Name, taken);
 
-        var inUse = taken
+        List<string> inUse = taken
             .Select(existing => _plans.TryRead(existing)?.Color)
             .Where(colour => !string.IsNullOrWhiteSpace(colour))
             .Select(colour => colour!)
             .ToList();
 
-        var colour = _colours.Allocate(new ColourAllocationState(inUse, []));
+        string colour = _colours.Allocate(new ColourAllocationState(inUse, []));
 
-        var order = taken.Count + 1;
-        var plan = new SessionPlan(order, session.Name, colour, session.WorkingDirectory, [],
+        int order = taken.Count + 1;
+        SessionPlan plan = new SessionPlan(order, session.Name, colour, session.WorkingDirectory, [],
             session.SessionId, _clock.UtcNow.ToLocalTime().ToString("s"),
             $"Continue the {session.Name} work. Read the session's own notes before changing anything.");
 

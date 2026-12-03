@@ -3,7 +3,7 @@ using Theseus.Model.Domain;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// Whether confirming a report to a stopped card also starts it (sessions-run-the-project item 16a; Nigel, 2026-11-22):
+/// Whether confirming a report to a stopped card also starts it:
 /// only in a project, so the pipeline does not wait on the owner twice; never a card he paused, blocked or archived. A
 /// session's pause does not hold back his gate. The ordinary board only tells.
 /// </summary>

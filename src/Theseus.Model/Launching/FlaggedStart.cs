@@ -3,7 +3,7 @@ using Theseus.Model.Domain;
 namespace Theseus.Model.Launching;
 
 /// <summary>
-/// What Theseus asks before starting a workstream marked paused or blocked (Nigel, 2026-10-30):
+/// What Theseus asks before starting a workstream marked paused or blocked:
 /// whether the mark still holds. Clear marks and start clears it and starts; Start only the others leaves it marked and
 /// unstarted. The buttons say what they do, so the question names the cards and nothing else (baseline A3, G9).
 /// </summary>

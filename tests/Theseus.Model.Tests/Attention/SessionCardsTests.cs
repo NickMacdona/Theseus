@@ -9,10 +9,10 @@ public class SessionCardsTests
     [Test]
     public void Current_ReadsTheRunLogAgainOnlyWhenItsLengthChanges()
     {
-        var reads = 0;
+        int reads = 0;
         long length = 10;
         IReadOnlyList<SessionRun> runs = [Run("s1", "alpha")];
-        var cards = new SessionCards(() =>
+        SessionCards cards = new SessionCards(() =>
         {
             reads++;
 

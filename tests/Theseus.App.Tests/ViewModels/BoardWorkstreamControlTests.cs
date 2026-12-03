@@ -89,12 +89,12 @@ public class BoardWorkstreamControlTests
         // git-22, 2026-11-24: work a lead gives an existing card showed only as the card turning busy.
         Assert.That(Control().Start("child", "more work: the chips\nand the filter", "parent"), Is.Null);
 
-        var handIn = new CardEventLog(_events).LatestHandIns()["child"];
+        CardEvent handIn = new CardEventLog(_events).LatestHandIns()["child"];
 
         Assert.That((handIn.By, handIn.Instruction, handIn.AtUtc), Is.EqualTo(((string?)"parent", (string?)"more work: the chips\nand the filter",
             new DateTimeOffset(2026, 11, 21, 21, 0, 0, TimeSpan.Zero))));
 
-        var child = _board.Card("child")!;
+        WorkstreamCardViewModel child = _board.Card("child")!;
         child.Workstream = child.Workstream with { IsPaused = true, PausedBy = "parent" };
         Assert.That(Control().Resume("child", "now the legend", "parent"), Is.Null);
         Assert.That(new CardEventLog(_events).LatestHandIns()["child"].Instruction, Is.EqualTo("now the legend"), "the latest is the one shown");
@@ -120,9 +120,9 @@ public class BoardWorkstreamControlTests
 
         Assert.That((_stopped, _refreshes), Is.EqualTo((new List<string> { "child" }, 1)), "a running card is asked to stop, and the board drawn again");
 
-        var reopened = _board.Reopen();
+        BoardViewModel reopened = _board.Reopen();
         reopened.Refresh();
-        var card = reopened.Cards.Single(each => each.Key == "child");
+        WorkstreamCardViewModel card = reopened.Cards.Single(each => each.Key == "child");
 
         Assert.That((card.Workstream.IsPaused, card.Workstream.PausedBy, card.Workstream.PauseReason),
             Is.EqualTo((true, (string?)"parent", (string?)"waiting for the spec")));
@@ -133,7 +133,7 @@ public class BoardWorkstreamControlTests
     [Test]
     public void TheOwnersPause_AndAnotherCardsPause_AreNeverTakenOver()
     {
-        var child = _board.Card("child")!;
+        WorkstreamCardViewModel child = _board.Card("child")!;
         child.Workstream = child.Workstream with { IsPaused = true };
 
         Assert.That(Control().Pause("child", "parent", null), Is.EqualTo("child is paused by the user."), "review, finding 1");
@@ -149,8 +149,8 @@ public class BoardWorkstreamControlTests
     [Test]
     public void InAProject_AnotherSessionsPause_IsTakenOverOrCleared_ButNeverTheOwners()
     {
-        var child = _board.Card("child")!;
-        var parent = _board.Card("parent")!;
+        WorkstreamCardViewModel child = _board.Card("child")!;
+        WorkstreamCardViewModel parent = _board.Card("parent")!;
         parent.Workstream = parent.Workstream with { Project = "theseus" };
         child.Workstream = child.Workstream with { Project = "theseus", IsPaused = true, PausedBy = "other" };
 
@@ -172,8 +172,8 @@ public class BoardWorkstreamControlTests
     [Test]
     public void ACardOutsideTheCallersProject_IsRefusedOnTheBoard_WhateverTheCall()
     {
-        var child = _board.Card("child")!;
-        var parent = _board.Card("parent")!;
+        WorkstreamCardViewModel child = _board.Card("child")!;
+        WorkstreamCardViewModel parent = _board.Card("parent")!;
         parent.Workstream = parent.Workstream with { Project = "another" };
         child.Workstream = child.Workstream with { Project = "theseus", IsPaused = true, PausedBy = "other" };
         const string refused = "child is not a card of another: another project's cards and ad hoc cards are the user's to start or stop.";
@@ -195,7 +195,7 @@ public class BoardWorkstreamControlTests
     [Test]
     public void TheBoardChecksTheStateAgain_BlockedRunningOrArchived()
     {
-        var child = _board.Card("child")!;
+        WorkstreamCardViewModel child = _board.Card("child")!;
         child.Workstream = child.Workstream with { IsPaused = true, PausedBy = "parent", IsBlocked = true };
 
         Assert.That(Control().Resume("child", null, "parent"), Is.EqualTo("child is blocked: the user marked it so."), "review, finding 3");
@@ -227,7 +227,7 @@ public class BoardWorkstreamControlTests
     [Test]
     public void AResumeGivenToAnIdleOpenSession_ClearsThePause_AndIsHandedIn_OrPutsThePauseBack()
     {
-        var child = _board.Card("child")!;
+        WorkstreamCardViewModel child = _board.Card("child")!;
         child.Lifecycle = SessionLifecycle.Idle;
         child.Workstream = child.Workstream with { IsPaused = true, PausedBy = "parent", PauseReason = "wait" };
         _handInRefusal = "child's instruction could not be left for it; nothing was handed in.";
@@ -255,10 +255,10 @@ public class BoardWorkstreamControlTests
     [Test]
     public void APausedCard_SurvivesItsProjectsStart()
     {
-        var paused = Theseus.Tests.Projects.ProjectViewFixtures.Card("child") with { PausedBy = "Parent" };
-        var piece = new PieceOfWork("p", "child", "child", "1.1", "One", PipelineKind.Freeform, null, false, []) { Card = paused, IsCurrentPiece = true };
+        PieceCard paused = Theseus.Tests.Projects.ProjectViewFixtures.Card("child") with { PausedBy = "Parent" };
+        PieceOfWork piece = new PieceOfWork("p", "child", "child", "1.1", "One", PipelineKind.Freeform, null, false, []) { Card = paused, IsCurrentPiece = true };
 
-        var start = ProjectStart.For("Project", [piece], ["child"]);
+        ProjectStart start = ProjectStart.For("Project", [piece], ["child"]);
 
         Assert.That((start.CanStart, start.Skipped.Single()), Is.EqualTo((false, "child is paused by Parent")));
     }
@@ -266,7 +266,7 @@ public class BoardWorkstreamControlTests
     [Test]
     public void AResume_ClearsThePause_AndStarts_OrPutsThePauseBackWhenNothingLaunched()
     {
-        var control = Control();
+        BoardWorkstreamControl control = Control();
         control.Pause("child", "parent", "later");
         _startRefusal = "child did not start: Theseus could not start it just now";
 
@@ -299,11 +299,11 @@ public class BoardWorkstreamControlTests
     [Test]
     public void ACardOfAClosedProject_IsNotStartedOrResumedByASession_OnlyTheOwnerReopensIt()
     {
-        var parent = _board.Card("parent")!;
-        var child = _board.Card("child")!;
+        WorkstreamCardViewModel parent = _board.Card("parent")!;
+        WorkstreamCardViewModel child = _board.Card("child")!;
         parent.Workstream = parent.Workstream with { Project = "theseus" };
         child.Workstream = child.Workstream with { Project = "theseus" };
-        var control = Control();
+        BoardWorkstreamControl control = Control();
         control.IsProjectClosed = project => project == "theseus";
 
         const string Refused = "child is in theseus, which the user closed: only they reopen it.";

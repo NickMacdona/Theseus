@@ -11,17 +11,17 @@ public class PreReleaseSettingFeedTests
     [Test]
     public async Task ReadsTheSettingOnEveryCheck_OneCallEach()
     {
-        var include = false;
-        var handler = new RecordingHandler(uri => uri.AbsoluteUri == GitHubReleaseFeed.LatestEndpoint
+        bool include = false;
+        RecordingHandler handler = new RecordingHandler(uri => uri.AbsoluteUri == GitHubReleaseFeed.LatestEndpoint
             ? Release(Main, preRelease: false)
             : $"[{Release(Pre, preRelease: true)},{Release(Main, preRelease: false)}]");
-        using var feed = new GitHubReleaseFeed("2026.11.18.1", () => include, handler);
+        using GitHubReleaseFeed feed = new GitHubReleaseFeed("2026.11.18.1", () => include, handler);
 
-        var off = await feed.LatestAsync(CancellationToken.None);
+        AvailableRelease? off = await feed.LatestAsync(CancellationToken.None);
         include = true;
-        var on = await feed.LatestAsync(CancellationToken.None);
+        AvailableRelease? on = await feed.LatestAsync(CancellationToken.None);
         include = false;
-        var offAgain = await feed.LatestAsync(CancellationToken.None);
+        AvailableRelease? offAgain = await feed.LatestAsync(CancellationToken.None);
 
         Assert.That(handler.Asked.Select(uri => uri.AbsoluteUri), Is.EqualTo(new[]
         {

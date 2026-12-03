@@ -20,26 +20,26 @@ public static class InstalledPlugins
     /// <summary>The enabled plugins, in the order the settings name them.</summary>
     public static IReadOnlyList<InstalledPlugin> Read(string userClaudeDirectory)
     {
-        using var settings = Parse(Path.Combine(userClaudeDirectory, "settings.json"));
-        using var installed = Parse(Path.Combine(userClaudeDirectory, "plugins", "installed_plugins.json"));
+        using JsonDocument? settings = Parse(Path.Combine(userClaudeDirectory, "settings.json"));
+        using JsonDocument? installed = Parse(Path.Combine(userClaudeDirectory, "plugins", "installed_plugins.json"));
 
         if (settings is null || installed is null
-            || !settings.RootElement.TryGetProperty("enabledPlugins", out var enabled)
+            || !settings.RootElement.TryGetProperty("enabledPlugins", out JsonElement enabled)
             || enabled.ValueKind != JsonValueKind.Object
-            || !installed.RootElement.TryGetProperty("plugins", out var plugins)
+            || !installed.RootElement.TryGetProperty("plugins", out JsonElement plugins)
             || plugins.ValueKind != JsonValueKind.Object)
         {
             return [];
         }
 
-        var result = new List<InstalledPlugin>();
+        List<InstalledPlugin> result = new List<InstalledPlugin>();
 
-        foreach (var switched in enabled.EnumerateObject().Where(property => property.Value.ValueKind == JsonValueKind.True))
+        foreach (JsonProperty switched in enabled.EnumerateObject().Where(property => property.Value.ValueKind == JsonValueKind.True))
         {
-            if (plugins.TryGetProperty(switched.Name, out var versions)
+            if (plugins.TryGetProperty(switched.Name, out JsonElement versions)
                 && versions.ValueKind == JsonValueKind.Array
                 && versions.GetArrayLength() > 0
-                && versions[0].TryGetProperty("installPath", out var path)
+                && versions[0].TryGetProperty("installPath", out JsonElement path)
                 && path.GetString() is { Length: > 0 } installPath)
             {
                 result.Add(new InstalledPlugin(switched.Name.Split('@')[0], installPath));
@@ -51,7 +51,7 @@ public static class InstalledPlugins
 
     private static JsonDocument? Parse(string path)
     {
-        var text = DirectoryWalk.Text(path);
+        string text = DirectoryWalk.Text(path);
 
         if (text.Length == 0)
         {

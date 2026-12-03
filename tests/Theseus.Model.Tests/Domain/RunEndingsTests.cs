@@ -29,7 +29,7 @@ public class RunEndingsTests
         _endings.Reconcile(_log, [], Now);
         _endings.Reconcile(_log, [], Now.AddSeconds(5));
 
-        var end = _log.Endings.Single();
+        RunEnd end = _log.Endings.Single();
 
         Assert.That(end.EndedUtc, Is.EqualTo(Now), "the moment it was first missed is the closest available");
         Assert.That(end.Reason, Is.EqualTo(SessionExitReason.CrashedOrKilled));
@@ -64,7 +64,7 @@ public class RunEndingsTests
     [Test]
     public void Reconcile_DoesNotEndAResumedRunBecauseItsPredecessorWasOnceSeenLive()
     {
-        var earlier = Run("session-1", WatchingSince.AddMinutes(10));
+        SessionRun earlier = Run("session-1", WatchingSince.AddMinutes(10));
         _log.Append(earlier);
         _endings.Reconcile(_log, [Session("session-1", WatchingSince.AddMinutes(10))], Now.AddMinutes(-60));
 
@@ -81,8 +81,8 @@ public class RunEndingsTests
     [Test]
     public void Reconcile_CreditsARegistryEntryToTheNewestRunIssuedBeforeItsProcessStarted()
     {
-        var earlier = Run("session-1", WatchingSince.AddHours(-3));
-        var resumed = Run("session-1", Now.AddSeconds(-20));
+        SessionRun earlier = Run("session-1", WatchingSince.AddHours(-3));
+        SessionRun resumed = Run("session-1", Now.AddSeconds(-20));
         _log.Append(earlier);
         _log.Append(resumed);
 
@@ -104,7 +104,7 @@ public class RunEndingsTests
 
         _endings.Reconcile(_log, [], Now);
 
-        var end = _log.Endings.Single();
+        RunEnd end = _log.Endings.Single();
 
         Assert.That(end.Reason, Is.EqualTo(SessionExitReason.TheseusWasDown));
         Assert.That(end.EndedUtc, Is.Null, "nothing observed the ending, so no time may be claimed for it");
@@ -134,7 +134,7 @@ public class RunEndingsTests
     [Test]
     public void Reconcile_DoesNotEndARunTheShimAlreadyReported()
     {
-        var run = Run("session-1", WatchingSince.AddHours(-3)) with
+        SessionRun run = Run("session-1", WatchingSince.AddHours(-3)) with
         {
             EndedUtc = Now.AddHours(-1),
             ExitCode = 0,

@@ -112,7 +112,7 @@ public class HoldoutGuardShellPathTests
     [Test]
     public void AFolderWithNoDrive_IsTreatedAsUnset()
     {
-        var onTheGuardsDrive = Path.Combine(Path.GetPathRoot(Environment.CurrentDirectory)!, "holdout", "stop.md");
+        string onTheGuardsDrive = Path.Combine(Path.GetPathRoot(Environment.CurrentDirectory)!, "holdout", "stop.md");
 
         Assert.That(Guard("Read", "file_path", onTheGuardsDrive, cwd: Code,
             settings: JsonSerializer.Serialize(new { holdoutFolder = @"\holdout" })), Is.False,
@@ -213,19 +213,19 @@ public class HoldoutGuardShellPathTests
 
     private bool Guard(string tool, string field, string value, string cwd, string? role = null, string? settings = null)
     {
-        var node = FindNode();
+        string? node = FindNode();
         if (node is null)
         {
             Assert.Ignore("Node is not installed here.");
         }
 
-        var settingsFile = Path.Combine(_local, Guid.NewGuid().ToString("N") + ".json");
+        string settingsFile = Path.Combine(_local, Guid.NewGuid().ToString("N") + ".json");
         File.WriteAllText(settingsFile,
             settings ?? JsonSerializer.Serialize(new { holdoutFolder = Folder, holdoutRemote = "example.com/owner/holdout" }),
             new UTF8Encoding(false));
 
-        var script = Path.Combine(new SourceTree().Root, "tools", "holdout", "holdout-guard.js");
-        var start = new ProcessStartInfo(node!, $"\"{script}\"")
+        string script = Path.Combine(new SourceTree().Root, "tools", "holdout", "holdout-guard.js");
+        ProcessStartInfo start = new ProcessStartInfo(node!, $"\"{script}\"")
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -246,7 +246,7 @@ public class HoldoutGuardShellPathTests
             start.Environment["THESEUS_ROLE"] = role;
         }
 
-        using var process = Process.Start(start)!;
+        using Process process = Process.Start(start)!;
         process.StandardInput.Write(JsonSerializer.Serialize(new
         {
             cwd,
@@ -254,7 +254,7 @@ public class HoldoutGuardShellPathTests
             tool_input = new Dictionary<string, string> { [field] = value },
         }));
         process.StandardInput.Close();
-        var output = process.StandardOutput.ReadToEnd();
+        string output = process.StandardOutput.ReadToEnd();
         process.WaitForExit(30_000);
 
         return output.Contains("\"deny\"", StringComparison.Ordinal);

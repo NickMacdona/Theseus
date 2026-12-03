@@ -14,7 +14,7 @@ public class DutyPromptTests
     [Test]
     public void TheFirstRun_SaysSo_AndThatNothingIsRecorded()
     {
-        var text = DutyPrompt.For(Duty(new DutyRunState(SetAt)), [], 0, TimeZoneInfo.Utc);
+        string text = DutyPrompt.For(Duty(new DutyRunState(SetAt)), [], 0, TimeZoneInfo.Utc);
 
         Assert.Multiple(() =>
         {
@@ -27,9 +27,9 @@ public class DutyPromptTests
     [Test]
     public void ALaterRun_NamesTheLastRun_TheChanges_AndAnyCatchUp()
     {
-        var state = new DutyRunState(SetAt) { RunCount = 13, LastRunUtc = SetAt, LastOutcome = DutyOutcome.Finished };
+        DutyRunState state = new DutyRunState(SetAt) { RunCount = 13, LastRunUtc = SetAt, LastOutcome = DutyOutcome.Finished };
 
-        var text = DutyPrompt.For(Duty(state), ["21:40 Spec accepted", "22:10 Report confirmed"], 2, TimeZoneInfo.Utc);
+        string text = DutyPrompt.For(Duty(state), ["21:40 Spec accepted", "22:10 Report confirmed"], 2, TimeZoneInfo.Utc);
 
         Assert.Multiple(() =>
         {

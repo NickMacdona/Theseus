@@ -6,7 +6,7 @@ namespace Theseus.Model.Projects;
 /// <summary>
 /// How often Theseus starts a project's scenario writer by itself for the same built work, counted for each piece from the
 /// writer's own runs, so a restart neither forgets nor repeats them: once, then once more in a fresh session, then it asks
-/// the owner one plain question (Nigel, 2026-11-28: "how do we make it happen automatically?"). Until then a writer that
+/// the owner one plain question. Until then a writer that
 /// wrote nothing left its work at "Built, not yet checked" with nothing said and nothing to press. Work built since has
 /// tries of its own, so one piece that defeats the writer never holds up the next.
 /// </summary>
@@ -24,7 +24,7 @@ public static class WriterRetry
         ArgumentNullException.ThrowIfNull(runs);
         ArgumentNullException.ThrowIfNull(unnamed);
 
-        var mine = runs.Where(run => !run.IsHandoffRun && run.ForWork is { Count: > 0 }
+        List<RunRecord> mine = runs.Where(run => !run.IsHandoffRun && run.ForWork is { Count: > 0 }
                                      && string.Equals(run.Workstream, writer, StringComparison.OrdinalIgnoreCase)).ToList();
 
         return unnamed.Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(slug => slug,
@@ -65,8 +65,8 @@ public static class WriterRetry
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(pieces);
 
-        var times = runs == Tries ? "twice" : $"{runs} times";
-        var works = string.Join(", ", pieces.Select(piece => piece.Title));
+        string times = runs == Tries ? "twice" : $"{runs} times";
+        string works = string.Join(", ", pieces.Select(piece => piece.Title));
 
         return new WaitItem(WaitKind.WriterWroteNothing,
             $"The session that writes the independent test cases for {project} ran {times} and wrote nothing for {works}. Run it again, or look at it?",

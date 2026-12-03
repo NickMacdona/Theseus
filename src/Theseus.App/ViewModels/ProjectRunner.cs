@@ -84,17 +84,17 @@ public sealed class ProjectRunner
 
         projects = [.. projects.Where(project => !(Resuming?.Invoke(project.Name) == true && !project.IsStopped))];
 
-        foreach (var leadless in projects.Where(project => project.StartPlan is { MakesLead: true }))
+        foreach (ProjectCardViewModel? leadless in projects.Where(project => project.StartPlan is { MakesLead: true }))
         {
             _makeLead?.Invoke(leadless);
         }
 
         projects = [.. projects.Where(project => project.StartPlan is not { MakesLead: true })];
 
-        var planned = projects.Where(project => project.StartPlan is not null).ToList();
-        var chosen = ChooseSelected(cards, projects);
-        var skipped = planned.SelectMany(project => project.StartPlan!.Skipped).ToList();
-        var unstartable = planned.Where(project => project.IsStopped)
+        List<ProjectCardViewModel> planned = projects.Where(project => project.StartPlan is not null).ToList();
+        IReadOnlyList<Workstream> chosen = ChooseSelected(cards, projects);
+        List<string> skipped = planned.SelectMany(project => project.StartPlan!.Skipped).ToList();
+        List<string> unstartable = planned.Where(project => project.IsStopped)
             .SelectMany(project => project.StartPlan!.Entries.Where(entry => !entry.Starts).Select(entry => entry.Key))
             .ToList();
 
@@ -123,13 +123,13 @@ public sealed class ProjectRunner
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(keys);
 
-        var read = settings.Read();
-        var states = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
-        var changed = false;
+        TheseusSettings read = settings.Read();
+        Dictionary<string, IReadOnlyList<string>> states = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+        bool changed = false;
 
-        foreach (var (project, state) in read.ProjectRunStates)
+        foreach ((string? project, IReadOnlyList<string>? state) in read.ProjectRunStates)
         {
-            var left = state.Where(key => !keys.Contains(key, StringComparer.OrdinalIgnoreCase)).ToList();
+            List<string> left = state.Where(key => !keys.Contains(key, StringComparer.OrdinalIgnoreCase)).ToList();
             changed |= left.Count != state.Count;
 
             if (left.Count > 0)
@@ -152,7 +152,7 @@ public sealed class ProjectRunner
         ArgumentNullException.ThrowIfNull(cards);
         ArgumentNullException.ThrowIfNull(projects);
 
-        var covered = Covered(projects);
+        HashSet<string> covered = Covered(projects);
 
         return
         [
@@ -189,7 +189,7 @@ public sealed class ProjectRunner
         ArgumentNullException.ThrowIfNull(cards);
         ArgumentNullException.ThrowIfNull(projects);
 
-        var covered = Covered(projects);
+        HashSet<string> covered = Covered(projects);
 
         return
         [
@@ -207,17 +207,17 @@ public sealed class ProjectRunner
     {
         ArgumentNullException.ThrowIfNull(projects);
 
-        var stopping = projects.Where(project => project.StopPlan is { CanStop: true }).ToList();
+        List<ProjectCardViewModel> stopping = projects.Where(project => project.StopPlan is { CanStop: true }).ToList();
 
         if (stopping.Count == 0)
         {
             return;
         }
 
-        var settings = _settings.Read();
-        var states = new Dictionary<string, IReadOnlyList<string>>(settings.ProjectRunStates, StringComparer.OrdinalIgnoreCase);
+        TheseusSettings settings = _settings.Read();
+        Dictionary<string, IReadOnlyList<string>> states = new Dictionary<string, IReadOnlyList<string>>(settings.ProjectRunStates, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var project in stopping)
+        foreach (ProjectCardViewModel? project in stopping)
         {
             states[project.Name] = [.. (states.GetValueOrDefault(project.Name) ?? []).Union(project.StopPlan!.Keys, StringComparer.OrdinalIgnoreCase)];
         }

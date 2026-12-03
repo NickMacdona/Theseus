@@ -18,7 +18,7 @@ public class MarkdownBoxTests
     [Test]
     public void TheToolbar_HasEachButton_InOrder_EachNamed()
     {
-        var box = new MarkdownBox();
+        MarkdownBox box = new MarkdownBox();
 
         Assert.That(box.Tools.Select(tool => System.Windows.Automation.AutomationProperties.GetName(tool)), Is.EqualTo(new[]
         {
@@ -33,8 +33,8 @@ public class MarkdownBoxTests
     public void AButton_ChangesTheTextAsTyped_AndUndoTakesItBack()
     {
         // A text box keeps Undo only once it is in a window, as it always is in the app.
-        var box = new MarkdownBox { Text = "make this bold" };
-        var window = new Window
+        MarkdownBox box = new MarkdownBox { Text = "make this bold" };
+        Window window = new Window
         {
             Content = box, Left = -20000, Top = -20000, Width = 400, Height = 300, ShowInTaskbar = false, ShowActivated = false,
             WindowStyle = WindowStyle.None,
@@ -62,7 +62,7 @@ public class MarkdownBoxTests
     [Test]
     public void ALineButton_InTheRealBox_KeepsTheCaretOnItsLine()
     {
-        var box = new MarkdownBox();
+        MarkdownBox box = new MarkdownBox();
         box.Editor.Text = "one\r\ntwo";
         box.Editor.Select(1, 0);
 
@@ -75,7 +75,7 @@ public class MarkdownBoxTests
     [Test]
     public void ReadOnly_SaysItsOwnReason()
     {
-        var box = new MarkdownBox { IsReadOnly = true, ReadOnlyReason = "Sent once, already" };
+        MarkdownBox box = new MarkdownBox { IsReadOnly = true, ReadOnlyReason = "Sent once, already" };
 
         Assert.That(box.Tools.Select(tool => tool.ToolTip).Distinct(), Is.EqualTo(new object[] { "Sent once, already" }));
     }
@@ -83,8 +83,8 @@ public class MarkdownBoxTests
     [Test]
     public void ThePreview_ReadsInsideBoldAgain()
     {
-        var paragraph = (Paragraph)MarkdownRenderer.Render("**run `dotnet test` and [see](https://example.com)**").Blocks.First();
-        var bold = (Bold)paragraph.Inlines.First();
+        Paragraph paragraph = (Paragraph)MarkdownRenderer.Render("**run `dotnet test` and [see](https://example.com)**").Blocks.First();
+        Bold bold = (Bold)paragraph.Inlines.First();
 
         Assert.That(bold.Inlines.Select(inline => inline.GetType().Name), Is.EqualTo(new[] { "Run", "Run", "Run", "Hyperlink" }));
     }
@@ -94,7 +94,7 @@ public class MarkdownBoxTests
     [TestCase(Key.K, "[link text](https://)")]
     public void CtrlBIAndK_AreTheirButtons(Key key, string text)
     {
-        var box = new MarkdownBox();
+        MarkdownBox box = new MarkdownBox();
 
         Assert.That((box.HandleShortcut(key, ModifierKeys.Control), box.Text), Is.EqualTo((true, text)));
         Assert.That(box.HandleShortcut(key, ModifierKeys.Control | ModifierKeys.Shift), Is.False, "only Ctrl alone");
@@ -103,7 +103,7 @@ public class MarkdownBoxTests
     [Test]
     public void ReadOnly_TheToolbarIsOff_SaysWhy_AndTheKeysDoNothing()
     {
-        var box = new MarkdownBox { Text = "kept", IsReadOnly = true };
+        MarkdownBox box = new MarkdownBox { Text = "kept", IsReadOnly = true };
 
         Assert.That(box.Tools.All(tool => !tool.IsEnabled && (string?)tool.ToolTip == "This text cannot be changed now"), Is.True);
         Assert.That((box.HandleShortcut(Key.B, ModifierKeys.Control), box.Text), Is.EqualTo((false, "kept")));
@@ -112,7 +112,7 @@ public class MarkdownBoxTests
     [Test]
     public void Preview_DrawsTheText_AndFollowsIt_WriteShowsTheBoxAgain()
     {
-        var box = new MarkdownBox { Text = "# Heading" };
+        MarkdownBox box = new MarkdownBox { Text = "# Heading" };
 
         box.IsPreviewing = true;
 
@@ -130,7 +130,7 @@ public class MarkdownBoxTests
     [Test]
     public void ThePreview_DrawsEachElement_Natively()
     {
-        var document = MarkdownRenderer.Render("""
+        FlowDocument document = MarkdownRenderer.Render("""
             # Big
             Some **bold**, *it*, `code` and [link](https://example.com).
 
@@ -150,14 +150,14 @@ public class MarkdownBoxTests
 
             ---
             """);
-        var blocks = document.Blocks.ToList();
+        List<Block> blocks = document.Blocks.ToList();
 
         Assert.That(blocks.Select(block => block.GetType().Name), Is.EqualTo(new[]
         {
             "Paragraph", "Paragraph", "List", "List", "List", "Paragraph", "Paragraph", "Table", "Paragraph",
         }));
         Assert.That(((Paragraph)blocks[0]).FontSize, Is.EqualTo(20), "Subtitle on the type ramp (baseline W18)");
-        var inlines = ((Paragraph)blocks[1]).Inlines.ToList();
+        List<Inline> inlines = ((Paragraph)blocks[1]).Inlines.ToList();
         Assert.That(inlines.Select(inline => inline.GetType().Name), Is.EqualTo(new[] { "Run", "Bold", "Run", "Italic", "Run", "Run", "Run", "Hyperlink", "Run" }));
         Assert.That(((Hyperlink)inlines[7]).NavigateUri, Is.EqualTo(new Uri("https://example.com")));
         Assert.That(((List)blocks[2]).MarkerStyle, Is.EqualTo(TextMarkerStyle.Disc));

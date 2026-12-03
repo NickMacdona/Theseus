@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using Theseus.Model.Colour;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 
@@ -57,9 +58,9 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var watch = Stopwatch.StartNew();
-        var sources = _isAllProjectsOpen ? KanbanSources() : [];
-        var kanban = KanbanViewModel.Build(sources, _settings,
+        Stopwatch watch = Stopwatch.StartNew();
+        List<KanbanProjectSource> sources = _isAllProjectsOpen ? KanbanSources() : [];
+        KanbanViewModel kanban = KanbanViewModel.Build(sources, _settings,
             key => Board.Card(key) is { } card ? KanbanCardLinks.Of(card) : null,
             project =>
             {
@@ -77,15 +78,15 @@ public sealed partial class ShellViewModel
                 }
             });
 
-        var shown = _allProjectsView as KanbanViewModel;
+        KanbanViewModel? shown = _allProjectsView as KanbanViewModel;
 
         if (!force && shown is not null && shown.Signature == kanban.Signature)
         {
             return;
         }
 
-        var built = watch.ElapsedMilliseconds;
-        var how = "changed in place";
+        long built = watch.ElapsedMilliseconds;
+        string how = "changed in place";
 
         // In place, only the cards that changed are drawn again; a new set of rows is drawn whole.
         if (force || shown is null || !_isAllProjectsOpen || shown.Rows.Count == 0 || !shown.TryAdopt(kanban))
@@ -98,7 +99,7 @@ public sealed partial class ShellViewModel
         // The spec's measure is refresh to laid out (AC 26): this runs once the redraw has been laid out.
         if (_isAllProjectsOpen)
         {
-            var drawn = shown;
+            KanbanViewModel drawn = shown;
             _dispatcher.PostAfterLayout(() =>
                 TheseusLog.Information("All projects drawn: {Rows} rows, {Cards} cards, {How}; built in {Built} ms, laid out in {Total} ms",
                     drawn.Rows.Count, drawn.Cards.Count(), how, built, watch.ElapsedMilliseconds));
@@ -141,22 +142,22 @@ public sealed partial class ShellViewModel
 
     private List<KanbanProjectSource> KanbanSources()
     {
-        var settings = _settings.Read();
-        var colours = ProjectColoursFor([.. _kanbanReads.Select(read => read.Reading.Name)]);
+        TheseusSettings settings = _settings.Read();
+        IReadOnlyDictionary<string, string> colours = ProjectColoursFor([.. _kanbanReads.Select(read => read.Reading.Name)]);
 
         return [.. _kanbanReads.Select(read =>
         {
-            var name = read.Reading.Name;
-            var colour = ProjectColours.Of(colours, name);
+            string name = read.Reading.Name;
+            string? colour = ProjectColours.Of(colours, name);
 
             if (read.Pieces is not { } pieces || read.Overview is not { } overview)
             {
                 return new KanbanProjectSource(name, name, null) { ColourHex = colour, Problem = ProblemOf(read.Reading) };
             }
 
-            var putAway = ProjectClosures.Of(settings, name)?.Word.ToLowerInvariant();
+            string? putAway = ProjectClosures.Of(settings, name)?.Word.ToLowerInvariant();
             // A put-away project the kanban does not show needs no view built.
-            var view = putAway is null || settings.KanbanShowsClosed ? BuildView(read.Reading, pieces, [], overview, read.Lead, null) : null;
+            ProjectViewModel? view = putAway is null || settings.KanbanShowsClosed ? BuildView(read.Reading, pieces, [], overview, read.Lead, null) : null;
 
             return new KanbanProjectSource(name, read.Reading.File!.Title, view)
             {

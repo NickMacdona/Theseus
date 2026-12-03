@@ -11,7 +11,7 @@ public static class Checklists
         ArgumentNullException.ThrowIfNull(wrong);
         ArgumentNullException.ThrowIfNull(titleOf);
 
-        var running = wrong.Where(card => card.IsRunning).Select(card => card.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> running = wrong.Where(card => card.IsRunning).Select(card => card.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return new Checklist("Clear up cards",
             "Each card ticked is stopped if it is running, then archived; every report it filed is rejected, a confirmed one too, "
@@ -26,7 +26,7 @@ public static class Checklists
             ],
             ticked =>
             {
-                var stop = ticked.Count(running.Contains);
+                int stop = ticked.Count(running.Contains);
 
                 return ticked.Count == 0 ? "Nothing ticked"
                     : stop == 0 ? $"Archive {ticked.Count}"

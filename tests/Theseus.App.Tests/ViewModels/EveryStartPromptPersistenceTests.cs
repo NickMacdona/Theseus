@@ -1,3 +1,5 @@
+using Theseus.App.ViewModels;
+
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
@@ -11,10 +13,10 @@ public class EveryStartPromptPersistenceTests
     [Test]
     public void Persist_KeepsAWorkstreamsOwnInstructionsAcrossARefresh()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
 
-        var card = fixture.Card("one")!;
+        WorkstreamCardViewModel card = fixture.Card("one")!;
         card.Workstream = card.Workstream with { EveryStartPrompt = "Run the tests before committing." };
         fixture.Board.Persist(card);
 
@@ -26,10 +28,10 @@ public class EveryStartPromptPersistenceTests
     [Test]
     public void Persist_ClearsThemWhenTheyAreRemoved()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
 
-        var card = fixture.Card("one")!;
+        WorkstreamCardViewModel card = fixture.Card("one")!;
         card.Workstream = card.Workstream with { EveryStartPrompt = "Something." };
         fixture.Board.Persist(card);
         fixture.Board.Refresh();

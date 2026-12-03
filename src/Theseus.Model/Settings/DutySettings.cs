@@ -20,7 +20,7 @@ public sealed record DutySettings
 
     /// <summary>
     /// The projects whose overnight queue is on, by project name. The queue acts on nobody's request, so it is off unless
-    /// the owner lists the project (Nigel, 2026-11-24).
+    /// the owner lists the project.
     /// </summary>
     public IReadOnlyList<string> QueueProjects { get; init; } = [];
 

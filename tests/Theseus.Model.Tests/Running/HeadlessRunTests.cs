@@ -30,7 +30,7 @@ public class HeadlessRunTests
     [Test]
     public void TheFirstResult_ClosesStdin_ButTheRunGoesOnUntilItsProcessExits()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
         run.Observe(StreamLines.Result(0.09m));
 
@@ -42,12 +42,12 @@ public class HeadlessRunTests
     [Test]
     public void ACostThatGrowsOverTwoTurns_IsTheLastResultsCost_AndTheTokensAreSummed()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
         run.Observe(StreamLines.Result(0.25m, output: 4));
         run.Observe(StreamLines.Result(0.26m, output: 6));
 
-        var record = run.Ended(0, Start.AddMinutes(1), madeProgress: true);
+        RunRecord record = run.Ended(0, Start.AddMinutes(1), madeProgress: true);
 
         Assert.That(record.CostUsd, Is.EqualTo(0.26m));
         Assert.That(record.Tokens.Output, Is.EqualTo(10));
@@ -57,7 +57,7 @@ public class HeadlessRunTests
     [Test]
     public void TokensDuringATurn_AreCountedOncePerMessage()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Text("m1", "first", output: 5));
         run.Observe(StreamLines.Tool("m1", "ls", output: 5));
         run.Observe(StreamLines.Tool("m2", "git status", output: 7));
@@ -69,7 +69,7 @@ public class HeadlessRunTests
     [Test]
     public void ARunEndedByTheCostCap_KeepsTheTokensItsCallsReported_SinceThatResultReportsNone()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
         run.Observe(StreamLines.Text("m1", "1 2 3", output: 50, creation: 40_000));
         run.Observe("""{"type":"result","subtype":"error_max_budget_usd","is_error":true,"total_cost_usd":0.35,"usage":{"input_tokens":0,"output_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0}}""");
@@ -80,7 +80,7 @@ public class HeadlessRunTests
     [Test]
     public void ATurnCutShortAfterAnEarlierResult_KeepsBothTurnsTokens()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
         run.Observe(StreamLines.Result(0.1m, output: 4));
         run.Observe(StreamLines.Text("m9", "more", output: 30));
@@ -91,14 +91,14 @@ public class HeadlessRunTests
     [Test]
     public void NearingItsTokenLimit_TheRunIsAskedToHandOverOnce_NamingTheLimit()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
         run.Observe(StreamLines.Text("m1", "working", output: 905));
 
         run.Tick(Start.AddMinutes(1));
         run.Tick(Start.AddMinutes(2));
 
-        var stops = _input.Lines.Where(line => line.Contains("handoff", StringComparison.Ordinal)).ToList();
+        List<string> stops = _input.Lines.Where(line => line.Contains("handoff", StringComparison.Ordinal)).ToList();
         Assert.That(stops, Has.Count.EqualTo(1));
         Assert.That(stops[0], Does.Contain("run tokens"));
         Assert.That(run.StoppedAt, Is.EqualTo(BudgetLimit.RunTokens));
@@ -107,7 +107,7 @@ public class HeadlessRunTests
     [Test]
     public void NearingItsTimeLimit_TheRunIsAskedToHandOver()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
 
         run.Tick(Start.AddMinutes(89));
@@ -121,7 +121,7 @@ public class HeadlessRunTests
     [Test]
     public void PastItsTimeAndGrace_TheRunIsInterrupted_AndEndsOverTime()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
 
         run.Tick(Start.AddMinutes(116));
@@ -133,7 +133,7 @@ public class HeadlessRunTests
     [Test]
     public void ARunThatWillNotExitAfterItsInterrupt_IsEndedTwoMinutesLater()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
         run.Tick(Start.AddMinutes(116));
 
@@ -144,11 +144,11 @@ public class HeadlessRunTests
     [Test]
     public void ClaudeCodesCostCap_EndsTheRunStoppedAtItsCostLimit()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
         run.Observe(StreamLines.BudgetResult);
 
-        var record = run.Ended(1, Start.AddMinutes(1), false);
+        RunRecord record = run.Ended(1, Start.AddMinutes(1), false);
 
         Assert.That(record.Outcome, Is.EqualTo(RunOutcome.StoppedAtLimit));
         Assert.That(record.Limit, Is.EqualTo(BudgetLimit.RunCost));
@@ -158,7 +158,7 @@ public class HeadlessRunTests
     [Test]
     public void ACostCapFromTheCardsDay_SaysSo()
     {
-        var run = Run(Limits with { CostUsd = 2m, CostLimit = BudgetLimit.CardDay, CostLimitValue = 20m });
+        HeadlessRun run = Run(Limits with { CostUsd = 2m, CostLimit = BudgetLimit.CardDay, CostLimitValue = 20m });
         run.Observe(StreamLines.Init);
         run.Observe(StreamLines.BudgetResult);
 
@@ -168,7 +168,7 @@ public class HeadlessRunTests
     [Test]
     public void NoSessionWithinAMinute_IsAFailedStart_AndTheProcessIsEnded()
     {
-        var run = Run();
+        HeadlessRun run = Run();
 
         Assert.That(run.Tick(Start.AddSeconds(59)), Is.EqualTo(HeadlessRunAction.None));
         Assert.That(run.Tick(Start.AddSeconds(60)), Is.EqualTo(HeadlessRunAction.EndProcess));
@@ -178,10 +178,10 @@ public class HeadlessRunTests
     [Test]
     public void AnExitWithNoResult_IsACrash_WithItsLastErrorLine()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
 
-        var record = run.Ended(3, Start.AddMinutes(1), false, "Error: something broke\nat line 2");
+        RunRecord record = run.Ended(3, Start.AddMinutes(1), false, "Error: something broke\nat line 2");
 
         Assert.That(record.Outcome, Is.EqualTo(RunOutcome.Crashed));
         Assert.That(record.Error, Is.EqualTo("Error: something broke"));
@@ -190,11 +190,11 @@ public class HeadlessRunTests
     [Test]
     public void AnErrorResult_IsAFailure_WithItsText()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
         run.Observe(StreamLines.Result(0.01m, "error_during_execution", error: true, result: "API Error: 500"));
 
-        var record = run.Ended(1, Start, false);
+        RunRecord record = run.Ended(1, Start, false);
 
         Assert.That(record.Outcome, Is.EqualTo(RunOutcome.Failed));
         Assert.That(record.Error, Is.EqualTo("API Error: 500"));
@@ -203,7 +203,7 @@ public class HeadlessRunTests
     [Test]
     public void TheOwnersStop_ReachesARunWhoseTurnIsGoing_ButNotOneWhoseTurnHasEnded()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
 
         Assert.That(run.AskToStop(), Is.True);
@@ -214,7 +214,7 @@ public class HeadlessRunTests
     [Test]
     public void OpenInATab_Interrupts_AndTheRunEndsInterrupted()
     {
-        var run = Run();
+        HeadlessRun run = Run();
         run.Observe(StreamLines.Init);
 
         run.Interrupt(RunOutcome.Interrupted, Start.AddMinutes(3));

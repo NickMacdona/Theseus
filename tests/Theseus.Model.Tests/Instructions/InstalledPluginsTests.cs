@@ -28,7 +28,7 @@ public class InstalledPluginsTests
                 "old@official": [ { "installPath": "C:\\cache\\old\\0.1" } ] } }
             """);
 
-        var plugins = InstalledPlugins.Read(_claude);
+        IReadOnlyList<InstalledPlugin> plugins = InstalledPlugins.Read(_claude);
 
         Assert.That(plugins, Is.EqualTo(new[] { new InstalledPlugin("posthog", @"C:\cache\posthog\1.1.63") }));
     }

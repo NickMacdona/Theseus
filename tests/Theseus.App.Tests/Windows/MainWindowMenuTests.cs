@@ -100,7 +100,7 @@ public partial class MainWindowMenuTests
     {
         IEnumerable<XElement> all = MenusWithItems().SelectMany(Items);
 
-        // Project view's every other letter is taken in View (board-small-changes item 3, 2026-11-26).
+        // Project view's every other letter is taken in View.
         Assert.That(all.Where(item => Key(item) is 'I' or 'O').Select(Label), Is.EqualTo(new[] { "_Open project", "Project v_iew" }));
     }
 

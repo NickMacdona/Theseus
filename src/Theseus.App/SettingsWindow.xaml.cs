@@ -75,8 +75,8 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        var text = current(duties);
-        var prompt = label;
+        string text = current(duties);
+        string prompt = label;
 
         while (Ask(title, prompt, text) is { } answer)
         {
@@ -234,15 +234,15 @@ public partial class SettingsWindow : Window
 
     private string? Edit(string title, string explanation, string current)
     {
-        var edit = new PromptEditWindow(title, explanation, current) { Owner = this };
+        PromptEditWindow edit = new PromptEditWindow(title, explanation, current) { Owner = this };
 
         return edit.ShowDialog() == true ? edit.Text : null;
     }
 
-    // Nothing is chosen for the developer: the panel only suggests (Nigel, 2026-11-20, question 1).
+    // Nothing is chosen for the developer: the panel only suggests.
     private string? ChooseFolder(string title, string current)
     {
-        var dialog = new OpenFolderDialog
+        OpenFolderDialog dialog = new OpenFolderDialog
         {
             Title = title,
             InitialDirectory = !string.IsNullOrWhiteSpace(current) && Directory.Exists(current)
@@ -255,7 +255,7 @@ public partial class SettingsWindow : Window
 
     private string? ChooseProgram(string title, string current)
     {
-        var dialog = new OpenFileDialog
+        OpenFileDialog dialog = new OpenFileDialog
         {
             Title = title,
             Filter = "Programs (*.exe;*.cmd)|*.exe;*.cmd|All files (*.*)|*.*",

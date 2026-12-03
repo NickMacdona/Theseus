@@ -60,9 +60,9 @@ public class McpStandupNoteTests
     public void ReportBack_JournalsTheReport_WithItsLinkVerdictAndSummary()
     {
         _book.Add(LinkKind.HandsOver, "lead-card", "fix-card");
-        var link = _book.Add(LinkKind.ReportsBack, "fix-card", "lead-card", output: Output).Link!;
+        Link link = _book.Add(LinkKind.ReportsBack, "fix-card", "lead-card", output: Output).Link!;
 
-        var result = Call("report_back", new JsonObject { ["document"] = Output, ["summary"] = "Fixed.", ["verdict"] = "done" });
+        JsonNode result = Call("report_back", new JsonObject { ["document"] = Output, ["summary"] = "Fixed.", ["verdict"] = "done" });
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.False, Text(result));
         Assert.That(_events.Read().Single() is
@@ -82,7 +82,7 @@ public class McpStandupNoteTests
     [Test]
     public void StandupNote_JournalsTheNote_ForTheSessionsCard()
     {
-        var result = Call("standup_note", new JsonObject { ["text"] = "  The fix waits on a reply from support.  " });
+        JsonNode result = Call("standup_note", new JsonObject { ["text"] = "  The fix waits on a reply from support.  " });
 
         Assert.Multiple(() =>
         {
@@ -96,7 +96,7 @@ public class McpStandupNoteTests
     [TestCase("   ")]
     public void StandupNote_RefusesAnEmptyNote(string text)
     {
-        var result = Call("standup_note", new JsonObject { ["text"] = text });
+        JsonNode result = Call("standup_note", new JsonObject { ["text"] = text });
 
         Assert.Multiple(() =>
         {
@@ -108,7 +108,7 @@ public class McpStandupNoteTests
     [Test]
     public void StandupNote_RefusesMoreThan200Characters()
     {
-        var result = Call("standup_note", new JsonObject { ["text"] = new string('a', McpHandler.StandupNoteLength + 1) });
+        JsonNode result = Call("standup_note", new JsonObject { ["text"] = new string('a', McpHandler.StandupNoteLength + 1) });
 
         Assert.Multiple(() =>
         {
@@ -121,7 +121,7 @@ public class McpStandupNoteTests
     [Test]
     public void StandupNote_RefusesALineBreak()
     {
-        var result = Call("standup_note", new JsonObject { ["text"] = "one\ntwo" });
+        JsonNode result = Call("standup_note", new JsonObject { ["text"] = "one\ntwo" });
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
     }
@@ -138,7 +138,7 @@ public class McpStandupNoteTests
 
     private JsonNode Call(string tool, JsonObject arguments)
     {
-        var body = new JsonObject
+        string body = new JsonObject
         {
             ["jsonrpc"] = "2.0",
             ["id"] = 1,

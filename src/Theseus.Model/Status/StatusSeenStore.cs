@@ -18,7 +18,7 @@ public sealed class StatusSeenStore
     {
         try
         {
-            var path = PathFor(sessionId);
+            string path = PathFor(sessionId);
 
             return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
         }

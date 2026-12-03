@@ -14,9 +14,9 @@ public static class ClaudeArgumentBuilder
     {
         ArgumentNullException.ThrowIfNull(spec);
 
-        var argv = new List<string>();
+        List<string> argv = new List<string>();
 
-        // Headless runs speak stream-json both ways (Nigel, 2026-11-24, measured that day): the prompt goes in on stdin
+        // Headless runs speak stream-json both ways: the prompt goes in on stdin
         // as the first user message, so it is not positional.
         if (spec.Headless)
         {
@@ -27,7 +27,7 @@ public static class ClaudeArgumentBuilder
         [
             spec.Mode == LaunchMode.Resume ? "--resume" : "--session-id",
             spec.SessionId,
-            // Sessions Theseus launches run unattended (Nigel, 2026-11-23); a prompt that still stops one shows on the
+            // Sessions Theseus launches run unattended; a prompt that still stops one shows on the
             // board as a wait for the owner.
             "--permission-mode",
             "auto",

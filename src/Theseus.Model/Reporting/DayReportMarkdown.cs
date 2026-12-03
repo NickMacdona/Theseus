@@ -17,7 +17,7 @@ public static class DayReportMarkdown
     {
         ArgumentNullException.ThrowIfNull(entries);
 
-        var page = new StringBuilder();
+        StringBuilder page = new StringBuilder();
 
         page.Append("# ").AppendLine(day.ToString("dddd d MMMM yyyy", CultureInfo.InvariantCulture));
         page.AppendLine();
@@ -42,14 +42,14 @@ public static class DayReportMarkdown
             page.AppendLine("Some sessions were still running when this was written, so their figures are not final.");
         }
 
-        foreach (var area in entries.GroupBy(entry => entry.Area, StringComparer.OrdinalIgnoreCase))
+        foreach (IGrouping<string, DayReportEntry> area in entries.GroupBy(entry => entry.Area, StringComparer.OrdinalIgnoreCase))
         {
             page.AppendLine();
             page.Append("## ").Append(string.IsNullOrWhiteSpace(area.Key) ? "Unfiled" : area.Key)
                 .Append(" — ").AppendLine(Length(DayReport.Total([.. area])));
             page.AppendLine();
 
-            foreach (var entry in area)
+            foreach (DayReportEntry? entry in area)
             {
                 page.Append("- **").Append(entry.Title).Append("** — ");
 
@@ -89,7 +89,7 @@ public static class DayReportMarkdown
             }
         }
 
-        var closeable = DayReport.SafeToClose(entries);
+        IReadOnlyList<DayReportEntry> closeable = DayReport.SafeToClose(entries);
 
         if (closeable.Count > 0)
         {
@@ -97,7 +97,7 @@ public static class DayReportMarkdown
             page.AppendLine("## Safe to close");
             page.AppendLine();
 
-            foreach (var entry in closeable.OrderBy(entry => entry.Title, StringComparer.OrdinalIgnoreCase))
+            foreach (DayReportEntry? entry in closeable.OrderBy(entry => entry.Title, StringComparer.OrdinalIgnoreCase))
             {
                 page.Append("- ").AppendLine(entry.Title);
             }
@@ -112,7 +112,7 @@ public static class DayReportMarkdown
     /// </summary>
     public static string Length(TimeSpan worked)
     {
-        var minutes = (long)Math.Round(worked.TotalMinutes, MidpointRounding.AwayFromZero);
+        long minutes = (long)Math.Round(worked.TotalMinutes, MidpointRounding.AwayFromZero);
 
         return minutes switch
         {

@@ -55,7 +55,7 @@ public class SessionRegistryReaderTests
     {
         Directory.Delete(_directory, recursive: true);
 
-        var snapshot = Reader().Read();
+        SessionRegistrySnapshot snapshot = Reader().Read();
 
         Assert.That(snapshot.Live, Is.Empty);
         Assert.That(snapshot.CorpseCount, Is.Zero);
@@ -67,7 +67,7 @@ public class SessionRegistryReaderTests
         WriteEntry(40000, "6d6942b6-162a-4da4-a420-b265967ed98a", "134321627304177336");
         _probe.Alive[40000] = "134321627304177336";
 
-        var snapshot = Reader().Read();
+        SessionRegistrySnapshot snapshot = Reader().Read();
 
         Assert.That(snapshot.Live, Has.Count.EqualTo(1));
         Assert.That(snapshot.Live[0].Pid, Is.EqualTo(40000));
@@ -80,7 +80,7 @@ public class SessionRegistryReaderTests
     {
         WriteEntry(40000, "abc", "134321627304177336");
 
-        var snapshot = Reader().Read();
+        SessionRegistrySnapshot snapshot = Reader().Read();
 
         Assert.That(snapshot.Live, Is.Empty);
         Assert.That(snapshot.CorpseCount, Is.EqualTo(1));
@@ -92,7 +92,7 @@ public class SessionRegistryReaderTests
         WriteEntry(40000, "abc", "134321627304177336");
         _probe.Alive[40000] = "999999999999999999";
 
-        var snapshot = Reader().Read();
+        SessionRegistrySnapshot snapshot = Reader().Read();
 
         Assert.That(snapshot.Live, Is.Empty);
         Assert.That(snapshot.CorpseCount, Is.EqualTo(1));
@@ -115,7 +115,7 @@ public class SessionRegistryReaderTests
         WriteEntry(40000, "abc", "1");
         _probe.Alive[40000] = "1";
 
-        var snapshot = Reader().Read();
+        SessionRegistrySnapshot snapshot = Reader().Read();
 
         Assert.That(snapshot.Live, Has.Count.EqualTo(1));
         Assert.That(snapshot.UnreadableCount, Is.EqualTo(1));
@@ -126,17 +126,17 @@ public class SessionRegistryReaderTests
     {
         WriteEntry(40000, "abc", "1");
         _probe.Alive[40000] = "1";
-        var path = Path.Combine(_directory, "40000.json");
+        string path = Path.Combine(_directory, "40000.json");
 
-        using (var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        using (FileStream held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
         {
-            var release = Task.Run(async () =>
+            Task release = Task.Run(async () =>
             {
                 await Task.Delay(30);
                 held.Dispose();
             });
 
-            var snapshot = Reader().Read();
+            SessionRegistrySnapshot snapshot = Reader().Read();
             release.Wait();
 
             Assert.That(snapshot.Live, Has.Count.EqualTo(1), "a file being rewritten is not a session gone");
@@ -149,7 +149,7 @@ public class SessionRegistryReaderTests
     {
         File.WriteAllText(Path.Combine(_directory, "40000.json"), "{ half-writ");
 
-        var snapshot = Reader().Read();
+        SessionRegistrySnapshot snapshot = Reader().Read();
 
         Assert.That(snapshot.Live, Is.Empty);
         Assert.That(snapshot.UnreadableCount, Is.EqualTo(1));
@@ -162,7 +162,7 @@ public class SessionRegistryReaderTests
         WriteEntry(40000, "abc", "1");
         _probe.Alive[40000] = "1";
 
-        var snapshot = Reader().Read();
+        SessionRegistrySnapshot snapshot = Reader().Read();
 
         Assert.That(snapshot.Live, Has.Count.EqualTo(1));
         Assert.That(snapshot.UnreadableCount, Is.Zero);
@@ -176,7 +176,7 @@ public class SessionRegistryReaderTests
         _probe.Alive[1] = "11";
         _probe.Alive[2] = "22";
 
-        var snapshot = Reader().Read();
+        SessionRegistrySnapshot snapshot = Reader().Read();
 
         Assert.That(snapshot.Live, Has.Count.EqualTo(2));
         Assert.That(snapshot.WithSessionId("shared-id"), Has.Count.EqualTo(2));
@@ -190,7 +190,7 @@ public class SessionRegistryReaderTests
         _probe.Alive[1] = "11";
         _probe.Alive[2] = "22";
 
-        var snapshot = Reader().Read();
+        SessionRegistrySnapshot snapshot = Reader().Read();
 
         Assert.That(snapshot.Live.Single(s => s.Pid == 1).IsAdoptable, Is.True);
         Assert.That(snapshot.Live.Single(s => s.Pid == 2).IsAdoptable, Is.False);
@@ -200,7 +200,7 @@ public class SessionRegistryReaderTests
     {
         public Dictionary<int, string> Alive { get; } = [];
 
-        public string? GetStartFileTime(int pid) => Alive.TryGetValue(pid, out var value) ? value : null;
+        public string? GetStartFileTime(int pid) => Alive.TryGetValue(pid, out string? value) ? value : null;
     }
 
     [Test]
@@ -231,7 +231,7 @@ public class SessionRegistryReaderTests
         WriteEntry(40000, "abc", "134321627304177336");
         _probe.Alive[40000] = "134321627304177336";
 
-        var session = Reader().Read().Live.Single();
+        LiveSession session = Reader().Read().Live.Single();
 
         Assert.That(session.LastSeenUtc, Is.Null, "absent must not read as 1970");
         Assert.That(session.StatusSinceUtc, Is.Null);

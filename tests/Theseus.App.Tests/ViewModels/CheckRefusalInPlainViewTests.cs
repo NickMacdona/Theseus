@@ -46,8 +46,8 @@ public class CheckRefusalInPlainViewTests
     [Test]
     public void ABoxsVerifyThatCannotRun_ShowsItsReasonAsVisibleText_AndInItsMenuItem()
     {
-        var box = _views.Theseus(actions: Refusing(NoScenarios, "Write scenarios…")).AllNodes.Single(node => node.Name == "projects-and-method-ui");
-        var verify = box.Actions.Single(action => action.Label == "Independent check…");
+        PieceNodeViewModel box = _views.Theseus(actions: Refusing(NoScenarios, "Write scenarios…")).AllNodes.Single(node => node.Name == "projects-and-method-ui");
+        PieceActionViewModel verify = box.Actions.Single(action => action.Label == "Independent check…");
         MenuEntryViewModel inMenu = box.Stages.SelectMany(stage => stage.MenuEntries).First(item => item.Action.Label == "Independent check…");
 
         Assert.That((verify.IsEnabled, verify.Note), Is.EqualTo((false, (string?)NoScenarios)));
@@ -58,8 +58,8 @@ public class CheckRefusalInPlainViewTests
     [Test]
     public void AButtonThatCanRun_HasNoNote_AndItsMenuItemIsItsLabel()
     {
-        var box = _views.Theseus(actions: _views.Actions with { WhyNot = (_, _) => null }).AllNodes.Single(node => node.Name == "projects-and-method-ui");
-        var verify = box.Actions.Single(action => action.Label == "Independent check…");
+        PieceNodeViewModel box = _views.Theseus(actions: _views.Actions with { WhyNot = (_, _) => null }).AllNodes.Single(node => node.Name == "projects-and-method-ui");
+        PieceActionViewModel verify = box.Actions.Single(action => action.Label == "Independent check…");
         MenuEntryViewModel inMenu = box.Stages.SelectMany(stage => stage.MenuEntries).First(item => item.Action.Label == verify.Label);
 
         Assert.That((verify.Note, inMenu.Note, inMenu.Header), Is.EqualTo(((string?)null, (string?)null, "Independent _check…")));
@@ -68,12 +68,12 @@ public class CheckRefusalInPlainViewTests
     [Test]
     public void AVerifyRefusedAtThePress_IsExplainedInADialog_NotOnlyTheStatusBar()
     {
-        var notices = new List<string>();
-        var card = new WorkstreamCardViewModel(ProjectCards.Card(Git22))
+        List<string> notices = new List<string>();
+        WorkstreamCardViewModel card = new WorkstreamCardViewModel(ProjectCards.Card(Git22))
         {
             VerifyWithHoldoutsCommand = new Command(_ => { }, _ => false),
         };
-        var actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
+        ProjectViewActions actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
             new Command(_ => { }), new Command(_ => { }), new Command(_ => { }),
             _ => { }, _ => { }, _ => { }, notices.Add, null, (_, _) => NoScenarios, (_, _) => null,
             (title, text) => _explained.Add($"{title}: {text}"));
@@ -89,14 +89,14 @@ public class CheckRefusalInPlainViewTests
     public void ACheckThatCannotRun_IsALineInWaitsForYou_WithItsWayOnAsTheButton_AndCounts()
     {
         // Review of P1, blocker 1: with Start the checks… gone, a build whose check could not start said nothing at all.
-        var ran = 0;
-        var view = _views.BuildYourMarket(actions: Refusing(Missing, "Set the holdout folder…", () => ran++), otherWaits: pieces =>
+        int ran = 0;
+        ProjectViewModel view = _views.BuildYourMarket(actions: Refusing(Missing, "Set the holdout folder…", () => ran++), otherWaits: pieces =>
         {
-            var build = pieces.First(piece => piece.IsCurrentPiece && piece.Status.State == StageNodeState.HoldoutsNotRun);
+            PieceOfWork build = pieces.First(piece => piece.IsCurrentPiece && piece.Status.State == StageNodeState.HoldoutsNotRun);
 
             return [new WaitItem(WaitKind.CheckCannotRun, $"{build.Title}: its independent check cannot run. {Missing}.", [build.Name]) { CardKey = build.CardKey }];
         });
-        var line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.CheckCannotRun);
+        WaitItemViewModel line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.CheckCannotRun);
 
         line.Command!.Execute(null);
 
@@ -112,9 +112,9 @@ public class CheckRefusalInPlainViewTests
     [Test]
     public void ACheckThatCannotRun_WithNoWayOn_OffersItsWork_SoItIsStillCountedAndAnswerable()
     {
-        var view = _views.BuildYourMarket(actions: Refusing(NoScenarios, null), otherWaits: pieces =>
+        ProjectViewModel view = _views.BuildYourMarket(actions: Refusing(NoScenarios, null), otherWaits: pieces =>
         {
-            var build = pieces.First(piece => piece.IsCurrentPiece && piece.Status.State == StageNodeState.HoldoutsNotRun);
+            PieceOfWork build = pieces.First(piece => piece.IsCurrentPiece && piece.Status.State == StageNodeState.HoldoutsNotRun);
 
             return [new WaitItem(WaitKind.CheckCannotRun, "x", [build.Name]) { CardKey = build.CardKey }];
         });

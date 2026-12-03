@@ -41,7 +41,7 @@ public sealed class ProjectPropertiesViewModel : ObservableObject
 
     /// <summary>
     /// Whether the overnight queue resumes this project's idle cards: off unless the owner ticks it, since the queue acts on
-    /// nobody's request (Nigel, 2026-11-24). Written at OK.
+    /// nobody's request. Written at OK.
     /// </summary>
     public bool ResumesIdleCards { get; set; }
 
@@ -151,7 +151,7 @@ public sealed class ProjectPropertiesViewModel : ObservableObject
     public bool IsUnattended { get; set; }
 
     /// <summary>
-    /// Whether the project's cards run headless unless a card says otherwise (Nigel, 2026-11-24); off leaves each card to
+    /// Whether the project's cards run headless unless a card says otherwise; off leaves each card to
     /// its role: verifiers and scenario writers headless, the rest in a tab.
     /// </summary>
     public bool RunsHeadless { get; set; }
@@ -263,14 +263,14 @@ public sealed class ProjectPropertiesViewModel : ObservableObject
     {
         get
         {
-            var how = !_holdoutChoiceMade
+            string? how = !_holdoutChoiceMade
                 ? Holdout is null or { IsMissing: true, Source: Theseus.Model.Links.HoldoutSource.Recorded }
                     ? null
                     : Sentence(Theseus.Model.Links.HoldoutFolderEntry.HowFoundOf(Holdout.Source))
                 : _holdoutChoice is null
                     ? $"Found by convention once you press OK: {Theseus.Model.Links.HoldoutFolderEntry.HowFoundOf(HoldoutByConvention?.Source ?? Theseus.Model.Links.HoldoutSource.TheseusOwn)}."
                     : "You chose it, once you press OK.";
-            var missing = !_holdoutChoiceMade && Holdout is { IsMissing: true }
+            string? missing = !_holdoutChoiceMade && Holdout is { IsMissing: true }
                 ? Holdout.Source == Theseus.Model.Links.HoldoutSource.Recorded
                     ? "project.md records a holdout repository, but no clone of it is there: clone it beside the home repo, or choose a folder."
                     : "The folder is not there: choose it again, or Reset."

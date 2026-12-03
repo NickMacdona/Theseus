@@ -93,7 +93,7 @@ public class KanbanPlacementTests
     [Test]
     public void ABugWithItsFixWritten_SitsInVerify()
     {
-        var piece = OnePiece(_folder, "bug", new Dictionary<string, string>
+        PieceOfWork piece = OnePiece(_folder, "bug", new Dictionary<string, string>
         {
             ["reproduction.md"] = "# Reproduction\n",
             ["fix.md"] = "# Fix\n\n## Cause\nThe cause.\n\n## Change\nThe change.\n",
@@ -111,7 +111,7 @@ public class KanbanPlacementTests
     [Test]
     public void AFeatureWaitingOnItsSpec_SitsInSpec()
     {
-        var piece = OnePiece(_folder, "feature", Files("research.md", "spec.md"));
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("research.md", "spec.md"));
 
         Assert.That(KanbanPlacement.ColumnOf(piece), Is.EqualTo(KanbanColumn.Spec));
     }

@@ -12,11 +12,11 @@ public class PdhCoreCountersTests
     [Test]
     public void TwoReads_GiveEveryLogicalProcessor_WithTheParkedOnesAmongThem()
     {
-        using var counters = new PdhCoreCounters();
+        using PdhCoreCounters counters = new PdhCoreCounters();
 
-        var first = counters.Read();
+        CoreSample? first = counters.Read();
         Thread.Sleep(1100);
-        var second = counters.Read();
+        CoreSample? second = counters.Read();
 
         if (second is null)
         {

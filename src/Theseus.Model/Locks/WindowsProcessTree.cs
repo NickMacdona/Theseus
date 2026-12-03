@@ -15,20 +15,20 @@ public sealed class WindowsProcessTree : IProcessTree
     /// <inheritdoc />
     public IReadOnlyList<HeldProcess> TestHostsUnder(int processId)
     {
-        if (!long.TryParse(_probe.GetStartFileTime(processId), out var holderStart))
+        if (!long.TryParse(_probe.GetStartFileTime(processId), out long holderStart))
         {
             return [];
         }
 
-        var snapshot = ProcessSnapshot.Capture();
-        var children = snapshot.ToLookup(entry => entry.ParentProcessId);
-        var found = new List<HeldProcess>();
-        var visited = new HashSet<int> { processId };
-        var pending = new Stack<int>([processId]);
+        IReadOnlyList<ProcessSnapshotEntry> snapshot = ProcessSnapshot.Capture();
+        ILookup<int, ProcessSnapshotEntry> children = snapshot.ToLookup(entry => entry.ParentProcessId);
+        List<HeldProcess> found = new List<HeldProcess>();
+        HashSet<int> visited = new HashSet<int> { processId };
+        Stack<int> pending = new Stack<int>([processId]);
 
         while (pending.Count > 0)
         {
-            foreach (var child in children[pending.Pop()])
+            foreach (ProcessSnapshotEntry? child in children[pending.Pop()])
             {
                 if (!visited.Add(child.ProcessId))
                 {
@@ -39,7 +39,7 @@ public sealed class WindowsProcessTree : IProcessTree
 
                 if (TestHostRecogniser.IsTestHost(child.Name, ProcessCommandLine.Read(child.ProcessId))
                     && _probe.GetStartFileTime(child.ProcessId) is { } start
-                    && long.TryParse(start, out var childStart)
+                    && long.TryParse(start, out long childStart)
                     && childStart >= holderStart)
                 {
                     found.Add(new HeldProcess(child.ProcessId, start, child.Name));

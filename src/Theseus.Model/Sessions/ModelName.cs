@@ -29,20 +29,20 @@ public static class ModelName
 
         try
         {
-            using var document = JsonDocument.Parse(line);
-            var root = document.RootElement;
+            using JsonDocument document = JsonDocument.Parse(line);
+            JsonElement root = document.RootElement;
 
             if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("type", out var type)
+                || !root.TryGetProperty("type", out JsonElement type)
                 || type.GetString() != "assistant"
-                || !root.TryGetProperty("message", out var message)
+                || !root.TryGetProperty("message", out JsonElement message)
                 || message.ValueKind != JsonValueKind.Object
-                || !message.TryGetProperty("model", out var model))
+                || !message.TryGetProperty("model", out JsonElement model))
             {
                 return null;
             }
 
-            var id = model.GetString();
+            string? id = model.GetString();
 
             return string.IsNullOrWhiteSpace(id) || id == Synthetic ? null : id;
         }
@@ -63,15 +63,15 @@ public static class ModelName
             return string.Empty;
         }
 
-        var parts = id.Split('-', StringSplitOptions.RemoveEmptyEntries);
+        string[] parts = id.Split('-', StringSplitOptions.RemoveEmptyEntries);
 
         if (parts.Length < 3 || !string.Equals(parts[0], "claude", StringComparison.OrdinalIgnoreCase))
         {
             return id;
         }
 
-        var family = char.ToUpperInvariant(parts[1][0]) + parts[1][1..];
-        var version = string.Join('.', parts.Skip(2).TakeWhile(part => part.Length <= 2 && part.All(char.IsDigit)));
+        string family = char.ToUpperInvariant(parts[1][0]) + parts[1][1..];
+        string version = string.Join('.', parts.Skip(2).TakeWhile(part => part.Length <= 2 && part.All(char.IsDigit)));
 
         return version.Length == 0 ? id : $"{family} {version}";
     }

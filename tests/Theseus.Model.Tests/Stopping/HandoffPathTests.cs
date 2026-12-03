@@ -23,7 +23,7 @@ public class HandoffPathTests
     {
         Write("HANDOFF.md");
 
-        var chosen = @"C:\elsewhere\NOTES.md";
+        string chosen = @"C:\elsewhere\NOTES.md";
 
         Assert.That(HandoffPath.For(Workstream(status: chosen)), Is.EqualTo(chosen));
     }
@@ -31,7 +31,7 @@ public class HandoffPathTests
     [Test]
     public void For_FindsTheNotesTheSessionsHaveBeenKeeping()
     {
-        var notes = Write("HANDOFF.md");
+        string notes = Write("HANDOFF.md");
 
         Assert.That(HandoffPath.For(Workstream()), Is.EqualTo(notes));
     }
@@ -39,7 +39,7 @@ public class HandoffPathTests
     [Test]
     public void For_LooksOneLevelDownBecauseNotesUsuallyLiveBesideTheWorkNotAboveIt()
     {
-        var notes = Write(Path.Combine("theseus-notes", "HANDOFF.md"));
+        string notes = Write(Path.Combine("theseus-notes", "HANDOFF.md"));
 
         Assert.That(HandoffPath.For(Workstream()), Is.EqualTo(notes));
     }
@@ -47,9 +47,9 @@ public class HandoffPathTests
     [Test]
     public void For_SearchesTheDirectoriesAddedToTheSessionsScope()
     {
-        var elsewhere = Path.Combine(_root, "elsewhere");
-        var notes = Write(Path.Combine("elsewhere", "HANDOVER.md"));
-        var workstream = Workstream(cwd: Path.Combine(_root, "empty"), addDirectories: [elsewhere]);
+        string elsewhere = Path.Combine(_root, "elsewhere");
+        string notes = Write(Path.Combine("elsewhere", "HANDOVER.md"));
+        Workstream workstream = Workstream(cwd: Path.Combine(_root, "empty"), addDirectories: [elsewhere]);
 
         Directory.CreateDirectory(Path.Combine(_root, "empty"));
 
@@ -60,7 +60,7 @@ public class HandoffPathTests
     public void For_PrefersTheNotesNamedForThisWorkstreamOverANewerFileThatIsNot()
     {
         Write("HANDOFF.md", DateTimeOffset.UtcNow);
-        var mine = Write("HANDOFF-contact-forms.md", DateTimeOffset.UtcNow.AddDays(-7));
+        string mine = Write("HANDOFF-contact-forms.md", DateTimeOffset.UtcNow.AddDays(-7));
 
         Assert.That(HandoffPath.For(Workstream()), Is.EqualTo(mine));
     }
@@ -78,7 +78,7 @@ public class HandoffPathTests
     [Test]
     public void For_TakesTheOnlyNotesThereAreEvenThoughTheyNameNobody()
     {
-        var notes = Write("HANDOFF.md");
+        string notes = Write("HANDOFF.md");
 
         Assert.That(HandoffPath.For(Workstream()), Is.EqualTo(notes),
             "one candidate is unambiguous; a workstream alone in its directory need not label its notes");
@@ -88,7 +88,7 @@ public class HandoffPathTests
     public void For_TakesTheMostRecentOfSeveralThatDoNameIt()
     {
         Write("HANDOFF-contact-forms.md", DateTimeOffset.UtcNow.AddDays(-3));
-        var newest = Write("SESSION-STATUS-2026-08-25-contact-forms.md", DateTimeOffset.UtcNow);
+        string newest = Write("SESSION-STATUS-2026-08-25-contact-forms.md", DateTimeOffset.UtcNow);
 
         Assert.That(HandoffPath.For(Workstream()), Is.EqualTo(newest));
     }
@@ -96,7 +96,7 @@ public class HandoffPathTests
     [Test]
     public void For_AcceptsNotesNamedForTheWorkstreamsTitleRatherThanItsKey()
     {
-        var notes = Write("SESSION-STATUS-Contact-form-validation.md");
+        string notes = Write("SESSION-STATUS-Contact-form-validation.md");
 
         Assert.That(HandoffPath.For(Workstream()), Is.EqualTo(notes));
     }
@@ -159,7 +159,7 @@ public class HandoffPathTests
     [Test]
     public void Discover_StillAdoptsTheOnlyNotesWhenTheyBelongToNobodyInParticular()
     {
-        var notes = Write("HANDOFF.md");
+        string notes = Write("HANDOFF.md");
 
         Assert.That(HandoffPath.Discover(Workstream()), Is.EqualTo(notes),
             "a bare name is a document this workstream may well have been keeping");
@@ -170,7 +170,7 @@ public class HandoffPathTests
     [TestCase("SESSION-STATUS.md")]
     public void Discover_TreatsEveryBareNameAsUnclaimed(string fileName)
     {
-        var notes = Write(fileName);
+        string notes = Write(fileName);
 
         Assert.That(HandoffPath.Discover(Workstream()), Is.EqualTo(notes));
     }
@@ -179,14 +179,14 @@ public class HandoffPathTests
     public void Discover_StillPrefersNotesThatNameThisWorkstreamOverABareOne()
     {
         Write("HANDOFF.md");
-        var mine = Write("HANDOFF-contact-forms.md");
+        string mine = Write("HANDOFF-contact-forms.md");
 
         Assert.That(HandoffPath.Discover(Workstream()), Is.EqualTo(mine));
     }
 
     private string Write(string relativePath, DateTimeOffset? written = null)
     {
-        var path = Path.Combine(_root, relativePath);
+        string path = Path.Combine(_root, relativePath);
 
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, "notes");

@@ -7,7 +7,7 @@ namespace Theseus.App.ViewModels;
 /// <summary>
 /// Options, Guards, Auto mode's environment: what the owner enters once (his source-control hosts, internal domains and
 /// production words), kept in his Theseus settings, and the environment built from them, written to Claude Code's settings
-/// only at his click after the exact change is shown (guards-ship-with-theseus brief step 3, Nigel 2026-11-26).
+/// only at his click after the exact change is shown.
 /// </summary>
 public sealed class AutoModeViewModel : ObservableObject
 {
@@ -31,7 +31,7 @@ public sealed class AutoModeViewModel : ObservableObject
     {
         get
         {
-            var settings = _store.Read();
+            TheseusSettings settings = _store.Read();
 
             return new AutoModeEntries(settings.AutoModeSourceControlHosts, settings.AutoModeInternalDomains, settings.AutoModeProductionPatterns);
         }
@@ -99,7 +99,7 @@ public sealed class AutoModeViewModel : ObservableObject
 
     private void WriteEnvironment()
     {
-        var entries = Entries;
+        AutoModeEntries entries = Entries;
 
         if (_environment.Change(entries) is not { } change)
         {
@@ -118,7 +118,7 @@ public sealed class AutoModeViewModel : ObservableObject
             return;
         }
 
-        var outcome = _environment.Write(entries);
+        GuardOutcome outcome = _environment.Write(entries);
         TheseusLog.Information("Auto mode's environment: {Result}", outcome.Message);
         RaiseAll();
         Result = outcome.Message;

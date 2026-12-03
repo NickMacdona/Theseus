@@ -49,12 +49,12 @@ public sealed class OAuthUsageClient : IUsageClient, IDisposable
             return UsageFetchResult.Failed("session expired");
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, Endpoint);
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, Endpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credentials.AccessToken);
 
         try
         {
-            using var response = await _http.SendAsync(request, cancellationToken);
+            using HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
 
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
             {
@@ -71,8 +71,8 @@ public sealed class OAuthUsageClient : IUsageClient, IDisposable
                 return UsageFetchResult.Failed($"usage unavailable ({(int)response.StatusCode})");
             }
 
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            var usage = UsageResponseParser.Parse(body, _clock.UtcNow);
+            string body = await response.Content.ReadAsStringAsync(cancellationToken);
+            AccountUsage usage = UsageResponseParser.Parse(body, _clock.UtcNow);
 
             return usage.HasReading
                 ? UsageFetchResult.Ok(usage)

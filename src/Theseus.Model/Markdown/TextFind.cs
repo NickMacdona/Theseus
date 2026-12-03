@@ -13,8 +13,8 @@ public static class TextFind
             return -1;
         }
 
-        var start = Math.Clamp(from, 0, text.Length);
-        var found = text.IndexOf(query, start, StringComparison.OrdinalIgnoreCase);
+        int start = Math.Clamp(from, 0, text.Length);
+        int found = text.IndexOf(query, start, StringComparison.OrdinalIgnoreCase);
 
         return found >= 0 ? found : text.IndexOf(query, 0, StringComparison.OrdinalIgnoreCase);
     }
@@ -29,9 +29,9 @@ public static class TextFind
             return 0;
         }
 
-        var count = 0;
+        int count = 0;
 
-        for (var at = text.IndexOf(query, StringComparison.OrdinalIgnoreCase); at >= 0;
+        for (int at = text.IndexOf(query, StringComparison.OrdinalIgnoreCase); at >= 0;
              at = text.IndexOf(query, at + query.Length, StringComparison.OrdinalIgnoreCase))
         {
             count++;

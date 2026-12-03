@@ -63,21 +63,21 @@ public sealed class WorkflowActivityReader : IWorkflowActivityReader
 
     private static FileInfo? Journal(string runDirectory)
     {
-        var journal = new FileInfo(Path.Combine(runDirectory, "journal.jsonl"));
+        FileInfo journal = new FileInfo(Path.Combine(runDirectory, "journal.jsonl"));
 
         return journal.Exists ? journal : null;
     }
 
     private static WorkflowActivity? Count(FileInfo journal)
     {
-        var started = 0;
-        var finished = 0;
+        int started = 0;
+        int finished = 0;
 
         try
         {
-            using var stream = new FileStream(journal.FullName, FileMode.Open, FileAccess.Read,
+            using FileStream stream = new FileStream(journal.FullName, FileMode.Open, FileAccess.Read,
                 FileShare.ReadWrite | FileShare.Delete);
-            using var reader = new StreamReader(stream);
+            using StreamReader reader = new StreamReader(stream);
 
             while (reader.ReadLine() is { } line)
             {
@@ -104,7 +104,7 @@ public sealed class WorkflowActivityReader : IWorkflowActivityReader
             return null;
         }
 
-        var runId = Path.GetFileName(Path.GetDirectoryName(journal.FullName))!;
+        string runId = Path.GetFileName(Path.GetDirectoryName(journal.FullName))!;
 
         return new WorkflowActivity(runId, started, finished, journal.LastWriteTimeUtc, HasSummary(journal, runId));
     }
@@ -115,7 +115,7 @@ public sealed class WorkflowActivityReader : IWorkflowActivityReader
     /// </summary>
     private static bool HasSummary(FileInfo journal, string runId)
     {
-        var session = journal.Directory?.Parent?.Parent?.Parent;
+        DirectoryInfo? session = journal.Directory?.Parent?.Parent?.Parent;
 
         return session is not null && File.Exists(Path.Combine(session.FullName, "workflows", $"{runId}.json"));
     }

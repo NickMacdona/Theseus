@@ -21,7 +21,7 @@ public class ProjectRoundsReaderTests
     [Test]
     public void ARoundsTable_IsRead_InOrder()
     {
-        var file = Read(Rounds + "## Phase 0: Start\n\n" + Objective("0.1")).File!;
+        ProjectFile file = Read(Rounds + "## Phase 0: Start\n\n" + Objective("0.1")).File!;
 
         Assert.That(file.Rounds.Select(round => (round.Number, round.Name, round.Began, round.By)), Is.EqualTo(new[]
         {
@@ -35,7 +35,7 @@ public class ProjectRoundsReaderTests
     [Test]
     public void ARoundLine_PutsItsObjectiveInThatRound_AndNoLineMeansRound1()
     {
-        var file = Read(Rounds + "## Phase 0: Start\n\n" + Objective("0.1") + Objective("0.2", "**Round:** 2\n")).File!;
+        ProjectFile file = Read(Rounds + "## Phase 0: Start\n\n" + Objective("0.1") + Objective("0.2", "**Round:** 2\n")).File!;
 
         Assert.That(file.Objectives.Select(objective => objective.Round), Is.EqualTo(new[] { 1, 2 }));
     }
@@ -43,7 +43,7 @@ public class ProjectRoundsReaderTests
     [Test]
     public void ARoundLineNamingARoundNotInTheTable_IsRefused_WithItsLine()
     {
-        var reading = Read(Rounds + "## Phase 0: Start\n\n" + Objective("0.1", "**Round:** 3\n"));
+        ProjectFileReading reading = Read(Rounds + "## Phase 0: Start\n\n" + Objective("0.1", "**Round:** 3\n"));
 
         Assert.That(reading.IsReadable, Is.False);
         Assert.That(reading.Reason, Is.EqualTo("line 16: objective 0.1 names round 3, which is not in the Rounds table"));
@@ -63,7 +63,7 @@ public class ProjectRoundsReaderTests
     [TestCase("## Rounds\n\n| Round | Name | Began | Why | By |\n|---|---|---|---|---|\n\n", "has no rows")]
     public void ARoundsTableThatDoesNotParse_MakesTheFileNeedUpdating_WithItsLine(string rounds, string reason)
     {
-        var reading = Read(rounds + "## Phase 0: Start\n\n" + Objective("0.1"));
+        ProjectFileReading reading = Read(rounds + "## Phase 0: Start\n\n" + Objective("0.1"));
 
         Assert.That(reading.IsReadable, Is.False);
         Assert.That(reading.Reason, Does.StartWith("line ").And.Contain(reason));
@@ -72,9 +72,9 @@ public class ProjectRoundsReaderTests
     [Test]
     public void AFileWithNoRoundsTable_ReadsAsRound1_BegunOnItsFirstDecision()
     {
-        var file = Read("Chosen 2026-11-10.\n\n## Phase 0: Start\n\n" + Objective("0.1")
+        ProjectFile file = Read("Chosen 2026-11-10.\n\n## Phase 0: Start\n\n" + Objective("0.1")
                         + "## Decisions\n\n| Date | Decision | By |\n|---|---|---|\n| 2026-11-18 | One | Nigel |\n| 2026-11-19 | Two | Nigel |\n").File!;
-        var round = file.Rounds.Single();
+        ProjectRound round = file.Rounds.Single();
 
         Assert.That((round.Number, round.Name, round.IsImplicit, round.Began), Is.EqualTo((1, "Round 1", true, (DateOnly?)new DateOnly(2026, 11, 18))));
     }
@@ -90,7 +90,7 @@ public class ProjectRoundsReaderTests
     [Test]
     public void AWhatColumn_IsReadAsTheRowsWhat_AndAnEmptyCellIsNone()
     {
-        var file = Read("## Phase 0: Start\n\n" + Objective("0.1", header: "| Workstream | Slug | Branch | Repos | What |",
+        ProjectFile file = Read("## Phase 0: Start\n\n" + Objective("0.1", header: "| Workstream | Slug | Branch | Repos | What |",
             rows: "| a | one | b/one | r | Reads from tables |\n| a | two | b/two | r |  |\n")).File!;
 
         Assert.That(file.Workstreams.Select(row => row.What), Is.EqualTo(new[] { "Reads from tables", null }));
@@ -99,7 +99,7 @@ public class ProjectRoundsReaderTests
     [Test]
     public void AFourColumnTable_StillReads_WithNoWhat()
     {
-        var file = Read("## Phase 0: Start\n\n" + Objective("0.1", rows: "| a | one | b/one | r |\n")).File!;
+        ProjectFile file = Read("## Phase 0: Start\n\n" + Objective("0.1", rows: "| a | one | b/one | r |\n")).File!;
 
         Assert.That(file.Workstreams.Single().What, Is.Null);
     }
@@ -114,10 +114,10 @@ public class ProjectRoundsReaderTests
     [Test]
     public void AddRow_IntoAWhatTable_WritesTheFifthCell()
     {
-        var text = TestProjectsFolder.ProjectText("P", body: "## Phase 0: Start\n\n"
+        string text = TestProjectsFolder.ProjectText("P", body: "## Phase 0: Start\n\n"
             + Objective("0.1", header: "| Workstream | Slug | Branch | Repos | What |", rows: "| a | one | b/one | r | One |\n"));
 
-        var edited = ProjectFileEditor.AddRow(text, "0.1", new ProjectWorkstreamRow("c", "two", "b/two", "r", 0) { What = "Two" });
+        string edited = ProjectFileEditor.AddRow(text, "0.1", new ProjectWorkstreamRow("c", "two", "b/two", "r", 0) { What = "Two" });
 
         Assert.That(ProjectFileReader.Read("p", edited).File!.Workstreams.Select(row => row.What), Is.EqualTo(new[] { "One", "Two" }));
     }
@@ -132,7 +132,7 @@ public class ProjectRoundsReaderTests
     [Test]
     public void ARoundLineBelowACriterion_IsRefused_ItGoesDirectlyUnderTheHeading()
     {
-        var text = TestProjectsFolder.ProjectText("P", body: Rounds + "## Phase 0: Start\n\n### Objective 0.1: X\n- [ ] A.\n**Round:** 2\n\n"
+        string text = TestProjectsFolder.ProjectText("P", body: Rounds + "## Phase 0: Start\n\n### Objective 0.1: X\n- [ ] A.\n**Round:** 2\n\n"
             + "**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n");
 
         Assert.That(ProjectFileReader.Read("p", text).Reason, Does.EndWith("objective 0.1's **Round:** line goes directly under its heading"));

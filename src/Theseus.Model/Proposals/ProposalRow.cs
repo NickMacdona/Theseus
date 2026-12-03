@@ -55,7 +55,7 @@ public static class ProposalRow
             return null;
         }
 
-        var slug = request.Slug is { } named && ProjectMembership.IsSlug(named) ? named
+        string? slug = request.Slug is { } named && ProjectMembership.IsSlug(named) ? named
             : ProjectMembership.IsSlug(cardKey) ? cardKey
             : null;
 
@@ -65,8 +65,8 @@ public static class ProposalRow
             return null;
         }
 
-        var branch = string.IsNullOrWhiteSpace(request.Branch) ? NoBranch : request.Branch.Trim();
-        var repos = request.Repos.Count == 0 ? ReadOnlyRepos : string.Join(", ", request.Repos);
+        string branch = string.IsNullOrWhiteSpace(request.Branch) ? NoBranch : request.Branch.Trim();
+        string repos = request.Repos.Count == 0 ? ReadOnlyRepos : string.Join(", ", request.Repos);
 
         return (objective.Number, new ProjectWorkstreamRow(cardKey, slug, branch, repos, 0));
     }
@@ -78,10 +78,10 @@ public static class ProposalRow
     public static ProjectWorkstreamRow ForVerifier(ProjectFile file, string checkedSlug, string verifierKey)
     {
         ArgumentNullException.ThrowIfNull(file);
-        var taken = file.Workstreams.Select(row => row.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var name = $"verify-{checkedSlug}";
+        HashSet<string> taken = file.Workstreams.Select(row => row.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string name = $"verify-{checkedSlug}";
 
-        for (var number = 2; taken.Contains(name); number++)
+        for (int number = 2; taken.Contains(name); number++)
         {
             name = $"verify-{checkedSlug}-{number.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         }
@@ -102,7 +102,7 @@ public static class ProposalRow
     // By its number ("1.2"), or by its title.
     private static ProjectObjective? ObjectiveOf(ProjectFile file, string named)
     {
-        var wanted = named.Trim();
+        string wanted = named.Trim();
 
         return file.Objectives.FirstOrDefault(objective => string.Equals(objective.Number, wanted, StringComparison.OrdinalIgnoreCase))
                ?? file.Objectives.FirstOrDefault(objective => string.Equals(objective.Title, wanted, StringComparison.OrdinalIgnoreCase));

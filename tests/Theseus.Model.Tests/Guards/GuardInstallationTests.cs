@@ -7,7 +7,7 @@ namespace Theseus.Tests.Guards;
 
 /// <summary>
 /// The trunk and tests-lock guards ship with Theseus and are installed from Options the way the holdout guard is
-/// (guards-ship-with-theseus brief step 1, Nigel 2026-11-26): embedded in the build, checked on a fixture, the previous
+/// : embedded in the build, checked on a fixture, the previous
 /// copy kept, and a missing hook entry added only once its exact change is shown. Every test works in a fixture .claude
 /// folder, never the user's.
 /// </summary>
@@ -35,7 +35,7 @@ public class GuardInstallationTests
     [Test]
     public void EachGuardShipped_IsTheOneInTheRepository()
     {
-        foreach (var (guard, file) in new[]
+        foreach ((GuardFile? guard, string? file) in new[]
                  {
                      (GuardCatalog.Holdout.Guard, Path.Combine("tools", "holdout", "holdout-guard.js")),
                      (GuardCatalog.Trunk.Guard, Path.Combine("tools", "guards", "trunk-guard.js")),
@@ -50,7 +50,7 @@ public class GuardInstallationTests
     [Test]
     public void TheTrunkGuard_WithNoneInstalled_IsNotInstalled_AndGoesInBin()
     {
-        var state = Trunk().State();
+        GuardState state = Trunk().State();
 
         Assert.That(state.IsInstalled, Is.False);
         Assert.That(state.HookIsRegistered, Is.False);
@@ -63,7 +63,7 @@ public class GuardInstallationTests
     {
         RequireNode();
 
-        var outcome = Trunk().Install();
+        GuardOutcome outcome = Trunk().Install();
 
         Assert.That(outcome.Succeeded, Is.True, outcome.Message);
         Assert.That(File.ReadAllText(Path.Combine(_config, "bin", "trunk-guard.js")), Is.EqualTo(GuardCatalog.Trunk.Guard.Text));
@@ -75,11 +75,11 @@ public class GuardInstallationTests
     public void TheTrunkGuardsCheck_FailsAGuardThatRefusesNothing()
     {
         RequireNode();
-        var installation = Trunk();
+        GuardInstallation installation = Trunk();
         installation.Install();
         File.WriteAllText(installation.State().GuardPath, "process.exit(0);");
 
-        var proof = installation.Prove();
+        GuardOutcome proof = installation.Prove();
 
         Assert.That(proof.Succeeded, Is.False);
         Assert.That(proof.Message, Does.Contain("did not refuse a push to main"));
@@ -89,12 +89,12 @@ public class GuardInstallationTests
     public void TheTrunkGuardsCheck_FailsAGuardThatRefusesEverything()
     {
         RequireNode();
-        var installation = Trunk();
+        GuardInstallation installation = Trunk();
         installation.Install();
         File.WriteAllText(installation.State().GuardPath,
             "process.stdout.write(JSON.stringify({hookSpecificOutput:{hookEventName:'PreToolUse',permissionDecision:'deny',permissionDecisionReason:'no'}}));");
 
-        var proof = installation.Prove();
+        GuardOutcome proof = installation.Prove();
 
         Assert.That(proof.Succeeded, Is.False);
         Assert.That(proof.Message, Does.Contain("did not pass a push of a workstream branch"));
@@ -103,9 +103,9 @@ public class GuardInstallationTests
     [Test]
     public void TheTrunkGuardsHookEntry_RunsItBeforeEveryTool_AndIsShownBeforeItIsAdded()
     {
-        var installation = Trunk();
+        GuardInstallation installation = Trunk();
 
-        var change = installation.HookEntryChange();
+        string? change = installation.HookEntryChange();
 
         Assert.That(change, Does.Contain("\"matcher\": \"*\"").And.Contain("trunk-guard.js"));
         Assert.That(File.Exists(Path.Combine(_config, "settings.json")), Is.False, "showing the change writes nothing");
@@ -136,7 +136,7 @@ public class GuardInstallationTests
     {
         RequireNode();
 
-        var outcome = TestsLock().Install();
+        GuardOutcome outcome = TestsLock().Install();
 
         Assert.That(outcome.Succeeded, Is.True, outcome.Message);
         Assert.That(File.ReadAllText(Path.Combine(_config, "bin", "ndc-test-lock.sh")), Is.EqualTo(GuardCatalog.TestsLock.Companions[0].Text));
@@ -150,9 +150,9 @@ public class GuardInstallationTests
     public void ATestsLockGuardWithAnOldLockScript_IsOutOfDate_AndInstallingKeepsTheOldScript()
     {
         RequireNode();
-        var installation = TestsLock();
+        GuardInstallation installation = TestsLock();
         installation.Install();
-        var script = Path.Combine(_config, "bin", "ndc-test-lock.sh");
+        string script = Path.Combine(_config, "bin", "ndc-test-lock.sh");
         File.WriteAllText(script, "# the October script");
 
         Assert.That(installation.State().IsUpToDate, Is.False);
@@ -167,14 +167,14 @@ public class GuardInstallationTests
     public void UndoingTheTestsLockGuard_PutsBackTheGuardAndTheScript()
     {
         RequireNode();
-        var bin = Path.Combine(_config, "bin");
+        string bin = Path.Combine(_config, "bin");
         Directory.CreateDirectory(bin);
         File.WriteAllText(Path.Combine(bin, "ndc-test-lock-guard.js"), "// the October guard");
         File.WriteAllText(Path.Combine(bin, "ndc-test-lock.sh"), "# the October script");
-        var installation = TestsLock();
+        GuardInstallation installation = TestsLock();
         installation.Install();
 
-        var outcome = installation.Undo();
+        GuardOutcome outcome = installation.Undo();
 
         Assert.That(outcome.Succeeded, Is.True, outcome.Message);
         Assert.That(File.ReadAllText(Path.Combine(bin, "ndc-test-lock-guard.js")), Is.EqualTo("// the October guard"));
@@ -219,7 +219,7 @@ public class GuardInstallationTests
 
         Trunk().AddHookEntry();
 
-        var entries = JsonNode.Parse(File.ReadAllText(Path.Combine(_config, "settings.json")))!["hooks"]!["PreToolUse"]!.AsArray();
+        JsonArray entries = JsonNode.Parse(File.ReadAllText(Path.Combine(_config, "settings.json")))!["hooks"]!["PreToolUse"]!.AsArray();
         Assert.That(entries, Has.Count.EqualTo(2));
         Assert.That(new GuardInstallation(GuardCatalog.Holdout, _config, _home).State().HookIsRegistered, Is.True);
     }

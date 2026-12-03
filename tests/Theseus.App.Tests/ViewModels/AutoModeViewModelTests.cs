@@ -6,7 +6,7 @@ namespace Theseus.Tests.ViewModels;
 
 /// <summary>
 /// Options, Guards, auto mode's environment: the owner's entries are kept in his Theseus settings, and Claude Code's
-/// settings are written only when he agrees to the change shown (guards-ship-with-theseus brief step 3, Nigel 2026-11-26).
+/// settings are written only when he agrees to the change shown.
 /// </summary>
 [TestFixture]
 public class AutoModeViewModelTests
@@ -23,7 +23,7 @@ public class AutoModeViewModelTests
     [Test]
     public void AnEntry_IsKeptInTheseusSettings_AndWritesNothingToClaudeCode()
     {
-        var section = Section();
+        AutoModeViewModel section = Section();
 
         section.SetSourceControlHosts("git.example.com, github.com/someone ,");
 
@@ -36,7 +36,7 @@ public class AutoModeViewModelTests
     [Test]
     public void Write_ShowsTheChange_AndDeclinedWritesNothing()
     {
-        var section = Section();
+        AutoModeViewModel section = Section();
         string? shown = null;
         section.ConfirmChange = change =>
         {
@@ -56,7 +56,7 @@ public class AutoModeViewModelTests
     [Test]
     public void Write_Agreed_WritesTheEnvironment()
     {
-        var section = Section();
+        AutoModeViewModel section = Section();
         section.ConfirmChange = _ => true;
         section.SetInternalDomains("git.example.com");
 
@@ -69,7 +69,7 @@ public class AutoModeViewModelTests
     [Test]
     public void WithNoWayToAsk_NothingIsWritten()
     {
-        var section = Section();
+        AutoModeViewModel section = Section();
 
         section.WriteCommand.Execute(null);
 

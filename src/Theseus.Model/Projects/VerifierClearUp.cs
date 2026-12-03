@@ -3,7 +3,7 @@ using Theseus.Model.Links;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// One press of Clear up verifiers… worked through (git-22, 2026-11-23): the running sessions to stop, the report-back
+/// One press of Clear up verifiers… worked through: the running sessions to stop, the report-back
 /// links to retire so nothing those cards said counts as met, and each card archived once its session has gone, since a
 /// card with a session cannot be archived.
 /// </summary>
@@ -68,7 +68,7 @@ public sealed class VerifierClearUp
         ArgumentNullException.ThrowIfNull(wrong);
         ArgumentNullException.ThrowIfNull(links);
 
-        var keys = new HashSet<string>(wrong.Select(verifier => verifier.Key), StringComparer.OrdinalIgnoreCase);
+        HashSet<string> keys = new HashSet<string>(wrong.Select(verifier => verifier.Key), StringComparer.OrdinalIgnoreCase);
 
         return new VerifierClearUp(project, [.. wrong.Select(verifier => verifier.Key)],
             [.. wrong.Where(verifier => verifier.IsRunning).Select(verifier => verifier.Key)],
@@ -92,7 +92,7 @@ public sealed class VerifierClearUp
     {
         ArgumentNullException.ThrowIfNull(isLive);
 
-        var due = _cards.Where(key => !_archived.Contains(key, StringComparer.OrdinalIgnoreCase) && !isLive(key)).ToList();
+        List<string> due = _cards.Where(key => !_archived.Contains(key, StringComparer.OrdinalIgnoreCase) && !isLive(key)).ToList();
         _archived.AddRange(due);
 
         return due;

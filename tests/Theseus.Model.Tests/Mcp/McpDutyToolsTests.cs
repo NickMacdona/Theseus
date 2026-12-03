@@ -29,7 +29,7 @@ public class McpDutyToolsTests
     {
         _directory = Path.Combine(Path.GetTempPath(), $"theseus-mcp-duties-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_directory);
-        var clock = new DutyTestClock(Nine);
+        DutyTestClock clock = new DutyTestClock(Nine);
         _proposals = new ProposalBook(new ProposalStateStore(Path.Combine(_directory, "proposals.json")), clock);
         _duties = new DutyBook(new DutyStore(Path.Combine(_directory, "duties.json")), clock, TimeZoneInfo.Utc);
         _recorded.Clear();
@@ -46,7 +46,7 @@ public class McpDutyToolsTests
             proposals: _proposals,
             duties: new DutyTools(_duties, TimeZoneInfo.Utc, (card, text) => _recorded.Add($"{card}: {text}")));
 
-        var brief = Path.Combine(_directory, "proposals", "child", "BRIEF.md");
+        string brief = Path.Combine(_directory, "proposals", "child", "BRIEF.md");
         Directory.CreateDirectory(Path.GetDirectoryName(brief)!);
         File.WriteAllText(brief, "Do the work.");
         Call("propose_workstream", new JsonObject { ["title"] = "child", ["brief"] = brief, ["done_criteria"] = "Done.", ["report_back"] = true });
@@ -59,7 +59,7 @@ public class McpDutyToolsTests
     [Test]
     public void SetDuty_OnItsOwnCard_ByDefault()
     {
-        var result = Call("set_duty", new JsonObject { ["name"] = "Check", ["instruction"] = "look for new bugs", ["every"] = "20m" });
+        JsonNode result = Call("set_duty", new JsonObject { ["name"] = "Check", ["instruction"] = "look for new bugs", ["every"] = "20m" });
 
         Assert.Multiple(() =>
         {
@@ -73,7 +73,7 @@ public class McpDutyToolsTests
     [Test]
     public void SetDuty_OnADescendant_AtSetTimes()
     {
-        var result = Call("set_duty", new JsonObject
+        JsonNode result = Call("set_duty", new JsonObject
         {
             ["card"] = "Child", ["name"] = "Re-triage", ["instruction"] = "re-run your brief", ["at"] = "07:00", ["days"] = "Mon-Fri",
         });
@@ -89,7 +89,7 @@ public class McpDutyToolsTests
     [TestCase("nobody", "No card on the board is called nobody")]
     public void SetDuty_OnACardItMayNotActOn_IsRefused(string card, string reason)
     {
-        var result = Call("set_duty", new JsonObject { ["card"] = card, ["name"] = "Check", ["instruction"] = "x", ["every"] = "1h" });
+        JsonNode result = Call("set_duty", new JsonObject { ["card"] = card, ["name"] = "Check", ["instruction"] = "x", ["every"] = "1h" });
 
         Assert.Multiple(() =>
         {
@@ -107,7 +107,7 @@ public class McpDutyToolsTests
     [TestCase("""{ "name": "Check", "instruction": "x", "every": "1h", "until": "criterion: done" }""", "Only a card in a project")]
     public void SetDuty_WithACadenceOrEndItCannotRead_SaysWhy(string arguments, string reason)
     {
-        var result = Call("set_duty", JsonNode.Parse(arguments)!.AsObject());
+        JsonNode result = Call("set_duty", JsonNode.Parse(arguments)!.AsObject());
 
         Assert.Multiple(() =>
         {
@@ -137,9 +137,9 @@ public class McpDutyToolsTests
         Call("set_duty", new JsonObject { ["name"] = "Check", ["instruction"] = "x", ["every"] = "1h" });
 
         Call("pause_duty", new JsonObject { ["name"] = "Check", ["why"] = "nothing to watch tonight" });
-        var paused = _duties.Find("parent", "Check")!;
+        Duty paused = _duties.Find("parent", "Check")!;
         Call("set_duty", new JsonObject { ["name"] = "Check", ["instruction"] = "x", ["every"] = "1h" });
-        var resumed = _duties.Find("parent", "Check")!;
+        Duty resumed = _duties.Find("parent", "Check")!;
         Call("end_duty", new JsonObject { ["name"] = "Check", ["why"] = "the queue is empty" });
 
         Assert.Multiple(() =>
@@ -158,7 +158,7 @@ public class McpDutyToolsTests
 
         Call("set_duty", new JsonObject { ["name"] = "Check", ["instruction"] = "y", ["every"] = "1h" });
 
-        var duty = _duties.Find("parent", "Check")!;
+        Duty duty = _duties.Find("parent", "Check")!;
         Assert.That((duty.DailyRunCap, duty.ThroughQuietHours, duty.Instruction), Is.EqualTo(((int?)4, true, "y")));
     }
 
@@ -168,7 +168,7 @@ public class McpDutyToolsTests
         Call("set_duty", new JsonObject { ["name"] = "Check", ["instruction"] = "x", ["every"] = "1h" });
         _duties.Pause(_duties.Find("parent", "Check")!.Id, Duty.Owner, null);
 
-        var paused = Call("pause_duty", new JsonObject { ["name"] = "Check" });
+        JsonNode paused = Call("pause_duty", new JsonObject { ["name"] = "Check" });
         Call("set_duty", new JsonObject { ["name"] = "Check", ["instruction"] = "x", ["every"] = "1h" });
 
         Assert.Multiple(() =>
@@ -184,7 +184,7 @@ public class McpDutyToolsTests
         Call("set_duty", new JsonObject { ["card"] = "child", ["name"] = "Check", ["instruction"] = "look", ["every"] = "2h" });
         _duties.Set("other", "Secret", "not yours", DutyCadence.Every(TimeSpan.FromHours(1)), DutyEnd.Never, null);
 
-        var text = Text(Call("duties", new JsonObject()));
+        string text = Text(Call("duties", new JsonObject()));
 
         Assert.Multiple(() =>
         {
@@ -196,7 +196,7 @@ public class McpDutyToolsTests
     [Test]
     public void TheDutyToolsAreListed_AndOnlyTheReadingOneIsPreApproved()
     {
-        var listed = JsonNode.Parse(_handler.Handle("parent-session", """{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", null).Body!)!
+        List<string> listed = JsonNode.Parse(_handler.Handle("parent-session", """{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", null).Body!)!
             ["result"]!["tools"]!.AsArray().Select(tool => tool!["name"]!.GetValue<string>()).ToList();
 
         Assert.Multiple(() =>
@@ -215,7 +215,7 @@ public class McpDutyToolsTests
 
     private JsonNode Call(string tool, JsonObject arguments)
     {
-        var message = new JsonObject
+        JsonObject message = new JsonObject
         {
             ["jsonrpc"] = "2.0",
             ["id"] = 1,

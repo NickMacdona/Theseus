@@ -14,9 +14,9 @@ public static partial class SkippedStages
     /// <summary>Each stage named in the text, with its reason; a line that names no stage is prose and is left alone.</summary>
     public static IReadOnlyDictionary<PipelineStage, string> Read(string? text)
     {
-        var skipped = new Dictionary<PipelineStage, string>();
+        Dictionary<PipelineStage, string> skipped = new Dictionary<PipelineStage, string>();
 
-        foreach (var line in (text ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
+        foreach (string line in (text ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
         {
             if (SkipLine().Match(line.Trim()) is { Success: true } match && StageNamed(match.Groups[1].Value) is { } stage
                 && match.Groups[2].Value.Trim() is { Length: > 0 } reason)

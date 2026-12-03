@@ -15,14 +15,14 @@ public static class JiraSite
             return null;
         }
 
-        var trimmed = key.Trim();
+        string trimmed = key.Trim();
 
         if (!JiraKeyExtractor.Extract(trimmed).Contains(trimmed, StringComparer.Ordinal))
         {
             return null;
         }
 
-        if (!Uri.TryCreate(baseUrl.Trim().TrimEnd('/'), UriKind.Absolute, out var root)
+        if (!Uri.TryCreate(baseUrl.Trim().TrimEnd('/'), UriKind.Absolute, out Uri? root)
             || root.Scheme is not ("http" or "https"))
         {
             return null;

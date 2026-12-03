@@ -4,7 +4,7 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// Where a whole project is, in counts and one sentence (1.1d AC 8 to 10): Nigel wants to see where a project is
-/// without going in and asking the session (2026-11-20). The view's summary and the project card both read this, and
+/// without going in and asking the session. The view's summary and the project card both read this, and
 /// nothing else counts pieces.
 /// </summary>
 public sealed class ProjectSummary
@@ -41,13 +41,13 @@ public sealed class ProjectSummary
     {
         ArgumentNullException.ThrowIfNull(pieces);
 
-        var statuses = pieces.Select(piece => (Piece: piece, Status: piece.Status)).ToList();
-        var counts = Enum.GetValues<StageNodeState>()
+        List<(PieceOfWork Piece, PieceStatus Status)> statuses = pieces.Select(piece => (Piece: piece, Status: piece.Status)).ToList();
+        Dictionary<StageNodeState, int> counts = Enum.GetValues<StageNodeState>()
             .ToDictionary(state => state, state => statuses.Count(entry => entry.Status.State == state));
-        var objectives = pieces.Select(piece => piece.ObjectiveNumber).OfType<string>().Distinct(StringComparer.Ordinal).Count();
-        var parts = PartOrder.Where(state => counts[state] > 0).Select(state => $"{counts[state]} {PartWords(state)}").ToList();
+        int objectives = pieces.Select(piece => piece.ObjectiveNumber).OfType<string>().Distinct(StringComparer.Ordinal).Count();
+        List<string> parts = PartOrder.Where(state => counts[state] > 0).Select(state => $"{counts[state]} {PartWords(state)}").ToList();
 
-        var sentence = $"{Count(pieces.Count, "piece of work", "pieces of work")} across "
+        string sentence = $"{Count(pieces.Count, "piece of work", "pieces of work")} across "
             + $"{Count(objectives, "objective", "objectives")}{(parts.Count > 0 ? ": " + string.Join(", ", parts) : string.Empty)}."
             + $" {Sessions(pieces)}{Next(statuses)}";
 
@@ -72,7 +72,7 @@ public sealed class ProjectSummary
 
     private static string Sessions(IReadOnlyList<PieceOfWork> pieces)
     {
-        var live = pieces
+        List<string> live = pieces
             .Where(piece => piece.IsCurrentPiece && piece.Card is { HasSession: true })
             .Select(piece => $"{piece.Workstream} is {SessionWords(piece.Card!)} on {piece.Name}")
             .ToList();
@@ -90,7 +90,7 @@ public sealed class ProjectSummary
     // A session asking holds its work up until it is answered, so it comes before any spec to accept.
     private static string Next(List<(PieceOfWork Piece, PieceStatus Status)> statuses)
     {
-        var asking = statuses.LastOrDefault(entry => entry.Piece.Stages.Any(stage =>
+        (PieceOfWork Piece, PieceStatus Status) asking = statuses.LastOrDefault(entry => entry.Piece.Stages.Any(stage =>
             stage.IsSessionState && stage.State == StageNodeState.WaitingOnYou));
 
         if (asking.Piece is { } asked)
@@ -98,7 +98,7 @@ public sealed class ProjectSummary
             return $" Next: answer {asked.Workstream} in its terminal.";
         }
 
-        var accepting = statuses.LastOrDefault(entry => entry.Status.State == StageNodeState.WaitingOnYou
+        (PieceOfWork Piece, PieceStatus Status) accepting = statuses.LastOrDefault(entry => entry.Status.State == StageNodeState.WaitingOnYou
                                                         && entry.Piece.Stages.OfType<SpecStageNode>().Any(stage => stage.AwaitsAcceptance));
 
         if (accepting.Piece is { } piece)

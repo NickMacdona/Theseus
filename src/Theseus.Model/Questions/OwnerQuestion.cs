@@ -22,7 +22,7 @@ public sealed record OwnerQuestion(string SessionId, string Text, bool IsGuess, 
     public string? Why { get; init; }
 
     /// <summary>
-    /// The owner's answer given on the board, kept until it is delivered to the session (2.4e, Nigel 2026-11-26); null
+    /// The owner's answer given on the board, kept until it is delivered to the session; null
     /// while it is still his to answer.
     /// </summary>
     public string? Answer { get; init; }

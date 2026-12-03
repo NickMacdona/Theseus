@@ -51,7 +51,7 @@ public class ProjectLayoutTests
     [Test]
     public void ACard_SitsAtItsSlug()
     {
-        var layout = Lay([Card("work", "p", "second-slug")]);
+        ProjectLayout layout = Lay([Card("work", "p", "second-slug")]);
 
         Assert.That(Entry(layout, "second-slug").CardKeys, Is.EqualTo(new[] { "work" }));
     }
@@ -59,7 +59,7 @@ public class ProjectLayoutTests
     [Test]
     public void AnEarlierSlugOfTheSameWorkstream_ShowsAtItsOwnStage_NotAsACard()
     {
-        var first = Entry(Lay([Card("work", "p", "second-slug")]), "first-slug");
+        SlugEntry first = Entry(Lay([Card("work", "p", "second-slug")]), "first-slug");
 
         Assert.That(first.CardKeys, Is.Empty);
         Assert.That(first.IsEarlierSlug, Is.True);
@@ -70,7 +70,7 @@ public class ProjectLayoutTests
     [Test]
     public void ASlugWithNoCardAndNothingWritten_IsNotStarted()
     {
-        var waiting = Entry(Lay([]), "waiting-slug");
+        SlugEntry waiting = Entry(Lay([]), "waiting-slug");
 
         Assert.That((waiting.IsNotStarted, waiting.IsEarlierSlug), Is.EqualTo((true, false)));
     }
@@ -78,7 +78,7 @@ public class ProjectLayoutTests
     [Test]
     public void ACardWithNoSlug_IsUnderNoSlugYet_AndOneWithAnUnlistedSlug_UnderNotInTheProjectFile()
     {
-        var layout = Lay([Card("fresh", "p"), Card("stray", "p", "gone-slug")]);
+        ProjectLayout layout = Lay([Card("fresh", "p"), Card("stray", "p", "gone-slug")]);
 
         Assert.That(layout.NoSlugYet, Is.EqualTo(new[] { "fresh" }));
         Assert.That(layout.NotInProjectFile, Is.EqualTo(new[] { "stray" }));
@@ -87,7 +87,7 @@ public class ProjectLayoutTests
     [Test]
     public void CardsOfOtherProjects_AdHocCards_AndArchivedCards_AreLeftOut()
     {
-        var layout = Lay([Card("elsewhere", "q", "first-slug"), Card("ad-hoc"), Card("old", "p", "first-slug", archived: true)]);
+        ProjectLayout layout = Lay([Card("elsewhere", "q", "first-slug"), Card("ad-hoc"), Card("old", "p", "first-slug", archived: true)]);
 
         Assert.That(layout.Objectives.SelectMany(objective => objective.Entries).SelectMany(entry => entry.CardKeys), Is.Empty);
         Assert.That(layout.NoSlugYet.Concat(layout.NotInProjectFile), Is.Empty);
@@ -96,7 +96,7 @@ public class ProjectLayoutTests
     [Test]
     public void AVerifier_SitsInVerifyBesideItsSubject_UntilItEnds()
     {
-        var verifier = Card("checker", "p", "other-slug", WorkstreamRole.Verifier);
+        Workstream verifier = Card("checker", "p", "other-slug", WorkstreamRole.Verifier);
         Workstream[] cards = [Card("work", "p", "other-slug"), verifier];
 
         Assert.That(Entry(Lay(cards), "other-slug").VerifierKeys, Is.EqualTo(new[] { "checker" }));

@@ -5,7 +5,7 @@ using Theseus.Model.Projects;
 namespace Theseus.Tests.Projects;
 
 /// <summary>
-/// 1.1f's two fixtures, the projects as read on 2026-11-21 19:20 and encoded in the mockup's <c>P.bym</c> and
+/// 1.1f's two fixtures, the projects as read 19:20 and encoded in the mockup's <c>P.bym</c> and
 /// <c>P.theseus</c>: BuildYourMarket MCP with a Rounds table added as in spec section B, and Theseus unchanged, with no
 /// Rounds table. Card keys are short; card names are the mockup's.
 /// </summary>
@@ -60,22 +60,22 @@ public static class ClarityFixtures
     /// </summary>
     public static IReadOnlyList<Link> BymLinks()
     {
-        var links = new List<Link>();
-        var confirmed = DateTimeOffset.UnixEpoch.AddDays(3);
+        List<Link> links = new List<Link>();
+        DateTimeOffset confirmed = DateTimeOffset.UnixEpoch.AddDays(3);
 
-        foreach (var child in new[] { "w0", "w1", "w2", "w3", "w4", "w5", "isf" })
+        foreach (string? child in new[] { "w0", "w1", "w2", "w3", "w4", "w5", "isf" })
         {
             links.Add(NewLink(LinkKind.HandsOver, SpecCard, child));
-            var back = NewLink(LinkKind.ReportsBack, child, SpecCard) with { Output = "report.md" };
+            Link back = NewLink(LinkKind.ReportsBack, child, SpecCard) with { Output = "report.md" };
             links.Add(child is "w0" or "isf" ? back with { SatisfiedUtc = confirmed } : back);
         }
 
         links.Add(NewLink(LinkKind.HandsOver, "w1", "e1"));
 
-        foreach (var child in new[] { "w6", "w7", "w8" })
+        foreach (string? child in new[] { "w6", "w7", "w8" })
         {
             links.Add(NewLink(LinkKind.HandsOver, SpecCard, child) with { ParentPiece = Spec2 });
-            var back = NewLink(LinkKind.ReportsBack, child, SpecCard) with { Output = "report.md" };
+            Link back = NewLink(LinkKind.ReportsBack, child, SpecCard) with { Output = "report.md" };
             links.Add(child == "w8" ? back with { SatisfiedUtc = confirmed } : back);
         }
 
@@ -89,7 +89,7 @@ public static class ClarityFixtures
         Records(folder, Bym, Spec1, "research.md", "spec.md", "lessons.md");
         Records(folder, Bym, "bym-mcp-preconditions", "plan.md");
 
-        foreach (var slug in new[] { "bym-mcp-identity", "bym-mcp-read-api", "bym-mcp-host", "bym-mcp-infra" })
+        foreach (string? slug in new[] { "bym-mcp-identity", "bym-mcp-read-api", "bym-mcp-host", "bym-mcp-infra" })
         {
             Records(folder, Bym, slug, "spec.md", "plan.md", "implementation.md", "review.md", "lessons.md");
             folder.Write($"{Bym}/work/{slug}/evidence.md", Open);
@@ -108,7 +108,7 @@ public static class ClarityFixtures
     /// <summary>BuildYourMarket's pieces, the round 1 build specs accepted, the GUI-parity ones not.</summary>
     public static IReadOnlyList<PieceOfWork> BymPieces(TestProjectsFolder folder, bool live = true, StageReports? reports = null)
     {
-        var reading = WriteBym(folder);
+        ProjectFileReading reading = WriteBym(folder);
 
         return PiecesOfWork.Build(reading, slug => AcceptedSpecs.Contains(slug) && reading.Artefacts[slug].SpecHash is { } hash
                 ? new SpecAcceptance(Bym, slug, hash, DateTimeOffset.UnixEpoch)
@@ -119,9 +119,9 @@ public static class ClarityFixtures
     /// <summary>BuildYourMarket's tree, by round.</summary>
     public static PieceTree BymTree(TestProjectsFolder folder)
     {
-        var reading = WriteBym(folder);
-        var links = BymLinks();
-        var pieces = BymPieces(folder);
+        ProjectFileReading reading = WriteBym(folder);
+        IReadOnlyList<Link> links = BymLinks();
+        IReadOnlyList<PieceOfWork> pieces = BymPieces(folder);
 
         return PieceTree.Build(pieces, ProjectViewFixtures.LinksOn(links, BymBoard()), reading.File!.Rounds);
     }
@@ -139,7 +139,7 @@ public static class ClarityFixtures
     {
         folder.Write($"{Theseus}/project.md", TheseusText);
 
-        foreach (var slug in new[] { "stop-timing", "card-branches", "parked-cores" })
+        foreach (string? slug in new[] { "stop-timing", "card-branches", "parked-cores" })
         {
             Records(folder, Theseus, slug, "research.md", "spec.md", "plan.md", "implementation.md", "evidence.md", "review.md", "lessons.md");
         }
@@ -153,7 +153,7 @@ public static class ClarityFixtures
         Records(folder, Theseus, "verifier-card", "research.md", "spec.md", "plan.md", "implementation.md", "review.md", "lessons.md");
         Records(folder, Theseus, "project-view", "research.md", "spec.md", "plan.md", "implementation.md", "evidence.md", "review.md");
 
-        foreach (var slug in new[] { "project-home-folders", "projects-and-method-ui", "project-view-redesign" })
+        foreach (string? slug in new[] { "project-home-folders", "projects-and-method-ui", "project-view-redesign" })
         {
             Records(folder, Theseus, slug, "spec.md", "plan.md", "implementation.md", "review.md");
             folder.Write($"{Theseus}/work/{slug}/evidence.md", Open);
@@ -168,7 +168,7 @@ public static class ClarityFixtures
     /// <summary>Theseus's pieces, every spec of phase 1 accepted.</summary>
     public static IReadOnlyList<PieceOfWork> TheseusPieces(TestProjectsFolder folder)
     {
-        var reading = WriteTheseus(folder);
+        ProjectFileReading reading = WriteTheseus(folder);
 
         return PiecesOfWork.Build(reading, slug => reading.Artefacts[slug].SpecHash is { } hash
             ? new SpecAcceptance(Theseus, slug, hash, DateTimeOffset.UnixEpoch)
@@ -184,7 +184,7 @@ public static class ClarityFixtures
 
     private static void Records(TestProjectsFolder folder, string project, string slug, params string[] files)
     {
-        foreach (var file in files)
+        foreach (string file in files)
         {
             folder.Write($"{project}/work/{slug}/{file}", file == "evidence.md" ? Pass : $"# {file}\n");
         }

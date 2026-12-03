@@ -19,16 +19,16 @@ public static class LegacyLinks
     {
         ArgumentNullException.ThrowIfNull(links);
 
-        var items = links.OfType<JsonObject>().Select(item => (Item: item, Kind: Kind(item))).ToList();
-        var spawned = items.Where(entry => entry.Kind == Spawned).Select(entry => entry.Item).ToList();
-        var feeds = items.Where(entry => entry.Kind == Feeds).Select(entry => entry.Item).ToList();
-        var changed = 0;
+        List<(JsonObject Item, string? Kind)> items = links.OfType<JsonObject>().Select(item => (Item: item, Kind: Kind(item))).ToList();
+        List<JsonObject> spawned = items.Where(entry => entry.Kind == Spawned).Select(entry => entry.Item).ToList();
+        List<JsonObject> feeds = items.Where(entry => entry.Kind == Feeds).Select(entry => entry.Item).ToList();
+        int changed = 0;
 
-        foreach (var (item, kind) in items)
+        foreach ((JsonObject? item, string? kind) in items)
         {
             if (kind == Feeds)
             {
-                var returns = spawned.Any(parent => IsActive(parent) && IsActive(item)
+                bool returns = spawned.Any(parent => IsActive(parent) && IsActive(item)
                                                     && Same(parent, "from", item, "to") && Same(parent, "to", item, "from"));
 
                 item["kind"] = returns ? nameof(LinkKind.ReportsBack) : nameof(LinkKind.HandsOver);
@@ -57,7 +57,7 @@ public static class LegacyLinks
     }
 
     private static string? Kind(JsonObject item) =>
-        item["kind"] is JsonValue value && value.TryGetValue<string>(out var kind) ? kind : null;
+        item["kind"] is JsonValue value && value.TryGetValue<string>(out string? kind) ? kind : null;
 
     private static bool IsActive(JsonObject item) => item["removedUtc"] is null;
 

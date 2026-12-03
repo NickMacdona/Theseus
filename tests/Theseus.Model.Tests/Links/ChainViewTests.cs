@@ -22,7 +22,7 @@ public class ChainViewTests
     [Test]
     public void NoSearchAndNoFilters_ShowsEveryRow()
     {
-        var view = ChainView.Apply([Entry("a", Stopped, Entry("b", Done))], SearchQuery.Empty, NoFilters);
+        ChainViewResult view = ChainView.Apply([Entry("a", Stopped, Entry("b", Done))], SearchQuery.Empty, NoFilters);
 
         Assert.That(view.Shown, Is.EqualTo(2));
         Assert.That(view.Total, Is.EqualTo(2));
@@ -32,7 +32,7 @@ public class ChainViewTests
     [Test]
     public void AMatch_KeepsItsAncestorsAsContext_AndHidesTheRest()
     {
-        var view = ChainView.Apply(
+        ChainViewResult view = ChainView.Apply(
             [Entry("lead", Stopped, Entry("middle", Stopped, Entry("needle", Stopped)), Entry("other", Stopped)), Entry("elsewhere", Stopped)],
             SearchQuery.Parse("needle"), NoFilters);
 
@@ -51,8 +51,8 @@ public class ChainViewTests
     [Test]
     public void TheSearch_ReadsEveryFieldOfTheCard()
     {
-        var card = new SearchableCard("k-1", "Title", "Proj", "Area", ["ABC-12"], ["tag"], ["nigel/branch"], ["Repo"]);
-        var view = ChainView.Apply([new ChainEntry(card, Stopped, [])], SearchQuery.Parse("abc-12 branch"), NoFilters);
+        SearchableCard card = new SearchableCard("k-1", "Title", "Proj", "Area", ["ABC-12"], ["tag"], ["nigel/branch"], ["Repo"]);
+        ChainViewResult view = ChainView.Apply([new ChainEntry(card, Stopped, [])], SearchQuery.Parse("abc-12 branch"), NoFilters);
 
         Assert.That(view.Of("k-1"), Is.EqualTo(ChainVisibility.Shown));
     }
@@ -60,7 +60,7 @@ public class ChainViewTests
     [Test]
     public void ActiveOnly_KeepsActiveCardsAndTheCardsAboveThem()
     {
-        var view = ChainView.Apply(
+        ChainViewResult view = ChainView.Apply(
             [Entry("lead", Done, Entry("working", Running), Entry("finished", Done)), Entry("quiet", Stopped)],
             SearchQuery.Empty, NoFilters with { ActiveOnly = true });
 
@@ -76,7 +76,7 @@ public class ChainViewTests
     [Test]
     public void WaitingOnMe_KeepsOnlyWhatWaitsOnTheOwner()
     {
-        var view = ChainView.Apply(
+        ChainViewResult view = ChainView.Apply(
             [Entry("lead", Running, Entry("asking", Asking), Entry("reported", Stopped with { ReportWaiting = true }), Entry("busy", Running))],
             SearchQuery.Empty, NoFilters with { WaitingOnMe = true });
 
@@ -92,7 +92,7 @@ public class ChainViewTests
     [Test]
     public void HideCompleted_HidesAWholeChainOnceEveryCardInItIsDoneOrArchived()
     {
-        var view = ChainView.Apply(
+        ChainViewResult view = ChainView.Apply(
             [Entry("finished", Done, Entry("put-away", Stopped with { IsArchived = true })), Entry("half", Done, Entry("todo", Stopped))],
             SearchQuery.Empty, NoFilters with { HideCompleted = true });
 
@@ -108,7 +108,7 @@ public class ChainViewTests
     [Test]
     public void HideCompleted_KeepsAFinishedChainWithAReportWaiting()
     {
-        var view = ChainView.Apply([Entry("finished", Done, Entry("waiting", Done with { ReportWaiting = true }))],
+        ChainViewResult view = ChainView.Apply([Entry("finished", Done, Entry("waiting", Done with { ReportWaiting = true }))],
             SearchQuery.Empty, NoFilters with { HideCompleted = true });
 
         Assert.That(view.Of("finished"), Is.EqualTo(ChainVisibility.Shown));
@@ -117,7 +117,7 @@ public class ChainViewTests
     [Test]
     public void FiltersAndSearch_Combine_ARowShowsOnlyIfEveryOneKeepsIt()
     {
-        var view = ChainView.Apply(
+        ChainViewResult view = ChainView.Apply(
             [Entry("lead", Stopped, Entry("needle running", Running), Entry("needle stopped", Stopped))],
             SearchQuery.Parse("needle"), NoFilters with { ActiveOnly = true });
 
@@ -128,13 +128,13 @@ public class ChainViewTests
     [Test]
     public void EachFiltersCount_IsWhatItHidesOnItsOwn()
     {
-        var chains = new[]
+        ChainEntry[] chains = new[]
         {
             Entry("finished", Done, Entry("finished-too", Done)),
             Entry("lead", Stopped, Entry("working", Running), Entry("asking", Asking)),
         };
 
-        var view = ChainView.Apply(chains, SearchQuery.Empty, new ChainFilters(ActiveOnly: true, WaitingOnMe: false, HideCompleted: true));
+        ChainViewResult view = ChainView.Apply(chains, SearchQuery.Empty, new ChainFilters(ActiveOnly: true, WaitingOnMe: false, HideCompleted: true));
 
         Assert.Multiple(() =>
         {
@@ -149,8 +149,8 @@ public class ChainViewTests
     [Test]
     public void ARowWhoseCardsBelowAreAllCompleted_IsAFinishedSubChain()
     {
-        var finished = Entry("lead", Running, Entry("a", Done, Entry("b", Stopped with { IsArchived = true })));
-        var unfinished = Entry("lead2", Done, Entry("c", Done), Entry("d", Stopped));
+        ChainEntry finished = Entry("lead", Running, Entry("a", Done, Entry("b", Stopped with { IsArchived = true })));
+        ChainEntry unfinished = Entry("lead2", Done, Entry("c", Done), Entry("d", Stopped));
 
         Assert.Multiple(() =>
         {

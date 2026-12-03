@@ -3,7 +3,7 @@ using Theseus.Model.Projects;
 namespace Theseus.Tests.Projects;
 
 /// <summary>
-/// A projects folder pasted with the full stop of the sentence it came from (the owner, 2026-11-20: "E:\...\Proposals.")
+/// A projects folder pasted with the full stop of the sentence it came from
 /// is the folder Windows means, so the watcher, which fails on the typed form, watches it.
 /// </summary>
 [TestFixture]
@@ -21,9 +21,9 @@ public class ProjectsFolderPathTests
     [Test]
     public void AFolderTypedWithAFullStop_IsWatched_AndReadAsTheFolder()
     {
-        using var projects = TestProjectsFolder.Create();
+        using TestProjectsFolder projects = TestProjectsFolder.Create();
         projects.Write("a-project/project.md", TestProjectsFolder.ProjectText("A project"));
-        using var watcher = new ProjectFolderWatcher(() => { }, TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1));
+        using ProjectFolderWatcher watcher = new ProjectFolderWatcher(() => { }, TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1));
 
         Assert.That(watcher.Watch(projects.Folder + "."), Is.EqualTo(ProjectFolderWatch.Started));
         Assert.That(ProjectCatalog.Read(projects.Folder + ".").Single().Folder, Is.EqualTo(projects.Home("a-project")));

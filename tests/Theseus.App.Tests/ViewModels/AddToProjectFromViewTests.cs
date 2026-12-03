@@ -29,12 +29,12 @@ public class AddToProjectFromViewTests
     [Test]
     public void TheUnlistedBoxes_OfferAddToProject_WithThisProject_AndTheListedOnesDoNot()
     {
-        var view = _views.BuildYourMarket();
-        var unlisted = view.Unlisted.Single().Pieces;
+        ProjectViewModel view = _views.BuildYourMarket();
+        IReadOnlyList<PieceNodeViewModel> unlisted = view.Unlisted.Single().Pieces;
 
-        foreach (var box in unlisted)
+        foreach (PieceNodeViewModel box in unlisted)
         {
-            var add = box.Actions.Single(action => action.Label == ProjectViewModel.AddToProjectLabel);
+            PieceActionViewModel add = box.Actions.Single(action => action.Label == ProjectViewModel.AddToProjectLabel);
             add.Command.Execute(null);
         }
 
@@ -46,8 +46,8 @@ public class AddToProjectFromViewTests
     [Test]
     public void AnUnlistedBoxesProperties_OfferAddToProjectToo()
     {
-        var view = _views.BuildYourMarket();
-        var box = view.Unlisted.Single().Pieces.First();
+        ProjectViewModel view = _views.BuildYourMarket();
+        PieceNodeViewModel box = view.Unlisted.Single().Pieces.First();
 
         view.Select(box);
 
@@ -61,10 +61,10 @@ public class AddToProjectFromViewTests
     [Test]
     public void TheShellsCommands_PassTheCardAndTheProject_ToAddToProject()
     {
-        var card = new WorkstreamCardViewModel(ProjectCards.Card(Git22));
-        var asked = new List<string>();
-        var notices = new List<string>();
-        var actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
+        WorkstreamCardViewModel card = new WorkstreamCardViewModel(ProjectCards.Card(Git22));
+        List<string> asked = new List<string>();
+        List<string> notices = new List<string>();
+        ProjectViewActions actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
             new Command(_ => { }), new Command(_ => { }), new Command(_ => { }),
             _ => { }, _ => { }, _ => { }, notices.Add, (chosen, project) => asked.Add($"{chosen.Key}:{project}"));
 

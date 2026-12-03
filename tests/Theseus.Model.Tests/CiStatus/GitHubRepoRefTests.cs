@@ -13,7 +13,7 @@ public class GitHubRepoRefTests
     [TestCase("https://user@GitHub.com/owner/repo")]
     public void FromRemote_ReadsOwnerAndName_HoweverTheRemoteIsWritten(string remote)
     {
-        var repo = GitHubRepoRef.FromRemote(remote);
+        GitHubRepoRef? repo = GitHubRepoRef.FromRemote(remote);
 
         Assert.That(repo, Is.EqualTo(new GitHubRepoRef("owner", "repo")));
     }

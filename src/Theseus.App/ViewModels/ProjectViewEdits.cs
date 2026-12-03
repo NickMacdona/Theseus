@@ -21,7 +21,7 @@ public sealed record ProjectViewEdits(
 {
     /// <summary>
     /// Writes an edit to the project file, saying its second argument in the status bar when done; the actions on waits
-    /// use it (project-view-scale, 2026-11-24). Null where the view cannot write.
+    /// use it. Null where the view cannot write.
     /// </summary>
     public Action<Func<string, string>, string>? EditFile { get; init; }
 

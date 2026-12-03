@@ -20,7 +20,7 @@ public sealed class StageHeaderViewModel : ObservableObject
         Stage = stage;
         _cells = cells;
 
-        foreach (var cell in cells)
+        foreach (ColumnViewModel cell in cells)
         {
             cell.PropertyChanged += OnCellChanged;
         }
@@ -40,7 +40,7 @@ public sealed class StageHeaderViewModel : ObservableObject
         {
             if (Set(ref _isCollapsed, value))
             {
-                foreach (var cell in _cells)
+                foreach (ColumnViewModel cell in _cells)
                 {
                     cell.IsCollapsed = value;
                 }
@@ -62,7 +62,7 @@ public sealed class StageHeaderViewModel : ObservableObject
         {
             if (Set(ref _weight, value))
             {
-                foreach (var cell in _cells)
+                foreach (ColumnViewModel cell in _cells)
                 {
                     cell.Weight = value;
                 }

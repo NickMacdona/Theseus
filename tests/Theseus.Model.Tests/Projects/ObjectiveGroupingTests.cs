@@ -26,9 +26,9 @@ public class ObjectiveGroupingTests
     [Test]
     public void OnTheseus_EveryObjectiveIsPresent_InFileOrder_WithItsPieces()
     {
-        var reading = WriteTheseus(_folder);
-        var pieces = TheseusPieces(_folder);
-        var phases = ObjectiveGrouping.Phases(reading.File!, pieces);
+        ProjectFileReading reading = WriteTheseus(_folder);
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder);
+        IReadOnlyList<PhaseGroup> phases = ObjectiveGrouping.Phases(reading.File!, pieces);
 
         Assert.That(phases.Select(phase => phase.Phase.Name), Is.EqualTo(new[] { "Seed the method", "Evidence" }));
         Assert.That(Shape(phases), Is.EqualTo(new (string, string[])[]
@@ -45,8 +45,8 @@ public class ObjectiveGroupingTests
     [Test]
     public void OnBuildYourMarket_EveryObjectiveAndTheEmptyPhaseAreKept_AndTheUnlistedPiecesComeLast()
     {
-        var pieces = BuildYourMarketPieces(_folder);
-        var phases = ObjectiveGrouping.Phases(Read(_folder, BuildYourMarket).File!, pieces);
+        IReadOnlyList<PieceOfWork> pieces = BuildYourMarketPieces(_folder);
+        IReadOnlyList<PhaseGroup> phases = ObjectiveGrouping.Phases(Read(_folder, BuildYourMarket).File!, pieces);
 
         Assert.That(phases.Select(phase => (phase.Phase.Number, phase.Objectives.Count)), Is.EqualTo(new[] { (0, 1), (1, 6), (2, 0) }));
         Assert.That(Shape(phases), Is.EqualTo(new (string, string[])[]
@@ -66,9 +66,9 @@ public class ObjectiveGroupingTests
     [Test]
     public void OnBuildYourMarket_TheSpecHandingOnInto1Point1To1Point4_IsMarkedAtBothEnds()
     {
-        var pieces = BuildYourMarketPieces(_folder);
-        var cards = BuildYourMarketBoard();
-        var marks = ObjectiveGrouping.Marks(PieceTree.Build(pieces, LinksOn(BuildYourMarketLinks(), cards)));
+        IReadOnlyList<PieceOfWork> pieces = BuildYourMarketPieces(_folder);
+        IReadOnlyList<PieceCard> cards = BuildYourMarketBoard();
+        IReadOnlyDictionary<PieceOfWork, IReadOnlyList<string>> marks = ObjectiveGrouping.Marks(PieceTree.Build(pieces, LinksOn(BuildYourMarketLinks(), cards)));
         string[] MarksOf(string piece) => [.. marks.Single(pair => pair.Key.Name == piece).Value];
 
         Assert.That(MarksOf(ServerSpec), Is.EqualTo(new[]
@@ -77,7 +77,7 @@ public class ObjectiveGroupingTests
             + ClientFixes,
         }));
 
-        foreach (var child in new[] { "bym-mcp-preconditions", "bym-mcp-config", "bym-mcp-read-api", "bym-mcp-host", "bym-mcp-infra", ClientFixes })
+        foreach (string? child in new[] { "bym-mcp-preconditions", "bym-mcp-config", "bym-mcp-read-api", "bym-mcp-host", "bym-mcp-infra", ClientFixes })
         {
             Assert.That(MarksOf(child), Is.EqualTo(new[] { $"← handed on from Specify the BuildYourMarket MCP server" }), child);
         }
@@ -89,8 +89,8 @@ public class ObjectiveGroupingTests
     [Test]
     public void OnTheseus_ThenWorkedOn_IsMarkedOnlyWhereItCrossesIntoAnotherObjective()
     {
-        var pieces = TheseusPieces(_folder);
-        var marks = ObjectiveGrouping.Marks(PieceTree.Build(pieces, LinksOn([], [Card(Git22)])));
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder);
+        IReadOnlyDictionary<PieceOfWork, IReadOnlyList<string>> marks = ObjectiveGrouping.Marks(PieceTree.Build(pieces, LinksOn([], [Card(Git22)])));
         string[] MarksOf(string piece) => [.. marks.Single(pair => pair.Key.Name == piece).Value];
 
         Assert.That(MarksOf("method-kit"), Is.EqualTo(new[] { "┈ then worked on holdout-scenarios" }));
@@ -106,8 +106,8 @@ public class ObjectiveGroupingTests
     [Test]
     public void APhase_IsDone_OnlyWhenItHasObjectives_AndEveryOneIsDone()
     {
-        var reading = WriteOne(_folder, "feature", objectiveDone: true);
-        var phase = ObjectiveGrouping.Phases(reading.File!, []).Single();
+        ProjectFileReading reading = WriteOne(_folder, "feature", objectiveDone: true);
+        PhaseGroup phase = ObjectiveGrouping.Phases(reading.File!, []).Single();
 
         Assert.That((phase.IsDone, phase.ObjectivesDone), Is.EqualTo((true, 1)));
         Assert.That(phase.Objectives.Single().Pieces, Is.Empty, "an objective with no pieces is still there");

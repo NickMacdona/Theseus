@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Theseus.Model.Settings;
 
 /// <summary>
-/// The daily cost limits went off by default, then the per-run cost, token and time limits (Nigel, 2026-11-25), but every
+/// The daily cost limits went off by default, then the per-run cost, token and time limits, but every
 /// settings file written before then holds the old defaults only because the whole budget is written back, defaults and
 /// all. Those are dropped as the file is read; a figure someone chose is carried over under the new name. The new name is
 /// what makes this happen once: a limit set to an old default afterwards is never taken for it.
@@ -33,7 +33,7 @@ public static class LimitUpgrade
 
         if (Named(root, "projectBudgets") is JsonObject projects)
         {
-            foreach (var project in projects)
+            foreach (KeyValuePair<string, JsonNode?> project in projects)
             {
                 Upgrade(project.Value as JsonObject);
             }
@@ -54,7 +54,7 @@ public static class LimitUpgrade
             return;
         }
 
-        foreach (var (old, renamed, oldDefault) in Renamed)
+        foreach ((string? old, string? renamed, decimal oldDefault) in Renamed)
         {
             if (budget.FirstOrDefault(property => property.Key.Equals(old, StringComparison.OrdinalIgnoreCase)) is not { Key: { } found, Value: var value })
             {
@@ -63,7 +63,7 @@ public static class LimitUpgrade
 
             budget.Remove(found);
 
-            if (Named(budget, renamed) is null && value is JsonValue figure && figure.TryGetValue<decimal>(out var chosen) && chosen != oldDefault)
+            if (Named(budget, renamed) is null && value is JsonValue figure && figure.TryGetValue<decimal>(out decimal chosen) && chosen != oldDefault)
             {
                 budget[renamed] = figure;
             }

@@ -21,8 +21,8 @@ public class ProjectViewSearchTests
     [Test]
     public void TheMatchingPieces_AreHighlighted_AndOnlyThey()
     {
-        var view = new ProjectViews(_folder).Theseus();
-        var target = view.AllNodes.First();
+        ProjectViewModel view = new ProjectViews(_folder).Theseus();
+        PieceNodeViewModel target = view.AllNodes.First();
 
         view.ShowSearch(node => node == target);
 
@@ -37,8 +37,8 @@ public class ProjectViewSearchTests
     [Test]
     public void HoveringAnObjective_KeepsTheSearchsHighlight()
     {
-        var view = new ProjectViews(_folder).Theseus();
-        var target = view.AllNodes.First();
+        ProjectViewModel view = new ProjectViews(_folder).Theseus();
+        PieceNodeViewModel target = view.AllNodes.First();
         view.ShowSearch(node => node == target);
 
         view.HighlightObjective("no-such-objective");
@@ -50,9 +50,9 @@ public class ProjectViewSearchTests
     [Test]
     public void OpeningWithASearch_OpensWhatHidesTheMatches()
     {
-        var view = new ProjectViews(_folder).Theseus();
+        ProjectViewModel view = new ProjectViews(_folder).Theseus();
         view.CollapseAllCommand.Execute(null);
-        var target = view.AllNodes.Last();
+        PieceNodeViewModel target = view.AllNodes.Last();
         view.ShowSearch(node => node == target);
 
         view.RevealSearch();
@@ -67,7 +67,7 @@ public class ProjectViewSearchTests
     [Test]
     public void ClearingTheSearch_ClearsTheHighlight()
     {
-        var view = new ProjectViews(_folder).Theseus();
+        ProjectViewModel view = new ProjectViews(_folder).Theseus();
         view.ShowSearch(_ => true);
 
         view.ShowSearch(null);

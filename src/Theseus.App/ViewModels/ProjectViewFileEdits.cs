@@ -41,7 +41,7 @@ public static class ProjectViewFileEdits
         return new ProjectViewEdits(
             (objective, criterion, tick) =>
             {
-                var index = objective.Criteria.ToList().IndexOf(criterion);
+                int index = objective.Criteria.ToList().IndexOf(criterion);
 
                 if (editProject(project, text => ProjectFileEditor.SetCriterion(text, objective.Number, index, criterion.Text, tick),
                         tick ? $"Ticked a criterion of {project}." : $"Unticked a criterion of {project}."))

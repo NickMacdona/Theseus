@@ -5,7 +5,7 @@ namespace Theseus.Tests.Guards;
 
 /// <summary>
 /// Auto mode's environment, built by Theseus from what the owner enters once and written to Claude Code's settings only at
-/// his click, after the exact change is shown (guards-ship-with-theseus brief step 3, Nigel 2026-11-26). The repository
+/// his click, after the exact change is shown. The repository
 /// holds the template alone: an organisation's hosts and domains live in the owner's own settings.
 /// </summary>
 [TestFixture]
@@ -28,7 +28,7 @@ public class AutoModeEnvironmentTests
     [Test]
     public void TheOwnersEntries_AreWhereTheTemplateNamesThem()
     {
-        var lines = AutoModeEnvironment.Build(Entries);
+        IReadOnlyList<string> lines = AutoModeEnvironment.Build(Entries);
 
         Assert.That(lines, Has.Some.StartsWith("**Source control**: Trusted remotes are on git.example.com and github.com/someone."));
         Assert.That(lines, Has.Member("**Trusted internal domains**: git.example.com. No other domain is trusted by name."));
@@ -38,7 +38,7 @@ public class AutoModeEnvironmentTests
     [Test]
     public void WithNothingEntered_ThoseLinesSayNoneConfigured()
     {
-        var lines = AutoModeEnvironment.Build(new AutoModeEntries([], [], []));
+        IReadOnlyList<string> lines = AutoModeEnvironment.Build(new AutoModeEntries([], [], []));
 
         Assert.That(lines, Has.Member("**Source control**: None configured"));
         Assert.That(lines, Has.Member("**Trusted internal domains**: None configured"));
@@ -48,7 +48,7 @@ public class AutoModeEnvironmentTests
     [Test]
     public void TheTemplate_NamesTheTrunkRules_AndNoOrganisation()
     {
-        var text = string.Join('\n', AutoModeEnvironment.Build(new AutoModeEntries([], [], [])));
+        string text = string.Join('\n', AutoModeEnvironment.Build(new AutoModeEntries([], [], [])));
 
         Assert.That(text, Does.Contain("main, master and trunk are protected"));
         Assert.That(text, Does.Not.Contain("nurtur").IgnoreCase.And.Not.Contain("briefyourmarket").IgnoreCase.And.Not.Contain("nigel").IgnoreCase,
@@ -60,7 +60,7 @@ public class AutoModeEnvironmentTests
     {
         File.WriteAllText(SettingsPath, """{ "autoMode": { "environment": [ "an old line" ] } }""");
 
-        var change = Environment().Change(Entries);
+        string? change = Environment().Change(Entries);
 
         Assert.That(change, Does.Contain("an old line").And.Contain("git.example.com and github.com/someone"));
         Assert.That(File.ReadAllText(SettingsPath), Does.Not.Contain("git.example.com"));
@@ -71,10 +71,10 @@ public class AutoModeEnvironmentTests
     {
         File.WriteAllText(SettingsPath, """{ "model": "opus", "autoMode": { "allow": [ "x" ], "environment": [ "an old line" ] } }""");
 
-        var outcome = Environment().Write(Entries);
+        GuardOutcome outcome = Environment().Write(Entries);
 
         Assert.That(outcome.Succeeded, Is.True, outcome.Message);
-        var settings = JsonNode.Parse(File.ReadAllText(SettingsPath))!;
+        JsonNode settings = JsonNode.Parse(File.ReadAllText(SettingsPath))!;
         Assert.That(settings["model"]!.GetValue<string>(), Is.EqualTo("opus"));
         Assert.That(settings["autoMode"]!["allow"]!.AsArray(), Has.Count.EqualTo(1));
         Assert.That(settings["autoMode"]!["environment"]!.AsArray().Select(line => line!.GetValue<string>()),
@@ -122,7 +122,7 @@ public class AutoModeEnvironmentTests
     [TearDown]
     public void RemoveFixtureFolder()
     {
-        var root = Path.GetDirectoryName(_config)!;
+        string root = Path.GetDirectoryName(_config)!;
 
         if (Directory.Exists(root))
         {

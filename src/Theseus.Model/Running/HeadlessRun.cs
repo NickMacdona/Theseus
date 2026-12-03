@@ -6,7 +6,7 @@ namespace Theseus.Model.Running;
 /// <summary>
 /// One headless run, from its first line on stdin to its process's exit: it reads the run's stream, counts its tokens,
 /// watches its limits, and asks it to hand over and stop through stdin, so it ends at its next tool boundary and never
-/// in the middle of a write (Nigel, 2026-11-24). A <c>result</c> ends a turn, not the run: a session
+/// in the middle of a write. A <c>result</c> ends a turn, not the run: a session
 /// with a background task takes another turn when it finishes, so the run is over only when its process exits.
 /// </summary>
 public sealed class HeadlessRun
@@ -94,7 +94,7 @@ public sealed class HeadlessRun
             case RunResultEvent result:
                 _lastResult = result;
 
-                // A turn ended by Claude Code's cost cap reports no usage (measured 2026-11-24), so its calls' own counts stand.
+                // A turn ended by Claude Code's cost cap reports no usage, so its calls' own counts stand.
                 _resultTokens = _resultTokens.Plus(result.Usage.Counted + result.Usage.CacheRead == 0 ? _turnTokens : result.Usage);
                 _turnTokens = RunTokens.None;
                 Tokens = _resultTokens;
@@ -114,7 +114,7 @@ public sealed class HeadlessRun
     /// <summary>Checks the run's limits against now.</summary>
     public HeadlessRunAction Tick(DateTimeOffset now)
     {
-        var elapsed = now - StartedUtc;
+        TimeSpan elapsed = now - StartedUtc;
 
         if (!HasBegun && elapsed >= Start.StartAllowance)
         {
@@ -126,7 +126,7 @@ public sealed class HeadlessRun
             return now - interrupted >= AfterInterrupt ? HeadlessRunAction.EndProcess : HeadlessRunAction.None;
         }
 
-        var limits = Start.Limits;
+        RunLimits limits = Start.Limits;
 
         if (limits.Time is { } time && elapsed >= time + Start.OverTimeGrace)
         {
@@ -180,8 +180,8 @@ public sealed class HeadlessRun
     /// <param name="errorOutput">The last line it wrote to stderr, for a crash with no result.</param>
     public RunRecord Ended(int exitCode, DateTimeOffset now, bool madeProgress, string? errorOutput = null)
     {
-        var outcome = Outcome(exitCode);
-        var error = outcome switch
+        RunOutcome outcome = Outcome(exitCode);
+        string? error = outcome switch
         {
             RunOutcome.Failed => FirstLine(_lastResult?.Text) ?? FirstLine(_lastResult?.Subtype),
             RunOutcome.Crashed => FirstLine(errorOutput) ?? $"exit code {exitCode}",
@@ -244,9 +244,9 @@ public sealed class HeadlessRun
 
     private string CostDetail(decimal? spent)
     {
-        var limits = Start.Limits;
-        var amount = Money.Usd(spent ?? limits.CostUsd ?? 0m);
-        var full = Money.Usd(limits.CostLimitValue ?? spent ?? 0m);
+        RunLimits limits = Start.Limits;
+        string amount = Money.Usd(spent ?? limits.CostUsd ?? 0m);
+        string full = Money.Usd(limits.CostLimitValue ?? spent ?? 0m);
 
         return limits.CostLimit switch
         {

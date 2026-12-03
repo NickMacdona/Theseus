@@ -27,7 +27,7 @@ public class PermissionPromptTests
     [Test]
     public void AQuestionAskedAfterAnApprovedPrompt_IsWhatShows()
     {
-        var question = new OwnerQuestion(SessionId, "Which branch?", IsGuess: false, Nine.AddSeconds(10));
+        OwnerQuestion question = new OwnerQuestion(SessionId, "Which branch?", IsGuess: false, Nine.AddSeconds(10));
 
         Assert.That(PermissionPrompt.Showing(Bash, "waiting", question), Is.Null);
     }
@@ -35,7 +35,7 @@ public class PermissionPromptTests
     [Test]
     public void APromptMetAfterTheQuestion_IsWhatStopsTheSession()
     {
-        var question = new OwnerQuestion(SessionId, "Which branch?", IsGuess: false, Nine.AddSeconds(-10));
+        OwnerQuestion question = new OwnerQuestion(SessionId, "Which branch?", IsGuess: false, Nine.AddSeconds(-10));
 
         Assert.That(PermissionPrompt.Showing(Bash, "waiting", question), Is.EqualTo(Bash));
     }

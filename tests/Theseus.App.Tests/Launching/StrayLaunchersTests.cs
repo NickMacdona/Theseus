@@ -13,8 +13,8 @@ public class StrayLaunchersTests
     [Test]
     public void ALauncherWithItsSessionGone_PastTheHold_IsAStray_WhicheverReleaseItCameFrom()
     {
-        var old = Launcher(1, @"C:\data\Theseus\launcher\2026.11.23.23065\Theseus.Launcher.exe", LongAgo, hasChild: false);
-        var recent = Launcher(2, @"C:\data\Theseus\launcher\2026.11.24.21928\Theseus.Launcher.exe", LongAgo, hasChild: false);
+        LauncherProcess old = Launcher(1, @"C:\data\Theseus\launcher\2026.11.23.23065\Theseus.Launcher.exe", LongAgo, hasChild: false);
+        LauncherProcess recent = Launcher(2, @"C:\data\Theseus\launcher\2026.11.24.21928\Theseus.Launcher.exe", LongAgo, hasChild: false);
 
         Assert.That(StrayLaunchers.Among([old, recent], Root, Current, Now), Is.EqualTo(new[] { old, recent }));
     }
@@ -22,7 +22,7 @@ public class StrayLaunchersTests
     [Test]
     public void ALauncherWithASessionRunning_IsALiveTab_AndLeftAlone_HoweverOld()
     {
-        var live = Launcher(1, @"C:\data\Theseus\launcher\2026.11.23.23065\Theseus.Launcher.exe", LongAgo.AddDays(-1), hasChild: true);
+        LauncherProcess live = Launcher(1, @"C:\data\Theseus\launcher\2026.11.23.23065\Theseus.Launcher.exe", LongAgo.AddDays(-1), hasChild: true);
 
         Assert.That(StrayLaunchers.Among([live], Root, Current, Now), Is.Empty);
     }
@@ -30,7 +30,7 @@ public class StrayLaunchersTests
     [Test]
     public void ALauncherStartedWithinTheHold_IsLeftAlone()
     {
-        var recent = Launcher(1, @"C:\data\Theseus\launcher\2026.11.24.21928\Theseus.Launcher.exe", Now.AddMinutes(-5), hasChild: false);
+        LauncherProcess recent = Launcher(1, @"C:\data\Theseus\launcher\2026.11.24.21928\Theseus.Launcher.exe", Now.AddMinutes(-5), hasChild: false);
 
         Assert.That(StrayLaunchers.Among([recent], Root, Current, Now), Is.Empty);
     }
@@ -38,7 +38,7 @@ public class StrayLaunchersTests
     [Test]
     public void ThisReleasesLauncher_HoldingAFailedTab_IsLeftToEndOnItsOwn_HoweverLongItsSessionRan()
     {
-        var holding = Launcher(1, Current + @"\Theseus.Launcher.exe", LongAgo.AddHours(-2), hasChild: false);
+        LauncherProcess holding = Launcher(1, Current + @"\Theseus.Launcher.exe", LongAgo.AddHours(-2), hasChild: false);
 
         Assert.That(StrayLaunchers.Among([holding], Root, Current, Now), Is.Empty);
     }

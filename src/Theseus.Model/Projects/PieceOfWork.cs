@@ -86,7 +86,7 @@ public sealed record PieceOfWork(
 
     /// <summary>
     /// A report its session filed after the owner confirmed an earlier one, or null: shown on its box with Open report,
-    /// and counted nowhere, since the link is already satisfied (Nigel, 2026-11-23: "Show it on the box, not counted").
+    /// and counted nowhere, since the link is already satisfied.
     /// </summary>
     public Theseus.Model.Links.LinkReport? LaterReport { get; init; }
 

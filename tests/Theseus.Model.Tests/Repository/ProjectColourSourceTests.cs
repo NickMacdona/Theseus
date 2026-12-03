@@ -15,15 +15,15 @@ public partial class ProjectColourSourceTests
     [Test]
     public void TheBoardCard_TheTab_AndTheKanbanRow_TakeTheirColourFromProjectColoursOf()
     {
-        var shell = Source("ViewModels", "ShellViewModel.Projects.cs");
-        var kanban = Source("ViewModels", "ShellViewModel.Kanban.cs");
+        string shell = Source("ViewModels", "ShellViewModel.Projects.cs");
+        string kanban = Source("ViewModels", "ShellViewModel.Kanban.cs");
 
         Assert.Multiple(() =>
         {
             Assert.That(shell, Does.Contain("card.ColourHex = ProjectColours.Of(colours, reading.Name)"), "the board's project card");
             Assert.That(Regex.IsMatch(shell, @"ProjectTabViewModel\.For\([^;]*name => ProjectColours\.Of\(colours, name\)"), Is.True, "the tabs");
-            Assert.That(kanban, Does.Contain("var colours = ProjectColoursFor("), "the kanban reads the saved colours");
-            Assert.That(kanban, Does.Contain("var colour = ProjectColours.Of(colours, name);"), "the kanban's rows");
+            Assert.That(kanban, Does.Contain("colours = ProjectColoursFor("), "the kanban reads the saved colours");
+            Assert.That(kanban, Does.Contain("colour = ProjectColours.Of(colours, name);"), "the kanban's rows");
             Assert.That(ColourAssignments(kanban), Is.All.EqualTo("ColourHex = colour"), "every kanban row takes that colour");
         });
     }
@@ -31,8 +31,8 @@ public partial class ProjectColourSourceTests
     [Test]
     public void EveryColoursDictionary_ThoseThreeRead_ComesFromProjectColoursFor()
     {
-        var shell = Source("ViewModels", "ShellViewModel.Projects.cs") + Source("ViewModels", "ShellViewModel.Kanban.cs");
-        var colourDictionaries = Regex.Matches(shell, @"var colours = (?<from>[^;]+);").Select(match => match.Groups["from"].Value);
+        string shell = Source("ViewModels", "ShellViewModel.Projects.cs") + Source("ViewModels", "ShellViewModel.Kanban.cs");
+        IEnumerable<string> colourDictionaries = Regex.Matches(shell, @"\bcolours = (?<from>[^;]+);").Select(match => match.Groups["from"].Value);
 
         // Project properties writes a newly chosen colour into the saved colours, which is the source itself.
         Assert.That(colourDictionaries.Where(from => !from.StartsWith("new Dictionary<string, string>(settings.ProjectColours", StringComparison.Ordinal)),
@@ -42,7 +42,7 @@ public partial class ProjectColourSourceTests
     [Test]
     public void NothingElseInTheApp_GivesAProjectAColour()
     {
-        var assignments = Directory.EnumerateFiles(Path.Combine(AppRoot(), "ViewModels"), "*.cs")
+        IEnumerable<string> assignments = Directory.EnumerateFiles(Path.Combine(AppRoot(), "ViewModels"), "*.cs")
             .SelectMany(file => ColourAssignments(File.ReadAllText(file)).Select(line => $"{Path.GetFileName(file)}: {line}"));
 
         // Workstream colours (the terminal tab palette) and tag colours are their own kinds of colour, not a project's.
@@ -62,8 +62,8 @@ public partial class ProjectColourSourceTests
     {
         foreach (Match match in ColourAssignment().Matches(source))
         {
-            var depth = 0;
-            var end = match.Index + match.Length;
+            int depth = 0;
+            int end = match.Index + match.Length;
 
             while (end < source.Length && (depth > 0 || source[end] is not (',' or ';' or '}' or '\r' or '\n')))
             {

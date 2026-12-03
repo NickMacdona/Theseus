@@ -56,15 +56,15 @@ public static class AttentionSampling
         ArgumentNullException.ThrowIfNull(live);
         ArgumentNullException.ThrowIfNull(context);
 
-        var byKey = workstreams.GroupBy(workstream => workstream.Key, StringComparer.OrdinalIgnoreCase)
+        Dictionary<string, Workstream> byKey = workstreams.GroupBy(workstream => workstream.Key, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-        var sessions = BusySessions(workstreams, byKey, live, context);
-        var offset = context.Zone is { } zone ? AttentionOffset.Of(at, zone) : null;
+        List<BusySession> sessions = BusySessions(workstreams, byKey, live, context);
+        string? offset = context.Zone is { } zone ? AttentionOffset.Of(at, zone) : null;
 
         // Without a context the sample is exactly what it was before 7.3, so old callers and old tests see no change.
-        var stamped = !ReferenceEquals(context, AttentionContext.None);
+        bool stamped = !ReferenceEquals(context, AttentionContext.None);
 
-        var sample = new AttentionSample(at, null, [.. sessions.Select(session => session.Workstream).Distinct(StringComparer.OrdinalIgnoreCase)])
+        AttentionSample sample = new AttentionSample(at, null, [.. sessions.Select(session => session.Workstream).Distinct(StringComparer.OrdinalIgnoreCase)])
         {
             BusySessions = stamped ? sessions : [],
             Offset = offset,
@@ -72,8 +72,8 @@ public static class AttentionSampling
 
         if (terminalInFront)
         {
-            var attending = Attending(selectedTab, workstreams);
-            var card = byKey.GetValueOrDefault(attending);
+            string attending = Attending(selectedTab, workstreams);
+            Workstream? card = byKey.GetValueOrDefault(attending);
 
             return sample with
             {
@@ -86,7 +86,7 @@ public static class AttentionSampling
 
         if (context.Theseus is { } theseus)
         {
-            if (theseus.Card is { } key && byKey.TryGetValue(key, out var card))
+            if (theseus.Card is { } key && byKey.TryGetValue(key, out Workstream? card))
             {
                 return sample with
                 {
@@ -130,31 +130,31 @@ public static class AttentionSampling
     private static List<BusySession> BusySessions(IReadOnlyList<Workstream> workstreams, Dictionary<string, Workstream> byKey,
         IReadOnlyList<LiveSession> live, AttentionContext context)
     {
-        var lastSessionOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> lastSessionOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var workstream in workstreams.Where(workstream => workstream.LastSessionId is not null))
+        foreach (Workstream? workstream in workstreams.Where(workstream => workstream.LastSessionId is not null))
         {
             lastSessionOf.TryAdd(workstream.LastSessionId!, workstream.Key);
         }
 
-        var busy = new List<BusySession>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        List<BusySession> busy = new List<BusySession>();
+        HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var session in live.Where(session => string.Equals(session.Status, "busy", StringComparison.OrdinalIgnoreCase)))
+        foreach (LiveSession? session in live.Where(session => string.Equals(session.Status, "busy", StringComparison.OrdinalIgnoreCase)))
         {
             if (!seen.Add(session.SessionId))
             {
                 continue;
             }
 
-            var card = lastSessionOf.GetValueOrDefault(session.SessionId) ?? context.SessionCards.GetValueOrDefault(session.SessionId);
+            string? card = lastSessionOf.GetValueOrDefault(session.SessionId) ?? context.SessionCards.GetValueOrDefault(session.SessionId);
 
             if (card is null)
             {
                 continue;
             }
 
-            var stamp = byKey.TryGetValue(card, out var workstream) ? context.StampOf?.Invoke(workstream) : null;
+            AttentionStamp? stamp = byKey.TryGetValue(card, out Workstream? workstream) ? context.StampOf?.Invoke(workstream) : null;
             busy.Add(new BusySession(card, session.SessionId, stamp));
         }
 

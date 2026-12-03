@@ -51,26 +51,26 @@ public sealed record DutyCadence(DutyCadenceKind Kind, TimeSpan Interval, IReadO
                 return anchorUtc + Interval;
             }
 
-            var steps = (long)Math.Floor((afterUtc - anchorUtc).Ticks / (double)Interval.Ticks) + 1;
+            long steps = (long)Math.Floor((afterUtc - anchorUtc).Ticks / (double)Interval.Ticks) + 1;
 
             return anchorUtc + TimeSpan.FromTicks(Interval.Ticks * steps);
         }
 
-        var local = TimeZoneInfo.ConvertTime(afterUtc, zone);
+        DateTimeOffset local = TimeZoneInfo.ConvertTime(afterUtc, zone);
 
-        for (var day = 0; day <= 7; day++)
+        for (int day = 0; day <= 7; day++)
         {
-            var date = DateOnly.FromDateTime(local.Date).AddDays(day);
+            DateOnly date = DateOnly.FromDateTime(local.Date).AddDays(day);
 
             if (Days.Count > 0 && !Days.Contains(date.DayOfWeek))
             {
                 continue;
             }
 
-            foreach (var time in Times)
+            foreach (TimeOnly time in Times)
             {
-                var wall = date.ToDateTime(time);
-                var candidate = new DateTimeOffset(wall, zone.GetUtcOffset(wall));
+                DateTime wall = date.ToDateTime(time);
+                DateTimeOffset candidate = new DateTimeOffset(wall, zone.GetUtcOffset(wall));
 
                 if (candidate > afterUtc)
                 {
@@ -85,8 +85,8 @@ public sealed record DutyCadence(DutyCadenceKind Kind, TimeSpan Interval, IReadO
     /// <summary>How many due times fall in (<paramref name="fromUtc"/>, <paramref name="toUtc"/>], at most <paramref name="limit"/>.</summary>
     public int CountBetween(DateTimeOffset anchorUtc, DateTimeOffset fromUtc, DateTimeOffset toUtc, TimeZoneInfo zone, int limit = 1000)
     {
-        var count = 0;
-        var at = fromUtc;
+        int count = 0;
+        DateTimeOffset at = fromUtc;
 
         while (count < limit)
         {
@@ -111,7 +111,7 @@ public sealed record DutyCadence(DutyCadenceKind Kind, TimeSpan Interval, IReadO
             return Interval.TotalMinutes % 60 == 0 ? $"every {Interval.TotalHours:0} h" : $"every {Interval.TotalMinutes:0} min";
         }
 
-        var times = string.Join(", ", Times.Select(time => time.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)));
+        string times = string.Join(", ", Times.Select(time => time.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)));
 
         return Days.Count == 0 || Days.Count == 7 ? $"at {times}" : $"at {times} on {DaysText(Days)}";
     }
@@ -119,8 +119,8 @@ public sealed record DutyCadence(DutyCadenceKind Kind, TimeSpan Interval, IReadO
     private static string DaysText(IReadOnlyList<DayOfWeek> days)
     {
         DayOfWeek[] week = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
-        var chosen = week.Where(days.Contains).ToList();
-        var weekdays = week[..5];
+        List<DayOfWeek> chosen = week.Where(days.Contains).ToList();
+        DayOfWeek[] weekdays = week[..5];
 
         if (chosen.Count == 5 && weekdays.All(chosen.Contains))
         {

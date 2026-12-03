@@ -22,18 +22,18 @@ public sealed record ProjectWindowTarget(string? SessionId, string Reason)
         ArgumentNullException.ThrowIfNull(members);
         ArgumentNullException.ThrowIfNull(runs);
 
-        var live = members.Where(member => member.IsLive && member.SessionId is not null).ToList();
+        List<(string Key, string? SessionId, bool IsLive)> live = members.Where(member => member.IsLive && member.SessionId is not null).ToList();
 
         if (live.Count == 0)
         {
             return new ProjectWindowTarget(null, $"No session of {project} is running, so its window {windowName} has nothing to bring forward");
         }
 
-        foreach (var member in live)
+        foreach ((string Key, string? SessionId, bool IsLive) member in live)
         {
             // The card's latest run, not its session's: a resume that dies is reminted under a new session id, which
             // the card follows and the run it was launched as does not (PR 3 review, item 1).
-            var latest = runs
+            SessionRun? latest = runs
                 .Where(run => string.Equals(run.WorkstreamKey, member.Key, StringComparison.OrdinalIgnoreCase))
                 .MaxBy(run => run.StartedUtc);
 

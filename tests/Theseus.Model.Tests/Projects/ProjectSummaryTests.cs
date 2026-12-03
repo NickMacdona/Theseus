@@ -44,7 +44,7 @@ public class ProjectSummaryTests
     [Test]
     public void SeveralLiveSessions_AreJoinedBySemicolons()
     {
-        var cards = BuildYourMarketBoard()
+        List<PieceCard> cards = BuildYourMarketBoard()
             .Select(card => card.Key switch
             {
                 ServerSpec => card with { Lifecycle = SessionLifecycle.Idle },
@@ -60,8 +60,8 @@ public class ProjectSummaryTests
     [Test]
     public void BusyAndStillToDo_AreCountedInTheirOrder()
     {
-        var piece = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard, SessionLifecycle.Running), accepted: true);
-        var stuck = OnePiece(_folder, "feature", Files("spec.md", "review.md"), accepted: true);
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard, SessionLifecycle.Running), accepted: true);
+        PieceOfWork stuck = OnePiece(_folder, "feature", Files("spec.md", "review.md"), accepted: true);
 
         Assert.That(ProjectSummary.For([piece, stuck]).Sentence,
             Does.StartWith("2 pieces of work across 1 objective: 1 busy, 1 still to do"));
@@ -70,7 +70,7 @@ public class ProjectSummaryTests
     [Test]
     public void ABugWaitingOnYou_IsNextForItsRule()
     {
-        var piece = OnePiece(_folder, "bug", new Dictionary<string, string>
+        PieceOfWork piece = OnePiece(_folder, "bug", new Dictionary<string, string>
         {
             ["reproduction.md"] = "# Reproduction\n",
             ["fix.md"] = "# Fix\n\n## Spec\nThe rule.\n",
@@ -96,8 +96,8 @@ public class ProjectSummaryTests
     [Test]
     public void TheCounts_HoldEveryState_AndAreThePiecesStatuses()
     {
-        var pieces = TheseusPieces(_folder);
-        var summary = ProjectSummary.For(pieces);
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder);
+        ProjectSummary summary = ProjectSummary.For(pieces);
 
         Assert.That(summary.Counts.Keys, Is.EquivalentTo(Enum.GetValues<StageNodeState>()));
         Assert.That(summary.CountOf(StageNodeState.Done), Is.EqualTo(7));
@@ -105,7 +105,7 @@ public class ProjectSummaryTests
         Assert.That(summary.CountOf(StageNodeState.ToDo), Is.EqualTo(2));
         Assert.That(summary.CountOf(StageNodeState.Busy), Is.Zero);
 
-        foreach (var state in Enum.GetValues<StageNodeState>())
+        foreach (StageNodeState state in Enum.GetValues<StageNodeState>())
         {
             Assert.That(summary.CountOf(state), Is.EqualTo(pieces.Count(piece => piece.Status.State == state)), state.ToString());
         }

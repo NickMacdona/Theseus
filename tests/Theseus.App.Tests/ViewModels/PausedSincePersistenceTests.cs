@@ -1,3 +1,5 @@
+using Theseus.App.ViewModels;
+
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
@@ -10,13 +12,13 @@ public class PausedSincePersistenceTests
     [Test]
     public void APause_IsStampedWhenSaved_AndKeepsItsTimeAcrossARefreshAndALaterSave()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
 
-        var card = fixture.Card("one")!;
+        WorkstreamCardViewModel card = fixture.Card("one")!;
         card.Workstream = card.Workstream with { IsPaused = true };
         fixture.Board.Persist(card);
-        var paused = card.Workstream.PausedUtc;
+        DateTimeOffset? paused = card.Workstream.PausedUtc;
 
         fixture.Board.Refresh();
         card = fixture.Card("one")!;
@@ -31,10 +33,10 @@ public class PausedSincePersistenceTests
     [Test]
     public void AnUnpause_ClearsIt_SoTheNextPauseIsANewOne()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
 
-        var card = fixture.Card("one")!;
+        WorkstreamCardViewModel card = fixture.Card("one")!;
         card.Workstream = card.Workstream with { IsPaused = true, PausedUtc = DateTimeOffset.UnixEpoch };
         fixture.Board.Persist(card);
         card.Workstream = card.Workstream with { IsPaused = false };

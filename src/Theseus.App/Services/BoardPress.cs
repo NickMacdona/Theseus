@@ -47,8 +47,8 @@ public sealed class BoardPress
             return BoardDragStep.None;
         }
 
-        var moved = at - origin;
-        var (width, height) = (SystemParameters.MinimumHorizontalDragDistance, SystemParameters.MinimumVerticalDragDistance);
+        Vector moved = at - origin;
+        (double width, double height) = (SystemParameters.MinimumHorizontalDragDistance, SystemParameters.MinimumVerticalDragDistance);
 
         if (Math.Abs(moved.X) < width && Math.Abs(moved.Y) < height)
         {

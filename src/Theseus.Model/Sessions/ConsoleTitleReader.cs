@@ -34,7 +34,7 @@ public sealed class ConsoleTitleReader : IConsoleTitleReader
     {
         lock (Gate)
         {
-            var saved = StandardHandles.Select(GetStdHandle).ToArray();
+            nint[] saved = StandardHandles.Select(GetStdHandle).ToArray();
 
             if (!AttachConsole(processId))
             {
@@ -46,8 +46,8 @@ public sealed class ConsoleTitleReader : IConsoleTitleReader
 
             try
             {
-                var buffer = new StringBuilder(MaximumTitleLength);
-                var length = GetConsoleTitle(buffer, MaximumTitleLength);
+                StringBuilder buffer = new StringBuilder(MaximumTitleLength);
+                int length = GetConsoleTitle(buffer, MaximumTitleLength);
 
                 return length > 0 ? ConsoleTitle.Clean(buffer.ToString()) : null;
             }
@@ -55,7 +55,7 @@ public sealed class ConsoleTitleReader : IConsoleTitleReader
             {
                 FreeConsole();
 
-                for (var index = 0; index < StandardHandles.Length; index++)
+                for (int index = 0; index < StandardHandles.Length; index++)
                 {
                     SetStdHandle(StandardHandles[index], saved[index]);
                 }

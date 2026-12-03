@@ -28,12 +28,12 @@ public static class LostSessions
         ArgumentNullException.ThrowIfNull(workstreams);
         ArgumentNullException.ThrowIfNull(sessions);
 
-        var followed = workstreams
+        HashSet<string?> followed = workstreams
             .Select(workstream => workstream.LastSessionId)
             .Where(id => !string.IsNullOrWhiteSpace(id))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var candidates = workstreams
+        List<Workstream> candidates = workstreams
             .Where(workstream => !workstream.IsArchived)
             .Where(workstream => !IsFollowingSomethingLive(workstream, sessions))
             .ToList();
@@ -54,7 +54,7 @@ public static class LostSessions
             return null;
         }
 
-        var named = candidates
+        List<Workstream> named = candidates
             .Where(workstream => LooseName.Same(workstream.Title, session.Name))
             .ToList();
 

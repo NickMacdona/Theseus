@@ -6,7 +6,7 @@ namespace Theseus.Tests.Launching;
 
 /// <summary>
 /// A card with worktrees starts in its workstream folder, the plain folder that holds them, with its records folder added
-/// and no worktree added (objective 1.3f, Nigel 2026-11-27): an added worktree is keyed by its main clone, which was never
+/// and no worktree added: an added worktree is keyed by its main clone, which was never
 /// trusted, so every such card asked.
 /// </summary>
 [TestFixture]
@@ -22,7 +22,7 @@ public class StartFoldersTests
     {
         _root = Path.Combine(Path.GetTempPath(), "theseus-start-" + Guid.NewGuid().ToString("N"));
         _work = Directory.CreateDirectory(Path.Combine(_root, "work")).FullName;
-        var hq = Directory.CreateDirectory(Path.Combine(_root, "hq")).FullName;
+        string hq = Directory.CreateDirectory(Path.Combine(_root, "hq")).FullName;
         Directory.CreateDirectory(Path.Combine(hq, ".git"));
         _records = Directory.CreateDirectory(Path.Combine(hq, "notes")).FullName;
         _projects = Path.Combine(_root, "claude", "projects");
@@ -34,9 +34,9 @@ public class StartFoldersTests
     [Test]
     public void ACardWithAWorktree_StartsInItsWorkstreamFolder_AddingOnlyItsRecordsFolder()
     {
-        var worktree = Worktree("feature", "repo");
+        string worktree = Worktree("feature", "repo");
 
-        var arranged = StartFolders.Arrange(Card(_records, worktree), _work, null, _projects).Workstream;
+        Workstream arranged = StartFolders.Arrange(Card(_records, worktree), _work, null, _projects).Workstream;
 
         Assert.Multiple(() =>
         {
@@ -48,10 +48,10 @@ public class StartFoldersTests
     [Test]
     public void ACardWithSeveralRepositories_StartsInTheOneFolderHoldingThemAll()
     {
-        var first = Worktree("feature", "one");
-        var second = Worktree("feature", "two");
+        string first = Worktree("feature", "one");
+        string second = Worktree("feature", "two");
 
-        var arranged = StartFolders.Arrange(Card(_records, first, second), _work, null, _projects).Workstream;
+        Workstream arranged = StartFolders.Arrange(Card(_records, first, second), _work, null, _projects).Workstream;
 
         Assert.Multiple(() =>
         {
@@ -64,9 +64,9 @@ public class StartFoldersTests
     [Test]
     public void TheOpening_SaysWhereTheRepositoriesAre_AndToReadTheirInstructions()
     {
-        var worktree = Worktree("feature", "repo");
+        string worktree = Worktree("feature", "repo");
 
-        var arranged = StartFolders.Arrange(Card(_records, worktree) with { StartInstruction = "Earlier." }, _work, null, _projects).Workstream;
+        Workstream arranged = StartFolders.Arrange(Card(_records, worktree) with { StartInstruction = "Earlier." }, _work, null, _projects).Workstream;
 
         Assert.Multiple(() =>
         {
@@ -78,10 +78,10 @@ public class StartFoldersTests
     [Test]
     public void OtherAddedFolders_AreKept()
     {
-        var worktree = Worktree("feature", "repo");
-        var other = Directory.CreateDirectory(Path.Combine(_root, "elsewhere")).FullName;
+        string worktree = Worktree("feature", "repo");
+        string other = Directory.CreateDirectory(Path.Combine(_root, "elsewhere")).FullName;
 
-        var arranged = StartFolders.Arrange(Card(_records, worktree, other), _work, null, _projects).Workstream;
+        Workstream arranged = StartFolders.Arrange(Card(_records, worktree, other), _work, null, _projects).Workstream;
 
         Assert.That(arranged.AddDirectories, Is.EqualTo(new[] { _records, other }));
     }
@@ -89,10 +89,10 @@ public class StartFoldersTests
     [Test]
     public void ACardWithNoWorktree_IsLeftAsItIs()
     {
-        var other = Directory.CreateDirectory(Path.Combine(_root, "elsewhere")).FullName;
-        var card = Card(_records, other);
+        string other = Directory.CreateDirectory(Path.Combine(_root, "elsewhere")).FullName;
+        Workstream card = Card(_records, other);
 
-        var arranged = StartFolders.Arrange(card, _work, null, _projects);
+        StartArrangement arranged = StartFolders.Arrange(card, _work, null, _projects);
 
         Assert.Multiple(() =>
         {
@@ -104,7 +104,7 @@ public class StartFoldersTests
     [Test]
     public void ACardWithWorktreesOfTwoWorkstreams_IsLeftAsItIs()
     {
-        var card = Card(_records, Worktree("one", "repo"), Worktree("two", "repo"));
+        Workstream card = Card(_records, Worktree("one", "repo"), Worktree("two", "repo"));
 
         Assert.That(StartFolders.Arrange(card, _work, null, _projects).Workstream, Is.SameAs(card));
     }
@@ -112,9 +112,9 @@ public class StartFoldersTests
     [Test]
     public void AWorkstreamFolderThatIsARepository_IsNotStartedIn()
     {
-        var worktree = Worktree("feature", "repo");
+        string worktree = Worktree("feature", "repo");
         Directory.CreateDirectory(Path.Combine(_work, "feature", ".git"));
-        var card = Card(_records, worktree);
+        Workstream card = Card(_records, worktree);
 
         Assert.That(StartFolders.Arrange(card, _work, null, _projects).Workstream, Is.SameAs(card));
     }
@@ -122,7 +122,7 @@ public class StartFoldersTests
     [Test]
     public void WithNoWorktreesFolder_TheCardIsLeftAsItIs()
     {
-        var card = Card(_records, Worktree("feature", "repo"));
+        Workstream card = Card(_records, Worktree("feature", "repo"));
 
         Assert.That(StartFolders.Arrange(card, string.Empty, null, _projects).Workstream, Is.SameAs(card));
     }
@@ -130,7 +130,7 @@ public class StartFoldersTests
     [Test]
     public void TheMemory_IsTheRecordsFoldersRepositorys_SoTheSessionKeepsIt()
     {
-        var arranged = StartFolders.Arrange(Card(_records, Worktree("feature", "repo")), _work, null, _projects);
+        StartArrangement arranged = StartFolders.Arrange(Card(_records, Worktree("feature", "repo")), _work, null, _projects);
 
         Assert.That(arranged.MemoryDirectory, Is.EqualTo(Path.Combine(_projects, StartFolders.ProjectFolderName(Path.Combine(_root, "hq")), "memory")));
     }
@@ -138,9 +138,9 @@ public class StartFoldersTests
     [Test]
     public void AResumeRecordedUnderTheRecordsFolder_StaysThere_AddingTheWorkstreamFolderNotTheWorktree()
     {
-        var worktree = Worktree("feature", "repo");
+        string worktree = Worktree("feature", "repo");
 
-        var arranged = StartFolders.Arrange(Card(_records, worktree), _work, StartFolders.ProjectFolderName(_records), _projects);
+        StartArrangement arranged = StartFolders.Arrange(Card(_records, worktree), _work, StartFolders.ProjectFolderName(_records), _projects);
 
         Assert.Multiple(() =>
         {
@@ -154,7 +154,7 @@ public class StartFoldersTests
     [Test]
     public void AResumeRecordedAnywhereElse_StaysInTheCardsOwnFolder()
     {
-        var arranged = StartFolders.Arrange(Card(_records, Worktree("feature", "repo")), _work, "a-name-Claude-Code-shortened", _projects);
+        StartArrangement arranged = StartFolders.Arrange(Card(_records, Worktree("feature", "repo")), _work, "a-name-Claude-Code-shortened", _projects);
 
         Assert.That(arranged.Workstream.WorkingDirectory, Is.EqualTo(_records), "a guess that moves it would lose the conversation");
     }
@@ -162,7 +162,7 @@ public class StartFoldersTests
     [Test]
     public void ACardWithNoFolder_IsLeftAsItIs()
     {
-        var card = Card(string.Empty, Worktree("feature", "repo"));
+        Workstream card = Card(string.Empty, Worktree("feature", "repo"));
 
         Assert.That(StartFolders.Arrange(card, _work, null, _projects).Workstream, Is.SameAs(card));
     }
@@ -170,9 +170,9 @@ public class StartFoldersTests
     [Test]
     public void AResumeRecordedUnderTheWorkstreamFolder_StartsThere()
     {
-        var worktree = Worktree("feature", "repo");
+        string worktree = Worktree("feature", "repo");
 
-        var arranged = StartFolders.Arrange(Card(_records, worktree), _work, StartFolders.ProjectFolderName(Path.Combine(_work, "feature")), _projects);
+        StartArrangement arranged = StartFolders.Arrange(Card(_records, worktree), _work, StartFolders.ProjectFolderName(Path.Combine(_work, "feature")), _projects);
 
         Assert.That(arranged.Workstream.WorkingDirectory, Is.EqualTo(Path.Combine(_work, "feature")));
     }
@@ -186,7 +186,7 @@ public class StartFoldersTests
     [Test]
     public void TheMemorySetting_IsAddedToTheSessionsSettings_KeepingWhatWasThere()
     {
-        var settings = JsonNode.Parse(SessionMemorySettings.With("{\"hooks\":{}}", @"C:\memory")!)!;
+        JsonNode settings = JsonNode.Parse(SessionMemorySettings.With("{\"hooks\":{}}", @"C:\memory")!)!;
 
         Assert.Multiple(() =>
         {
@@ -199,7 +199,7 @@ public class StartFoldersTests
 
     private string Worktree(string workstream, string repo)
     {
-        var folder = Directory.CreateDirectory(Path.Combine(_work, workstream, repo)).FullName;
+        string folder = Directory.CreateDirectory(Path.Combine(_work, workstream, repo)).FullName;
         File.WriteAllText(Path.Combine(folder, ".git"), "gitdir: elsewhere");
 
         return folder;

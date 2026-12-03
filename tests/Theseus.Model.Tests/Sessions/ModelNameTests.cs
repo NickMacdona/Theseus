@@ -7,7 +7,7 @@ namespace Theseus.Tests.Sessions;
 ///
 /// The transcript is the only place the model is recorded: the registry has no field for it, and a
 /// session's own idea of its model is fixed at start and does not learn about a switch. Nigel
-/// switched this workstream's own session from Opus to Fable mid-conversation on 2026-09-03, and the
+/// switched this workstream's own session from Opus to Fable mid-conversation, and the
 /// transcript was the one thing that showed it.
 /// </summary>
 [TestFixture]

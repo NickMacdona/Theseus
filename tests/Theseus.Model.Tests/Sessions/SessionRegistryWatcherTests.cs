@@ -24,8 +24,8 @@ public class SessionRegistryWatcherTests
     [Test]
     public void Changed_FiresWhenASessionRegisters()
     {
-        using var watcher = Watcher();
-        var fired = new ManualResetEventSlim();
+        using SessionRegistryWatcher watcher = Watcher();
+        ManualResetEventSlim fired = new ManualResetEventSlim();
         watcher.Changed += (_, _) => fired.Set();
 
         Write("4242.json");
@@ -36,8 +36,8 @@ public class SessionRegistryWatcherTests
     [Test]
     public void Changed_FiresOnceForAFileWrittenSeveralTimesInQuickSuccession()
     {
-        using var watcher = Watcher();
-        var count = 0;
+        using SessionRegistryWatcher watcher = Watcher();
+        int count = 0;
         watcher.Changed += (_, _) => Interlocked.Increment(ref count);
 
         Write("4242.json");
@@ -56,8 +56,8 @@ public class SessionRegistryWatcherTests
     {
         Write("4242.json");
 
-        using var watcher = Watcher();
-        var fired = new ManualResetEventSlim();
+        using SessionRegistryWatcher watcher = Watcher();
+        ManualResetEventSlim fired = new ManualResetEventSlim();
         watcher.Changed += (_, _) => fired.Set();
 
         File.Delete(Path.Combine(_directory, "4242.json"));
@@ -68,9 +68,9 @@ public class SessionRegistryWatcherTests
     [Test]
     public void Changed_CarriesAFreshSnapshotRatherThanJustANotification()
     {
-        using var watcher = Watcher();
+        using SessionRegistryWatcher watcher = Watcher();
         SessionRegistrySnapshot? received = null;
-        var fired = new ManualResetEventSlim();
+        ManualResetEventSlim fired = new ManualResetEventSlim();
         watcher.Changed += (_, snapshot) =>
         {
             received = snapshot;
@@ -87,7 +87,7 @@ public class SessionRegistryWatcherTests
     [Test]
     public void Watcher_ReportsThatItIsNotWatchingWhenTheRegistryDirectoryDoesNotExist()
     {
-        using var watcher = new SessionRegistryWatcher(
+        using SessionRegistryWatcher watcher = new SessionRegistryWatcher(
             Path.Combine(_directory, "no-such-directory"), _reader);
 
         Assert.That(watcher.IsWatching, Is.False);
@@ -96,7 +96,7 @@ public class SessionRegistryWatcherTests
     [Test]
     public void ReadNow_ReadsWithoutWaitingForAChange()
     {
-        using var watcher = Watcher();
+        using SessionRegistryWatcher watcher = Watcher();
 
         Assert.That(watcher.ReadNow(), Is.Not.Null);
         Assert.That(_reader.Reads, Is.EqualTo(1));
@@ -105,8 +105,8 @@ public class SessionRegistryWatcherTests
     [Test]
     public void Dispose_StopsFurtherNotifications()
     {
-        var watcher = Watcher();
-        var count = 0;
+        SessionRegistryWatcher watcher = Watcher();
+        int count = 0;
         watcher.Changed += (_, _) => Interlocked.Increment(ref count);
         watcher.Dispose();
 
@@ -124,7 +124,7 @@ public class SessionRegistryWatcherTests
 
     private static bool WaitFor(Func<bool> condition)
     {
-        var deadline = DateTime.UtcNow + Patience;
+        DateTime deadline = DateTime.UtcNow + Patience;
 
         while (DateTime.UtcNow < deadline)
         {

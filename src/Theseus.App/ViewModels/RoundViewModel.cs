@@ -88,7 +88,7 @@ public sealed class RoundViewModel : ObservableObject, IFoldable
     /// <summary>The objectives it set out to meet, as the rows of its table (C12; walkthrough row 37).</summary>
     public IReadOnlyList<RoundObjectiveViewModel> Objectives { get; }
 
-    /// <summary>Its pieces under a heading for each state, in the chips' order (git-22, 2026-11-24).</summary>
+    /// <summary>Its pieces under a heading for each state, in the chips' order.</summary>
     public IReadOnlyList<RoundStateGroupViewModel> Items { get; }
 
     /// <summary>Every box in it, depth first.</summary>

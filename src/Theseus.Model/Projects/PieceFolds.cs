@@ -70,16 +70,16 @@ public static class PieceFolds
     // The last '=' splits, so a piece named with one still reads.
     private static string PieceOf(string entry)
     {
-        var at = entry.LastIndexOf('=');
+        int at = entry.LastIndexOf('=');
 
         return at < 0 ? entry : entry[..at];
     }
 
     private static bool? StateOf(IReadOnlyList<string> entries, string piece)
     {
-        for (var index = entries.Count - 1; index >= 0; index--)
+        for (int index = entries.Count - 1; index >= 0; index--)
         {
-            var entry = entries[index];
+            string entry = entries[index];
 
             if (string.Equals(PieceOf(entry), piece, StringComparison.Ordinal))
             {

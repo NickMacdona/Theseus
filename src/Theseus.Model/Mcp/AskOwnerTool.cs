@@ -5,7 +5,7 @@ namespace Theseus.Model.Mcp;
 
 /// <summary>
 /// <c>ask_owner</c> (1.6): a session records the question it waits on, so it shows on its card, in Waits for you and in
-/// Needs you, where the owner sees it without going to the tab (Nigel, 2026-11-22). It shows until he next types in that
+/// Needs you, where the owner sees it without going to the tab. It shows until he next types in that
 /// tab, or the session says it has its answer.
 /// </summary>
 public sealed class AskOwnerTool
@@ -18,7 +18,7 @@ public sealed class AskOwnerTool
 
     /// <summary>
     /// The fewest options a question offers: the owner chooses from listed actions, and answering in his own words is a last
-    /// resort (Nigel, 2026-12-02).
+    /// resort.
     /// </summary>
     public const int MinOptions = 2;
 
@@ -99,7 +99,7 @@ public sealed class AskOwnerTool
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(arguments);
 
-        if (arguments["answered"] is JsonValue answered && answered.TryGetValue<bool>(out var isAnswered) && isAnswered)
+        if (arguments["answered"] is JsonValue answered && answered.TryGetValue<bool>(out bool isAnswered) && isAnswered)
         {
             _store.Clear(session.SessionId);
             _changed();
@@ -107,7 +107,7 @@ public sealed class AskOwnerTool
             return ("Cleared: your question no longer shows on the board.", false);
         }
 
-        var question = OneLine(arguments["question"]);
+        string? question = OneLine(arguments["question"]);
 
         if (question is null)
         {
@@ -119,7 +119,7 @@ public sealed class AskOwnerTool
             return ($"The question is {question.Length} characters; keep it to {ProseQuestion.MaxLength} and put the detail in why or in the tab.", true);
         }
 
-        var options = arguments["options"] is JsonArray array
+        List<string> options = arguments["options"] is JsonArray array
             ? array.Select(OneLine).OfType<string>().ToList()
             : [];
 
@@ -156,12 +156,12 @@ public sealed class AskOwnerTool
 
     private static string? OneLine(JsonNode? node)
     {
-        if (node is not JsonValue value || !value.TryGetValue<string>(out var text))
+        if (node is not JsonValue value || !value.TryGetValue<string>(out string? text))
         {
             return null;
         }
 
-        var line = string.Join(' ', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        string line = string.Join(' ', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
         return line.Length == 0 ? null : line;
     }

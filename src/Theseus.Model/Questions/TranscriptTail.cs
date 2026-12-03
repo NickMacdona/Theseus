@@ -25,10 +25,10 @@ public static class TranscriptTail
 
         try
         {
-            using var stream = new FileStream(transcriptPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            var length = (int)Math.Min(stream.Length, Window);
+            using FileStream stream = new FileStream(transcriptPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            int length = (int)Math.Min(stream.Length, Window);
             stream.Seek(-length, SeekOrigin.End);
-            var buffer = new byte[length];
+            byte[] buffer = new byte[length];
             stream.ReadExactly(buffer);
 
             return Encoding.UTF8.GetString(buffer);
@@ -47,12 +47,12 @@ public static class TranscriptTail
     /// </summary>
     public static string? LastAssistantTextIn(string? lines)
     {
-        foreach (var record in Records(lines).Reverse())
+        foreach (Record record in Records(lines).Reverse())
         {
             if (record.Type == "assistant" && LastBlock(record.Content) is { } block)
             {
-                return block.TryGetProperty("type", out var type) && type.GetString() == "text"
-                       && block.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String
+                return block.TryGetProperty("type", out JsonElement type) && type.GetString() == "text"
+                       && block.TryGetProperty("text", out JsonElement text) && text.ValueKind == JsonValueKind.String
                     ? text.GetString()
                     : null;
             }
@@ -68,11 +68,11 @@ public static class TranscriptTail
     /// </summary>
     public static bool QuestionToolAnsweredSince(string? lines, DateTimeOffset sinceUtc)
     {
-        var asks = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> asks = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var record in Records(lines))
+        foreach (Record record in Records(lines))
         {
-            foreach (var block in Blocks(record.Content))
+            foreach (JsonElement block in Blocks(record.Content))
             {
                 if (record.Type == "assistant" && Text(block, "type") == "tool_use" && Text(block, "name") == QuestionTool
                     && Text(block, "id") is { } id)
@@ -97,14 +97,14 @@ public static class TranscriptTail
     /// </summary>
     public static IReadOnlyList<string> ToolsCalledThisTurn(string? lines)
     {
-        var called = new List<string>();
+        List<string> called = new List<string>();
 
         if (lines is null)
         {
             return called;
         }
 
-        foreach (var line in lines.Split('\n'))
+        foreach (string line in lines.Split('\n'))
         {
             if (string.IsNullOrWhiteSpace(line))
             {
@@ -113,19 +113,19 @@ public static class TranscriptTail
 
             try
             {
-                using var document = JsonDocument.Parse(line);
-                var root = document.RootElement;
+                using JsonDocument document = JsonDocument.Parse(line);
+                JsonElement root = document.RootElement;
 
                 if (root.ValueKind != JsonValueKind.Object
-                    || (root.TryGetProperty("isSidechain", out var sidechain) && sidechain.ValueKind == JsonValueKind.True)
-                    || (root.TryGetProperty("isMeta", out var meta) && meta.ValueKind == JsonValueKind.True)
-                    || !root.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object
-                    || !message.TryGetProperty("content", out var content))
+                    || (root.TryGetProperty("isSidechain", out JsonElement sidechain) && sidechain.ValueKind == JsonValueKind.True)
+                    || (root.TryGetProperty("isMeta", out JsonElement meta) && meta.ValueKind == JsonValueKind.True)
+                    || !root.TryGetProperty("message", out JsonElement message) || message.ValueKind != JsonValueKind.Object
+                    || !message.TryGetProperty("content", out JsonElement content))
                 {
                     continue;
                 }
 
-                var type = Text(root, "type");
+                string? type = Text(root, "type");
 
                 if (type == "user" && IsPrompt(content))
                 {
@@ -160,7 +160,7 @@ public static class TranscriptTail
             yield break;
         }
 
-        foreach (var line in lines.Split('\n'))
+        foreach (string line in lines.Split('\n'))
         {
             if (Parse(line) is { } record)
             {
@@ -178,20 +178,20 @@ public static class TranscriptTail
 
         try
         {
-            using var document = JsonDocument.Parse(line);
-            var root = document.RootElement;
+            using JsonDocument document = JsonDocument.Parse(line);
+            JsonElement root = document.RootElement;
 
             if (root.ValueKind != JsonValueKind.Object
                 || Text(root, "type") is not { } type
-                || (root.TryGetProperty("isSidechain", out var sidechain) && sidechain.ValueKind == JsonValueKind.True)
-                || !root.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object
-                || !message.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array)
+                || (root.TryGetProperty("isSidechain", out JsonElement sidechain) && sidechain.ValueKind == JsonValueKind.True)
+                || !root.TryGetProperty("message", out JsonElement message) || message.ValueKind != JsonValueKind.Object
+                || !message.TryGetProperty("content", out JsonElement content) || content.ValueKind != JsonValueKind.Array)
             {
                 return null;
             }
 
-            var timestamp = Text(root, "timestamp") is { } stamp
-                            && DateTimeOffset.TryParse(stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed)
+            DateTimeOffset timestamp = Text(root, "timestamp") is { } stamp
+                            && DateTimeOffset.TryParse(stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset parsed)
                 ? parsed
                 : DateTimeOffset.MinValue;
 
@@ -211,7 +211,7 @@ public static class TranscriptTail
         content.EnumerateArray().Where(block => block.ValueKind == JsonValueKind.Object);
 
     private static string? Text(JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
 

@@ -176,7 +176,7 @@ public sealed class SpecWindowViewModel : ObservableObject
 
         if (!string.Equals(now.ContentHash, _shown.ContentHash, StringComparison.Ordinal))
         {
-            var before = _shown.ShortVersion;
+            string before = _shown.ShortVersion;
             Draw(now);
             Notice = $"The {Noun.ToLowerInvariant()} changed on disk: version {before} is now version {now.ShortVersion}, drawn again.";
 
@@ -189,7 +189,7 @@ public sealed class SpecWindowViewModel : ObservableObject
     private void Accept()
     {
         // The file is read once more at the press: what is accepted is what is on screen, and nothing else.
-        var now = _readAgain(_shown);
+        SpecAtGate? now = _readAgain(_shown);
 
         if (now is null)
         {
@@ -202,7 +202,7 @@ public sealed class SpecWindowViewModel : ObservableObject
 
         if (!string.Equals(now.ContentHash, _shown.ContentHash, StringComparison.Ordinal))
         {
-            var before = _shown.ShortVersion;
+            string before = _shown.ShortVersion;
             Draw(now);
             Notice = $"The {Noun.ToLowerInvariant()} changed since it was drawn (version {before}); it is drawn again as version "
                      + $"{now.ShortVersion}. Read it, then accept.";
@@ -226,8 +226,8 @@ public sealed class SpecWindowViewModel : ObservableObject
             return;
         }
 
-        var note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim();
-        var told = _reject(_shown, note);
+        string? note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim();
+        string told = _reject(_shown, note);
         _rejectedVersion = _shown.ContentHash;
         IsRejecting = false;
         Note = string.Empty;
@@ -238,7 +238,7 @@ public sealed class SpecWindowViewModel : ObservableObject
     // Reads the file again; true, with the notice said, when it has gone or changed since it was drawn.
     private bool Changed(string then)
     {
-        var now = _readAgain(_shown);
+        SpecAtGate? now = _readAgain(_shown);
 
         if (now is null)
         {
@@ -254,7 +254,7 @@ public sealed class SpecWindowViewModel : ObservableObject
             return false;
         }
 
-        var before = _shown.ShortVersion;
+        string before = _shown.ShortVersion;
         Draw(now);
         Notice = $"The {Noun.ToLowerInvariant()} changed since it was drawn (version {before}); it is drawn again as version "
                  + $"{now.ShortVersion}. {then}";

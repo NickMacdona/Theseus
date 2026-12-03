@@ -39,12 +39,12 @@ public static class CommandGuardProof
             return new GuardOutcome(false, "Node is not on the PATH, so the hook cannot run the guard.");
         }
 
-        var fixture = Path.Combine(Path.GetTempPath(), "theseus-guard-check", Guid.NewGuid().ToString("N"));
+        string fixture = Path.Combine(Path.GetTempPath(), "theseus-guard-check", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(fixture);
 
         try
         {
-            var refused = Decision(node, guardPath, fixture, check.Refused, check.Environment, timeout, errors);
+            string? refused = Decision(node, guardPath, fixture, check.Refused, check.Environment, timeout, errors);
             if (refused is null)
             {
                 return NoAnswer(timeout);
@@ -55,7 +55,7 @@ public static class CommandGuardProof
                 return new GuardOutcome(false, $"Checked on a fixture folder: the installed guard did not refuse {check.RefusedSaid}, so it protects nothing.");
             }
 
-            var passed = Decision(node, guardPath, fixture, check.Passed, check.Environment, timeout, errors);
+            string? passed = Decision(node, guardPath, fixture, check.Passed, check.Environment, timeout, errors);
             if (passed is null)
             {
                 return NoAnswer(timeout);
@@ -89,7 +89,7 @@ public static class CommandGuardProof
     private static string? Decision(string node, string guardPath, string fixture, string command,
         IReadOnlyDictionary<string, string> environment, TimeSpan timeout, List<string> errors)
     {
-        var start = new ProcessStartInfo(node)
+        ProcessStartInfo start = new ProcessStartInfo(node)
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -100,12 +100,12 @@ public static class CommandGuardProof
         };
         start.ArgumentList.Add(guardPath);
 
-        foreach (var (name, value) in environment)
+        foreach ((string? name, string? value) in environment)
         {
             start.Environment[name] = value;
         }
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("Node did not start.");
+        using Process process = Process.Start(start) ?? throw new InvalidOperationException("Node did not start.");
         process.StandardInput.Write(JsonSerializer.Serialize(new
         {
             cwd = fixture,
@@ -113,8 +113,8 @@ public static class CommandGuardProof
             tool_input = new { command },
         }));
         process.StandardInput.Close();
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
+        Task<string> output = process.StandardOutput.ReadToEndAsync();
+        Task<string> error = process.StandardError.ReadToEndAsync();
 
         if (!process.WaitForExit(timeout))
         {

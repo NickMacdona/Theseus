@@ -23,7 +23,7 @@ public static class ProjectUpdate
     public static IReadOnlyList<string> StillHidden(IReadOnlyList<string> hidden, IEnumerable<string> readable)
     {
         ArgumentNullException.ThrowIfNull(hidden);
-        var reads = readable.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> reads = readable.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return [.. hidden.Where(name => !reads.Contains(name))];
     }
@@ -63,10 +63,10 @@ public static class ProjectUpdate
     {
         ArgumentNullException.ThrowIfNull(now);
         ArgumentNullException.ThrowIfNull(before);
-        var broken = readings.Where(reading => !reading.IsReadable).Select(reading => reading.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var kept = new Dictionary<string, ProjectMember>(now.ByCard, StringComparer.OrdinalIgnoreCase);
+        HashSet<string> broken = readings.Where(reading => !reading.IsReadable).Select(reading => reading.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, ProjectMember> kept = new Dictionary<string, ProjectMember>(now.ByCard, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (card, member) in before.ByCard.Where(pair => broken.Contains(pair.Value.Project)))
+        foreach ((string? card, ProjectMember? member) in before.ByCard.Where(pair => broken.Contains(pair.Value.Project)))
         {
             kept.TryAdd(card, member);
         }
@@ -88,7 +88,7 @@ public static class ProjectUpdate
             return $"{project}'s project.md is being updated already.";
         }
 
-        var running = cards.Where(card => card.IsLive && string.Equals(card.Member, project, StringComparison.OrdinalIgnoreCase))
+        List<string> running = cards.Where(card => card.IsLive && string.Equals(card.Member, project, StringComparison.OrdinalIgnoreCase))
             .Select(card => card.Title)
             .ToList();
 

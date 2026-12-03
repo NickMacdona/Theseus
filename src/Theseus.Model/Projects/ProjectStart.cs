@@ -62,7 +62,7 @@ public sealed class ProjectStart
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(pieces);
 
-        var cards = pieces.Where(piece => piece.Card is not null).Select(piece => piece.Card!)
+        Dictionary<string, PieceCard> cards = pieces.Where(piece => piece.Card is not null).Select(piece => piece.Card!)
             .DistinctBy(card => card.Key, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(card => card.Key, StringComparer.OrdinalIgnoreCase);
 
@@ -82,7 +82,7 @@ public sealed class ProjectStart
             return new ProjectStart(title, false, [], makesLead: true);
         }
 
-        var first = pieces.FirstOrDefault(piece => piece.IsListed && piece.Card is not null && piece.Status.State != StageNodeState.Done)
+        PieceOfWork? first = pieces.FirstOrDefault(piece => piece.IsListed && piece.Card is not null && piece.Status.State != StageNodeState.Done)
                     ?? pieces.FirstOrDefault(piece => piece.IsListed && piece.Card is not null);
 
         return first is null
@@ -92,7 +92,7 @@ public sealed class ProjectStart
 
     private static ProjectStartEntry Entry(string key, PieceCard? card, IReadOnlyCollection<string>? stoppedByOwner)
     {
-        var reason = card switch
+        string? reason = card switch
         {
             null => "is no longer on the board",
             { HasSession: true } => "is already running",

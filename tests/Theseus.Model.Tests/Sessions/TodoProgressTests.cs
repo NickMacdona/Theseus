@@ -8,7 +8,7 @@ public class TodoProgressTests
     [Test]
     public void Of_SaysWhatTheSessionIsDoingRatherThanMerelyThatItIsBusy()
     {
-        var progress = TodoProgress.Of([
+        TodoProgress progress = TodoProgress.Of([
             Todo("1", "completed"),
             Todo("2", "in_progress", "Porting TextRenderingTests"),
             Todo("3", "pending"),
@@ -20,7 +20,7 @@ public class TodoProgressTests
     [Test]
     public void Of_FallsBackToTheSubjectWhenAnItemHasNoActiveForm()
     {
-        var progress = TodoProgress.Of([Todo("1", "in_progress", activeForm: null)]);
+        TodoProgress progress = TodoProgress.Of([Todo("1", "in_progress", activeForm: null)]);
 
         Assert.That(progress.Summary, Does.StartWith("Item 1"));
     }
@@ -28,7 +28,7 @@ public class TodoProgressTests
     [Test]
     public void Of_TakesTheFirstItemInProgressWhenSeveralAre()
     {
-        var progress = TodoProgress.Of([
+        TodoProgress progress = TodoProgress.Of([
             Todo("1", "in_progress", "Reading the bindings"),
             Todo("2", "in_progress", "Writing the shaper"),
         ]);
@@ -53,7 +53,7 @@ public class TodoProgressTests
     [Test]
     public void Of_ShowsNothingForASessionThatKeepsNoList()
     {
-        var progress = TodoProgress.Of([]);
+        TodoProgress progress = TodoProgress.Of([]);
 
         Assert.That(progress.IsKnown, Is.False);
         Assert.That(progress.Summary, Is.Empty);
@@ -69,7 +69,7 @@ public class TodoProgressTests
     [Test]
     public void Of_TreatsAnItemWithNoStatusAsUnfinishedRatherThanGuessing()
     {
-        var progress = TodoProgress.Of([Todo("1", status: null)]);
+        TodoProgress progress = TodoProgress.Of([Todo("1", status: null)]);
 
         Assert.That(progress.Completed, Is.Zero);
         Assert.That(progress.Summary, Is.EqualTo("0/1 done"));

@@ -8,7 +8,7 @@ using static Theseus.Tests.Projects.ProjectViewFixtures;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// Group by: Flow or Objectives (1.1d AC 45 to 51; Nigel's decision 5, 2026-11-21): the choice kept per project, phases
+/// Group by: Flow or Objectives: the choice kept per project, phases
 /// and objectives as headings with their counts and criteria, the Flow's own boxes under them with marks for what the
 /// Flow draws as lines, the toolbar's fold buttons acting on headings too, the headings' menus and Properties, and their
 /// folds remembered.
@@ -64,7 +64,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void GroupBy_StartsAsTheFlow_AndObjectivesIsKeptForThatProjectAcrossARestart()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         Assert.That((view.IsGroupedByFlow, view.IsGroupedByObjectives), Is.EqualTo((true, false)));
 
@@ -79,10 +79,10 @@ public class ProjectViewGroupingTests
     [Test]
     public void UntickingTheChosenGrouping_KeepsIt_AndTellsTheViewAgain()
     {
-        var view = _views.Theseus();
-        var raised = new List<string?>();
+        ProjectViewModel view = _views.Theseus();
+        List<string?> raised = new List<string?>();
         view.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
-        var writes = _views.Settings.Writes;
+        int writes = _views.Settings.Writes;
 
         view.IsGroupedByFlow = false;
 
@@ -94,7 +94,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void GoingBack_ToAFlowPlace_RestoresTheFlowLens()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.IsGroupedByObjectives = true;
 
         view.GoTo(nameof(ProjectViewGrouping.Flow), null);
@@ -105,8 +105,8 @@ public class ProjectViewGroupingTests
     [Test]
     public void TheGrouping_ReachesTheSignature_SoARefreshAfterSwitchingDoesNotRebuildAgain()
     {
-        var view = _views.Theseus();
-        var before = view.Signature;
+        ProjectViewModel view = _views.Theseus();
+        string before = view.Signature;
 
         view.IsGroupedByObjectives = true;
 
@@ -117,7 +117,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void OnlyTheChosenGrouping_IsLaidOut()
     {
-        var view = _views.BuildYourMarket();
+        ProjectViewModel view = _views.BuildYourMarket();
 
         Assert.That((view.FlowRoots, view.ShownPhases, view.ShownUnlisted), Is.EqualTo((view.Roots, Array.Empty<PhaseHeadingViewModel>(),
             Array.Empty<ObjectiveHeadingViewModel>())));
@@ -132,7 +132,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void OnTheseus_EveryPhaseAndObjective_IsAHeading_WithItsCountsAndCriteria()
     {
-        var view = Objectives(_views.Theseus());
+        ProjectViewModel view = Objectives(_views.Theseus());
 
         Assert.That(view.Phases.Select(phase => (phase.Title, phase.DoneText)), Is.EqualTo(new[]
         {
@@ -152,7 +152,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void OnBuildYourMarket_EveryObjectiveIsAHeading_AnEmptyPhaseSaysSo_AndTheUnlistedPiecesHaveTheirOwnHeading()
     {
-        var view = Objectives(_views.BuildYourMarket());
+        ProjectViewModel view = Objectives(_views.BuildYourMarket());
 
         Assert.That(view.Phases.Select(phase => (phase.Title, phase.DoneText, phase.IsOpen)), Is.EqualTo(new[]
         {
@@ -164,7 +164,7 @@ public class ProjectViewGroupingTests
         Assert.That(Objective(view, "1.2").Counts.Select(chip => chip.Text), Is.EqualTo(new[] { "◐ 2 not yet checked" }));
         Assert.That(new[] { "1.5", "1.6" }.Select(number => Objective(view, number).IsEmpty), Has.All.True, "they say nothing yet");
 
-        var unlisted = view.Unlisted.Single();
+        ObjectiveHeadingViewModel unlisted = view.Unlisted.Single();
 
         Assert.That((unlisted.Title, unlisted.CriteriaText), Is.EqualTo(("Not in project.md", string.Empty)));
         Assert.That(unlisted.Pieces.Select(piece => piece.Name), Is.EqualTo(new[] { RedirectAnchoring, ClientFixes }), "in link order, after the listed pieces");
@@ -176,8 +176,8 @@ public class ProjectViewGroupingTests
     [Test]
     public void AnObjectiveWithNoPieces_SaysNothingYet_AndADonePhaseStartsFolded()
     {
-        var view = Objectives(GroupedView());
-        var empty = Objective(view, "1.1");
+        ProjectViewModel view = Objectives(GroupedView());
+        ObjectiveHeadingViewModel empty = Objective(view, "1.1");
 
         Assert.That((empty.IsEmpty, empty.CriteriaText, empty.ShowsPieces), Is.EqualTo((true, "1 of 2 criteria met", false)));
         Assert.That(Phase(view, 0).ExitGate, Is.EqualTo("Exit gate: The first objective is met."));
@@ -190,8 +190,8 @@ public class ProjectViewGroupingTests
     [Test]
     public void UnderEachObjective_AreTheFlowsOwnBoxes_EachOnce()
     {
-        var view = Objectives(_views.BuildYourMarket());
-        var boxes = view.AllObjectives.SelectMany(objective => objective.Pieces).ToList();
+        ProjectViewModel view = Objectives(_views.BuildYourMarket());
+        List<PieceNodeViewModel> boxes = view.AllObjectives.SelectMany(objective => objective.Pieces).ToList();
 
         Assert.That(boxes, Is.EquivalentTo(view.AllNodes), "the same boxes, with their actions, folds and Properties");
         Assert.That(boxes, Is.Unique);
@@ -200,7 +200,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void TheBoxes_CarryTheMarksOfHandOversAcrossObjectives()
     {
-        var view = _views.BuildYourMarket();
+        ProjectViewModel view = _views.BuildYourMarket();
         string[] Marks(string piece) => [.. view.AllNodes.Single(node => node.Name == piece).CrossMarks];
 
         Assert.That(Marks("bym-mcp-read-api"), Is.EqualTo(new[] { $"← handed on from Specify the BuildYourMarket MCP server" }));
@@ -213,7 +213,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void CollapseAllAndExpandAll_ActOnTheHeadingsAndTheBoxesTogether()
     {
-        var view = Objectives(_views.Theseus());
+        ProjectViewModel view = Objectives(_views.Theseus());
 
         view.CollapseAllCommand.Execute(null);
 
@@ -231,7 +231,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void OpenWhatNeedsAttention_OpensTheHeadingsOnTheWayToIt_AndFoldsTheRest()
     {
-        var view = Objectives(_views.Theseus());
+        ProjectViewModel view = Objectives(_views.Theseus());
         view.ExpandAllCommand.Execute(null);
 
         view.OpenWhatNeedsAttentionCommand.Execute(null);
@@ -249,7 +249,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void OpenWhatNeedsAttention_InTheFlow_KeepsTheHeadingsAsTheyWereLeft()
     {
-        var view = Objectives(_views.Theseus());
+        ProjectViewModel view = Objectives(_views.Theseus());
         Phase(view, 0).ToggleCommand.Execute(null);
         view.IsGroupedByFlow = true;
 
@@ -263,7 +263,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void AHeadingsFold_IsRememberedWithTheBoxes_AcrossARestart()
     {
-        var view = Objectives(_views.Theseus());
+        ProjectViewModel view = Objectives(_views.Theseus());
 
         Phase(view, 1).ToggleCommand.Execute(null);
         Objective(view, "0.3").ToggleCommand.Execute(null);
@@ -271,7 +271,7 @@ public class ProjectViewGroupingTests
         Assert.That(Stored(TheseusProject), Is.EqualTo(new[] { "phase:Evidence=folded", "objective:Five changes through the method by hand=folded" }),
             "kept by name, so a phase added before them moves no fold");
 
-        var restarted = _views.Theseus();
+        ProjectViewModel restarted = _views.Theseus();
 
         Assert.That((Phase(restarted, 1).IsOpen, Objective(restarted, "0.3").IsOpen, Objective(restarted, "0.1").IsOpen),
             Is.EqualTo((false, false, true)));
@@ -281,11 +281,11 @@ public class ProjectViewGroupingTests
     [Test]
     public void AnObjectiveHeading_FillsPropertiesWithItsObjective_ItsCriteriaToTick_AndEditObjective()
     {
-        var view = Objectives(_views.Theseus());
-        var heading = Objective(view, "1.1");
+        ProjectViewModel view = Objectives(_views.Theseus());
+        ObjectiveHeadingViewModel heading = Objective(view, "1.1");
 
         heading.SelectCommand.Execute(null);
-        var pane = view.Properties;
+        PropertiesViewModel pane = view.Properties;
 
         Assert.That((view.Selection, heading.IsSelected), Is.EqualTo((heading, true)));
         Assert.That((pane.Heading, pane.StatusText), Is.EqualTo(("Objective 1.1: Checks shown on cards", "0 of 1 criteria ticked")));
@@ -299,15 +299,15 @@ public class ProjectViewGroupingTests
         pane.Criteria.Single().ToggleCommand!.Execute(null);
         pane.EditObjectiveCommand!.Execute(null);
 
-        var line = heading.Objective!.Criteria.Single().Line;
+        int line = heading.Objective!.Criteria.Single().Line;
         Assert.That(_views.Edited, Is.EqualTo(new[] { $"Tick:{line}:True", "Edit:1.1" }));
     }
 
     [Test]
     public void AnObjectiveHeadingsMenu_HoldsPropertiesThenEditObjective()
     {
-        var view = Objectives(_views.Theseus());
-        var heading = Objective(view, "0.3");
+        ProjectViewModel view = Objectives(_views.Theseus());
+        ObjectiveHeadingViewModel heading = Objective(view, "0.3");
 
         Assert.That(heading.MenuItems.Select(item => (item.Label, item.IsDefault)), Is.EqualTo(new[]
         {
@@ -324,8 +324,8 @@ public class ProjectViewGroupingTests
     [Test]
     public void APhaseHeadingsMenu_HasAddObjective_ForThatPhase_AndSoDoesItsProperties()
     {
-        var view = Objectives(_views.Theseus());
-        var phase = Phase(view, 1);
+        ProjectViewModel view = Objectives(_views.Theseus());
+        PhaseHeadingViewModel phase = Phase(view, 1);
 
         Assert.That(phase.MenuItems.Select(item => item.Label), Is.EqualTo(new[] { "Properties", "Add objective…" }));
 
@@ -344,7 +344,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void APiece_StillShowsItsObjectivesCriteria_InProperties()
     {
-        var view = Objectives(_views.Theseus());
+        ProjectViewModel view = Objectives(_views.Theseus());
 
         view.Select(Objective(view, "1.1").Pieces[0]);
 
@@ -354,8 +354,8 @@ public class ProjectViewGroupingTests
     [Test]
     public void TheUnlistedHeading_SaysWhatItHolds_AndOffersNoEdit()
     {
-        var view = Objectives(_views.BuildYourMarket());
-        var unlisted = view.Unlisted.Single();
+        ProjectViewModel view = Objectives(_views.BuildYourMarket());
+        ObjectiveHeadingViewModel unlisted = view.Unlisted.Single();
 
         view.Select(unlisted);
 
@@ -367,10 +367,10 @@ public class ProjectViewGroupingTests
     [Test]
     public void ARebuild_KeepsAHeadingSelected()
     {
-        var view = Objectives(_views.Theseus());
+        ProjectViewModel view = Objectives(_views.Theseus());
         view.Select(Phase(view, 1));
 
-        var rebuilt = _views.Theseus(previous: view);
+        ProjectViewModel rebuilt = _views.Theseus(previous: view);
 
         Assert.That(rebuilt.Selection, Is.SameAs(Phase(rebuilt, 1)));
         Assert.That(Phase(rebuilt, 1).IsSelected, Is.True);
@@ -405,7 +405,7 @@ public class ProjectViewGroupingTests
     // Theseus bootstrap's view with its edits wired as the shell wires them.
     private ProjectViewModel TheseusWithFileEdits(ProjectViewEdits edits)
     {
-        var reading = WriteTheseus(_folder);
+        ProjectFileReading reading = WriteTheseus(_folder);
         IReadOnlyList<PieceCard> cards = [Card(Git22, SessionLifecycle.Idle)];
 
         return ProjectViewModel.Build(reading, PiecesOfWork.Build(reading, _ => null, cards, []), LinksOn([], cards),
@@ -417,15 +417,15 @@ public class ProjectViewGroupingTests
     [Test]
     public void ATick_AfterALineWasAddedAboveSinceTheViewWasDrawn_StillChangesTheRightCriterion()
     {
-        var notices = new List<string>();
-        var view = Objectives(TheseusWithFileEdits(FileEdits(notices)));
-        var heading = Objective(view, "1.0");
-        var prose = ProjectText.Replace("## Phase 0:", "A line of prose the owner added.\n\n## Phase 0:", StringComparison.Ordinal);
+        List<string> notices = new List<string>();
+        ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices)));
+        ObjectiveHeadingViewModel heading = Objective(view, "1.0");
+        string prose = ProjectText.Replace("## Phase 0:", "A line of prose the owner added.\n\n## Phase 0:", StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectCatalog.ProjectFileName), prose);
 
         heading.Criteria.Single().ToggleCommand!.Execute(null);
 
-        var file = Read(_folder, TheseusProject).File!;
+        ProjectFile file = Read(_folder, TheseusProject).File!;
         Assert.That(file.Objectives.Single(objective => objective.Number == "1.0").Criteria.Single().IsTicked, Is.True);
         Assert.That(file.Objectives.Where(objective => objective.Number != "1.0").SelectMany(objective => objective.Criteria),
             Has.None.Matches<ProjectCriterion>(criterion => criterion.IsTicked), "no other criterion changed");
@@ -435,9 +435,9 @@ public class ProjectViewGroupingTests
     [Test]
     public void ATick_OnACriterionTheFileNoLongerHasAsShown_IsRefused_AndTheViewIsDrawnAgain()
     {
-        var notices = new List<string>();
-        var view = Objectives(TheseusWithFileEdits(FileEdits(notices)));
-        var changed = ProjectText.Replace("### Objective 1.0: A verifier card\n- [ ] A criterion.",
+        List<string> notices = new List<string>();
+        ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices)));
+        string changed = ProjectText.Replace("### Objective 1.0: A verifier card\n- [ ] A criterion.",
             "### Objective 1.0: A verifier card\n- [ ] A criterion, reworded.", StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectCatalog.ProjectFileName), changed);
 
@@ -451,9 +451,9 @@ public class ProjectViewGroupingTests
     [Test]
     public void EditObjective_OnAnObjectiveRenumberedSinceTheViewWasDrawn_IsRefused_AndTheViewIsDrawnAgain()
     {
-        var notices = new List<string>();
-        var view = Objectives(TheseusWithFileEdits(FileEdits(notices, title: "Renamed")));
-        var renamed = ProjectText.Replace("### Objective 1.0: A verifier card", "### Objective 1.0: Something else", StringComparison.Ordinal);
+        List<string> notices = new List<string>();
+        ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices, title: "Renamed")));
+        string renamed = ProjectText.Replace("### Objective 1.0: A verifier card", "### Objective 1.0: Something else", StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectCatalog.ProjectFileName), renamed);
 
         Objective(view, "1.0").EditObjectiveCommand!.Execute(null);
@@ -466,8 +466,8 @@ public class ProjectViewGroupingTests
     [Test]
     public void EditObjective_AsShown_RenamesIt()
     {
-        var notices = new List<string>();
-        var view = Objectives(TheseusWithFileEdits(FileEdits(notices, title: "Renamed")));
+        List<string> notices = new List<string>();
+        ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices, title: "Renamed")));
 
         Objective(view, "1.0").EditObjectiveCommand!.Execute(null);
 
@@ -478,11 +478,11 @@ public class ProjectViewGroupingTests
     [Test]
     public void CollapseAll_ThenOpenWhatNeedsAttentionInTheFlow_KeepsTheHeadingsFolded_AcrossARebuild()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.CollapseAllCommand.Execute(null);
 
         view.OpenWhatNeedsAttentionCommand.Execute(null);
-        var rebuilt = Objectives(_views.Theseus());
+        ProjectViewModel rebuilt = Objectives(_views.Theseus());
 
         Assert.That(rebuilt.Phases.Select(phase => phase.IsOpen).Concat(rebuilt.AllObjectives.Select(objective => objective.IsOpen)), Has.All.False);
         Assert.That(rebuilt.AllNodes.Where(node => node.IsOpen).Select(node => node.Name),
@@ -492,7 +492,7 @@ public class ProjectViewGroupingTests
     [Test]
     public void SwitchingToTheFlow_ClearsASelectedHeading_ButKeepsASelectedPiece()
     {
-        var view = Objectives(_views.Theseus());
+        ProjectViewModel view = Objectives(_views.Theseus());
         view.Select(Phase(view, 1));
 
         view.IsGroupedByFlow = true;
@@ -500,7 +500,7 @@ public class ProjectViewGroupingTests
         Assert.That((view.Selection, Phase(view, 1).IsSelected, view.Properties.IsEmpty), Is.EqualTo((null as object, false, true)));
 
         view.IsGroupedByObjectives = true;
-        var box = view.AllNodes.First();
+        PieceNodeViewModel box = view.AllNodes.First();
         view.Select(box);
         view.IsGroupedByFlow = true;
 
@@ -511,13 +511,13 @@ public class ProjectViewGroupingTests
     public void AddObjective_FromAPhaseHeading_WritesItAtTheEndOfThatPhase_AsTheShellWiresIt()
     {
         WriteTheseus(_folder);
-        var notices = new List<string>();
-        var edits = FileEdits(notices, () => new NewObjective("Group by", ["Flow or Objectives.", "Kept per project."]));
-        var view = TheseusWithFileEdits(edits);
+        List<string> notices = new List<string>();
+        ProjectViewEdits edits = FileEdits(notices, () => new NewObjective("Group by", ["Flow or Objectives.", "Kept per project."]));
+        ProjectViewModel view = TheseusWithFileEdits(edits);
 
         Phase(Objectives(view), 0).MenuItems.Single(item => item.Label == "Add objective…").Command.Execute(null);
 
-        var file = Read(_folder, TheseusProject).File!;
+        ProjectFile file = Read(_folder, TheseusProject).File!;
 
         Assert.That(file.Phases[0].Objectives.Select(objective => (objective.Number, objective.Title)).Last(), Is.EqualTo(("0.4", "Group by")));
         Assert.That(file.Phases[0].Objectives.Last().Criteria.Select(criterion => criterion.Text),

@@ -20,7 +20,7 @@ public class KanbanLayoutMeasureTests
     [Test]
     public void AllProjects_OnARealProjectsFolder_OpensAndRedrawsInTime()
     {
-        var folder = Environment.GetEnvironmentVariable("THESEUS_KANBAN_MEASURE");
+        string? folder = Environment.GetEnvironmentVariable("THESEUS_KANBAN_MEASURE");
 
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
         {
@@ -29,23 +29,23 @@ public class KanbanLayoutMeasureTests
 
         MainWindowFixture.Run((window, shell) =>
         {
-            var settings = new MemorySettingsStore();
-            var actions = new ProjectViewActions(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
-            var readings = ProjectCatalog.Read(folder).Where(reading => reading.IsReadable).ToList();
-            var content = (FrameworkElement)window.Content;
-            var times = new List<double>();
+            MemorySettingsStore settings = new MemorySettingsStore();
+            ProjectViewActions actions = new ProjectViewActions(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
+            List<ProjectFileReading> readings = ProjectCatalog.Read(folder).Where(reading => reading.IsReadable).ToList();
+            FrameworkElement content = (FrameworkElement)window.Content;
+            List<double> times = new List<double>();
             KanbanViewModel Build() => KanbanViewModel.Build(
                 [.. readings.Select(reading => new KanbanProjectSource(reading.Name, reading.File!.Title,
                     ProjectViewModel.Build(reading, PiecesOfWork.Build(reading, _ => null, [], []), new LinkStatus([], []), [], settings, actions)))],
                 settings, _ => null, _ => { }, (_, _) => { });
 
-            var shown = Build();
+            KanbanViewModel shown = Build();
 
-            for (var round = 0; round < 4; round++)
+            for (int round = 0; round < 4; round++)
             {
-                var whole = round is 0 or 3;
-                var next = round == 0 ? shown : Build();
-                var watch = Stopwatch.StartNew();
+                bool whole = round is 0 or 3;
+                KanbanViewModel next = round == 0 ? shown : Build();
+                Stopwatch watch = Stopwatch.StartNew();
 
                 if (whole)
                 {
@@ -73,9 +73,9 @@ public class KanbanLayoutMeasureTests
 
     private static int Count(DependencyObject root)
     {
-        var count = 1;
+        int count = 1;
 
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
             count += Count(VisualTreeHelper.GetChild(root, index));
         }

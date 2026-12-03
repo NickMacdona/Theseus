@@ -33,7 +33,7 @@ public sealed class SessionTodoReader : ISessionTodoReader
             return [];
         }
 
-        var directory = Path.Combine(_root, sessionId);
+        string directory = Path.Combine(_root, sessionId);
 
         if (!Directory.Exists(directory))
         {
@@ -74,5 +74,5 @@ public sealed class SessionTodoReader : ISessionTodoReader
     }
 
     private static int Position(SessionTodo todo) =>
-        int.TryParse(todo.Id, out var number) ? number : int.MaxValue;
+        int.TryParse(todo.Id, out int number) ? number : int.MaxValue;
 }

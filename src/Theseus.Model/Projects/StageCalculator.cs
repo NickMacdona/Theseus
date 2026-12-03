@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Theseus.Model.Projects;
 
@@ -62,7 +63,7 @@ public static class StageCalculator
         ArgumentNullException.ThrowIfNull(pipelines);
         ArgumentNullException.ThrowIfNull(files);
 
-        var named = Named(pipelines, files);
+        PipelineKind? named = Named(pipelines, files);
 
         if (named is not (null or PipelineKind.Freeform))
         {
@@ -81,7 +82,7 @@ public static class StageCalculator
             return pipelines.Count == 1 ? pipelines[0] : null;
         }
 
-        var looksLikeABug = files.Contains("reproduction.md") || files.Contains("fix.md");
+        bool looksLikeABug = files.Contains("reproduction.md") || files.Contains("fix.md");
 
         return looksLikeABug && pipelines.Contains(PipelineKind.Bug)
             ? PipelineKind.Bug
@@ -108,24 +109,24 @@ public static class StageCalculator
     {
         ArgumentNullException.ThrowIfNull(artefacts);
 
-        var pipeline = PipelineFor(pipelines, artefacts.Files);
+        PipelineKind? pipeline = PipelineFor(pipelines, artefacts.Files);
 
         if (pipeline is null or PipelineKind.Freeform)
         {
             return new WorkstreamStage(pipeline, [], [], null, null, artefacts.Source);
         }
 
-        var stages = pipeline == PipelineKind.Bug ? BugStages : FeatureStages;
-        var reached = stages.Where(stage => IsReached(pipeline.Value, stage, artefacts)).ToList();
-        var evidence = EvidenceBlockReader.Last(artefacts.EvidenceText);
-        var claims = evidence?.Gates ?? [];
+        PipelineStage[] stages = pipeline == PipelineKind.Bug ? BugStages : FeatureStages;
+        List<PipelineStage> reached = stages.Where(stage => IsReached(pipeline.Value, stage, artefacts)).ToList();
+        EvidenceBlock? evidence = EvidenceBlockReader.Last(artefacts.EvidenceText);
+        IReadOnlyList<EvidenceGateClaim> claims = evidence?.Gates ?? [];
 
         if (reached.Count == 0)
         {
             return new WorkstreamStage(pipeline, [], [], null, null, artefacts.Source) { EvidenceClaims = claims };
         }
 
-        var furthest = reached[^1];
+        PipelineStage furthest = reached[^1];
 
         if (artefacts.IsBeforeKit)
         {
@@ -135,9 +136,9 @@ public static class StageCalculator
             };
         }
 
-        var gates = stages.Select(stage => Gate(pipeline.Value, stage, reached, artefacts, evidence, acceptance)).ToList();
-        var spec = gates.First(gate => gate.Stage == PipelineStage.Spec);
-        var position = furthest;
+        List<StageGate> gates = stages.Select(stage => Gate(pipeline.Value, stage, reached, artefacts, evidence, acceptance)).ToList();
+        StageGate spec = gates.First(gate => gate.Stage == PipelineStage.Spec);
+        PipelineStage position = furthest;
         string? note = null;
 
         if (spec.State is not (GateState.Passed or GateState.Skipped) && furthest > PipelineStage.Spec)
@@ -167,14 +168,14 @@ public static class StageCalculator
     public static string? RecordFileIn(PipelineKind pipeline, PipelineStage stage, IReadOnlySet<string> files)
     {
         ArgumentNullException.ThrowIfNull(files);
-        var name = RecordFileOf(pipeline, stage);
+        string name = RecordFileOf(pipeline, stage);
 
         if (files.Contains(name) || stage is PipelineStage.Spec or PipelineStage.Verify)
         {
             return files.Contains(name) ? name : null;
         }
 
-        var numbered = new System.Text.RegularExpressions.Regex(
+        Regex numbered = new System.Text.RegularExpressions.Regex(
             $@"^{System.Text.RegularExpressions.Regex.Escape(Path.GetFileNameWithoutExtension(name))}-(pr)?(?<n>[0-9]{{1,6}})\.md$",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
@@ -188,8 +189,8 @@ public static class StageCalculator
     private static StageGate Gate(PipelineKind pipeline, PipelineStage stage, IReadOnlyList<PipelineStage> reached,
         WorkstreamArtefacts artefacts, EvidenceBlock? evidence, SpecAcceptance? acceptance)
     {
-        var isReached = reached.Contains(stage);
-        var laterReached = reached.Any(other => other > stage);
+        bool isReached = reached.Contains(stage);
+        bool laterReached = reached.Any(other => other > stage);
 
         if (stage == PipelineStage.Spec)
         {
@@ -221,14 +222,14 @@ public static class StageCalculator
         // A bug's rule is written only when the fix needs one (bug.yaml), so a fix with no rule passed no gate of his.
         if (!isReached)
         {
-            var skipped = pipeline == PipelineKind.Bug && laterReached;
+            bool skipped = pipeline == PipelineKind.Bug && laterReached;
 
             return new StageGate(PipelineStage.Spec, skipped ? GateState.Skipped : GateState.NotReached, !skipped);
         }
 
-        var current = pipeline == PipelineKind.Bug ? artefacts.RuleHash : artefacts.SpecHash;
+        string? current = pipeline == PipelineKind.Bug ? artefacts.RuleHash : artefacts.SpecHash;
 
-        var state = acceptance switch
+        GateState state = acceptance switch
         {
             null => GateState.Waiting,
             _ when string.Equals(acceptance.ContentHash, current, StringComparison.OrdinalIgnoreCase) => GateState.Passed,

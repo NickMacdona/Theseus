@@ -27,7 +27,7 @@ public class PieceIdBookTests
     public void Update_GivesEachPieceAnIdOnce_AndKeepsItAcrossReadsAndRestarts()
     {
         Book().Update([Reading(("card-a", "slug-a"), ("card-b", "slug-b"))]);
-        var restarted = Book();
+        PieceIdBook restarted = Book();
         restarted.Update([Reading(("card-a", "slug-a"), ("card-b", "slug-b"))]);
 
         Assert.That((restarted.IdFor("p", "slug-a"), restarted.IdFor("p", "slug-b")), Is.EqualTo(("id-1", "id-2")));
@@ -37,7 +37,7 @@ public class PieceIdBookTests
     [Test]
     public void Update_KeepsTheIdWhenASlugIsRenamed()
     {
-        var book = Book();
+        PieceIdBook book = Book();
         book.Update([Reading(("card-a", "old-slug"))]);
 
         book.Update([Reading(("card-a", "new-slug"))]);
@@ -49,7 +49,7 @@ public class PieceIdBookTests
     [Test]
     public void Update_GivesASecondPieceOfTheSameCardANewId_WhenTheFirstIsStillThere()
     {
-        var book = Book();
+        PieceIdBook book = Book();
         book.Update([Reading(("card-a", "first"))]);
 
         book.Update([Reading(("card-a", "first"), ("card-a", "second"))]);
@@ -60,7 +60,7 @@ public class PieceIdBookTests
     [Test]
     public void Update_DoesNotLetAVerifiersNewRowTakeThePieceItChecks_WhenThatPieceIsRenamed()
     {
-        var book = Book();
+        PieceIdBook book = Book();
         book.Update([Reading(("card-a", "slug-a"))]);
         book.IdOf(Card("verify-a") with { Role = WorkstreamRole.Verifier }, MemberOf,
             [new("lk-1", LinkKind.ReportsBack, "verify-a", "card-a", Nine, Link.MadeOnTheBoard)]);
@@ -73,9 +73,9 @@ public class PieceIdBookTests
     [Test]
     public void IdOf_GivesAVerifierThePieceOfTheCardItChecks()
     {
-        var book = Book();
+        PieceIdBook book = Book();
         book.Update([Reading(("card-a", "slug-a"))]);
-        var verifier = Card("verify-a") with { Role = WorkstreamRole.Verifier };
+        Workstream verifier = Card("verify-a") with { Role = WorkstreamRole.Verifier };
         Link[] links = [new("lk-1", LinkKind.ReportsBack, "verify-a", "card-a", Nine, Link.MadeOnTheBoard)];
 
         Assert.That(book.IdOf(verifier, MemberOf, links), Is.EqualTo("id-1"));
@@ -84,7 +84,7 @@ public class PieceIdBookTests
     [Test]
     public void IdOf_GivesAHandOverChildInNoRowItsParentsPiece_AndKeepsItAfterTheLinkGoes()
     {
-        var book = Book();
+        PieceIdBook book = Book();
         book.Update([Reading(("card-a", "slug-a"))]);
         Link[] links = [new("lk-1", LinkKind.HandsOver, "card-a", "child", Nine, Link.MadeOnTheBoard)];
 
@@ -95,7 +95,7 @@ public class PieceIdBookTests
     [Test]
     public void IdOf_GivesAScenarioWriterNoPiece()
     {
-        var book = Book();
+        PieceIdBook book = Book();
         book.Update([Reading(("card-a", "slug-a"))]);
 
         Assert.That(book.IdOf(Card("card-a") with { Role = WorkstreamRole.ScenarioWriter }, MemberOf, []), Is.Null);
@@ -104,11 +104,11 @@ public class PieceIdBookTests
     [Test]
     public void Members_CarryTheirPiecesId()
     {
-        var book = Book();
-        var readings = new[] { Reading(("card-a", "slug-a")) };
+        PieceIdBook book = Book();
+        ProjectFileReading[] readings = new[] { Reading(("card-a", "slug-a")) };
         book.Update(readings);
 
-        var members = ProjectMembers.From(readings).WithPieceIds(member => book.IdFor(member.Project, member.Slug));
+        ProjectMembers members = ProjectMembers.From(readings).WithPieceIds(member => book.IdFor(member.Project, member.Slug));
 
         Assert.That(members.Of("card-a")?.PieceId, Is.EqualTo("id-1"));
     }

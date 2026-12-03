@@ -40,8 +40,8 @@ public sealed class RunLog : IRunLog
     /// <inheritdoc />
     public IReadOnlyList<SessionRun> Read()
     {
-        var runs = new List<SessionRun>();
-        var endings = new Dictionary<Guid, RunEnd>();
+        List<SessionRun> runs = new List<SessionRun>();
+        Dictionary<Guid, RunEnd> endings = new Dictionary<Guid, RunEnd>();
 
         foreach (string line in _log.Lines())
         {
@@ -60,7 +60,7 @@ public sealed class RunLog : IRunLog
     {
         try
         {
-            using var document = JsonDocument.Parse(line);
+            using JsonDocument document = JsonDocument.Parse(line);
 
             if (document.RootElement.TryGetProperty("runId", out _))
             {
@@ -89,7 +89,7 @@ public sealed class RunLog : IRunLog
     }
 
     private static SessionRun Apply(SessionRun run, Dictionary<Guid, RunEnd> endings) =>
-        endings.TryGetValue(run.Id, out var end)
+        endings.TryGetValue(run.Id, out RunEnd? end)
             ? run with { EndedUtc = end.EndedUtc, ExitCode = end.ExitCode, ExitReason = end.Reason }
             : run;
 }

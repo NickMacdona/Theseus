@@ -45,16 +45,16 @@ public sealed class PlanStore : ISessionPlanFiles
     /// <inheritdoc />
     public SessionPlan? TryRead(string key)
     {
-        var path = PathFor(key);
+        string path = PathFor(key);
 
-        for (var attempt = 0; attempt < _attempts; attempt++)
+        for (int attempt = 0; attempt < _attempts; attempt++)
         {
             if (attempt > 0 && _retryDelay > TimeSpan.Zero)
             {
                 Thread.Sleep(_retryDelay);
             }
 
-            var text = AtomicFile.TryReadAllText(path);
+            string? text = AtomicFile.TryReadAllText(path);
             if (text is null)
             {
                 continue;

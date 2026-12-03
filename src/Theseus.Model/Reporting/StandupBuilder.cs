@@ -21,28 +21,28 @@ public sealed class StandupBuilder
     {
         ArgumentNullException.ThrowIfNull(records);
 
-        var words = new StandupWords(records.Span, records.Zone);
-        var movements = new StandupCardMovements(records, words);
-        var known = records.Projects.Select(project => project.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var items = new Dictionary<(string? Project, string Label), Gathered>();
-        var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        StandupWords words = new StandupWords(records.Span, records.Zone);
+        StandupCardMovements movements = new StandupCardMovements(records, words);
+        HashSet<string> known = records.Projects.Select(project => project.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Dictionary<(string? Project, string Label), Gathered> items = new Dictionary<(string? Project, string Label), Gathered>();
+        Dictionary<string, string> labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var card in records.Cards)
+        foreach (StandupCard card in records.Cards)
         {
-            var project = card.Project is { } named && known.Contains(named) ? named : null;
-            var keys = Keys(records, card);
-            var pullRequests = records.WorkItems.Where(item => Same(item.Workstream, card.Key) && item.Kind == WorkItemKind.PullRequest).ToList();
-            var folded = pullRequests.ToDictionary(pr => pr.Id, pr => Fold(pr, keys), StringComparer.OrdinalIgnoreCase);
-            var ofCard = keys.Concat(pullRequests.Where(pr => folded[pr.Id] is null).Select(pr => Pr(pr.Id))).ToList();
-            var chosen = ofCard.Count == 1 ? ofCard[0] : TitleKey(card, keys) ?? movements.LatestIssue(card);
+            string? project = card.Project is { } named && known.Contains(named) ? named : null;
+            List<string> keys = Keys(records, card);
+            List<WorkItem> pullRequests = records.WorkItems.Where(item => Same(item.Workstream, card.Key) && item.Kind == WorkItemKind.PullRequest).ToList();
+            Dictionary<string, string?> folded = pullRequests.ToDictionary(pr => pr.Id, pr => Fold(pr, keys), StringComparer.OrdinalIgnoreCase);
+            List<string> ofCard = keys.Concat(pullRequests.Where(pr => folded[pr.Id] is null).Select(pr => Pr(pr.Id))).ToList();
+            string? chosen = ofCard.Count == 1 ? ofCard[0] : TitleKey(card, keys) ?? movements.LatestIssue(card);
 
-            var timed = movements.Of(card);
-            var untimed = new List<StandupMovement>();
+            List<StandupMovement> timed = movements.Of(card);
+            List<StandupMovement> untimed = new List<StandupMovement>();
 
-            foreach (var pr in pullRequests)
+            foreach (WorkItem? pr in pullRequests)
             {
-                var line = PullRequestLine(records, words, card, pr);
-                var movement = new StandupMovement(In(records, pr.RecordedUtc) ? pr.RecordedUtc : null, line, folded[pr.Id] ?? Pr(pr.Id));
+                StandupLine line = PullRequestLine(records, words, card, pr);
+                StandupMovement movement = new StandupMovement(In(records, pr.RecordedUtc) ? pr.RecordedUtc : null, line, folded[pr.Id] ?? Pr(pr.Id));
                 (movement.At is null ? untimed : timed).Add(movement);
             }
 
@@ -51,30 +51,30 @@ public sealed class StandupBuilder
                 continue;
             }
 
-            var untracked = UntrackedPrefix + card.Key;
-            var groups = timed
+            string untracked = UntrackedPrefix + card.Key;
+            Dictionary<string, List<StandupMovement>> groups = timed
                 .Select(movement => (movement, target: movement.Target ?? movements.IssueAt(card, movement.At!.Value) ?? chosen ?? untracked))
                 .GroupBy(pair => pair.target, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.Select(pair => pair.movement).ToList(), StringComparer.OrdinalIgnoreCase);
 
-            foreach (var movement in untimed.Where(movement => groups.ContainsKey(movement.Target!)))
+            foreach (StandupMovement? movement in untimed.Where(movement => groups.ContainsKey(movement.Target!)))
             {
                 groups[movement.Target!].Add(movement);
             }
 
-            if (groups.TryGetValue(untracked, out var loose) && ofCard.Count > 1)
+            if (groups.TryGetValue(untracked, out List<StandupMovement>? loose) && ofCard.Count > 1)
             {
                 loose.Add(new StandupMovement(null, new StandupLine($"Carries {StandupWords.List(ofCard)}.", "work-items.json and the card's Jira keys")));
             }
 
-            var home = chosen is not null && groups.ContainsKey(chosen)
+            string home = chosen is not null && groups.ContainsKey(chosen)
                 ? chosen
                 : groups.MaxBy(group => group.Value.Max(movement => movement.At ?? DateTimeOffset.MinValue)).Key;
             labels[card.Key] = home.StartsWith(UntrackedPrefix, StringComparison.Ordinal) ? card.Title : home;
 
-            foreach (var (target, moved) in groups)
+            foreach ((string? target, List<StandupMovement>? moved) in groups)
             {
-                if (!items.TryGetValue((project, target), out var item))
+                if (!items.TryGetValue((project, target), out Gathered? item))
                 {
                     item = new Gathered(target.StartsWith(UntrackedPrefix, StringComparison.Ordinal)
                         ? new StandupHeading(card.Title, null, null, $"board: card {card.Key}")
@@ -93,9 +93,9 @@ public sealed class StandupBuilder
         List<StandupProject> projects = [];
 
         // Every project has its summary line (criterion 18); one with no movement lists nothing else.
-        foreach (var facts in records.Projects)
+        foreach (StandupProjectFacts facts in records.Projects)
         {
-            var project = Project(items, facts.Name, facts.Title) ?? new StandupProject(facts.Name, facts.Title, [], [], []);
+            StandupProject project = Project(items, facts.Name, facts.Title) ?? new StandupProject(facts.Name, facts.Title, [], [], []);
             projects.Add(project with { Summary = [Summary(records, facts, labels)] });
         }
 
@@ -109,7 +109,7 @@ public sealed class StandupBuilder
 
     private static StandupProject? Project(Dictionary<(string? Project, string Label), Gathered> items, string? name, string title)
     {
-        var mine = items.Where(pair => string.Equals(pair.Key.Project, name, StringComparison.OrdinalIgnoreCase)).ToList();
+        List<KeyValuePair<(string? Project, string Label), Gathered>> mine = items.Where(pair => string.Equals(pair.Key.Project, name, StringComparison.OrdinalIgnoreCase)).ToList();
 
         if (mine.Count == 0)
         {
@@ -118,16 +118,16 @@ public sealed class StandupBuilder
 
         StandupItem Item(Gathered gathered)
         {
-            var several = gathered.Parts.Count > 1;
-            var parts = gathered.Parts.Select(part => new StandupPart(part.Card.Key, several ? RoleOf(part.Card.Title) : null, part.Lines)).ToList();
-            var statuses = gathered.Parts.Where(part => part.Status is not null).ToList();
+            bool several = gathered.Parts.Count > 1;
+            List<StandupPart> parts = gathered.Parts.Select(part => new StandupPart(part.Card.Key, several ? RoleOf(part.Card.Title) : null, part.Lines)).ToList();
+            List<GatheredPart> statuses = gathered.Parts.Where(part => part.Status is not null).ToList();
             StandupLine? now = statuses.Count switch
             {
                 0 => null,
                 1 when !several => new StandupLine($"Now: {statuses[0].Status}.", StatusSource),
                 _ => new StandupLine($"Now: {string.Join(" ", statuses.Select(part => $"{RoleOf(part.Card.Title)} {part.Status}."))}", StatusSource),
             };
-            var objectives = gathered.Parts.Where(part => part.IsHome && part.Card.Objective is not null)
+            List<StandupLine> objectives = gathered.Parts.Where(part => part.IsHome && part.Card.Objective is not null)
                 .Select(part => part.Card.Objective!).DistinctBy(objective => objective.Number)
                 .Select(objective => new StandupLine(
                     $"Objective {objective.Number}, {objective.Title}: {(objective.IsMet ? "met, " : string.Empty)}{objective.Ticked} of {objective.Total} criteria.",
@@ -154,10 +154,10 @@ public sealed class StandupBuilder
             said.Add($"waits for your answer: {question.TrimEnd('.', '?')}?");
         }
 
-        var latest = records.Links.Where(link => Same(link.From, card.Key) && link.LatestReport is not null && link.RemovedUtc is null)
+        Link? latest = records.Links.Where(link => Same(link.From, card.Key) && link.LatestReport is not null && link.RemovedUtc is null)
             .MaxBy(link => link.LatestReport!.AtUtc);
-        var report = latest?.LatestReport;
-        var waiting = report is not null && (latest!.SatisfiedUtc is null || latest.SatisfiedUtc < report.AtUtc);
+        LinkReport? report = latest?.LatestReport;
+        bool waiting = report is not null && (latest!.SatisfiedUtc is null || latest.SatisfiedUtc < report.AtUtc);
 
         if (waiting)
         {
@@ -179,23 +179,23 @@ public sealed class StandupBuilder
 
     private static StandupLine Summary(StandupRecords records, StandupProjectFacts facts, Dictionary<string, string> labels)
     {
-        var ticks = records.PieceEvents
+        List<PieceEvent> ticks = records.PieceEvents
             .Where(each => each.Kind == PieceEventKind.CriterionTicked && Same(each.Project, facts.Name) && In(records, each.At))
             .ToList();
-        var met = facts.Objectives.Where(objective => objective.IsMet).ToList();
-        var metInSpan = met.Where(objective => ticks.Any(tick => tick.Objective == objective.Number)).Select(objective => objective.Number).ToList();
-        var ticked = facts.Objectives.Sum(objective => objective.Ticked);
-        var total = facts.Objectives.Sum(objective => objective.Total);
-        var tickedInSpan = ticks.Select(tick => (tick.Objective, tick.Criterion)).Distinct().Count();
+        List<StandupObjective> met = facts.Objectives.Where(objective => objective.IsMet).ToList();
+        List<string> metInSpan = met.Where(objective => ticks.Any(tick => tick.Objective == objective.Number)).Select(objective => objective.Number).ToList();
+        int ticked = facts.Objectives.Sum(objective => objective.Ticked);
+        int total = facts.Objectives.Sum(objective => objective.Total);
+        int tickedInSpan = ticks.Select(tick => (tick.Objective, tick.Criterion)).Distinct().Count();
 
-        var text = $"{facts.Title}: {met.Count} of {facts.Objectives.Count} objectives met"
+        string text = $"{facts.Title}: {met.Count} of {facts.Objectives.Count} objectives met"
                    + (metInSpan.Count > 0 ? $", {StandupWords.List(metInSpan)} in this span" : string.Empty)
                    + $". {ticked} of {total} criteria ticked"
                    + (tickedInSpan > 0 ? $", {tickedInSpan} of them in this span" : string.Empty) + ".";
 
         if (ticked == 0 && tickedInSpan == 0)
         {
-            var done = DoneInSpan(records, facts.Name).Select(card => labels.GetValueOrDefault(card.Key, card.Title)).Distinct().ToList();
+            List<string> done = DoneInSpan(records, facts.Name).Select(card => labels.GetValueOrDefault(card.Key, card.Title)).Distinct().ToList();
             text += done.Count == 0
                 ? " It records progress as stages, not ticks: no piece reported done in this span."
                 : $" It records progress as stages, not ticks: {StandupWords.Count(done.Count, "piece", "pieces")} reported done in this span, {StandupWords.List(done)}.";
@@ -222,8 +222,8 @@ public sealed class StandupBuilder
     private static List<StandupLine> Notices(StandupRecords records, StandupWords words)
     {
         List<StandupLine> notices = [];
-        var first = records.PieceEvents.Where(each => !LaterKinds.Contains(each.Kind)).Select(each => (DateTimeOffset?)each.At).Min();
-        var later = records.PieceEvents.Where(each => LaterKinds.Contains(each.Kind)).Select(each => (DateTimeOffset?)each.At).Min();
+        DateTimeOffset? first = records.PieceEvents.Where(each => !LaterKinds.Contains(each.Kind)).Select(each => (DateTimeOffset?)each.At).Min();
+        DateTimeOffset? later = records.PieceEvents.Where(each => LaterKinds.Contains(each.Kind)).Select(each => (DateTimeOffset?)each.At).Min();
 
         if (first is null || first > records.Span.From)
         {
@@ -253,7 +253,7 @@ public sealed class StandupBuilder
 
     private static string? TitleKey(StandupCard card, List<string> keys)
     {
-        var named = JiraKeyExtractor.Extract(card.Title).Where(key => keys.Contains(key, StringComparer.OrdinalIgnoreCase)).Distinct().ToList();
+        List<string> named = JiraKeyExtractor.Extract(card.Title).Where(key => keys.Contains(key, StringComparer.OrdinalIgnoreCase)).Distinct().ToList();
 
         return named.Count == 1 ? named[0] : null;
     }
@@ -262,14 +262,14 @@ public sealed class StandupBuilder
     {
         if (label.StartsWith("PR ", StringComparison.Ordinal))
         {
-            var id = label[3..];
-            var pr = records.WorkItems.Where(item => item.Kind == WorkItemKind.PullRequest && item.Id == id)
+            string id = label[3..];
+            WorkItem? pr = records.WorkItems.Where(item => item.Kind == WorkItemKind.PullRequest && item.Id == id)
                 .OrderByDescending(item => Same(item.Workstream, card.Key)).FirstOrDefault();
 
             return new StandupHeading(label, pr?.Title ?? NoTitle, pr?.Url, $"work-items.json: {label}");
         }
 
-        var issue = records.WorkItems.Where(item => item.Kind == WorkItemKind.Jira && Same(item.Id, label))
+        WorkItem? issue = records.WorkItems.Where(item => item.Kind == WorkItemKind.Jira && Same(item.Id, label))
             .OrderByDescending(item => Same(item.Workstream, card.Key)).FirstOrDefault();
 
         return new StandupHeading(label, issue?.Title ?? NoTitle, issue?.Url ?? JiraSite.IssueUrl(records.JiraSite, label),
@@ -280,9 +280,9 @@ public sealed class StandupBuilder
 
     private static StandupLine PullRequestLine(StandupRecords records, StandupWords words, StandupCard card, WorkItem pr)
     {
-        var recorded = In(records, pr.RecordedUtc) ? $", recorded {words.At(pr.RecordedUtc)}" : string.Empty;
-        var where = pr.Url is null ? string.Empty : $": {pr.Url}";
-        var state = card.PullRequestStates.TryGetValue(pr.Id, out var shown)
+        string recorded = In(records, pr.RecordedUtc) ? $", recorded {words.At(pr.RecordedUtc)}" : string.Empty;
+        string where = pr.Url is null ? string.Empty : $": {pr.Url}";
+        string state = card.PullRequestStates.TryGetValue(pr.Id, out string? shown)
             ? $"Now {StandupWords.Sentence(shown)}"
             : pr.Url is null
                 ? "Its state is not read: no link is recorded for it."
@@ -298,9 +298,9 @@ public sealed class StandupBuilder
 
     private static string RoleOf(string title)
     {
-        var first = title.Split(' ', 2)[0].TrimEnd(':');
-        var open = title.LastIndexOf('(');
-        var qualifier = open >= 0 && title.EndsWith(')') ? $" {title[open..]}" : string.Empty;
+        string first = title.Split(' ', 2)[0].TrimEnd(':');
+        int open = title.LastIndexOf('(');
+        string qualifier = open >= 0 && title.EndsWith(')') ? $" {title[open..]}" : string.Empty;
 
         return Roles.Contains(first, StringComparer.OrdinalIgnoreCase) ? $"{first}{qualifier}" : title;
     }

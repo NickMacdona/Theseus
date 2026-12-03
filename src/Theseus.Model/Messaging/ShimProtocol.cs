@@ -44,16 +44,16 @@ public static class ShimProtocol
 
         try
         {
-            using var document = JsonDocument.Parse(line);
-            var root = document.RootElement;
+            using JsonDocument document = JsonDocument.Parse(line);
+            JsonElement root = document.RootElement;
 
-            if (!root.TryGetProperty("kind", out var kindElement)
-                || !Enum.TryParse<ShimMessageKind>(kindElement.GetString(), ignoreCase: true, out var kind))
+            if (!root.TryGetProperty("kind", out JsonElement kindElement)
+                || !Enum.TryParse<ShimMessageKind>(kindElement.GetString(), ignoreCase: true, out ShimMessageKind kind))
             {
                 return false;
             }
 
-            var payload = root.TryGetProperty("payload", out var payloadElement)
+            JsonElement payload = root.TryGetProperty("payload", out JsonElement payloadElement)
                 ? payloadElement.Clone()
                 : default;
 

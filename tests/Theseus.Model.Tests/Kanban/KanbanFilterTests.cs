@@ -23,7 +23,7 @@ public class KanbanFilterTests
     [Test]
     public void RunningOnly_ShowsOnlyRunningCards()
     {
-        var filter = KanbanFilter.All.WithRunningOnly(true);
+        KanbanFilter filter = KanbanFilter.All.WithRunningOnly(true);
 
         Assert.That(Cards.Where(card => filter.Shows(card.Kind, card.Running)), Is.EquivalentTo(Cards.Where(card => card.Running)));
     }
@@ -31,7 +31,7 @@ public class KanbanFilterTests
     [Test]
     public void AKind_ShowsOnlyThatKind()
     {
-        var filter = KanbanFilter.All.WithKind(PieceKind.Bug, true);
+        KanbanFilter filter = KanbanFilter.All.WithKind(PieceKind.Bug, true);
 
         Assert.That(Cards.Count(card => filter.Shows(card.Kind, card.Running)), Is.EqualTo(3));
     }
@@ -39,7 +39,7 @@ public class KanbanFilterTests
     [Test]
     public void SeveralKinds_ShowEachOfThem()
     {
-        var filter = KanbanFilter.All.WithKind(PieceKind.Bug, true).WithKind(PieceKind.Spec, true);
+        KanbanFilter filter = KanbanFilter.All.WithKind(PieceKind.Bug, true).WithKind(PieceKind.Spec, true);
 
         Assert.That(Cards.Count(card => filter.Shows(card.Kind, card.Running)), Is.EqualTo(4));
     }
@@ -47,7 +47,7 @@ public class KanbanFilterTests
     [Test]
     public void RunningOnlyAndAKind_Combine()
     {
-        var filter = KanbanFilter.All.WithRunningOnly(true).WithKind(PieceKind.Bug, true);
+        KanbanFilter filter = KanbanFilter.All.WithRunningOnly(true).WithKind(PieceKind.Bug, true);
 
         Assert.That(Cards.Where(card => filter.Shows(card.Kind, card.Running)), Is.EqualTo(new[] { (PieceKind.Bug, true) }));
     }
@@ -55,7 +55,7 @@ public class KanbanFilterTests
     [Test]
     public void TurningEveryKindOff_ShowsEveryKindAgain()
     {
-        var filter = KanbanFilter.All.WithKind(PieceKind.Bug, true).WithKind(PieceKind.Bug, false);
+        KanbanFilter filter = KanbanFilter.All.WithKind(PieceKind.Bug, true).WithKind(PieceKind.Bug, false);
 
         Assert.That(filter.IsAll, Is.True);
     }
@@ -63,8 +63,8 @@ public class KanbanFilterTests
     [Test]
     public void AKindsCount_FollowsRunningOnly_AndRunningsCountFollowsTheKinds()
     {
-        var running = KanbanFilter.All.WithRunningOnly(true);
-        var bugs = KanbanFilter.All.WithKind(PieceKind.Bug, true);
+        KanbanFilter running = KanbanFilter.All.WithRunningOnly(true);
+        KanbanFilter bugs = KanbanFilter.All.WithKind(PieceKind.Bug, true);
 
         Assert.Multiple(() =>
         {
@@ -79,14 +79,14 @@ public class KanbanFilterTests
     [Test]
     public void IsRemembered_InTheViewState_AndAnUnknownKindIsDropped()
     {
-        var filter = KanbanFilter.All.WithRunningOnly(true).WithKind(PieceKind.Bug, true);
-        var settings = filter.Into(TheseusSettings.Default);
-        var stored = settings.ViewFolds[KanbanFilter.ViewFoldsKey];
-        var withUnknown = settings with
+        KanbanFilter filter = KanbanFilter.All.WithRunningOnly(true).WithKind(PieceKind.Bug, true);
+        TheseusSettings settings = filter.Into(TheseusSettings.Default);
+        IReadOnlyList<string> stored = settings.ViewFolds[KanbanFilter.ViewFoldsKey];
+        TheseusSettings withUnknown = settings with
         {
             ViewFolds = new Dictionary<string, IReadOnlyList<string>> { [KanbanFilter.ViewFoldsKey] = [.. stored, "Spaceship"] },
         };
-        var read = KanbanFilter.From(withUnknown);
+        KanbanFilter read = KanbanFilter.From(withUnknown);
 
         Assert.Multiple(() =>
         {

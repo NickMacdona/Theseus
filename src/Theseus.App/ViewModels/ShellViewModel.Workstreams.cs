@@ -61,19 +61,19 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void ArchiveSelected()
     {
-        var chosen = Chosen();
-        var quiet = chosen.Where(card => !card.IsLive).ToList();
-        var restoring = Board.ShowArchived;
+        IReadOnlyList<WorkstreamCardViewModel> chosen = Chosen();
+        List<WorkstreamCardViewModel> quiet = chosen.Where(card => !card.IsLive).ToList();
+        bool restoring = Board.ShowArchived;
 
-        foreach (var card in quiet)
+        foreach (WorkstreamCardViewModel? card in quiet)
         {
             Board.SetArchived(card, !restoring);
         }
 
         Refresh();
 
-        var skipped = chosen.Count - quiet.Count;
-        var done = restoring ? $"Restored {quiet.Count}." : $"Archived {quiet.Count}.";
+        int skipped = chosen.Count - quiet.Count;
+        string done = restoring ? $"Restored {quiet.Count}." : $"Archived {quiet.Count}.";
 
         Notice = (skipped == 0 ? done : $"{done} Left {skipped} alone because a session is running.") + ProjectsSkipped()
                  + (restoring ? string.Empty : OfferWorktreeRemoval(quiet));
@@ -90,7 +90,7 @@ public sealed partial class ShellViewModel
     /// <summary>Marks several cards at once, refreshing once rather than per card.</summary>
     private void SetFlagsOn(IReadOnlyList<WorkstreamCardViewModel> cards, Func<Workstream, Workstream> flag)
     {
-        foreach (var card in cards)
+        foreach (WorkstreamCardViewModel card in cards)
         {
             card.Workstream = flag(card.Workstream);
             Board.Persist(card);
@@ -119,7 +119,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var steps = StepsFor([.. cards.Where(card => card.IsLive)]);
+        IReadOnlyList<StopStep> steps = StepsFor([.. cards.Where(card => card.IsLive)]);
 
         SetFlagsOn(cards, workstream => workstream with { IsPaused = true });
 
@@ -149,9 +149,9 @@ public sealed partial class ShellViewModel
 
     private void MarkSelected(Func<Workstream, Workstream> mark, string said)
     {
-        var chosen = Chosen();
+        IReadOnlyList<WorkstreamCardViewModel> chosen = Chosen();
 
-        foreach (var card in chosen)
+        foreach (WorkstreamCardViewModel card in chosen)
         {
             card.Workstream = mark(card.Workstream);
             Board.Persist(card);
@@ -164,17 +164,17 @@ public sealed partial class ShellViewModel
     /// <summary>Finds the pull requests each workstream mentions and where they live.</summary>
     public void SyncPullRequests()
     {
-        var jiraBase = _settings.Read().JiraBaseUrl;
+        string jiraBase = _settings.Read().JiraBaseUrl;
 
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
-            var recorded = WorkItems?.For(card.Key) ?? [];
+            IReadOnlyList<WorkItem> recorded = WorkItems?.For(card.Key) ?? [];
 
             // The card's repos are found once per refresh and used for both its PR links and its branch line.
-            var repos = CardRepos.Read(card.Workstream.AddDirectories);
+            IReadOnlyList<CardRepo> repos = CardRepos.Read(card.Workstream.AddDirectories);
             card.Repos = repos;
             card.PullRequests = _pullRequests.Resolve(card.Workstream, [.. repos.Select(repo => repo.Path)]);
-            var line = BranchLines.For(card.Workstream.WorkingDirectory, repos);
+            BranchLine line = BranchLines.For(card.Workstream.WorkingDirectory, repos);
             card.Branch = line.Text;
             card.BranchTooltip = line.Tooltip;
             card.BranchesDiffer = line.Differs;
@@ -216,8 +216,8 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var archived = !card.IsArchived;
-        var title = card.Title;
+        bool archived = !card.IsArchived;
+        string title = card.Title;
 
         Board.SetArchived(card, archived);
         Refresh();
@@ -231,16 +231,16 @@ public sealed partial class ShellViewModel
     /// <summary>Makes the moves <see cref="SharedHandoffs.Plan"/> decides (handoff-names AC 1 to 4).</summary>
     private void ResolveSharedHandoffs(Dictionary<WorkstreamCardViewModel, string> handoffs, HashSet<string> busy)
     {
-        var moves = SharedHandoffs.Plan(
+        IReadOnlyList<HandoffMove> moves = SharedHandoffs.Plan(
             [.. handoffs.Select(entry => new HandoffCard(entry.Key.Key, entry.Key.Title, entry.Value,
                 !string.IsNullOrWhiteSpace(entry.Key.Workstream.StatusDocumentPath), busy.Contains(entry.Key.Key)))],
             File.Exists, GitWorkingTree.ContainsPublishable, DateOnly.FromDateTime(_clock.UtcNow.LocalDateTime));
 
-        var notices = new List<string>();
+        List<string> notices = new List<string>();
 
-        foreach (var move in moves)
+        foreach (HandoffMove move in moves)
         {
-            var card = handoffs.Keys.First(candidate => string.Equals(candidate.Key, move.Key, StringComparison.OrdinalIgnoreCase));
+            WorkstreamCardViewModel card = handoffs.Keys.First(candidate => string.Equals(candidate.Key, move.Key, StringComparison.OrdinalIgnoreCase));
 
             try
             {
@@ -277,7 +277,7 @@ public sealed partial class ShellViewModel
     /// <summary>Tells each card whether its menu offers to rename its handover file to match its title (AC 5).</summary>
     private static void SyncHandoffRenames(Dictionary<WorkstreamCardViewModel, string> handoffs, HashSet<string> busy)
     {
-        foreach (var (card, file) in handoffs)
+        foreach ((WorkstreamCardViewModel? card, string? file) in handoffs)
         {
             card.HandoffRenameTo = RenameOffer(card, file, handoffs, busy) ?? string.Empty;
         }
@@ -286,8 +286,8 @@ public sealed partial class ShellViewModel
     private static string? RenameOffer(
         WorkstreamCardViewModel card, string file, Dictionary<WorkstreamCardViewModel, string> handoffs, HashSet<string> busy)
     {
-        var target = HandoffRename.Target(file, card.Title);
-        var shared = handoffs.Any(entry => entry.Key != card && string.Equals(entry.Value, file, StringComparison.OrdinalIgnoreCase));
+        string target = HandoffRename.Target(file, card.Title);
+        bool shared = handoffs.Any(entry => entry.Key != card && string.Equals(entry.Value, file, StringComparison.OrdinalIgnoreCase));
 
         return HandoffRename.Offered(file, card.Title, busy.Contains(card.Key), shared, File.Exists(file), File.Exists(target));
     }
@@ -298,9 +298,9 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void RenameHandoff(WorkstreamCardViewModel card)
     {
-        var handoffs = Board.Cards.ToDictionary(other => other, other => HandoffPath.For(other.Workstream));
-        var current = handoffs[card];
-        var target = HandoffRename.Target(current, card.Title);
+        Dictionary<WorkstreamCardViewModel, string> handoffs = Board.Cards.ToDictionary(other => other, other => HandoffPath.For(other.Workstream));
+        string current = handoffs[card];
+        string target = HandoffRename.Target(current, card.Title);
 
         if (RenameOffer(card, current, handoffs, BusyCards()) is null)
         {
@@ -332,20 +332,20 @@ public sealed partial class ShellViewModel
 
     private void SyncClashes(Dictionary<WorkstreamCardViewModel, string> handoffs)
     {
-        var cards = handoffs.Keys.ToList();
+        List<WorkstreamCardViewModel> cards = handoffs.Keys.ToList();
 
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
             [.. cards.Select(card => (card.Key, (string?)handoffs[card], card.JiraKeys))],
             Chains?.LinkedPairs);
 
-        foreach (var card in cards)
+        foreach (WorkstreamCardViewModel? card in cards)
         {
             card.Clash = WorkstreamOverlap.Describe(card.Key, clashes);
             card.LinkedShare = WorkstreamOverlap.DescribeLinked(card.Key, clashes);
         }
     }
 
-    // A card's board actions on its box in the view (Nigel, 2026-11-22).
+    // A card's board actions on its box in the view.
     private IReadOnlyList<PieceActionViewModel> CardActionsOf(PieceOfWork piece)
     {
         if (Board.Card(piece.CardKey) is not { } card)
@@ -353,9 +353,9 @@ public sealed partial class ShellViewModel
             return [];
         }
 
-        var actions = new List<PieceActionViewModel>();
-        var canArchive = ArchiveCardCommand.CanExecute(card);
-        var verb = card.IsArchived ? "Restore" : "Archive";
+        List<PieceActionViewModel> actions = new List<PieceActionViewModel>();
+        bool canArchive = ArchiveCardCommand.CanExecute(card);
+        string verb = card.IsArchived ? "Restore" : "Archive";
         actions.Add(new PieceActionViewModel(verb, () => ArchiveCardCommand.Execute(card), canArchive,
             !canArchive ? $"{card.Title} has a session: stop it before archiving it"
             : card.IsArchived ? $"Restore {card.Title} to the board" : $"Archive {card.Title}: it leaves the board"));

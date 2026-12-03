@@ -47,7 +47,7 @@ public sealed class AutoModeEnvironment
     {
         ArgumentNullException.ThrowIfNull(entries);
 
-        var values = new Dictionary<string, string>
+        Dictionary<string, string> values = new Dictionary<string, string>
         {
             ["{sourceControlHosts}"] = Listed(entries.SourceControlHosts, "and", quoted: false),
             ["{internalDomains}"] = Listed(entries.InternalDomains, "and", quoted: false),
@@ -68,7 +68,7 @@ public sealed class AutoModeEnvironment
             return null;
         }
 
-        var built = Json(Build(entries));
+        string built = Json(Build(entries));
 
         return Current() is { } current
             ? $"In {SettingsPath}, replace autoMode.environment:{Environment.NewLine}{Json(current)}{Environment.NewLine}with:{Environment.NewLine}{built}"
@@ -118,7 +118,7 @@ public sealed class AutoModeEnvironment
 
     private static string Filled(string line, IReadOnlyDictionary<string, string> values)
     {
-        foreach (var (token, value) in values)
+        foreach ((string? token, string? value) in values)
         {
             if (!line.Contains(token, StringComparison.Ordinal))
             {
@@ -127,7 +127,7 @@ public sealed class AutoModeEnvironment
 
             if (value.Length == 0)
             {
-                var key = line.IndexOf("**: ", StringComparison.Ordinal);
+                int key = line.IndexOf("**: ", StringComparison.Ordinal);
 
                 return key < 0 ? line.Replace(token, "none", StringComparison.Ordinal) : line[..(key + 4)] + "None configured";
             }
@@ -141,7 +141,7 @@ public sealed class AutoModeEnvironment
     // "a", "a and b", "a, b and c"; patterns in backticks, as Claude Code's own block writes them.
     private static string Listed(IReadOnlyList<string> items, string conjunction, bool quoted)
     {
-        var words = items.Select(item => item.Trim()).Where(item => item.Length > 0).Select(item => quoted ? $"`{item}`" : item).ToList();
+        List<string> words = items.Select(item => item.Trim()).Where(item => item.Length > 0).Select(item => quoted ? $"`{item}`" : item).ToList();
 
         return words.Count switch
         {
@@ -162,7 +162,7 @@ public sealed class AutoModeEnvironment
 
         try
         {
-            using var strict = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            using JsonDocument strict = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false });
 
             return JsonNode.Parse(text) is JsonObject settings && settings["autoMode"] is null or JsonObject ? settings : null;
         }
@@ -179,9 +179,9 @@ public sealed class AutoModeEnvironment
 
     private static IReadOnlyList<string> ReadTemplate()
     {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(Resource)
+        using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(Resource)
                            ?? throw new InvalidOperationException($"{Resource} is not in this build");
-        using var reader = new StreamReader(stream);
+        using StreamReader reader = new StreamReader(stream);
 
         return [.. reader.ReadToEnd().Split('\n').Select(line => line.TrimEnd('\r')).Where(line => line.Length > 0)];
     }

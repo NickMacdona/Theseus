@@ -13,11 +13,11 @@ public class UnattendedHookTests
     [Test]
     public void TheQuestionTool_IsRefused_AndTheCardIsToldToPark()
     {
-        var reply = UnattendedHook.PreToolUseReply("AskUserQuestion");
+        string? reply = UnattendedHook.PreToolUseReply("AskUserQuestion");
 
         Assert.That(reply, Is.Not.Null);
 
-        var output = JsonDocument.Parse(reply!).RootElement.GetProperty("hookSpecificOutput");
+        JsonElement output = JsonDocument.Parse(reply!).RootElement.GetProperty("hookSpecificOutput");
 
         Assert.Multiple(() =>
         {
@@ -41,7 +41,7 @@ public class UnattendedHookTests
     [Test]
     public void ATurnEndingOnAProseQuestion_IsRefusedOnce_PointingAtAskOwner()
     {
-        var refusal = UnattendedHook.StopRefusal(Stop("Done the fix. Shall I raise the PR now?"), Tail(Prompt("go"), Assistant(Text("Done."))));
+        string? refusal = UnattendedHook.StopRefusal(Stop("Done the fix. Shall I raise the PR now?"), Tail(Prompt("go"), Assistant(Text("Done."))));
 
         Assert.That(refusal, Does.Contain("ask_owner").And.Contain("report_back"));
     }
@@ -49,7 +49,7 @@ public class UnattendedHookTests
     [Test]
     public void ATurnAlreadyExtendedByAStopHook_IsNotRefusedAgain()
     {
-        var input = Stop("Shall I raise the PR now?") with { StopHookActive = true };
+        StopHookInput input = Stop("Shall I raise the PR now?") with { StopHookActive = true };
 
         Assert.That(UnattendedHook.StopRefusal(input, Tail(Prompt("go"))), Is.Null, "refused once, never twice");
     }
@@ -80,7 +80,7 @@ public class UnattendedHookTests
     [Test]
     public void AskOwnerCalledInAnEarlierTurn_DoesNotExcuseThisOne()
     {
-        var tail = Tail(Prompt("first"), Assistant(ToolUse("mcp__theseus__ask_owner")), ToolResult(), Prompt("theseus-next"),
+        Func<string?, string?> tail = Tail(Prompt("first"), Assistant(ToolUse("mcp__theseus__ask_owner")), ToolResult(), Prompt("theseus-next"),
             Assistant(Text("Working.")));
 
         Assert.That(UnattendedHook.StopRefusal(Stop("Shall I carry on?"), tail), Is.Not.Null);
@@ -89,7 +89,7 @@ public class UnattendedHookTests
     [Test]
     public void TheTurnsLastWords_AreReadFromTheTranscript_WhenClaudeCodeDoesNotSendThem()
     {
-        var tail = Tail(Prompt("go"), Assistant(Text("Built it. Do you want me to push?")));
+        Func<string?, string?> tail = Tail(Prompt("go"), Assistant(Text("Built it. Do you want me to push?")));
 
         Assert.That(UnattendedHook.StopRefusal(Stop(null), tail), Is.Not.Null);
     }
@@ -97,7 +97,7 @@ public class UnattendedHookTests
     [Test]
     public void ToolsCalledThisTurn_StartAfterTheLastPromptTyped_NotAfterAToolResult()
     {
-        var tail = Tail(Prompt("first"), Assistant(ToolUse("Read")), ToolResult(), Prompt("second"),
+        Func<string?, string?> tail = Tail(Prompt("first"), Assistant(ToolUse("Read")), ToolResult(), Prompt("second"),
             Assistant(ToolUse("Bash")), ToolResult(), Assistant(ToolUse("mcp__theseus__now_at")), ToolResult());
 
         Assert.That(TranscriptTail.ToolsCalledThisTurn(tail(null)), Is.EquivalentTo(new[] { "Bash", "mcp__theseus__now_at" }));
@@ -106,13 +106,13 @@ public class UnattendedHookTests
     [Test]
     public void ARecordClaudeCodeInjects_IsNotANewTurn()
     {
-        var meta = JsonSerializer.Serialize(new { type = "user", isMeta = true, message = new { role = "user", content = "<system-reminder>x</system-reminder>" } });
-        var withImage = JsonSerializer.Serialize(new
+        string meta = JsonSerializer.Serialize(new { type = "user", isMeta = true, message = new { role = "user", content = "<system-reminder>x</system-reminder>" } });
+        string withImage = JsonSerializer.Serialize(new
         {
             type = "user",
             message = new { role = "user", content = new object[] { new { type = "tool_result", tool_use_id = "t1", content = "ok" }, new { type = "text", text = "image" } } },
         });
-        var tail = Tail(Prompt("go"), Assistant(ToolUse("mcp__theseus__ask_owner")), ToolResult(), meta, withImage, Assistant(Text("Parked.")));
+        Func<string?, string?> tail = Tail(Prompt("go"), Assistant(ToolUse("mcp__theseus__ask_owner")), ToolResult(), meta, withImage, Assistant(Text("Parked.")));
 
         Assert.That(UnattendedHook.StopRefusal(Stop("Which option do you want?"), tail), Is.Null);
     }

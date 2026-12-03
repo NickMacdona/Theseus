@@ -12,13 +12,13 @@ public static partial class ImportReferences
     /// <summary>The paths a file imports, as written.</summary>
     public static IReadOnlyList<string> In(string text)
     {
-        var found = new List<string>();
-        var fenced = false;
+        List<string> found = new List<string>();
+        bool fenced = false;
 
-        foreach (var raw in (text ?? string.Empty).Split('\n'))
+        foreach (string raw in (text ?? string.Empty).Split('\n'))
         {
-            var line = raw.TrimEnd('\r');
-            var trimmed = line.TrimStart();
+            string line = raw.TrimEnd('\r');
+            string trimmed = line.TrimStart();
 
             if (trimmed.StartsWith("```", StringComparison.Ordinal) || trimmed.StartsWith("~~~", StringComparison.Ordinal))
             {
@@ -54,13 +54,13 @@ public static partial class ImportReferences
 
         try
         {
-            var path = reference.StartsWith("~/", StringComparison.Ordinal) || reference.StartsWith(@"~\", StringComparison.Ordinal)
+            string path = reference.StartsWith("~/", StringComparison.Ordinal) || reference.StartsWith(@"~\", StringComparison.Ordinal)
                 ? Path.Combine(homeDirectory, reference[2..])
                 : Path.IsPathRooted(reference)
                     ? reference
                     : Path.Combine(Path.GetDirectoryName(importingFile) ?? string.Empty, reference);
 
-            var full = Path.GetFullPath(path);
+            string full = Path.GetFullPath(path);
 
             return File.Exists(full) ? full : null;
         }

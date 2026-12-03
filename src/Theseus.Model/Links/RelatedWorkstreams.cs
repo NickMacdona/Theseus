@@ -23,7 +23,7 @@ public static class RelatedWorkstreams
     {
         ArgumentNullException.ThrowIfNull(status);
 
-        var lines = status.For(key)
+        List<string> lines = status.For(key)
             .OrderBy(link => link.CreatedUtc)
             .SelectMany(link => Lines(key, link, status))
             .ToList();
@@ -41,9 +41,9 @@ public static class RelatedWorkstreams
     {
         ArgumentNullException.ThrowIfNull(status);
 
-        var lines = new List<string>();
+        List<string> lines = new List<string>();
 
-        foreach (var link in status.For(key).OrderBy(link => link.CreatedUtc))
+        foreach (Link? link in status.For(key).OrderBy(link => link.CreatedUtc))
         {
             if (link.CreatedUtc > lastSessionStartedUtc)
             {
@@ -76,7 +76,7 @@ public static class RelatedWorkstreams
 
     private static IEnumerable<string> Lines(string key, Link link, LinkStatus status)
     {
-        var writes = Same(link.From, key);
+        bool writes = Same(link.From, key);
 
         yield return (link.Kind, writes) switch
         {
@@ -117,7 +117,7 @@ public static class RelatedWorkstreams
             return ".";
         }
 
-        var where = link.Output is { } output ? $": write it to {output}" : string.Empty;
+        string where = link.Output is { } output ? $": write it to {output}" : string.Empty;
 
         if (link.SatisfiedUtc is not null)
         {

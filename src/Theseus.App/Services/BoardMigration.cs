@@ -23,33 +23,33 @@ public static class BoardMigration
         ArgumentNullException.ThrowIfNull(board);
         ArgumentNullException.ThrowIfNull(plans);
 
-        var current = settings.Read();
+        TheseusSettings current = settings.Read();
 
         if (!BoardSplit.IsNeeded(current.Lanes, current.Areas))
         {
             return false;
         }
 
-        var (stages, areas) = BoardSplit.Split(current.Lanes);
+        (IReadOnlyList<string>? stages, IReadOnlyList<string>? areas) = BoardSplit.Split(current.Lanes);
 
         TheseusLog.Information("Splitting the board into {Stages} stage(s) and {Areas} area(s)",
             stages.Count, areas.Count);
 
         // The sidecars first, so that if writing the settings fails the cards still know where they
         // are. The other way round leaves a two-axis board full of cards that only know one axis.
-        var sidecars = board.Read().ToList();
-        var keys = plans.Keys();
+        List<WorkstreamSidecar> sidecars = board.Read().ToList();
+        IReadOnlyList<string> keys = plans.Keys();
 
-        for (var index = 0; index < sidecars.Count; index++)
+        for (int index = 0; index < sidecars.Count; index++)
         {
-            var (stage, area) = BoardSplit.Place(sidecars[index].Column, areas);
+            (string? stage, string? area) = BoardSplit.Place(sidecars[index].Column, areas);
 
             sidecars[index] = sidecars[index] with { Column = stage, Area = area };
         }
 
         // A workstream with no sidecar has never been placed by hand, so it has no lane to convert;
         // it lands in the first cell the way a new card does, and needs nothing written for it.
-        foreach (var key in keys.Where(key => !sidecars.Any(sidecar =>
+        foreach (string? key in keys.Where(key => !sidecars.Any(sidecar =>
                      string.Equals(sidecar.Key, key, StringComparison.OrdinalIgnoreCase))))
         {
             TheseusLog.Debug("Workstream {Key} had no board entry, so it takes the first cell", key);
@@ -63,21 +63,21 @@ public static class BoardMigration
 
     /// <summary>
     /// Tidies the grid once (<see cref="BoardTidy"/>): Paused becomes a mark on the card, and the
-    /// columns and rows Nigel agreed on 2026-10-30 replace the old ones. Says whether it ran.
+    /// columns and rows Nigel agreed replace the old ones. Says whether it ran.
     /// </summary>
     public static bool Tidy(ISettingsStore settings, IBoardRepository board)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(board);
 
-        var current = settings.Read();
+        TheseusSettings current = settings.Read();
 
         if (!BoardTidy.IsNeeded(current))
         {
             return false;
         }
 
-        var (tidied, sidecars) = BoardTidy.Apply(current, board.Read());
+        (TheseusSettings? tidied, IReadOnlyList<WorkstreamSidecar>? sidecars) = BoardTidy.Apply(current, board.Read());
 
         TheseusLog.Information("Tidying the board: stages {Stages}, areas {Areas}, {Paused} card(s) marked paused",
             string.Join(", ", tidied.Lanes), string.Join(", ", tidied.Areas), sidecars.Count(sidecar => sidecar.IsPaused));

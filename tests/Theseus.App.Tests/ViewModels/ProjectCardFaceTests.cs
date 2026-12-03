@@ -28,8 +28,8 @@ public class ProjectCardFaceTests
 
     private ProjectCardViewModel TheseusCard(SessionLifecycle git22 = SessionLifecycle.Idle)
     {
-        var card = new ProjectCardViewModel(TheseusProject, "Theseus bootstrap");
-        var pieces = TheseusPieces(_folder, git22);
+        ProjectCardViewModel card = new ProjectCardViewModel(TheseusProject, "Theseus bootstrap");
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder, git22);
         ProjectCardFace.Fill(card, pieces, overview: ProjectOverview.For(Read(_folder, TheseusProject).File!, pieces, [], [], 0));
 
         return card;
@@ -38,8 +38,8 @@ public class ProjectCardFaceTests
     [Test]
     public void OnTheTheseusFixture_TheCardsWaitingChip_AndTheViewsBothRead3()
     {
-        var card = TheseusCard();
-        var view = _views.Theseus();
+        ProjectCardViewModel card = TheseusCard();
+        ProjectViewModel view = _views.Theseus();
 
         Assert.That(card.Counts.Single(chip => chip.State == StageNodeState.WaitingOnYou).Text, Is.EqualTo("◆ 3 waiting on you"));
         Assert.That(view.Counts.Single(chip => chip.State == StageNodeState.WaitingOnYou).Count, Is.EqualTo(3));
@@ -48,8 +48,8 @@ public class ProjectCardFaceTests
     [Test]
     public void TheCard_ShowsTheViewsSentence_AndItsCountChips_WithTheZerosLeftOut()
     {
-        var card = TheseusCard();
-        var view = _views.Theseus();
+        ProjectCardViewModel card = TheseusCard();
+        ProjectViewModel view = _views.Theseus();
 
         Assert.That(card.Sentence, Is.EqualTo(view.Sentence), "one overview says both (1.1f G33)");
         Assert.That(card.Sentence, Is.EqualTo("Nothing is moving. Three things wait for you."));
@@ -66,7 +66,7 @@ public class ProjectCardFaceTests
     [Test]
     public void TheCardsStartAndStop_AreTheProjectsOwn_WithTheirReasons()
     {
-        var card = TheseusCard(SessionLifecycle.Running);
+        ProjectCardViewModel card = TheseusCard(SessionLifecycle.Running);
 
         Assert.That(card.StartToolTip, Is.EqualTo("No card of Theseus bootstrap can start: git-22 is already running"));
         Assert.That(card.StopToolTip, Is.EqualTo("Stop Theseus bootstrap: ask git-22 to write a handover and exit"));
@@ -75,7 +75,7 @@ public class ProjectCardFaceTests
     [Test]
     public void Fill_SaysWhenWhatStartOrStopCanDoHasChanged_SoTheirButtonsAreLookedAtAgain()
     {
-        var card = new ProjectCardViewModel(TheseusProject, "Theseus bootstrap");
+        ProjectCardViewModel card = new ProjectCardViewModel(TheseusProject, "Theseus bootstrap");
 
         Assert.That(ProjectCardFace.Fill(card, TheseusPieces(_folder, SessionLifecycle.Ended)), Is.True, "the first fill");
         Assert.That(ProjectCardFace.Fill(card, TheseusPieces(_folder, SessionLifecycle.Ended)), Is.False, "nothing moved");
@@ -85,7 +85,7 @@ public class ProjectCardFaceTests
     [Test]
     public void ADimmedCard_LosesTheSentenceCountsStartAndStop_AndHasNoRunButtons()
     {
-        var card = TheseusCard(SessionLifecycle.Running);
+        ProjectCardViewModel card = TheseusCard(SessionLifecycle.Running);
 
         card.IsDimmed = true;
         ProjectCardFace.Dim(card);

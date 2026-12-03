@@ -35,16 +35,16 @@ public class ButtonReasonTests
     [Test]
     public void VerifyThatCannotRun_IsDisabled_WithItsReason_AndTheWayOnFollowsItAsAButton()
     {
-        var ran = 0;
-        var actions = ActionsOf(_views.Actions with
+        int ran = 0;
+        IReadOnlyList<PieceActionViewModel> actions = ActionsOf(_views.Actions with
         {
             WhyNot = (_, action) => action == StageAction.VerifyWithHoldouts ? Reason : null,
             WayOn = (_, action) => action == StageAction.VerifyWithHoldouts
                 ? new PieceActionViewModel("Write scenarios…", () => ran++)
                 : null,
         });
-        var verify = actions.Single(action => action.Label == "Independent check…");
-        var wayOn = actions[actions.ToList().IndexOf(verify) + 1];
+        PieceActionViewModel verify = actions.Single(action => action.Label == "Independent check…");
+        PieceActionViewModel wayOn = actions[actions.ToList().IndexOf(verify) + 1];
 
         Assert.That((verify.IsEnabled, verify.ToolTip, verify.Command.CanExecute(null)), Is.EqualTo((false, (string?)Reason, false)));
         Assert.That((wayOn.Label, wayOn.IsEnabled), Is.EqualTo(("Write scenarios…", true)), "a button, since it acts (W15, A10)");
@@ -57,7 +57,7 @@ public class ButtonReasonTests
     [Test]
     public void AButtonThatCanRun_IsUnchanged_AndHasNoWayOn()
     {
-        var actions = ActionsOf(_views.Actions with { WhyNot = (_, _) => null, WayOn = (_, _) => null });
+        IReadOnlyList<PieceActionViewModel> actions = ActionsOf(_views.Actions with { WhyNot = (_, _) => null, WayOn = (_, _) => null });
 
         Assert.That(actions.Single(action => action.Label == "Independent check…").IsEnabled, Is.True);
         Assert.That(actions.Any(action => action.Label == "Write scenarios…"), Is.False);
@@ -66,8 +66,8 @@ public class ButtonReasonTests
     [Test]
     public void TheShellsReasons_AreAskedByCard_AndACardNotOnTheBoard_SaysSo()
     {
-        var card = new WorkstreamCardViewModel(ProjectCards.Card(Git22));
-        var actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
+        WorkstreamCardViewModel card = new WorkstreamCardViewModel(ProjectCards.Card(Git22));
+        ProjectViewActions actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
             new Command(_ => { }), new Command(_ => { }), new Command(_ => { }),
             _ => { }, _ => { }, _ => { }, _ => { }, null,
             (asked, action) => $"{asked.Key}:{action}", (_, _) => null);

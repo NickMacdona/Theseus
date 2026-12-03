@@ -4,7 +4,7 @@ using Theseus.Model.Trust;
 namespace Theseus.Tests.Trust;
 
 /// <summary>
-/// Pre-trusting the folders Theseus starts sessions in (project-view-usability item 7, Nigel 2026-11-23): Claude Code
+/// Pre-trusting the folders Theseus starts sessions in: Claude Code
 /// asked to trust every added folder on every start, because its answer to an added folder lasts one session.
 /// </summary>
 [TestFixture]
@@ -29,11 +29,11 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Needs_KeysAWorktreeByItsMainRepository()
     {
-        var main = Repository("src", "repo");
-        var worktree = Worktree(main, "work", "feature", "repo");
+        string main = Repository("src", "repo");
+        string worktree = Worktree(main, "work", "feature", "repo");
         Config(new JsonObject());
 
-        var needs = Trust().Needs([worktree]);
+        IReadOnlyList<FolderTrustNeed> needs = Trust().Needs([worktree]);
 
         Assert.That(needs.Select(need => need.Key), Is.EqualTo(new[] { Spelled(main) }),
             "Claude Code records a worktree's trust against the repository it belongs to");
@@ -42,10 +42,10 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Needs_GivesOneNeedForTwoWorktreesOfOneRepository()
     {
-        var main = Repository("src", "repo");
+        string main = Repository("src", "repo");
         Config(new JsonObject());
 
-        var needs = Trust().Needs([Worktree(main, "work", "one", "repo"), Worktree(main, "work", "two", "repo")]);
+        IReadOnlyList<FolderTrustNeed> needs = Trust().Needs([Worktree(main, "work", "one", "repo"), Worktree(main, "work", "two", "repo")]);
 
         Assert.That(needs, Has.Count.EqualTo(1));
     }
@@ -53,7 +53,7 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Needs_LeavesOutAFolderTrustedThroughAParentOutsideAnyRepository()
     {
-        var notes = Directory.CreateDirectory(Path.Combine(_root, "hq", "notes")).FullName;
+        string notes = Directory.CreateDirectory(Path.Combine(_root, "hq", "notes")).FullName;
         Config(Projects((Spelled(Path.Combine(_root, "hq")), true)));
 
         Assert.That(Trust().Needs([notes]), Is.Empty);
@@ -62,7 +62,7 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Needs_DoesNotInheritAParentsTrustAcrossARepositorysRoot()
     {
-        var main = Repository("trusted", "repo");
+        string main = Repository("trusted", "repo");
         Config(Projects((Spelled(Path.Combine(_root, "trusted")), true)));
 
         Assert.That(Trust().Needs([main]).Select(need => need.Key), Is.EqualTo(new[] { Spelled(main) }),
@@ -80,15 +80,15 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Trust_SetsTheFlagAndKeepsEverythingElseInTheFile()
     {
-        var main = Repository("src", "repo");
-        var other = Projects((Spelled(main), false));
+        string main = Repository("src", "repo");
+        JsonObject other = Projects((Spelled(main), false));
         other["numStartups"] = 42;
         ((JsonObject)other["projects"]![Spelled(main)]!)["lastCost"] = 1.5;
         Config(other);
-        var trust = Trust();
+        ClaudeFolderTrust trust = Trust();
 
-        var outcome = trust.Trust(trust.Needs([main]));
-        var written = Read();
+        FolderTrustOutcome outcome = trust.Trust(trust.Needs([main]));
+        JsonObject written = Read();
 
         Assert.Multiple(() =>
         {
@@ -103,13 +103,13 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Change_NamesTheFileAndEveryRecordBeforeAnythingIsWritten()
     {
-        var main = Repository("src", "repo");
-        var worktree = Worktree(main, "work", "feature", "repo");
+        string main = Repository("src", "repo");
+        string worktree = Worktree(main, "work", "feature", "repo");
         Config(new JsonObject());
-        var before = File.ReadAllText(_config);
-        var trust = Trust();
+        string before = File.ReadAllText(_config);
+        ClaudeFolderTrust trust = Trust();
 
-        var change = trust.Change(trust.Needs([worktree]));
+        string change = trust.Change(trust.Needs([worktree]));
 
         Assert.Multiple(() =>
         {
@@ -123,14 +123,14 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Undo_RemovesARecordItCreatedAndClearsTheFlagItSetOnAnother()
     {
-        var created = Repository("src", "new");
-        var existing = Repository("src", "old");
+        string created = Repository("src", "new");
+        string existing = Repository("src", "old");
         Config(Projects((Spelled(existing), false)));
-        var trust = Trust();
+        ClaudeFolderTrust trust = Trust();
         trust.Trust(trust.Needs([created, existing]));
 
-        var outcome = trust.Undo();
-        var projects = (JsonObject)Read()["projects"]!;
+        FolderTrustOutcome outcome = trust.Undo();
+        JsonObject projects = (JsonObject)Read()["projects"]!;
 
         Assert.Multiple(() =>
         {
@@ -144,11 +144,11 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Undo_KeepsARecordASessionHasWrittenIntoSince()
     {
-        var created = Repository("src", "new");
+        string created = Repository("src", "new");
         Config(new JsonObject());
-        var trust = Trust();
+        ClaudeFolderTrust trust = Trust();
         trust.Trust(trust.Needs([created]));
-        var written = Read();
+        JsonObject written = Read();
         ((JsonObject)written["projects"]![Spelled(created)]!)["lastSessionId"] = "a-session";
         File.WriteAllText(_config, written.ToJsonString());
 
@@ -160,9 +160,9 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Needs_SpellsADriveInUpperCaseAsClaudeCodeDoes()
     {
-        var main = Repository("src", "repo");
+        string main = Repository("src", "repo");
         Config(Projects((Spelled(main), true)));
-        var lower = char.ToLowerInvariant(main[0]) + main[1..];
+        string lower = char.ToLowerInvariant(main[0]) + main[1..];
 
         Assert.That(Trust().Needs([lower]), Is.Empty, "a card may spell its folder with a lower-case drive");
     }
@@ -170,9 +170,9 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Trust_LeavesARecordTheOwnerTrustedSinceTheListWasRead()
     {
-        var main = Repository("src", "repo");
+        string main = Repository("src", "repo");
         Config(Projects((Spelled(main), true)));
-        var trust = Trust();
+        ClaudeFolderTrust trust = Trust();
 
         trust.Trust([new FolderTrustNeed(main, Spelled(main))]);
         trust.Undo();
@@ -184,15 +184,15 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Undo_TakesBackWhatTwoTrustsSet()
     {
-        var first = Repository("src", "one");
-        var second = Repository("src", "two");
+        string first = Repository("src", "one");
+        string second = Repository("src", "two");
         Config(new JsonObject());
-        var trust = Trust();
+        ClaudeFolderTrust trust = Trust();
         trust.Trust(trust.Needs([first]));
         trust.Trust(trust.Needs([second]));
 
         trust.Undo();
-        var projects = (JsonObject)Read()["projects"]!;
+        JsonObject projects = (JsonObject)Read()["projects"]!;
 
         Assert.Multiple(() =>
         {
@@ -204,10 +204,10 @@ public class ClaudeFolderTrustTests
     [Test]
     public void Trust_ChangesNothingWhenTheFileCannotBeRead()
     {
-        var main = Repository("src", "repo");
+        string main = Repository("src", "repo");
         File.WriteAllText(_config, "{ not json");
 
-        var outcome = Trust().Trust([new FolderTrustNeed(main, Spelled(main))]);
+        FolderTrustOutcome outcome = Trust().Trust([new FolderTrustNeed(main, Spelled(main))]);
 
         Assert.Multiple(() =>
         {
@@ -224,9 +224,9 @@ public class ClaudeFolderTrustTests
 
     private static JsonObject Projects(params (string Key, bool Trusted)[] entries)
     {
-        var projects = new JsonObject();
+        JsonObject projects = new JsonObject();
 
-        foreach (var (key, trusted) in entries)
+        foreach ((string? key, bool trusted) in entries)
         {
             projects[key] = new JsonObject { ["hasTrustDialogAccepted"] = trusted };
         }
@@ -236,7 +236,7 @@ public class ClaudeFolderTrustTests
 
     private string Repository(params string[] parts)
     {
-        var folder = Directory.CreateDirectory(Path.Combine([_root, .. parts])).FullName;
+        string folder = Directory.CreateDirectory(Path.Combine([_root, .. parts])).FullName;
         Directory.CreateDirectory(Path.Combine(folder, ".git", "worktrees"));
 
         return folder;
@@ -244,9 +244,9 @@ public class ClaudeFolderTrustTests
 
     private string Worktree(string main, params string[] parts)
     {
-        var folder = Directory.CreateDirectory(Path.Combine([_root, .. parts])).FullName;
-        var name = Path.GetFileName(Path.GetDirectoryName(folder))!;
-        var gitDir = Directory.CreateDirectory(Path.Combine(main, ".git", "worktrees", name)).FullName;
+        string folder = Directory.CreateDirectory(Path.Combine([_root, .. parts])).FullName;
+        string name = Path.GetFileName(Path.GetDirectoryName(folder))!;
+        string gitDir = Directory.CreateDirectory(Path.Combine(main, ".git", "worktrees", name)).FullName;
         File.WriteAllText(Path.Combine(gitDir, "commondir"), "../..");
         File.WriteAllText(Path.Combine(folder, ".git"), $"gitdir: {gitDir}");
 

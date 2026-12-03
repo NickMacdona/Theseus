@@ -35,7 +35,7 @@ public class GitRemoteReaderTests
     [Test]
     public void ReadOriginUrl_ReadsAnOrdinaryRepository()
     {
-        var repository = Repository("main");
+        string repository = Repository("main");
 
         Assert.That(_reader.ReadOriginUrl(repository), Is.EqualTo(Remote));
     }
@@ -43,8 +43,8 @@ public class GitRemoteReaderTests
     [Test]
     public void ReadOriginUrl_WalksUpFromASubdirectory()
     {
-        var repository = Repository("main");
-        var nested = Path.Combine(repository, "src", "Some.Project");
+        string repository = Repository("main");
+        string nested = Path.Combine(repository, "src", "Some.Project");
         Directory.CreateDirectory(nested);
 
         Assert.That(_reader.ReadOriginUrl(nested), Is.EqualTo(Remote));
@@ -53,8 +53,8 @@ public class GitRemoteReaderTests
     [Test]
     public void ReadOriginUrl_FollowsAWorktreeToTheRepositoryHoldingItsConfiguration()
     {
-        var repository = Repository("main");
-        var worktree = Worktree(repository, "feature");
+        string repository = Repository("main");
+        string worktree = Worktree(repository, "feature");
 
         Assert.That(_reader.ReadOriginUrl(worktree), Is.EqualTo(Remote));
     }
@@ -100,8 +100,8 @@ public class GitRemoteReaderTests
 
     private string Repository(string name)
     {
-        var repository = Path.Combine(_root, name);
-        var git = Path.Combine(repository, ".git");
+        string repository = Path.Combine(_root, name);
+        string git = Path.Combine(repository, ".git");
         Directory.CreateDirectory(git);
         File.WriteAllLines(Path.Combine(git, "config"), Config);
 
@@ -110,10 +110,10 @@ public class GitRemoteReaderTests
 
     private string Worktree(string repository, string name)
     {
-        var worktree = Path.Combine(_root, "features", name);
+        string worktree = Path.Combine(_root, "features", name);
         Directory.CreateDirectory(worktree);
 
-        var gitDirectory = Path.Combine(repository, ".git", "worktrees", name);
+        string gitDirectory = Path.Combine(repository, ".git", "worktrees", name);
         Directory.CreateDirectory(gitDirectory);
         File.WriteAllText(Path.Combine(gitDirectory, "commondir"), "../..");
 

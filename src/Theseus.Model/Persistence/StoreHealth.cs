@@ -2,7 +2,7 @@ namespace Theseus.Model.Persistence;
 
 /// <summary>
 /// Every store whose file could not be read or saved, for the board to say so. A store reports here rather than only to
-/// the log, because a failure nobody sees is how data was lost before (Nigel, 2026-12-01).
+/// the log, because a failure nobody sees is how data was lost before.
 /// </summary>
 public sealed class StoreHealth
 {

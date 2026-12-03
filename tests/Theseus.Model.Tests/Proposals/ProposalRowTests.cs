@@ -47,20 +47,20 @@ public class ProposalRowTests
     [Test]
     public void TheRow_IsWrittenUnderThatObjective_AndTheEditRefusesAChangedFile()
     {
-        var home = Path.Combine(Path.GetTempPath(), $"theseus-proposal-row-{Guid.NewGuid():N}");
+        string home = Path.Combine(Path.GetTempPath(), $"theseus-proposal-row-{Guid.NewGuid():N}");
         Directory.CreateDirectory(home);
 
         try
         {
-            var text = TestProjectsFolder.ProjectText("BYM", body: TestProjectsFolder.OneObjective("w7")
+            string text = TestProjectsFolder.ProjectText("BYM", body: TestProjectsFolder.OneObjective("w7")
                 + "\n### Objective 0.2: Search\n- [ ] Finds.\n\n**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n");
             System.IO.File.WriteAllText(Path.Combine(home, ProjectCatalog.ProjectFileName), text);
-            var reading = ProjectFileReader.Read("bym", text) with { Folder = home, Text = text };
-            var placed = ProposalRow.For(reading.File!, Request("0.2"), "w9-card")!.Value;
+            ProjectFileReading reading = ProjectFileReader.Read("bym", text) with { Folder = home, Text = text };
+            (string Objective, ProjectWorkstreamRow Row) placed = ProposalRow.For(reading.File!, Request("0.2"), "w9-card")!.Value;
 
             Assert.That(ProjectFileWriter.IsCurrent(reading), Is.True);
 
-            var written = ProjectFileReader.Read("bym", ProjectFileWriter.Apply(reading, file => ProjectFileEditor.AddRow(file, placed.Objective, placed.Row))).File!;
+            ProjectFile written = ProjectFileReader.Read("bym", ProjectFileWriter.Apply(reading, file => ProjectFileEditor.AddRow(file, placed.Objective, placed.Row))).File!;
 
             Assert.That(written.ObjectiveOf("w9")?.Number, Is.EqualTo("0.2"));
             Assert.That(written.Objectives[0].Workstreams.Select(row => row.Slug), Is.EqualTo(new[] { "w7" }), "never under the first objective");
@@ -84,7 +84,7 @@ public class ProposalRowTests
     {
         Assert.That(ProposalRow.ForVerifier(File, "w7", "v1"), Is.EqualTo(new ProjectWorkstreamRow("v1", "verify-w7", "none", "read-only", 0)));
 
-        var taken = ProjectFileReader.Read("bym", TestProjectsFolder.ProjectText("BYM", body: TestProjectsFolder.OneObjective("w7", "verify-w7"))).File!;
+        ProjectFile taken = ProjectFileReader.Read("bym", TestProjectsFolder.ProjectText("BYM", body: TestProjectsFolder.OneObjective("w7", "verify-w7"))).File!;
 
         Assert.That(ProposalRow.ForVerifier(taken, "w7", "v2").Slug, Is.EqualTo("verify-w7-2"));
     }

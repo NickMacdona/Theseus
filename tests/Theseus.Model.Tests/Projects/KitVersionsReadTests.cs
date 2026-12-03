@@ -18,7 +18,7 @@ public class KitVersionsReadTests
     [TestCase("method-v0.3")]
     public void EitherVersion_Reads_AndKeepsItsKit(string kit)
     {
-        var reading = Read(kit);
+        ProjectFileReading reading = Read(kit);
 
         Assert.That(reading.Reason, Is.Null);
         Assert.That(reading.File!.Kit, Is.EqualTo(kit));
@@ -28,8 +28,8 @@ public class KitVersionsReadTests
     [Test]
     public void AV03File_ReadsTheSameAsAV02File()
     {
-        var two = Read("method-v0.2").File!;
-        var three = Read("method-v0.3").File!;
+        ProjectFile two = Read("method-v0.2").File!;
+        ProjectFile three = Read("method-v0.3").File!;
 
         Assert.That((three.Title, three.PrimaryBranch, three.Phases.Count, three.Objectives.Count),
             Is.EqualTo((two.Title, two.PrimaryBranch, two.Phases.Count, two.Objectives.Count)));
@@ -50,8 +50,8 @@ public class KitVersionsReadTests
     [Test]
     public void TheMethodsOwnVersion_IsOneTheseusReads()
     {
-        var readme = System.IO.File.ReadAllText(Path.Combine(new SourceTree().Root, "method", "README.md"));
-        var version = System.Text.RegularExpressions.Regex.Match(readme, @"\*\*Version:\*\* `([^`]+)`").Groups[1].Value;
+        string readme = System.IO.File.ReadAllText(Path.Combine(new SourceTree().Root, "method", "README.md"));
+        string version = System.Text.RegularExpressions.Regex.Match(readme, @"\*\*Version:\*\* `([^`]+)`").Groups[1].Value;
 
         Assert.That(MethodKits.Readable(version), Is.EqualTo(version));
     }

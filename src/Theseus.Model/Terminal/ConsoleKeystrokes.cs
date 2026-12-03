@@ -26,13 +26,13 @@ public static class ConsoleKeystrokes
             throw new ArgumentException("Only one line is typed: a line break would submit part of it.", nameof(line));
         }
 
-        var keys = new List<ConsoleKeystroke>((line.Length + 2) * 2)
+        List<ConsoleKeystroke> keys = new List<ConsoleKeystroke>((line.Length + 2) * 2)
         {
             new(ClearLine, U, true, WithControl: true),
             new(ClearLine, U, false, WithControl: true),
         };
 
-        foreach (var character in line)
+        foreach (char character in line)
         {
             keys.Add(new ConsoleKeystroke(character, 0, true));
             keys.Add(new ConsoleKeystroke(character, 0, false));

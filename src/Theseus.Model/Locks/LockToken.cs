@@ -4,7 +4,7 @@ namespace Theseus.Model.Locks;
 
 /// <summary>
 /// The token that proves who holds or waits for a lock, given when the request is queued.
-/// A token is a secret handed back exactly, so it matches only exactly (Nigel, 2026-12-01).
+/// A token is a secret handed back exactly, so it matches only exactly.
 /// </summary>
 [JsonConverter(typeof(LockTokenJsonConverter))]
 public sealed class LockToken : IEquatable<LockToken>

@@ -4,7 +4,7 @@ using Theseus.Model.Projects;
 namespace Theseus.Model.Waits;
 
 /// <summary>
-/// Every kind of wait as a question with its answers (1.6b, spec accepted 2026-11-28): what is asked, why it matters,
+/// Every kind of wait as a question with its answers: what is asked, why it matters,
 /// and buttons labelled with their outcome. The one place a wait's words are chosen, so every kind has an answer and no
 /// internal word stands alone.
 /// </summary>
@@ -18,8 +18,8 @@ public static class WaitQuestions
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        var work = item.Subject ?? "This work";
-        var why = Why(item);
+        string work = item.Subject ?? "This work";
+        string why = Why(item);
 
         return item.Kind switch
         {
@@ -84,7 +84,7 @@ public static class WaitQuestions
                 new("Let it run again", item.AndStart ? "It starts again now." : "It can be started again from its card.", WaitAnswerAction.LetItRun),
                 new("Leave it paused", "It stays paused, and this question is not asked again unless it is paused again.", WaitAnswerAction.LeavePaused),
             ]),
-            // Its words are already the question (checks-run-by-themselves, 2026-11-28); its answers are its two buttons.
+            // Its words are already the question; its answers are its two buttons.
             WaitKind.WriterWroteNothing => new WaitQuestion(
                 item.Text.TrimEnd().EndsWith('?') ? PlainWords.Explain(item.Text)
                     : $"The session that writes the independent test cases wrote nothing for {work}. Run it again?",
@@ -110,7 +110,7 @@ public static class WaitQuestions
 
         if (item.LaterPhase is null && item.NextPhase is { } next)
         {
-            var phase = next.ToString(CultureInfo.InvariantCulture);
+            string phase = next.ToString(CultureInfo.InvariantCulture);
             answers.Add(new WaitAnswer($"Not now: ask me when phase {phase} starts", $"It moves under Later until phase {phase} starts.",
                 WaitAnswerAction.NotNow, phase));
         }
@@ -120,7 +120,7 @@ public static class WaitQuestions
 
     private static string Why(WaitItem item)
     {
-        var said = item.Kind switch
+        string said = item.Kind switch
         {
             WaitKind.Decide or WaitKind.Outside => item.Holds is { } holds ? $"Holds up {holds}." : string.Empty,
             WaitKind.Answer when item.InTerminal => $"{PlainWords.Explain(item.Prompt ?? string.Empty)} It does nothing until you answer there.".TrimStart(),
@@ -128,8 +128,8 @@ public static class WaitQuestions
             WaitKind.ConfirmReport => "Nothing it reports is ticked off until you accept or reject it.",
             _ => PlainWords.Explain(item.Text),
         };
-        var since = item.Since is { } at ? $" Since {at.ToLocalTime():d MMM HH:mm}." : string.Empty;
-        var later = item.LaterPhase is { } phase ? $" Asked for when phase {phase} starts." : string.Empty;
+        string since = item.Since is { } at ? $" Since {at.ToLocalTime():d MMM HH:mm}." : string.Empty;
+        string later = item.LaterPhase is { } phase ? $" Asked for when phase {phase} starts." : string.Empty;
 
         return (said + since + later).Trim();
     }

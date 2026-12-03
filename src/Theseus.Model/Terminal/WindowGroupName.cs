@@ -28,7 +28,7 @@ public static class WindowGroupName
     {
         ArgumentNullException.ThrowIfNull(workstream);
 
-        var fallback = string.IsNullOrWhiteSpace(configured) ? "theseus" : configured.Trim();
+        string fallback = string.IsNullOrWhiteSpace(configured) ? "theseus" : configured.Trim();
 
         if (!string.IsNullOrWhiteSpace(workstream.WindowGroup))
         {
@@ -48,14 +48,14 @@ public static class WindowGroupName
         // renaming every time work advanced, and a session cannot move between windows once it has
         // started; the kind of work is the part that stays put. A board with no areas yet falls back
         // to its lane, which is what it used to do.
-        var kept = areaWindows?
+        string? kept = areaWindows?
             .FirstOrDefault(pair => string.Equals(pair.Key, workstream.Area?.Trim(), StringComparison.OrdinalIgnoreCase))
             .Value;
-        var row = Sanitise(kept) is { Length: > 0 } window ? window
+        string row = Sanitise(kept) is { Length: > 0 } window ? window
             : Sanitise(workstream.Area) is { Length: > 0 } area ? area
             : Sanitise(workstream.Column);
 
-        var name = row.Length > 0 ? $"{fallback}-{row}" : fallback;
+        string name = row.Length > 0 ? $"{fallback}-{row}" : fallback;
 
         // An area named like "project <name>" would land in that project's window; it keeps a window of its own instead
         // (PR 3 review, item 4). Only while that project reads, so a board with no projects names every window as before.
@@ -67,7 +67,7 @@ public static class WindowGroupName
     /// <summary>A project's window, <c>&lt;base&gt;-project-&lt;project&gt;</c>, or null for a name that sanitises to nothing.</summary>
     public static string? ForProject(string? configured, string project)
     {
-        var fallback = string.IsNullOrWhiteSpace(configured) ? "theseus" : configured.Trim();
+        string fallback = string.IsNullOrWhiteSpace(configured) ? "theseus" : configured.Trim();
 
         return Sanitise(project) is { Length: > 0 } named ? $"{fallback}-project-{named}" : null;
     }
@@ -84,7 +84,7 @@ public static class WindowGroupName
             return string.Empty;
         }
 
-        var cleaned = new string([.. name.Trim().ToLowerInvariant()
+        string cleaned = new string([.. name.Trim().ToLowerInvariant()
             .Select(character => char.IsLetterOrDigit(character) ? character : '-')]);
 
         while (cleaned.Contains("--", StringComparison.Ordinal))

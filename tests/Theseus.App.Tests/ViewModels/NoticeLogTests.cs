@@ -11,7 +11,7 @@ public class NoticeLogTests
     [Test]
     public void Add_KeepsTheNewestFirstWithItsTime()
     {
-        var log = new NoticeLog(() => Nine);
+        NoticeLog log = new NoticeLog(() => Nine);
 
         log.Add("Archived Test 1.");
         log.Add("Restored Test 1.");
@@ -23,7 +23,7 @@ public class NoticeLogTests
     [Test]
     public void Add_IgnoresBlanksAndAnImmediateRepeat()
     {
-        var log = new NoticeLog(() => Nine);
+        NoticeLog log = new NoticeLog(() => Nine);
 
         log.Add("Closing 2 sessions.");
         log.Add("Closing 2 sessions.");
@@ -35,9 +35,9 @@ public class NoticeLogTests
     [Test]
     public void Add_DropsTheOldestPastCapacity()
     {
-        var log = new NoticeLog(() => Nine);
+        NoticeLog log = new NoticeLog(() => Nine);
 
-        for (var index = 0; index < NoticeLog.Capacity + 5; index++)
+        for (int index = 0; index < NoticeLog.Capacity + 5; index++)
         {
             log.Add($"Notice {index}");
         }

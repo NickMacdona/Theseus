@@ -35,9 +35,9 @@ public class ImportReferencesTests
     [Test]
     public void Resolve_ReadsARelativeImportFromBesideTheFileThatHoldsIt()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"theseus-import-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"theseus-import-{Guid.NewGuid():N}");
         Directory.CreateDirectory(Path.Combine(directory, "docs"));
-        var target = Path.Combine(directory, "docs", "guide.md");
+        string target = Path.Combine(directory, "docs", "guide.md");
         File.WriteAllText(target, "x");
 
         try

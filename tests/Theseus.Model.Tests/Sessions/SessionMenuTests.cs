@@ -8,7 +8,7 @@ public class SessionMenuTests
     [Test]
     public void Entries_ListsOnlySessionsSomeoneCouldBeTakenTo()
     {
-        var entries = SessionMenu.Entries([Session("a", "Alpha"), Session("b", "Scripted", entrypoint: "sdk-cli")]);
+        IReadOnlyList<SessionMenuEntry> entries = SessionMenu.Entries([Session("a", "Alpha"), Session("b", "Scripted", entrypoint: "sdk-cli")]);
 
         Assert.That(entries.Select(entry => entry.SessionId), Is.EqualTo(new[] { "a" }));
     }
@@ -16,8 +16,8 @@ public class SessionMenuTests
     [Test]
     public void Unchanged_IsTrueForTheSameSessionsReadAgain()
     {
-        var applied = SessionMenu.Entries([Session("a", "Alpha"), Session("b", "Beta")]);
-        var readAgain = SessionMenu.Entries([Session("a", "Alpha", status: "busy"), Session("b", "Beta", status: "idle")]);
+        IReadOnlyList<SessionMenuEntry> applied = SessionMenu.Entries([Session("a", "Alpha"), Session("b", "Beta")]);
+        IReadOnlyList<SessionMenuEntry> readAgain = SessionMenu.Entries([Session("a", "Alpha", status: "busy"), Session("b", "Beta", status: "idle")]);
 
         Assert.That(SessionMenu.Unchanged(applied, readAgain), Is.True,
             "a session changing between busy and idle is not a reason to commit the jump list");
@@ -26,7 +26,7 @@ public class SessionMenuTests
     [Test]
     public void Unchanged_IsFalseWhenASessionIsRenamed()
     {
-        var applied = SessionMenu.Entries([Session("a", "Alpha")]);
+        IReadOnlyList<SessionMenuEntry> applied = SessionMenu.Entries([Session("a", "Alpha")]);
 
         Assert.That(SessionMenu.Unchanged(applied, SessionMenu.Entries([Session("a", "Alpha renamed")])), Is.False);
     }
@@ -34,8 +34,8 @@ public class SessionMenuTests
     [Test]
     public void Unchanged_IsFalseWhenASessionStartsOrEnds()
     {
-        var one = SessionMenu.Entries([Session("a", "Alpha")]);
-        var two = SessionMenu.Entries([Session("a", "Alpha"), Session("b", "Beta")]);
+        IReadOnlyList<SessionMenuEntry> one = SessionMenu.Entries([Session("a", "Alpha")]);
+        IReadOnlyList<SessionMenuEntry> two = SessionMenu.Entries([Session("a", "Alpha"), Session("b", "Beta")]);
 
         Assert.That(SessionMenu.Unchanged(one, two), Is.False);
         Assert.That(SessionMenu.Unchanged(two, one), Is.False);

@@ -32,7 +32,7 @@ public class ProjectTabWaitsTests
     [Test]
     public void ATabWhoseProjectHasWaits_HasTheDot_AndSaysHowManyInItsNameAndTooltip()
     {
-        var tab = Tab(3);
+        ProjectTabViewModel tab = Tab(3);
 
         Assert.That((tab.HasWaiting, tab.WaitingText), Is.EqualTo((true, "3 waiting for you")));
         Assert.That(tab.AutomationName, Is.EqualTo("Theseus bootstrap, 3 waiting for you"));
@@ -46,7 +46,7 @@ public class ProjectTabWaitsTests
     [Test]
     public void TheOpenTab_HasItsDotToo()
     {
-        var tab = Tab(2, open: TheseusProject);
+        ProjectTabViewModel tab = Tab(2, open: TheseusProject);
 
         Assert.That((tab.IsOpen, tab.HasWaiting, tab.ToolTip),
             Is.EqualTo((true, true, $"Theseus bootstrap is open{Environment.NewLine}2 waiting for you")));
@@ -55,7 +55,7 @@ public class ProjectTabWaitsTests
     [Test]
     public void ATabWithNothingWaiting_HasNoDot_AndItsNameAndTooltipAreAsBefore()
     {
-        var tab = Tab(0);
+        ProjectTabViewModel tab = Tab(0);
 
         Assert.That((tab.HasWaiting, tab.AutomationName, tab.ToolTip), Is.EqualTo((false, "Theseus bootstrap", "Open Theseus bootstrap (Ctrl+1)")));
     }
@@ -67,7 +67,7 @@ public class ProjectTabWaitsTests
     [Test]
     public void AChangeInATabsWaits_RedrawsTheView_SoTheDotFollowsTheWaits()
     {
-        var reading = ProjectCatalog.Read(_folder.Folder).Single();
+        ProjectFileReading reading = ProjectCatalog.Read(_folder.Folder).Single();
 
         ProjectViewModel With(int waits) => ProjectViewModel.Build(reading, TheseusPieces(_folder), LinksOn([], []),
             ProjectTabViewModel.For([reading], TheseusProject, _ => null, waitsOf: _ => waits), _views.Settings, _views.Actions);

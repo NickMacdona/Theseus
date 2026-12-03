@@ -31,7 +31,7 @@ public static class WorkstreamOverlap
     {
         ArgumentNullException.ThrowIfNull(workstreams);
 
-        var linked = linkedPairs ?? [];
+        IReadOnlyCollection<(string From, string To)> linked = linkedPairs ?? [];
 
         return
         [
@@ -59,7 +59,7 @@ public static class WorkstreamOverlap
     {
         ArgumentNullException.ThrowIfNull(clashes);
 
-        var mine = clashes
+        List<WorkstreamClash> mine = clashes
             .Where(clash => clash.Kind is not ClashKind.LinkedJiraKey
                             && clash.Workstreams.Contains(workstreamKey, StringComparer.OrdinalIgnoreCase))
             .ToList();
@@ -74,7 +74,7 @@ public static class WorkstreamOverlap
 
     private static string Sentence(string workstreamKey, WorkstreamClash clash)
     {
-        var who = Others(workstreamKey, clash);
+        string who = Others(workstreamKey, clash);
 
         return clash.Kind is ClashKind.Handoff
             ? $"shares its handover notes with {who} — one will overwrite the other"
@@ -87,15 +87,15 @@ public static class WorkstreamOverlap
 
     private static bool AllJoined(IReadOnlyList<string> keys, IReadOnlyCollection<(string From, string To)> linked)
     {
-        var members = new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase);
-        var reached = new HashSet<string>([keys[0]], StringComparer.OrdinalIgnoreCase);
-        var grew = true;
+        HashSet<string> members = new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase);
+        HashSet<string> reached = new HashSet<string>([keys[0]], StringComparer.OrdinalIgnoreCase);
+        bool grew = true;
 
         while (grew)
         {
             grew = false;
 
-            foreach (var (from, to) in linked)
+            foreach ((string? from, string? to) in linked)
             {
                 if (!members.Contains(from) || !members.Contains(to))
                 {

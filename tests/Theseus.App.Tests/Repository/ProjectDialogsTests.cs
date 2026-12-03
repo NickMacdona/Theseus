@@ -9,6 +9,7 @@ using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using Theseus.Tests.Architecture;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
+using Theseus.App.Controls;
 
 namespace Theseus.Tests.Repository;
 
@@ -31,7 +32,7 @@ public class ProjectDialogsTests
 
     private static FrameworkElement LaidOut(Window window)
     {
-        var content = (FrameworkElement)window.Content;
+        FrameworkElement content = (FrameworkElement)window.Content;
 
         content.Measure(new Size(520, 900));
         content.Arrange(new Rect(0, 0, 520, content.DesiredSize.Height));
@@ -43,13 +44,13 @@ public class ProjectDialogsTests
     [Test]
     public void ProjectProperties_ShowsTheTitleToEdit_TheProjectPalette_AndTheProjectFileReadOnly()
     {
-        var properties = new ProjectPropertiesViewModel(TheseusProject, "Theseus bootstrap", "#5E4BB0", @"C:\projects	heseus\project.md");
-        var window = new ProjectPropertiesWindow(properties);
+        ProjectPropertiesViewModel properties = new ProjectPropertiesViewModel(TheseusProject, "Theseus bootstrap", "#5E4BB0", @"C:\projects	heseus\project.md");
+        ProjectPropertiesWindow window = new ProjectPropertiesWindow(properties);
         LaidOut(window);
-        var colours = (ListBox)window.FindName("ColourBox");
+        ListBox colours = (ListBox)window.FindName("ColourBox");
 
         Assert.That(((TextBox)window.FindName("TitleBox")).IsReadOnly, Is.False, "the title is edited here (1.1e AC 12a)");
-        var file = (Theseus.App.Controls.SettingRow)window.FindName("FileRow");
+        SettingRow file = (Theseus.App.Controls.SettingRow)window.FindName("FileRow");
         Assert.That(file.ToolTip as string, Does.Contain("Read only"));
         Assert.That((file.Value, file.Explanation), Is.EqualTo((@"C:\projects	heseus\project.md",
             "Read only: the file is where the project's folder is. Move the folder to move it.")), "shown, never edited here");
@@ -64,12 +65,12 @@ public class ProjectDialogsTests
     [Test]
     public void AColourAnotherProjectHolds_IsMarked_AndNamesIt_ButCanStillBeChosen()
     {
-        var properties = new ProjectPropertiesViewModel(TheseusProject, "Theseus bootstrap", "#5E4BB0", "project.md",
+        ProjectPropertiesViewModel properties = new ProjectPropertiesViewModel(TheseusProject, "Theseus bootstrap", "#5E4BB0", "project.md",
             new Dictionary<string, string> { ["BuildYourMarket MCP server"] = "#2F7D32" });
-        var window = new ProjectPropertiesWindow(properties);
-        var laidOut = LaidOut(window);
-        var taken = properties.Colours.Single(swatch => swatch.Colour == "#2F7D32");
-        var marks = Descendants<FrameworkElement>(laidOut).Where(mark => mark.Name == "TakenMark").ToList();
+        ProjectPropertiesWindow window = new ProjectPropertiesWindow(properties);
+        FrameworkElement laidOut = LaidOut(window);
+        ColourSwatchViewModel taken = properties.Colours.Single(swatch => swatch.Colour == "#2F7D32");
+        List<FrameworkElement> marks = Descendants<FrameworkElement>(laidOut).Where(mark => mark.Name == "TakenMark").ToList();
 
         Assert.That((taken.IsTaken, taken.ToolTip), Is.EqualTo((true, "#2F7D32, used by BuildYourMarket MCP server")));
         Assert.That(properties.Colours.Count(swatch => swatch.IsTaken), Is.EqualTo(1));
@@ -83,7 +84,7 @@ public class ProjectDialogsTests
     [Test]
     public void AColourFromOutsideThePalette_IsOfferedFirst_SoItIsNotLostByOpeningTheDialog()
     {
-        var properties = new ProjectPropertiesViewModel("p", "P", "#123456", "project.md");
+        ProjectPropertiesViewModel properties = new ProjectPropertiesViewModel("p", "P", "#123456", "project.md");
 
         Assert.That(properties.Colours[0].Colour, Is.EqualTo("#123456"));
         Assert.That(properties.Colours.Skip(1).Select(swatch => swatch.Colour), Is.EqualTo(ProjectColourPalette.All));
@@ -92,22 +93,22 @@ public class ProjectDialogsTests
     [Test]
     public void ProjectProperties_HasATabPerSection_AndOpensAtHoldouts_WhenSetTheHoldoutFolderAsks()
     {
-        var properties = new ProjectPropertiesViewModel(TheseusProject, "Theseus", "#5E4BB0", "project.md")
+        ProjectPropertiesViewModel properties = new ProjectPropertiesViewModel(TheseusProject, "Theseus", "#5E4BB0", "project.md")
         {
             OpenAt = ProjectPropertiesViewModel.HoldoutsTab,
             Leads = [new("git-22", "Theseus (git-22)")],
             Lead = "git-22",
             Holdout = new Theseus.Model.Links.HoldoutLocation(Path.GetTempPath(), false) { Source = Theseus.Model.Links.HoldoutSource.Recorded },
         };
-        var window = new ProjectPropertiesWindow(properties);
-        var tabs = (TabControl)window.FindName("Tabs");
+        ProjectPropertiesWindow window = new ProjectPropertiesWindow(properties);
+        TabControl tabs = (TabControl)window.FindName("Tabs");
 
         Assert.That(tabs.Items.Cast<TabItem>().Select(tab => tab.Header), Is.EqualTo(new[] { "General", "Lead and branches", "Holdouts" }));
         Assert.That(tabs.SelectedItem, Is.SameAs(window.FindName("HoldoutsTab")));
 
-        var holdout = (Theseus.App.Controls.SettingRow)window.FindName("HoldoutRow");
-        var lead = (Theseus.App.Controls.SettingRow)window.FindName("LeadRow");
-        var rules = (Theseus.App.Controls.SettingRow)window.FindName("BranchRulesRow");
+        SettingRow holdout = (Theseus.App.Controls.SettingRow)window.FindName("HoldoutRow");
+        SettingRow lead = (Theseus.App.Controls.SettingRow)window.FindName("LeadRow");
+        SettingRow rules = (Theseus.App.Controls.SettingRow)window.FindName("BranchRulesRow");
         LaidOut(window);
 
         Assert.That(holdout.Value, Is.EqualTo(Path.GetTempPath()), "a folder that is there");
@@ -120,12 +121,12 @@ public class ProjectDialogsTests
     [Test]
     public void Options_HasATabPerSection_AndEverySettingSaysItsValueAndWhatItDoes()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "theseus-options-" + Guid.NewGuid().ToString("N"));
+        string folder = Path.Combine(Path.GetTempPath(), "theseus-options-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
 
         try
         {
-            var settings = new SettingsViewModel(new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => { })
+            SettingsViewModel settings = new SettingsViewModel(new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json")), () => { })
             {
                 Guards = [new GuardViewModel(new Theseus.Model.Guards.GuardInstallation(Theseus.Model.Guards.GuardCatalog.Holdout, Path.Combine(folder, "claude"), folder))],
                 AutoMode = new AutoModeViewModel(new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json")),
@@ -139,18 +140,18 @@ public class ProjectDialogsTests
             };
             settings.OpenCommand.Execute(null);
             settings.HoldoutEntries = [new("theseus", folder, Theseus.Model.Links.HoldoutSource.Recorded)];
-            var window = new SettingsWindow { DataContext = settings };
-            var tabs = (TabControl)window.FindName("Tabs");
+            SettingsWindow window = new SettingsWindow { DataContext = settings };
+            TabControl tabs = (TabControl)window.FindName("Tabs");
 
             Assert.That(tabs.Items.Cast<TabItem>().Select(tab => tab.Header),
                 Is.EqualTo(new[] { "General", "Board", "Folders", "Guards", "Tags", "Prompts", "Advanced" }));
 
-            var rows = new List<Theseus.App.Controls.SettingRow>();
+            List<SettingRow> rows = new List<Theseus.App.Controls.SettingRow>();
 
             foreach (TabItem tab in tabs.Items)
             {
                 tabs.SelectedItem = tab;
-                var content = (FrameworkElement)window.Content;
+                FrameworkElement content = (FrameworkElement)window.Content;
                 content.Measure(new Size(680, 2000));
                 content.Arrange(new Rect(0, 0, 680, 2000));
                 content.UpdateLayout();
@@ -174,7 +175,7 @@ public class ProjectDialogsTests
     [Test]
     public void NoOptionReachesEveryProject()
     {
-        var options = File.ReadAllText(Path.Combine(new SourceTree().App, "SettingsWindow.xaml"));
+        string options = File.ReadAllText(Path.Combine(new SourceTree().App, "SettingsWindow.xaml"));
 
         Assert.That(options, Does.Not.Contain("for every project"), "a project's holdout folder is its own (options-made-clear item 1)");
     }
@@ -182,16 +183,16 @@ public class ProjectDialogsTests
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

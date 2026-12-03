@@ -4,7 +4,7 @@ namespace Theseus.Model.Sessions;
 
 /// <summary>
 /// Which processes have been said to be gone, so each is logged once: the board asks after every registry entry on each
-/// refresh, and one exited process held open filled the log every five seconds (git-22, 2026-11-23).
+/// refresh, and one exited process held open filled the log every five seconds.
 /// </summary>
 public sealed class OnceEachProcess
 {

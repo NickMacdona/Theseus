@@ -34,7 +34,7 @@ public sealed partial record HoldoutLocation(string Folder, bool IsDefault)
     public static HoldoutLocation Find(string? project, string? chosenForProject, HoldoutConvention? convention,
         string? localAppData = null)
     {
-        var own = new HoldoutLocation(Path.Combine(DefaultRoot(localAppData), string.IsNullOrWhiteSpace(project) ? AdHocFolder : project), true);
+        HoldoutLocation own = new HoldoutLocation(Path.Combine(DefaultRoot(localAppData), string.IsNullOrWhiteSpace(project) ? AdHocFolder : project), true);
 
         if (string.IsNullOrWhiteSpace(project))
         {
@@ -47,7 +47,7 @@ public sealed partial record HoldoutLocation(string Folder, bool IsDefault)
         }
 
         // A recorded repository not found is missing, never Theseus's own: Verify would judge against an empty folder
-        // (Nigel, accepting the spec, 2026-11-23).
+        // .
         if (convention?.Recorded is not null)
         {
             return new HoldoutLocation(convention.RecordedFolder ?? string.Empty, false) { Source = HoldoutSource.Recorded };
@@ -70,8 +70,8 @@ public sealed partial record HoldoutLocation(string Folder, bool IsDefault)
             return null;
         }
 
-        var trimmed = typed.Trim();
-        var written = GitBashPath().Match(trimmed) is { Success: true } bash
+        string trimmed = typed.Trim();
+        string written = GitBashPath().Match(trimmed) is { Success: true } bash
             ? $"{bash.Groups["drive"].Value.ToUpperInvariant()}:\\{bash.Groups["rest"].Value.Replace('/', '\\')}"
             : trimmed;
 
@@ -80,7 +80,7 @@ public sealed partial record HoldoutLocation(string Folder, bool IsDefault)
             return null;
         }
 
-        var full = Path.GetFullPath(written);
+        string full = Path.GetFullPath(written);
 
         return string.Equals(Path.TrimEndingDirectorySeparator(full), Path.TrimEndingDirectorySeparator(Path.GetPathRoot(full) ?? string.Empty),
             StringComparison.OrdinalIgnoreCase)
@@ -118,9 +118,9 @@ public sealed partial record HoldoutLocation(string Folder, bool IsDefault)
     public IReadOnlySet<string> CheckedWork()
     {
         const long LargestScenario = 1024 * 1024;
-        var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var file in ScenarioFiles().Where(file => file.Length <= LargestScenario))
+        foreach (FileInfo? file in ScenarioFiles().Where(file => file.Length <= LargestScenario))
         {
             // One locked or vanished file leaves the others' names standing (review of the auto-start).
             try
@@ -142,7 +142,7 @@ public sealed partial record HoldoutLocation(string Folder, bool IsDefault)
     /// </summary>
     public string ScenariosStamp()
     {
-        var files = ScenarioFiles().ToList();
+        List<FileInfo> files = ScenarioFiles().ToList();
 
         return $"{files.Count}:{(files.Count == 0 ? 0 : files.Max(file => file.LastWriteTimeUtc.Ticks))}";
     }
@@ -154,8 +154,8 @@ public sealed partial record HoldoutLocation(string Folder, bool IsDefault)
             return [];
         }
 
-        var top = Directory.EnumerateFiles(Folder).Where(file => !Path.GetFileName(file).StartsWith(".git", StringComparison.OrdinalIgnoreCase));
-        var below = Directory.EnumerateDirectories(Folder)
+        IEnumerable<string> top = Directory.EnumerateFiles(Folder).Where(file => !Path.GetFileName(file).StartsWith(".git", StringComparison.OrdinalIgnoreCase));
+        IEnumerable<string> below = Directory.EnumerateDirectories(Folder)
             .Where(directory => Path.GetFileName(directory) is var name
                                 && !string.Equals(name, VerifierCard.ResultsFolder, StringComparison.OrdinalIgnoreCase)
                                 && !name.StartsWith(".git", StringComparison.OrdinalIgnoreCase))
@@ -220,19 +220,19 @@ public sealed partial record HoldoutLocation(string Folder, bool IsDefault)
     {
         try
         {
-            var start = new ProcessStartInfo("git")
+            ProcessStartInfo start = new ProcessStartInfo("git")
             {
                 WorkingDirectory = Folder,
                 UseShellExecute = false,
                 CreateNoWindow = true,
             };
 
-            foreach (var argument in arguments)
+            foreach (string argument in arguments)
             {
                 start.ArgumentList.Add(argument);
             }
 
-            using var git = Process.Start(start);
+            using Process? git = Process.Start(start);
 
             if (git is null)
             {

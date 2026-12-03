@@ -8,7 +8,7 @@ public enum BranchGrantKind
 
     /// <summary>
     /// Each card's item gets its own branch off its repository's trunk, pushed, with a pull request into the trunk that the
-    /// owner completes; the primary branch carries no code (2.4 W2, from Bug Fixing's decision of 2026-11-24).
+    /// owner completes; the primary branch carries no code.
     /// </summary>
     ItemBranches,
 }

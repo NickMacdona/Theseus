@@ -21,16 +21,16 @@ public static class OpenTimeBuilder
         ArgumentNullException.ThrowIfNull(cards);
         ArgumentNullException.ThrowIfNull(isLive);
 
-        var today = DateOnly.FromDateTime(now.DateTime);
-        var byKey = cards.GroupBy(card => card.Key, StringComparer.OrdinalIgnoreCase)
+        DateOnly today = DateOnly.FromDateTime(now.DateTime);
+        Dictionary<string, Workstream> byKey = cards.GroupBy(card => card.Key, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-        var open = new List<OpenTime>();
+        List<OpenTime> open = new List<OpenTime>();
 
-        for (var day = first; day <= last && day <= today; day = day.AddDays(1))
+        for (DateOnly day = first; day <= last && day <= today; day = day.AddDays(1))
         {
-            foreach (var entry in DayReport.For(day, runs, cards, _ => false, isLive, now))
+            foreach (DayReportEntry entry in DayReport.For(day, runs, cards, _ => false, isLive, now))
             {
-                var card = byKey.GetValueOrDefault(entry.WorkstreamKey);
+                Workstream? card = byKey.GetValueOrDefault(entry.WorkstreamKey);
                 open.Add(new OpenTime(entry.WorkstreamKey, entry.Title, card?.Project, card?.Area, day, entry.Worked));
             }
         }

@@ -62,7 +62,7 @@ public sealed class LaunchPipeServer : IAsyncDisposable
     /// </summary>
     public void Withdraw(string ticket)
     {
-        if (_tickets.TryRemove(ticket, out var withdrawn))
+        if (_tickets.TryRemove(ticket, out LaunchTicket? withdrawn))
         {
             TheseusLog.Debug("Ticket {Ticket} for {Workstream} withdrawn: its terminal did not start", ticket, withdrawn.WorkstreamKey);
         }
@@ -83,10 +83,10 @@ public sealed class LaunchPipeServer : IAsyncDisposable
     /// <returns>How many tickets lapsed.</returns>
     public int SweepLapsed()
     {
-        var now = _clock.UtcNow;
-        var lapsed = 0;
+        DateTimeOffset now = _clock.UtcNow;
+        int lapsed = 0;
 
-        foreach (var (key, ticket) in _tickets)
+        foreach ((string? key, LaunchTicket? ticket) in _tickets)
         {
             if (ticket.ExpiresUtc > now || !_tickets.TryRemove(key, out _))
             {
@@ -146,7 +146,7 @@ public sealed class LaunchPipeServer : IAsyncDisposable
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            var server = new NamedPipeServerStream(_pipeName, PipeDirection.InOut,
+            NamedPipeServerStream server = new NamedPipeServerStream(_pipeName, PipeDirection.InOut,
                 NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
                 PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
 
@@ -166,16 +166,16 @@ public sealed class LaunchPipeServer : IAsyncDisposable
 
     private async Task ServeAsync(NamedPipeServerStream server, CancellationToken cancellationToken)
     {
-        var ticket = string.Empty;
+        string ticket = string.Empty;
 
         try
         {
-            using var reader = new StreamReader(server, _encoding, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
-            await using var writer = new StreamWriter(server, _encoding, leaveOpen: true) { AutoFlush = true };
+            using StreamReader reader = new StreamReader(server, _encoding, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
+            await using StreamWriter writer = new StreamWriter(server, _encoding, leaveOpen: true) { AutoFlush = true };
 
             while (await reader.ReadLineAsync(cancellationToken) is { } line)
             {
-                if (!ShimProtocol.TryParse(line, out var envelope))
+                if (!ShimProtocol.TryParse(line, out ShimEnvelope? envelope))
                 {
                     continue;
                 }
@@ -214,21 +214,21 @@ public sealed class LaunchPipeServer : IAsyncDisposable
 
     private async Task<string> HandleHelloAsync(ShimEnvelope envelope, StreamWriter writer, string currentTicket)
     {
-        var hello = ShimProtocol.PayloadAs<HelloPayload>(envelope);
+        HelloPayload? hello = ShimProtocol.PayloadAs<HelloPayload>(envelope);
         if (hello is null)
         {
             await RefuseAsync(writer, currentTicket, "The hello message could not be read.");
             return currentTicket;
         }
 
-        if (!_tickets.TryRemove(hello.Ticket, out var ticket))
+        if (!_tickets.TryRemove(hello.Ticket, out LaunchTicket? ticket))
         {
             // "Unknown or already used" is two very different faults wearing one message, and on
             // 2026-09-08 that cost an investigation: a tab said it, and nothing anywhere recorded
             // which of the two had happened, who else had redeemed the ticket, or when. A ticket
             // this server issued and saw redeemed is a duplicate shim; one it never issued belongs
             // to a Theseus that has since been replaced.
-            var seen = _redeemed.TryGetValue(hello.Ticket, out var already);
+            bool seen = _redeemed.TryGetValue(hello.Ticket, out (int ShimProcessId, DateTimeOffset WhenUtc) already);
 
             TheseusLog.Warning(
                 seen

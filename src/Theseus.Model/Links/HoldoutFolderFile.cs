@@ -44,11 +44,11 @@ public static class HoldoutFolderFile
     public static bool Write(string path, IReadOnlyList<HoldoutFolderEntry> inForce)
     {
         ArgumentNullException.ThrowIfNull(inForce);
-        var folders = inForce.Concat(Read(path).Where(before => !inForce.Any(now =>
+        List<HoldoutFolderEntry> folders = inForce.Concat(Read(path).Where(before => !inForce.Any(now =>
                 string.Equals(Path.TrimEndingDirectorySeparator(now.Folder), Path.TrimEndingDirectorySeparator(before.Folder),
                     StringComparison.OrdinalIgnoreCase))))
             .ToList();
-        var text = JsonSerializer.Serialize(new Listed(folders), TheseusJson.Readable);
+        string text = JsonSerializer.Serialize(new Listed(folders), TheseusJson.Readable);
 
         if (string.Equals(AtomicFile.TryReadAllText(path), text, StringComparison.Ordinal))
         {

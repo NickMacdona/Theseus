@@ -7,7 +7,7 @@ namespace Theseus.Tests.Status;
 
 /// <summary>
 /// Sessions learn from a status file, read by their hook, that Theseus has stopped or restarted, since
-/// Theseus can tell them nothing once it has gone (Nigel, 2026-10-30).
+/// Theseus can tell them nothing once it has gone.
 /// </summary>
 [TestFixture]
 public class TheseusStatusTests
@@ -28,7 +28,7 @@ public class TheseusStatusTests
     [Test]
     public void WhyNotRunning_TellsClosedFromCrashedFromNeverStarted()
     {
-        var running = new TheseusStatus(42, Nine, null, "1.0");
+        TheseusStatus running = new TheseusStatus(42, Nine, null, "1.0");
 
         Assert.Multiple(() =>
         {
@@ -44,10 +44,10 @@ public class TheseusStatusTests
     [Test]
     public void PreToolUse_DeniesATheseusToolWithTheReasonOnlyWhileTheseusIsDown()
     {
-        var closed = new TheseusStatus(42, Nine, Nine.AddHours(8), "1.0");
+        TheseusStatus closed = new TheseusStatus(42, Nine, Nine.AddHours(8), "1.0");
 
-        var refusal = StatusHook.PreToolUseReply("mcp__theseus__lock_acquire", closed, Alive, Utc);
-        var reason = JsonDocument.Parse(refusal!).RootElement.GetProperty("hookSpecificOutput");
+        string? refusal = StatusHook.PreToolUseReply("mcp__theseus__lock_acquire", closed, Alive, Utc);
+        JsonElement reason = JsonDocument.Parse(refusal!).RootElement.GetProperty("hookSpecificOutput");
 
         Assert.Multiple(() =>
         {
@@ -61,19 +61,19 @@ public class TheseusStatusTests
     [Test]
     public void PromptReply_TellsALaunchedSessionOfAChangeOnce()
     {
-        var seen = new StatusSeenStore(_directory);
-        var first = new TheseusStatus(42, Nine, null, "1.0");
+        StatusSeenStore seen = new StatusSeenStore(_directory);
+        TheseusStatus first = new TheseusStatus(42, Nine, null, "1.0");
         seen.Write("session-1", TheseusStatusNotice.Marker(first, Alive));
 
         Assert.That(StatusHook.PromptReply("session-1", seen, first, Alive, Utc), Is.Null, "nothing has changed");
 
-        var stopped = first with { StoppedUtc = Nine.AddHours(1) };
-        var told = StatusHook.PromptReply("session-1", seen, stopped, Alive, Utc);
+        TheseusStatus stopped = first with { StoppedUtc = Nine.AddHours(1) };
+        string? told = StatusHook.PromptReply("session-1", seen, stopped, Alive, Utc);
 
         Assert.That(told, Does.Contain("it was closed at 10:00"));
         Assert.That(StatusHook.PromptReply("session-1", seen, stopped, Alive, Utc), Is.Null, "told once");
 
-        var restarted = new TheseusStatus(43, Nine.AddHours(2), null, "1.0");
+        TheseusStatus restarted = new TheseusStatus(43, Nine.AddHours(2), null, "1.0");
 
         Assert.That(StatusHook.PromptReply("session-1", seen, restarted, Alive, Utc), Does.Contain("Theseus restarted at 11:00"));
     }
@@ -81,7 +81,7 @@ public class TheseusStatusTests
     [Test]
     public void PromptReply_SaysNothingToASessionTheseusDidNotLaunch()
     {
-        var seen = new StatusSeenStore(_directory);
+        StatusSeenStore seen = new StatusSeenStore(_directory);
 
         Assert.That(StatusHook.PromptReply("somebody-else", seen, new TheseusStatus(42, Nine, Nine, "1.0"), Alive, Utc), Is.Null);
     }
@@ -89,8 +89,8 @@ public class TheseusStatusTests
     [Test]
     public void TheStatusFile_RoundTrips()
     {
-        var path = Path.Combine(_directory, "status.json");
-        var status = new TheseusStatus(42, Nine, null, "2026.10.30.1");
+        string path = Path.Combine(_directory, "status.json");
+        TheseusStatus status = new TheseusStatus(42, Nine, null, "2026.10.30.1");
 
         TheseusStatusFile.Write(status, path);
 
@@ -101,14 +101,14 @@ public class TheseusStatusTests
     [Test]
     public void ALaunchCarriesTheHookAsSettings_BeforeTheMcpConfiguration()
     {
-        var settings = TheseusHookSettings.Json(@"C:\Program Files\Theseus\Theseus.Hook.exe");
-        var spec = new LaunchSpec("session-1", LaunchMode.FirstRun, @"C:\claude.exe", @"C:\work", "Title", "Go.", [])
+        string settings = TheseusHookSettings.Json(@"C:\Program Files\Theseus\Theseus.Hook.exe");
+        LaunchSpec spec = new LaunchSpec("session-1", LaunchMode.FirstRun, @"C:\claude.exe", @"C:\work", "Title", "Go.", [])
         {
             McpConfig = "{}",
             Settings = settings,
         };
 
-        var argv = ClaudeArgumentBuilder.Build(spec).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(spec).ToList();
 
         Assert.Multiple(() =>
         {

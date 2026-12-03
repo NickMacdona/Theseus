@@ -22,7 +22,7 @@ namespace Theseus.App.Services;
 ///
 /// What is on screen is read on the UI thread, where the board lives, and everything slow - the UI
 /// Automation walk of the terminal, the session registry and the run log - off it. Nothing here listens for UI
-/// Automation events, so it adds nothing to the notifications that froze the board on 2026-09-15.
+/// Automation events, so it adds nothing to the notifications that froze the board.
 /// </summary>
 public sealed class AttentionSampler : IDisposable
 {
@@ -79,8 +79,8 @@ public sealed class AttentionSampler : IDisposable
     /// <summary>Starts looking, first writing down what the last run left open and the time nothing was measured.</summary>
     public void Start()
     {
-        var now = DateTimeOffset.UtcNow;
-        var (left, gap) = _checkpoint.Recover(now, AttentionOffset.Of(now, TimeZoneInfo.Local));
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        (IReadOnlyList<AttentionInterval>? left, AttentionGap? gap) = _checkpoint.Recover(now, AttentionOffset.Of(now, TimeZoneInfo.Local));
         _log.Append(left);
 
         if (gap is not null)
@@ -108,7 +108,7 @@ public sealed class AttentionSampler : IDisposable
 
         _disposed = true;
         _timer.Stop();
-        var now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = DateTimeOffset.UtcNow;
         _log.Append(_recorder.Flush(now));
         _checkpoint.Close(now);
     }
@@ -120,7 +120,7 @@ public sealed class AttentionSampler : IDisposable
     {
         ArgumentNullException.ThrowIfNull(shell);
 
-        var window = Application.Current?.Windows.OfType<Window>().FirstOrDefault(each => new WindowInteropHelper(each).Handle == handle);
+        Window? window = Application.Current?.Windows.OfType<Window>().FirstOrDefault(each => new WindowInteropHelper(each).Handle == handle);
 
         return window switch
         {
@@ -141,14 +141,14 @@ public sealed class AttentionSampler : IDisposable
 
         try
         {
-            var at = DateTimeOffset.UtcNow;
-            var workstreams = _workstreams();
-            var foreground = GetForegroundWindow();
-            var present = IdleFor() < IdleAfter;
-            var terminalInFront = present && TerminalWindows.IsTerminal(foreground);
-            var theseus = present && !terminalInFront ? Resolve(_theseus(foreground), workstreams) : null;
+            DateTimeOffset at = DateTimeOffset.UtcNow;
+            IReadOnlyList<Workstream> workstreams = _workstreams();
+            nint foreground = GetForegroundWindow();
+            bool present = IdleFor() < IdleAfter;
+            bool terminalInFront = present && TerminalWindows.IsTerminal(foreground);
+            TheseusFocus? theseus = present && !terminalInFront ? Resolve(_theseus(foreground), workstreams) : null;
 
-            var (tab, live, cards) = await Task.Run(() => (
+            (string? tab, IReadOnlyList<LiveSession>? live, IReadOnlyDictionary<string, string>? cards) = await Task.Run(() => (
                 terminalInFront ? TerminalWindows.SelectedTab(foreground) : null,
                 _registry.Read().Live,
                 _sessionCards.Current()));
@@ -158,7 +158,7 @@ public sealed class AttentionSampler : IDisposable
                 return;
             }
 
-            var context = new AttentionContext(theseus, cards, _stampOf, TimeZoneInfo.Local);
+            AttentionContext context = new AttentionContext(theseus, cards, _stampOf, TimeZoneInfo.Local);
             _log.Append(_recorder.Observe(AttentionSampling.Sample(at, terminalInFront, tab, workstreams, live, context)));
             _gaps.Append(_recorder.DrainGaps());
 
@@ -192,7 +192,7 @@ public sealed class AttentionSampler : IDisposable
 
     private static TimeSpan IdleFor()
     {
-        var info = new LastInputInfo { Size = (uint)Marshal.SizeOf<LastInputInfo>() };
+        LastInputInfo info = new LastInputInfo { Size = (uint)Marshal.SizeOf<LastInputInfo>() };
 
         return GetLastInputInfo(ref info)
             ? TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - info.Time))

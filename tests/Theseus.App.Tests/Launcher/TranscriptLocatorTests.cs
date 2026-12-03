@@ -20,7 +20,7 @@ public class TranscriptLocatorTests
     [Test]
     public void Find_LooksInEachProjectFolder()
     {
-        var project = Directory.CreateDirectory(Path.Combine(_root, "C--dev-git")).FullName;
+        string project = Directory.CreateDirectory(Path.Combine(_root, "C--dev-git")).FullName;
         File.WriteAllText(Path.Combine(project, "session-1.jsonl"), "{}");
 
         Assert.That(TranscriptLocator.Find("session-1", _root), Is.EqualTo(Path.Combine(project, "session-1.jsonl")));
@@ -29,7 +29,7 @@ public class TranscriptLocatorTests
     [Test]
     public void Find_DoesNotGoDeeperThanTheProjectFolder()
     {
-        var deep = Directory.CreateDirectory(Path.Combine(_root, "C--dev-git", "parent", "subagents")).FullName;
+        string deep = Directory.CreateDirectory(Path.Combine(_root, "C--dev-git", "parent", "subagents")).FullName;
         File.WriteAllText(Path.Combine(deep, "session-2.jsonl"), "{}");
 
         Assert.That(TranscriptLocator.Find("session-2", _root), Is.Null);
@@ -45,12 +45,12 @@ public class TranscriptLocatorTests
     [Test]
     public void Find_NoticesATranscriptThatHasMoved()
     {
-        var first = Directory.CreateDirectory(Path.Combine(_root, "first")).FullName;
+        string first = Directory.CreateDirectory(Path.Combine(_root, "first")).FullName;
         File.WriteAllText(Path.Combine(first, "session-4.jsonl"), "{}");
         TranscriptLocator.Find("session-4", _root);
 
         File.Delete(Path.Combine(first, "session-4.jsonl"));
-        var second = Directory.CreateDirectory(Path.Combine(_root, "second")).FullName;
+        string second = Directory.CreateDirectory(Path.Combine(_root, "second")).FullName;
         File.WriteAllText(Path.Combine(second, "session-4.jsonl"), "{}");
 
         Assert.That(TranscriptLocator.Find("session-4", _root), Is.EqualTo(Path.Combine(second, "session-4.jsonl")));

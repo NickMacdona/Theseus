@@ -27,7 +27,7 @@ public class ClaudeAccountReaderTests
         WriteConfig();
         WriteCredentials();
 
-        var account = Read();
+        ClaudeAccount account = Read();
 
         Assert.That(account.EmailAddress, Is.EqualTo("nigel@example.com"));
         Assert.That(account.OrganizationName, Is.EqualTo("nigel@example.com's Organization"));
@@ -49,7 +49,7 @@ public class ClaudeAccountReaderTests
             }
             """);
 
-        var account = Read();
+        ClaudeAccount account = Read();
 
         Assert.That(account.Describe, Does.Not.Contain("1111"));
         Assert.That(account.Describe, Does.Not.Contain("6666"),
@@ -73,7 +73,7 @@ public class ClaudeAccountReaderTests
     [Test]
     public void Read_SaysNothingWhenNobodyIsSignedIn()
     {
-        var account = Read();
+        ClaudeAccount account = Read();
 
         Assert.That(account.IsKnown, Is.False);
         Assert.That(account.Describe, Is.Empty);
@@ -84,7 +84,7 @@ public class ClaudeAccountReaderTests
     {
         WriteConfig();
 
-        var account = Read();
+        ClaudeAccount account = Read();
 
         Assert.That(account.EmailAddress, Is.EqualTo("nigel@example.com"));
         Assert.That(account.SubscriptionType, Is.Null);

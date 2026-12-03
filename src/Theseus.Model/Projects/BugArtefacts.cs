@@ -22,8 +22,8 @@ public static partial class BugArtefacts
             return null;
         }
 
-        var rest = fixText[heading.Index..];
-        var next = NextHeading().Match(rest, heading.Length);
+        string rest = fixText[heading.Index..];
+        Match next = NextHeading().Match(rest, heading.Length);
 
         return next.Success ? rest[..next.Index] : rest;
     }

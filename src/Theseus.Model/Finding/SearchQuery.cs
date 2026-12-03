@@ -2,7 +2,7 @@ namespace Theseus.Model.Finding;
 
 /// <summary>
 /// What is typed in the board's search box, split into words and tags: "#bym search" is the tag "bym" and the word
-/// "search" (card-search-and-tags items 2 and 12, Nigel 2026-11-21).
+/// "search".
 /// </summary>
 /// <param name="Text">The text as typed, trimmed.</param>
 /// <param name="Words">The words, each of which must match some field of a card, in lower case.</param>
@@ -21,11 +21,11 @@ public sealed record SearchQuery(string Text, IReadOnlyList<string> Words, IRead
     /// </summary>
     public static SearchQuery Parse(string? text)
     {
-        var trimmed = (text ?? string.Empty).Trim();
-        var words = new List<string>();
-        var tags = new List<string>();
+        string trimmed = (text ?? string.Empty).Trim();
+        List<string> words = new List<string>();
+        List<string> tags = new List<string>();
 
-        foreach (var part in trimmed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        foreach (string part in trimmed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
         {
             if (part.StartsWith('#'))
             {
@@ -36,7 +36,7 @@ public sealed record SearchQuery(string Text, IReadOnlyList<string> Words, IRead
             }
             else
             {
-                var word = part.ToLowerInvariant();
+                string word = part.ToLowerInvariant();
 
                 if (!words.Contains(word, StringComparer.Ordinal))
                 {

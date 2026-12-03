@@ -1,7 +1,7 @@
 namespace Theseus.Model.Colour;
 
 /// <summary>
-/// Each project's own colour (1.1d AC 40; decision 7, 2026-11-21): taken from <see cref="ProjectColourPalette"/>, which no
+/// Each project's own colour: taken from <see cref="ProjectColourPalette"/>, which no
 /// workstream colour is in, so a project never shares a card's colour; two projects avoid each other's while the palette
 /// has room. A colour once given is kept by project name, unless it is not a project colour, when it is given again.
 /// </summary>
@@ -10,7 +10,7 @@ public static class ProjectColours
     /// <summary>
     /// The saved colours with a project colour for every project that has none, or has one from outside the palette. Where
     /// projects on the board share a colour and the palette still has one nobody holds, all but the first in name order
-    /// take an unused one (Nigel, 2026-11-29: "spread them out"), so colours tell projects apart wherever they are shown.
+    /// take an unused one, so colours tell projects apart wherever they are shown.
     /// Colours are given in name order, so the result does not depend on the order the projects were read in. The same
     /// dictionary comes back when nothing changed.
     /// </summary>
@@ -21,16 +21,16 @@ public static class ProjectColours
         ArgumentNullException.ThrowIfNull(saved);
         ArgumentNullException.ThrowIfNull(projects);
 
-        var names = projects.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
-        var missing = names.Where(name => Of(saved, name) is null).ToList();
-        var sharing = names.Where(name => Of(saved, name) is not null)
+        List<string> names = projects.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        List<string> missing = names.Where(name => Of(saved, name) is null).ToList();
+        List<string> sharing = names.Where(name => Of(saved, name) is not null)
             .GroupBy(name => Of(saved, name)!, StringComparer.OrdinalIgnoreCase)
             .SelectMany(group => group.Skip(1))
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var colours = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> colours = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (name, colour) in saved)
+        foreach ((string? name, string? colour) in saved)
         {
             if (ProjectColourPalette.Contains(colour))
             {
@@ -38,9 +38,9 @@ public static class ProjectColours
             }
         }
 
-        var spread = false;
+        bool spread = false;
 
-        foreach (var name in sharing)
+        foreach (string? name in sharing)
         {
             if (ProjectColourPalette.All.FirstOrDefault(colour => !colours.Values.Contains(colour, StringComparer.OrdinalIgnoreCase)) is not { } unused)
             {
@@ -56,7 +56,7 @@ public static class ProjectColours
             return saved;
         }
 
-        foreach (var name in missing)
+        foreach (string? name in missing)
         {
             colours[name] = LeastUsed(colours.Values);
         }
@@ -78,7 +78,7 @@ public static class ProjectColours
     // The first palette colour fewest projects hold: an unused one while there is one.
     private static string LeastUsed(IEnumerable<string> taken)
     {
-        var counts = taken.GroupBy(colour => colour, StringComparer.OrdinalIgnoreCase)
+        Dictionary<string, int> counts = taken.GroupBy(colour => colour, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
 
         return ProjectColourPalette.All.MinBy(colour => counts.GetValueOrDefault(colour))!;

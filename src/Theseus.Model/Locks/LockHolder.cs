@@ -2,7 +2,7 @@ namespace Theseus.Model.Locks;
 
 /// <summary>
 /// What anyone may be told about a ticket that is not theirs: everything the board shows, and never its token, which
-/// only its own requester may hold (Nigel, 2026-12-01).
+/// only its own requester may hold.
 /// </summary>
 /// <param name="Who">Who asked.</param>
 /// <param name="Purpose">What for.</param>

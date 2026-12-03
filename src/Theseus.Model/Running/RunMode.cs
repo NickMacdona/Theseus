@@ -2,7 +2,7 @@ namespace Theseus.Model.Running;
 
 /// <summary>
 /// How a card's session runs: in a Windows Terminal tab, or headless, with no tab, in Claude Code's print mode
-/// (Nigel, 2026-11-24).
+/// .
 /// </summary>
 public enum RunMode
 {

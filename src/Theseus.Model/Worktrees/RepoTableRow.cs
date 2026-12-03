@@ -10,7 +10,7 @@ public sealed record RepoTableRow(IReadOnlyList<string> References, string Role)
 
     /// <summary>
     /// Whether its repos are worked in place, with no worktree (AC 4). Said by the project, not known from a repo's name:
-    /// Core's own rule changed on 2026-11-24, when worktrees became allowed for its unit-test fixes.
+    /// Core's own rule changed, when worktrees became allowed for its unit-test fixes.
     /// </summary>
     public bool IsWorkedInPlace => Role.Contains("worked in place", StringComparison.OrdinalIgnoreCase);
 

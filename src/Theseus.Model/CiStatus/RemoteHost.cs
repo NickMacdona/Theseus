@@ -14,9 +14,9 @@ public static class RemoteHost
             return null;
         }
 
-        var trimmed = remoteUrl.Trim();
+        string trimmed = remoteUrl.Trim();
 
-        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri))
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out Uri? uri))
         {
             return uri.Scheme is "http" or "https" or "ssh" or "git" && uri.Host.Length > 0
                 ? (uri.Host, Uri.UnescapeDataString(uri.AbsolutePath).Trim('/'))
@@ -24,15 +24,15 @@ public static class RemoteHost
         }
 
         // scp-style: [user@]host:path, where the part before the colon has no slash.
-        var colon = trimmed.IndexOf(':');
+        int colon = trimmed.IndexOf(':');
 
         if (colon <= 0 || trimmed[..colon].Contains('/'))
         {
             return null;
         }
 
-        var host = trimmed[..colon];
-        var at = host.LastIndexOf('@');
+        string host = trimmed[..colon];
+        int at = host.LastIndexOf('@');
 
         return (at >= 0 ? host[(at + 1)..] : host, trimmed[(colon + 1)..].Trim('/'));
     }

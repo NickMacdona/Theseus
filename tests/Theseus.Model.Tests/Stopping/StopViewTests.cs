@@ -16,7 +16,7 @@ public class StopViewTests
     [Test]
     public void NoStop_ShowsNothing()
     {
-        var view = StopView.Of(null, null, null, new ExitsTyped(), SessionId, Started, heldBack: false);
+        StopView view = StopView.Of(null, null, null, new ExitsTyped(), SessionId, Started, heldBack: false);
 
         Assert.That(view.State, Is.Null);
         Assert.That(view.CanCloseNow, Is.False);
@@ -25,10 +25,10 @@ public class StopViewTests
     [Test]
     public void AfterExitIsSent_TheCardStaysClosing_ThoughTheRequestIsGone()
     {
-        var exits = new ExitsTyped();
+        ExitsTyped exits = new ExitsTyped();
         exits.Attempted(Request(), new ExitAttempt(ExitResult.Sent, Asked.AddMinutes(2)));
 
-        var view = StopView.Of(null, null, null, exits, SessionId, Started, heldBack: false);
+        StopView view = StopView.Of(null, null, null, exits, SessionId, Started, heldBack: false);
 
         Assert.That(view.State, Is.EqualTo(new StopState(StopStage.ExitTyped, Asked.AddMinutes(2))),
             "verify F1: the request is retired the moment /exit is sent, and the Stop icon came back while it closed");
@@ -37,10 +37,10 @@ public class StopViewTests
     [Test]
     public void ASessionResumedAfterItsExit_IsNoLongerClosing()
     {
-        var exits = new ExitsTyped();
+        ExitsTyped exits = new ExitsTyped();
         exits.Attempted(Request(), new ExitAttempt(ExitResult.Sent, Asked.AddMinutes(2)));
 
-        var view = StopView.Of(null, null, null, exits, SessionId, Asked.AddMinutes(30), heldBack: false);
+        StopView view = StopView.Of(null, null, null, exits, SessionId, Asked.AddMinutes(30), heldBack: false);
 
         Assert.That(view.State, Is.Null, "the run that was closed has gone; this one was never asked to stop");
     }
@@ -48,7 +48,7 @@ public class StopViewTests
     [Test]
     public void AFailedExit_ThatTypedNothing_OffersCloseNow()
     {
-        var view = StopView.Of(null, Request(), Asked.AddMinutes(1), Failed(ExitResult.FocusLost), SessionId, Started,
+        StopView view = StopView.Of(null, Request(), Asked.AddMinutes(1), Failed(ExitResult.FocusLost), SessionId, Started,
             heldBack: false);
 
         Assert.That(view.CanCloseNow, Is.True);
@@ -58,7 +58,7 @@ public class StopViewTests
     [TestCase(ExitResult.Elevated)]
     public void AFailedExit_ThatMayHaveTypedSomething_NeverOffersCloseNow(ExitResult result)
     {
-        var view = StopView.Of(null, Request(), Asked.AddMinutes(1), Failed(result), SessionId, Started, heldBack: false);
+        StopView view = StopView.Of(null, Request(), Asked.AddMinutes(1), Failed(result), SessionId, Started, heldBack: false);
 
         Assert.That(view.CanCloseNow, Is.False);
     }
@@ -66,7 +66,7 @@ public class StopViewTests
     [Test]
     public void AStopWithNoFailedExit_NeverOffersCloseNow()
     {
-        var view = StopView.Of(null, Request(), Asked.AddMinutes(1), new ExitsTyped(), SessionId, Started, heldBack: false);
+        StopView view = StopView.Of(null, Request(), Asked.AddMinutes(1), new ExitsTyped(), SessionId, Started, heldBack: false);
 
         Assert.That(view.CanCloseNow, Is.False, "verify M21: Close now was offered for any stop");
     }
@@ -74,7 +74,7 @@ public class StopViewTests
     [Test]
     public void AHeldBackStop_NeverOffersCloseNow()
     {
-        var view = StopView.Of(null, Request(), Asked.AddMinutes(1), Failed(ExitResult.FocusLost), SessionId, Started,
+        StopView view = StopView.Of(null, Request(), Asked.AddMinutes(1), Failed(ExitResult.FocusLost), SessionId, Started,
             heldBack: true);
 
         Assert.That(view.CanCloseNow, Is.False, "Close them, in the banner, is how a held-back stop is finished");
@@ -83,7 +83,7 @@ public class StopViewTests
     [Test]
     public void AHeldBackStop_SaysItWaitsForCloseThem()
     {
-        var view = StopView.Of(null, Request(), Asked.AddMinutes(1), new ExitsTyped(), SessionId, Started, heldBack: true);
+        StopView view = StopView.Of(null, Request(), Asked.AddMinutes(1), new ExitsTyped(), SessionId, Started, heldBack: true);
 
         Assert.That(StopStageText.For(view, TimeZoneInfo.Utc),
             Is.EqualTo("Held back when the board opened. Close them, in the banner, finishes this stop."),
@@ -93,14 +93,14 @@ public class StopViewTests
     [Test]
     public void AStopThatIsNotHeldBack_IsWordedByItsStage()
     {
-        var view = StopView.Of(Request(), null, null, new ExitsTyped(), SessionId, Started, heldBack: false);
+        StopView view = StopView.Of(Request(), null, null, new ExitsTyped(), SessionId, Started, heldBack: false);
 
         Assert.That(StopStageText.For(view, TimeZoneInfo.Utc), Is.EqualTo("Asked at 13:04. Waiting for its turn to end."));
     }
 
     private static ExitsTyped Failed(ExitResult result)
     {
-        var exits = new ExitsTyped();
+        ExitsTyped exits = new ExitsTyped();
         exits.Attempted(Request(), new ExitAttempt(result, Asked.AddMinutes(2)));
 
         return exits;

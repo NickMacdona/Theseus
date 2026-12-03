@@ -24,7 +24,7 @@ public class WindowGroupNameTests
     [Test]
     public void For_LetsAWorkstreamNameItsOwnWindowWhateverLaneItIsIn()
     {
-        var workstream = Workstream("In flight") with { WindowGroup = "Side by side" };
+        Workstream workstream = Workstream("In flight") with { WindowGroup = "Side by side" };
 
         Assert.That(WindowGroupName.For("theseus", workstream), Is.EqualTo("side-by-side"),
             "naming a window is asking for one, and beats what the lane would have said");
@@ -46,7 +46,7 @@ public class WindowGroupNameTests
     [Test]
     public void For_FallsBackWhenAnOverrideSurvivesSanitisingAsNothing()
     {
-        var workstream = Workstream("Today") with { WindowGroup = "///" };
+        Workstream workstream = Workstream("Today") with { WindowGroup = "///" };
 
         Assert.That(WindowGroupName.For("theseus", workstream), Is.EqualTo("theseus"));
     }
@@ -70,7 +70,7 @@ public class WindowGroupNameTests
     [Test]
     public void For_NamesTheWindowAfterTheAreaRatherThanTheStage()
     {
-        var workstream = Workstream("In progress") with { Area = "Research" };
+        Workstream workstream = Workstream("In progress") with { Area = "Research" };
 
         Assert.That(WindowGroupName.For("theseus", workstream), Is.EqualTo("theseus-research"),
             "a window named for a stage would want renaming every time the work advanced");
@@ -79,7 +79,7 @@ public class WindowGroupNameTests
     [Test]
     public void For_KeepsTheSameWindowAsWorkMovesAcrossTheBoard()
     {
-        var research = Workstream("New") with { Area = "Research" };
+        Workstream research = Workstream("New") with { Area = "Research" };
 
         Assert.That(WindowGroupName.For("theseus", research),
             Is.EqualTo(WindowGroupName.For("theseus", research with { Column = "Done" })),
@@ -89,8 +89,8 @@ public class WindowGroupNameTests
     [Test]
     public void For_UsesTheWindowAnAreaKeptThroughARename()
     {
-        var workstream = Workstream("New") with { Area = "Side projects" };
-        var kept = new Dictionary<string, string> { ["side projects"] = "side-project" };
+        Workstream workstream = Workstream("New") with { Area = "Side projects" };
+        Dictionary<string, string> kept = new Dictionary<string, string> { ["side projects"] = "side-project" };
 
         Assert.Multiple(() =>
         {

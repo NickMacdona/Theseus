@@ -13,10 +13,10 @@ public class ShowTheCardTests
     [Test]
     public void ShowTheCard_OpensTheCardsDetails_AndLeavesTheProjectOpen()
     {
-        var card = new WorkstreamCardViewModel(ProjectCards.Card(ProjectViewFixtures.Git22));
-        var opened = new List<string>();
+        WorkstreamCardViewModel card = new WorkstreamCardViewModel(ProjectCards.Card(ProjectViewFixtures.Git22));
+        List<string> opened = new List<string>();
 
-        var action = ShowTheCard.For(card, shown => opened.Add(shown.Key));
+        PieceActionViewModel action = ShowTheCard.For(card, shown => opened.Add(shown.Key));
         action.Command.Execute(null);
 
         Assert.Multiple(() =>

@@ -38,7 +38,7 @@ public sealed record KanbanLayout(
         new HashSet<KanbanColumn> { KanbanColumn.Done }, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
 
     /// <summary>A column's width while open, within the bounds.</summary>
-    public double WidthOf(KanbanColumn column) => Widths.TryGetValue(column, out var width) ? Clamp(width) : DefaultWidth;
+    public double WidthOf(KanbanColumn column) => Widths.TryGetValue(column, out double width) ? Clamp(width) : DefaultWidth;
 
     /// <summary>A width within <see cref="MinWidth"/> and <see cref="MaxWidth"/>.</summary>
     public static double Clamp(double width) => double.IsFinite(width) ? Math.Clamp(width, MinWidth, MaxWidth) : DefaultWidth;
@@ -50,7 +50,7 @@ public sealed record KanbanLayout(
     /// <summary>With one column collapsed or opened.</summary>
     public KanbanLayout WithCollapsed(KanbanColumn column, bool collapsed)
     {
-        var set = new HashSet<KanbanColumn>(Collapsed);
+        HashSet<KanbanColumn> set = new HashSet<KanbanColumn>(Collapsed);
 
         if (collapsed)
         {
@@ -67,7 +67,7 @@ public sealed record KanbanLayout(
     /// <summary>With one project's row folded or unfolded.</summary>
     public KanbanLayout WithFolded(string project, bool folded)
     {
-        var set = new HashSet<string>(FoldedRows, StringComparer.OrdinalIgnoreCase);
+        HashSet<string> set = new HashSet<string>(FoldedRows, StringComparer.OrdinalIgnoreCase);
 
         if (folded)
         {
@@ -86,21 +86,21 @@ public sealed record KanbanLayout(
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        var widths = new Dictionary<KanbanColumn, double>();
+        Dictionary<KanbanColumn, double> widths = new Dictionary<KanbanColumn, double>();
 
-        foreach (var column in KanbanColumns.All)
+        foreach (KanbanColumn column in KanbanColumns.All)
         {
-            if (settings.PaneSizes.TryGetValue(WidthPrefix + column, out var width))
+            if (settings.PaneSizes.TryGetValue(WidthPrefix + column, out double width))
             {
                 widths[column] = Clamp(width);
             }
         }
 
-        var collapsed = settings.ViewFolds.TryGetValue(ColumnsKey, out var columns)
-            ? columns.Select(name => Enum.TryParse<KanbanColumn>(name, out var column) ? (KanbanColumn?)column : null)
+        HashSet<KanbanColumn> collapsed = settings.ViewFolds.TryGetValue(ColumnsKey, out IReadOnlyList<string>? columns)
+            ? columns.Select(name => Enum.TryParse<KanbanColumn>(name, out KanbanColumn column) ? (KanbanColumn?)column : null)
                 .OfType<KanbanColumn>().ToHashSet()
             : new HashSet<KanbanColumn>(Default.Collapsed);
-        var rows = settings.ViewFolds.TryGetValue(RowsKey, out var folded)
+        HashSet<string> rows = settings.ViewFolds.TryGetValue(RowsKey, out IReadOnlyList<string>? folded)
             ? new HashSet<string>(folded, StringComparer.OrdinalIgnoreCase)
             : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -112,15 +112,15 @@ public sealed record KanbanLayout(
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        var sizes = settings.PaneSizes.Where(pair => !pair.Key.StartsWith(WidthPrefix, StringComparison.Ordinal))
+        Dictionary<string, double> sizes = settings.PaneSizes.Where(pair => !pair.Key.StartsWith(WidthPrefix, StringComparison.Ordinal))
             .ToDictionary(pair => pair.Key, pair => pair.Value);
 
-        foreach (var (column, width) in Widths)
+        foreach ((KanbanColumn column, double width) in Widths)
         {
             sizes[WidthPrefix + column] = width;
         }
 
-        var folds = new Dictionary<string, IReadOnlyList<string>>(settings.ViewFolds)
+        Dictionary<string, IReadOnlyList<string>> folds = new Dictionary<string, IReadOnlyList<string>>(settings.ViewFolds)
         {
             [ColumnsKey] = [.. Collapsed.Order().Select(column => column.ToString())],
             [RowsKey] = [.. FoldedRows.Order(StringComparer.OrdinalIgnoreCase)],

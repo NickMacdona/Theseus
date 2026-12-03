@@ -45,7 +45,7 @@ public static class UsageFormatter
             return string.Empty;
         }
 
-        var remaining = resets - now;
+        TimeSpan remaining = resets - now;
 
         if (remaining <= TimeSpan.Zero)
         {
@@ -59,8 +59,8 @@ public static class UsageFormatter
 
         if (remaining < TimeSpan.FromHours(24))
         {
-            var hours = (int)remaining.TotalHours;
-            var minutes = remaining.Minutes;
+            int hours = (int)remaining.TotalHours;
+            int minutes = remaining.Minutes;
 
             return minutes == 0 ? $"resets in {hours}h" : $"resets in {hours}h {minutes}m";
         }
@@ -71,7 +71,7 @@ public static class UsageFormatter
     /// <summary>The whole line for one window.</summary>
     public static string Describe(UsageLimit limit, DateTimeOffset now)
     {
-        var reset = Reset(limit, now);
+        string reset = Reset(limit, now);
 
         return reset.Length == 0
             ? $"{Label(limit)} {Percent(limit)}"

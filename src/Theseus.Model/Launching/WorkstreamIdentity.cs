@@ -64,11 +64,11 @@ public static class WorkstreamIdentity
     {
         ArgumentNullException.ThrowIfNull(workstream);
 
-        var title = string.IsNullOrWhiteSpace(workstream.Title) ? workstream.Key : workstream.Title.Trim();
-        var wording = string.IsNullOrWhiteSpace(template) ? DefaultTemplate : template;
-        var hasPlan = !string.IsNullOrWhiteSpace(planPath);
+        string title = string.IsNullOrWhiteSpace(workstream.Title) ? workstream.Key : workstream.Title.Trim();
+        string wording = string.IsNullOrWhiteSpace(template) ? DefaultTemplate : template;
+        bool hasPlan = !string.IsNullOrWhiteSpace(planPath);
 
-        var lines = wording
+        IEnumerable<string> lines = wording
             .Split('\n')
             .Select(line => line.TrimEnd('\r'))
             .Where(line => hasPlan || !line.Contains(PlanPlaceholder, StringComparison.Ordinal))

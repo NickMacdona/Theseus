@@ -23,7 +23,7 @@ public class CachedTerminalResolverTests
     [Test]
     public void Resolve_EnumeratesProcessesOnceForRepeatedAsks()
     {
-        for (var ask = 0; ask < 50; ask++)
+        for (int ask = 0; ask < 50; ask++)
         {
             _resolver.Resolve();
         }
@@ -34,7 +34,7 @@ public class CachedTerminalResolverTests
     [Test]
     public void Resolve_ReturnsTheSameAnswerWhileItIsCached()
     {
-        var first = _resolver.Resolve();
+        TerminalResolution first = _resolver.Resolve();
         _clock.Advance(TimeSpan.FromSeconds(14));
 
         Assert.That(_resolver.Resolve(), Is.SameAs(first));

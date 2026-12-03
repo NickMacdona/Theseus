@@ -5,7 +5,7 @@ namespace Theseus.Model.Duties;
 /// <summary>
 /// The <c>**Duty:**</c> lines a project file carries, one per live duty, under the workstreams table of the objective whose
 /// table names the duty's card. They mirror duties.json for people and sessions reading the file: Theseus alone writes
-/// them, rewriting every one on each change, and never reads a duty back from them (Nigel, 2026-11-24).
+/// them, rewriting every one on each change, and never reads a duty back from them.
 /// </summary>
 public static partial class ProjectDutyLines
 {
@@ -17,7 +17,7 @@ public static partial class ProjectDutyLines
     {
         ArgumentNullException.ThrowIfNull(duty);
 
-        var paused = duty.IsPaused ? " · paused" : string.Empty;
+        string paused = duty.IsPaused ? " · paused" : string.Empty;
 
         return $"{Prefix} {cardTitle} · {duty.Name} · {duty.Cadence.Describe()}{paused} · {duty.FirstLine()}";
     }
@@ -31,15 +31,15 @@ public static partial class ProjectDutyLines
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(byObjective);
 
-        var newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var lines = Without(text.Split(newline));
-        var output = new List<string>(lines.Count + byObjective.Sum(each => each.Value.Count + 1));
+        string newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        List<string> lines = Without(text.Split(newline));
+        List<string> output = new List<string>(lines.Count + byObjective.Sum(each => each.Value.Count + 1));
         string? objective = null;
-        var inTable = false;
+        bool inTable = false;
 
-        for (var index = 0; index < lines.Count; index++)
+        for (int index = 0; index < lines.Count; index++)
         {
-            var line = lines[index];
+            string line = lines[index];
 
             if (Heading().Match(line.TrimEnd()) is { Success: true } heading)
             {
@@ -52,8 +52,8 @@ public static partial class ProjectDutyLines
 
             output.Add(line);
 
-            var isRow = line.TrimStart().StartsWith('|');
-            var tableEnds = isRow && (index + 1 >= lines.Count || !lines[index + 1].TrimStart().StartsWith('|'));
+            bool isRow = line.TrimStart().StartsWith('|');
+            bool tableEnds = isRow && (index + 1 >= lines.Count || !lines[index + 1].TrimStart().StartsWith('|'));
             inTable = isRow;
 
             if (inTable && tableEnds && objective is not null && byObjective.GetValueOrDefault(objective) is { Count: > 0 } duties)
@@ -69,16 +69,16 @@ public static partial class ProjectDutyLines
     // Every duty line goes, with the blank line Write put between a table and the first of them.
     private static List<string> Without(string[] lines)
     {
-        var kept = new List<string>(lines.Length);
+        List<string> kept = new List<string>(lines.Length);
 
-        for (var index = 0; index < lines.Length; index++)
+        for (int index = 0; index < lines.Length; index++)
         {
             if (lines[index].StartsWith(Prefix, StringComparison.Ordinal))
             {
                 continue;
             }
 
-            var blankBeforeDuties = lines[index].Length == 0 && index + 1 < lines.Length && lines[index + 1].StartsWith(Prefix, StringComparison.Ordinal)
+            bool blankBeforeDuties = lines[index].Length == 0 && index + 1 < lines.Length && lines[index + 1].StartsWith(Prefix, StringComparison.Ordinal)
                                     && kept.Count > 0 && kept[^1].TrimStart().StartsWith('|');
 
             if (!blankBeforeDuties)

@@ -17,7 +17,7 @@ public static class ProcessCommandLine
     /// <summary>The process's command line, or null when it cannot be read.</summary>
     public static string? Read(int processId)
     {
-        var handle = OpenProcess(QueryLimitedInformation, false, processId);
+        nint handle = OpenProcess(QueryLimitedInformation, false, processId);
 
         if (handle == IntPtr.Zero)
         {
@@ -26,14 +26,14 @@ public static class ProcessCommandLine
 
         try
         {
-            var status = NtQueryInformationProcess(handle, CommandLineInformation, IntPtr.Zero, 0, out var length);
+            int status = NtQueryInformationProcess(handle, CommandLineInformation, IntPtr.Zero, 0, out int length);
 
             if (status != InfoLengthMismatch || length <= 0)
             {
                 return null;
             }
 
-            var buffer = Marshal.AllocHGlobal(length);
+            nint buffer = Marshal.AllocHGlobal(length);
 
             try
             {
@@ -42,7 +42,7 @@ public static class ProcessCommandLine
                     return null;
                 }
 
-                var text = Marshal.PtrToStructure<UnicodeString>(buffer);
+                UnicodeString text = Marshal.PtrToStructure<UnicodeString>(buffer);
 
                 return text.Buffer == IntPtr.Zero ? null : Marshal.PtrToStringUni(text.Buffer, text.Length / 2);
             }

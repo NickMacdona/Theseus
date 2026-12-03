@@ -33,29 +33,29 @@ public static class PullRequestSite
 
     private static (string Base, string Host)? Normalise(string remoteUrl)
     {
-        var trimmed = remoteUrl.Trim();
+        string trimmed = remoteUrl.Trim();
 
         if (trimmed.StartsWith("git@", StringComparison.OrdinalIgnoreCase))
         {
-            var separator = trimmed.IndexOf(':');
+            int separator = trimmed.IndexOf(':');
             if (separator < 0)
             {
                 return null;
             }
 
-            var sshHost = trimmed[4..separator];
-            var path = trimmed[(separator + 1)..].TrimEnd('/');
+            string sshHost = trimmed[4..separator];
+            string path = trimmed[(separator + 1)..].TrimEnd('/');
 
             return (Strip($"https://{sshHost}/{path}"), sshHost);
         }
 
-        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out Uri? uri)
             || uri.Scheme is not ("http" or "https" or "ssh"))
         {
             return null;
         }
 
-        var withoutCredentials = new UriBuilder(uri) { UserName = string.Empty, Password = string.Empty };
+        UriBuilder withoutCredentials = new UriBuilder(uri) { UserName = string.Empty, Password = string.Empty };
         withoutCredentials.Scheme = uri.Scheme == "ssh" ? "https" : uri.Scheme;
 
         if (withoutCredentials.Uri.IsDefaultPort)
@@ -68,7 +68,7 @@ public static class PullRequestSite
 
     private static string Strip(string url)
     {
-        var trimmed = url.TrimEnd('/');
+        string trimmed = url.TrimEnd('/');
 
         return trimmed.EndsWith(".git", StringComparison.OrdinalIgnoreCase)
             ? trimmed[..^4]

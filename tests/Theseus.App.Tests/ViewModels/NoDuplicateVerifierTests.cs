@@ -50,7 +50,7 @@ public class NoDuplicateVerifierTests
                 IsArchived = archived, HasRun = hasRun, StartFailure = failed, IsStarting = starting, IsHeadless = headless,
             },
         ];
-        var reportBack = NewLink(LinkKind.ReportsBack, Verifier, _buildCard);
+        Link reportBack = NewLink(LinkKind.ReportsBack, Verifier, _buildCard);
         IReadOnlyList<Link> links =
         [
             .. BuildYourMarketLinks(),
@@ -64,13 +64,13 @@ public class NoDuplicateVerifierTests
         [.. view.Waits.Where(wait => wait.Item.Kind == kind)];
 
     // Whether a verifier still stands for the build, so no second one is made: what "Start the checks…" left out until
-    // Theseus started checks itself and the line went (git-22, 2026-11-23).
+    // Theseus started checks itself and the line went.
     private bool Stands(ProjectViewModel view) => view.AllNodes.Single(node => node.Name == _build).Piece.PendingVerifiers.Count > 0;
 
     [Test]
     public void AStandingVerifier_StandsForItsBuild_AndNothingAsksYouToStartChecks()
     {
-        var view = WithVerifier(SessionLifecycle.NotStarted, starting: true);
+        ProjectViewModel view = WithVerifier(SessionLifecycle.NotStarted, starting: true);
 
         Assert.That(Stands(view), Is.True);
         Assert.That(view.Waits.Select(wait => wait.Button), Has.None.EqualTo("Start the checks…"), "Theseus starts checks itself (git-22, 2026-11-23)");
@@ -79,7 +79,7 @@ public class NoDuplicateVerifierTests
     [Test]
     public void AVerifierWhoseTabWaitsToBeTrusted_StillStands_SoNoCopyIsMade()
     {
-        var view = WithVerifier(SessionLifecycle.Ended, hasRun: true, starting: true);
+        ProjectViewModel view = WithVerifier(SessionLifecycle.Ended, hasRun: true, starting: true);
 
         Assert.That(Stands(view), Is.True, "review of the auto-start, must fix 1: its run read as ended, and a second press made a -2 copy");
         Assert.That(Of(view, WaitKind.StartVerifier), Is.Empty, "it is starting: nothing for you to do");
@@ -88,7 +88,7 @@ public class NoDuplicateVerifierTests
     [Test]
     public void AVerifierBeingStarted_NeedsNothingFromYou()
     {
-        var view = WithVerifier(SessionLifecycle.NotStarted, starting: true);
+        ProjectViewModel view = WithVerifier(SessionLifecycle.NotStarted, starting: true);
 
         Assert.That(Of(view, WaitKind.StartVerifier), Is.Empty, "Theseus starts it (Nigel, 2026-11-23): no \"only you start it\"");
         Assert.That(view.AllNodes.Single(node => node.Name == _build).Actions.Select(action => action.Label),
@@ -98,7 +98,7 @@ public class NoDuplicateVerifierTests
     [Test]
     public void ARunningVerifier_NeedsNothingFromYou_AndItsBuildIsNotOfferedAgain()
     {
-        var view = WithVerifier(SessionLifecycle.Running, hasRun: true);
+        ProjectViewModel view = WithVerifier(SessionLifecycle.Running, hasRun: true);
 
         Assert.That(Of(view, WaitKind.StartVerifier), Is.Empty);
         Assert.That(Stands(view), Is.True);
@@ -107,9 +107,9 @@ public class NoDuplicateVerifierTests
     [Test]
     public void StartAgain_OnTheWaitsLineAndItsBuildsBox_SaysItStartsAFreshVerificationRun()
     {
-        var view = WithVerifier(SessionLifecycle.Ended, hasRun: true);
-        var line = Of(view, WaitKind.StartVerifier).Single();
-        var start = view.AllNodes.Single(node => node.Name == _build).Actions.Single(action => action.Label == $"Start {Verifier} again");
+        ProjectViewModel view = WithVerifier(SessionLifecycle.Ended, hasRun: true);
+        WaitItemViewModel line = Of(view, WaitKind.StartVerifier).Single();
+        PieceActionViewModel start = view.AllNodes.Single(node => node.Name == _build).Actions.Single(action => action.Label == $"Start {Verifier} again");
 
         Assert.That(line.Answers.Single().Then, Does.Contain("fresh session"), "Nigel, 2026-11-25: a resumed verifier ended at once");
         Assert.That(start.ToolTip, Does.Contain("fresh verification run"));
@@ -118,7 +118,7 @@ public class NoDuplicateVerifierTests
     [Test]
     public void AVerifierWhoseStartFailed_SaysWhyInTheWaitsLine_WithStartAgain_WhichStartsIt()
     {
-        var line = Of(WithVerifier(SessionLifecycle.NotStarted, failed: WhyNot), WaitKind.StartVerifier).Single();
+        WaitItemViewModel line = Of(WithVerifier(SessionLifecycle.NotStarted, failed: WhyNot), WaitKind.StartVerifier).Single();
 
         Assert.That(line.Button, Is.EqualTo("Start the check again"));
         Assert.That(line.Why, Does.StartWith($"{Verifier} is not running and has not reported: {WhyNot}."));
@@ -133,7 +133,7 @@ public class NoDuplicateVerifierTests
     [TestCase(SessionLifecycle.Ended, true)]
     public void AVerifierNeitherRunningNorStartingNorReported_OffersStartAgain_EvenWithNoReasonKnown(SessionLifecycle lifecycle, bool hasRun)
     {
-        var line = Of(WithVerifier(lifecycle, hasRun: hasRun), WaitKind.StartVerifier).Single();
+        WaitItemViewModel line = Of(WithVerifier(lifecycle, hasRun: hasRun), WaitKind.StartVerifier).Single();
 
         Assert.That(line.Why, Does.StartWith($"{Verifier} is not running and has not reported."),
             "review of the auto-start, must fix 2 and 3: after a restart, a lapsed ticket or a session that exited at once it was stuck");
@@ -149,7 +149,7 @@ public class NoDuplicateVerifierTests
             Card(Verifier, SessionLifecycle.NotStarted, role: WorkstreamRole.Verifier) with { IsObsolete = true },
         ];
         IReadOnlyList<Link> links = [.. BuildYourMarketLinks(), NewLink(LinkKind.ReportsBack, Verifier, _buildCard)];
-        var view = _views.BuildYourMarket(cards: cards, links: links);
+        ProjectViewModel view = _views.BuildYourMarket(cards: cards, links: links);
 
         Assert.That(Of(view, WaitKind.StartVerifier), Is.Empty,
             "git-22, 2026-11-23: a verifier made before Checks lines showed Start again and was counted as waiting for him");
@@ -169,7 +169,7 @@ public class NoDuplicateVerifierTests
             .. BuildYourMarketLinks(),
             .. BuildYourMarketCards.Select(entry => NewLink(LinkKind.ReportsBack, $"verify-{entry.Card}", entry.Card)),
         ];
-        var view = _views.BuildYourMarket(cards: cards, links: links);
+        ProjectViewModel view = _views.BuildYourMarket(cards: cards, links: links);
 
         Assert.That(view.Waits.Select(wait => wait.Button), Has.None.EqualTo("Start the checks…"));
         Assert.That(Of(view, WaitKind.StartVerifier), Is.Empty, "each is running");
@@ -185,9 +185,9 @@ public class NoDuplicateVerifierTests
     [Test]
     public void AVerifierNotRunning_HasStartAgain_OnItsBuildsBox_AndItsVerifyStage()
     {
-        var box = WithVerifier(SessionLifecycle.NotStarted, failed: WhyNot).AllNodes.Single(node => node.Name == _build);
-        var start = box.Actions.Single(action => action.Label == $"Start {Verifier} again");
-        var inMenu = box.Stages.Single(stage => stage.Node.Stage == PipelineStage.Verify).MenuItems.Single(item => item.Label == start.Label);
+        PieceNodeViewModel box = WithVerifier(SessionLifecycle.NotStarted, failed: WhyNot).AllNodes.Single(node => node.Name == _build);
+        PieceActionViewModel start = box.Actions.Single(action => action.Label == $"Start {Verifier} again");
+        PieceActionViewModel inMenu = box.Stages.Single(stage => stage.Node.Stage == PipelineStage.Verify).MenuItems.Single(item => item.Label == start.Label);
 
         Assert.That((start.IsEnabled, inMenu.IsEnabled), Is.EqualTo((true, true)));
 
@@ -197,13 +197,13 @@ public class NoDuplicateVerifierTests
         Assert.That(_views.Ran, Is.EqualTo(new[] { $"StartVerifier:{Verifier}", $"StartVerifier:{Verifier}" }));
     }
 
-    // The live case (git-22, 2026-11-25): three verifiers ran headless, yet each kept Start again, which was refused.
+    // The live case: three verifiers ran headless, yet each kept Start again, which was refused.
     [Test]
     public void AVerifierRunningOrQueuedHeadless_NeedsNothingFromYou_AndStillStands()
     {
-        var view = WithVerifier(SessionLifecycle.NotStarted, hasRun: true, headless: true,
+        ProjectViewModel view = WithVerifier(SessionLifecycle.NotStarted, hasRun: true, headless: true,
             failed: "Verify: x already has a headless run going or queued.");
-        var box = view.AllNodes.Single(node => node.Name == _build);
+        PieceNodeViewModel box = view.AllNodes.Single(node => node.Name == _build);
 
         Assert.That(Of(view, WaitKind.StartVerifier), Is.Empty, "it has no tab, but it is running");
         Assert.That(box.Actions.Select(action => action.Label), Has.None.Contains(Verifier));
@@ -213,22 +213,22 @@ public class NoDuplicateVerifierTests
     [Test]
     public void ARunningVerifier_OffersNoStart_OnItsBuildsBox()
     {
-        var box = WithVerifier(SessionLifecycle.Running, hasRun: true).AllNodes.Single(node => node.Name == _build);
+        PieceNodeViewModel box = WithVerifier(SessionLifecycle.Running, hasRun: true).AllNodes.Single(node => node.Name == _build);
 
         Assert.That(box.Actions.Select(action => action.Label), Has.None.Contains(Verifier));
     }
 
-    // The live case (git-22, 2026-11-23): "Verify: Theseus" checks a piece that is Done, not awaiting its check.
+    // The live case: "Verify: Theseus" checks a piece that is Done, not awaiting its check.
     [Test]
     public void AVerifierNotRunning_OfAPieceThatIsDone_IsStillInTheWaitsLine_AndOnItsVerifyStage()
     {
-        var done = _views.BuildYourMarket().AllNodes.First(node => node.Piece is { IsCurrentPiece: true, Card: not null }
+        PieceNodeViewModel done = _views.BuildYourMarket().AllNodes.First(node => node.Piece is { IsCurrentPiece: true, Card: not null }
                                                                    && node.Piece.Status.State == StageNodeState.Done
                                                                    && node.Piece.Stages.Any(stage => stage.Stage == PipelineStage.Verify));
         IReadOnlyList<PieceCard> cards = [.. BuildYourMarketBoard(), Card(Verifier, role: WorkstreamRole.Verifier)];
         IReadOnlyList<Link> links = [.. BuildYourMarketLinks(), NewLink(LinkKind.ReportsBack, Verifier, done.Piece.CardKey)];
-        var view = _views.BuildYourMarket(cards: cards, links: links);
-        var box = view.AllNodes.Single(node => node.Name == done.Name);
+        ProjectViewModel view = _views.BuildYourMarket(cards: cards, links: links);
+        PieceNodeViewModel box = view.AllNodes.Single(node => node.Name == done.Name);
 
         Assert.That(box.Piece.Status.State, Is.EqualTo(StageNodeState.Done));
         Assert.That(Of(view, WaitKind.StartVerifier).Single().Item.CardKey, Is.EqualTo(Verifier));
@@ -241,8 +241,8 @@ public class NoDuplicateVerifierTests
     {
         PieceCard Verifier(SessionLifecycle lifecycle, bool hasRun = false, bool archived = false) =>
             Card("v", lifecycle, role: WorkstreamRole.Verifier) with { HasRun = hasRun, IsArchived = archived };
-        var waiting = NewLink(LinkKind.ReportsBack, "v", "build");
-        var reported = waiting with { LatestReport = new LinkReport(DateTimeOffset.UnixEpoch, "s", "r.md", "x: pass", "done") };
+        Link waiting = NewLink(LinkKind.ReportsBack, "v", "build");
+        Link reported = waiting with { LatestReport = new LinkReport(DateTimeOffset.UnixEpoch, "s", "r.md", "x: pass", "done") };
 
         Assert.That(VerifierCards.WhyAlreadyChecked(["Verify: Theseus"]),
             Is.EqualTo("Verify: Theseus is already made to check it, so no second is made"));
@@ -262,14 +262,14 @@ public class NoDuplicateVerifierTests
     [Test]
     public void BySubject_FollowsEachVerifiersLatestActiveReportBack()
     {
-        var verifier = Card("v", role: WorkstreamRole.Verifier);
+        PieceCard verifier = Card("v", role: WorkstreamRole.Verifier);
         IReadOnlyList<Link> links =
         [
             NewLink(LinkKind.ReportsBack, "v", "old"),
             NewLink(LinkKind.ReportsBack, "v", "new"),
             NewLink(LinkKind.HandsOver, "v", "elsewhere"),
         ];
-        var bySubject = VerifierCards.BySubject([verifier, Card("plain")], links);
+        IReadOnlyDictionary<string, IReadOnlyList<PieceCard>> bySubject = VerifierCards.BySubject([verifier, Card("plain")], links);
 
         Assert.That(bySubject.Keys, Is.EqualTo(new[] { "new" }));
         Assert.That(bySubject["new"].Single().Key, Is.EqualTo("v"));
@@ -280,9 +280,9 @@ public class NoDuplicateVerifierTests
     {
         // Review of P1, blocker 2: once a verifier reported it no longer stood, and the box read "has not run yet" with
         // Theseus to act, while the report waited for the owner and was counted nowhere.
-        var view = WithVerifier(SessionLifecycle.Ended, hasRun: true, reported: true);
-        var status = view.AllNodes.Single(node => node.Name == _build).Piece.Status;
-        var lines = Of(view, WaitKind.ConfirmReport).Where(wait => wait.Item.Pieces.Contains(_build)).ToList();
+        ProjectViewModel view = WithVerifier(SessionLifecycle.Ended, hasRun: true, reported: true);
+        PieceStatus status = view.AllNodes.Single(node => node.Name == _build).Piece.Status;
+        List<WaitItemViewModel> lines = Of(view, WaitKind.ConfirmReport).Where(wait => wait.Item.Pieces.Contains(_build)).ToList();
 
         Assert.Multiple(() =>
         {
@@ -298,8 +298,8 @@ public class NoDuplicateVerifierTests
     [Test]
     public void AConfirmedCheck_NoLongerWaits()
     {
-        var view = WithVerifier(SessionLifecycle.Ended, hasRun: true, reported: true);
-        var confirmed = _views.BuildYourMarket(
+        ProjectViewModel view = WithVerifier(SessionLifecycle.Ended, hasRun: true, reported: true);
+        ProjectViewModel confirmed = _views.BuildYourMarket(
             cards: [.. BuildYourMarketBoard(), Card(Verifier, SessionLifecycle.Ended, role: WorkstreamRole.Verifier) with { HasRun = true }],
             links: [.. BuildYourMarketLinks(), NewLink(LinkKind.ReportsBack, Verifier, _buildCard) with
             {

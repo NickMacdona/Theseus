@@ -27,7 +27,7 @@ public static class SecondPressNotice
             return described;
         }
 
-        var said = string.Join(" ", stuck.Select(session => $"{session.Title}: {StopStageText.For(session.State, zone)}"));
+        string said = string.Join(" ", stuck.Select(session => $"{session.Title}: {StopStageText.For(session.State, zone)}"));
 
         return othersDescribed ? $"{said} {described}" : said;
     }

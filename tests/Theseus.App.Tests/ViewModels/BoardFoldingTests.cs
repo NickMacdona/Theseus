@@ -5,7 +5,7 @@ namespace Theseus.Tests.ViewModels;
 
 /// <summary>
 /// Cards, rows and stages fold, the board remembers which across a restart, and anything folded
-/// still says how many of its cards have a session running (Nigel, 2026-10-30).
+/// still says how many of its cards have a session running.
 /// </summary>
 [TestFixture]
 public class BoardFoldingTests
@@ -13,12 +13,12 @@ public class BoardFoldingTests
     [Test]
     public void Fold_IsRememberedAcrossARestart()
     {
-        var fixture = new BoardFixture().With("one").With("two");
+        BoardFixture fixture = new BoardFixture().With("one").With("two");
         fixture.Board.Refresh();
 
         fixture.Board.Fold(fixture.Card("one")!, folded: true);
 
-        var reopened = fixture.Reopen();
+        BoardViewModel reopened = fixture.Reopen();
         reopened.Refresh();
 
         Assert.Multiple(() =>
@@ -31,7 +31,7 @@ public class BoardFoldingTests
     [Test]
     public void Unfolding_IsRememberedToo()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
         fixture.Board.Fold(fixture.Card("one")!, folded: true);
 
@@ -43,7 +43,7 @@ public class BoardFoldingTests
     [Test]
     public void RememberFolds_KeepsTheFoldOfACardNotOnTheBoardJustNow()
     {
-        var fixture = new BoardFixture().With("one").With("two");
+        BoardFixture fixture = new BoardFixture().With("one").With("two");
         fixture.Board.Refresh();
         fixture.Board.Fold(fixture.Card("two")!, folded: true);
 
@@ -58,13 +58,13 @@ public class BoardFoldingTests
     [Test]
     public void ToggleStage_FoldsItInEveryRowAndIsRememberedAcrossARestart()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
-        var stage = fixture.Board.StageHeaders.Single(header => header.Stage == "In progress");
+        StageHeaderViewModel stage = fixture.Board.StageHeaders.Single(header => header.Stage == "In progress");
 
         fixture.Board.ToggleStage(stage);
 
-        var reopened = fixture.Reopen();
+        BoardViewModel reopened = fixture.Reopen();
 
         Assert.Multiple(() =>
         {
@@ -81,7 +81,7 @@ public class BoardFoldingTests
     [Test]
     public void UnfoldGrid_OpensEveryRowAndStageAndRemembersIt()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
         fixture.Board.ToggleStage(fixture.Board.StageHeaders[0]);
         fixture.Board.ToggleRow(fixture.Board.Rows[0]);
@@ -101,12 +101,12 @@ public class BoardFoldingTests
     [Test]
     public void LiveCounts_FollowTheSessionsUnderAFold()
     {
-        var fixture = new BoardFixture().With("one", "In progress", "Dev").With("two", "In progress", "Research")
+        BoardFixture fixture = new BoardFixture().With("one", "In progress", "Dev").With("two", "In progress", "Research")
             .With("three", "New", "Dev");
         fixture.Board.Refresh();
-        var stage = fixture.Board.StageHeaders.Single(header => header.Stage == "In progress");
-        var dev = fixture.Board.Rows.Single(row => row.Area == "Dev");
-        var raised = new List<string?>();
+        StageHeaderViewModel stage = fixture.Board.StageHeaders.Single(header => header.Stage == "In progress");
+        BoardRowViewModel dev = fixture.Board.Rows.Single(row => row.Area == "Dev");
+        List<string?> raised = new List<string?>();
         dev.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         fixture.Card("one")!.Lifecycle = SessionLifecycle.Running;

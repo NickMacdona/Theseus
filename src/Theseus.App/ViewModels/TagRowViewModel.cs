@@ -107,7 +107,7 @@ public sealed class TagRowViewModel : ObservableObject
 
     private IReadOnlyList<TagColourChoice> Choices()
     {
-        var current = _tags.ColourOf(Tag);
+        string current = _tags.ColourOf(Tag);
 
         return [.. TagPalette.Colours.Select(colour => new TagColourChoice(colour, new Command(_ => SetColour(colour)),
             string.Equals(colour, current, StringComparison.OrdinalIgnoreCase)))];

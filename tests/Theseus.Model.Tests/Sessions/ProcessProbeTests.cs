@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Sessions;
@@ -20,7 +21,7 @@ public class ProcessProbeTests
     [Test]
     public void GetStartFileTime_ReturnsNothingForAProcessThatHasExitedButIsStillHeld()
     {
-        using var held = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+        using Process held = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
             Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c exit 0") { UseShellExecute = false, CreateNoWindow = true })!;
         held.WaitForExit();
 
@@ -31,7 +32,7 @@ public class ProcessProbeTests
     [Test]
     public void AGoneProcess_IsSaidOnce()
     {
-        var told = new OnceEachProcess();
+        OnceEachProcess told = new OnceEachProcess();
 
         Assert.That(told.First(7232), Is.True);
         Assert.That(told.First(7232), Is.False, "the log was flooded with the same line every refresh");

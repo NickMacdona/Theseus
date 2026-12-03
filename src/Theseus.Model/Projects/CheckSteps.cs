@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// The independent check run without the owner's press (git-22, 2026-11-23: nothing Theseus makes waits on him): a verifier
+/// The independent check run without the owner's press: a verifier
 /// for each waiting build a scenario names, once its own session has stopped; one scenario writer for the builds none
 /// names, while none stands; and words for what is under way. A build none of these reaches is said in Waits for you, with the way on.
 /// </summary>
@@ -28,13 +28,13 @@ public static class CheckSteps
         ArgumentNullException.ThrowIfNull(pieces);
         ArgumentNullException.ThrowIfNull(isNamed);
 
-        var waiting = pieces.Where(piece => piece is { IsCurrentPiece: true, Card: not null }
+        List<PieceOfWork> waiting = pieces.Where(piece => piece is { IsCurrentPiece: true, Card: not null }
                                             && piece.Status.State == StageNodeState.HoldoutsNotRun).ToList();
-        var notChecked = waiting.Where(piece => piece.PendingVerifiers.Count == 0 && isChecked?.Invoke(piece) != true).ToList();
-        var unnamed = notChecked.Count(piece => !isNamed(piece));
-        var checking = waiting.Count(piece => piece.PendingVerifiers.Any(verifier => verifier.HasSession || verifier.IsStarting || verifier.IsHeadless));
+        List<PieceOfWork> notChecked = waiting.Where(piece => piece.PendingVerifiers.Count == 0 && isChecked?.Invoke(piece) != true).ToList();
+        int unnamed = notChecked.Count(piece => !isNamed(piece));
+        int checking = waiting.Count(piece => piece.PendingVerifiers.Any(verifier => verifier.HasSession || verifier.IsStarting || verifier.IsHeadless));
 
-        var underway = new List<string>();
+        List<string> underway = new List<string>();
 
         if (writerRunning && unnamed > 0)
         {

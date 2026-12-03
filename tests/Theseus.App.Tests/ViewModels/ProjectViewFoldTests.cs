@@ -40,7 +40,7 @@ public class ProjectViewFoldTests
     [Test]
     public void ABoxToggled_IsWrittenAtOnce_UnderItsProjectsKey()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         view.Toggle(Box(view, "stop-timing"));
         Assert.That(Stored(TheseusProject), Is.EqualTo(new[] { "stop-timing=open" }));
@@ -52,7 +52,7 @@ public class ProjectViewFoldTests
     [Test]
     public void CollapseAllAndExpandAll_WriteStar_AndDropTheBoxesOwnEntries()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.Toggle(Box(view, "stop-timing"));
 
         view.ExpandAllCommand.Execute(null);
@@ -65,7 +65,7 @@ public class ProjectViewFoldTests
     [Test]
     public void OpenWhatNeedsAttention_WritesEveryBox()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         view.OpenWhatNeedsAttentionCommand.Execute(null);
 
@@ -76,11 +76,11 @@ public class ProjectViewFoldTests
     [Test]
     public void ARestart_OpensEachBoxAsItWasLeft()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.ExpandAllCommand.Execute(null);
         view.Toggle(Box(view, "stop-timing"));
 
-        var restarted = _views.Theseus();
+        ProjectViewModel restarted = _views.Theseus();
 
         Assert.That(restarted.AllNodes.Where(node => !node.IsOpen).Select(node => node.Name), Is.EqualTo(new[] { "stop-timing" }));
     }
@@ -88,12 +88,12 @@ public class ProjectViewFoldTests
     [Test]
     public void ARowAddedAfterCollapseAll_IsFolded_AndAfterExpandAll_IsOpen()
     {
-        var view = _views.One("feature", Files("research.md"));
+        ProjectViewModel view = _views.One("feature", Files("research.md"));
         view.CollapseAllCommand.Execute(null);
 
-        var path = Path.Combine(_folder.Home(OneProject), "project.md");
+        string path = Path.Combine(_folder.Home(OneProject), "project.md");
         AddRow(path, "a-second-piece");
-        var refreshed = _views.Of(Read(_folder, OneProject), [Card(ACard)]);
+        ProjectViewModel refreshed = _views.Of(Read(_folder, OneProject), [Card(ACard)]);
 
         Assert.That(Box(refreshed, "a-second-piece").IsOpen, Is.False);
 
@@ -114,9 +114,9 @@ public class ProjectViewFoldTests
     [Test]
     public void ABoxThatBecomesWaitingOnYou_StaysFolded_AndShowsItInItsStatusAndStrip()
     {
-        var idle = _views.One("feature", Files("research.md"));
-        var asking = _views.One("feature", Files("research.md"), SessionLifecycle.NeedsAttention, idle);
-        var box = asking.AllNodes.Single();
+        ProjectViewModel idle = _views.One("feature", Files("research.md"));
+        ProjectViewModel asking = _views.One("feature", Files("research.md"), SessionLifecycle.NeedsAttention, idle);
+        PieceNodeViewModel box = asking.AllNodes.Single();
 
         Assert.That(box.IsOpen, Is.False);
         Assert.That(box.State, Is.EqualTo(StageNodeState.WaitingOnYou));

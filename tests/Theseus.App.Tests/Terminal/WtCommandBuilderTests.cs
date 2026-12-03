@@ -14,7 +14,7 @@ public class WtCommandBuilderTests
     [Test]
     public void Build_TargetsTheNamedWindowBeforeTheSubcommand()
     {
-        var argv = WtCommandBuilder.Build(Request()).ToList();
+        List<string> argv = WtCommandBuilder.Build(Request()).ToList();
 
         Assert.That(argv[0], Is.EqualTo("-w"));
         Assert.That(argv[1], Is.EqualTo("theseus"));
@@ -24,7 +24,7 @@ public class WtCommandBuilderTests
     [Test]
     public void Build_CarriesTitleColourAndDirectory()
     {
-        var argv = WtCommandBuilder.Build(Request()).ToList();
+        List<string> argv = WtCommandBuilder.Build(Request()).ToList();
 
         Assert.That(argv, Does.Contain("--title"));
         Assert.That(argv[argv.IndexOf("--title") + 1], Is.EqualTo("Contact form validation"));
@@ -35,8 +35,8 @@ public class WtCommandBuilderTests
     [Test]
     public void Build_PutsTheTargetAfterASeparator()
     {
-        var argv = WtCommandBuilder.Build(Request()).ToList();
-        var separator = argv.IndexOf("--");
+        List<string> argv = WtCommandBuilder.Build(Request()).ToList();
+        int separator = argv.IndexOf("--");
 
         Assert.That(separator, Is.GreaterThan(0));
         Assert.That(argv[separator + 1], Is.EqualTo(@"C:\dev\git\Theseus\Theseus.Launcher.exe"));
@@ -47,7 +47,7 @@ public class WtCommandBuilderTests
     [Test]
     public void Build_EscapesSemicolonsInATitleSoTheyDoNotStartANewTab()
     {
-        var argv = WtCommandBuilder.Build(Request(title: "A;B")).ToList();
+        List<string> argv = WtCommandBuilder.Build(Request(title: "A;B")).ToList();
 
         Assert.That(argv[argv.IndexOf("--title") + 1], Is.EqualTo(@"A\;B"));
     }
@@ -55,7 +55,7 @@ public class WtCommandBuilderTests
     [Test]
     public void Build_EscapesSemicolonsInAWorkingDirectory()
     {
-        var argv = WtCommandBuilder.Build(Request(workingDirectory: @"C:\odd;path")).ToList();
+        List<string> argv = WtCommandBuilder.Build(Request(workingDirectory: @"C:\odd;path")).ToList();
 
         Assert.That(argv[argv.IndexOf("-d") + 1], Is.EqualTo(@"C:\odd\;path"));
     }
@@ -63,7 +63,7 @@ public class WtCommandBuilderTests
     [Test]
     public void Build_LeavesOrdinaryTextUntouched()
     {
-        var argv = WtCommandBuilder.Build(Request(title: "Job queue migration")).ToList();
+        List<string> argv = WtCommandBuilder.Build(Request(title: "Job queue migration")).ToList();
 
         Assert.That(argv[argv.IndexOf("--title") + 1], Is.EqualTo("Job queue migration"));
     }
@@ -82,7 +82,7 @@ public class WtCommandBuilderTests
     [Test]
     public void Build_KeepsTheTitleTheApplicationWasGivenSoTheTabCanBeFoundAgain()
     {
-        var argv = WtCommandBuilder.Build(Request()).ToList();
+        List<string> argv = WtCommandBuilder.Build(Request()).ToList();
 
         Assert.That(argv, Does.Contain("--suppressApplicationTitle"));
         Assert.That(argv.IndexOf("--suppressApplicationTitle"), Is.LessThan(argv.IndexOf("--")));

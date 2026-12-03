@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Theseus.Tests.Running;
 
-/// <summary>Stream-json lines in the shapes Claude Code 2.1.331 wrote when measured on 2026-11-24, cut to what is read.</summary>
+/// <summary>Stream-json lines in the shapes Claude Code 2.1.331 wrote when measured, cut to what is read.</summary>
 internal static class StreamLines
 {
     public const string Init =

@@ -14,7 +14,7 @@ public static class SpecIdentity
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        var normal = text.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd();
+        string normal = text.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd();
 
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(normal)));
     }

@@ -20,7 +20,7 @@ public class ProjectWindowMarkupTests
     [Test]
     public void TheProjectView_HasNoBringWindowForwardButton_ItIsOnTheViewMenuOnly()
     {
-        var view = Load("Views", "ProjectView.xaml");
+        XDocument view = Load("Views", "ProjectView.xaml");
 
         Assert.That(view.Descendants().Attributes().Select(attribute => attribute.Value),
             Has.None.Contains("BringProjectWindowForwardCommand"));
@@ -30,7 +30,7 @@ public class ProjectWindowMarkupTests
     public void TheWindowMenu_HasBringProjectWindowForward_DisabledWithItsReasonWhenItCannot()
     {
         // A window command, so in Window beside Arrange windows (W32); disabled, not hidden, its tooltip saying why (W31).
-        var item = Load("MainWindow.xaml").Descendants(Presentation + "MenuItem")
+        XElement item = Load("MainWindow.xaml").Descendants(Presentation + "MenuItem")
             .Single(element => (string?)element.Attribute("Header") == "Win_dow")
             .Descendants(Presentation + "MenuItem")
             .Single(element => (string?)element.Attribute("Command") == "{Binding BringProjectWindowForwardCommand}");

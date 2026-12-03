@@ -6,7 +6,7 @@ namespace Theseus.Model.Stopping;
 
 /// <summary>
 /// Whether a session's turn ended on a network or server error that a later try can get past (2.4 W2): Claude Code
-/// retries inside a turn but not once it has ended, and on 2026-11-25 seven cards sat dead for half an hour each after a
+/// retries inside a turn but not once it has ended, and seven cards sat dead for half an hour each after a
 /// DNS outage. It marks such an ending with <c>isApiErrorMessage</c> and text that starts "API Error:". A sign-in, a usage
 /// limit, a payment or a refused request is never one: trying again cannot fix those, and only the owner can.
 /// </summary>
@@ -24,7 +24,7 @@ public static partial class TransportError
             return null;
         }
 
-        foreach (var line in lines.Split('\n').Reverse())
+        foreach (string? line in lines.Split('\n').Reverse())
         {
             if (Last(line) is { } last)
             {
@@ -52,22 +52,22 @@ public static partial class TransportError
 
         try
         {
-            using var document = JsonDocument.Parse(line);
-            var root = document.RootElement;
+            using JsonDocument document = JsonDocument.Parse(line);
+            JsonElement root = document.RootElement;
 
             if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("type", out var type) || type.GetString() is not ("user" or "assistant")
-                || (root.TryGetProperty("isSidechain", out var sidechain) && sidechain.ValueKind == JsonValueKind.True))
+                || !root.TryGetProperty("type", out JsonElement type) || type.GetString() is not ("user" or "assistant")
+                || (root.TryGetProperty("isSidechain", out JsonElement sidechain) && sidechain.ValueKind == JsonValueKind.True))
             {
                 return null;
             }
 
             // An error with no time cannot be counted against the cap, so it is not one Theseus acts on.
-            var parsed = DateTimeOffset.MinValue;
-            var dated = root.TryGetProperty("timestamp", out var stamp) && stamp.ValueKind == JsonValueKind.String
+            DateTimeOffset parsed = DateTimeOffset.MinValue;
+            bool dated = root.TryGetProperty("timestamp", out JsonElement stamp) && stamp.ValueKind == JsonValueKind.String
                         && DateTimeOffset.TryParse(stamp.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out parsed);
-            var isError = type.GetString() == "assistant"
-                          && root.TryGetProperty("isApiErrorMessage", out var flag) && flag.ValueKind == JsonValueKind.True;
+            bool isError = type.GetString() == "assistant"
+                          && root.TryGetProperty("isApiErrorMessage", out JsonElement flag) && flag.ValueKind == JsonValueKind.True;
 
             return (dated && isError && Text(root) is { } text && IsTransport(text), parsed);
         }
@@ -78,10 +78,10 @@ public static partial class TransportError
     }
 
     private static string? Text(JsonElement root) =>
-        root.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.Object
-        && message.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array
+        root.TryGetProperty("message", out JsonElement message) && message.ValueKind == JsonValueKind.Object
+        && message.TryGetProperty("content", out JsonElement content) && content.ValueKind == JsonValueKind.Array
             ? string.Join('\n', content.EnumerateArray()
-                .Where(block => block.ValueKind == JsonValueKind.Object && block.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String)
+                .Where(block => block.ValueKind == JsonValueKind.Object && block.TryGetProperty("text", out JsonElement text) && text.ValueKind == JsonValueKind.String)
                 .Select(block => block.GetProperty("text").GetString()))
             : null;
 

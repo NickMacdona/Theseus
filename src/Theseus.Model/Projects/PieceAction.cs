@@ -27,6 +27,6 @@ public enum PieceAction
     /// <summary>Add it to an objective in the project file.</summary>
     AddToObjective,
 
-    /// <summary>Check it now: the next step of a built piece's independent check (Nigel, 2026-11-28).</summary>
+    /// <summary>Check it now: the next step of a built piece's independent check.</summary>
     CheckNow,
 }

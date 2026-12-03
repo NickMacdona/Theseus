@@ -172,7 +172,7 @@ public sealed partial class ShellViewModel
 
     /// <summary>
     /// Times start-up and every step of a refresh, and tells the UI-lag heartbeat which step held the thread; set by the
-    /// app, so the heartbeat and start-up share it (Nigel, 2026-12-01).
+    /// app, so the heartbeat and start-up share it.
     /// </summary>
     public StepTimer Steps { get; set; } = new(TimeProvider.System, new StepLog(TheseusLog.Debug, TheseusLog.Information));
 
@@ -190,7 +190,7 @@ public sealed partial class ShellViewModel
         new ReconcileStep("projects", "Projects", WireProjects),
 
         // Again, now each card's project is set: sessions read it there, and a card that seemed in no project had its
-        // proposals wait for the owner (Nigel, 2026-11-24).
+        // proposals wait for the owner.
         new ReconcileStep("snapshot", "Board", () => PublishSnapshot(_published!), isDue: () => _published is not null),
         new ReconcileStep("regroup", "Board", Board.Regroup, isProjection: true),
         new ReconcileStep("pull requests", "Workstreams", SyncPullRequests),
@@ -240,7 +240,7 @@ public sealed partial class ShellViewModel
     /// </summary>
     public Action<string, string>? ExplainRefusal { get; set; }
 
-    // A refusal only in the status line read as "nothing happens" (Nigel, 2026-11-23).
+    // A refusal only in the status line read as "nothing happens".
     private void Refuse(string title, string text)
     {
         if (ExplainRefusal is { } explain)
@@ -355,7 +355,7 @@ public sealed partial class ShellViewModel
     /// <summary>Words every card's status again from the latest readings, without reading the repos' files again.</summary>
     private void ApplyCiStatus()
     {
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
             card.SetStatus(CiStatus is { } ci && card.StatusRepos.Count > 0 ? ci.StatusFor(card.StatusRepos) : Theseus.Model.CiStatus.CardStatus.None);
         }
@@ -391,7 +391,7 @@ public sealed partial class ShellViewModel
         {
             _motionAllowed = value;
 
-            foreach (var card in Board.Cards)
+            foreach (WorkstreamCardViewModel card in Board.Cards)
             {
                 card.MotionAllowed = value;
             }

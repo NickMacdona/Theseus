@@ -7,7 +7,7 @@ using static Theseus.Tests.Projects.ClarityFixtures;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// The objectives lens is the main view (Nigel, 2026-11-22): a project opens on it unless a choice is remembered, and
+/// The objectives lens is the main view: a project opens on it unless a choice is remembered, and
 /// every phase and objective carries a rolled-up mark with who is working on it and the three answers in its hover.
 /// </summary>
 [TestFixture]
@@ -30,7 +30,7 @@ public class ObjectivesLensTests
     {
         Assert.That(Bym(new MemorySettingsStore()).IsGroupedByObjectives, Is.True);
 
-        var remembered = new MemorySettingsStore();
+        MemorySettingsStore remembered = new MemorySettingsStore();
         remembered.Write(remembered.Read() with
         {
             ProjectGrouping = new Dictionary<string, ProjectViewGrouping> { [ClarityFixtures.Bym] = ProjectViewGrouping.Flow },
@@ -42,7 +42,7 @@ public class ObjectivesLensTests
     [Test]
     public void EachObjective_RollsUp_MetWaitingInProgressPartlyOrNotStarted()
     {
-        var view = Bym(new MemorySettingsStore());
+        ProjectViewModel view = Bym(new MemorySettingsStore());
         RollupState StateOf(string number) => view.AllObjectives.Single(heading => heading.Objective?.Number == number).Rollup!.State;
 
         Assert.That(StateOf("0.1"), Is.EqualTo(RollupState.Met));
@@ -55,7 +55,7 @@ public class ObjectivesLensTests
     [Test]
     public void AnObjectivesMark_NamesWhoIsWorkingOnIt_AndItsHoverGivesTheThreeAnswers()
     {
-        var heading = Bym(new MemorySettingsStore()).AllObjectives.Single(each => each.Objective?.Number == "1.4");
+        ObjectiveHeadingViewModel heading = Bym(new MemorySettingsStore()).AllObjectives.Single(each => each.Objective?.Number == "1.4");
 
         Assert.That(heading.RollupText, Does.Contain("BYM MCP W4 - MCP host and staff plugin"), "W4's session is busy");
         Assert.That(heading.Rollup!.ToolTip, Does.StartWith("In progress:"), "its builds' checks are Theseus's to start, not his");
@@ -64,7 +64,7 @@ public class ObjectivesLensTests
     [Test]
     public void APhase_RollsUpItsObjectivesTheSameWay()
     {
-        var phases = Bym(new MemorySettingsStore()).Phases;
+        IReadOnlyList<PhaseHeadingViewModel> phases = Bym(new MemorySettingsStore()).Phases;
 
         Assert.That(phases[0].Rollup.State, Is.EqualTo(RollupState.Met));
         Assert.That(phases[1].Rollup.State, Is.EqualTo(RollupState.WaitingForYou));
@@ -74,9 +74,9 @@ public class ObjectivesLensTests
     [Test]
     public void RecordedWork_WithNothingTicked_IsInProgress_NotNotStarted()
     {
-        var file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
+        ProjectFile file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
             + "- [ ] One.\n\n**Pipeline:** freeform\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n")).File!;
-        var next = ProjectViewFixtures.OnePiece(_folder, "feature", ProjectViewFixtures.Files("spec.md"), accepted: true);
+        PieceOfWork next = ProjectViewFixtures.OnePiece(_folder, "feature", ProjectViewFixtures.Files("spec.md"), accepted: true);
 
         Assert.That(next.Status.Text, Does.StartWith("Next:"));
         Assert.That(Rollup.Of(file.Objectives[0], [next], []).State, Is.EqualTo(RollupState.InProgress), "review of PR 5, finding 2");
@@ -85,7 +85,7 @@ public class ObjectivesLensTests
     [Test]
     public void TheWhoOfAMark_IsCappedAtTwoNames()
     {
-        var rollup = new Rollup(RollupState.InProgress, "● In progress", ["A", "B", "C", "D"], "tip");
+        Rollup rollup = new Rollup(RollupState.InProgress, "● In progress", ["A", "B", "C", "D"], "tip");
 
         Assert.That(rollup.Who, Is.EqualTo("A, B and 2 more"));
     }
@@ -93,7 +93,7 @@ public class ObjectivesLensTests
     [Test]
     public void AnOwnersWaitingLine_MakesItsObjectiveWaitForYou()
     {
-        var file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
+        ProjectFile file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
             + "- [x] One.\n- [ ] Two.\n      Waiting: owner: install the guard\n\n**Pipeline:** freeform\n"
             + "| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n")).File!;
 
@@ -105,9 +105,9 @@ public class ObjectivesLensTests
     public void AMetObjective_WithSomethingStillWaiting_SaysWaitingForYou()
     {
         // Review of item 6, finding 1: "✓ Met" above an orange list of things to do said two opposite things.
-        var file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
+        ProjectFile file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
             + "- [x] One.\n\n**Pipeline:** freeform\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n")).File!;
-        var piece = ProjectViewFixtures.OnePiece(_folder, "feature", ProjectViewFixtures.Files("spec.md"), accepted: true);
+        PieceOfWork piece = ProjectViewFixtures.OnePiece(_folder, "feature", ProjectViewFixtures.Files("spec.md"), accepted: true);
         WaitItem confirm = new(WaitKind.ConfirmReport, "It reported back.", [piece.Name]);
 
         Assert.That(Rollup.Of(file.Objectives[0], [piece], [confirm]).State, Is.EqualTo(RollupState.WaitingForYou));
@@ -117,7 +117,7 @@ public class ObjectivesLensTests
     public void AnObjectivesCount_SaysItCountsCriteriaMet_AndTheCriteriaAreListedUnderIt()
     {
         // Nigel, 2026-11-23: "1.4 says waiting for you 6/8 ... I have no idea what the 6/8 are."
-        var heading = Bym(new MemorySettingsStore()).AllObjectives.Single(each => each.Objective?.Number == "1.10");
+        ObjectiveHeadingViewModel heading = Bym(new MemorySettingsStore()).AllObjectives.Single(each => each.Objective?.Number == "1.10");
 
         Assert.Multiple(() =>
         {
@@ -131,11 +131,11 @@ public class ObjectivesLensTests
     [Test]
     public void ACriterionWaitingOnSomeone_SaysOnWhom()
     {
-        var file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
+        ProjectFile file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
             + "- [x] One.\n- [ ] Two.\n      Waiting: owner: install the guard\n\n**Pipeline:** freeform\n"
             + "| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n")).File!;
 
-        var criteria = CriterionViewModel.Of(file.Objectives[0], null);
+        IReadOnlyList<CriterionViewModel> criteria = CriterionViewModel.Of(file.Objectives[0], null);
 
         Assert.Multiple(() =>
         {
@@ -147,7 +147,7 @@ public class ObjectivesLensTests
     [Test]
     public void ACriterionWaitingOnTheOwnerAndOnWork_SaysEachApart()
     {
-        var file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
+        ProjectFile file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
             + "- [ ] One.\n      Waiting: owner: name the agent; work: the audit store; work: the staff bound\n\n**Pipeline:** freeform\n"
             + "| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n")).File!;
 

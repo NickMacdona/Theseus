@@ -14,13 +14,13 @@ public static class IssueTimeline
     {
         ArgumentNullException.ThrowIfNull(marks);
 
-        var ordered = marks.OrderBy(mark => mark.At).ToList();
-        var active = new Dictionary<string, (string Issue, DateTimeOffset Since)>(StringComparer.OrdinalIgnoreCase);
-        var spans = new List<IssueSpan>();
+        List<WorkMark> ordered = marks.OrderBy(mark => mark.At).ToList();
+        Dictionary<string, (string Issue, DateTimeOffset Since)> active = new Dictionary<string, (string Issue, DateTimeOffset Since)>(StringComparer.OrdinalIgnoreCase);
+        List<IssueSpan> spans = new List<IssueSpan>();
 
-        for (var index = 0; index < ordered.Count; index++)
+        for (int index = 0; index < ordered.Count; index++)
         {
-            var mark = ordered[index];
+            WorkMark mark = ordered[index];
 
             if (mark.Kind == WorkMarkKind.Start && !string.IsNullOrWhiteSpace(mark.Issue))
             {
@@ -31,8 +31,8 @@ public static class IssueTimeline
                 active.Remove(mark.SessionId);
             }
 
-            var current = active.Values.OrderByDescending(entry => entry.Since).Select(entry => entry.Issue).FirstOrDefault();
-            var end = index + 1 < ordered.Count ? ordered[index + 1].At : now;
+            string? current = active.Values.OrderByDescending(entry => entry.Since).Select(entry => entry.Issue).FirstOrDefault();
+            DateTimeOffset end = index + 1 < ordered.Count ? ordered[index + 1].At : now;
 
             if (current is not null && end > mark.At)
             {

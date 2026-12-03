@@ -27,7 +27,7 @@ public sealed record GateMarkViewModel(bool IsPassed, bool IsWaiting, string Too
             return null;
         }
 
-        var noun = piece.Pipeline == PipelineKind.Bug ? "rule" : "spec";
+        string noun = piece.Pipeline == PipelineKind.Bug ? "rule" : "spec";
 
         if (spec.AwaitsAcceptance)
         {

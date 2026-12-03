@@ -28,7 +28,7 @@ public sealed class KanbanRowViewModel : ObservableObject
         ToggleCommand = new Command(_ => IsFolded = !IsFolded);
         OpenCommand = new Command(_ => openProject(Source.Name), _ => Source.View is not null && Source.PutAway is null, this);
 
-        foreach (var column in cells.Select(cell => cell.Column).Distinct())
+        foreach (KanbanColumnViewModel? column in cells.Select(cell => cell.Column).Distinct())
         {
             column.PropertyChanged += (_, e) =>
             {
@@ -152,7 +152,7 @@ public sealed class KanbanRowViewModel : ObservableObject
     {
         Source = next.Source;
 
-        for (var index = 0; index < Cells.Count; index++)
+        for (int index = 0; index < Cells.Count; index++)
         {
             Cells[index].Adopt(next.Cells[index]);
         }
@@ -174,7 +174,7 @@ public sealed class KanbanRowViewModel : ObservableObject
     {
         _isFiltered = isFiltered;
 
-        foreach (var cell in Cells)
+        foreach (KanbanCellViewModel cell in Cells)
         {
             cell.Refiltered();
         }

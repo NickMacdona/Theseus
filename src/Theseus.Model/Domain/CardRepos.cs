@@ -1,7 +1,7 @@
 namespace Theseus.Model.Domain;
 
 /// <summary>
-/// The repositories a card covers, found from its extra directories (card-branches, Nigel 2026-11-18). A workstream
+/// The repositories a card covers, found from its extra directories. A workstream
 /// may span repos on one branch name with a worktree per repo, so a card is not one repository; the owner's
 /// convention already lists a card's worktrees among its extra directories, and a session can only work where it has
 /// been given access, so that list is where a card's repos are declared.
@@ -16,12 +16,12 @@ public static class CardRepos
     {
         ArgumentNullException.ThrowIfNull(addDirectories);
 
-        var found = new List<string>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        List<string> found = new List<string>();
+        HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var directory in addDirectories.Where(directory => !string.IsNullOrWhiteSpace(directory) && !IsNetwork(directory)))
+        foreach (string? directory in addDirectories.Where(directory => !string.IsNullOrWhiteSpace(directory) && !IsNetwork(directory)))
         {
-            foreach (var root in RootsFrom(directory))
+            foreach (string root in RootsFrom(directory))
             {
                 if (seen.Add(RealLocation(root)))
                 {
@@ -43,7 +43,7 @@ public static class CardRepos
     /// <summary>Where a repository really is, so a link or junction to it does not count it twice (F3).</summary>
     private static string RealLocation(string root)
     {
-        var trimmed = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string trimmed = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
         try
         {

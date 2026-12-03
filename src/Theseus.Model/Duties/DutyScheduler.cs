@@ -35,8 +35,8 @@ public static class DutyScheduler
     private static DutyDecision Decide(Duty duty, DutyCard? card, DutySettings settings, DateTimeOffset nowUtc, TimeZoneInfo zone,
         Func<Duty, bool>? criterionTicked)
     {
-        var local = TimeZoneInfo.ConvertTime(nowUtc, zone);
-        var today = DateOnly.FromDateTime(local.DateTime);
+        DateTimeOffset local = TimeZoneInfo.ConvertTime(nowUtc, zone);
+        DateOnly today = DateOnly.FromDateTime(local.DateTime);
 
         // A card missing from the board is more often a board still loading than a card gone, so nothing ends for it.
         if (card is null)
@@ -59,8 +59,8 @@ public static class DutyScheduler
             return new DutyDecision(duty, DutyAction.End, $"its criterion was ticked: {duty.End.Criterion}");
         }
 
-        var state = duty.State;
-        var runNow = state.RunNowRequested;
+        DutyRunState state = duty.State;
+        bool runNow = state.RunNowRequested;
 
         if (state.DeliveredUtc is not null || (duty.IsPaused && !runNow) || (!runNow && nowUtc < state.NextDueUtc))
         {
@@ -87,7 +87,7 @@ public static class DutyScheduler
             return Skip(duty, "stopped by you");
         }
 
-        var cap = duty.DailyRunCap ?? settings.DailyRunCap;
+        int cap = duty.DailyRunCap ?? settings.DailyRunCap;
 
         if (state.RunsOn(today) >= cap)
         {
@@ -124,7 +124,7 @@ public static class DutyScheduler
             return Wait(duty, "its session is in a state Theseus cannot read");
         }
 
-        var missed = nowUtc < state.NextDueUtc ? 0 : duty.Cadence.CountBetween(duty.SetUtc, state.NextDueUtc, nowUtc, zone);
+        int missed = nowUtc < state.NextDueUtc ? 0 : duty.Cadence.CountBetween(duty.SetUtc, state.NextDueUtc, nowUtc, zone);
 
         return new DutyDecision(duty, DutyAction.Run, string.Empty, missed);
     }
@@ -138,7 +138,7 @@ public static class DutyScheduler
     {
         ArgumentNullException.ThrowIfNull(duty);
 
-        var state = duty.State;
+        DutyRunState state = duty.State;
 
         if (state.DeliveredUtc is not { } given)
         {
@@ -157,7 +157,7 @@ public static class DutyScheduler
 
         // A short turn can start and end between two looks, so a status change since the run was given counts as taking it.
         // A status change alone is not enough: an idle notice changes it too. The tell must also have been taken.
-        var seen = state.SeenWorking || card.IsBusy || (card.StatusSinceUtc > given && !card.TellWaiting);
+        bool seen = state.SeenWorking || card.IsBusy || (card.StatusSinceUtc > given && !card.TellWaiting);
 
         if (seen && !card.IsBusy)
         {

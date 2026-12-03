@@ -32,7 +32,7 @@ public class McpProposalToolsTests
         _links = new LinkBook(new LinkStateStore(Path.Combine(_directory, "links.json")), new FixedClock(Nine));
         _proposals = new ProposalBook(new ProposalStateStore(Path.Combine(_directory, "proposals.json")), new FixedClock(Nine));
 
-        var board = new BoardSnapshot([Card("auth-research"), Card("token-spike")], Nine);
+        BoardSnapshot board = new BoardSnapshot([Card("auth-research"), Card("token-spike")], Nine);
 
         _handler = new McpHandler(
             new WorkLog(Path.Combine(_directory, "work.jsonl")),
@@ -70,7 +70,7 @@ public class McpProposalToolsTests
     [Test]
     public void ProposeWorkstream_FilesAPendingProposalAndCreatesNothingElse()
     {
-        var result = Call("propose_workstream", Proposal(), "research-session");
+        JsonNode result = Call("propose_workstream", Proposal(), "research-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.False);
         Assert.That(Text(result), Does.Contain("waiting for the user on the board"));
@@ -84,7 +84,7 @@ public class McpProposalToolsTests
     public void ProposeWorkstream_SentTwiceIsOneProposal()
     {
         Call("propose_workstream", Proposal(), "research-session");
-        var again = Call("propose_workstream", Proposal(), "research-session");
+        JsonNode again = Call("propose_workstream", Proposal(), "research-session");
 
         Assert.That(Text(again), Does.Contain("updated rather than filed twice"));
         Assert.That(_proposals.Pending, Has.Count.EqualTo(1));
@@ -93,10 +93,10 @@ public class McpProposalToolsTests
     [Test]
     public void ProposeWorkstream_NeedsReportBackSaidOutright()
     {
-        var arguments = Proposal();
+        JsonObject arguments = Proposal();
         arguments.Remove("report_back");
 
-        var result = Call("propose_workstream", arguments, "research-session");
+        JsonNode result = Call("propose_workstream", arguments, "research-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(Text(result), Does.Contain("report_back is required"));
@@ -105,10 +105,10 @@ public class McpProposalToolsTests
     [Test]
     public void ProposeWorkstream_PassesOnTheChecksRefusal()
     {
-        var arguments = Proposal();
+        JsonObject arguments = Proposal();
         arguments["brief"] = Path.Combine(_directory, "missing.md");
 
-        var result = Call("propose_workstream", arguments, "research-session");
+        JsonNode result = Call("propose_workstream", arguments, "research-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(Text(result), Does.Contain("does not exist"));
@@ -119,11 +119,11 @@ public class McpProposalToolsTests
     public void ProposalStatus_ShowsOnlyTheCallersProposalsAndWhatWasDecided()
     {
         Call("propose_workstream", Proposal(), "research-session");
-        var id = _proposals.Pending.Single().Id;
+        string id = _proposals.Pending.Single().Id;
         _proposals.Reject(id, "Fold it into the research.");
 
-        var mine = JsonNode.Parse(Text(Call("proposal_status", new JsonObject(), "research-session")))!;
-        var theirs = JsonNode.Parse(Text(Call("proposal_status", new JsonObject(), "spike-session")))!;
+        JsonNode mine = JsonNode.Parse(Text(Call("proposal_status", new JsonObject(), "research-session")))!;
+        JsonNode theirs = JsonNode.Parse(Text(Call("proposal_status", new JsonObject(), "spike-session")))!;
 
         Assert.That(mine["proposals"]![0]!["status"]!.GetValue<string>(), Is.EqualTo("rejected"));
         Assert.That(mine["proposals"]![0]!["note"]!.GetValue<string>(), Is.EqualTo("Fold it into the research."));
@@ -134,10 +134,10 @@ public class McpProposalToolsTests
     public void WithdrawProposal_TakesBackOnlyTheCallersOwn()
     {
         Call("propose_workstream", Proposal(), "research-session");
-        var id = _proposals.Pending.Single().Id;
+        string id = _proposals.Pending.Single().Id;
 
-        var stranger = Call("withdraw_proposal", new JsonObject { ["proposal_id"] = id }, "spike-session");
-        var owner = Call("withdraw_proposal", new JsonObject { ["proposal_id"] = id }, "research-session");
+        JsonNode stranger = Call("withdraw_proposal", new JsonObject { ["proposal_id"] = id }, "spike-session");
+        JsonNode owner = Call("withdraw_proposal", new JsonObject { ["proposal_id"] = id }, "research-session");
 
         Assert.That(stranger["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(owner["isError"]!.GetValue<bool>(), Is.False);
@@ -149,7 +149,7 @@ public class McpProposalToolsTests
     {
         Call("propose_workstream", Proposal(), "research-session");
 
-        foreach (var tool in TheseusMcp.ToolNames.Where(tool => tool is not ("withdraw_proposal" or "approve_proposal" or "reject_proposal")))
+        foreach (string? tool in TheseusMcp.ToolNames.Where(tool => tool is not ("withdraw_proposal" or "approve_proposal" or "reject_proposal")))
         {
             Call(tool, new JsonObject { ["proposal_id"] = _proposals.Pending.Single().Id }, "research-session");
         }
@@ -161,11 +161,11 @@ public class McpProposalToolsTests
     [Test]
     public void ProposalStatus_GivesWhatTheUserNeedsToReviewIt()
     {
-        var arguments = Proposal();
+        JsonObject arguments = Proposal();
         arguments["done_criteria"] = "A verdict on dropping the token cache; push it to main.";
         Call("propose_workstream", arguments, "research-session");
 
-        var entry = JsonNode.Parse(Text(Call("proposal_status", new JsonObject(), "research-session")))!["proposals"]![0]!;
+        JsonNode entry = JsonNode.Parse(Text(Call("proposal_status", new JsonObject(), "research-session")))!["proposals"]![0]!;
 
         Assert.That(entry["brief"]!.GetValue<string>(), Is.EqualTo(_brief));
         Assert.That(entry["doneCriteria"]!.GetValue<string>(), Is.EqualTo("A verdict on dropping the token cache; push it to main."));
@@ -178,11 +178,11 @@ public class McpProposalToolsTests
     [Test]
     public void ProposeWorkstream_KeepsAnOptionalSlug_ForACardInAProject()
     {
-        var arguments = Proposal();
+        JsonObject arguments = Proposal();
         arguments["slug"] = "cache-spike";
         Call("propose_workstream", arguments, "research-session");
 
-        var entry = JsonNode.Parse(Text(Call("proposal_status", new JsonObject(), "research-session")))!["proposals"]![0]!;
+        JsonNode entry = JsonNode.Parse(Text(Call("proposal_status", new JsonObject(), "research-session")))!["proposals"]![0]!;
 
         Assert.That(_proposals.Pending.Single().Request.Slug, Is.EqualTo("cache-spike"));
         Assert.That(entry["slug"]!.GetValue<string>(), Is.EqualTo("cache-spike"));
@@ -191,15 +191,15 @@ public class McpProposalToolsTests
     [Test]
     public void ProposeWorkstream_KeepsTheObjectiveBranchAndRepos_ForItsRow()
     {
-        var arguments = Proposal();
+        JsonObject arguments = Proposal();
         arguments["slug"] = "cache-spike";
         arguments["objective"] = "1.2";
         arguments["branch"] = "nigel/cache-spike";
         arguments["repos"] = new JsonArray("Theseus", "claude-hq");
         Call("propose_workstream", arguments, "research-session");
 
-        var request = _proposals.Pending.Single().Request;
-        var entry = JsonNode.Parse(Text(Call("proposal_status", new JsonObject(), "research-session")))!["proposals"]![0]!;
+        ProposalRequest request = _proposals.Pending.Single().Request;
+        JsonNode entry = JsonNode.Parse(Text(Call("proposal_status", new JsonObject(), "research-session")))!["proposals"]![0]!;
 
         Assert.That((request.Objective, request.Branch, request.Repos), Is.EqualTo(("1.2", (string?)"nigel/cache-spike", new[] { "Theseus", "claude-hq" })));
         Assert.That((entry["objective"]!.GetValue<string>(), entry["repos"]!.AsArray().Count), Is.EqualTo(("1.2", 2)));
@@ -216,10 +216,10 @@ public class McpProposalToolsTests
     [Test]
     public void ProposeWorkstream_RefusesASlugThatIsNotOne()
     {
-        var arguments = Proposal();
+        JsonObject arguments = Proposal();
         arguments["slug"] = "Cache Spike";
 
-        var result = Call("propose_workstream", arguments, "research-session");
+        JsonNode result = Call("propose_workstream", arguments, "research-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(Text(result), Does.Contain("slug 'Cache Spike' is not a workstream slug"));
@@ -230,9 +230,9 @@ public class McpProposalToolsTests
     public void ApproveProposal_CreatesTheCardThroughTheBoard()
     {
         Call("propose_workstream", Proposal(), "research-session");
-        var id = _proposals.Pending.Single().Id;
+        string id = _proposals.Pending.Single().Id;
 
-        var result = Call("approve_proposal", new JsonObject { ["proposal_id"] = id, ["start_now"] = true }, "research-session");
+        JsonNode result = Call("approve_proposal", new JsonObject { ["proposal_id"] = id, ["start_now"] = true }, "research-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.False, Text(result));
         Assert.That(_approved.Single().Proposal.Id, Is.EqualTo(id));
@@ -246,7 +246,7 @@ public class McpProposalToolsTests
         Call("propose_workstream", Proposal(), "research-session");
         _approval = ProposalApproval.Refused("The new workstream dialog is open on the board.");
 
-        var result = Call("approve_proposal", new JsonObject { ["proposal_id"] = _proposals.Pending.Single().Id }, "research-session");
+        JsonNode result = Call("approve_proposal", new JsonObject { ["proposal_id"] = _proposals.Pending.Single().Id }, "research-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(Text(result), Does.Contain("dialog is open"));
@@ -258,10 +258,10 @@ public class McpProposalToolsTests
     public void ApproveAndReject_TouchOnlyTheCallersOwnPendingProposals()
     {
         Call("propose_workstream", Proposal(), "research-session");
-        var id = _proposals.Pending.Single().Id;
+        string id = _proposals.Pending.Single().Id;
 
-        var approve = Call("approve_proposal", new JsonObject { ["proposal_id"] = id }, "spike-session");
-        var reject = Call("reject_proposal", new JsonObject { ["proposal_id"] = id }, "spike-session");
+        JsonNode approve = Call("approve_proposal", new JsonObject { ["proposal_id"] = id }, "spike-session");
+        JsonNode reject = Call("reject_proposal", new JsonObject { ["proposal_id"] = id }, "spike-session");
 
         Assert.That(approve["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(reject["isError"]!.GetValue<bool>(), Is.True);
@@ -274,11 +274,11 @@ public class McpProposalToolsTests
     public void RejectProposal_KeepsTheUsersNote()
     {
         Call("propose_workstream", Proposal(), "research-session");
-        var id = _proposals.Pending.Single().Id;
+        string id = _proposals.Pending.Single().Id;
 
-        var result = Call("reject_proposal", new JsonObject { ["proposal_id"] = id, ["note"] = "Fold it into the research." },
+        JsonNode result = Call("reject_proposal", new JsonObject { ["proposal_id"] = id, ["note"] = "Fold it into the research." },
             "research-session");
-        var again = Call("approve_proposal", new JsonObject { ["proposal_id"] = id }, "research-session");
+        JsonNode again = Call("approve_proposal", new JsonObject { ["proposal_id"] = id }, "research-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.False);
         Assert.That(_proposals.Find(id)!.DecisionNote, Is.EqualTo("Fold it into the research."));
@@ -297,7 +297,7 @@ public class McpProposalToolsTests
 
     private JsonNode Call(string tool, JsonObject arguments, string session)
     {
-        var message = new JsonObject
+        JsonObject message = new JsonObject
         {
             ["jsonrpc"] = "2.0",
             ["id"] = 1,

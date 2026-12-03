@@ -30,7 +30,7 @@ public static class TimeExcel
         ArgumentNullException.ThrowIfNull(about);
         ArgumentNullException.ThrowIfNull(output);
 
-        using var book = new XLWorkbook();
+        using XLWorkbook book = new XLWorkbook();
 
         Summary(book.AddWorksheet("Summary"), table);
         Rows(book.AddWorksheet("Rows"), facts, grain);
@@ -46,31 +46,31 @@ public static class TimeExcel
 
     private static void Summary(IXLWorksheet sheet, TimeTable table)
     {
-        var headings = TimeColumns.SummaryHeadings(table);
-        var labelColumns = headings.Count - table.Measures.Count;
+        IReadOnlyList<string> headings = TimeColumns.SummaryHeadings(table);
+        int labelColumns = headings.Count - table.Measures.Count;
 
-        for (var column = 0; column < headings.Count; column++)
+        for (int column = 0; column < headings.Count; column++)
         {
             sheet.Cell(1, column + 1).Value = headings[column];
         }
 
         sheet.Row(1).Style.Font.Bold = true;
         sheet.Outline.SummaryVLocation = XLOutlineSummaryVLocation.Top;
-        var line = 2;
+        int line = 2;
 
-        foreach (var row in TimeColumns.SummaryRows(table))
+        foreach (TimeRow row in TimeColumns.SummaryRows(table))
         {
-            var cells = TimeColumns.SummaryCells(table, row);
+            IReadOnlyList<string> cells = TimeColumns.SummaryCells(table, row);
 
-            for (var column = 0; column < labelColumns; column++)
+            for (int column = 0; column < labelColumns; column++)
             {
                 sheet.Cell(line, column + 1).Value = cells[column];
             }
 
-            for (var index = 0; index < table.Measures.Count; index++)
+            for (int index = 0; index < table.Measures.Count; index++)
             {
-                var cell = sheet.Cell(line, labelColumns + index + 1);
-                var value = row[table.Measures[index]];
+                IXLCell cell = sheet.Cell(line, labelColumns + index + 1);
+                TimeCell value = row[table.Measures[index]];
 
                 if (value.Value is { } number)
                 {
@@ -132,7 +132,7 @@ public static class TimeExcel
                     .OrderBy(group => group.Key.Day).ThenBy(group => group.First().CardTitle, StringComparer.OrdinalIgnoreCase)
                     .Select(group =>
                     {
-                        var first = group.First();
+                        TimeFact first = group.First();
 
                         return new object?[]
                         {
@@ -167,7 +167,7 @@ public static class TimeExcel
 
     private static void About(IXLWorksheet sheet, TimeTable table, TimeExcelGrain grain, IReadOnlyList<string> about, DateTimeOffset made)
     {
-        var filter = table.Query.Filter;
+        TimeFilter filter = table.Query.Filter;
         List<(string Name, string Value)> lines =
         [
             ("Made", made.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture)),
@@ -184,7 +184,7 @@ public static class TimeExcel
             ("Note", "Attended and machine time are never added together."),
         ];
 
-        for (var index = 0; index < lines.Count; index++)
+        for (int index = 0; index < lines.Count; index++)
         {
             sheet.Cell(index + 1, 1).Value = lines[index].Name;
             sheet.Cell(index + 1, 2).Value = lines[index].Value;
@@ -198,16 +198,16 @@ public static class TimeExcel
 
     private static void WriteTable(IXLWorksheet sheet, List<string> headings, List<object?[]> rows, string name)
     {
-        for (var column = 0; column < headings.Count; column++)
+        for (int column = 0; column < headings.Count; column++)
         {
             sheet.Cell(1, column + 1).Value = headings[column];
         }
 
-        for (var line = 0; line < rows.Count; line++)
+        for (int line = 0; line < rows.Count; line++)
         {
-            for (var column = 0; column < headings.Count; column++)
+            for (int column = 0; column < headings.Count; column++)
             {
-                var cell = sheet.Cell(line + 2, column + 1);
+                IXLCell cell = sheet.Cell(line + 2, column + 1);
 
                 switch (rows[line][column])
                 {
@@ -232,7 +232,7 @@ public static class TimeExcel
         }
 
         // A table needs at least one data row, so an empty export carries one blank row rather than no table at all.
-        var last = Math.Max(rows.Count, 1) + 1;
+        int last = Math.Max(rows.Count, 1) + 1;
         sheet.Range(1, 1, last, headings.Count).CreateTable(name);
         sheet.SheetView.FreezeRows(1);
         sheet.Columns().AdjustToContents();

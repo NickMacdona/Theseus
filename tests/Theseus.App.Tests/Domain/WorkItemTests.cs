@@ -23,13 +23,13 @@ public class WorkItemTests
     [Test]
     public void Record_KeepsTitlesPerCardAndAcrossARestart()
     {
-        var book = new WorkItemBook(_path);
+        WorkItemBook book = new WorkItemBook(_path);
 
         book.Record(new WorkItem("auth", WorkItemKind.Jira, "kite-680", "Mandatory 2FA", null, Nine));
         book.Record(new WorkItem("auth", WorkItemKind.PullRequest, "#22174", "Enforce 2FA at sign-in", null, Nine));
         book.Record(new WorkItem("other", WorkItemKind.Jira, "KITE-1", "Elsewhere", null, Nine));
 
-        var reopened = new WorkItemBook(_path).For("auth");
+        IReadOnlyList<WorkItem> reopened = new WorkItemBook(_path).For("auth");
 
         Assert.That(reopened.Select(item => (item.Kind, item.Id, item.Title)), Is.EqualTo(new[]
         {
@@ -41,7 +41,7 @@ public class WorkItemTests
     [Test]
     public void Record_AgainUpdatesTheTitleAndKeepsOneEntry()
     {
-        var book = new WorkItemBook(_path);
+        WorkItemBook book = new WorkItemBook(_path);
 
         book.Record(new WorkItem("auth", WorkItemKind.Jira, "KITE-680", "Old title", null, Nine));
         book.Record(new WorkItem("auth", WorkItemKind.Jira, "KITE-680", "New title", null, Nine));
@@ -52,11 +52,11 @@ public class WorkItemTests
     [Test]
     public void ATitle_BelongsToTheItemSoEveryCardCarryingItShowsIt()
     {
-        var book = new WorkItemBook(_path);
+        WorkItemBook book = new WorkItemBook(_path);
 
         book.Record(new WorkItem(WorkItemBook.NoCard, WorkItemKind.Jira, "kite-680", "Mandatory 2FA", null, Nine));
 
-        var rows = CardItemRows.Jira(["KITE-680"], book.For("any-card"), null, key => book.TitleOf(WorkItemKind.Jira, key));
+        IReadOnlyList<CardItemRow> rows = CardItemRows.Jira(["KITE-680"], book.For("any-card"), null, key => book.TitleOf(WorkItemKind.Jira, key));
 
         Assert.Multiple(() =>
         {
@@ -69,7 +69,7 @@ public class WorkItemTests
     [Test]
     public void Record_RefusesAPullRequestThatIsNotANumber()
     {
-        var refusal = new WorkItemBook(_path).Record(new WorkItem("auth", WorkItemKind.PullRequest, "main", "x", null, Nine));
+        string? refusal = new WorkItemBook(_path).Record(new WorkItem("auth", WorkItemKind.PullRequest, "main", "x", null, Nine));
 
         Assert.That(refusal, Does.Contain("number"));
     }
@@ -77,7 +77,7 @@ public class WorkItemTests
     [Test]
     public void JiraRows_GiveEveryKeyWithItsTitleAndAddress()
     {
-        var rows = CardItemRows.Jira(["KITE-680", "KITE-681"],
+        IReadOnlyList<CardItemRow> rows = CardItemRows.Jira(["KITE-680", "KITE-681"],
             [new WorkItem("auth", WorkItemKind.Jira, "KITE-680", "Mandatory 2FA", null, Nine),
              new WorkItem("auth", WorkItemKind.Jira, "KITE-900", "Raised by the session", null, Nine)],
             "https://example.atlassian.net");
@@ -92,7 +92,7 @@ public class WorkItemTests
     [Test]
     public void PullRequestRows_AddTitlesToTheMentionedOnes()
     {
-        var rows = CardItemRows.PullRequests([new PullRequestLink(22174, "https://tfs/pr/22174")],
+        IReadOnlyList<CardItemRow> rows = CardItemRows.PullRequests([new PullRequestLink(22174, "https://tfs/pr/22174")],
             [new WorkItem("auth", WorkItemKind.PullRequest, "22174", "Enforce 2FA", null, Nine)]);
 
         Assert.That(rows.Single().Display, Is.EqualTo("PR 22174   Enforce 2FA"));
@@ -110,13 +110,13 @@ public class WorkItemTests
     [Test]
     public void Branch_OfAWorktreeIsItsOwn()
     {
-        var root = Directory.CreateTempSubdirectory("theseus-branch-").FullName;
+        string root = Directory.CreateTempSubdirectory("theseus-branch-").FullName;
 
         try
         {
-            var gitDirectory = Directory.CreateDirectory(Path.Combine(root, "main", ".git", "worktrees", "ledger")).FullName;
+            string gitDirectory = Directory.CreateDirectory(Path.Combine(root, "main", ".git", "worktrees", "ledger")).FullName;
             File.WriteAllText(Path.Combine(gitDirectory, "HEAD"), "ref: refs/heads/nigel/ledger\n");
-            var worktree = Directory.CreateDirectory(Path.Combine(root, "features", "ledger", "repo", "src")).FullName;
+            string worktree = Directory.CreateDirectory(Path.Combine(root, "features", "ledger", "repo", "src")).FullName;
             File.WriteAllText(Path.Combine(root, "features", "ledger", "repo", ".git"), $"gitdir: {gitDirectory}\n");
 
             Assert.That(GitBranchReader.Read(worktree), Is.EqualTo("nigel/ledger"));

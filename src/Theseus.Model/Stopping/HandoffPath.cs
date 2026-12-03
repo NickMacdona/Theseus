@@ -53,13 +53,13 @@ public static class HandoffPath
     {
         ArgumentNullException.ThrowIfNull(workstream);
 
-        var candidates = Roots(workstream)
+        List<FileInfo> candidates = Roots(workstream)
             .SelectMany(SearchedDirectories)
             .SelectMany(CandidatesIn)
             .DistinctBy(file => file.FullName, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var named = candidates
+        List<FileInfo> named = candidates
             .Where(file => Names(file.Name, workstream))
             .OrderByDescending(file => file.LastWriteTimeUtc)
             .ToList();
@@ -122,7 +122,7 @@ public static class HandoffPath
     {
         yield return root;
 
-        foreach (var child in Children(root))
+        foreach (string child in Children(root))
         {
             yield return child;
         }
@@ -143,7 +143,7 @@ public static class HandoffPath
 
     private static bool IsWorthSearching(string directory)
     {
-        var name = Path.GetFileName(directory);
+        string name = Path.GetFileName(directory);
 
         return !name.StartsWith('.') && !UninterestingDirectories.Contains(name, StringComparer.OrdinalIgnoreCase);
     }

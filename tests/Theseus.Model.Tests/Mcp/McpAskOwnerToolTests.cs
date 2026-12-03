@@ -43,14 +43,14 @@ public class McpAskOwnerToolTests
     [Test]
     public void AQuestion_IsKeptForTheCallingSession_AndTheBoardIsTold()
     {
-        var result = Call(new JsonObject
+        JsonNode result = Call(new JsonObject
         {
             ["question"] = "Push the branch now?",
             ["options"] = new JsonArray("Yes", "Later"),
             ["why"] = "CI is idle",
         });
 
-        var question = _store.Read(SessionId)!;
+        OwnerQuestion question = _store.Read(SessionId)!;
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.False);
         Assert.That((question.Text, question.IsGuess, question.Why, question.AskedUtc), Is.EqualTo(("Push the branch now?", false, "CI is idle", Nine)));
@@ -69,7 +69,7 @@ public class McpAskOwnerToolTests
     {
         _handler.IsUnattended = sessionId => sessionId == SessionId;
 
-        var text = Text(Call(new JsonObject { ["question"] = "Push now?", ["options"] = new JsonArray("Push now", "Wait") }));
+        string text = Text(Call(new JsonObject { ["question"] = "Push now?", ["options"] = new JsonArray("Push now", "Wait") }));
 
         Assert.Multiple(() =>
         {
@@ -101,7 +101,7 @@ public class McpAskOwnerToolTests
     [TestCase("   ")]
     public void NoQuestion_IsRefused(string? question)
     {
-        var arguments = new JsonObject();
+        JsonObject arguments = new JsonObject();
 
         if (question is not null)
         {
@@ -115,7 +115,7 @@ public class McpAskOwnerToolTests
     [Test]
     public void AQuestionWithNoOptions_IsRefused_SinceTheOwnerNeedsAnAnswerToPress()
     {
-        var result = Call(new JsonObject { ["question"] = "Push now?" });
+        JsonNode result = Call(new JsonObject { ["question"] = "Push now?" });
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(Text(result), Does.Contain("give 2 to 4 options"));
@@ -157,9 +157,9 @@ public class McpAskOwnerToolTests
     [Test]
     public void AQuestionThatCannotBeRecorded_IsRefused_RatherThanSaidToBeShown()
     {
-        var tool = new AskOwnerTool(_store, () => Nine);
+        AskOwnerTool tool = new AskOwnerTool(_store, () => Nine);
 
-        var (text, isError) = tool.Call(new McpSession("not-a-session-id", "ledger-mcp", "LEDGER MCP"), new JsonObject { ["question"] = "Push now?", ["options"] = new JsonArray("Push now", "Wait") });
+        (string? text, bool isError) = tool.Call(new McpSession("not-a-session-id", "ledger-mcp", "LEDGER MCP"), new JsonObject { ["question"] = "Push now?", ["options"] = new JsonArray("Push now", "Wait") });
 
         Assert.That(isError, Is.True);
         Assert.That(text, Does.Contain("could not be recorded"));
@@ -168,9 +168,9 @@ public class McpAskOwnerToolTests
     [Test]
     public void TheToolIsListed_AndApprovedInAdvance()
     {
-        var response = _handler.Handle(SessionId,
+        McpResponse response = _handler.Handle(SessionId,
             new JsonObject { ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = "tools/list" }.ToJsonString(), null);
-        var names = JsonNode.Parse(response.Body!)!["result"]!["tools"]!.AsArray().Select(tool => tool!["name"]!.GetValue<string>());
+        IEnumerable<string> names = JsonNode.Parse(response.Body!)!["result"]!["tools"]!.AsArray().Select(tool => tool!["name"]!.GetValue<string>());
 
         Assert.That(names, Does.Contain(AskOwnerTool.Name));
         Assert.That(TheseusMcp.PreApproved, Does.Contain(AskOwnerTool.Name), "asking the owner changes nothing on the board he has to approve");
@@ -178,7 +178,7 @@ public class McpAskOwnerToolTests
 
     private JsonNode Call(JsonObject arguments)
     {
-        var message = new JsonObject
+        JsonObject message = new JsonObject
         {
             ["jsonrpc"] = "2.0",
             ["id"] = 1,

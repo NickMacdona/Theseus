@@ -71,7 +71,7 @@ public sealed class CardRunCommands
         ArgumentNullException.ThrowIfNull(chosen);
         ArgumentNullException.ThrowIfNull(projects);
 
-        var covered = Covered(projects);
+        HashSet<string> covered = Covered(projects);
 
         if (StopProject is { } stopProject && projects.Count > 0)
         {
@@ -79,14 +79,14 @@ public sealed class CardRunCommands
 
             StopSelected([.. chosen.Where(card => !covered.Contains(card.Key))], []);
 
-            foreach (var project in ticked)
+            foreach (ProjectCardViewModel project in ticked)
             {
                 stopProject(project);
             }
 
             return;
         }
-        var own = chosen.Where(card => card.IsLive && !covered.Contains(card.Key)).ToList();
+        List<WorkstreamCardViewModel> own = chosen.Where(card => card.IsLive && !covered.Contains(card.Key)).ToList();
 
         if (!Allowed(own, "Stop"))
         {
@@ -127,7 +127,7 @@ public sealed class CardRunCommands
         // In a project sessions restart done cards, so the owner's ▶ is a plain start (sessions-run-the-project item 17).
         if (card.StopReason?.Kind == WhyStoppedKind.Done && card.Workstream.Project is null)
         {
-            var more = _askText?.Invoke("Restart for more work", $"What more work is there for {card.Title}?", string.Empty);
+            string? more = _askText?.Invoke("Restart for more work", $"What more work is there for {card.Title}?", string.Empty);
 
             if (!string.IsNullOrWhiteSpace(more))
             {
@@ -151,7 +151,7 @@ public sealed class CardRunCommands
         ArgumentNullException.ThrowIfNull(startable);
         ArgumentNullException.ThrowIfNull(projects);
 
-        var covered = Covered(projects);
+        HashSet<string> covered = Covered(projects);
 
         if (Allowed([.. cards.Where(card => !covered.Contains(card.Key))], "Start"))
         {
@@ -166,7 +166,7 @@ public sealed class CardRunCommands
     /// <summary>After a card has launched: off the stopped-by-you list, and out of any run state (AC 9, 12).</summary>
     public void Started(string key)
     {
-        var settings = _settings.Read();
+        TheseusSettings settings = _settings.Read();
 
         if (settings.CardsStoppedByOwner.Contains(key, StringComparer.OrdinalIgnoreCase))
         {
@@ -182,13 +182,13 @@ public sealed class CardRunCommands
 
     private void MarkStoppedByOwner(IReadOnlyList<WorkstreamCardViewModel> cards)
     {
-        var caught = cards.Where(card => card.IsLive && ProjectCardGuard.Question([card], _projects(), "Stop") is not null)
+        List<string> caught = cards.Where(card => card.IsLive && ProjectCardGuard.Question([card], _projects(), "Stop") is not null)
             .Select(card => card.Key)
             .ToList();
 
         if (caught.Count > 0)
         {
-            var settings = _settings.Read();
+            TheseusSettings settings = _settings.Read();
             _settings.Write(settings with
             {
                 CardsStoppedByOwner = [.. settings.CardsStoppedByOwner.Union(caught, StringComparer.OrdinalIgnoreCase)],

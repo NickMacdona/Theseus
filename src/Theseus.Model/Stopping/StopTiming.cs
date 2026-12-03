@@ -5,7 +5,7 @@ namespace Theseus.Model.Stopping;
 
 /// <summary>
 /// The record each stop leaves in the Theseus log: how long it took when it finished, and how far it got when
-/// it did not (stop-timing, spec approved by Nigel 2026-11-18). It exists to measure stopping from data rather
+/// it did not. It exists to measure stopping from data rather
 /// than guess at it, and to show where a stuck stop stuck. It records only; it never changes how a stop runs.
 /// </summary>
 public static class StopTiming
@@ -18,7 +18,7 @@ public static class StopTiming
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var delivered = request.DeliveredUtc;
+        DateTimeOffset? delivered = request.DeliveredUtc;
 
         return new StopDurations(
             exitUtc - request.RequestedUtc,
@@ -65,18 +65,18 @@ public static class StopTiming
     {
         ArgumentNullException.ThrowIfNull(durations);
 
-        var delivery = durations.RequestToDelivery is { } toDelivery
+        string delivery = durations.RequestToDelivery is { } toDelivery
             ? $"delivered after {Seconds(toDelivery)}"
             : "delivery time not recorded";
 
-        var handoff = (durations.RequestToDelivery, durations.DeliveryToHandoff, durations.RequestToHandoff, durations.HandoffToExit) switch
+        string handoff = (durations.RequestToDelivery, durations.DeliveryToHandoff, durations.RequestToHandoff, durations.HandoffToExit) switch
         {
             ({ }, { } toHandoff, _, { } toExit) => $", handoff {Seconds(toHandoff)} later, /exit {Seconds(toExit)} after that",
             (null, _, { } fromRequest, { } toExit) => $", handoff {Seconds(fromRequest)} after the request, /exit {Seconds(toExit)} after that",
             _ => ", handoff time could not be read",
         };
 
-        var negative = new[] { durations.Total, durations.RequestToDelivery, durations.DeliveryToHandoff, durations.RequestToHandoff, durations.HandoffToExit }
+        string negative = new[] { durations.Total, durations.RequestToDelivery, durations.DeliveryToHandoff, durations.RequestToHandoff, durations.HandoffToExit }
             .Any(span => span < TimeSpan.Zero)
             ? " (a negative figure means the clock or a file time moved)"
             : string.Empty;
@@ -87,7 +87,7 @@ public static class StopTiming
     /// <summary>What an unfinished stop's log line says after the workstream's name.</summary>
     public static string UnfinishedText(StopRemoval removal, TimeSpan age, StopProgress progress)
     {
-        var why = removal switch
+        string why = removal switch
         {
             StopRemoval.StartedAgain => "its card was started again",
             StopRemoval.NewerSession => "a newer session is running",

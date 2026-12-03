@@ -12,8 +12,8 @@ public static class NewProjectDefaults
     /// <param name="name">The project's name, a slug's shape, or empty while none is given.</param>
     public static string SuggestedPrimary(string? user, string? name)
     {
-        var project = name?.Trim() ?? string.Empty;
-        var prefix = ProjectMembership.SlugFrom(user);
+        string project = name?.Trim() ?? string.Empty;
+        string prefix = ProjectMembership.SlugFrom(user);
 
         return project.Length == 0 ? string.Empty
             : prefix.Length == 0 ? project

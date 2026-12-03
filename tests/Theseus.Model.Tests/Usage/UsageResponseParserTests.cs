@@ -46,7 +46,7 @@ public class UsageResponseParserTests
     [Test]
     public void Parse_ReadsTheFiveHourWindow()
     {
-        var session = UsageResponseParser.Parse(RealResponse, Now).Session;
+        UsageLimit? session = UsageResponseParser.Parse(RealResponse, Now).Session;
 
         Assert.That(session, Is.Not.Null);
         Assert.That(session!.Percent, Is.EqualTo(66));
@@ -56,7 +56,7 @@ public class UsageResponseParserTests
     [Test]
     public void Parse_ReadsTheSevenDayWindow()
     {
-        var weekly = UsageResponseParser.Parse(RealResponse, Now).Weekly;
+        UsageLimit? weekly = UsageResponseParser.Parse(RealResponse, Now).Weekly;
 
         Assert.That(weekly, Is.Not.Null);
         Assert.That(weekly!.Percent, Is.EqualTo(74));
@@ -66,7 +66,7 @@ public class UsageResponseParserTests
     [Test]
     public void Parse_ReadsAModelScopedWindowAndNamesTheModel()
     {
-        var scoped = UsageResponseParser.Parse(RealResponse, Now).Limits
+        UsageLimit scoped = UsageResponseParser.Parse(RealResponse, Now).Limits
             .Single(limit => limit.Kind == "weekly_scoped");
 
         Assert.That(scoped.ScopeLabel, Is.EqualTo("Fable"));
@@ -77,7 +77,7 @@ public class UsageResponseParserTests
     [Test]
     public void Parse_PicksTheActiveWindowAsTheBindingOneEvenWhenItIsNotTheHighest()
     {
-        var usage = UsageResponseParser.Parse("""
+        AccountUsage usage = UsageResponseParser.Parse("""
             {"limits":[
               {"kind":"weekly_all","group":"weekly","percent":90,"severity":"normal","is_active":false},
               {"kind":"session","group":"session","percent":20,"severity":"normal","is_active":true}]}
@@ -96,7 +96,7 @@ public class UsageResponseParserTests
     [Test]
     public void Parse_FallsBackToTheNamedWindowsWhenTheLimitsArrayIsAbsent()
     {
-        var usage = UsageResponseParser.Parse("""
+        AccountUsage usage = UsageResponseParser.Parse("""
             {"five_hour":{"utilization":40.0,"resets_at":"2026-08-26T10:30:00+00:00"},
              "seven_day":{"utilization":55.0,"resets_at":"2026-08-30T12:00:00+00:00"}}
             """, Now);
@@ -108,7 +108,7 @@ public class UsageResponseParserTests
     [Test]
     public void Parse_IgnoresTheShiftingSetOfUnnamedWindowsRatherThanChokingOnThem()
     {
-        var kinds = UsageResponseParser.Parse(RealResponse, Now).Limits.Select(limit => limit.Kind);
+        IEnumerable<string> kinds = UsageResponseParser.Parse(RealResponse, Now).Limits.Select(limit => limit.Kind);
 
         Assert.That(kinds, Is.EqualTo(new[] { "session", "weekly_all", "weekly_scoped" }));
     }
@@ -116,7 +116,7 @@ public class UsageResponseParserTests
     [Test]
     public void Parse_SkipsALimitWithNoKindRatherThanInventingOne()
     {
-        var usage = UsageResponseParser.Parse("""
+        AccountUsage usage = UsageResponseParser.Parse("""
             {"limits":[{"group":"weekly","percent":50},{"kind":"session","percent":10}]}
             """, Now);
 
@@ -126,7 +126,7 @@ public class UsageResponseParserTests
     [Test]
     public void Parse_TreatsAMissingResetAsUnknownRatherThanNow()
     {
-        var usage = UsageResponseParser.Parse("""
+        AccountUsage usage = UsageResponseParser.Parse("""
             {"limits":[{"kind":"session","percent":10,"resets_at":null}]}
             """, Now);
 
@@ -148,7 +148,7 @@ public class UsageResponseParserTests
     [TestCase("""{"limits":[]}""")]
     public void Parse_ReportsNoReadingRatherThanThrowing(string? body)
     {
-        var usage = UsageResponseParser.Parse(body, Now);
+        AccountUsage usage = UsageResponseParser.Parse(body, Now);
 
         Assert.That(usage.HasReading, Is.False);
         Assert.That(usage.Binding, Is.Null);

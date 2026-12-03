@@ -17,7 +17,7 @@ public class ProjectDutyLinesTests
     [Test]
     public void Write_PutsEachObjectivesLinesAfterItsTable()
     {
-        var written = ProjectDutyLines.Write(File, new Dictionary<string, IReadOnlyList<string>>
+        string written = ProjectDutyLines.Write(File, new Dictionary<string, IReadOnlyList<string>>
         {
             ["2.3"] = ["**Duty:** Queue · Check · every 20 min · look"],
         });
@@ -29,9 +29,9 @@ public class ProjectDutyLinesTests
     [Test]
     public void Write_Again_ReplacesTheLines_AndWithNoneLeavesTheFileAsItWas()
     {
-        var once = ProjectDutyLines.Write(File, new Dictionary<string, IReadOnlyList<string>> { ["2.3"] = ["**Duty:** a"] });
-        var twice = ProjectDutyLines.Write(once, new Dictionary<string, IReadOnlyList<string>> { ["2.3"] = ["**Duty:** b"], ["2.2"] = ["**Duty:** c"] });
-        var none = ProjectDutyLines.Write(twice, new Dictionary<string, IReadOnlyList<string>>());
+        string once = ProjectDutyLines.Write(File, new Dictionary<string, IReadOnlyList<string>> { ["2.3"] = ["**Duty:** a"] });
+        string twice = ProjectDutyLines.Write(once, new Dictionary<string, IReadOnlyList<string>> { ["2.3"] = ["**Duty:** b"], ["2.2"] = ["**Duty:** c"] });
+        string none = ProjectDutyLines.Write(twice, new Dictionary<string, IReadOnlyList<string>>());
 
         Assert.Multiple(() =>
         {
@@ -44,9 +44,9 @@ public class ProjectDutyLinesTests
     [Test]
     public void Write_KeepsTheFilesLineEndings()
     {
-        var crlf = File.Replace("\n", "\r\n", StringComparison.Ordinal);
+        string crlf = File.Replace("\n", "\r\n", StringComparison.Ordinal);
 
-        var written = ProjectDutyLines.Write(crlf, new Dictionary<string, IReadOnlyList<string>> { ["2.3"] = ["**Duty:** a"] });
+        string written = ProjectDutyLines.Write(crlf, new Dictionary<string, IReadOnlyList<string>> { ["2.3"] = ["**Duty:** a"] });
 
         Assert.That(written.Replace("\r\n", string.Empty, StringComparison.Ordinal), Does.Not.Contain("\n"));
     }
@@ -54,7 +54,7 @@ public class ProjectDutyLinesTests
     [Test]
     public void Line_NamesTheCardTheDutyItsCadenceAndItsInstruction()
     {
-        var duty = new Duty("d-00000001", "card", "Queue runner", "keep the queue running\nmore", DutyCadence.Every(TimeSpan.FromMinutes(20)),
+        Duty duty = new Duty("d-00000001", "card", "Queue runner", "keep the queue running\nmore", DutyCadence.Every(TimeSpan.FromMinutes(20)),
             DutyEnd.Never, null, DateTimeOffset.UnixEpoch, new DutyRunState(DateTimeOffset.UnixEpoch));
 
         Assert.That(ProjectDutyLines.Line(duty, "NDC bug triage"),

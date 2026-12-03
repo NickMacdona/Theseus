@@ -13,11 +13,11 @@ public class AttentionRecorderStampTests
     [Test]
     public void Observe_CountsTwoBusySessionsOfOneCardAsTwoMachineIntervals()
     {
-        var recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
+        AttentionRecorder recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
 
         recorder.Observe(Busy(0, ("alpha", "s1"), ("alpha", "s2")));
         recorder.Observe(Busy(5, ("alpha", "s1"), ("alpha", "s2")));
-        var closed = recorder.Flush(At(10));
+        IReadOnlyList<AttentionInterval> closed = recorder.Flush(At(10));
 
         Assert.That(closed.Select(interval => (interval.Workstream, interval.Session, interval.Length)),
             Is.EquivalentTo(new[] { ("alpha", (string?)"s1", TimeSpan.FromSeconds(10)), ("alpha", (string?)"s2", TimeSpan.FromSeconds(10)) }));
@@ -26,10 +26,10 @@ public class AttentionRecorderStampTests
     [Test]
     public void Observe_StampsEachLineWithItsPieceProjectStageSessionAndOffset()
     {
-        var recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
+        AttentionRecorder recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
 
         recorder.Observe(Busy(0, ("alpha", "s1")) with { BusySessions = [new BusySession("alpha", "s1", Build)], Offset = "+02:00" });
-        var line = recorder.Flush(At(5)).Single();
+        AttentionInterval line = recorder.Flush(At(5)).Single();
 
         Assert.That(line, Is.EqualTo(new AttentionInterval(AttentionKind.Machine, "alpha", At(0), At(5))
         {
@@ -44,11 +44,11 @@ public class AttentionRecorderStampTests
     [Test]
     public void Observe_ClosesAndReopensAnIntervalWhenItsStageChanges()
     {
-        var recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
+        AttentionRecorder recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
 
         recorder.Observe(Stamped(0, Build));
         recorder.Observe(Stamped(5, Build));
-        var closed = recorder.Observe(Stamped(10, Verify)).ToList();
+        List<AttentionInterval> closed = recorder.Observe(Stamped(10, Verify)).ToList();
         closed.AddRange(recorder.Flush(At(15)));
 
         Assert.That(closed.Select(interval => (interval.Stage, interval.Start, interval.End)),
@@ -59,10 +59,10 @@ public class AttentionRecorderStampTests
     [Test]
     public void Observe_ClosesAndReopensWhenTheUtcOffsetChanges()
     {
-        var recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
+        AttentionRecorder recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
 
         recorder.Observe(new AttentionSample(At(0), "alpha", []) { Offset = "+02:00" });
-        var closed = recorder.Observe(new AttentionSample(At(5), "alpha", []) { Offset = "+00:00" }).ToList();
+        List<AttentionInterval> closed = recorder.Observe(new AttentionSample(At(5), "alpha", []) { Offset = "+00:00" }).ToList();
         closed.AddRange(recorder.Flush(At(10)));
 
         Assert.That(closed.Select(interval => interval.Offset), Is.EqualTo(new[] { "+02:00", "+00:00" }));
@@ -71,7 +71,7 @@ public class AttentionRecorderStampTests
     [Test]
     public void Observe_KeepsAGapItClosesIntervalsOn()
     {
-        var recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
+        AttentionRecorder recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
 
         recorder.Observe(new AttentionSample(At(0), "alpha", []) { Offset = "+02:00" });
         recorder.Observe(new AttentionSample(At(300), "alpha", []) { Offset = "+02:00" });
@@ -83,7 +83,7 @@ public class AttentionRecorderStampTests
     [Test]
     public void Observe_KeepsNoGapWhileSamplesArriveOnTime()
     {
-        var recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
+        AttentionRecorder recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
 
         recorder.Observe(new AttentionSample(At(0), "alpha", []));
         recorder.Observe(new AttentionSample(At(15), "alpha", []));
@@ -94,7 +94,7 @@ public class AttentionRecorderStampTests
     [Test]
     public void OpenIntervals_GivesWhatIsOpenToItsLastSighting_WithoutClosingIt()
     {
-        var recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
+        AttentionRecorder recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
 
         recorder.Observe(Busy(0, ("alpha", "s1")) with { Attending = "beta" });
         recorder.Observe(Busy(5, ("alpha", "s1")) with { Attending = "beta" });

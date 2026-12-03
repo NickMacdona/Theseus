@@ -25,11 +25,11 @@ public static class TerminalSelector
         ArgumentNullException.ThrowIfNull(runningExecutablePaths);
 
         installed ??= [];
-        var hasAlias = !string.IsNullOrWhiteSpace(aliasPath);
+        bool hasAlias = !string.IsNullOrWhiteSpace(aliasPath);
 
         // With one package installed the alias can open nothing else, so the ambiguity that makes it
         // the last resort cannot arise, and it is the one path Windows still lets anything start.
-        var runningPaths = runningExecutablePaths.Where(path => !string.IsNullOrWhiteSpace(path)).ToList();
+        List<string> runningPaths = runningExecutablePaths.Where(path => !string.IsNullOrWhiteSpace(path)).ToList();
 
         if (hasAlias && installed.Count == 1
             && runningPaths.All(path => string.Equals(path, installed[0], StringComparison.OrdinalIgnoreCase)))

@@ -16,7 +16,7 @@ public static class ProjectFileEditor
     {
         ArgumentNullException.ThrowIfNull(row);
 
-        var file = Open(text, out var lines);
+        ProjectFile file = Open(text, out List<Line>? lines);
 
         // The reader refuses a slug listed twice, so a second row for one would leave the whole file unreadable.
         if (file.Workstreams.FirstOrDefault(each => string.Equals(each.Slug, row.Slug, StringComparison.OrdinalIgnoreCase)) is { } taken)
@@ -24,10 +24,10 @@ public static class ProjectFileEditor
             throw new ProjectEditRefusedException($"the slug {row.Slug} is already in {file.Name}'s table, for {taken.Workstream}");
         }
 
-        var heading = Objective(file, objective);
-        var header = FindInObjective(lines, heading.Line, IsTableHeader)
+        ProjectObjective heading = Objective(file, objective);
+        int header = FindInObjective(lines, heading.Line, IsTableHeader)
                      ?? throw new ProjectEditRefusedException($"objective {objective} has no workstreams table");
-        var last = header + 1;
+        int last = header + 1;
 
         while (last + 1 < lines.Count && lines[last + 1].Text.TrimStart().StartsWith('|'))
         {
@@ -35,7 +35,7 @@ public static class ProjectFileEditor
         }
 
         // A table with a What column takes a fifth cell, or the reader would refuse the row (1.1f B7).
-        var what = Cells(lines[header].Text).Length > TableHeader.Length ? $" {row.What} |" : string.Empty;
+        string what = Cells(lines[header].Text).Length > TableHeader.Length ? $" {row.What} |" : string.Empty;
         lines.Insert(last + 1, NewLine(lines, last, $"| {row.Workstream} | {row.Slug} | {row.Branch} | {row.Repos} |{what}"));
 
         return Close(lines, file.Name);
@@ -44,8 +44,8 @@ public static class ProjectFileEditor
     /// <summary>Removes every row naming a card; refused when none does.</summary>
     public static string RemoveRows(string text, string card)
     {
-        var file = Open(text, out var lines);
-        var rows = file.Workstreams.Where(row => string.Equals(row.Workstream, card, StringComparison.OrdinalIgnoreCase))
+        ProjectFile file = Open(text, out List<Line>? lines);
+        List<int> rows = file.Workstreams.Where(row => string.Equals(row.Workstream, card, StringComparison.OrdinalIgnoreCase))
             .Select(row => row.Line - 1)
             .OrderDescending()
             .ToList();
@@ -55,7 +55,7 @@ public static class ProjectFileEditor
             throw new ProjectEditRefusedException($"no row of {file.Name} names {card}");
         }
 
-        foreach (var index in rows)
+        foreach (int index in rows)
         {
             lines.RemoveAt(index);
         }
@@ -71,14 +71,14 @@ public static class ProjectFileEditor
     {
         ArgumentNullException.ThrowIfNull(cards);
 
-        var file = Open(text, out var lines);
-        var taken = new List<ClearedRow>();
+        ProjectFile file = Open(text, out List<Line>? lines);
+        List<ClearedRow> taken = new List<ClearedRow>();
 
-        foreach (var objective in file.Objectives)
+        foreach (ProjectObjective objective in file.Objectives)
         {
-            for (var index = 0; index < objective.Workstreams.Count; index++)
+            for (int index = 0; index < objective.Workstreams.Count; index++)
             {
-                var row = objective.Workstreams[index];
+                ProjectWorkstreamRow row = objective.Workstreams[index];
 
                 if (cards.Contains(row.Workstream, StringComparer.OrdinalIgnoreCase))
                 {
@@ -93,7 +93,7 @@ public static class ProjectFileEditor
             return (text, taken);
         }
 
-        foreach (var index in file.Workstreams.Where(row => cards.Contains(row.Workstream, StringComparer.OrdinalIgnoreCase))
+        foreach (int index in file.Workstreams.Where(row => cards.Contains(row.Workstream, StringComparer.OrdinalIgnoreCase))
                      .Select(row => row.Line - 1).OrderDescending())
         {
             lines.RemoveAt(index);
@@ -110,20 +110,20 @@ public static class ProjectFileEditor
     {
         ArgumentNullException.ThrowIfNull(rows);
 
-        foreach (var row in rows)
+        foreach (ClearedRow row in rows)
         {
-            var file = Open(text, out var lines);
+            ProjectFile file = Open(text, out List<Line>? lines);
 
             if (file.ObjectiveOf(row.Slug) is not null)
             {
                 continue;
             }
 
-            var objective = Objective(file, row.Objective);
-            var header = FindInObjective(lines, objective.Line, IsTableHeader)
+            ProjectObjective objective = Objective(file, row.Objective);
+            int header = FindInObjective(lines, objective.Line, IsTableHeader)
                          ?? throw new ProjectEditRefusedException($"objective {row.Objective} has no workstreams table");
-            var last = objective.Workstreams.Count > 0 ? objective.Workstreams[^1].Line - 1 : header + 1;
-            var after = row.After is null
+            int last = objective.Workstreams.Count > 0 ? objective.Workstreams[^1].Line - 1 : header + 1;
+            int after = row.After is null
                 ? header + 1
                 : objective.Workstreams.FirstOrDefault(each => string.Equals(each.Slug, row.After, StringComparison.OrdinalIgnoreCase)) is { } above
                     ? above.Line - 1
@@ -139,9 +139,9 @@ public static class ProjectFileEditor
     /// <summary>Ticks or unticks a criterion, by its line.</summary>
     public static string SetCriterion(string text, int line, bool ticked)
     {
-        var file = Open(text, out var lines);
+        ProjectFile file = Open(text, out List<Line>? lines);
 
-        var box = file.Objectives.SelectMany(objective => objective.Criteria).Any(criterion => criterion.Line == line) && line <= lines.Count
+        int box = file.Objectives.SelectMany(objective => objective.Criteria).Any(criterion => criterion.Line == line) && line <= lines.Count
             ? lines[line - 1].Text.IndexOf("- [", StringComparison.Ordinal)
             : -1;
 
@@ -150,7 +150,7 @@ public static class ProjectFileEditor
             throw new ProjectEditRefusedException($"line {line} is not a criterion");
         }
 
-        var chars = lines[line - 1].Text.ToCharArray();
+        char[] chars = lines[line - 1].Text.ToCharArray();
         chars[box + 3] = ticked ? 'x' : ' ';
         lines[line - 1] = lines[line - 1] with { Text = new string(chars) };
 
@@ -165,7 +165,7 @@ public static class ProjectFileEditor
     /// </summary>
     public static string SetCriterion(string text, string objective, int index, string shown, bool ticked)
     {
-        var heading = Objective(Open(text, out _), objective);
+        ProjectObjective heading = Objective(Open(text, out _), objective);
 
         if (index < 0 || index >= heading.Criteria.Count || !string.Equals(heading.Criteria[index].Text, shown, StringComparison.Ordinal))
         {
@@ -182,7 +182,7 @@ public static class ProjectFileEditor
     /// </summary>
     public static string RenameObjective(string text, string objective, string shown, string title)
     {
-        var heading = Objective(Open(text, out _), objective);
+        ProjectObjective heading = Objective(Open(text, out _), objective);
 
         if (!string.Equals(heading.Title, shown, StringComparison.Ordinal))
         {
@@ -199,8 +199,8 @@ public static class ProjectFileEditor
     /// </summary>
     public static string SetTitle(string text, string shown, string title)
     {
-        var file = Open(text, out var lines);
-        var clean = (title ?? string.Empty).Trim();
+        ProjectFile file = Open(text, out List<Line>? lines);
+        string clean = (title ?? string.Empty).Trim();
 
         if (clean.Length == 0)
         {
@@ -212,7 +212,7 @@ public static class ProjectFileEditor
             throw new ProjectEditRefusedException($"project.md's title is now \"{file.Title}\", not \"{shown}\": it changed since this was opened");
         }
 
-        var at = lines.FindIndex(line => line.Text.Trim().Length > 0);
+        int at = lines.FindIndex(line => line.Text.Trim().Length > 0);
         lines[at] = lines[at] with { Text = $"# {OneLine(clean, "a project's title")}" };
 
         return Close(lines, file.Name);
@@ -221,8 +221,8 @@ public static class ProjectFileEditor
     /// <summary>Renames an objective, keeping its number.</summary>
     public static string RenameObjective(string text, string objective, string title)
     {
-        var file = Open(text, out var lines);
-        var heading = Objective(file, objective);
+        ProjectFile file = Open(text, out List<Line>? lines);
+        ProjectObjective heading = Objective(file, objective);
 
         lines[heading.Line - 1] = lines[heading.Line - 1] with { Text = $"### Objective {heading.Number}: {OneLine(title, "an objective's title")}" };
 
@@ -238,17 +238,17 @@ public static class ProjectFileEditor
     {
         ArgumentNullException.ThrowIfNull(criteria);
 
-        var file = Open(text, out var lines);
-        var section = file.Phases.FirstOrDefault(each => each.Number == phase)
+        ProjectFile file = Open(text, out List<Line>? lines);
+        ProjectPhase section = file.Phases.FirstOrDefault(each => each.Number == phase)
                       ?? throw new ProjectEditRefusedException($"{file.Name} has no phase {phase}");
-        var next = section.Objectives.Count == 0
+        int next = section.Objectives.Count == 0
             ? 1
             : section.Objectives.Max(objective => int.Parse(objective.Number.Split('.')[1], System.Globalization.CultureInfo.InvariantCulture)) + 1;
-        var number = $"{phase}.{next}";
+        string number = $"{phase}.{next}";
 
         // The phase ends where the next ## heading outside a fence starts, or at the end of the file; blank lines before
         // it stay where they are.
-        var end = Headings(lines).FirstOrDefault(index => index >= section.Line && lines[index].Text.StartsWith("## ", StringComparison.Ordinal), lines.Count);
+        int end = Headings(lines).FirstOrDefault(index => index >= section.Line && lines[index].Text.StartsWith("## ", StringComparison.Ordinal), lines.Count);
 
         while (end > section.Line && lines[end - 1].Text.Trim().Length == 0)
         {
@@ -292,9 +292,9 @@ public static class ProjectFileEditor
     {
         ArgumentNullException.ThrowIfNull(criteria);
 
-        var file = Open(text, out var lines);
-        var heading = Objective(file, objective);
-        var clean = criteria.Select(criterion => OneLine(criterion, "a criterion")).ToList();
+        ProjectFile file = Open(text, out List<Line>? lines);
+        ProjectObjective heading = Objective(file, objective);
+        List<string> clean = criteria.Select(criterion => OneLine(criterion, "a criterion")).ToList();
 
         if (clean.Count == 0)
         {
@@ -307,12 +307,12 @@ public static class ProjectFileEditor
             throw new ProjectEditRefusedException($"objective {objective} would have the criterion \"{twice}\" twice");
         }
 
-        var stop = Headings(lines).FirstOrDefault(index => index >= heading.Line, lines.Count);
+        int stop = Headings(lines).FirstOrDefault(index => index >= heading.Line, lines.Count);
 
         if (heading.Criteria.Count > 0)
         {
-            var at = heading.Criteria[^1].Line - 1;
-            var indent = lines[at].Text[..lines[at].Text.IndexOf("- [", StringComparison.Ordinal)];
+            int at = heading.Criteria[^1].Line - 1;
+            string indent = lines[at].Text[..lines[at].Text.IndexOf("- [", StringComparison.Ordinal)];
 
             while (at + 1 < lines.Count && lines[at + 1].Text.Length > 0 && char.IsWhiteSpace(lines[at + 1].Text[0])
                    && lines[at + 1].Text.Trim().Length > 0 && !lines[at + 1].Text.TrimStart().StartsWith("- [", StringComparison.Ordinal))
@@ -320,7 +320,7 @@ public static class ProjectFileEditor
                 at++;
             }
 
-            foreach (var criterion in clean)
+            foreach (string? criterion in clean)
             {
                 lines.Insert(at + 1, NewLine(lines, at, $"{indent}- [ ] {criterion}"));
                 at++;
@@ -329,16 +329,16 @@ public static class ProjectFileEditor
             return (Close(lines, file.Name), heading.Criteria.Count);
         }
 
-        var boxes = clean.Select(criterion => $"- [ ] {criterion}").ToList();
-        var placeholder = Enumerable.Range(heading.Line, Math.Max(0, stop - heading.Line))
+        List<string> boxes = clean.Select(criterion => $"- [ ] {criterion}").ToList();
+        int placeholder = Enumerable.Range(heading.Line, Math.Max(0, stop - heading.Line))
             .Where(index => lines[index].Text.TrimEnd().EndsWith(CriteriaPlaceholder, StringComparison.Ordinal))
             .DefaultIfEmpty(-1)
             .First();
 
         if (placeholder >= 0)
         {
-            var ending = lines[placeholder].Ending.Length > 0 ? lines[placeholder].Ending : Ending(lines);
-            var prose = lines[placeholder].Text.TrimEnd()[..^CriteriaPlaceholder.Length].TrimEnd();
+            string ending = lines[placeholder].Ending.Length > 0 ? lines[placeholder].Ending : Ending(lines);
+            string prose = lines[placeholder].Text.TrimEnd()[..^CriteriaPlaceholder.Length].TrimEnd();
 
             if (prose.Length == 0)
             {
@@ -356,7 +356,7 @@ public static class ProjectFileEditor
         }
 
         // Before the Pipeline line and the blank line above it, so a Round line stays directly under the heading.
-        var before = FindInObjective(lines, heading.Line, line => line.StartsWith("**Pipeline:**", StringComparison.Ordinal))
+        int before = FindInObjective(lines, heading.Line, line => line.StartsWith("**Pipeline:**", StringComparison.Ordinal))
                      ?? throw new ProjectEditRefusedException($"objective {objective} has no **Pipeline:** line");
 
         if (before - 1 > heading.Line - 1 && lines[before - 1].Text.Trim().Length == 0)
@@ -385,16 +385,16 @@ public static class ProjectFileEditor
     /// <param name="value">What follows it, or null to remove the note.</param>
     public static string SetCriterionNote(string text, string objective, int index, string shown, string label, string? value)
     {
-        var file = Open(text, out var lines);
-        var heading = Objective(file, objective);
+        ProjectFile file = Open(text, out List<Line>? lines);
+        ProjectObjective heading = Objective(file, objective);
 
         if (index < 0 || index >= heading.Criteria.Count || !string.Equals(heading.Criteria[index].Text, shown, StringComparison.Ordinal))
         {
             throw new ProjectEditRefusedException($"criterion {index + 1} of objective {objective} does not read \"{shown}\" in the file");
         }
 
-        var at = heading.Criteria[index].Line - 1;
-        var last = at;
+        int at = heading.Criteria[index].Line - 1;
+        int last = at;
 
         while (last + 1 < lines.Count && lines[last + 1].Text.Length > 0 && char.IsWhiteSpace(lines[last + 1].Text[0])
                && lines[last + 1].Text.Trim().Length > 0 && !lines[last + 1].Text.TrimStart().StartsWith("- [", StringComparison.Ordinal))
@@ -402,7 +402,7 @@ public static class ProjectFileEditor
             last++;
         }
 
-        for (var line = last; line > at; line--)
+        for (int line = last; line > at; line--)
         {
             if (lines[line].Text.TrimStart().StartsWith(label, StringComparison.Ordinal))
             {
@@ -413,7 +413,7 @@ public static class ProjectFileEditor
 
         if (value is not null)
         {
-            var indent = new string(' ', lines[at].Text.IndexOf("- [", StringComparison.Ordinal) + 6);
+            string indent = new string(' ', lines[at].Text.IndexOf("- [", StringComparison.Ordinal) + 6);
             lines.Insert(last + 1, NewLine(lines, last, $"{indent}{label} {OneLine(value, "a note")}"));
         }
 
@@ -430,12 +430,12 @@ public static class ProjectFileEditor
     {
         ArgumentNullException.ThrowIfNull(objectives);
 
-        var file = Open(text, out var lines);
-        var cleanName = OneLine(name, "a round's name");
-        var cleanWhy = OneLine(why, "why the requirements changed");
-        var cleanBy = OneLine(by, "who changed them");
+        ProjectFile file = Open(text, out List<Line>? lines);
+        string cleanName = OneLine(name, "a round's name");
+        string cleanWhy = OneLine(why, "why the requirements changed");
+        string cleanBy = OneLine(by, "who changed them");
 
-        foreach (var named in objectives)
+        foreach (string named in objectives)
         {
             Objective(file, named);
         }
@@ -453,14 +453,14 @@ public static class ProjectFileEditor
         if (file.RoundsTable.Count > 0)
         {
             number = file.RoundsTable.Count + 1;
-            var lastRow = file.RoundsTable[^1].Line - 1;
+            int lastRow = file.RoundsTable[^1].Line - 1;
             lines.Insert(lastRow + 1, NewLine(lines, lastRow, Row(number, cleanName, began, cleanWhy, cleanBy)));
         }
         else
         {
             number = 2;
-            var first = file.Rounds[0];
-            var at = RoundsPlace(lines);
+            ProjectRound first = file.Rounds[0];
+            int at = RoundsPlace(lines);
             string[] block =
             [
                 "## Rounds",
@@ -475,9 +475,9 @@ public static class ProjectFileEditor
         }
 
         // The Round lines go in by heading text, since the rows above moved every line number.
-        foreach (var objective in objectives)
+        foreach (string objective in objectives)
         {
-            var heading = Headings(lines).First(index => lines[index].Text.StartsWith($"### Objective {objective}:", StringComparison.Ordinal));
+            int heading = Headings(lines).First(index => lines[index].Text.StartsWith($"### Objective {objective}:", StringComparison.Ordinal));
 
             if (heading + 1 < lines.Count && lines[heading + 1].Text.StartsWith("**Round:**", StringComparison.Ordinal))
             {
@@ -495,9 +495,9 @@ public static class ProjectFileEditor
     /// <summary>Adds a dated row at the end of the Decisions table, making the table at the file's end when there is none.</summary>
     public static string AddDecision(string text, DateOnly date, string decision, string by)
     {
-        var file = Open(text, out var lines);
-        var row = $"| {date:yyyy-MM-dd} | {Cell(OneLine(decision, "a decision"))} | {Cell(OneLine(by, "who decided"))} |";
-        var section = Headings(lines).Where(index => lines[index].Text.TrimEnd() == "## Decisions").DefaultIfEmpty(-1).First();
+        ProjectFile file = Open(text, out List<Line>? lines);
+        string row = $"| {date:yyyy-MM-dd} | {Cell(OneLine(decision, "a decision"))} | {Cell(OneLine(by, "who decided"))} |";
+        int section = Headings(lines).Where(index => lines[index].Text.TrimEnd() == "## Decisions").DefaultIfEmpty(-1).First();
 
         if (section < 0)
         {
@@ -512,7 +512,7 @@ public static class ProjectFileEditor
             return Close(lines, file.Name);
         }
 
-        var header = section + 1;
+        int header = section + 1;
 
         while (header < lines.Count && !lines[header].Text.TrimStart().StartsWith('|'))
         {
@@ -524,7 +524,7 @@ public static class ProjectFileEditor
             header++;
         }
 
-        var last = header;
+        int last = header;
 
         while (last + 1 < lines.Count && lines[last + 1].Text.TrimStart().StartsWith('|'))
         {
@@ -539,8 +539,8 @@ public static class ProjectFileEditor
     // After the Acceptance criteria section, else before the first phase (1.1f B6).
     private static int RoundsPlace(List<Line> lines)
     {
-        var headings = Headings(lines).Where(index => lines[index].Text.StartsWith("## ", StringComparison.Ordinal)).ToList();
-        var criteria = headings.FindIndex(index => lines[index].Text.TrimEnd() == "## Acceptance criteria");
+        List<int> headings = Headings(lines).Where(index => lines[index].Text.StartsWith("## ", StringComparison.Ordinal)).ToList();
+        int criteria = headings.FindIndex(index => lines[index].Text.TrimEnd() == "## Acceptance criteria");
 
         if (criteria >= 0 && criteria + 1 < headings.Count)
         {
@@ -559,7 +559,7 @@ public static class ProjectFileEditor
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        var reading = ProjectFileReader.Read("project", text);
+        ProjectFileReading reading = ProjectFileReader.Read("project", text);
 
         if (reading.File is not { } file)
         {
@@ -568,11 +568,11 @@ public static class ProjectFileEditor
 
         lines = [];
 
-        var start = 0;
+        int start = 0;
 
         while (start <= text.Length)
         {
-            var feed = text.IndexOf('\n', start);
+            int feed = text.IndexOf('\n', start);
 
             if (feed < 0)
             {
@@ -581,7 +581,7 @@ public static class ProjectFileEditor
                 break;
             }
 
-            var cr = feed > start && text[feed - 1] == '\r';
+            bool cr = feed > start && text[feed - 1] == '\r';
             lines.Add(new Line(text[start..(cr ? feed - 1 : feed)], cr ? "\r\n" : "\n"));
             start = feed + 1;
         }
@@ -592,8 +592,8 @@ public static class ProjectFileEditor
     // The edited text, refused when it would not read: an edit must never leave the owner's file broken.
     private static string Close(List<Line> lines, string name)
     {
-        var text = string.Concat(lines.Select(line => line.Text + line.Ending));
-        var reading = ProjectFileReader.Read(name, text);
+        string text = string.Concat(lines.Select(line => line.Text + line.Ending));
+        ProjectFileReading reading = ProjectFileReader.Read(name, text);
 
         return reading.File is not null
             ? text
@@ -604,7 +604,7 @@ public static class ProjectFileEditor
     // The line it follows may be the file's last, with no ending: it gets one first, or the two would run together.
     private static Line NewLine(List<Line> lines, int after, string text)
     {
-        var ending = lines[after].Ending.Length > 0 ? lines[after].Ending : Ending(lines);
+        string ending = lines[after].Ending.Length > 0 ? lines[after].Ending : Ending(lines);
 
         if (lines[after].Ending.Length == 0)
         {
@@ -623,9 +623,9 @@ public static class ProjectFileEditor
     // Headings outside code fences, which the reader skips too.
     private static IEnumerable<int> Headings(List<Line> lines)
     {
-        var inFence = false;
+        bool inFence = false;
 
-        for (var index = 0; index < lines.Count; index++)
+        for (int index = 0; index < lines.Count; index++)
         {
             if (lines[index].Text.TrimStart().StartsWith("```", StringComparison.Ordinal))
             {
@@ -641,9 +641,9 @@ public static class ProjectFileEditor
     // The first line under an objective's heading that matches, before the next heading outside a fence.
     private static int? FindInObjective(List<Line> lines, int headingLine, Func<string, bool> matches)
     {
-        var stop = Headings(lines).FirstOrDefault(index => index >= headingLine, lines.Count);
+        int stop = Headings(lines).FirstOrDefault(index => index >= headingLine, lines.Count);
 
-        for (var index = headingLine; index < stop; index++)
+        for (int index = headingLine; index < stop; index++)
         {
             if (matches(lines[index].Text))
             {
@@ -657,14 +657,14 @@ public static class ProjectFileEditor
     // The header as the reader accepts it: its cells, whatever the spacing.
     private static bool IsTableHeader(string line)
     {
-        var trimmed = line.Trim();
+        string trimmed = line.Trim();
 
         if (!trimmed.StartsWith('|'))
         {
             return false;
         }
 
-        var cells = Cells(trimmed);
+        string[] cells = Cells(trimmed);
 
         return cells.SequenceEqual(TableHeader, StringComparer.Ordinal)
                || (cells.Length == TableHeader.Length + 1 && cells.Take(TableHeader.Length).SequenceEqual(TableHeader, StringComparer.Ordinal)
@@ -675,7 +675,7 @@ public static class ProjectFileEditor
 
     private static string OneLine(string text, string what)
     {
-        var clean = (text ?? string.Empty).Trim();
+        string clean = (text ?? string.Empty).Trim();
 
         if (clean.Length == 0 || clean.Contains('\n') || clean.Contains('\r'))
         {

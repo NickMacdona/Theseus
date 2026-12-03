@@ -12,7 +12,7 @@ public class MachineTimeTests
     [Test]
     public void Merge_CountsARunTheSamplerNeverSaw_InFull()
     {
-        var merged = MachineTime.Merge([], [Run("verify-a", "s9", 0, 30)]);
+        IReadOnlyList<AttentionInterval> merged = MachineTime.Merge([], [Run("verify-a", "s9", 0, 30)]);
 
         Assert.That(merged.Single(), Is.EqualTo(new AttentionInterval(AttentionKind.Machine, "verify-a", At(0), At(30))
         {
@@ -25,9 +25,9 @@ public class MachineTimeTests
     [Test]
     public void Merge_RemovesTheOverlapWithTheSamplesOfTheSameSession()
     {
-        var sampled = new AttentionInterval(AttentionKind.Machine, "verify-a", At(10), At(20)) { Session = "s9" };
+        AttentionInterval sampled = new AttentionInterval(AttentionKind.Machine, "verify-a", At(10), At(20)) { Session = "s9" };
 
-        var merged = MachineTime.Merge([sampled], [Run("verify-a", "s9", 0, 30)]);
+        IReadOnlyList<AttentionInterval> merged = MachineTime.Merge([sampled], [Run("verify-a", "s9", 0, 30)]);
 
         Assert.That(Total(merged), Is.EqualTo(TimeSpan.FromMinutes(30)), "the ten sampled minutes are not counted twice");
         Assert.That(merged.Count(interval => interval.Source == MachineTime.LedgerSource), Is.EqualTo(2));
@@ -36,9 +36,9 @@ public class MachineTimeTests
     [Test]
     public void Merge_KeepsTheRunWhereAnotherSessionOfTheCardWasSampled()
     {
-        var tab = new AttentionInterval(AttentionKind.Machine, "alpha", At(0), At(30)) { Session = "tab" };
+        AttentionInterval tab = new AttentionInterval(AttentionKind.Machine, "alpha", At(0), At(30)) { Session = "tab" };
 
-        var merged = MachineTime.Merge([tab], [Run("alpha", "headless", 0, 30)]);
+        IReadOnlyList<AttentionInterval> merged = MachineTime.Merge([tab], [Run("alpha", "headless", 0, 30)]);
 
         Assert.That(Total(merged), Is.EqualTo(TimeSpan.FromMinutes(60)), "two sessions busy at once are two sessions' work");
     }
@@ -46,9 +46,9 @@ public class MachineTimeTests
     [Test]
     public void Merge_RemovesTheOverlapWithALineFromBeforeSessionsWereStamped_OnTheSameCard()
     {
-        var old = new AttentionInterval(AttentionKind.Machine, "alpha", At(0), At(20));
+        AttentionInterval old = new AttentionInterval(AttentionKind.Machine, "alpha", At(0), At(20));
 
-        var merged = MachineTime.Merge([old], [Run("alpha", "headless", 10, 30)]);
+        IReadOnlyList<AttentionInterval> merged = MachineTime.Merge([old], [Run("alpha", "headless", 10, 30)]);
 
         Assert.That(Total(merged), Is.EqualTo(TimeSpan.FromMinutes(30)));
     }
@@ -56,9 +56,9 @@ public class MachineTimeTests
     [Test]
     public void Merge_LeavesAttendedTimeAlone()
     {
-        var attended = new AttentionInterval(AttentionKind.Attended, "alpha", At(0), At(30)) { Session = "headless" };
+        AttentionInterval attended = new AttentionInterval(AttentionKind.Attended, "alpha", At(0), At(30)) { Session = "headless" };
 
-        var merged = MachineTime.Merge([attended], [Run("alpha", "headless", 0, 30)]);
+        IReadOnlyList<AttentionInterval> merged = MachineTime.Merge([attended], [Run("alpha", "headless", 0, 30)]);
 
         Assert.That(merged.Where(interval => interval.Kind == AttentionKind.Machine).Sum(interval => interval.Length.TotalMinutes), Is.EqualTo(30));
     }

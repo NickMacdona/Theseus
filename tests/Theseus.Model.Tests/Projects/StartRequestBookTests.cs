@@ -22,10 +22,10 @@ public class StartRequestBookTests
     [Test]
     public void Ask_FilesOneRequestPerCard_AndARepeatUpdatesIt()
     {
-        var book = Book();
+        StartRequestBook book = Book();
 
-        var (first, firstRepeat) = book.Ask("paused-card", "lead", "go on", "the spec is accepted");
-        var (second, secondRepeat) = book.Ask("paused-card", "other", null, "now it is urgent");
+        (StartRequest? first, bool firstRepeat) = book.Ask("paused-card", "lead", "go on", "the spec is accepted");
+        (StartRequest? second, bool secondRepeat) = book.Ask("paused-card", "other", null, "now it is urgent");
 
         Assert.Multiple(() =>
         {
@@ -41,10 +41,10 @@ public class StartRequestBookTests
     [Test]
     public void Decide_LeavesPending_Once()
     {
-        var book = Book();
-        var (request, _) = book.Ask("paused-card", "lead", null, null);
+        StartRequestBook book = Book();
+        (StartRequest? request, bool _) = book.Ask("paused-card", "lead", null, null);
 
-        var refused = book.Decide(request.Id, StartRequestStatus.Refused, "  not yet  ");
+        StartRequest? refused = book.Decide(request.Id, StartRequestStatus.Refused, "  not yet  ");
 
         Assert.Multiple(() =>
         {
@@ -60,11 +60,11 @@ public class StartRequestBookTests
     [Test]
     public void AfterADecision_TheCardMayBeAskedForAgain()
     {
-        var book = Book();
-        var (first, _) = book.Ask("paused-card", "lead", null, null);
+        StartRequestBook book = Book();
+        (StartRequest? first, bool _) = book.Ask("paused-card", "lead", null, null);
         book.Decide(first.Id, StartRequestStatus.Refused, null);
 
-        var (second, repeat) = book.Ask("paused-card", "lead", null, null);
+        (StartRequest? second, bool repeat) = book.Ask("paused-card", "lead", null, null);
 
         Assert.That((repeat, second.Id == first.Id), Is.EqualTo((false, false)));
     }
@@ -72,9 +72,9 @@ public class StartRequestBookTests
     [Test]
     public void Requests_SurviveARestart()
     {
-        var (request, _) = Book().Ask("paused-card", "lead", "go on", "because");
+        (StartRequest? request, bool _) = Book().Ask("paused-card", "lead", "go on", "because");
 
-        var reopened = Book();
+        StartRequestBook reopened = Book();
 
         Assert.That(reopened.Find(request.Id), Is.EqualTo(request));
         Assert.That(reopened.Pending.Single().Id, Is.EqualTo(request.Id));

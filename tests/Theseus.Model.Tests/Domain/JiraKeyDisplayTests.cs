@@ -53,7 +53,7 @@ public class JiraKeyDisplayTests
     [Test]
     public void All_NamesEveryKeySoHidingSomeDoesNotLoseThem()
     {
-        var all = JiraKeyDisplay.All(Many);
+        string all = JiraKeyDisplay.All(Many);
 
         Assert.That(all, Does.Contain("KITE-669"), "the last one is reachable from the tooltip");
         Assert.That(all, Does.Contain("MOTH-2170"));

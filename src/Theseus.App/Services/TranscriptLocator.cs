@@ -30,10 +30,10 @@ public static class TranscriptLocator
             return null;
         }
 
-        var name = $"{sessionId.Trim()}.jsonl";
-        var cacheKey = Path.Combine(projectsRoot, name);
+        string name = $"{sessionId.Trim()}.jsonl";
+        string cacheKey = Path.Combine(projectsRoot, name);
 
-        if (Found.TryGetValue(cacheKey, out var known) && File.Exists(known))
+        if (Found.TryGetValue(cacheKey, out string? known) && File.Exists(known))
         {
             return known;
         }
@@ -45,9 +45,9 @@ public static class TranscriptLocator
                 return null;
             }
 
-            foreach (var project in Directory.EnumerateDirectories(projectsRoot))
+            foreach (string project in Directory.EnumerateDirectories(projectsRoot))
             {
-                var candidate = Path.Combine(project, name);
+                string candidate = Path.Combine(project, name);
 
                 if (File.Exists(candidate))
                 {

@@ -15,7 +15,7 @@ public static class ProjectCatalog
     /// <summary>Reads every project in a projects folder; none when no folder is set (AC 13).</summary>
     public static IReadOnlyList<ProjectFileReading> Read(string? projectsFolder)
     {
-        var folder = ProjectsFolderPath.Normalize(projectsFolder);
+        string folder = ProjectsFolderPath.Normalize(projectsFolder);
 
         if (folder.Length == 0)
         {
@@ -57,18 +57,18 @@ public static class ProjectCatalog
 
     private static ProjectFileReading ReadProject(string home)
     {
-        var name = FolderName(home);
-        var text = File.ReadAllText(Path.Combine(home, ProjectFileName));
-        var reading = ProjectFileReader.Read(name, text) with { Folder = home, Text = text };
+        string name = FolderName(home);
+        string text = File.ReadAllText(Path.Combine(home, ProjectFileName));
+        ProjectFileReading reading = ProjectFileReader.Read(name, text) with { Folder = home, Text = text };
 
         if (reading.File is not { } file)
         {
             return reading;
         }
 
-        var artefacts = new Dictionary<string, WorkstreamArtefacts>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, WorkstreamArtefacts> artefacts = new Dictionary<string, WorkstreamArtefacts>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var row in file.Workstreams)
+        foreach (ProjectWorkstreamRow row in file.Workstreams)
         {
             try
             {

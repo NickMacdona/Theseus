@@ -100,8 +100,8 @@ public sealed class LiveSessionViewModel : ObservableObject
     {
         get
         {
-            var status = string.IsNullOrWhiteSpace(_session.Status) ? "running" : _session.Status;
-            var elapsed = RelativeTimeConverter.Format(_session.StartedUtc, DateTimeOffset.UtcNow);
+            string status = string.IsNullOrWhiteSpace(_session.Status) ? "running" : _session.Status;
+            string elapsed = RelativeTimeConverter.Format(_session.StartedUtc, DateTimeOffset.UtcNow);
 
             return string.IsNullOrEmpty(elapsed) ? status : $"{status} · started {elapsed} ago";
         }

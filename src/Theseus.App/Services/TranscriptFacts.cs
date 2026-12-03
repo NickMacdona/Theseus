@@ -7,7 +7,7 @@ namespace Theseus.App.Services;
 /// What the board shows from each session's transcript: what a resume would replay, and the model.
 ///
 /// Read on a worker thread and kept, so a refresh only ever shows what is already known. Reading on
-/// the refresh itself held the window blank: on 2026-11-03 the board's 34 stopped transcripts came
+/// the refresh itself held the window blank: the board's 34 stopped transcripts came
 /// to 808 MB, the first refresh after a start spent 44 s measuring them, and on this machine even an
 /// empty transcript took half a second to open. A card shows its restart cost and model a little
 /// after the board appears instead of the board appearing late.
@@ -35,7 +35,7 @@ public sealed class TranscriptFacts
 
     /// <summary>The last answer for a session, or nothing when it has not been read yet.</summary>
     public TranscriptFact Known(string? sessionId) =>
-        !string.IsNullOrWhiteSpace(sessionId) && _known.TryGetValue(sessionId, out var fact) ? fact : default;
+        !string.IsNullOrWhiteSpace(sessionId) && _known.TryGetValue(sessionId, out TranscriptFact fact) ? fact : default;
 
     /// <summary>
     /// Reads these sessions' transcripts in the background. A call while a read is under way is
@@ -85,9 +85,9 @@ public sealed class TranscriptFacts
 
     private void Pass(IReadOnlyList<(string Id, bool Live)> sessions)
     {
-        var changed = false;
+        bool changed = false;
 
-        foreach (var (id, live) in sessions)
+        foreach ((string? id, bool live) in sessions)
         {
             TranscriptFact fact;
 
@@ -102,7 +102,7 @@ public sealed class TranscriptFacts
                 continue;
             }
 
-            if (!_known.TryGetValue(id, out var before) || before != fact)
+            if (!_known.TryGetValue(id, out TranscriptFact before) || before != fact)
             {
                 _known[id] = fact;
                 changed = true;

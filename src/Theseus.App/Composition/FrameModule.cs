@@ -116,14 +116,14 @@ public sealed class FrameModule(StartupState startup)
         // Owned by the window it was asked from, so a spec window is blocked behind its question (review of PR 5, 13).
         shell.ConfirmAcceptSpec = question =>
             new QuestionWindow("Accept spec?", question, "_Accept spec") { Owner = startup.ActiveWindow }.Ask() == true;
-        // Stays modal (Nigel, 2026-11-23): a refusal only in the status line read as "nothing happens".
+        // Stays modal: a refusal only in the status line read as "nothing happens".
         shell.ExplainRefusal = (title, text) =>
         {
             QuestionWindow box = QuestionWindow.Information(title, text);
             box.Owner = startup.ActiveWindow;
             box.ShowDialog();
         };
-        // A start a breaker refused offers the reset where Start was pressed (Nigel, 2026-11-25); Cancel starts nothing.
+        // A start a breaker refused offers the reset where Start was pressed; Cancel starts nothing.
         shell.AskRefusedStart = (title, text, action) =>
             new QuestionWindow(title, text, action) { Owner = startup.ActiveWindow }.Ask() == true;
         // Decide later is Cancel, so Esc chooses it; "(Esc)" is not part of its label (A3).
@@ -132,7 +132,7 @@ public sealed class FrameModule(StartupState startup)
         shell.StartRequests.Changed += (_, _) => startup.Dispatcher.BeginInvoke(shell.Refresh);
         shell.AskNewProject = (name, title) =>
         {
-            var window = new NewProjectWindow(name, title) { Owner = startup.MainWindow };
+            NewProjectWindow window = new NewProjectWindow(name, title) { Owner = startup.MainWindow };
 
             return window.ShowDialog() == true ? window.Details : null;
         };
@@ -144,19 +144,19 @@ public sealed class FrameModule(StartupState startup)
         };
         shell.ShowRecordsWindow = model => new RecordsWindow(model) { Owner = startup.MainWindow }.Show();
         shell.ShowProposalWindow = model => new ProposalWindow(model) { Owner = startup.MainWindow }.Show();
-        var specWindows = new Dictionary<string, SpecWindow>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, SpecWindow> specWindows = new Dictionary<string, SpecWindow>(StringComparer.OrdinalIgnoreCase);
         shell.ShowSpec = model =>
         {
-            var key = $"{model.Shown.Project}/{model.Shown.Slug}";
+            string key = $"{model.Shown.Project}/{model.Shown.Slug}";
 
-            if (specWindows.TryGetValue(key, out var open))
+            if (specWindows.TryGetValue(key, out SpecWindow? open))
             {
                 open.Activate();
 
                 return;
             }
 
-            var window = new SpecWindow(model, shell.SettingsStore.Read().SpecWindow,
+            SpecWindow window = new SpecWindow(model, shell.SettingsStore.Read().SpecWindow,
                 placement => shell.SettingsStore.Write(shell.SettingsStore.Read() with { SpecWindow = placement }))
             {
                 Owner = startup.MainWindow,
@@ -167,13 +167,13 @@ public sealed class FrameModule(StartupState startup)
         };
         shell.AskObjective = () =>
         {
-            var window = new AddObjectiveWindow { Owner = startup.MainWindow };
+            AddObjectiveWindow window = new AddObjectiveWindow { Owner = startup.MainWindow };
 
             return window.ShowDialog() == true ? window.Objective : null;
         };
         shell.AskAddToProject = (projects, slug, chosen) =>
         {
-            var window = new AddToProjectWindow(projects, slug, chosen) { Owner = startup.MainWindow };
+            AddToProjectWindow window = new AddToProjectWindow(projects, slug, chosen) { Owner = startup.MainWindow };
 
             return window.ShowDialog() == true ? window.Choice : null;
         };
@@ -182,7 +182,7 @@ public sealed class FrameModule(StartupState startup)
         app.MainWindow.Show();
         startup.Steps.Mark("window shown", StartupState.StartUp);
 
-        // A board with no projects folder is set up before anything is greyed out (Nigel, 2026-11-25); once the board is drawn.
+        // A board with no projects folder is set up before anything is greyed out; once the board is drawn.
         if (Theseus.Model.Setup.FirstRunSetup.ShowsAtStartup(settings.Read()))
         {
             startup.Dispatcher.BeginInvoke(shell.FirstRun.Open, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
@@ -191,7 +191,7 @@ public sealed class FrameModule(StartupState startup)
 
     /// <summary>
     /// Marks the board visible when the window first renders and interactive when the dispatcher first goes idle, logs
-    /// both from the process start, then starts the heartbeat (Nigel, 2026-12-01).
+    /// both from the process start, then starts the heartbeat.
     /// </summary>
     private static void TimeColdStart(StartupState startup)
     {

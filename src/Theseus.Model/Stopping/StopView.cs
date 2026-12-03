@@ -36,7 +36,7 @@ public sealed record StopView(StopState? State, bool HeldBack, bool CanCloseNow)
                 : new StopView(null, false, false);
         }
 
-        var state = StopState.Of(waiting, delivered, handoffWrittenUtc, exits.LastAttempt(delivered));
+        StopState? state = StopState.Of(waiting, delivered, handoffWrittenUtc, exits.LastAttempt(delivered));
 
         return new StopView(state, heldBack,
             !heldBack && state?.Stage == StopStage.ExitFailed && exits.MayCloseNow(delivered));

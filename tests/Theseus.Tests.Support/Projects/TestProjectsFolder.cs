@@ -11,7 +11,7 @@ public sealed class TestProjectsFolder : IDisposable
     /// <summary>Creates an empty projects folder.</summary>
     public static TestProjectsFolder Create()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "theseus-projects-" + Guid.NewGuid().ToString("N"));
+        string folder = Path.Combine(Path.GetTempPath(), "theseus-projects-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
 
         return new TestProjectsFolder(folder);
@@ -34,7 +34,7 @@ public sealed class TestProjectsFolder : IDisposable
     /// <summary>Writes a file under the projects folder, making its folders.</summary>
     public string Write(string path, string text)
     {
-        var full = Path.Combine(Folder, path.Replace('/', Path.DirectorySeparatorChar));
+        string full = Path.Combine(Folder, path.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         File.WriteAllText(full, text);
 

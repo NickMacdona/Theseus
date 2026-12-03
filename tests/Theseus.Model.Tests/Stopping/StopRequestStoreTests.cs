@@ -36,7 +36,7 @@ public class StopRequestStoreTests
     {
         _store.Write(Request());
 
-        var claimed = _store.Claim(SessionId)!;
+        PendingStopRequest claimed = _store.Claim(SessionId)!;
 
         Assert.That(claimed.Text, Is.EqualTo("Write a handoff and stop."));
         Assert.That(claimed.WorkstreamKey, Is.EqualTo("contact-forms"));
@@ -107,7 +107,7 @@ public class StopRequestStoreTests
     [Test]
     public void Write_KeepsTheFirstRequestTime_WhenAStopIsAskedForAgainBeforeItIsDelivered()
     {
-        var first = new DateTimeOffset(2026, 11, 18, 15, 19, 15, TimeSpan.Zero);
+        DateTimeOffset first = new DateTimeOffset(2026, 11, 18, 15, 19, 15, TimeSpan.Zero);
         _store.Write(Request() with { RequestedUtc = first });
 
         _store.Write(Request() with { RequestedUtc = first.AddSeconds(37) });
@@ -118,7 +118,7 @@ public class StopRequestStoreTests
     [Test]
     public void Write_StartsANewStop_WhenNoneIsWaiting()
     {
-        var first = new DateTimeOffset(2026, 11, 18, 15, 19, 15, TimeSpan.Zero);
+        DateTimeOffset first = new DateTimeOffset(2026, 11, 18, 15, 19, 15, TimeSpan.Zero);
         _store.Write(Request() with { RequestedUtc = first });
         _store.Claim(SessionId);
 
@@ -131,10 +131,10 @@ public class StopRequestStoreTests
     [Test]
     public void Claim_RecordsWhenTheRequestWasDelivered()
     {
-        var delivered = new DateTimeOffset(2026, 11, 18, 13, 46, 21, TimeSpan.Zero);
+        DateTimeOffset delivered = new DateTimeOffset(2026, 11, 18, 13, 46, 21, TimeSpan.Zero);
         _store.Write(Request());
 
-        var claimed = _store.Claim(SessionId, delivered)!;
+        PendingStopRequest claimed = _store.Claim(SessionId, delivered)!;
 
         Assert.That(claimed.DeliveredUtc, Is.EqualTo(delivered));
         Assert.That(_store.Delivered(SessionId)!.DeliveredUtc, Is.EqualTo(delivered), "kept on disk for the close step to read");
@@ -144,12 +144,12 @@ public class StopRequestStoreTests
     public void Claim_StillDeliversWhenTheDeliveryTimeCannotBeWritten()
     {
         _store.Write(Request());
-        var pending = StopRequestPath.For(_root, SessionId)!;
+        string pending = StopRequestPath.For(_root, SessionId)!;
         File.SetAttributes(pending, FileAttributes.ReadOnly);
 
         try
         {
-            var claimed = _store.Claim(SessionId, DateTimeOffset.UtcNow);
+            PendingStopRequest? claimed = _store.Claim(SessionId, DateTimeOffset.UtcNow);
 
             Assert.That(claimed, Is.Not.Null, "recording the time must never stop the session being told");
             Assert.That(claimed!.DeliveredUtc, Is.Null);
@@ -157,7 +157,7 @@ public class StopRequestStoreTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -167,12 +167,12 @@ public class StopRequestStoreTests
     [Test]
     public void ARequestFileWrittenBeforeDeliveryTimesExisted_IsStillRead()
     {
-        var pending = StopRequestPath.For(_root, SessionId)!;
+        string pending = StopRequestPath.For(_root, SessionId)!;
         Directory.CreateDirectory(Path.GetDirectoryName(pending)!);
         File.WriteAllText(pending,
             $$"""{"sessionId":"{{SessionId}}","workstreamKey":"contact-forms","workstreamTitle":"Contact forms","text":"Write a handoff and stop.","requestedUtc":"2026-11-18T13:45:00+00:00","expiresUtc":"2026-11-18T17:45:00+00:00"}""");
 
-        var claimed = _store.Claim(SessionId);
+        PendingStopRequest? claimed = _store.Claim(SessionId);
 
         Assert.That(claimed, Is.Not.Null);
         Assert.That(claimed!.WorkstreamKey, Is.EqualTo("contact-forms"));
@@ -216,7 +216,7 @@ public class StopRequestStoreTests
     /// What the board asks about on startup: stops that were delivered and never finished, because
     /// Theseus closed before it could type the exit. Left to itself it completes them within a second
     /// of the next launch, which is how two of Nigel's sessions were closed 0.8s after the window
-    /// appeared on 2026-09-02.
+    /// appeared.
     /// </summary>
     [Test]
     public void Handed_NamesTheStopsNobodyFinished()
@@ -224,7 +224,7 @@ public class StopRequestStoreTests
         _store.Write(Request());
         _store.Claim(SessionId);
 
-        var handed = _store.Handed();
+        IReadOnlyList<PendingStopRequest> handed = _store.Handed();
 
         Assert.That(handed, Has.Count.EqualTo(1));
         Assert.That(handed[0].SessionId, Is.EqualTo(SessionId));

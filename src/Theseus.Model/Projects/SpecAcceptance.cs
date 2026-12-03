@@ -29,8 +29,8 @@ public sealed record SpecAcceptance(string Project, string Slug, string ContentH
     public string Describe(TimeZoneInfo zone)
     {
         ArgumentNullException.ThrowIfNull(zone);
-        var when = TimeZoneInfo.ConvertTime(AcceptedUtc, zone).ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        var version = ContentHash.Length >= 7 ? ContentHash[..7] : ContentHash;
+        string when = TimeZoneInfo.ConvertTime(AcceptedUtc, zone).ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        string version = ContentHash.Length >= 7 ? ContentHash[..7] : ContentHash;
 
         return $"version {version}, {when}{(By is { Length: > 0 } by ? $", by {by}" : string.Empty)}, {How ?? OnTheBoard}";
     }

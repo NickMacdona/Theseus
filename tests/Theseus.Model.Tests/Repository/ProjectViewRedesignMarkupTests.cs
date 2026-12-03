@@ -26,8 +26,8 @@ public partial class ProjectViewRedesignMarkupTests
     [Test]
     public void BackToTheBoard_IsTheButton_AltLeft_AndTheViewMenu_AndEscIsNotBack()
     {
-        var window = Load("MainWindow.xaml");
-        var bindings = window.Descendants(Presentation + "KeyBinding").ToList();
+        XDocument window = Load("MainWindow.xaml");
+        List<XElement> bindings = window.Descendants(Presentation + "KeyBinding").ToList();
         Assert.That(View().Descendants().Attributes("Name").Select(name => name.Value), Has.No.Member("BackButton"),
             "the toolbar's one toggle replaces the view's Board button (project-view-as-tabs AC 5)");
         Assert.That((string?)bindings.Single(binding => (string?)binding.Attribute("Gesture") == "Alt+Left").Attribute("Command"),
@@ -49,7 +49,7 @@ public partial class ProjectViewRedesignMarkupTests
     [Test]
     public void TheView_TakesFocus_WhenClickedAnywhere()
     {
-        var root = View().Root!;
+        XElement root = View().Root!;
 
         Assert.That((string?)root.Attribute("Focusable"), Is.EqualTo("True"));
         Assert.That((string?)root.Attribute("PreviewMouseDown"), Is.EqualTo("OnPreviewMouseDown"));
@@ -58,7 +58,7 @@ public partial class ProjectViewRedesignMarkupTests
     [Test]
     public void TheBreadcrumbAndTheTrunkFooter_AreGone()
     {
-        var values = View().Descendants().Attributes().Select(attribute => attribute.Value).ToList();
+        List<string> values = View().Descendants().Attributes().Select(attribute => attribute.Value).ToList();
 
         Assert.That(values, Has.None.EqualTo("BoardCrumb").And.None.Contains("MainPullRequestText"));
     }
@@ -66,9 +66,9 @@ public partial class ProjectViewRedesignMarkupTests
     [Test]
     public void TheLegend_EndsWithTheReportBackMark_AndDrawsNoLines()
     {
-        // A round's pieces sit under their states' headings, so no hand-over line is drawn to explain (git-22, 2026-11-24).
-        var legend = Named(View(), "Legend");
-        var words = legend.Descendants(Presentation + "TextBlock").Select(text => (string?)text.Attribute("Text"))
+        // A round's pieces sit under their states' headings, so no hand-over line is drawn to explain.
+        XElement legend = Named(View(), "Legend");
+        List<string?> words = legend.Descendants(Presentation + "TextBlock").Select(text => (string?)text.Attribute("Text"))
             .Where(text => text is not null && !text.StartsWith('{')).ToList();
 
         Assert.That(words, Is.EqualTo(new[] { "↩ Reported back" }), "sentence case (A21)");
@@ -78,9 +78,9 @@ public partial class ProjectViewRedesignMarkupTests
     [Test]
     public void AStageButton_HasItsMenu_PropertiesInBold()
     {
-        var stage = Named(View(), "Stage");
-        var menu = stage.Descendants(Presentation + "ContextMenu").Single();
-        var style = View().Descendants(Presentation + "Style").Single(each => (string?)each.Attribute(Xaml + "Key") == "StageMenuItem");
+        XElement stage = Named(View(), "Stage");
+        XElement menu = stage.Descendants(Presentation + "ContextMenu").Single();
+        XElement style = View().Descendants(Presentation + "Style").Single(each => (string?)each.Attribute(Xaml + "Key") == "StageMenuItem");
 
         Assert.That((string?)menu.Attribute("ItemsSource"), Is.EqualTo("{Binding MenuEntries}"));
         Assert.That(style.Descendants(Presentation + "DataTrigger").Single().Attribute("Binding")!.Value, Is.EqualTo("{Binding IsDefault}"));
@@ -89,7 +89,7 @@ public partial class ProjectViewRedesignMarkupTests
     [Test]
     public void TheSplitter_IsEightPixels_WithItsCursorTooltipAndHandlers()
     {
-        var splitter = Named(View(), "Splitter");
+        XElement splitter = Named(View(), "Splitter");
 
         Assert.That((string?)splitter.Attribute("Width"), Is.EqualTo("8"), "an 8 epx hit area (W38)");
         Assert.That((string?)splitter.Attribute("Cursor"), Is.EqualTo("SizeWE"));
@@ -102,11 +102,11 @@ public partial class ProjectViewRedesignMarkupTests
     [Test]
     public void EveryStaticResource_TheViewUses_IsDefinedInTheView()
     {
-        var view = View();
+        XDocument view = View();
         // The view's own keys, and those of the shared dictionaries it merges itself (1.1e AC 6b), which load in tests too.
-        var keys = view.Descendants().Append(Load("Themes", "Interactive.xaml").Root!).SelectMany(element => element.DescendantsAndSelf())
+        HashSet<string> keys = view.Descendants().Append(Load("Themes", "Interactive.xaml").Root!).SelectMany(element => element.DescendantsAndSelf())
             .Select(element => (string?)element.Attribute(Xaml + "Key")).OfType<string>().ToHashSet();
-        var used = view.Descendants().Attributes()
+        List<string> used = view.Descendants().Attributes()
             .SelectMany(attribute => StaticResource().Matches(attribute.Value).Select(match => match.Groups["key"].Value))
             .Distinct()
             .ToList();
@@ -118,7 +118,7 @@ public partial class ProjectViewRedesignMarkupTests
     [Test]
     public void NoTextTheViewShows_SaysSlugOrWorkItem()
     {
-        var shown = View().Descendants().Attributes()
+        IEnumerable<string> shown = View().Descendants().Attributes()
             .Where(attribute => attribute.Name.LocalName is "Text" or "Content" or "ToolTip" or "Header")
             .Select(attribute => attribute.Value);
 
@@ -128,8 +128,8 @@ public partial class ProjectViewRedesignMarkupTests
     [Test]
     public void TheStateColours_HaveALightAndADarkValueForEveryState()
     {
-        var light = Colours("StateColours.Light.xaml");
-        var dark = Colours("StateColours.Dark.xaml");
+        Dictionary<string, string> light = Colours("StateColours.Light.xaml");
+        Dictionary<string, string> dark = Colours("StateColours.Dark.xaml");
 
         Assert.That(dark.Keys, Is.EquivalentTo(light.Keys));
         Assert.That(new[] { "Done", "Waiting", "Busy", "Stuck", "Holdouts", "ToDo" }.Select(state => light[$"State{state}Brush"]),

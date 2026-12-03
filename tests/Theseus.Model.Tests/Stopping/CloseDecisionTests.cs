@@ -22,9 +22,9 @@ public class CloseDecisionTests
     [Test]
     public void ASessionThatOnlyLacksQuiet_WaitsUntilItsQuietPeriodEnds()
     {
-        var wentIdle = Now.AddSeconds(-3);
+        DateTimeOffset wentIdle = Now.AddSeconds(-3);
 
-        var decision = Decide(statusSince: wentIdle);
+        CloseDecision decision = Decide(statusSince: wentIdle);
 
         Assert.That(decision.Verdict, Is.EqualTo(CloseVerdict.Wait));
         Assert.That(decision.QuietEndsUtc, Is.EqualTo(wentIdle + SessionClosing.Quiet),
@@ -70,7 +70,7 @@ public class CloseDecisionTests
     [Test]
     public void AStopHandedToAnEarlierRun_IsRetired()
     {
-        var handed = Request() with { DeliveredUtc = Asked.AddSeconds(30) };
+        PendingStopRequest handed = Request() with { DeliveredUtc = Asked.AddSeconds(30) };
 
         Assert.That(Decide(request: handed, sessionStarted: Asked.AddMinutes(2)).Verdict, Is.EqualTo(CloseVerdict.Retire));
     }
@@ -78,8 +78,8 @@ public class CloseDecisionTests
     [Test]
     public void AStopAskedBeforeAResumeButHandedToIt_IsClosedNotRetired()
     {
-        var resumed = Asked.AddMinutes(1);
-        var handedToTheResumedRun = Request() with { DeliveredUtc = resumed.AddSeconds(40) };
+        DateTimeOffset resumed = Asked.AddMinutes(1);
+        PendingStopRequest handedToTheResumedRun = Request() with { DeliveredUtc = resumed.AddSeconds(40) };
 
         Assert.That(Decide(request: handedToTheResumedRun, sessionStarted: resumed).Verdict, Is.EqualTo(CloseVerdict.Close),
             "resumed-stop review S2: the press and the close step now judge by the same time, when it was handed over");

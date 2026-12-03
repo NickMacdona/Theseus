@@ -43,7 +43,7 @@ public sealed class GuardInstallation
 
         // A path to the guard in a hook command: quoted (it may hold spaces) or bare, ending in a folder then the guard's
         // own name, so my-trunk-guard.js or a.bak copy is not the guard.
-        var name = Regex.Escape(definition.Guard.FileName);
+        string name = Regex.Escape(definition.Guard.FileName);
         _guardInCommand = new Regex(
             $"""(?:"(?<path>[^"]*[\\/]{name})"|'(?<path>[^']*[\\/]{name})'|(?<path>[^\s"'<>|]*[\\/]{name}))(?![\w.])""",
             RegexOptions.IgnoreCase);
@@ -64,10 +64,10 @@ public sealed class GuardInstallation
     /// <summary>The installed guard as it is now.</summary>
     public GuardState State()
     {
-        var commands = HookCommands(ReadSettings());
-        var guard = GuardPath(commands);
-        var installed = File.Exists(guard);
-        var files = Placed(guard);
+        IReadOnlyList<HookCommand> commands = HookCommands(ReadSettings());
+        string guard = GuardPath(commands);
+        bool installed = File.Exists(guard);
+        IReadOnlyList<(string Path, GuardFile File)> files = Placed(guard);
 
         return new GuardState(Definition.Name, guard, installed, installed && files.All(file => IsCurrent(file.Path, file.File)),
             installed ? File.GetLastWriteTime(guard) : null,
@@ -78,7 +78,7 @@ public sealed class GuardInstallation
     /// <summary>Copies this Theseus's guard and the files it needs into place, keeping the old copies, and checks it took.</summary>
     public GuardOutcome Install()
     {
-        var guard = State().GuardPath;
+        string guard = State().GuardPath;
 
         // A guard run from elsewhere, such as a repo's tools folder, is a file someone else keeps.
         if (!Path.GetFullPath(guard).StartsWith(_config + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
@@ -88,11 +88,11 @@ public sealed class GuardInstallation
                 + $"{Path.Combine(_config, "bin", Definition.Guard.FileName)} and install again.");
         }
 
-        var stale = Placed(guard).Where(file => !IsCurrent(file.Path, file.File)).ToList();
+        List<(string Path, GuardFile File)> stale = Placed(guard).Where(file => !IsCurrent(file.Path, file.File)).ToList();
 
         if (stale.Count == 0)
         {
-            var current = Prove();
+            GuardOutcome current = Prove();
 
             return current with { Message = $"The {Definition.Name} at {guard} is this Theseus's already. {current.Message}" };
         }
@@ -101,7 +101,7 @@ public sealed class GuardInstallation
         {
             Directory.CreateDirectory(Path.GetDirectoryName(guard)!);
 
-            foreach (var (path, file) in stale)
+            foreach ((string? path, GuardFile? file) in stale)
             {
                 if (File.Exists(path))
                 {
@@ -116,8 +116,8 @@ public sealed class GuardInstallation
             return new GuardOutcome(false, $"Could not write {guard}: {exception.Message}");
         }
 
-        var proof = Prove();
-        var unhooked = State().HookIsRegistered ? string.Empty : " Claude Code's settings do not run it yet: add the hook entry.";
+        GuardOutcome proof = Prove();
+        string unhooked = State().HookIsRegistered ? string.Empty : " Claude Code's settings do not run it yet: add the hook entry.";
 
         return proof with { Message = $"Installed the {Definition.Name} at {guard}. {proof.Message}{unhooked}" };
     }
@@ -125,8 +125,8 @@ public sealed class GuardInstallation
     /// <summary>Puts back the copies the last install replaced.</summary>
     public GuardOutcome Undo()
     {
-        var guard = State().GuardPath;
-        var kept = Placed(guard).Where(file => File.Exists(file.Path + PreviousSuffix)).ToList();
+        string guard = State().GuardPath;
+        List<(string Path, GuardFile File)> kept = Placed(guard).Where(file => File.Exists(file.Path + PreviousSuffix)).ToList();
 
         if (kept.Count == 0)
         {
@@ -135,7 +135,7 @@ public sealed class GuardInstallation
 
         try
         {
-            foreach (var (path, _) in kept)
+            foreach ((string? path, GuardFile _) in kept)
             {
                 File.Move(path + PreviousSuffix, path, overwrite: true);
             }
@@ -157,7 +157,7 @@ public sealed class GuardInstallation
     /// </summary>
     public string? HookEntryChange()
     {
-        var state = State();
+        GuardState state = State();
 
         return state.HookIsRegistered || Editable(ReadSettings()) is null
             ? null
@@ -212,14 +212,14 @@ public sealed class GuardInstallation
 
         try
         {
-            using var strict = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            using JsonDocument strict = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false });
 
             if (JsonNode.Parse(text) is not JsonObject settings)
             {
                 return null;
             }
 
-            var hooks = settings["hooks"];
+            JsonNode? hooks = settings["hooks"];
 
             return (hooks is null || (hooks is JsonObject && hooks["PreToolUse"] is null or JsonArray)) ? settings : null;
         }
@@ -231,7 +231,7 @@ public sealed class GuardInstallation
 
     private static void WriteWhole(string path, string text)
     {
-        var staged = path + ".installing";
+        string staged = path + ".installing";
         File.WriteAllText(staged, text);
         File.Move(staged, path, overwrite: true);
     }
@@ -273,7 +273,7 @@ public sealed class GuardInstallation
 
         try
         {
-            var pattern = new Regex($"^(?:{matcher})$", RegexOptions.None, TimeSpan.FromSeconds(1));
+            Regex pattern = new Regex($"^(?:{matcher})$", RegexOptions.None, TimeSpan.FromSeconds(1));
 
             return Definition.Tools.All(pattern.IsMatch);
         }
@@ -299,7 +299,7 @@ public sealed class GuardInstallation
 
     private string Expand(string written)
     {
-        var expanded = written
+        string expanded = written
             .Replace("${HOME}", _home, StringComparison.Ordinal)
             .Replace("$HOME", _home, StringComparison.Ordinal)
             .Replace("${CLAUDE_CONFIG_DIR}", _config, StringComparison.Ordinal)

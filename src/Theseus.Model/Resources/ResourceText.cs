@@ -12,7 +12,7 @@ public static class ResourceText
     /// </summary>
     public static string Card(SessionResources session, bool hasRates, int agents)
     {
-        var parts = new List<string>();
+        List<string> parts = new List<string>();
 
         if (hasRates)
         {
@@ -37,12 +37,12 @@ public static class ResourceText
     /// <summary>The card's tooltip: the processes behind the line, busiest first.</summary>
     public static string Tooltip(SessionResources session, bool hasRates)
     {
-        var text = new StringBuilder();
+        StringBuilder text = new StringBuilder();
 
         text.Append(CultureInfo.InvariantCulture,
             $"{session.ProcessCount} process{(session.ProcessCount == 1 ? string.Empty : "es")} in this session's tree:");
 
-        foreach (var share in session.Busiest)
+        foreach (ProcessShare share in session.Busiest)
         {
             text.AppendLine();
             text.Append(hasRates

@@ -9,7 +9,7 @@ public class TranscriptTailTests
     [Test]
     public void TheLastAssistantText_IsWhatTheTurnEndedOn()
     {
-        var lines = Join(Assistant("text", "First."), User("thanks"), Assistant("text", "Shall I push?"), Other("system"));
+        string lines = Join(Assistant("text", "First."), User("thanks"), Assistant("text", "Shall I push?"), Other("system"));
 
         Assert.That(TranscriptTail.LastAssistantTextIn(lines), Is.EqualTo("Shall I push?"));
     }
@@ -17,7 +17,7 @@ public class TranscriptTailTests
     [Test]
     public void ATurnEndingOnAToolCall_HasNoText()
     {
-        var lines = Join(Assistant("text", "Shall I push?"), Assistant("tool_use", null));
+        string lines = Join(Assistant("text", "Shall I push?"), Assistant("tool_use", null));
 
         Assert.That(TranscriptTail.LastAssistantTextIn(lines), Is.Null, "the question tool is a tool call, and needs no guess");
     }
@@ -25,7 +25,7 @@ public class TranscriptTailTests
     [Test]
     public void ASubagentsWords_AreNotTheSessions()
     {
-        var lines = Join(Assistant("text", "Done."), Assistant("text", "Which file?", sidechain: true));
+        string lines = Join(Assistant("text", "Done."), Assistant("text", "Which file?", sidechain: true));
 
         Assert.That(TranscriptTail.LastAssistantTextIn(lines), Is.EqualTo("Done."));
     }
@@ -33,7 +33,7 @@ public class TranscriptTailTests
     [Test]
     public void APartLineAtTheWindowsStart_IsPassedOver()
     {
-        var lines = "ntent\":[{\"type\":\"text\"}]}\n" + Assistant("text", "Done.");
+        string lines = "ntent\":[{\"type\":\"text\"}]}\n" + Assistant("text", "Done.");
 
         Assert.That(TranscriptTail.LastAssistantTextIn(lines), Is.EqualTo("Done."));
     }
@@ -41,13 +41,13 @@ public class TranscriptTailTests
     [Test]
     public void OnlyTheEndOfALongFileIsRead()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"theseus-transcript-{Guid.NewGuid():N}.jsonl");
+        string path = Path.Combine(Path.GetTempPath(), $"theseus-transcript-{Guid.NewGuid():N}.jsonl");
 
         try
         {
             File.WriteAllText(path, Join(Assistant("text", "Early."), Assistant("text", new string('x', TranscriptTail.Window)), Assistant("text", "Shall I push?")));
 
-            var tail = TranscriptTail.Read(path)!;
+            string tail = TranscriptTail.Read(path)!;
 
             Assert.That(tail.Length, Is.LessThanOrEqualTo(TranscriptTail.Window));
             Assert.That(TranscriptTail.LastAssistantTextIn(tail), Is.EqualTo("Shall I push?"));
@@ -69,8 +69,8 @@ public class TranscriptTailTests
     [Test]
     public void TheQuestionTool_CountsAsAnswered_OnlyByItsOwnResult_AtOrAfterTheMoment()
     {
-        var at = new DateTimeOffset(2026, 11, 23, 9, 0, 0, TimeSpan.Zero);
-        var lines = Join(
+        DateTimeOffset at = new DateTimeOffset(2026, 11, 23, 9, 0, 0, TimeSpan.Zero);
+        string lines = Join(
             Tool("assistant", at, new JsonObject { ["type"] = "tool_use", ["id"] = "q", ["name"] = "AskUserQuestion" }),
             Tool("assistant", at, new JsonObject { ["type"] = "tool_use", ["id"] = "b", ["name"] = "Bash" }),
             Tool("user", at.AddMinutes(1), new JsonObject { ["type"] = "tool_result", ["tool_use_id"] = "b" }),
@@ -94,7 +94,7 @@ public class TranscriptTailTests
 
     private static string Assistant(string kind, string? text, bool sidechain = false)
     {
-        var block = new JsonObject { ["type"] = kind };
+        JsonObject block = new JsonObject { ["type"] = kind };
 
         if (text is not null)
         {

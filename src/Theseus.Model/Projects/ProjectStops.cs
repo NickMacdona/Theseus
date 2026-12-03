@@ -3,7 +3,7 @@ using Theseus.Model.Settings;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// The projects stopped with Stop the project, in the settings (project-view-as-tabs, Nigel 2026-11-26). Only the owner
+/// The projects stopped with Stop the project, in the settings. Only the owner
 /// stops a project this way; Start the project resumes it.
 /// </summary>
 public static class ProjectStops
@@ -28,10 +28,10 @@ public static class ProjectStops
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(stopping);
 
-        var found = Of(settings, project);
-        var earlier = found is { IsResumed: true } ? new ProjectStopping(found.StoppedUtc) { PendingLockCards = found.PendingLockCards } : found;
-        var queueOn = settings.Duties.QueueIsOn(project) || earlier?.QueueWasOn == true;
-        var record = stopping with
+        ProjectStopping? found = Of(settings, project);
+        ProjectStopping? earlier = found is { IsResumed: true } ? new ProjectStopping(found.StoppedUtc) { PendingLockCards = found.PendingLockCards } : found;
+        bool queueOn = settings.Duties.QueueIsOn(project) || earlier?.QueueWasOn == true;
+        ProjectStopping record = stopping with
         {
             QueueWasOn = queueOn,
             PausedDuties = [.. (earlier?.PausedDuties ?? []).Union(stopping.PausedDuties, StringComparer.OrdinalIgnoreCase)],
@@ -65,7 +65,7 @@ public static class ProjectStops
             ? [.. settings.Duties.QueueProjects, project]
             : settings.Duties.QueueProjects;
 
-        var stopped = Without(settings, project);
+        Dictionary<string, ProjectStopping> stopped = Without(settings, project);
 
         if (stopping.PendingLockCards.Count > 0)
         {
@@ -90,7 +90,7 @@ public static class ProjectStops
             return settings;
         }
 
-        var left = stopping with
+        ProjectStopping left = stopping with
         {
             PendingLockCards = [.. stopping.PendingLockCards.Where(key => !keys.Contains(key, StringComparer.OrdinalIgnoreCase))],
         };
@@ -107,7 +107,7 @@ public static class ProjectStops
 
     private static TheseusSettings With(TheseusSettings settings, string project, ProjectStopping stopping)
     {
-        var stopped = Without(settings, project);
+        Dictionary<string, ProjectStopping> stopped = Without(settings, project);
         stopped[project] = stopping;
 
         return settings with { StoppedProjects = stopped };

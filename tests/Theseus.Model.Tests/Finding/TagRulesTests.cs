@@ -19,9 +19,9 @@ public class TagRulesTests
     [Test]
     public void Assign_GivesOnlyTheMissingTagsAColour_AndKeepsTheRest()
     {
-        var colours = new Dictionary<string, string> { ["bym"] = "#123456" };
+        Dictionary<string, string> colours = new Dictionary<string, string> { ["bym"] = "#123456" };
 
-        var assigned = TagPalette.Assign(colours, ["bym", "security"]);
+        IReadOnlyDictionary<string, string> assigned = TagPalette.Assign(colours, ["bym", "security"]);
 
         Assert.Multiple(() =>
         {
@@ -65,7 +65,7 @@ public class TagRulesTests
     [Test]
     public void Counts_SayHowManyCardsCarryEachTag_Alphabetically()
     {
-        var counts = TagLists.Counts([["bym", "security"], ["bym"], []]);
+        IReadOnlyList<TagCount> counts = TagLists.Counts([["bym", "security"], ["bym"], []]);
 
         Assert.That(counts, Is.EqualTo(new[] { new TagCount("bym", 2), new TagCount("security", 1) }));
     }

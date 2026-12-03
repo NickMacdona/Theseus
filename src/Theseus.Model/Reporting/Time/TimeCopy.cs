@@ -13,15 +13,15 @@ public static class TimeCopy
     {
         ArgumentNullException.ThrowIfNull(table);
 
-        var text = new StringBuilder();
+        StringBuilder text = new StringBuilder();
         string[] headings = ["Group", .. table.Measures.Select(TimeMeasures.Heading)];
 
         text.Append("| ").AppendJoin(" | ", headings).AppendLine(" |");
         text.Append('|').AppendJoin('|', headings.Select((_, index) => index == 0 ? "---" : "---:")).AppendLine("|");
 
-        foreach (var row in TimeColumns.SummaryRows(table))
+        foreach (TimeRow row in TimeColumns.SummaryRows(table))
         {
-            var label = row.IsTotal ? "**" + TimeLabels.Total + "**" : new string(' ', row.Level * 4) + Escape(row.Label);
+            string label = row.IsTotal ? "**" + TimeLabels.Total + "**" : new string(' ', row.Level * 4) + Escape(row.Label);
             text.Append("| ").Append(label).Append(" | ")
                 .AppendJoin(" | ", table.Measures.Select(measure => row[measure].Text)).AppendLine(" |");
         }
@@ -34,10 +34,10 @@ public static class TimeCopy
     {
         ArgumentNullException.ThrowIfNull(table);
 
-        var text = new StringBuilder();
+        StringBuilder text = new StringBuilder();
         text.AppendJoin('\t', TimeColumns.SummaryHeadings(table)).Append("\r\n");
 
-        foreach (var row in TimeColumns.SummaryRows(table))
+        foreach (TimeRow row in TimeColumns.SummaryRows(table))
         {
             text.AppendJoin('\t', TimeColumns.SummaryCells(table, row)).Append("\r\n");
         }

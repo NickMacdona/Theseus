@@ -35,7 +35,7 @@ public class StandupViewModelTests
     [Test]
     public async Task Open_BuildsToday_AndShowsIt()
     {
-        var model = Model();
+        StandupViewModel model = Model();
 
         await model.OpenAsync();
 
@@ -51,7 +51,7 @@ public class StandupViewModelTests
     [Test]
     public async Task Next_IsUnavailableOnToday_AndPreviousStepsAWorkingDay()
     {
-        var model = Model();
+        StandupViewModel model = Model();
         await model.OpenAsync();
 
         Assert.That(model.NextCommand.CanExecute(null), Is.False);
@@ -68,7 +68,7 @@ public class StandupViewModelTests
     [Test]
     public async Task TheTabs_AreAll_EachProjectInTheReport_AndSummary()
     {
-        var model = Model();
+        StandupViewModel model = Model();
 
         await model.OpenAsync();
 
@@ -82,7 +82,7 @@ public class StandupViewModelTests
     [Test]
     public async Task ATab_ShowsOnlyItsProject()
     {
-        var model = Model();
+        StandupViewModel model = Model();
         await model.OpenAsync();
 
         model.SelectTabCommand.Execute(model.Tabs[2]);
@@ -97,7 +97,7 @@ public class StandupViewModelTests
     [Test]
     public async Task EveryRow_CarriesItsSource_AsItsTooltip()
     {
-        var model = Model();
+        StandupViewModel model = Model();
 
         await model.OpenAsync();
 
@@ -107,10 +107,10 @@ public class StandupViewModelTests
     [Test]
     public async Task AHeading_LinksItsItem()
     {
-        var model = Model();
+        StandupViewModel model = Model();
         await model.OpenAsync();
 
-        var heading = model.Rows.Single(row => row.Kind == StandupRowKind.Item && row.Url is not null);
+        StandupRow heading = model.Rows.Single(row => row.Kind == StandupRowKind.Item && row.Url is not null);
         model.OpenLinkCommand.Execute(heading.Url);
 
         Assert.Multiple(() =>
@@ -124,7 +124,7 @@ public class StandupViewModelTests
     [Test]
     public async Task Copy_CopiesTheTabShown_AsText()
     {
-        var model = Model();
+        StandupViewModel model = Model();
         await model.OpenAsync();
         model.SelectTabCommand.Execute(model.Tabs[^1]);
 
@@ -136,7 +136,7 @@ public class StandupViewModelTests
     [Test]
     public async Task Export_WritesMarkdown_ToTheFileChosen_SuggestingTheReportsFolder()
     {
-        var model = Model();
+        StandupViewModel model = Model();
         await model.OpenAsync();
         _chosen = @"C:\Reports\standup-2026-11-27.md";
 
@@ -153,7 +153,7 @@ public class StandupViewModelTests
     [Test]
     public async Task Export_AsText_WritesTheCopiedText()
     {
-        var model = Model();
+        StandupViewModel model = Model();
         await model.OpenAsync();
         _chosen = @"C:\Reports\standup.txt";
 
@@ -165,7 +165,7 @@ public class StandupViewModelTests
     [Test]
     public async Task NothingIsWritten_UnlessExportIsPressed_AndAChoiceMade()
     {
-        var model = Model();
+        StandupViewModel model = Model();
         await model.OpenAsync();
         await model.LoadAsync(new DateOnly(2026, 11, 27));
 
@@ -177,8 +177,8 @@ public class StandupViewModelTests
     [Test]
     public async Task AFailedRead_SaysSo_AndKeepsTheDayItsRowsAreFor()
     {
-        var failing = false;
-        var model = new StandupViewModel(day => () => failing ? throw new IOException("the log is locked") : Report(day),
+        bool failing = false;
+        StandupViewModel model = new StandupViewModel(day => () => failing ? throw new IOException("the log is locked") : Report(day),
             new StandupActions(_ => { }, _ => null, (_, _) => { }, _ => { }, _ => { }), () => Friday, TimeZoneInfo.Utc);
         await model.OpenAsync();
         failing = true;
@@ -196,7 +196,7 @@ public class StandupViewModelTests
     [Test]
     public async Task OpeningAgain_RaisesTheWindow_AndReadsAgain()
     {
-        var model = Model();
+        StandupViewModel model = Model();
         await model.OpenAsync();
         List<string> raised = [];
         model.PropertyChanged += (_, changed) => raised.Add(changed.PropertyName!);

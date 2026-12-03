@@ -15,7 +15,7 @@ public class DayBudgetTests
     [Test]
     public void AFreshCard_StartsWithThePerRunLimits()
     {
-        var verdict = Check();
+        BudgetVerdict verdict = Check();
 
         Assert.That(verdict.Allowed, Is.True);
         Assert.That(verdict.Limits!.CostUsd, Is.EqualTo(5m));
@@ -25,7 +25,7 @@ public class DayBudgetTests
     [Test]
     public void ACardWithLittleLeftToday_GetsOnlyWhatIsLeft_AndTheDayLimitIsNamed()
     {
-        var verdict = Check(Run(cost: 17.5m));
+        BudgetVerdict verdict = Check(Run(cost: 17.5m));
 
         Assert.That(verdict.Limits!.CostUsd, Is.EqualTo(2.5m));
         Assert.That(verdict.Limits.CostLimit, Is.EqualTo(BudgetLimit.CardDay));
@@ -35,7 +35,7 @@ public class DayBudgetTests
     [Test]
     public void ACardThatHasSpentItsDay_IsRefused_SayingTheSpendAndTheLimit()
     {
-        var verdict = Check(Run(cost: 12m), Run(cost: 8.25m));
+        BudgetVerdict verdict = Check(Run(cost: 12m), Run(cost: 8.25m));
 
         Assert.That(verdict.Allowed, Is.False);
         Assert.That(verdict.Reached, Is.EqualTo(BudgetLimit.CardDay));
@@ -45,7 +45,7 @@ public class DayBudgetTests
     [Test]
     public void AProjectThatHasSpentItsDay_RefusesEveryCardInIt()
     {
-        var verdict = Check(Run("other-1", cost: 30m), Run("other-2", cost: 30m));
+        BudgetVerdict verdict = Check(Run("other-1", cost: 30m), Run("other-2", cost: 30m));
 
         Assert.That(verdict.Reached, Is.EqualTo(BudgetLimit.ProjectDay));
     }
@@ -53,7 +53,7 @@ public class DayBudgetTests
     [Test]
     public void YesterdaysSpend_DoesNotCountToday()
     {
-        var verdict = Check(Run(cost: 19m, ended: Noon.AddDays(-1)));
+        BudgetVerdict verdict = Check(Run(cost: 19m, ended: Noon.AddDays(-1)));
 
         Assert.That(verdict.Limits!.CostUsd, Is.EqualTo(5m));
     }
@@ -61,7 +61,7 @@ public class DayBudgetTests
     [Test]
     public void ARunThatProducedNoCost_CountsAsNothing()
     {
-        var verdict = Check(Run(cost: null, outcome: RunOutcome.Crashed));
+        BudgetVerdict verdict = Check(Run(cost: null, outcome: RunOutcome.Crashed));
 
         Assert.That(verdict.Limits!.CostUsd, Is.EqualTo(5m));
     }
@@ -69,7 +69,7 @@ public class DayBudgetTests
     [Test]
     public void ACardInNoProject_IsHeldOnlyByItsOwnDay()
     {
-        var verdict = DayBudget.Check(Limits, [Run("other", project: null, cost: 100m)], "card", null, Noon, TimeZoneInfo.Utc);
+        BudgetVerdict verdict = DayBudget.Check(Limits, [Run("other", project: null, cost: 100m)], "card", null, Noon, TimeZoneInfo.Utc);
 
         Assert.That(verdict.Allowed, Is.True);
     }

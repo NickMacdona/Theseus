@@ -15,7 +15,7 @@ public class ProjectMembershipMarkupTests
     [Test]
     public void NoMenuSetsACardsProject()
     {
-        var items = Window().Descendants(Presentation + "MenuItem").Select(item => (string?)item.Attribute("ItemsSource"));
+        IEnumerable<string?> items = Window().Descendants(Presentation + "MenuItem").Select(item => (string?)item.Attribute("ItemsSource"));
 
         Assert.That(items, Has.None.EqualTo("{Binding ProjectChoices}"));
     }
@@ -23,7 +23,7 @@ public class ProjectMembershipMarkupTests
     [Test]
     public void AProjectCard_CanBeDimmed_AndItsOpenSaysWhatItDoes()
     {
-        var face = Window().Descendants(Presentation + "Border").Single(border => (string?)border.Attribute("Tag") == "ProjectCard");
+        XElement face = Window().Descendants(Presentation + "Border").Single(border => (string?)border.Attribute("Tag") == "ProjectCard");
 
         Assert.That((string?)face.Attribute("Opacity"), Is.EqualTo("{Binding CardOpacity}"));
         Assert.That(face.Descendants(Presentation + "MenuItem").Select(item => (string?)item.Attribute("ToolTip")),

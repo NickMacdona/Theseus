@@ -30,11 +30,11 @@ public static class GitBranchReader
     /// <summary>The branch named by the contents of a HEAD file.</summary>
     public static string? Parse(string head)
     {
-        var text = head.Trim();
+        string text = head.Trim();
 
         if (text.StartsWith("ref:", StringComparison.Ordinal))
         {
-            var reference = text["ref:".Length..].Trim();
+            string reference = text["ref:".Length..].Trim();
 
             return reference.StartsWith("refs/heads/", StringComparison.Ordinal) ? reference["refs/heads/".Length..] : reference;
         }
@@ -44,9 +44,9 @@ public static class GitBranchReader
 
     private static string? GitDirectory(string directory)
     {
-        for (var current = new DirectoryInfo(directory); current is not null; current = current.Parent)
+        for (DirectoryInfo? current = new DirectoryInfo(directory); current is not null; current = current.Parent)
         {
-            var marker = Path.Combine(current.FullName, ".git");
+            string marker = Path.Combine(current.FullName, ".git");
 
             if (Directory.Exists(marker))
             {
@@ -55,14 +55,14 @@ public static class GitBranchReader
 
             if (File.Exists(marker))
             {
-                var pointer = File.ReadAllText(marker).Trim();
+                string pointer = File.ReadAllText(marker).Trim();
 
                 if (!pointer.StartsWith("gitdir:", StringComparison.OrdinalIgnoreCase))
                 {
                     return null;
                 }
 
-                var gitDirectory = pointer["gitdir:".Length..].Trim();
+                string gitDirectory = pointer["gitdir:".Length..].Trim();
 
                 return Path.IsPathRooted(gitDirectory)
                     ? gitDirectory

@@ -20,7 +20,7 @@ public static class FirstRunSetup
     /// <summary>The steps still missing, in order, with <paramref name="first"/> shown first whether or not it is missing.</summary>
     public static IReadOnlyList<SetupStep> Steps(SetupFacts facts, SetupStep? first = null)
     {
-        var missing = new List<SetupStep>();
+        List<SetupStep> missing = new List<SetupStep>();
 
         if (!facts.HasProjectsFolder)
         {

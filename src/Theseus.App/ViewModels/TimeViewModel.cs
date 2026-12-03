@@ -11,7 +11,7 @@ namespace Theseus.App.ViewModels;
 /// <summary>
 /// The Time window: one window over every recorded minute, sliced by range, project, card and clock, grouped two levels
 /// deep, and exported to Excel or CSV or copied, all from one query so the screen and the exports cannot disagree
-/// (SUGGESTIONS.md section 2, first increment, accepted by Nigel 2026-11-27). It reads the time records and writes nothing
+/// . It reads the time records and writes nothing
 /// back; the old day report stays beside it for this increment (decision 2).
 /// </summary>
 public sealed class TimeViewModel : ObservableObject
@@ -464,12 +464,12 @@ public sealed class TimeViewModel : ObservableObject
         }
 
         Rows.Clear();
-        var parents = new List<TimeRowViewModel>();
+        List<TimeRowViewModel> parents = new List<TimeRowViewModel>();
 
-        foreach (var row in _table.Rows)
+        foreach (TimeRow row in _table.Rows)
         {
-            var parent = row.Level > 0 ? parents[row.Level - 1] : null;
-            var model = new TimeRowViewModel(row, parent, TicksChanged);
+            TimeRowViewModel? parent = row.Level > 0 ? parents[row.Level - 1] : null;
+            TimeRowViewModel model = new TimeRowViewModel(row, parent, TicksChanged);
 
             if (parents.Count > row.Level)
             {
@@ -494,11 +494,11 @@ public sealed class TimeViewModel : ObservableObject
 
     private void FillChoices()
     {
-        var projects = _data.Facts.Select(fact => fact.Project).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)
+        IEnumerable<TimeOption<string?>> projects = _data.Facts.Select(fact => fact.Project).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.OrdinalIgnoreCase).Select(project => new TimeOption<string?>(project, project));
         Replace(Projects, [AllProjects, .. projects, new TimeOption<string?>(TimeLabels.NoProject, TimeLabels.NoProject)], _project, value => _project = value, nameof(Project));
 
-        var cards = _data.Facts.Where(fact => _range.Contains(fact.Day)).GroupBy(fact => fact.Card, StringComparer.OrdinalIgnoreCase)
+        IOrderedEnumerable<TimeOption<string?>> cards = _data.Facts.Where(fact => _range.Contains(fact.Day)).GroupBy(fact => fact.Card, StringComparer.OrdinalIgnoreCase)
             .Select(group => new TimeOption<string?>(group.First().CardTitle, group.Key)).OrderBy(option => option.Label, StringComparer.OrdinalIgnoreCase);
         Replace(Cards, [AllCards, .. cards], _card, value => _card = value, nameof(Card));
     }
@@ -508,12 +508,12 @@ public sealed class TimeViewModel : ObservableObject
     {
         list.Clear();
 
-        foreach (var option in options)
+        foreach (TimeOption<string?> option in options)
         {
             list.Add(option);
         }
 
-        var same = options.FirstOrDefault(option => string.Equals(option.Value, current.Value, StringComparison.OrdinalIgnoreCase));
+        TimeOption<string?>? same = options.FirstOrDefault(option => string.Equals(option.Value, current.Value, StringComparison.OrdinalIgnoreCase));
 
         if (same is null)
         {
@@ -531,9 +531,9 @@ public sealed class TimeViewModel : ObservableObject
     {
         Details.Clear();
 
-        foreach (var fact in (_drill ?? _table?.Facts ?? []).OrderBy(fact => fact.Start))
+        foreach (TimeFact? fact in (_drill ?? _table?.Facts ?? []).OrderBy(fact => fact.Start))
         {
-            var row = new TimeDetailRowViewModel(fact, TicksChanged);
+            TimeDetailRowViewModel row = new TimeDetailRowViewModel(fact, TicksChanged);
 
             if (row.Matches(_search))
             {
@@ -596,7 +596,7 @@ public sealed class TimeViewModel : ObservableObject
     {
         if (_customFirst is { } first && _customLast is { } last && IsCustom)
         {
-            var range = TimeRange.Custom(DateOnly.FromDateTime(first), DateOnly.FromDateTime(last));
+            TimeRange range = TimeRange.Custom(DateOnly.FromDateTime(first), DateOnly.FromDateTime(last));
 
             if (range != _range)
             {
@@ -621,10 +621,10 @@ public sealed class TimeViewModel : ObservableObject
         }
         else
         {
-            var shown = TimeMeasures.All.Where(each => each == measure || Measures.Contains(each)).ToList();
+            List<TimeMeasure> shown = TimeMeasures.All.Where(each => each == measure || Measures.Contains(each)).ToList();
             Measures.Clear();
 
-            foreach (var each in shown)
+            foreach (TimeMeasure each in shown)
             {
                 Measures.Add(each);
             }
@@ -648,9 +648,9 @@ public sealed class TimeViewModel : ObservableObject
 
     private void ExportSelected()
     {
-        var ticked = TickedFacts();
-        var cards = ticked.Select(fact => fact.Card).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var data = _data with { Facts = ticked, Runs = [.. _data.Runs.Where(run => cards.Contains(run.Card))], Open = [.. _data.Open.Where(open => cards.Contains(open.Card))] };
+        IReadOnlyList<TimeFact> ticked = TickedFacts();
+        HashSet<string> cards = ticked.Select(fact => fact.Card).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        TimeData data = _data with { Facts = ticked, Runs = [.. _data.Runs.Where(run => cards.Contains(run.Card))], Open = [.. _data.Open.Where(open => cards.Contains(open.Card))] };
 
         ExportExcel(Query().Run(data), "Time selected");
     }
@@ -662,10 +662,10 @@ public sealed class TimeViewModel : ObservableObject
             return;
         }
 
-        var text = IsDetailed ? TimeCsv.Detail(Details.Select(row => row.Fact)) : TimeCsv.Summary(_table);
+        string text = IsDetailed ? TimeCsv.Detail(Details.Select(row => row.Fact)) : TimeCsv.Summary(_table);
         Save(path, stream =>
         {
-            using var writer = new StreamWriter(stream, TimeCsv.Encoding, leaveOpen: true);
+            using StreamWriter writer = new StreamWriter(stream, TimeCsv.Encoding, leaveOpen: true);
             writer.Write(text);
         });
     }
@@ -679,7 +679,7 @@ public sealed class TimeViewModel : ObservableObject
                 Directory.CreateDirectory(folder);
             }
 
-            using (var stream = File.Create(path))
+            using (FileStream stream = File.Create(path))
             {
                 write(stream);
             }
@@ -712,7 +712,7 @@ public sealed class TimeViewModel : ObservableObject
 
     private string? TickedCard()
     {
-        var cards = TickedFacts().Select(fact => fact.Card).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        List<string> cards = TickedFacts().Select(fact => fact.Card).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         return cards.Count == 1 && !cards[0].Contains(':', StringComparison.Ordinal) ? cards[0] : null;
     }

@@ -8,7 +8,7 @@ namespace Theseus.Tests.ViewModels;
 
 /// <summary>
 /// The Chains panel's search, filters, row states, folds and project headers, driven through the view model with no window
-/// (chains-panel-at-scale criteria 1 to 19, accepted by Nigel 2026-11-25).
+/// .
 /// </summary>
 [TestFixture]
 public class ChainsPanelViewTests
@@ -77,7 +77,7 @@ public class ChainsPanelViewTests
     public void ARowsState_FollowsItsSession_WithoutRebuildingTheTree()
     {
         _chains.Update();
-        var before = Row("build");
+        ChainNodeViewModel before = Row("build");
 
         Find("build").Lifecycle = SessionLifecycle.Idle;
         _chains.Update();
@@ -104,7 +104,7 @@ public class ChainsPanelViewTests
     public void TheSearch_ReadsACardsCurrentFields_WithoutARebuild()
     {
         _chains.Update();
-        var card = Find("build");
+        WorkstreamCardViewModel card = Find("build");
         card.Workstream = card.Workstream with { JiraKeys = ["ABC-42"] };
         _chains.Update();
 
@@ -174,7 +174,7 @@ public class ChainsPanelViewTests
     public void TheSearch_AlsoNarrowsReady()
     {
         _cards.Add(Card("fresh"));
-        var link = _book.Add(LinkKind.HandsOver, "old-child", "fresh", output: @"C:\work\REPORT.md").Link!;
+        Link link = _book.Add(LinkKind.HandsOver, "old-child", "fresh", output: @"C:\work\REPORT.md").Link!;
         _book.Satisfy(link.Id, "read it");
         _chains.Update();
         Assume.That(_chains.ShownReady.Select(node => node.Key), Does.Contain("fresh"));
@@ -247,7 +247,7 @@ public class ChainsPanelViewTests
         _chains.Update();
         _chains.ActiveOnly = true;
 
-        var again = NewChains();
+        ChainsViewModel again = NewChains();
 
         Assert.That(again.ActiveOnly, Is.True);
         Assert.That(again.HideCompleted, Is.False);
@@ -275,7 +275,7 @@ public class ChainsPanelViewTests
         _chains.Update();
         Assert.That(Row("old-lead").IsExpanded, Is.True, "kept through a rebuild");
 
-        var again = NewChains();
+        ChainsViewModel again = NewChains();
         again.Update();
 
         Assert.That(Rows(again).Single(row => row.Key == "old-lead").IsExpanded, Is.True, "kept through a restart");
@@ -287,7 +287,7 @@ public class ChainsPanelViewTests
         _chains.Update();
 
         _chains.FoldAllCommand.Execute(null);
-        var again = NewChains();
+        ChainsViewModel again = NewChains();
         again.Update();
 
         Assert.That(Rows(again).Where(row => row.Children.Count > 0).Select(row => row.IsExpanded), Is.All.False);
@@ -345,7 +345,7 @@ public class ChainsPanelViewTests
 
     private void InProject(string key, string project)
     {
-        var card = Find(key);
+        WorkstreamCardViewModel card = Find(key);
         card.Workstream = card.Workstream with { Project = project };
     }
 

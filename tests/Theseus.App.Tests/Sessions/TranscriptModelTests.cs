@@ -79,7 +79,7 @@ public class TranscriptModelTests
     {
         // Enough padding that the 512 KB window opens part-way through an earlier line, which the
         // reader must discard rather than parse as a fragment.
-        var lines = Enumerable.Range(0, 40).Select(_ => User(new string('p', 20 * 1024))).ToList();
+        List<string> lines = Enumerable.Range(0, 40).Select(_ => User(new string('p', 20 * 1024))).ToList();
 
         lines.Add(Assistant("claude-haiku-4-5-20251001"));
         Write([.. lines]);

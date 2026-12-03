@@ -2,7 +2,7 @@ namespace Theseus.Model.Running;
 
 /// <summary>
 /// The machine-wide cap on headless runs at once, and the queue behind it: runs beyond the cap wait, and start in the
-/// order they were asked for as runs end (Nigel, 2026-11-24). A card is never in it twice.
+/// order they were asked for as runs end. A card is never in it twice.
 /// </summary>
 public sealed class HeadlessQueue
 {
@@ -54,7 +54,7 @@ public sealed class HeadlessQueue
     {
         lock (_gate)
         {
-            var index = _waiting.FindIndex(key => string.Equals(key, workstream, StringComparison.OrdinalIgnoreCase));
+            int index = _waiting.FindIndex(key => string.Equals(key, workstream, StringComparison.OrdinalIgnoreCase));
 
             return index < 0 ? null : index + 1;
         }
@@ -107,7 +107,7 @@ public sealed class HeadlessQueue
                 return null;
             }
 
-            var next = _waiting[0];
+            string next = _waiting[0];
             _waiting.RemoveAt(0);
             _running.Add(next);
 

@@ -20,10 +20,10 @@ public readonly record struct LayoutRect(int X, int Y, int Width, int Height)
     /// <summary>The part of this rectangle that is also in the other one, which may be nothing.</summary>
     public LayoutRect Intersect(LayoutRect other)
     {
-        var left = Math.Max(X, other.X);
-        var top = Math.Max(Y, other.Y);
-        var right = Math.Min(X + Width, other.X + other.Width);
-        var bottom = Math.Min(Y + Height, other.Y + other.Height);
+        int left = Math.Max(X, other.X);
+        int top = Math.Max(Y, other.Y);
+        int right = Math.Min(X + Width, other.X + other.Width);
+        int bottom = Math.Min(Y + Height, other.Y + other.Height);
 
         return right <= left || bottom <= top
             ? new LayoutRect(left, top, 0, 0)

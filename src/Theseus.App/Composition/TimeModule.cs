@@ -2,6 +2,7 @@ using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
+using Theseus.Model.Attention;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
@@ -61,7 +62,7 @@ public sealed class TimeModule(StartupState startup, ProjectsModule projects)
         Theseus.Model.Attention.WorkLog workLog = services.GetRequiredService<Theseus.Model.Attention.WorkLog>();
         LockHistory lockHistory = services.GetRequiredService<LockHistory>();
 
-        var breaks = Theseus.Model.Attention.MethodBreaks.Ensure(
+        IReadOnlyList<MethodBreak> breaks = Theseus.Model.Attention.MethodBreaks.Ensure(
             services.GetRequiredService<JsonLinesLog<Theseus.Model.Attention.MethodBreak>>(),
             DateTimeOffset.UtcNow);
         mcp.MethodBreaksRecorded = () => breaks;
@@ -88,9 +89,9 @@ public sealed class TimeModule(StartupState startup, ProjectsModule projects)
         {
             try
             {
-                var due = Theseus.Model.Attention.StaleStarts.Due(workLog.Read(), Measured(services), DateTimeOffset.UtcNow);
+                IReadOnlyList<WorkMark> due = Theseus.Model.Attention.StaleStarts.Due(workLog.Read(), Measured(services), DateTimeOffset.UtcNow);
 
-                foreach (var stop in due)
+                foreach (WorkMark stop in due)
                 {
                     workLog.Append(stop);
                     startup.Information("Stopped {Card}'s start of work, idle since {Since} ({Summary})", stop.Workstream, stop.At,
@@ -118,7 +119,7 @@ public sealed class TimeModule(StartupState startup, ProjectsModule projects)
         shell.TimeSource = range =>
         {
             IReadOnlyList<Workstream> cards = [.. shell.Board.Cards.Select(card => card.Workstream), .. shell.Board.ArchivedWorkstreams];
-            var now = DateTimeOffset.Now;
+            DateTimeOffset now = DateTimeOffset.Now;
 
             return new Theseus.Model.Reporting.Time.TimeData(
                 Theseus.Model.Reporting.Time.TimeFactBuilder.Build(

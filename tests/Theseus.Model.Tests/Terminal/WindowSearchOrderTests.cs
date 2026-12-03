@@ -15,7 +15,7 @@ public class WindowSearchOrderTests
     [Test]
     public void PreferringFirst_NamesEveryWindowExactlyOnce()
     {
-        var order = WindowSearchOrder.PreferringFirst(30, [10, 20, 30]);
+        IReadOnlyList<nint> order = WindowSearchOrder.PreferringFirst(30, [10, 20, 30]);
 
         Assert.That(order, Is.EquivalentTo(new nint[] { 10, 20, 30 }));
         Assert.That(order, Has.Count.EqualTo(3), "a window searched twice is a tab selected twice");

@@ -13,7 +13,7 @@ public sealed class GuardsModule(StartupState startup)
     /// <summary>Owned by the active window: both are asked from Options, and one owned by the main window sat behind it (A6).</summary>
     public void WireConfirms(IServiceProvider services)
     {
-        foreach (var guard in services.GetRequiredService<ShellViewModel>().Settings.Guards)
+        foreach (GuardViewModel guard in services.GetRequiredService<ShellViewModel>().Settings.Guards)
         {
             guard.ConfirmChange = change =>
                 new QuestionWindow($"Add the {guard.Name}'s hook entry?", change, "_Add hook entry") { Owner = startup.ActiveWindow }.Ask() == true;
@@ -38,8 +38,8 @@ public sealed class GuardsModule(StartupState startup)
     {
         try
         {
-            var findings = GuardSetupCheck.ForUser().Findings();
-            var notice = GuardSetupCheck.Notice(findings, settings.Read().GuardNoticeFor);
+            IReadOnlyList<GuardFinding> findings = GuardSetupCheck.ForUser().Findings();
+            string? notice = GuardSetupCheck.Notice(findings, settings.Read().GuardNoticeFor);
 
             if (notice is not null)
             {

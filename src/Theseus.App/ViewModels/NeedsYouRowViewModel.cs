@@ -103,7 +103,7 @@ public sealed class NeedsYouRowViewModel : ObservableObject
     public bool IsSetAside { get; }
 
     /// <summary>
-    /// Beside the greyed Not yet, what pressing it did, since a greyed button says nothing (git-22, 2026-11-23); the button
+    /// Beside the greyed Not yet, what pressing it did, since a greyed button says nothing; the button
     /// itself keeps its label, because a label never changes with state (baseline W17, W30; finding A8).
     /// </summary>
     public string SetAsideText => IsSetAside ? "Set aside: still unconfirmed" : string.Empty;
@@ -176,7 +176,7 @@ public sealed class NeedsYouRowViewModel : ObservableObject
 
     private void Confirm()
     {
-        var verdict = Link.LatestReport?.Verdict;
+        string? verdict = Link.LatestReport?.Verdict;
 
         if (ReportVerdicts.ConfirmsInOnePress(verdict))
         {

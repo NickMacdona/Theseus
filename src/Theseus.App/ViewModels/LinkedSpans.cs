@@ -21,8 +21,8 @@ public static partial class LinkedSpans
             return [];
         }
 
-        var spans = new List<LinkedSpan>();
-        var at = 0;
+        List<LinkedSpan> spans = new List<LinkedSpan>();
+        int at = 0;
 
         foreach (Match match in (tokens ?? Token()).Matches(text))
         {

@@ -1,3 +1,4 @@
+using Theseus.Model.Layout;
 using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Settings;
@@ -30,7 +31,7 @@ public class SettingsStoreTests
     [Test]
     public void Write_RoundTripsEveryField()
     {
-        var settings = new TheseusSettings(@"C:\work\plans", "my-window", @"C:\wt.exe",
+        TheseusSettings settings = new TheseusSettings(@"C:\work\plans", "my-window", @"C:\wt.exe",
             @"C:\claude.exe", "https://example.atlassian.net", "Read the notes first.",
             "Carry on from the handoff.", "Write a handoff and stop.",
             SessionsPanelCollapsed: true, Lanes: ["Now", "Later"], Theme: AppTheme.Dark)
@@ -97,7 +98,7 @@ public class SettingsStoreTests
 
         _store.Write(settings);
 
-        var read = _store.Read();
+        TheseusSettings read = _store.Read();
 
         Assert.That((read.ProjectsFolder, read.WorktreesFolder), Is.EqualTo((@"C:\projects", @"C:\work")));
         Assert.That(read.ClonesFolder, Is.EqualTo(@"C:\src"));
@@ -175,7 +176,7 @@ public class SettingsStoreTests
             }
             """);
 
-        var settings = _store.Read();
+        TheseusSettings settings = _store.Read();
 
         Assert.That(settings.PlanDirectory, Is.EqualTo(@"C:\work\plans"));
         Assert.That(settings.Theme, Is.EqualTo(AppTheme.Dark));
@@ -209,7 +210,7 @@ public class SettingsStoreTests
     {
         File.WriteAllText(_path, """{"planDirectory":"  ","terminalWindowName":"  ","theme":"System"}""");
 
-        var settings = _store.Read();
+        TheseusSettings settings = _store.Read();
 
         Assert.That(settings.PlanDirectory, Is.EqualTo(TheseusSettings.DefaultPlanDirectory));
         Assert.That(settings.TerminalWindowName, Is.EqualTo(TheseusSettings.Default.TerminalWindowName));
@@ -257,7 +258,7 @@ public class SettingsStoreTests
     [Test]
     public void Write_RoundTripsTheWindowPositionThroughDisk()
     {
-        var placement = new Theseus.Model.Layout.WindowPlacement(
+        WindowPlacement placement = new Theseus.Model.Layout.WindowPlacement(
             new Theseus.Model.Layout.LayoutRect(120, 80, 1600, 1000), IsMaximised: true);
 
         _store.Write(TheseusSettings.Default with { MainWindow = placement });

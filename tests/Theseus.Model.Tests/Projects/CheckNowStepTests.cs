@@ -4,7 +4,7 @@ namespace Theseus.Tests.Projects;
 
 /// <summary>
 /// Check it now takes the next step of a built piece's independent check, whatever it is, and says what it did or the one
-/// reason it cannot (Nigel, 2026-11-28: "how do I force the check to happen").
+/// reason it cannot.
 /// </summary>
 [TestFixture]
 public class CheckNowStepTests
@@ -14,7 +14,7 @@ public class CheckNowStepTests
     [Test]
     public void NoWriter_MakesOne()
     {
-        var step = For(new CheckNowFacts());
+        CheckNowStep step = For(new CheckNowFacts());
 
         Assert.That(step.Kind, Is.EqualTo(CheckNowKind.MakeWriter));
         Assert.That(step.Sentence, Does.Contain("made and started the session that writes the independent test cases for Theseus"));
@@ -23,7 +23,7 @@ public class CheckNowStepTests
     [Test]
     public void AnIdleWriter_IsStarted()
     {
-        var step = For(new CheckNowFacts { WriterStands = true });
+        CheckNowStep step = For(new CheckNowFacts { WriterStands = true });
 
         Assert.That(step.Kind, Is.EqualTo(CheckNowKind.StartWriter));
         Assert.That(step.Sentence, Is.EqualTo("No test case names PR and CI status yet, so Theseus started the session that writes the "
@@ -33,7 +33,7 @@ public class CheckNowStepTests
     [Test]
     public void AWriterTheOwnerPaused_IsAskedAbout_NeverStartedOverHim()
     {
-        var step = For(new CheckNowFacts { WriterStands = true, WriterHeld = true });
+        CheckNowStep step = For(new CheckNowFacts { WriterStands = true, WriterHeld = true });
 
         Assert.That(step.Kind, Is.EqualTo(CheckNowKind.AskToStartWriter));
         Assert.That(step.Sentence, Does.EndWith("is paused. Start it now?"));
@@ -42,7 +42,7 @@ public class CheckNowStepTests
     [Test]
     public void AHeldWriter_IsSaidAsItIsHeld()
     {
-        var step = For(new CheckNowFacts { WriterStands = true, WriterHeld = true, WriterHold = "was stopped by you" });
+        CheckNowStep step = For(new CheckNowFacts { WriterStands = true, WriterHeld = true, WriterHold = "was stopped by you" });
 
         Assert.That(step.Sentence, Does.EndWith("for Theseus was stopped by you. Start it now?"));
     }
@@ -50,7 +50,7 @@ public class CheckNowStepTests
     [Test]
     public void AStoppedProject_SaysSo_AndStartsNothing()
     {
-        var step = For(new CheckNowFacts { ProjectStopped = true, IsNamed = true, WriterStands = true });
+        CheckNowStep step = For(new CheckNowFacts { ProjectStopped = true, IsNamed = true, WriterStands = true });
 
         Assert.That(step.Kind, Is.EqualTo(CheckNowKind.Cannot));
         Assert.That(step.Sentence, Is.EqualTo("Theseus is stopped, so Theseus starts no checks for it. Start the project with ▶ on its card first."));
@@ -59,7 +59,7 @@ public class CheckNowStepTests
     [Test]
     public void ATestCaseNamingIt_StartsTheCheck()
     {
-        var step = For(new CheckNowFacts { IsNamed = true, WriterStands = true });
+        CheckNowStep step = For(new CheckNowFacts { IsNamed = true, WriterStands = true });
 
         Assert.That((step.Kind, step.Sentence), Is.EqualTo((CheckNowKind.StartCheck, "Started the independent check of PR and CI status.")));
     }
@@ -67,7 +67,7 @@ public class CheckNowStepTests
     [Test]
     public void ANamedPieceThatCannotBeCheckedYet_SaysTheOneReason()
     {
-        var step = For(new CheckNowFacts { IsNamed = true, WhyNot = "Its session is still working." });
+        CheckNowStep step = For(new CheckNowFacts { IsNamed = true, WhyNot = "Its session is still working." });
 
         Assert.That((step.Kind, step.Sentence), Is.EqualTo((CheckNowKind.Cannot,
             "The independent check of PR and CI status cannot start: its session is still working.")));
@@ -76,7 +76,7 @@ public class CheckNowStepTests
     [Test]
     public void AWriterAlreadyWriting_IsLeftToWrite()
     {
-        var step = For(new CheckNowFacts { WriterStands = true, WriterRunning = true });
+        CheckNowStep step = For(new CheckNowFacts { WriterStands = true, WriterRunning = true });
 
         Assert.That(step.Kind, Is.EqualTo(CheckNowKind.Underway));
     }
@@ -90,7 +90,7 @@ public class CheckNowStepTests
     [Test]
     public void NoFolderToWriteIn_SaysWhy()
     {
-        var step = For(new CheckNowFacts { WhyNoWriter = "The holdout folder C:\t is missing" });
+        CheckNowStep step = For(new CheckNowFacts { WhyNoWriter = "The holdout folder C:\t is missing" });
 
         Assert.That(step.Kind, Is.EqualTo(CheckNowKind.Cannot));
         Assert.That(step.Sentence, Does.Contain("cannot run: the holdout folder C:\t is missing."));

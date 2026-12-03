@@ -77,12 +77,12 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var now = _clock.UtcNow;
-        var held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        DateTimeOffset now = _clock.UtcNow;
+        HashSet<string> held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
-            var state = runner.StateOf(card.Key);
+            HeadlessCardState? state = runner.StateOf(card.Key);
             card.HeadlessLine = HeadlessFace.For(state, now, TimeZoneInfo.Local) ?? string.Empty;
             card.HeadlessDetail = state is { IsRunning: true, LastLine: { } line } ? line : string.Empty;
 
@@ -128,17 +128,17 @@ public sealed partial class ShellViewModel
     {
         ArgumentNullException.ThrowIfNull(keys);
 
-        var reset = new List<string>();
-        var writers = false;
+        List<string> reset = new List<string>();
+        bool writers = false;
 
-        foreach (var key in keys)
+        foreach (string key in keys)
         {
             if (Board.Card(key) is not { Workstream.Breaker: not null } card)
             {
                 continue;
             }
 
-            var byBreaker = string.Equals(card.Workstream.PausedBy, BreakerPauser, StringComparison.Ordinal);
+            bool byBreaker = string.Equals(card.Workstream.PausedBy, BreakerPauser, StringComparison.Ordinal);
             card.Workstream = card.Workstream with
             {
                 Breaker = null,
@@ -170,7 +170,7 @@ public sealed partial class ShellViewModel
 
     /// <summary>
     /// Resets a card's breaker and starts it, as the refused start's Reset the breaker and start does: Waits for you's
-    /// button for a writer or verifier, which nothing else would start (Nigel, 2026-11-26).
+    /// button for a writer or verifier, which nothing else would start.
     /// </summary>
     private void ResetBreakerAndStart(string key)
     {
@@ -184,7 +184,7 @@ public sealed partial class ShellViewModel
 
     private void TrippedBreakers()
     {
-        var tripped = Board.Cards.Where(card => card.Workstream.Breaker is not null).ToList();
+        List<WorkstreamCardViewModel> tripped = Board.Cards.Where(card => card.Workstream.Breaker is not null).ToList();
 
         if (tripped.Count == 0)
         {
@@ -193,7 +193,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var list = new Checklist("Tripped breakers",
+        Checklist list = new Checklist("Tripped breakers",
             "Each card ticked has its breaker reset: it is unpaused if its breaker paused it, and its count of failed runs starts "
             + "again. Nothing starts it; start it yourself when the cause is fixed.",
             "Reset",
@@ -202,7 +202,7 @@ public sealed partial class ShellViewModel
                 card.Workstream.Breaker.Detail))],
             ticked => ticked.Count == 0 ? "Nothing ticked" : $"Reset {ticked.Count}");
 
-        var answer = AskChecklist is { } ask ? ask(new ChecklistViewModel(list)) : null;
+        IReadOnlyList<string>? answer = AskChecklist is { } ask ? ask(new ChecklistViewModel(list)) : null;
 
         if (answer is { Count: > 0 })
         {
@@ -240,7 +240,7 @@ public sealed partial class ShellViewModel
 
     /// <summary>
     /// Starts, queues or refuses a run that a duty, the overnight queue or Theseus itself asked for: in the card's mode,
-    /// inside its budget, under the cap (interface agreed with the duties workstream, 2026-11-24). Call on the UI thread.
+    /// inside its budget, under the cap. Call on the UI thread.
     /// </summary>
     public RunRequestOutcome Request(RunRequest request)
     {
@@ -251,7 +251,7 @@ public sealed partial class ShellViewModel
             return new RunRefused(RefusalReason.CannotStart, $"There is no card {request.Workstream}.");
         }
 
-        var workstream = card.Workstream;
+        Workstream workstream = card.Workstream;
 
         if (workstream.Breaker is { } trip)
         {
@@ -273,8 +273,8 @@ public sealed partial class ShellViewModel
             workstream = workstream with { StartInstruction = request.Prompt };
         }
 
-        var refusals = new List<string>();
-        var notes = new List<string>();
+        List<string> refusals = new List<string>();
+        List<string> notes = new List<string>();
 
         if (WithWorktrees(AimedWriter(Board.Pin(workstream)), refusals, notes) is not { } prepared)
         {
@@ -286,7 +286,7 @@ public sealed partial class ShellViewModel
 
         if (_launcher.Launch(workstream, _plans.PathFor(workstream.Key), StartMode.Resume, request.Reason) is not { } sessionId)
         {
-            var refusal = _launcher.LastRefusal ?? $"{workstream.Title} could not be started.";
+            string refusal = _launcher.LastRefusal ?? $"{workstream.Title} could not be started.";
 
             return new RunRefused(refusal.Contains("Stopped at its limit", StringComparison.Ordinal) ? RefusalReason.BudgetReached : RefusalReason.CannotStart, refusal);
         }
@@ -296,7 +296,7 @@ public sealed partial class ShellViewModel
         RunCommands.Started(workstream.Key);
         SyncHeadless();
 
-        var mode = RunModeChoice.For(workstream, _settings.Read().ProjectRunModes);
+        RunMode mode = RunModeChoice.For(workstream, _settings.Read().ProjectRunModes);
 
         return Headless?.StateOf(workstream.Key)?.QueuePosition is { } position
             ? new RunQueued(position)

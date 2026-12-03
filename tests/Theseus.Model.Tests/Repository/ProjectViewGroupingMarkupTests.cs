@@ -24,9 +24,9 @@ public class ProjectViewGroupingMarkupTests
     [Test]
     public void TheTwoViews_AreASelectorBarOverThePage_OneSelected_OneTabStop()
     {
-        var view = View();
-        var buttons = Named(view, "GroupBy").Elements(Presentation + "RadioButton").ToList();
-        var style = view.Descendants(Presentation + "Style").Single(each => (string?)each.Attribute(Xaml + "Key") == "GroupByButton");
+        XDocument view = View();
+        List<XElement> buttons = Named(view, "GroupBy").Elements(Presentation + "RadioButton").ToList();
+        XElement style = view.Descendants(Presentation + "Style").Single(each => (string?)each.Attribute(Xaml + "Key") == "GroupByButton");
 
         Assert.That(buttons.Select(button => ((string?)button.Attribute("Content"), (string?)button.Attribute("IsChecked"))), Is.EqualTo(new[]
         {
@@ -45,9 +45,9 @@ public class ProjectViewGroupingMarkupTests
     {
         // Columns by, Rows by and Group project by are one Group by submenu of radio sets (W32, C12, C23); the project's
         // set has the project view's own names (C25) and is disabled, not hidden, with no project open (W31).
-        var view = Load("MainWindow.xaml").Descendants(Presentation + "MenuItem").Single(item => (string?)item.Attribute("Header") == "_View");
-        var group = view.Elements(Presentation + "MenuItem").Single(item => (string?)item.Attribute("Header") == "_Group by");
-        var project = group.Elements(Presentation + "MenuItem").TakeLast(2).ToList();
+        XElement view = Load("MainWindow.xaml").Descendants(Presentation + "MenuItem").Single(item => (string?)item.Attribute("Header") == "_View");
+        XElement group = view.Elements(Presentation + "MenuItem").Single(item => (string?)item.Attribute("Header") == "_Group by");
+        List<XElement> project = group.Elements(Presentation + "MenuItem").TakeLast(2).ToList();
 
         Assert.That(project.Select(item =>
             ((string?)item.Attribute("Header"), (string?)item.Attribute("IsEnabled"), (string?)item.Attribute("IsChecked"))), Is.EqualTo(new[]
@@ -61,7 +61,7 @@ public class ProjectViewGroupingMarkupTests
     [Test]
     public void BothGroupings_DrawTheSameBox()
     {
-        var presenters = View().Descendants(Presentation + "ContentPresenter")
+        List<XElement> presenters = View().Descendants(Presentation + "ContentPresenter")
             .Where(presenter => (string?)presenter.Attribute("ContentTemplate") == "{StaticResource PieceBox}").ToList();
 
         Assert.That(presenters, Has.Count.EqualTo(2), "the Flow's node and the box under an objective");
@@ -73,8 +73,8 @@ public class ProjectViewGroupingMarkupTests
     [TestCase("ObjectiveHeader")]
     public void AHeading_SelectsWithAClickEnterOrSpace_AndHasItsMenu(string header)
     {
-        var element = Named(View(), header);
-        var menu = element.Descendants(Presentation + "ContextMenu").Single();
+        XElement element = Named(View(), header);
+        XElement menu = element.Descendants(Presentation + "ContextMenu").Single();
 
         Assert.That((string?)element.Attribute("Focusable"), Is.EqualTo("True"));
         Assert.That(element.Descendants(Presentation + "KeyBinding").Select(binding => (string?)binding.Attribute("Key")),
@@ -87,12 +87,12 @@ public class ProjectViewGroupingMarkupTests
     [Test]
     public void TheOverlay_IsThePane_MovedOverTheFlowAtItsMinimumWidth_WithAClosingCross()
     {
-        var view = View();
-        var pane = Named(view, "Pane");
-        var trigger = pane.Descendants(Presentation + "DataTrigger").Single();
+        XDocument view = View();
+        XElement pane = Named(view, "Pane");
+        XElement trigger = pane.Descendants(Presentation + "DataTrigger").Single();
         string? Setter(string property) =>
             (string?)trigger.Elements(Presentation + "Setter").Single(setter => (string?)setter.Attribute("Property") == property).Attribute("Value");
-        var close = Named(view, "CloseOverlay");
+        XElement close = Named(view, "CloseOverlay");
 
         Assert.That((string?)trigger.Attribute("Binding"), Is.EqualTo("{Binding IsPaneDocked}"));
         Assert.That((Setter("Grid.ColumnSpan"), Setter("HorizontalAlignment"), Setter("Width")),
@@ -107,9 +107,9 @@ public class ProjectViewGroupingMarkupTests
     public void PropertiesLabelsAreSemibold_AndARecordIsNamedOnce()
     {
         // Walkthrough rows 33 and 34: the labels did not stand out, and BRIEF.md showed as a link and again written under it.
-        var view = View();
-        var rows = Named(view, "PropertyRows").Descendants(Presentation + "TextBlock").First(text => (string?)text.Attribute("Text") == "{Binding Label}");
-        var record = Named(view, "RecordRows");
+        XDocument view = View();
+        XElement rows = Named(view, "PropertyRows").Descendants(Presentation + "TextBlock").First(text => (string?)text.Attribute("Text") == "{Binding Label}");
+        XElement record = Named(view, "RecordRows");
 
         Assert.That((string?)rows.Attribute("FontWeight"), Is.EqualTo("SemiBold"));
         Assert.That(record.Descendants(Presentation + "Run").Select(run => (string?)run.Attribute("Text")), Has.None.Contains("FileName"));

@@ -29,7 +29,7 @@ public class DutyBookTests
     [Test]
     public void Set_MakesADuty_FirstDueOneIntervalOn()
     {
-        var (duty, updated, refusal) = Book().Set("card", "Check", "do the check", Twenty, DutyEnd.Never, null);
+        (Duty? duty, bool updated, string? refusal) = Book().Set("card", "Check", "do the check", Twenty, DutyEnd.Never, null);
 
         Assert.Multiple(() =>
         {
@@ -44,11 +44,11 @@ public class DutyBookTests
     [Test]
     public void Set_AgainByName_ChangesIt_AndANewCadenceCountsFromNow()
     {
-        var book = Book();
-        var (first, _, _) = book.Set("card", "Check", "do the check", Twenty, DutyEnd.Never, "lead");
+        DutyBook book = Book();
+        (Duty? first, _, _) = book.Set("card", "Check", "do the check", Twenty, DutyEnd.Never, "lead");
         _clock.UtcNow = SetAt.AddMinutes(7);
-        var (same, sameUpdated, _) = book.Set("card", "check", "do it better", Twenty, DutyEnd.Never, "lead");
-        var (hourly, _, _) = book.Set("card", "Check", "do it better", DutyCadence.Every(TimeSpan.FromHours(1)), DutyEnd.Never, "lead");
+        (Duty? same, bool sameUpdated, _) = book.Set("card", "check", "do it better", Twenty, DutyEnd.Never, "lead");
+        (Duty? hourly, _, _) = book.Set("card", "Check", "do it better", DutyCadence.Every(TimeSpan.FromHours(1)), DutyEnd.Never, "lead");
 
         Assert.Multiple(() =>
         {
@@ -62,10 +62,10 @@ public class DutyBookTests
     [Test]
     public void Set_ByASession_IsRefused_OnADutyTheOwnerSet()
     {
-        var book = Book();
+        DutyBook book = Book();
         book.Set("card", "Check", "do the check", Twenty, DutyEnd.Never, null);
 
-        var (duty, _, refusal) = book.Set("card", "Check", "something else", Twenty, DutyEnd.Never, "lead");
+        (Duty? duty, bool _, string? refusal) = book.Set("card", "Check", "something else", Twenty, DutyEnd.Never, "lead");
 
         Assert.Multiple(() =>
         {
@@ -77,7 +77,7 @@ public class DutyBookTests
     [Test]
     public void Set_RefusesNoName_NoInstruction_ATooShortInterval_AndACapUnderOne()
     {
-        var book = Book();
+        DutyBook book = Book();
 
         Assert.Multiple(() =>
         {
@@ -91,11 +91,11 @@ public class DutyBookTests
     [Test]
     public void Ran_MovesTheNextRunOn_AndCountsTheDay()
     {
-        var book = Book();
-        var id = book.Set("card", "Check", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
+        DutyBook book = Book();
+        string id = book.Set("card", "Check", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
         _clock.UtcNow = SetAt.AddMinutes(65);
 
-        var ran = book.Ran(id)!;
+        Duty ran = book.Ran(id)!;
 
         Assert.Multiple(() =>
         {
@@ -108,12 +108,12 @@ public class DutyBookTests
     [Test]
     public void RunNow_DoesNotMoveTheCadence()
     {
-        var book = Book();
-        var id = book.Set("card", "Check", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
+        DutyBook book = Book();
+        string id = book.Set("card", "Check", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
         _clock.UtcNow = SetAt.AddMinutes(5);
         book.RunNow(id);
 
-        var ran = book.Ran(id)!;
+        Duty ran = book.Ran(id)!;
 
         Assert.Multiple(() =>
         {
@@ -125,14 +125,14 @@ public class DutyBookTests
     [Test]
     public void Outcome_PausesTheDutyAfterTheFailureLimit_AndAFinishedRunClearsTheCount()
     {
-        var book = Book();
-        var id = book.Set("card", "Check", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
+        DutyBook book = Book();
+        string id = book.Set("card", "Check", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
 
         book.Outcome(id, DutyOutcome.Crashed, "died", 3);
         book.Outcome(id, DutyOutcome.Finished, null, 3);
         book.Outcome(id, DutyOutcome.Crashed, "died", 3);
         book.Outcome(id, DutyOutcome.NotDelivered, "not woken", 3);
-        var (duty, paused) = book.Outcome(id, DutyOutcome.Crashed, "died again", 3);
+        (Duty? duty, bool paused) = book.Outcome(id, DutyOutcome.Crashed, "died again", 3);
 
         Assert.Multiple(() =>
         {
@@ -146,16 +146,16 @@ public class DutyBookTests
     [Test]
     public void EverythingSurvivesARestart_AndEndedDutiesGoAfterThirtyDays()
     {
-        var book = Book();
-        var kept = book.Set("card", "Kept", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
-        var ended = book.Set("card", "Ended", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
+        DutyBook book = Book();
+        string kept = book.Set("card", "Kept", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
+        string ended = book.Set("card", "Ended", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
         book.Ran(kept);
         book.End(ended, "done");
         book.QueueResumed("card", "Build: step 2");
 
-        var reopened = Book();
+        DutyBook reopened = Book();
         _clock.UtcNow = SetAt.AddDays(31);
-        var later = Book();
+        DutyBook later = Book();
 
         Assert.Multiple(() =>
         {
@@ -181,11 +181,11 @@ public class DutyBookTests
     [Test]
     public void ASessionsPause_NeverReplacesTheOwnersOrTheseuss()
     {
-        var book = Book();
-        var id = book.Set("card", "Check", "x", Twenty, DutyEnd.Never, "lead").Duty!.Id;
+        DutyBook book = Book();
+        string id = book.Set("card", "Check", "x", Twenty, DutyEnd.Never, "lead").Duty!.Id;
         book.Pause(id, Duty.Owner, "not tonight");
 
-        var after = book.Pause(id, "lead", "mine now")!;
+        Duty after = book.Pause(id, "lead", "mine now")!;
 
         Assert.That((after.PausedBy, after.PauseReason), Is.EqualTo((Duty.Owner, "not tonight")));
     }
@@ -193,10 +193,10 @@ public class DutyBookTests
     [Test]
     public void AnOwnersEdit_MakesTheDutyHis()
     {
-        var book = Book();
+        DutyBook book = Book();
         book.Set("card", "Check", "x", Twenty, DutyEnd.Never, "lead");
 
-        var (edited, _, _) = book.Set("card", "Check", "y", Twenty, DutyEnd.Never, null);
+        (Duty? edited, _, _) = book.Set("card", "Check", "y", Twenty, DutyEnd.Never, null);
 
         Assert.That(edited!.IsOwners, Is.True);
     }
@@ -204,8 +204,8 @@ public class DutyBookTests
     [Test]
     public void Delete_RemovesIt()
     {
-        var book = Book();
-        var id = book.Set("card", "Check", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
+        DutyBook book = Book();
+        string id = book.Set("card", "Check", "x", Twenty, DutyEnd.Never, null).Duty!.Id;
 
         Assert.Multiple(() =>
         {

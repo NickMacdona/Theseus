@@ -4,7 +4,7 @@ using Theseus.Model.Projects;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// The checklist dialog's rows (Nigel, 2026-11-23): all ticked to begin with, one left out with a click, the foot recounted
+/// The checklist dialog's rows: all ticked to begin with, one left out with a click, the foot recounted
 /// as it changes, and the press refused with nothing ticked.
 /// </summary>
 [TestFixture]
@@ -17,7 +17,7 @@ public class ChecklistViewModelTests
     [Test]
     public void EveryRow_IsTickedToBeginWith()
     {
-        var model = new ChecklistViewModel(List());
+        ChecklistViewModel model = new ChecklistViewModel(List());
 
         Assert.That(model.Rows.All(row => row.IsTicked), Is.True);
         Assert.That(model.Foot, Is.EqualTo("2 ticked"));
@@ -27,8 +27,8 @@ public class ChecklistViewModelTests
     [Test]
     public void LeavingOneOut_RecountsTheFoot_AndLeavesItOutOfThePress()
     {
-        var model = new ChecklistViewModel(List());
-        var raised = new List<string?>();
+        ChecklistViewModel model = new ChecklistViewModel(List());
+        List<string?> raised = new List<string?>();
         model.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         model.Rows[0].IsTicked = false;
@@ -42,9 +42,9 @@ public class ChecklistViewModelTests
     [Test]
     public void WithNothingTicked_ThePressIsRefused()
     {
-        var model = new ChecklistViewModel(List());
+        ChecklistViewModel model = new ChecklistViewModel(List());
 
-        foreach (var row in model.Rows)
+        foreach (ChecklistRowViewModel row in model.Rows)
         {
             row.IsTicked = false;
         }

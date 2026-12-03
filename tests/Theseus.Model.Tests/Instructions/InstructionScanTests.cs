@@ -31,7 +31,7 @@ public class InstructionScanTests
         Write(Path.Combine(_claude, "CLAUDE.md"));
         Write(Path.Combine(_repo, "CLAUDE.md"));
 
-        var files = Scan();
+        IReadOnlyList<InstructionFile> files = Scan();
 
         Assert.That(files[0].Scope, Is.EqualTo(InstructionScope.Managed));
         Assert.That(files[1].Scope, Is.EqualTo(InstructionScope.User));
@@ -41,10 +41,10 @@ public class InstructionScanTests
     [Test]
     public void For_ReadsFromTheRootDownToTheWorkingDirectory()
     {
-        var above = Write(Path.Combine(_root, "work", "CLAUDE.md"));
-        var here = Write(Path.Combine(_repo, "CLAUDE.md"));
+        string above = Write(Path.Combine(_root, "work", "CLAUDE.md"));
+        string here = Write(Path.Combine(_repo, "CLAUDE.md"));
 
-        var paths = Paths(Scan());
+        List<string> paths = Paths(Scan());
 
         Assert.That(paths.IndexOf(above), Is.LessThan(paths.IndexOf(here)));
         Assert.That(Scan().Single(file => file.Path == above).Scope, Is.EqualTo(InstructionScope.Ancestor));
@@ -53,10 +53,10 @@ public class InstructionScanTests
     [Test]
     public void For_ReadsTheLocalFileAfterTheOneBesideIt()
     {
-        var shared = Write(Path.Combine(_repo, "CLAUDE.md"));
-        var local = Write(Path.Combine(_repo, "CLAUDE.local.md"));
+        string shared = Write(Path.Combine(_repo, "CLAUDE.md"));
+        string local = Write(Path.Combine(_repo, "CLAUDE.local.md"));
 
-        var files = Scan();
+        IReadOnlyList<InstructionFile> files = Scan();
 
         Assert.That(Paths(files).IndexOf(local), Is.GreaterThan(Paths(files).IndexOf(shared)));
         Assert.That(files.Single(file => file.Path == local).Scope, Is.EqualTo(InstructionScope.Local));
@@ -65,7 +65,7 @@ public class InstructionScanTests
     [Test]
     public void For_FindsTheProjectFileKeptInsideDotClaude()
     {
-        var inside = Write(Path.Combine(_repo, ".claude", "CLAUDE.md"));
+        string inside = Write(Path.Combine(_repo, ".claude", "CLAUDE.md"));
 
         Assert.That(Scan().Single(file => file.Path == inside).Scope, Is.EqualTo(InstructionScope.Project));
     }
@@ -73,11 +73,11 @@ public class InstructionScanTests
     [Test]
     public void For_PutsAnImportRightAfterTheFileThatImportsIt()
     {
-        var importer = Write(Path.Combine(_repo, "CLAUDE.md"), "See @docs/guide.md for more.");
-        var imported = Write(Path.Combine(_repo, "docs", "guide.md"));
+        string importer = Write(Path.Combine(_repo, "CLAUDE.md"), "See @docs/guide.md for more.");
+        string imported = Write(Path.Combine(_repo, "docs", "guide.md"));
 
-        var files = Scan();
-        var at = Paths(files).IndexOf(importer);
+        IReadOnlyList<InstructionFile> files = Scan();
+        int at = Paths(files).IndexOf(importer);
 
         Assert.That(files[at + 1].Path, Is.EqualTo(imported));
         Assert.That(files[at + 1].Scope, Is.EqualTo(InstructionScope.Import));
@@ -88,7 +88,7 @@ public class InstructionScanTests
     public void For_ResolvesAnImportFromTheHomeDirectory()
     {
         Write(Path.Combine(_claude, "CLAUDE.md"), "@~/shared/standards.md");
-        var imported = Write(Path.Combine(_root, "home", "shared", "standards.md"));
+        string imported = Write(Path.Combine(_root, "home", "shared", "standards.md"));
 
         Assert.That(Paths(Scan()), Does.Contain(imported));
     }
@@ -100,10 +100,10 @@ public class InstructionScanTests
         Write(Path.Combine(_repo, "one.md"), "@two.md");
         Write(Path.Combine(_repo, "two.md"), "@three.md");
         Write(Path.Combine(_repo, "three.md"), "@four.md");
-        var fourth = Write(Path.Combine(_repo, "four.md"), "@five.md");
-        var fifth = Write(Path.Combine(_repo, "five.md"));
+        string fourth = Write(Path.Combine(_repo, "four.md"), "@five.md");
+        string fifth = Write(Path.Combine(_repo, "five.md"));
 
-        var files = Scan();
+        IReadOnlyList<InstructionFile> files = Scan();
 
         Assert.That(files.Single(file => file.Path == fourth).ImportDepth, Is.EqualTo(4));
         Assert.That(Paths(files), Does.Not.Contain(fifth));
@@ -112,10 +112,10 @@ public class InstructionScanTests
     [Test]
     public void For_ListsFilesThatImportEachOtherOnce()
     {
-        var first = Write(Path.Combine(_repo, "CLAUDE.md"), "@other.md");
-        var second = Write(Path.Combine(_repo, "other.md"), "@CLAUDE.md");
+        string first = Write(Path.Combine(_repo, "CLAUDE.md"), "@other.md");
+        string second = Write(Path.Combine(_repo, "other.md"), "@CLAUDE.md");
 
-        var mine = Paths(Scan()).Where(path => path.StartsWith(_root, StringComparison.OrdinalIgnoreCase)).ToList();
+        List<string> mine = Paths(Scan()).Where(path => path.StartsWith(_root, StringComparison.OrdinalIgnoreCase)).ToList();
 
         Assert.That(mine, Is.EqualTo(new[] { first, second }));
     }
@@ -124,8 +124,8 @@ public class InstructionScanTests
     public void For_IgnoresImportsWrittenAsCode()
     {
         Write(Path.Combine(_repo, "CLAUDE.md"), "Mention `@span.md` only.\n```\n@fenced.md\n```\n");
-        var span = Write(Path.Combine(_repo, "span.md"));
-        var fenced = Write(Path.Combine(_repo, "fenced.md"));
+        string span = Write(Path.Combine(_repo, "span.md"));
+        string fenced = Write(Path.Combine(_repo, "fenced.md"));
 
         Assert.That(Paths(Scan()), Does.Not.Contain(span).And.Not.Contain(fenced));
     }
@@ -133,11 +133,11 @@ public class InstructionScanTests
     [Test]
     public void For_ReadsARuleAtStartUnlessItNamesThePathsItIsFor()
     {
-        var always = Write(Path.Combine(_repo, ".claude", "rules", "style.md"), "Use tabs.");
-        var scoped = Write(Path.Combine(_repo, ".claude", "rules", "api", "api.md"),
+        string always = Write(Path.Combine(_repo, ".claude", "rules", "style.md"), "Use tabs.");
+        string scoped = Write(Path.Combine(_repo, ".claude", "rules", "api", "api.md"),
             "---\npaths:\n  - \"src/api/**/*.ts\"\n---\nValidate input.");
 
-        var files = Scan();
+        IReadOnlyList<InstructionFile> files = Scan();
 
         Assert.That(files.Single(file => file.Path == always).Load, Is.EqualTo(InstructionLoad.AtStart));
         Assert.That(files.Single(file => file.Path == scoped).Load, Is.EqualTo(InstructionLoad.OnDemand));
@@ -147,10 +147,10 @@ public class InstructionScanTests
     [Test]
     public void For_ReadsTheUsersOwnRulesBeforeTheProjects()
     {
-        var mine = Write(Path.Combine(_claude, "rules", "preferences.md"));
-        var project = Write(Path.Combine(_repo, ".claude", "rules", "style.md"));
+        string mine = Write(Path.Combine(_claude, "rules", "preferences.md"));
+        string project = Write(Path.Combine(_repo, ".claude", "rules", "style.md"));
 
-        var paths = Paths(Scan());
+        List<string> paths = Paths(Scan());
 
         Assert.That(paths.IndexOf(mine), Is.LessThan(paths.IndexOf(project)));
     }
@@ -158,9 +158,9 @@ public class InstructionScanTests
     [Test]
     public void For_ListsInstructionsBelowTheWorkingDirectoryAsReadOnDemand()
     {
-        var nested = Write(Path.Combine(_repo, "src", "api", "CLAUDE.md"));
+        string nested = Write(Path.Combine(_repo, "src", "api", "CLAUDE.md"));
 
-        var file = Scan().Single(candidate => candidate.Path == nested);
+        InstructionFile file = Scan().Single(candidate => candidate.Path == nested);
 
         Assert.That(file.Load, Is.EqualTo(InstructionLoad.OnDemand));
         Assert.That(file.When, Does.Contain(Path.Combine("src", "api")));
@@ -169,8 +169,8 @@ public class InstructionScanTests
     [Test]
     public void For_DoesNotSearchBuildOutputOrLookTooDeep()
     {
-        var packaged = Write(Path.Combine(_repo, "node_modules", "lib", "CLAUDE.md"));
-        var deep = Write(Path.Combine(_repo, "a", "b", "c", "d", "CLAUDE.md"));
+        string packaged = Write(Path.Combine(_repo, "node_modules", "lib", "CLAUDE.md"));
+        string deep = Write(Path.Combine(_repo, "a", "b", "c", "d", "CLAUDE.md"));
 
         Assert.That(Paths(Scan()), Does.Not.Contain(packaged).And.Not.Contain(deep));
     }
@@ -178,8 +178,8 @@ public class InstructionScanTests
     [Test]
     public void For_ShowsAnAddedDirectorysInstructionsAsNotRead()
     {
-        var added = Path.Combine(_root, "shared");
-        var file = Write(Path.Combine(added, "CLAUDE.md"));
+        string added = Path.Combine(_root, "shared");
+        string file = Write(Path.Combine(added, "CLAUDE.md"));
 
         Assert.That(Scan([added]).Single(candidate => candidate.Path == file).Load, Is.EqualTo(InstructionLoad.NotLoaded));
         Assert.That(Scan([added], additionalLoad: true).Single(candidate => candidate.Path == file).Load,
@@ -189,9 +189,9 @@ public class InstructionScanTests
     [Test]
     public void For_StillListsTheUsersFilesWhenTheWorkingDirectoryIsGone()
     {
-        var mine = Write(Path.Combine(_claude, "CLAUDE.md"));
+        string mine = Write(Path.Combine(_claude, "CLAUDE.md"));
 
-        var files = InstructionScan.For(Path.Combine(_root, "never-existed"), [], _claude, _managed, false);
+        IReadOnlyList<InstructionFile> files = InstructionScan.For(Path.Combine(_root, "never-existed"), [], _claude, _managed, false);
 
         Assert.That(Paths(files), Is.EqualTo(new[] { mine }));
     }

@@ -31,7 +31,7 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
             ? new PieceActionViewModel("Add objective…", () => add(group.Phase.Number), toolTip: AddObjectiveToolTip)
             : null;
 
-        var menu = new List<PieceActionViewModel>
+        List<PieceActionViewModel> menu = new List<PieceActionViewModel>
         {
             new("Properties", () => select(this), toolTip: "Show this phase's details", isDefault: true),
         };
@@ -58,8 +58,8 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
     {
         get
         {
-            var others = Held.Count(line => line.Item.Who is not null);
-            var yours = Held.Count - others;
+            int others = Held.Count(line => line.Item.Who is not null);
+            int yours = Held.Count - others;
 
             return Held.Count == 0
                 ? string.Empty
@@ -96,7 +96,7 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
     /// <summary>Its objectives, in file order.</summary>
     public IReadOnlyList<ObjectiveHeadingViewModel> Objectives { get; }
 
-    /// <summary>Its objectives rolled up the same way, shown even when folded (Nigel, 2026-11-22).</summary>
+    /// <summary>Its objectives rolled up the same way, shown even when folded.</summary>
     public Rollup Rollup { get; }
 
     /// <summary>"● In progress · Theseus 1.1e", for its heading.</summary>
@@ -145,7 +145,7 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
 
     /// <summary>
     /// Whether it is shown: always without a filter; with one, only while it holds a piece the filter shows, as a round
-    /// does in Rounds and work (Nigel, 2026-11-24: a chip changed nothing in Objectives only).
+    /// does in Rounds and work.
     /// </summary>
     public bool IsShown
     {

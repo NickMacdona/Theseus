@@ -26,8 +26,8 @@ public class PiecesOfWorkTests
     [Test]
     public void EachRow_IsAPieceOfWork_InFileOrder_WithItsObjectiveWorkstreamAndRecords()
     {
-        var pieces = TheseusPieces(_folder);
-        var projectView = Named(pieces, "project-view");
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder);
+        PieceOfWork projectView = Named(pieces, "project-view");
 
         Assert.That(pieces.Select(piece => piece.Name), Is.EqualTo(new[]
         {
@@ -46,7 +46,7 @@ public class PiecesOfWorkTests
     [Test]
     public void APieceWithNoWorkFolder_HasNoRecordsFolder()
     {
-        var methodKit = Named(TheseusPieces(_folder), "method-kit");
+        PieceOfWork methodKit = Named(TheseusPieces(_folder), "method-kit");
 
         Assert.That(methodKit.RecordsFolder, Is.Null, "method-kit's records are named only in prose (code fact 8)");
     }
@@ -62,7 +62,7 @@ public class PiecesOfWorkTests
     [Test]
     public void EachStage_IsItsOwnType()
     {
-        var feature = Named(TheseusPieces(_folder), "project-view");
+        PieceOfWork feature = Named(TheseusPieces(_folder), "project-view");
 
         Assert.That(feature.Stages.Select(stage => stage.GetType()), Is.EqualTo(new[]
         {
@@ -81,7 +81,7 @@ public class PiecesOfWorkTests
     [Test]
     public void ABug_HasSixStages_NamedReproduceRuleAndFix()
     {
-        var readme = Named(TheseusPieces(_folder), "readme-runtime");
+        PieceOfWork readme = Named(TheseusPieces(_folder), "readme-runtime");
 
         Assert.That(Names(readme), Is.EqualTo(new[] { "Reproduce", "Rule", "Fix", "Verify", "Review", "Compound" }));
         Assert.That(readme.Stages.Select(stage => stage.Stage), Is.EqualTo(new PipelineStage?[]
@@ -96,7 +96,7 @@ public class PiecesOfWorkTests
     [Test]
     public void FreeformWork_IsOneWorkStage()
     {
-        var methodKit = Named(TheseusPieces(_folder), "method-kit");
+        PieceOfWork methodKit = Named(TheseusPieces(_folder), "method-kit");
 
         Assert.That(methodKit.Stages, Has.Count.EqualTo(1));
         Assert.That(methodKit.Stages[0], Is.TypeOf<FreeformStageNode>());
@@ -107,7 +107,7 @@ public class PiecesOfWorkTests
     [Test]
     public void AnObjectiveWithNoPipelineChosen_IsFreeformToo()
     {
-        var piece = OnePiece(_folder, "[to be chosen]", Files("plan.md"));
+        PieceOfWork piece = OnePiece(_folder, "[to be chosen]", Files("plan.md"));
 
         Assert.That(Names(piece), Is.EqualTo(new[] { "Work" }));
         Assert.That(piece.KindWord, Is.EqualTo("freeform"));
@@ -124,8 +124,8 @@ public class PiecesOfWorkTests
     [Test]
     public void TheSpec_WaitsOnYou_UntilAccepted_ThenIsDone()
     {
-        var waiting = OnePiece(_folder, "feature", Files("spec.md"));
-        var spec = waiting.Stages[1];
+        PieceOfWork waiting = OnePiece(_folder, "feature", Files("spec.md"));
+        StageNode spec = waiting.Stages[1];
 
         Assert.That(spec.State, Is.EqualTo(StageNodeState.WaitingOnYou));
         Assert.That(spec.Reason, Is.EqualTo("accept the spec"));
@@ -135,9 +135,9 @@ public class PiecesOfWorkTests
     [Test]
     public void ASpecChangedSinceAccepted_WaitsOnYouAgain()
     {
-        var reading = WriteOne(_folder, "feature", Files("spec.md"));
-        var stale = new SpecAcceptance(OneProject, APiece, "an-older-hash", DateTimeOffset.UnixEpoch);
-        var spec = PiecesOfWork.Build(reading, _ => stale, [Card(ACard)], []).Single().Stages[1];
+        ProjectFileReading reading = WriteOne(_folder, "feature", Files("spec.md"));
+        SpecAcceptance stale = new SpecAcceptance(OneProject, APiece, "an-older-hash", DateTimeOffset.UnixEpoch);
+        StageNode spec = PiecesOfWork.Build(reading, _ => stale, [Card(ACard)], []).Single().Stages[1];
 
         Assert.That(spec.State, Is.EqualTo(StageNodeState.WaitingOnYou));
         Assert.That(spec.Reason, Is.EqualTo("accept the spec again: changed since you accepted it"));
@@ -146,7 +146,7 @@ public class PiecesOfWorkTests
     [Test]
     public void ABugsRule_WaitsOnYouAsARule()
     {
-        var piece = OnePiece(_folder, "bug", new Dictionary<string, string>
+        PieceOfWork piece = OnePiece(_folder, "bug", new Dictionary<string, string>
         {
             ["reproduction.md"] = "# Reproduction\n",
             ["fix.md"] = "# Fix\n\n## Spec\nThe rule.\n",
@@ -166,7 +166,7 @@ public class PiecesOfWorkTests
     [Test]
     public void Verify_IsDone_OnAPassingBlock()
     {
-        var piece = OnePiece(_folder, "feature", Files("spec.md", "evidence.md"), accepted: true);
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md", "evidence.md"), accepted: true);
 
         Assert.That(piece.Stages[4].State, Is.EqualTo(StageNodeState.Done));
     }
@@ -175,7 +175,7 @@ public class PiecesOfWorkTests
     [TestCase("Prose with no result block.\n")]
     public void Verify_HasHoldoutsNotRunYet_WhenTheLastBlockIsOpenOrMissing(string evidence)
     {
-        var records = Files("spec.md");
+        Dictionary<string, string> records = Files("spec.md");
         records["evidence.md"] = evidence;
 
         Assert.That(OnePiece(_folder, "feature", records, accepted: true).Stages[4].State, Is.EqualTo(StageNodeState.HoldoutsNotRun));
@@ -185,9 +185,9 @@ public class PiecesOfWorkTests
     [TestCase("```theseus-evidence\n{ \"result\": \"partial\" }\n```\n")]
     public void Verify_IsStuck_OnAnyResultButPassAndOpen(string evidence)
     {
-        var records = Files("spec.md");
+        Dictionary<string, string> records = Files("spec.md");
         records["evidence.md"] = evidence;
-        var verify = OnePiece(_folder, "feature", records, accepted: true).Stages[4];
+        StageNode verify = OnePiece(_folder, "feature", records, accepted: true).Stages[4];
 
         Assert.That(verify.State, Is.EqualTo(StageNodeState.Stuck));
         Assert.That(verify.Reason, Is.EqualTo("its evidence failed"));
@@ -196,7 +196,7 @@ public class PiecesOfWorkTests
     [Test]
     public void Verify_IsToDo_NotStuck_WithNoEvidenceThoughLaterRecordsAreWritten()
     {
-        var verify = OnePiece(_folder, "feature", Files("spec.md", "review.md"), accepted: true).Stages[4];
+        StageNode verify = OnePiece(_folder, "feature", Files("spec.md", "review.md"), accepted: true).Stages[4];
 
         Assert.That(verify.State, Is.EqualTo(StageNodeState.ToDo), "nothing blocks it (G15, Nigel 2026-11-22)");
         Assert.That(verify.Reason, Is.EqualTo(PiecesOfWork.NoEvidenceYet));
@@ -212,7 +212,7 @@ public class PiecesOfWorkTests
     [Test]
     public void EveryOtherStage_IsDoneByItsRecord_AndAStageBeforeTheFurthestRecordIsDoneWithNoRecord()
     {
-        var projectHome = Named(TheseusPieces(_folder), "project-home-folders");
+        PieceOfWork projectHome = Named(TheseusPieces(_folder), "project-home-folders");
 
         Assert.That(projectHome.Stages[0].State, Is.EqualTo(StageNodeState.DoneNoRecord), "research came before later work (1.1f E30a)");
         Assert.That(projectHome.Stages[2].State, Is.EqualTo(StageNodeState.Done));
@@ -222,8 +222,8 @@ public class PiecesOfWorkTests
     [Test]
     public void WorkFromBeforeTheKit_IsDoneByItsRecordsAlone_WithNoGateStates()
     {
-        var readme = Named(TheseusPieces(_folder), "readme-runtime");
-        var verifierCard = Named(TheseusPieces(_folder), "verifier-card");
+        PieceOfWork readme = Named(TheseusPieces(_folder), "readme-runtime");
+        PieceOfWork verifierCard = Named(TheseusPieces(_folder), "verifier-card");
 
         Assert.That(States(readme), Is.EqualTo(new[]
         {
@@ -236,7 +236,7 @@ public class PiecesOfWorkTests
     [Test]
     public void AStage_KnowsItsRecord_WhenWritten()
     {
-        var projectView = Named(TheseusPieces(_folder), "project-view");
+        PieceOfWork projectView = Named(TheseusPieces(_folder), "project-view");
 
         Assert.That(projectView.Stages[1].RecordName, Is.EqualTo("spec.md"));
         Assert.That(projectView.Stages[1].RecordFile, Is.EqualTo(Path.Combine(projectView.RecordsFolder!, "spec.md")));
@@ -247,7 +247,7 @@ public class PiecesOfWorkTests
     [Test]
     public void WithGit22Running_AndNothingSaid_NoStageIsBusy_AndTheRecordsStand()
     {
-        var current = Named(TheseusPieces(_folder, SessionLifecycle.Running), "projects-and-method-ui");
+        PieceOfWork current = Named(TheseusPieces(_folder, SessionLifecycle.Running), "projects-and-method-ui");
 
         Assert.That(current.Stages[1].State, Is.EqualTo(StageNodeState.WaitingOnYou));
         Assert.That(current.Stages, Has.None.Matches<StageNode>(stage => stage.State == StageNodeState.Busy));
@@ -257,7 +257,7 @@ public class PiecesOfWorkTests
     [Test]
     public void WithGit22Running_AndAtCompound_CompoundIsBusy_WithWhatItSaid()
     {
-        var current = Named(TheseusPieces(_folder, SessionLifecycle.Running,
+        PieceOfWork current = Named(TheseusPieces(_folder, SessionLifecycle.Running,
             reports: Said(Git22, PipelineStage.Compound, "writing the lessons")), "projects-and-method-ui");
 
         Assert.That(current.Stages[6].State, Is.EqualTo(StageNodeState.Busy));
@@ -268,7 +268,7 @@ public class PiecesOfWorkTests
     [Test]
     public void TheSession_LiesOnlyOverItsCardsCurrentPiece()
     {
-        var pieces = TheseusPieces(_folder, SessionLifecycle.Running);
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder, SessionLifecycle.Running);
 
         Assert.That(pieces.Where(piece => piece.Name != "projects-and-method-ui").SelectMany(piece => piece.Stages),
             Has.None.Matches<StageNode>(stage => stage.State == StageNodeState.Busy));
@@ -277,7 +277,7 @@ public class PiecesOfWorkTests
     [Test]
     public void ALaunchingSession_IsBusyToo_AtTheStageItSaid()
     {
-        var piece = OnePiece(_folder, "feature", Files("research.md", "spec.md"), Card(ACard, SessionLifecycle.Launching), accepted: true,
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("research.md", "spec.md"), Card(ACard, SessionLifecycle.Launching), accepted: true,
             reports: Said(ACard, PipelineStage.Plan, "planning"));
 
         Assert.That(piece.Stages[2].State, Is.EqualTo(StageNodeState.Busy));
@@ -286,7 +286,7 @@ public class PiecesOfWorkTests
     [Test]
     public void ASessionThatIsNotWorking_IsNotBusy_WhateverItLastSaid()
     {
-        var piece = OnePiece(_folder, "feature", Files("research.md", "spec.md"), Card(ACard, SessionLifecycle.Idle), accepted: true,
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("research.md", "spec.md"), Card(ACard, SessionLifecycle.Idle), accepted: true,
             reports: Said(ACard, PipelineStage.Plan, "planning"));
 
         Assert.That(piece.Stages, Has.None.Matches<StageNode>(stage => stage.State == StageNodeState.Busy));
@@ -295,7 +295,7 @@ public class PiecesOfWorkTests
     [Test]
     public void ASessionAsking_WaitsOnYou_ToAnswerInItsTerminal()
     {
-        var piece = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard, SessionLifecycle.NeedsAttention), accepted: true);
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard, SessionLifecycle.NeedsAttention), accepted: true);
 
         Assert.That(piece.Stages[2].State, Is.EqualTo(StageNodeState.WaitingOnYou));
         Assert.That(piece.Stages[2].Reason, Is.EqualTo("answer a-card in its terminal"));
@@ -304,7 +304,7 @@ public class PiecesOfWorkTests
     [Test]
     public void ABlockedCard_IsStuck_AtItsNextStage()
     {
-        var piece = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard, blocked: true), accepted: true);
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard, blocked: true), accepted: true);
 
         Assert.That(piece.Stages[2].State, Is.EqualTo(StageNodeState.Stuck));
         Assert.That(piece.Stages[2].Reason, Is.EqualTo("a-card is blocked"));
@@ -313,7 +313,7 @@ public class PiecesOfWorkTests
     [Test]
     public void WithEverythingDone_AndASessionThatHasNotSaid_EveryStageStaysDone_AndTheLineSaysItHasNotSaid()
     {
-        var piece = OnePiece(_folder, "feature", Files("research.md", "spec.md", "plan.md", "implementation.md", "evidence.md",
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("research.md", "spec.md", "plan.md", "implementation.md", "evidence.md",
             "review.md", "lessons.md"), Card(ACard, SessionLifecycle.Running), accepted: true);
 
         Assert.That(piece.Stages, Has.All.Matches<StageNode>(stage => stage.State == StageNodeState.Done));
@@ -323,8 +323,8 @@ public class PiecesOfWorkTests
     [Test]
     public void AnIdleOrEndedSession_ChangesNoStage()
     {
-        var idle = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard, SessionLifecycle.Idle), accepted: true);
-        var ended = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard, SessionLifecycle.Ended), accepted: true);
+        PieceOfWork idle = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard, SessionLifecycle.Idle), accepted: true);
+        PieceOfWork ended = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard, SessionLifecycle.Ended), accepted: true);
 
         Assert.That(States(idle), Is.EqualTo(States(ended)));
         Assert.That(idle.Stages, Has.None.Matches<StageNode>(stage => stage.IsSessionState));
@@ -333,16 +333,16 @@ public class PiecesOfWorkTests
     [Test]
     public void NothingIsStuckByTime_RecordsYearsOld_ReadAsTheyDidWhenNew()
     {
-        var records = Files("research.md", "spec.md", "plan.md");
-        var fresh = OnePiece(_folder, "feature", records, Card(ACard, SessionLifecycle.Ended), accepted: true);
+        Dictionary<string, string> records = Files("research.md", "spec.md", "plan.md");
+        PieceOfWork fresh = OnePiece(_folder, "feature", records, Card(ACard, SessionLifecycle.Ended), accepted: true);
 
-        foreach (var file in Directory.EnumerateFiles(_folder.Folder, "*", SearchOption.AllDirectories))
+        foreach (string file in Directory.EnumerateFiles(_folder.Folder, "*", SearchOption.AllDirectories))
         {
             File.SetLastWriteTimeUtc(file, new DateTime(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc));
             File.SetCreationTimeUtc(file, new DateTime(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc));
         }
 
-        var old = PiecesOfWork.Build(Read(_folder, OneProject), slug => new SpecAcceptance(OneProject, slug,
+        PieceOfWork old = PiecesOfWork.Build(Read(_folder, OneProject), slug => new SpecAcceptance(OneProject, slug,
             Read(_folder, OneProject).Artefacts[slug].SpecHash!, new DateTimeOffset(2001, 1, 1, 0, 0, 0, TimeSpan.Zero)),
             [Card(ACard, SessionLifecycle.Ended)], []).Single();
 
@@ -357,12 +357,12 @@ public class PiecesOfWorkTests
         _folder.Write("alpha/project.md", TestProjectsFolder.ProjectText("Alpha", body: "## Phase 0: Start\n\n### Objective 0.1: X\n"
             + "- [ ] A.\n\n**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n"
             + $"| {Git22} | alpha-piece | owner/x | a-repo |\n"));
-        var theseus = WriteTheseus(_folder);
-        var members = ProjectMembers.From(ProjectCatalog.Read(_folder.Folder));
+        ProjectFileReading theseus = WriteTheseus(_folder);
+        ProjectMembers members = ProjectMembers.From(ProjectCatalog.Read(_folder.Folder));
         PieceCard[] cards = [Card(Git22, SessionLifecycle.Running)];
 
-        var here = PiecesOfWork.Build(theseus, _ => null, cards, [], members);
-        var owner = PiecesOfWork.Build(Read(_folder, "alpha"), _ => null, cards, [], members);
+        IReadOnlyList<PieceOfWork> here = PiecesOfWork.Build(theseus, _ => null, cards, [], members);
+        IReadOnlyList<PieceOfWork> owner = PiecesOfWork.Build(Read(_folder, "alpha"), _ => null, cards, [], members);
 
         Assert.That(members.Clashes, Is.EquivalentTo(new[] { "alpha", TheseusProject }));
         Assert.That(here, Has.None.Matches<PieceOfWork>(piece => piece.IsCurrentPiece));
@@ -379,9 +379,9 @@ public class PiecesOfWorkTests
     [TestCase("```theseus-evidence\n{ not json\n```\n", TestName = "ABlockThatIsNotJson_IsStuck")]
     public void AnUnreadableEvidenceBlock_IsStuck_AsAnyResultButPassAndOpen(string evidence)
     {
-        var records = Files("spec.md");
+        Dictionary<string, string> records = Files("spec.md");
         records["evidence.md"] = evidence;
-        var verify = OnePiece(_folder, "feature", records, accepted: true).Stages[4];
+        StageNode verify = OnePiece(_folder, "feature", records, accepted: true).Stages[4];
 
         Assert.That(verify.State, Is.EqualTo(StageNodeState.Stuck));
         Assert.That(verify.Reason, Is.EqualTo("its evidence failed"));
@@ -390,7 +390,7 @@ public class PiecesOfWorkTests
     [Test]
     public void ACardThatCannotStart_OffersNoStart()
     {
-        var piece = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard) with { CanStart = false }, accepted: true);
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md"), Card(ACard) with { CanStart = false }, accepted: true);
 
         Assert.That(piece.Stages[3].Actions.Select(action => action.Action), Does.Not.Contain(StageAction.Start));
     }
@@ -398,8 +398,8 @@ public class PiecesOfWorkTests
     [Test]
     public void ACardHandedWorkButListedNowhere_IsAPieceOfItsOwn_AfterTheListedOnes_InLinkOrder()
     {
-        var pieces = BuildYourMarketPieces(_folder);
-        var client = Named(pieces, ClientFixes);
+        IReadOnlyList<PieceOfWork> pieces = BuildYourMarketPieces(_folder);
+        PieceOfWork client = Named(pieces, ClientFixes);
 
         Assert.That(pieces.Select(piece => piece.Name).TakeLast(2), Is.EqualTo(new[] { RedirectAnchoring, ClientFixes }));
         Assert.That(client.IsListed, Is.False);
@@ -412,13 +412,13 @@ public class PiecesOfWorkTests
     [Test]
     public void ALinkedCardAnotherProjectLists_IsNotAPieceHere()
     {
-        var other = TestProjectsFolder.ProjectText("Other", body: "## Phase 0: Start\n\n### Objective 0.1: X\n- [ ] A.\n\n**Pipeline:** feature\n"
+        string other = TestProjectsFolder.ProjectText("Other", body: "## Phase 0: Start\n\n### Objective 0.1: X\n- [ ] A.\n\n**Pipeline:** feature\n"
             + "| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n" + $"| {ClientFixes} | client-fixes | owner/x | a-repo |\n");
         _folder.Write("other/project.md", other);
-        var reading = WriteBuildYourMarket(_folder);
-        var members = ProjectMembers.From(ProjectCatalog.Read(_folder.Folder));
+        ProjectFileReading reading = WriteBuildYourMarket(_folder);
+        ProjectMembers members = ProjectMembers.From(ProjectCatalog.Read(_folder.Folder));
 
-        var pieces = PiecesOfWork.Build(reading, _ => null, BuildYourMarketBoard(), BuildYourMarketLinks(), members);
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, BuildYourMarketBoard(), BuildYourMarketLinks(), members);
 
         Assert.That(pieces.Select(piece => piece.Name), Does.Not.Contain(ClientFixes));
         Assert.That(pieces.Select(piece => piece.Name), Does.Contain(RedirectAnchoring));
@@ -428,14 +428,14 @@ public class PiecesOfWorkTests
     public void AVerifierCard_IsNeverAPieceOfWork_ButIsNamedOnItsSubjectsVerify()
     {
         const string identity = "bym-mcp-w1-identityserver-resources-and-staff-client";
-        var cards = BuildYourMarketBoard().Append(Card("a-verifier", role: WorkstreamRole.Verifier)).ToList();
-        var links = BuildYourMarketLinks()
+        List<PieceCard> cards = BuildYourMarketBoard().Append(Card("a-verifier", role: WorkstreamRole.Verifier)).ToList();
+        List<Link> links = BuildYourMarketLinks()
             .Append(NewLink(LinkKind.HandsOver, identity, "a-verifier"))
             .Append(NewLink(LinkKind.ReportsBack, "a-verifier", identity))
             .ToList();
 
-        var pieces = BuildYourMarketPieces(_folder, cards, links);
-        var verify = Named(pieces, "bym-mcp-identity").Stages.OfType<VerifyStageNode>().Single();
+        IReadOnlyList<PieceOfWork> pieces = BuildYourMarketPieces(_folder, cards, links);
+        VerifyStageNode verify = Named(pieces, "bym-mcp-identity").Stages.OfType<VerifyStageNode>().Single();
 
         Assert.That(pieces.Select(piece => piece.CardKey), Does.Not.Contain("a-verifier"));
         Assert.That(verify.Verifiers, Is.EqualTo(new[] { "a-verifier" }));
@@ -453,7 +453,7 @@ public class PiecesOfWorkTests
             + "| verify-a-build | verify-a-build | none | read-only |  |\n"
             + "| verify-a-build-2 | verify-a-build-2 | none | read-only | Verify the build with the holdout scenarios |\n"));
 
-        var pieces = PiecesOfWork.Build(ProjectViewFixtures.Read(_folder, "gone"), _ => null, [], []);
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(ProjectViewFixtures.Read(_folder, "gone"), _ => null, [], []);
 
         Assert.That(pieces.Select(piece => piece.Name), Is.EqualTo(new[] { "a-build" }));
     }
@@ -467,7 +467,7 @@ public class PiecesOfWorkTests
             + "- [ ] A criterion.\n\n**Pipeline:** feature\n| Workstream | Slug | Branch | Repos | What |\n|---|---|---|---|---|\n"
             + "| verify-the-migration | verify-the-migration | none | read-only | Verify the migration |\n"));
 
-        var pieces = PiecesOfWork.Build(ProjectViewFixtures.Read(_folder, "shaped"), _ => null, [Card("verify-the-migration")], []);
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(ProjectViewFixtures.Read(_folder, "shaped"), _ => null, [Card("verify-the-migration")], []);
 
         Assert.That(pieces.Select(piece => piece.Name), Is.EqualTo(new[] { "verify-the-migration" }));
     }
@@ -475,7 +475,7 @@ public class PiecesOfWorkTests
     [Test]
     public void AVerifierNamedInARow_IsNotAPiece()
     {
-        var reading = WriteOne(_folder, "feature", Files("spec.md"));
+        ProjectFileReading reading = WriteOne(_folder, "feature", Files("spec.md"));
 
         Assert.That(PiecesOfWork.Build(reading, _ => null, [Card(ACard, role: WorkstreamRole.Verifier)], []), Is.Empty);
     }
@@ -483,9 +483,9 @@ public class PiecesOfWorkTests
     [Test]
     public void AHandOverFromACardNotOnTheBoard_MakesNoUnlistedPiece()
     {
-        var cards = BuildYourMarketBoard().Where(card => card.Key != ServerSpec).ToList();
+        List<PieceCard> cards = BuildYourMarketBoard().Where(card => card.Key != ServerSpec).ToList();
 
-        var pieces = BuildYourMarketPieces(_folder, cards);
+        IReadOnlyList<PieceOfWork> pieces = BuildYourMarketPieces(_folder, cards);
 
         Assert.That(pieces.Select(piece => piece.Name), Does.Not.Contain(ClientFixes));
         Assert.That(pieces.Select(piece => piece.Name), Does.Contain(RedirectAnchoring));
@@ -510,9 +510,9 @@ public class PiecesOfWorkTests
     public void AHandIn_ToAWorkingCard_ReopensItsDonePieceAtItsBuildStage()
     {
         // git-22, 2026-11-24: the lead gave W7 the bugs it found, and the view showed only the card turning busy.
-        var piece = Handed(Given(SessionLifecycle.Running));
-        var build = piece.Stages.Single(stage => stage.Stage == PipelineStage.Implement);
-        var after = piece.Stages.SkipWhile(stage => stage.Stage != PipelineStage.Implement).Skip(1).ToList();
+        PieceOfWork piece = Handed(Given(SessionLifecycle.Running));
+        StageNode build = piece.Stages.Single(stage => stage.Stage == PipelineStage.Implement);
+        List<StageNode> after = piece.Stages.SkipWhile(stage => stage.Stage != PipelineStage.Implement).Skip(1).ToList();
 
         Assert.That((build.State, build.Reason), Is.EqualTo((StageNodeState.Busy, "work handed in by The lead")));
         Assert.That(after.Select(stage => stage.State), Has.All.EqualTo(StageNodeState.ToDo));
@@ -542,7 +542,7 @@ public class PiecesOfWorkTests
     public void OnceItsSessionEnds_TheRecordsStandAgain_AndTheHandInIsStillShown()
     {
         // Nothing in the records says the work it was given is done or not.
-        var piece = Handed(Given(SessionLifecycle.Ended));
+        PieceOfWork piece = Handed(Given(SessionLifecycle.Ended));
 
         Assert.That(piece.Stages, Has.All.Matches<StageNode>(stage => stage.State == StageNodeState.Done));
         Assert.That(piece.HandIn, Is.EqualTo(LeadsHandIn));
@@ -552,7 +552,7 @@ public class PiecesOfWorkTests
     public void ALaterRunForSomethingElse_NeitherShowsNorReopensAnOldHandIn()
     {
         // Review of the hand-ins, 2 and 6: Monday's hand-in reopened the box when the owner restarted it on Thursday.
-        var piece = Handed(Given(SessionLifecycle.Running, runStarted: HandedAt.AddDays(3)));
+        PieceOfWork piece = Handed(Given(SessionLifecycle.Running, runStarted: HandedAt.AddDays(3)));
 
         Assert.That(piece.HandIn, Is.Null);
         Assert.That(piece.Stages.Single(stage => stage.Stage == PipelineStage.Implement).State, Is.Not.EqualTo(StageNodeState.ToDo));
@@ -561,7 +561,7 @@ public class PiecesOfWorkTests
     [Test]
     public void ABlockedHandedInCard_IsStuckAtItsBuildStage_NotAlsoBusy()
     {
-        var piece = Handed(Given(SessionLifecycle.Running) with { IsBlocked = true });
+        PieceOfWork piece = Handed(Given(SessionLifecycle.Running) with { IsBlocked = true });
 
         Assert.That(piece.Stages.Single(stage => stage.Stage == PipelineStage.Implement).State, Is.EqualTo(StageNodeState.Stuck));
         Assert.That(piece.Stages, Has.None.Matches<StageNode>(stage => stage.State == StageNodeState.Busy));
@@ -578,14 +578,14 @@ public class PiecesOfWorkTests
     [TestCase(true, true)]
     public void AReportAfterTheHandIn_ClosesIt_UnlessYouRejectedIt(bool rejected, bool reopened)
     {
-        var report = new Theseus.Model.Links.LinkReport(HandedAt.AddHours(1), "s", "report.md", "done", null);
-        var link = NewLink(LinkKind.ReportsBack, ACard, "lead") with
+        LinkReport report = new Theseus.Model.Links.LinkReport(HandedAt.AddHours(1), "s", "report.md", "done", null);
+        Link link = NewLink(LinkKind.ReportsBack, ACard, "lead") with
         {
             LatestReport = report,
             Rejection = rejected ? new Theseus.Model.Links.LinkRejection(HandedAt.AddHours(2), "not done", report.AtUtc) : null,
         };
-        var reading = WriteOne(_folder, "feature", Files(Everything));
-        var piece = PiecesOfWork.Build(reading, _ => null, [Given(SessionLifecycle.Idle)], [link]).Single();
+        ProjectFileReading reading = WriteOne(_folder, "feature", Files(Everything));
+        PieceOfWork piece = PiecesOfWork.Build(reading, _ => null, [Given(SessionLifecycle.Idle)], [link]).Single();
 
         Assert.That(piece.Stages.Single(stage => stage.Stage == PipelineStage.Implement).State == StageNodeState.ToDo, Is.EqualTo(reopened));
     }
@@ -594,13 +594,13 @@ public class PiecesOfWorkTests
     public void ASpecPieceThatHandedItsBuildOn_ReopensAtItsOwnLastStage_LeavingWhatItHandedOn()
     {
         // Review of the hand-ins, 4: asked to revise its spec, the spec card looked as if it were building.
-        var pieces = BuildYourMarketPieces(_folder);
-        var spec = pieces.First(piece => piece.IsCurrentPiece && piece.Stages.Any(stage => stage.State == StageNodeState.HandedOn));
-        var cards = BuildYourMarketBoard().Select(card => card.Key == spec.CardKey
+        IReadOnlyList<PieceOfWork> pieces = BuildYourMarketPieces(_folder);
+        PieceOfWork spec = pieces.First(piece => piece.IsCurrentPiece && piece.Stages.Any(stage => stage.State == StageNodeState.HandedOn));
+        List<PieceCard> cards = BuildYourMarketBoard().Select(card => card.Key == spec.CardKey
             ? card with { Lifecycle = SessionLifecycle.Running, HandIn = LeadsHandIn, LastRunStartedUtc = HandedAt }
             : card).ToList();
-        var again = BuildYourMarketPieces(_folder, cards).Single(piece => piece.Name == spec.Name);
-        var handedOn = spec.Stages.Select((stage, index) => (stage, index)).Where(each => each.stage.State == StageNodeState.HandedOn)
+        PieceOfWork again = BuildYourMarketPieces(_folder, cards).Single(piece => piece.Name == spec.Name);
+        List<int> handedOn = spec.Stages.Select((stage, index) => (stage, index)).Where(each => each.stage.State == StageNodeState.HandedOn)
             .Select(each => each.index).ToList();
 
         Assert.That(handedOn.Select(index => again.Stages[index].State), Has.All.EqualTo(StageNodeState.HandedOn));

@@ -27,9 +27,9 @@ public class ChecklistTicksTests
     [Test]
     public void ThePress_IsOfferedAgainAsSoonAsARowIsTicked()
     {
-        var model = new ChecklistViewModel(new Checklist("Clear up", "Intro.", "Clear up", [new ChecklistRow("a", "A", "Why")], ticked => $"{ticked.Count} ticked"));
+        ChecklistViewModel model = new ChecklistViewModel(new Checklist("Clear up", "Intro.", "Clear up", [new ChecklistRow("a", "A", "Why")], ticked => $"{ticked.Count} ticked"));
         model.Rows[0].IsTicked = false;
-        var raised = new List<string?>();
+        List<string?> raised = new List<string?>();
         model.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         model.Rows[0].IsTicked = true;

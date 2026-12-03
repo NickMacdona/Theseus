@@ -18,18 +18,18 @@ public static class WorkstreamDescendants
         ArgumentException.ThrowIfNullOrWhiteSpace(callerKey);
         ArgumentNullException.ThrowIfNull(proposals);
 
-        var approved = proposals
+        List<WorkstreamProposal> approved = proposals
             .Where(proposal => proposal is { Status: ProposalStatus.Approved, MadeBySession: false, ResultingKey: { Length: > 0 } })
             .ToList();
-        var found = new List<string>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { callerKey };
-        var frontier = new Queue<string>([callerKey]);
+        List<string> found = new List<string>();
+        HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { callerKey };
+        Queue<string> frontier = new Queue<string>([callerKey]);
 
         while (frontier.Count > 0)
         {
-            var parent = frontier.Dequeue();
+            string parent = frontier.Dequeue();
 
-            foreach (var child in approved.Where(proposal => string.Equals(proposal.RequesterKey, parent, StringComparison.OrdinalIgnoreCase))
+            foreach (string? child in approved.Where(proposal => string.Equals(proposal.RequesterKey, parent, StringComparison.OrdinalIgnoreCase))
                          .Select(proposal => proposal.ResultingKey!))
             {
                 if (seen.Add(child))

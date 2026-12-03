@@ -23,9 +23,9 @@ public class WorkLogTests
     [Test]
     public void Append_KeepsEveryMarkInTheOrderWritten()
     {
-        var at = new DateTimeOffset(2026, 9, 17, 9, 0, 0, TimeSpan.Zero);
-        var start = new WorkMark("s1", "ledger", WorkMarkKind.Start, "KITE-680", "Fixing the export", at);
-        var stop = new WorkMark("s1", "ledger", WorkMarkKind.Stop, null, null, at.AddMinutes(40));
+        DateTimeOffset at = new DateTimeOffset(2026, 9, 17, 9, 0, 0, TimeSpan.Zero);
+        WorkMark start = new WorkMark("s1", "ledger", WorkMarkKind.Start, "KITE-680", "Fixing the export", at);
+        WorkMark stop = new WorkMark("s1", "ledger", WorkMarkKind.Stop, null, null, at.AddMinutes(40));
 
         new WorkLog(_path).Append(start);
         new WorkLog(_path).Append(stop);
@@ -36,8 +36,8 @@ public class WorkLogTests
     [Test]
     public void Read_SkipsALineItCannotReadAndKeepsTheRest()
     {
-        var log = new WorkLog(_path);
-        var mark = new WorkMark("s1", "ledger", WorkMarkKind.Start, "KITE-680", null, DateTimeOffset.UnixEpoch);
+        WorkLog log = new WorkLog(_path);
+        WorkMark mark = new WorkMark("s1", "ledger", WorkMarkKind.Start, "KITE-680", null, DateTimeOffset.UnixEpoch);
 
         log.Append(mark);
         File.AppendAllText(_path, "{ not json\n");

@@ -37,7 +37,7 @@ public sealed class CachedTerminalResolver : ITerminalResolver
             return cached;
         }
 
-        var resolution = _inner.Resolve();
+        TerminalResolution resolution = _inner.Resolve();
 
         _cached = resolution;
         _expiresUtc = _clock.UtcNow + _lifetime;
@@ -49,7 +49,7 @@ public sealed class CachedTerminalResolver : ITerminalResolver
 
     private void Report(TerminalResolution resolution)
     {
-        var summary = $"{resolution.Source}:{resolution.ExecutablePath}";
+        string summary = $"{resolution.Source}:{resolution.ExecutablePath}";
 
         if (string.Equals(summary, _reported, StringComparison.Ordinal))
         {

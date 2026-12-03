@@ -1,5 +1,6 @@
 using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
+using Theseus.Model.Finding;
 using Theseus.Model.Links;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
@@ -8,7 +9,7 @@ using static Theseus.Tests.Projects.ProjectViewFixtures;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// Every "waiting for you" mark has its list (project-view-usability item 6). On BuildYourMarket MCP (2026-11-23) objectives
+/// Every "waiting for you" mark has its list (project-view-usability item 6). On BuildYourMarket MCP objectives
 /// showed ◆ Waiting for you and Nigel could find nothing to act on: a build whose verifier was already running counted
 /// as waiting on him, and no line in Waits for you named it. An objective now waits for him exactly when it has items of
 /// Waits for you, and they show under it with their buttons.
@@ -45,7 +46,7 @@ public class WaitCountsHaveTheirListTests
 
     private ProjectViewModel WithReport(bool satisfied, int day = 5, ProjectViewActions? actions = null)
     {
-        var report = new LinkReport(DateTimeOffset.UnixEpoch.AddDays(day), "session", "report.md", "Done again.", null);
+        LinkReport report = new LinkReport(DateTimeOffset.UnixEpoch.AddDays(day), "session", "report.md", "Done again.", null);
         IReadOnlyList<Link> links =
         [
             .. BuildYourMarketLinks().Select(link => link.Kind == LinkKind.ReportsBack && link.From == CardOf(Preconditions)
@@ -61,7 +62,7 @@ public class WaitCountsHaveTheirListTests
 
     private static void AssertEveryMarkHasItsList(ProjectViewModel view)
     {
-        foreach (var heading in view.AllObjectives.Where(heading => heading.Rollup is not null))
+        foreach (ObjectiveHeadingViewModel? heading in view.AllObjectives.Where(heading => heading.Rollup is not null))
         {
             Assert.That(heading.Rollup!.State == RollupState.WaitingForYou, Is.EqualTo(heading.Waits.Count > 0),
                 $"{heading.Title}: the mark says {heading.Rollup.State} with {heading.Waits.Count} items under it");
@@ -73,8 +74,8 @@ public class WaitCountsHaveTheirListTests
     [Test]
     public void ARunningVerifier_LeavesItsBuildNotWaitingForYou()
     {
-        var view = WithVerifier("bym-mcp-identity", SessionLifecycle.Running);
-        var identity = view.AllNodes.Single(node => node.Name == "bym-mcp-identity").Piece;
+        ProjectViewModel view = WithVerifier("bym-mcp-identity", SessionLifecycle.Running);
+        PieceOfWork identity = view.AllNodes.Single(node => node.Name == "bym-mcp-identity").Piece;
 
         Assert.That(identity.Status.WaitsForYou, Is.False, "its check is under way; nothing waits on him");
         Assert.That(identity.Status.WhoActs, Does.Contain(Verifier));
@@ -84,8 +85,8 @@ public class WaitCountsHaveTheirListTests
     [Test]
     public void AnAskingVerifier_IsAWaitForYou_AimedAtTheVerifier()
     {
-        var view = WithVerifier("bym-mcp-identity", SessionLifecycle.NeedsAttention);
-        var line = ObjectiveOf(view, "bym-mcp-identity").Waits.Single(wait => wait.Item.Kind == WaitKind.Answer);
+        ProjectViewModel view = WithVerifier("bym-mcp-identity", SessionLifecycle.NeedsAttention);
+        WaitItemViewModel line = ObjectiveOf(view, "bym-mcp-identity").Waits.Single(wait => wait.Item.Kind == WaitKind.Answer);
 
         Assert.That(line.Item.CardKey, Is.EqualTo(Verifier), "Answer it focuses the verifier, which is the one asking");
         AssertEveryMarkHasItsList(view);
@@ -94,8 +95,8 @@ public class WaitCountsHaveTheirListTests
     [Test]
     public void AVerifierWhoseStartFailed_IsListedUnderItsObjective_WithStartAgain()
     {
-        var view = WithVerifier("bym-mcp-identity", SessionLifecycle.NotStarted, failed: "its tab never ran");
-        var heading = ObjectiveOf(view, "bym-mcp-identity");
+        ProjectViewModel view = WithVerifier("bym-mcp-identity", SessionLifecycle.NotStarted, failed: "its tab never ran");
+        ObjectiveHeadingViewModel heading = ObjectiveOf(view, "bym-mcp-identity");
 
         Assert.That(heading.Waits.Select(wait => wait.Item.Kind), Does.Contain(WaitKind.StartVerifier));
         AssertEveryMarkHasItsList(view);
@@ -104,9 +105,9 @@ public class WaitCountsHaveTheirListTests
     [Test]
     public void AReportToConfirm_MakesItsObjectiveWait_AndIsListedUnderIt_WithItsConfirm()
     {
-        var view = WithReport(satisfied: false);
-        var heading = ObjectiveOf(view, Preconditions);
-        var line = heading.Waits.Single(wait => wait.Item.Kind == WaitKind.ConfirmReport);
+        ProjectViewModel view = WithReport(satisfied: false);
+        ObjectiveHeadingViewModel heading = ObjectiveOf(view, Preconditions);
+        WaitItemViewModel line = heading.Waits.Single(wait => wait.Item.Kind == WaitKind.ConfirmReport);
 
         Assert.That(heading.Rollup!.State, Is.EqualTo(RollupState.WaitingForYou));
         Assert.That(line.Button, Is.EqualTo("Read the report and decide…"));
@@ -118,7 +119,7 @@ public class WaitCountsHaveTheirListTests
     [Test]
     public void ALaterReportOnASatisfiedLink_IsCountedNowhere()
     {
-        var view = WithReport(satisfied: true);
+        ProjectViewModel view = WithReport(satisfied: true);
 
         Assert.That(view.Waits.Select(wait => wait.Item.Kind), Has.None.EqualTo(WaitKind.ConfirmReport));
         Assert.That(ObjectiveOf(view, Preconditions).Waits, Is.Empty);
@@ -129,8 +130,8 @@ public class WaitCountsHaveTheirListTests
     public void ALaterReportOnASatisfiedLink_ShowsOnItsBox_WithOpenReport_ButIsNotCounted()
     {
         // Nigel, 2026-11-23: "Show it on the box, not counted": it may be a correction he would otherwise never see.
-        var view = WithReport(satisfied: true);
-        var box = view.AllNodes.Single(node => node.Name == Preconditions);
+        ProjectViewModel view = WithReport(satisfied: true);
+        PieceNodeViewModel box = view.AllNodes.Single(node => node.Name == Preconditions);
 
         box.OpenLaterReport!.Execute(null);
 
@@ -146,7 +147,7 @@ public class WaitCountsHaveTheirListTests
     public void AReportFiledBeforeTheConfirmation_SaysNothingMore()
     {
         // The fixture confirms on day 2; a report of day 1 is the one he confirmed, not a later one.
-        var box = WithReport(satisfied: true, day: 1).AllNodes.Single(node => node.Name == Preconditions);
+        PieceNodeViewModel box = WithReport(satisfied: true, day: 1).AllNodes.Single(node => node.Name == Preconditions);
 
         Assert.That(box.ReportedAgain, Is.Null);
     }
@@ -155,12 +156,12 @@ public class WaitCountsHaveTheirListTests
     public void OpeningTheLaterReport_ClearsTheLine()
     {
         // Nigel, 2026-11-23: "Opening the report clears it"; it comes back only for a report filed after that.
-        var opened = new List<(string Link, DateTimeOffset At, string Document)>();
-        var actions = _views.Actions with { OpenReport = (link, at, document) => opened.Add((link, at, document)) };
-        var box = WithReport(satisfied: true, actions: actions).AllNodes.Single(node => node.Name == Preconditions);
+        List<(string Link, DateTimeOffset At, string Document)> opened = new List<(string Link, DateTimeOffset At, string Document)>();
+        ProjectViewActions actions = _views.Actions with { OpenReport = (link, at, document) => opened.Add((link, at, document)) };
+        PieceNodeViewModel box = WithReport(satisfied: true, actions: actions).AllNodes.Single(node => node.Name == Preconditions);
 
         box.OpenLaterReport!.Execute(null);
-        var after = WithReport(satisfied: true, actions: actions with { ReportOpened = (_, _) => true })
+        PieceNodeViewModel after = WithReport(satisfied: true, actions: actions with { ReportOpened = (_, _) => true })
             .AllNodes.Single(node => node.Name == Preconditions);
 
         Assert.Multiple(() =>
@@ -173,7 +174,7 @@ public class WaitCountsHaveTheirListTests
     [Test]
     public void AConfirmedReportWithNothingLater_SaysNothingMore()
     {
-        var box = _views.BuildYourMarket().AllNodes.Single(node => node.Name == Preconditions);
+        PieceNodeViewModel box = _views.BuildYourMarket().AllNodes.Single(node => node.Name == Preconditions);
 
         Assert.That(box.ReportedAgain, Is.Null);
     }
@@ -188,9 +189,9 @@ public class WaitCountsHaveTheirListTests
     public void ASearchThatFoundOnlyAVerifier_HighlightsTheBoxItChecks()
     {
         // Project-view-usability item 4, review: "Verify: Theseus" lit the project and then highlighted nothing in it.
-        var view = WithVerifier("bym-mcp-identity", SessionLifecycle.NotStarted);
-        var box = view.AllNodes.Single(node => node.Name == "bym-mcp-identity");
-        var filter = new Theseus.Model.Finding.CardFilter(Theseus.Model.Finding.SearchQuery.Parse("Verify"), [], Theseus.Model.Finding.TagMatch.Any);
+        ProjectViewModel view = WithVerifier("bym-mcp-identity", SessionLifecycle.NotStarted);
+        PieceNodeViewModel box = view.AllNodes.Single(node => node.Name == "bym-mcp-identity");
+        CardFilter filter = new Theseus.Model.Finding.CardFilter(Theseus.Model.Finding.SearchQuery.Parse("Verify"), [], Theseus.Model.Finding.TagMatch.Any);
 
         Assert.That(SearchCarry.Matches(box, key => key == Verifier, filter), Is.True);
     }

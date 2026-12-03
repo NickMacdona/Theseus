@@ -31,10 +31,10 @@ public sealed class WindowArranger
     {
         ArgumentNullException.ThrowIfNull(placements);
 
-        var moved = 0;
-        var refused = 0;
+        int moved = 0;
+        int refused = 0;
 
-        foreach (var (window, to) in placements)
+        foreach ((TerminalWindow? window, LayoutRect to) in placements)
         {
             _before.TryAdd(window.Handle, window.Bounds);
 
@@ -62,7 +62,7 @@ public sealed class WindowArranger
     /// <returns>How many were put back.</returns>
     public int RestoreAll()
     {
-        var restored = _before.Count(placement => Move(placement.Key, placement.Value));
+        int restored = _before.Count(placement => Move(placement.Key, placement.Value));
 
         TheseusLog.Information("Put {Count} window(s) back where they were", restored);
         _before.Clear();

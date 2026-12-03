@@ -6,7 +6,7 @@ namespace Theseus.ViewModels.Primitives;
 /// <summary>
 /// What every command shares: it says when its answer to <see cref="ICommand.CanExecute"/> may have changed by itself,
 /// with no WPF requery, so a view model needs no window to be tested and a button is not re-asked on every key press
-/// and mouse move (Nigel, 2026-12-01). It re-asks when the view model that owns it reports a change, which is when its
+/// and mouse move. It re-asks when the view model that owns it reports a change, which is when its
 /// inputs can have moved, and when told to by <see cref="RaiseCanExecuteChanged"/>.
 /// </summary>
 public abstract class CommandBase : ICommand

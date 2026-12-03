@@ -22,7 +22,7 @@ public class VerifierCardTests
     [Test]
     public void ItRunsInTheCheckedCardsFolder_WithTheHoldoutAndItsOtherReposInReach()
     {
-        var card = For();
+        VerifierCard card = For();
 
         Assert.That(card.WorkingDirectory, Is.EqualTo(@"C:\work\close-step\repo"),
             "no shell command may run inside the holdout, so its builds run in the code (fix pass 2)");
@@ -38,7 +38,7 @@ public class VerifierCardTests
     [Test]
     public void ItsBrief_AsksForTheScenariosTheSpecNames_AndOnlyAVerdictBack()
     {
-        var brief = For().Prompt;
+        string brief = For().Prompt;
 
         Assert.That(brief, Does.Contain("You are a verifier for close-step."));
         Assert.That(brief, Does.Contain(
@@ -71,7 +71,7 @@ public class VerifierCardTests
     [Test]
     public void ARepoNamedTwice_IsInReachOnce()
     {
-        var twice = Checked() with { AddDirectories = [@"C:\work\close-step\other", @"c:\WORK\close-step\other"] };
+        Workstream twice = Checked() with { AddDirectories = [@"C:\work\close-step\other", @"c:\WORK\close-step\other"] };
 
         Assert.That(VerifierCard.For(twice, Holdout, Now).AddDirectories,
             Is.EqualTo(new[] { Holdout, @"C:\work\close-step\other" }), "verify part 1 attempt 2, S9");
@@ -80,7 +80,7 @@ public class VerifierCardTests
     [Test]
     public void AProjectWorkstreamsRecords_AreInReach_AndNamedInTheBrief()
     {
-        var card = VerifierCard.For(Checked(), Holdout, Now, @"C:\projects\theseus\work\close-step");
+        VerifierCard card = VerifierCard.For(Checked(), Holdout, Now, @"C:\projects\theseus\work\close-step");
 
         Assert.That(card.AddDirectories, Is.EqualTo(new[] { Holdout, @"C:\work\close-step\other", @"C:\projects\theseus\work\close-step" }),
             "records are kept outside every code repo (1.1b AC 9)");
@@ -91,7 +91,7 @@ public class VerifierCardTests
     [Test]
     public void TwoVerificationsInOneMinute_ReportToDifferentFiles()
     {
-        var later = VerifierCard.For(Checked(), Holdout, Now.AddSeconds(30));
+        VerifierCard later = VerifierCard.For(Checked(), Holdout, Now.AddSeconds(30));
 
         Assert.That(later.ReportPath, Is.Not.EqualTo(For().ReportPath), "re-verify C3");
         Assert.That(later.HandoffPath, Is.Not.EqualTo(For().HandoffPath));
@@ -100,7 +100,7 @@ public class VerifierCardTests
     [Test]
     public void TheCreatedCard_IsMadeAVerifier_ThatHandsOverInTheResults()
     {
-        var made = For().Apply(Checked());
+        Workstream made = For().Apply(Checked());
 
         Assert.That(made.Role, Is.EqualTo(WorkstreamRole.Verifier));
         Assert.That(made.StatusDocumentPath, Is.EqualTo(@"C:\holdout\results\close-step-20261119-180500-handoff.md"),

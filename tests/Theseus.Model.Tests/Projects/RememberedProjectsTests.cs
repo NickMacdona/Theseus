@@ -41,11 +41,11 @@ public class RememberedProjectsTests
     [Test]
     public void BeforeTheFirstReadLands_TheMembersOfLastTime_Count()
     {
-        var store = Store();
+        RememberedProjects store = Store();
         store.Remember(ProjectMembers.From([Naming("theseus", "git-22", "a-slug")]));
-        using var posted = new SemaphoreSlim(0);
+        using SemaphoreSlim posted = new SemaphoreSlim(0);
 
-        var reads = Reads(store, [], posted);
+        BackgroundProjectReads reads = Reads(store, [], posted);
 
         Assert.That(reads.HasLanded, Is.False);
         Assert.That(reads.Members.Of("git-22"), Is.EqualTo(new ProjectMember("theseus", "a-slug")),
@@ -56,10 +56,10 @@ public class RememberedProjectsTests
     [Test]
     public void OnceTheReadLands_OnlyWhatTheFilesSayNow_Counts_AndIsRemembered()
     {
-        var store = Store();
+        RememberedProjects store = Store();
         store.Remember(ProjectMembers.From([Naming("theseus", "gone-card", "old-slug")]));
-        using var posted = new SemaphoreSlim(0);
-        var reads = Reads(store, [Naming("theseus", "git-22", "a-slug")], posted);
+        using SemaphoreSlim posted = new SemaphoreSlim(0);
+        BackgroundProjectReads reads = Reads(store, [Naming("theseus", "git-22", "a-slug")], posted);
 
         reads.Request(Folder);
         Assert.That(posted.Wait(TimeSpan.FromSeconds(10)), Is.True);
@@ -71,10 +71,10 @@ public class RememberedProjectsTests
     [Test]
     public void WithNoFolderSet_NothingRemembered_Counts()
     {
-        var store = Store();
+        RememberedProjects store = Store();
         store.Remember(ProjectMembers.From([Naming("theseus", "git-22", "a-slug")]));
-        using var posted = new SemaphoreSlim(0);
-        var reads = Reads(store, [], posted);
+        using SemaphoreSlim posted = new SemaphoreSlim(0);
+        BackgroundProjectReads reads = Reads(store, [], posted);
 
         reads.Request(null);
 

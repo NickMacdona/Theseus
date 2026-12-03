@@ -28,9 +28,9 @@ public class UpdateDownloaderTests
     [Test]
     public async Task FetchAsync_SavesAnInstallerThatMatchesItsChecksum()
     {
-        var feed = new FakeFeed(Installer, $"{Hash(Installer)}  Theseus.msi");
+        FakeFeed feed = new FakeFeed(Installer, $"{Hash(Installer)}  Theseus.msi");
 
-        var path = await UpdateDownloader.FetchAsync(feed, Release(), _directory, new Signed(), CancellationToken.None);
+        string path = await UpdateDownloader.FetchAsync(feed, Release(), _directory, new Signed(), CancellationToken.None);
 
         Assert.That(Path.GetFileName(path), Is.EqualTo("Theseus-2026.10.29.100.msi"));
         Assert.That(await File.ReadAllBytesAsync(path), Is.EqualTo(Installer));
@@ -39,7 +39,7 @@ public class UpdateDownloaderTests
     [Test]
     public void FetchAsync_RefusesAnInstallerThatDoesNotMatch()
     {
-        var feed = new FakeFeed(Installer, $"{Hash(Encoding.ASCII.GetBytes("something else"))}  Theseus.msi");
+        FakeFeed feed = new FakeFeed(Installer, $"{Hash(Encoding.ASCII.GetBytes("something else"))}  Theseus.msi");
 
         Assert.ThrowsAsync<InvalidDataException>(() => UpdateDownloader.FetchAsync(feed, Release(), _directory, new Signed(), CancellationToken.None));
         Assert.That(Directory.Exists(_directory), Is.False, "nothing is written when the check fails");
@@ -48,7 +48,7 @@ public class UpdateDownloaderTests
     [Test]
     public void FetchAsync_RefusesAReleaseWithNoChecksums()
     {
-        var feed = new FakeFeed(Installer, string.Empty);
+        FakeFeed feed = new FakeFeed(Installer, string.Empty);
 
         Assert.ThrowsAsync<InvalidDataException>(() =>
             UpdateDownloader.FetchAsync(feed, Release() with { Checksums = null }, _directory, new Signed(), CancellationToken.None));
@@ -57,7 +57,7 @@ public class UpdateDownloaderTests
     [Test]
     public void HashFor_ReadsTheLineForTheNamedFile()
     {
-        var sums = $"{new string('a', 64)}  other.txt\n{new string('B', 64)} *Theseus.msi\n";
+        string sums = $"{new string('a', 64)}  other.txt\n{new string('B', 64)} *Theseus.msi\n";
 
         Assert.That(Sha256Sums.HashFor(sums, "Theseus.msi"), Is.EqualTo(new string('b', 64)));
         Assert.That(Sha256Sums.HashFor(sums, "missing.msi"), Is.Null);

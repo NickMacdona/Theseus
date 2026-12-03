@@ -7,7 +7,7 @@ namespace Theseus.Tests.Windows;
 
 /// <summary>
 /// A panel button's count sits over its icon's top-right corner, so the button is the icon's width whether or not a count
-/// shows (Nigel, 2026-11-24: a hidden count left a wide gap beside the Locks and Chains icons).
+/// shows.
 /// </summary>
 [TestFixture]
 [NonParallelizable]

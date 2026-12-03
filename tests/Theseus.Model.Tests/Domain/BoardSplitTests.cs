@@ -12,7 +12,7 @@ public class BoardSplitTests
     [Test]
     public void Split_SeparatesStagesFromKindsOfWork()
     {
-        var (stages, areas) = BoardSplit.Split(Nigels);
+        (IReadOnlyList<string>? stages, IReadOnlyList<string>? areas) = BoardSplit.Split(Nigels);
 
         Assert.Multiple(() =>
         {
@@ -26,7 +26,7 @@ public class BoardSplitTests
     [Test]
     public void Split_MergesTwoLanesThatWereNeverTwoKindsOfWork()
     {
-        var (_, areas) = BoardSplit.Split(Nigels);
+        (IReadOnlyList<string> _, IReadOnlyList<string>? areas) = BoardSplit.Split(Nigels);
 
         Assert.That(areas.Count(area => area.StartsWith("Dev", StringComparison.Ordinal)), Is.EqualTo(1),
             "Dev - Primary and Dev - Secondary were one area split by a qualifier");
@@ -36,7 +36,7 @@ public class BoardSplitTests
     [Test]
     public void Split_AddsSomewhereForWorkToBeInProgress()
     {
-        var (stages, _) = BoardSplit.Split(Nigels);
+        (IReadOnlyList<string>? stages, IReadOnlyList<string> _) = BoardSplit.Split(Nigels);
 
         Assert.That(stages, Does.Contain(BoardSplit.InProgress),
             "the old board had no in-progress stage: everything in progress was a category");
@@ -45,7 +45,7 @@ public class BoardSplitTests
     [Test]
     public void Split_KeepsTheStagesInTheOrderTheyWereIn()
     {
-        var (stages, _) = BoardSplit.Split(Nigels);
+        (IReadOnlyList<string>? stages, IReadOnlyList<string> _) = BoardSplit.Split(Nigels);
 
         Assert.That(stages.First(), Is.EqualTo("New"));
         Assert.That(stages.Last(), Is.EqualTo("Done"), "the last stage is what a whole-board start skips");
@@ -54,7 +54,7 @@ public class BoardSplitTests
     [Test]
     public void Split_GivesABoardOfOnlyStagesARowToPutCardsIn()
     {
-        var (stages, areas) = BoardSplit.Split(["New", "In flight", "Done"]);
+        (IReadOnlyList<string>? stages, IReadOnlyList<string>? areas) = BoardSplit.Split(["New", "In flight", "Done"]);
 
         Assert.That(stages, Is.EqualTo(new[] { "New", "In flight", "Done" }));
         Assert.That(areas, Is.EqualTo(BoardAreas.Default), "every card still needs a row");
@@ -63,7 +63,7 @@ public class BoardSplitTests
     [Test]
     public void Split_GivesABoardOfOnlyCategoriesTheStagesItNeeds()
     {
-        var (stages, areas) = BoardSplit.Split(["Research", "Dev"]);
+        (IReadOnlyList<string>? stages, IReadOnlyList<string>? areas) = BoardSplit.Split(["Research", "Dev"]);
 
         Assert.That(stages, Does.Contain(BoardSplit.InProgress));
         Assert.That(stages, Has.Count.GreaterThan(1));
@@ -73,7 +73,7 @@ public class BoardSplitTests
     [Test]
     public void Place_LeavesAStageWhereItWasAndPutsItInTheFirstRow()
     {
-        var (stage, area) = BoardSplit.Place("Done", ["Research", "Dev"]);
+        (string? stage, string? area) = BoardSplit.Place("Done", ["Research", "Dev"]);
 
         Assert.That(stage, Is.EqualTo("Done"));
         Assert.That(area, Is.EqualTo("Research"));
@@ -82,7 +82,7 @@ public class BoardSplitTests
     [Test]
     public void Place_TurnsAKindOfWorkIntoARowOfWorkInProgress()
     {
-        var (stage, area) = BoardSplit.Place("Dev - Secondary", ["Research", "Dev"]);
+        (string? stage, string? area) = BoardSplit.Place("Dev - Secondary", ["Research", "Dev"]);
 
         Assert.That(stage, Is.EqualTo(BoardSplit.InProgress));
         Assert.That(area, Is.EqualTo("Dev"));

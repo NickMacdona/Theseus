@@ -36,7 +36,7 @@ public partial class ProjectView : UserControl
     // under the pointer gets the short delay before WPF's tooltip timer reads it.
     internal void QuickToolTips(DependencyObject? element)
     {
-        for (var at = element; at is not null && !ReferenceEquals(at, this);
+        for (DependencyObject? at = element; at is not null && !ReferenceEquals(at, this);
              at = at is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
         {
             if (ToolTipService.GetToolTip(at) is not null && ToolTipService.GetInitialShowDelay(at) != ToolTipDelay)
@@ -74,7 +74,7 @@ public partial class ProjectView : UserControl
         }
 
         // This one control shows every project, and its automation peers keep the children they last gave a client: a UI
-        // Automation read of one project's tab got the previous project's work and counts (project-view-scale, 2026-11-24).
+        // Automation read of one project's tab got the previous project's work and counts.
         if (!string.Equals((e.OldValue as ProjectViewModel)?.Name, (e.NewValue as ProjectViewModel)?.Name, StringComparison.OrdinalIgnoreCase))
         {
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, ForgetAutomationChildren);
@@ -101,7 +101,7 @@ public partial class ProjectView : UserControl
         // A rebuild of the same project keeps where it was scrolled to (AC 36); another project starts at the top.
         if (e.OldValue is ProjectViewModel old && string.Equals(old.Name, view.Name, StringComparison.OrdinalIgnoreCase))
         {
-            var (across, down) = (Flow.HorizontalOffset, Flow.VerticalOffset);
+            (double across, double down) = (Flow.HorizontalOffset, Flow.VerticalOffset);
 
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
             {
@@ -146,7 +146,7 @@ public partial class ProjectView : UserControl
 
         if (DataContext is ProjectViewModel view)
         {
-            var docked = view.IsPaneDocked;
+            bool docked = view.IsPaneDocked;
 
             view.PaneFits(ProjectPaneWidth.Docks(ActualWidth));
             Dock(view, view.IsPaneDocked != docked);
@@ -195,16 +195,16 @@ public partial class ProjectView : UserControl
 
     internal void ForgetAutomationChildren()
     {
-        var pending = new Stack<DependencyObject>([this]);
+        Stack<DependencyObject> pending = new Stack<DependencyObject>([this]);
 
-        while (pending.TryPop(out var element))
+        while (pending.TryPop(out DependencyObject? element))
         {
             if (element is UIElement ui && UIElementAutomationPeer.FromElement(ui) is { } peer)
             {
                 peer.ResetChildrenCache();
             }
 
-            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
+            for (int index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
             {
                 pending.Push(VisualTreeHelper.GetChild(element, index));
             }

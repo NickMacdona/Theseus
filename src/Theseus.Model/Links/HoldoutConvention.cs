@@ -16,14 +16,14 @@ public sealed partial record HoldoutConvention(string? HomeClone, RecordedHoldou
     /// A project's convention from its project.md, the folders its building cards work in, and the worktrees folder: the
     /// home repo's clone is looked for among the cards' folders, then among <c>&lt;worktrees&gt;\&lt;feature&gt;\&lt;repo&gt;</c>
     /// worktrees, whose .git file leads to the primary clone. Cards often start in a notes folder that is no clone, so the
-    /// worktrees are what finds it then (git-22, 2026-11-23: Theseus's recorded holdout showed no folder).
+    /// worktrees are what finds it then.
     /// </summary>
     /// <param name="projectText">The project's project.md, or null.</param>
     /// <param name="cardFolders">The folders the project's building cards work in.</param>
     /// <param name="worktreesFolder">The worktrees folder from Options, or empty.</param>
     /// <param name="recordTexts">
     /// The project's other records, such as its pieces' briefs, read only when nothing else finds the clone: a brief names
-    /// the worktree it is built in, so the clone is found even with no worktrees folder set (git-22, 2026-11-23, again).
+    /// the worktree it is built in, so the clone is found even with no worktrees folder set.
     /// </param>
     public static HoldoutConvention For(string? projectText, IEnumerable<string> cardFolders, string? worktreesFolder,
         Func<IEnumerable<string>>? recordTexts = null) =>
@@ -34,9 +34,9 @@ public sealed partial record HoldoutConvention(string? HomeClone, RecordedHoldou
     public static HoldoutConvention For(string? projectText, IEnumerable<string> cardFolders, string? worktreesFolder,
         Func<IEnumerable<string>>? recordTexts, out string foundBy)
     {
-        var name = HomeRepo.NameIn(projectText);
-        var recorded = HomeRepo.RecordedHoldoutIn(projectText);
-        var folders = cardFolders.Where(folder => !folder.Contains(HomeRepo.HoldoutSuffix, StringComparison.OrdinalIgnoreCase)).ToList();
+        string? name = HomeRepo.NameIn(projectText);
+        RecordedHoldout? recorded = HomeRepo.RecordedHoldoutIn(projectText);
+        List<string> folders = cardFolders.Where(folder => !folder.Contains(HomeRepo.HoldoutSuffix, StringComparison.OrdinalIgnoreCase)).ToList();
 
         if (HomeRepo.Clone(name, folders) is { } fromCards)
         {
@@ -63,7 +63,7 @@ public sealed partial record HoldoutConvention(string? HomeClone, RecordedHoldou
             return new HoldoutConvention(fromWorktrees, recorded);
         }
 
-        var named = (recordTexts?.Invoke() ?? []).Prepend(projectText ?? string.Empty).SelectMany(text => FoldersNamed(text, name));
+        IEnumerable<string> named = (recordTexts?.Invoke() ?? []).Prepend(projectText ?? string.Empty).SelectMany(text => FoldersNamed(text, name));
 
         if (HomeRepo.Clone(name, named) is { } fromRecords)
         {

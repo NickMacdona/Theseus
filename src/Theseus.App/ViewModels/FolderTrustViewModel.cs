@@ -24,7 +24,7 @@ public sealed class FolderTrustViewModel : ObservableObject
 
     /// <summary>
     /// Says what an action came to in the status bar too: the line under the section alone left Nigel unable to tell
-    /// whether anything had changed (2026-11-23). Set by the shell; null says nothing more.
+    /// whether anything had changed. Set by the shell; null says nothing more.
     /// </summary>
     public Action<string>? Said { get; set; }
 
@@ -101,14 +101,14 @@ public sealed class FolderTrustViewModel : ObservableObject
 
     private string Trusted(string said)
     {
-        var kept = _base.Keep();
+        BaseTrustOutcome kept = _base.Keep();
 
         return kept.Failure ?? (kept.Trusted.Count == 0 ? said : $"{said} Trusted {string.Join(", ", kept.Trusted)} in Claude Code.");
     }
 
     private void Act(Func<string> action)
     {
-        var message = action();
+        string message = action();
         RaiseState();
         Result = message;
         Said?.Invoke(message);

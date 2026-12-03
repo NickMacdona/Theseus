@@ -66,8 +66,8 @@ public class McpLinkToolsTests
         _book.Add(LinkKind.HandsOver, "auth-research", "token-spike", output: @"C:\work\proposals\auth-research\HANDOVER.md");
         _book.Add(LinkKind.ReportsBack, "token-spike", "auth-research", output: Output);
 
-        var related = JsonNode.Parse(Text(Call("related", new JsonObject(), "spike-session")))!;
-        var links = related["links"]!.AsArray();
+        JsonNode related = JsonNode.Parse(Text(Call("related", new JsonObject(), "spike-session")))!;
+        JsonArray links = related["links"]!.AsArray();
 
         Assert.That(links, Has.Count.EqualTo(2));
         Assert.That(links[0]!["kind"]!.GetValue<string>(), Is.EqualTo("hands-over"));
@@ -87,8 +87,8 @@ public class McpLinkToolsTests
     public void Related_ReadsTheSnapshotAndWritesNothing()
     {
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: Output);
-        var before = File.ReadAllText(Path.Combine(_directory, "links.json"));
-        var changes = 0;
+        string before = File.ReadAllText(Path.Combine(_directory, "links.json"));
+        int changes = 0;
         _book.Changed += (_, _) => changes++;
 
         Call("related", new JsonObject(), "research-session");
@@ -104,7 +104,7 @@ public class McpLinkToolsTests
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: Output);
         _book.Report("token-spike", "spike-session", [], Output, "Found the lifetime.", "go");
 
-        var link = JsonNode.Parse(Text(Call("related", new JsonObject(), "research-session")))!["links"]![0]!;
+        JsonNode link = JsonNode.Parse(Text(Call("related", new JsonObject(), "research-session")))!["links"]![0]!;
 
         Assert.That(link["state"]!.GetValue<string>(), Is.EqualTo("reported"));
         Assert.That(link["latestReport"]!["summary"]!.GetValue<string>(), Is.EqualTo("Found the lifetime."));
@@ -116,7 +116,7 @@ public class McpLinkToolsTests
     {
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: Output);
 
-        var result = Call("report_back", new JsonObject { ["document"] = Output, ["summary"] = "Found it.", ["verdict"] = "go" },
+        JsonNode result = Call("report_back", new JsonObject { ["document"] = Output, ["summary"] = "Found it.", ["verdict"] = "go" },
             "spike-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.False, Text(result));
@@ -128,9 +128,9 @@ public class McpLinkToolsTests
     [Test]
     public void ReportBack_IsRefusedWhenTheCallerIsNotTheUpstream()
     {
-        var link = _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: Output).Link!;
+        Link link = _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: Output).Link!;
 
-        var result = Call("report_back",
+        JsonNode result = Call("report_back",
             new JsonObject { ["links"] = new JsonArray(link.Id), ["document"] = Output, ["summary"] = "Done." },
             "research-session");
 
@@ -143,7 +143,7 @@ public class McpLinkToolsTests
     {
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: Output);
 
-        var result = Call("report_back",
+        JsonNode result = Call("report_back",
             new JsonObject { ["document"] = @"C:\work\proposals\token-spike\OTHER.md", ["summary"] = "Done." }, "spike-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
@@ -156,7 +156,7 @@ public class McpLinkToolsTests
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: Output);
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-implementation", output: Output);
 
-        var result = Call("report_back", new JsonObject { ["document"] = Output, ["summary"] = "Done." }, "spike-session");
+        JsonNode result = Call("report_back", new JsonObject { ["document"] = Output, ["summary"] = "Done." }, "spike-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(Text(result), Does.Contain("More than one"));
@@ -168,7 +168,7 @@ public class McpLinkToolsTests
         const string handoff = @"C:\work\HANDOFF-token-spike.md";
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: handoff);
 
-        var result = Call("report_back", new JsonObject { ["document"] = handoff, ["summary"] = "Done." }, "spike-session");
+        JsonNode result = Call("report_back", new JsonObject { ["document"] = handoff, ["summary"] = "Done." }, "spike-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(Text(result), Does.Contain("handoff"));
@@ -180,7 +180,7 @@ public class McpLinkToolsTests
     {
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: Output);
 
-        var result = Call("report_back", new JsonObject { ["document"] = Output, ["summary"] = "Done." }, "stranger");
+        JsonNode result = Call("report_back", new JsonObject { ["document"] = Output, ["summary"] = "Done." }, "stranger");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(_book.Active.Single().LatestReport, Is.Null);
@@ -189,14 +189,14 @@ public class McpLinkToolsTests
     [Test]
     public void Initialize_TellsSessionsAReportNeverSatisfiesALink()
     {
-        var instructions = Request("initialize", new JsonObject(), "spike-session")["result"]!["instructions"]!.GetValue<string>();
+        string instructions = Request("initialize", new JsonObject(), "spike-session")["result"]!["instructions"]!.GetValue<string>();
 
         Assert.That(instructions, Does.Contain("related").And.Contain("report_back").And.Contain("never satisfies"));
     }
 
     private JsonNode Request(string method, JsonObject? parameters, string session)
     {
-        var message = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = method };
+        JsonObject message = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = method };
 
         if (parameters is not null)
         {
@@ -209,10 +209,10 @@ public class McpLinkToolsTests
     [Test]
     public void LinkWorkstream_HandsOverFromThisCardWhenItIsTheParent()
     {
-        var result = Call("link_workstream", new JsonObject { ["other"] = "Auth implementation", ["this_is"] = "parent" },
+        JsonNode result = Call("link_workstream", new JsonObject { ["other"] = "Auth implementation", ["this_is"] = "parent" },
             "research-session");
 
-        var link = _book.Active.Single();
+        Link link = _book.Active.Single();
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.False, Text(result));
         Assert.That((link.Kind, link.From, link.To), Is.EqualTo((LinkKind.HandsOver, "auth-research", "auth-implementation")));
@@ -223,7 +223,7 @@ public class McpLinkToolsTests
     [Test]
     public void LinkWorkstream_AsTheChildWithAReportBackToTheParentsBriefFolder()
     {
-        var result = Call("link_workstream",
+        JsonNode result = Call("link_workstream",
             new JsonObject { ["other"] = "auth-research", ["this_is"] = "child", ["report_back"] = true }, "spike-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.False, Text(result));
@@ -239,7 +239,7 @@ public class McpLinkToolsTests
     {
         _book.Add(LinkKind.HandsOver, "auth-implementation", "token-spike");
 
-        var result = Call("link_workstream", new JsonObject { ["other"] = "auth-research", ["this_is"] = "child" }, "spike-session");
+        JsonNode result = Call("link_workstream", new JsonObject { ["other"] = "auth-research", ["this_is"] = "child" }, "spike-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(Text(result), Does.Contain("takes over from one card only"));
@@ -248,11 +248,11 @@ public class McpLinkToolsTests
     [Test]
     public void LinkWorkstream_RefusesAnUnknownCardOrAHandoffAsTheDocument()
     {
-        var unknown = Call("link_workstream", new JsonObject { ["other"] = "Nowhere", ["this_is"] = "parent" }, "research-session");
-        var handoff = Call("link_workstream",
+        JsonNode unknown = Call("link_workstream", new JsonObject { ["other"] = "Nowhere", ["this_is"] = "parent" }, "research-session");
+        JsonNode handoff = Call("link_workstream",
             new JsonObject { ["other"] = "token-spike", ["this_is"] = "parent", ["document"] = @"C:\work\HANDOFF-token-spike.md" },
             "research-session");
-        var sideless = Call("link_workstream", new JsonObject { ["other"] = "token-spike" }, "research-session");
+        JsonNode sideless = Call("link_workstream", new JsonObject { ["other"] = "token-spike" }, "research-session");
 
         Assert.That(Text(unknown), Does.Contain("no card Nowhere"));
         Assert.That(Text(handoff), Does.Contain("handoff"));
@@ -263,11 +263,11 @@ public class McpLinkToolsTests
     [Test]
     public void UnlinkWorkstream_RemovesOnlyLinksTouchingThisCard()
     {
-        var mine = _book.Add(LinkKind.HandsOver, "auth-research", "token-spike").Link!;
-        var theirs = _book.Add(LinkKind.HandsOver, "token-spike", "auth-implementation").Link!;
+        Link mine = _book.Add(LinkKind.HandsOver, "auth-research", "token-spike").Link!;
+        Link theirs = _book.Add(LinkKind.HandsOver, "token-spike", "auth-implementation").Link!;
 
-        var refused = Call("unlink_workstream", new JsonObject { ["link_id"] = theirs.Id }, "research-session");
-        var removed = Call("unlink_workstream", new JsonObject { ["link_id"] = mine.Id }, "research-session");
+        JsonNode refused = Call("unlink_workstream", new JsonObject { ["link_id"] = theirs.Id }, "research-session");
+        JsonNode removed = Call("unlink_workstream", new JsonObject { ["link_id"] = mine.Id }, "research-session");
 
         Assert.That(Text(refused), Does.Contain("does not touch this workstream"));
         Assert.That(removed["isError"]!.GetValue<bool>(), Is.False, Text(removed));
@@ -286,7 +286,7 @@ public class McpLinkToolsTests
 
     private static string Title(string key)
     {
-        var words = key.Replace('-', ' ');
+        string words = key.Replace('-', ' ');
 
         return char.ToUpperInvariant(words[0]) + words[1..];
     }

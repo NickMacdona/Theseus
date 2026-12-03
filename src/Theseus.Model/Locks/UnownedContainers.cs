@@ -1,9 +1,9 @@
 namespace Theseus.Model.Locks;
 
 /// <summary>
-/// Testcontainers containers no lock holder accounts for (Nigel, 2026-10-06): left over from before the
+/// Testcontainers containers no lock holder accounts for: left over from before the
 /// lock, or from a run that went around the guard, with nothing to reap them. One such SQL container
-/// cost a workstream a day on 2026-10-02. They are shown for Nigel to remove, never removed
+/// cost a workstream a day. They are shown for Nigel to remove, never removed
 /// automatically, because a leftover cannot be told apart from a run in progress outside the lock.
 /// </summary>
 public static class UnownedContainers
@@ -14,7 +14,7 @@ public static class UnownedContainers
     /// </summary>
     public static IReadOnlyList<TestContainer> From(IReadOnlyList<TestContainer> containers, IReadOnlyList<LockTicket> tickets)
     {
-        var heldSince = tickets.FirstOrDefault(ticket => ticket.IsHolder && ticket.Needs(ResourceTable.SqlContainers))?.GrantedUtc;
+        DateTimeOffset? heldSince = tickets.FirstOrDefault(ticket => ticket.IsHolder && ticket.Needs(ResourceTable.SqlContainers))?.GrantedUtc;
 
         return [.. containers
             .Where(container => heldSince is null || container.CreatedUtc < heldSince)

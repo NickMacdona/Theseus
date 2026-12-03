@@ -4,7 +4,7 @@ using Theseus.Model.Terminal;
 namespace Theseus.Model.Domain;
 
 /// <summary>
-/// The one-off tidy of the board's grid that Nigel agreed on 2026-10-30 ("Option A"): Paused stops
+/// The one-off tidy of the board's grid that Nigel agreed ("Option A"): Paused stops
 /// being a column and becomes a mark on the card, Testing becomes Review, Done starts folded, and
 /// rows that held a card or two merge. Run once, recorded by <see cref="TheseusSettings.BoardRevision"/>,
 /// so a row added back later under an old name stays.
@@ -52,23 +52,23 @@ public static class BoardTidy
             return (KeepingWindows(settings), sidecars);
         }
 
-        var lanes = settings.Lanes
+        List<string> lanes = settings.Lanes
             .Where(lane => !Same(lane, PausedLane))
             .Select(lane => Rename(LaneNames, lane))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var areas = settings.Areas
+        List<string> areas = settings.Areas
             .Select(area => Rename(AreaNames, area))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var first = lanes.FirstOrDefault() ?? string.Empty;
-        var started = lanes.FirstOrDefault(lane => Same(lane, "In progress")) ?? first;
+        string first = lanes.FirstOrDefault() ?? string.Empty;
+        string started = lanes.FirstOrDefault(lane => Same(lane, "In progress")) ?? first;
 
-        var tidied = sidecars.Select(sidecar =>
+        List<WorkstreamSidecar> tidied = sidecars.Select(sidecar =>
         {
-            var area = sidecar.Area is null ? null : Rename(AreaNames, sidecar.Area);
+            string? area = sidecar.Area is null ? null : Rename(AreaNames, sidecar.Area);
 
             if (Same(sidecar.Column, PausedLane))
             {
@@ -83,7 +83,7 @@ public static class BoardTidy
             return sidecar with { Column = Rename(LaneNames, sidecar.Column), Area = area };
         }).ToList();
 
-        var done = lanes.FirstOrDefault(lane => Same(lane, "Done"));
+        string? done = lanes.FirstOrDefault(lane => Same(lane, "Done"));
 
         return (KeepingWindows(settings with
         {
@@ -102,13 +102,13 @@ public static class BoardTidy
     /// <summary>
     /// Points each renamed area at the window its first old name used, since a window takes its name
     /// from the area and running sessions cannot move: without this, "Side projects" opened beside
-    /// the "Side Project" window rather than in it (2026-11-02).
+    /// the "Side Project" window rather than in it.
     /// </summary>
     private static TheseusSettings KeepingWindows(TheseusSettings settings)
     {
-        var windows = new Dictionary<string, string>(settings.AreaWindows, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> windows = new Dictionary<string, string>(settings.AreaWindows, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (old, renamed) in AreaNames)
+        foreach ((string? old, string? renamed) in AreaNames)
         {
             if (settings.Areas.Contains(renamed, StringComparer.OrdinalIgnoreCase))
             {
@@ -120,7 +120,7 @@ public static class BoardTidy
     }
 
     private static string Rename(Dictionary<string, string> names, string name) =>
-        names.TryGetValue(name.Trim(), out var renamed) ? renamed : name;
+        names.TryGetValue(name.Trim(), out string? renamed) ? renamed : name;
 
     private static bool Same(string? left, string right) =>
         string.Equals(left?.Trim(), right, StringComparison.OrdinalIgnoreCase);

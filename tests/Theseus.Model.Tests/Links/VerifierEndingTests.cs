@@ -5,7 +5,7 @@ namespace Theseus.Tests.Links;
 
 /// <summary>
 /// Confirming a verifier's report stops the verifier, as a Stop press would; nothing else ever stops a card without a
-/// press (verifier-card AC 13; Nigel, 2026-11-19).
+/// press.
 /// </summary>
 [TestFixture]
 public class VerifierEndingTests

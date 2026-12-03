@@ -2,7 +2,7 @@ using Theseus.Model.Links;
 
 namespace Theseus.Tests.Links;
 
-/// <summary>Which later reports the owner has opened, kept across restarts (Nigel, 2026-11-23: "Opening the report clears it").</summary>
+/// <summary>Which later reports the owner has opened, kept across restarts.</summary>
 [TestFixture]
 public class ReportsOpenedTests
 {
@@ -19,7 +19,7 @@ public class ReportsOpenedTests
     public void AnOpenedReport_StaysOpened_AcrossARestart_ButALaterOneDoesNot()
     {
         new ReportsOpened(_path).Open("lk-1", Noon);
-        var again = new ReportsOpened(_path);
+        ReportsOpened again = new ReportsOpened(_path);
 
         Assert.Multiple(() =>
         {

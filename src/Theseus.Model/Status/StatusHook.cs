@@ -38,14 +38,14 @@ public static class StatusHook
     {
         ArgumentNullException.ThrowIfNull(seen);
 
-        var last = seen.Read(sessionId);
+        string? last = seen.Read(sessionId);
 
         if (last is null)
         {
             return null;
         }
 
-        var now = TheseusStatusNotice.Marker(status, isRunning);
+        string now = TheseusStatusNotice.Marker(status, isRunning);
 
         if (TheseusStatusNotice.ChangeSince(last, status, isRunning, zone) is not { } notice)
         {
@@ -62,9 +62,9 @@ public static class StatusHook
     {
         try
         {
-            using var document = JsonDocument.Parse(input);
+            using JsonDocument document = JsonDocument.Parse(input);
 
-            return document.RootElement.TryGetProperty("tool_name", out var name) ? name.GetString() : null;
+            return document.RootElement.TryGetProperty("tool_name", out JsonElement name) ? name.GetString() : null;
         }
         catch (JsonException)
         {

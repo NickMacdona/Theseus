@@ -32,7 +32,7 @@ public static class HeadlessFace
             return null;
         }
 
-        var ended = TimeZoneInfo.ConvertTime(last.EndedUtc, zone).ToString("HH:mm", CultureInfo.InvariantCulture);
+        string ended = TimeZoneInfo.ConvertTime(last.EndedUtc, zone).ToString("HH:mm", CultureInfo.InvariantCulture);
 
         return Join("Headless", $"ended {ended}", Cost(last.CostUsd) ?? "cost not reported", Tokens(last.Tokens), Outcome(last));
     }

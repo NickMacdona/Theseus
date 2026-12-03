@@ -52,7 +52,7 @@ public sealed class LinkStatus
 
         // Only runs that started after the link was made count, so an old card linked as a writer
         // does not alarm for runs that never knew about the link.
-        var writer = _cards[link.From];
+        LinkCard writer = _cards[link.From];
 
         if (writer.IsLive || writer.LastRunStartedUtc is not { } started || started <= link.CreatedUtc)
         {
@@ -75,7 +75,7 @@ public sealed class LinkStatus
             return CardReadiness.None;
         }
 
-        var inputs = Inputs(key);
+        IReadOnlyList<Link> inputs = Inputs(key);
 
         if (inputs.Count == 0)
         {
@@ -92,7 +92,7 @@ public sealed class LinkStatus
             return CardReadiness.None;
         }
 
-        var accepted = inputs.Max(link => link.SatisfiedUtc!.Value);
+        DateTimeOffset accepted = inputs.Max(link => link.SatisfiedUtc!.Value);
 
         return card.LastRunStartedUtc is { } lastRun && lastRun >= accepted
             ? CardReadiness.None

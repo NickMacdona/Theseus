@@ -20,7 +20,7 @@ public static partial class HoldoutGuardUpgrade
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configFolder);
 
-        var named = settingsJson is null
+        List<string> named = settingsJson is null
             ? []
             : GuardPath().Matches(settingsJson).Select(match => match.Value.Replace("\\\\", "\\", StringComparison.Ordinal)
                     .Replace("~", Path.GetDirectoryName(configFolder.TrimEnd('\\', '/')) ?? "~", StringComparison.Ordinal)

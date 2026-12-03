@@ -41,7 +41,7 @@ public class ProjectCloserTests
         _dutyPath = Path.Combine(Path.GetTempPath(), $"theseus-close-duties-{Guid.NewGuid():N}.json");
         _duties = new DutyBook(new DutyStore(_dutyPath), new DutyTestClock(Nine), TimeZoneInfo.Utc);
 
-        foreach (var (card, _) in BuildYourMarketCards)
+        foreach ((string? card, string _) in BuildYourMarketCards)
         {
             _board.With(card);
         }
@@ -79,8 +79,8 @@ public class ProjectCloserTests
 
     private ProjectCardViewModel Project()
     {
-        var project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
-        var pieces = BuildYourMarketPieces(_folder, [.. BuildYourMarketBoard().Select(card =>
+        ProjectCardViewModel project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
+        IReadOnlyList<PieceOfWork> pieces = BuildYourMarketPieces(_folder, [.. BuildYourMarketBoard().Select(card =>
             _live.Contains(card.Key) ? card with { Lifecycle = SessionLifecycle.Running } : card)]);
         ProjectCardFace.Fill(project, pieces, _settings.Read().ProjectRunStates.GetValueOrDefault(BuildYourMarket));
 
@@ -103,7 +103,7 @@ public class ProjectCloserTests
         Closer().Close(Project(), ProjectClosureKind.Closed);
 
         Assert.That(_asked, Has.Count.EqualTo(1));
-        var (caption, question, action) = _asked.Single();
+        (string? caption, string? question, string? action) = _asked.Single();
         Assert.That((caption, action), Is.EqualTo(("Close BuildYourMarket MCP server?", "_Close project")));
         Assert.That(question, Does.StartWith("2 cards are running, "));
         Assert.That(question, Does.Contain("each is asked to write its handover and stop."));
@@ -125,8 +125,8 @@ public class ProjectCloserTests
     [Test]
     public void Close_PausesItsLiveDuties_AndItsQueue_AndPutsItAway()
     {
-        var watch = SetDuty(Host, "Watch");
-        var owners = SetDuty(Config, "Owner paused");
+        Duty watch = SetDuty(Host, "Watch");
+        Duty owners = SetDuty(Config, "Owner paused");
         _duties.Pause(owners.Id, Duty.Owner, null);
         _settings.Settings = _settings.Settings with { Duties = _settings.Settings.Duties with { QueueProjects = [BuildYourMarket] } };
 
@@ -134,7 +134,7 @@ public class ProjectCloserTests
 
         Assert.That(_duties.Get(watch.Id)!.PausedBy, Is.EqualTo(Duty.Theseus), "a session cannot lift a pause Theseus holds");
         Assert.That(_settings.Read().Duties.QueueIsOn(BuildYourMarket), Is.False);
-        var closure = ProjectClosures.Of(_settings.Read(), BuildYourMarket)!;
+        ProjectClosure closure = ProjectClosures.Of(_settings.Read(), BuildYourMarket)!;
         Assert.That((closure.Kind, closure.QueueWasOn, closure.ClosedUtc), Is.EqualTo((ProjectClosureKind.Closed, true, Nine)));
         Assert.That(closure.PausedDuties, Is.EqualTo(new[] { watch.Id }), "the owner's own pause is not the close's to lift");
     }
@@ -143,7 +143,7 @@ public class ProjectCloserTests
     public void ClosingIsCancelled_NothingChanges()
     {
         _live.Add(Host);
-        var watch = SetDuty(Host, "Watch");
+        Duty watch = SetDuty(Host, "Watch");
         _answer = false;
 
         Assert.That(Closer().Close(Project(), ProjectClosureKind.Archived), Is.False);
@@ -158,8 +158,8 @@ public class ProjectCloserTests
     public void Reopen_PutsItBackAsItWas_DutiesQueueAndRunState_AndStartsNothing()
     {
         _live.Add(Host);
-        var watch = SetDuty(Host, "Watch");
-        var owners = SetDuty(Config, "Owner paused");
+        Duty watch = SetDuty(Host, "Watch");
+        Duty owners = SetDuty(Config, "Owner paused");
         _duties.Pause(owners.Id, Duty.Owner, null);
         _settings.Settings = _settings.Settings with { Duties = _settings.Settings.Duties with { QueueProjects = [BuildYourMarket] } };
         Closer().Close(Project(), ProjectClosureKind.Closed);
@@ -179,8 +179,8 @@ public class ProjectCloserTests
     public void Archive_ArchivesItsQuietCardsAtOnce_AndARunningOneOnceItsSessionEnds()
     {
         _live.Add(Host);
-        var closer = Closer();
-        var project = Project();
+        ProjectCloser closer = Closer();
+        ProjectCardViewModel project = Project();
 
         closer.Close(project, ProjectClosureKind.Archived);
 
@@ -216,8 +216,8 @@ public class ProjectCloserTests
         ];
 
         // The fixture writes the project's files as it builds the pieces, so they are built first.
-        var project = Project();
-        var before = Files(_folder.Folder);
+        ProjectCardViewModel project = Project();
+        IReadOnlyList<(string, DateTime, long)> before = Files(_folder.Folder);
 
         Closer().Close(project, ProjectClosureKind.Archived);
         Closer().Reopen(BuildYourMarket, "BuildYourMarket MCP server");
@@ -231,7 +231,7 @@ public class ProjectCloserTests
     {
         Closer().Close(Project(), ProjectClosureKind.Archived);
 
-        var (caption, question, action) = _asked.Single();
+        (string? caption, string? question, string? action) = _asked.Single();
         Assert.That((caption, action), Is.EqualTo(("Archive BuildYourMarket MCP server?", "_Archive project")));
         Assert.That(question, Does.Contain($"Its {BuildYourMarketCards.Length} cards are archived, each once its session has ended."));
         Assert.That(question, Does.Contain("project.md and its records stay where they are."));
@@ -251,15 +251,15 @@ public class ProjectCloserTests
         _board.With("verify-host");
         _board.Board.Refresh();
         _live.Add("verify-host");
-        var stoppedOthers = new List<string>();
-        var closer = new ProjectCloser(_settings, _board.Board.Card, project => Runner().Stop(project), _duties,
+        List<string> stoppedOthers = new List<string>();
+        ProjectCloser closer = new ProjectCloser(_settings, _board.Board.Card, project => Runner().Stop(project), _duties,
             card => _board.Board.SetArchived(card, true), keys => _board.Board.Restore(keys), (_, _, _) => true, _notices.Add, () => Nine)
         {
             HasSession = card => _live.Contains(card.Key),
             OthersOf = _ => ["verify-host"],
             StopCards = cards => stoppedOthers.AddRange(cards.Select(card => card.Key)),
         };
-        var project = Project();
+        ProjectCardViewModel project = Project();
 
         closer.Close(project, ProjectClosureKind.Archived);
         _live.Clear();

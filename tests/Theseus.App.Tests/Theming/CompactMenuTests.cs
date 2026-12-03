@@ -19,10 +19,10 @@ public class CompactMenuTests
     [Test]
     public void ARadioItem_ShowsItsBullet_OnlyWhileChecked()
     {
-        var item = new MenuItem { Header = "_Stage", IsCheckable = true, Template = (ControlTemplate)Menus()["CompactRadioItem"] };
+        MenuItem item = new MenuItem { Header = "_Stage", IsCheckable = true, Template = (ControlTemplate)Menus()["CompactRadioItem"] };
         item.ApplyTemplate();
-        var bullet = (FrameworkElement)item.Template.FindName("RadioBullet", item);
-        var before = bullet.Visibility;
+        FrameworkElement bullet = (FrameworkElement)item.Template.FindName("RadioBullet", item);
+        Visibility before = bullet.Visibility;
 
         item.IsChecked = true;
 
@@ -32,7 +32,7 @@ public class CompactMenuTests
     [Test]
     public void EveryFlyoutEdge_TakesItsThicknessFromTheTheme()
     {
-        var text = ThemeFiles.Text("CompactMenu.xaml");
+        string text = ThemeFiles.Text("CompactMenu.xaml");
 
         Assert.That(Regex.Count(text, " Name=\"SubmenuBorder\""), Is.EqualTo(2));
         Assert.That(Regex.Count(text, "BorderThickness=\"\\{DynamicResource FlyoutBorderThickness\\}\""), Is.EqualTo(2));

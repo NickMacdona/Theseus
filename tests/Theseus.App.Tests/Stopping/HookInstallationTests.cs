@@ -54,12 +54,12 @@ public class HookInstallationTests
     [Test]
     public void Snippet_ProducesConfigurationThatParsesAndRegistersEveryEvent()
     {
-        var snippet = HookInstallation.Snippet(@"C:\Program Files\Theseus\Theseus.Hook.exe");
+        string snippet = HookInstallation.Snippet(@"C:\Program Files\Theseus\Theseus.Hook.exe");
 
-        using var document = JsonDocument.Parse(snippet);
-        var hooks = document.RootElement.GetProperty("hooks");
+        using JsonDocument document = JsonDocument.Parse(snippet);
+        JsonElement hooks = document.RootElement.GetProperty("hooks");
 
-        foreach (var name in HookInstallation.Events)
+        foreach (string name in HookInstallation.Events)
         {
             Assert.That(hooks.TryGetProperty(name, out _), Is.True, $"{name} should be registered");
         }
@@ -68,7 +68,7 @@ public class HookInstallationTests
     [Test]
     public void Snippet_IsRecognisedByTheCheckThatLooksForIt()
     {
-        var snippet = HookInstallation.Snippet(@"C:\Program Files\Theseus\Theseus.Hook.exe");
+        string snippet = HookInstallation.Snippet(@"C:\Program Files\Theseus\Theseus.Hook.exe");
 
         Assert.That(HookInstallation.IsInstalled(snippet), Is.True,
             "what is handed out and what is looked for must be the same thing");
@@ -77,11 +77,11 @@ public class HookInstallationTests
     [Test]
     public void Snippet_EscapesAWindowsPathSoItSurvivesBeingReadBack()
     {
-        var path = Path.Combine("C:", "Program Files", "Theseus", "Theseus.Hook.exe");
+        string path = Path.Combine("C:", "Program Files", "Theseus", "Theseus.Hook.exe");
 
-        using var document = JsonDocument.Parse(HookInstallation.Snippet(path));
+        using JsonDocument document = JsonDocument.Parse(HookInstallation.Snippet(path));
 
-        var command = document.RootElement
+        string? command = document.RootElement
             .GetProperty("hooks").GetProperty("Stop")[0]
             .GetProperty("hooks")[0]
             .GetProperty("command").GetString();

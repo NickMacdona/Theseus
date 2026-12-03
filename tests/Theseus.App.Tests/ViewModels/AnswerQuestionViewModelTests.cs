@@ -16,7 +16,7 @@ public class AnswerQuestionViewModelTests
     [Test]
     public void AnAskOwnerWait_ShowsTheQuestion_ItsWhy_AndEachOption()
     {
-        var model = new AnswerQuestionViewModel("Verify: W4", Asked, hasTab: false, "when it next runs");
+        AnswerQuestionViewModel model = new AnswerQuestionViewModel("Verify: W4", Asked, hasTab: false, "when it next runs");
 
         Assert.That((model.Heading, model.Question, model.Why), Is.EqualTo(("Verify: W4 asks", "Which route?", "Neither runs without one")));
         Assert.That(model.Options.Select(option => option.Text), Is.EqualTo(new[] { "A: stub harness", "B: I sign in" }));
@@ -25,8 +25,8 @@ public class AnswerQuestionViewModelTests
     [Test]
     public void ChoosingAnOption_GivesIt()
     {
-        var model = new AnswerQuestionViewModel("W4", Asked, hasTab: true, "now");
-        var finished = 0;
+        AnswerQuestionViewModel model = new AnswerQuestionViewModel("W4", Asked, hasTab: true, "now");
+        int finished = 0;
         model.Finished += (_, _) => finished++;
 
         model.Options[1].Command.Execute(null);
@@ -37,7 +37,7 @@ public class AnswerQuestionViewModelTests
     [Test]
     public void AnAnswerInHisOwnWords_IsOffWhileEmpty_AndGivenTrimmed()
     {
-        var model = new AnswerQuestionViewModel("W4", Asked, hasTab: false, "now");
+        AnswerQuestionViewModel model = new AnswerQuestionViewModel("W4", Asked, hasTab: false, "now");
 
         Assert.That(model.SendCommand.CanExecute(null), Is.False);
 
@@ -52,7 +52,7 @@ public class AnswerQuestionViewModelTests
     {
         Assert.That(new AnswerQuestionViewModel("W4", Asked, hasTab: false, "now").GoToTabCommand.CanExecute(null), Is.False);
 
-        var model = new AnswerQuestionViewModel("W4", Asked, hasTab: true, "now");
+        AnswerQuestionViewModel model = new AnswerQuestionViewModel("W4", Asked, hasTab: true, "now");
         model.GoToTabCommand.Execute(null);
 
         Assert.That((model.Answer, model.GoToTab), Is.EqualTo(((string?)null, true)));

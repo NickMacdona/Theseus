@@ -17,7 +17,7 @@ public sealed record WaitItem(WaitKind Kind, string Text, IReadOnlyList<string> 
 
     /// <summary>
     /// Every objective it concerns: an ask several criteria share is one line for all their objectives
-    /// (project-view-scale, 2026-11-24). Empty unless <see cref="Objective"/> is set; its first is that one.
+    /// . Empty unless <see cref="Objective"/> is set; its first is that one.
     /// </summary>
     public IReadOnlyList<string> Objectives { get; init; } = [];
 
@@ -38,7 +38,7 @@ public sealed record WaitItem(WaitKind Kind, string Text, IReadOnlyList<string> 
 
     /// <summary>
     /// For a tripped breaker, whether its button starts the card again once reset: so for a card Theseus made, a scenario
-    /// writer or a verifier, which nothing else would start (Nigel, 2026-11-26). The owner starts his own cards himself.
+    /// writer or a verifier, which nothing else would start. The owner starts his own cards himself.
     /// </summary>
     public bool AndStart { get; init; }
 

@@ -25,7 +25,7 @@ public static class StopRequest
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        var body = string.IsNullOrWhiteSpace(stopPrompt) ? DefaultStopPrompt : stopPrompt.Trim();
+        string body = string.IsNullOrWhiteSpace(stopPrompt) ? DefaultStopPrompt : stopPrompt.Trim();
 
         return body.Replace(HandoffPlaceholder, target.HandoffPath, StringComparison.Ordinal);
     }

@@ -84,7 +84,7 @@ public class TrunkGuardTests
     [Test]
     public void APushWithNoRefspec_FromABranchOnTheTrunk_IsRefused_AndFromAWorkstreamBranch_Passes()
     {
-        var repo = Path.Combine(Path.GetTempPath(), "theseus-trunk-guard-tests", Guid.NewGuid().ToString("N"));
+        string repo = Path.Combine(Path.GetTempPath(), "theseus-trunk-guard-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(repo);
         Git(repo, "init", "-q", "-b", "main");
 
@@ -98,34 +98,34 @@ public class TrunkGuardTests
 
     private static void Git(string folder, params string[] arguments)
     {
-        var start = new ProcessStartInfo("git") { WorkingDirectory = folder, UseShellExecute = false };
-        foreach (var argument in arguments)
+        ProcessStartInfo start = new ProcessStartInfo("git") { WorkingDirectory = folder, UseShellExecute = false };
+        foreach (string argument in arguments)
         {
             start.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(start)!;
+        using Process process = Process.Start(start)!;
         process.WaitForExit(30_000);
     }
 
     // The decision the guard gave, "deny" or "ask", or null when it let the call through.
     private static string? Run(string tool, string value, string field = "command", string? cwd = null)
     {
-        var node = FindNode();
+        string? node = FindNode();
         if (node is null)
         {
             Assert.Ignore("Node is not installed here.");
         }
 
-        var script = Path.Combine(new SourceTree().Root, "tools", "guards", "trunk-guard.js");
-        var start = new ProcessStartInfo(node!, $"\"{script}\"")
+        string script = Path.Combine(new SourceTree().Root, "tools", "guards", "trunk-guard.js");
+        ProcessStartInfo start = new ProcessStartInfo(node!, $"\"{script}\"")
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             UseShellExecute = false,
         };
 
-        using var process = Process.Start(start)!;
+        using Process process = Process.Start(start)!;
         process.StandardInput.Write(JsonSerializer.Serialize(new
         {
             tool_name = tool,
@@ -133,7 +133,7 @@ public class TrunkGuardTests
             cwd = cwd ?? Path.GetTempPath(),
         }));
         process.StandardInput.Close();
-        var output = process.StandardOutput.ReadToEnd();
+        string output = process.StandardOutput.ReadToEnd();
         process.WaitForExit(30_000);
 
         if (output.Length == 0)
@@ -141,7 +141,7 @@ public class TrunkGuardTests
             return null;
         }
 
-        using var decision = JsonDocument.Parse(output);
+        using JsonDocument decision = JsonDocument.Parse(output);
         return decision.RootElement.GetProperty("hookSpecificOutput").GetProperty("permissionDecision").GetString();
     }
 

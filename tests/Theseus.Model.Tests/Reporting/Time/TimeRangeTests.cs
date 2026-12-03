@@ -10,7 +10,7 @@ public class TimeRangeTests
     [Test]
     public void ThisWeek_RunsFromMondayToSunday_AsAnIsoWeek()
     {
-        var week = TimeRange.For(TimeRangeKind.ThisWeek, Saturday);
+        TimeRange week = TimeRange.For(TimeRangeKind.ThisWeek, Saturday);
 
         Assert.That((week.First, week.Last), Is.EqualTo((new DateOnly(2026, 11, 23), new DateOnly(2026, 11, 29))));
     }
@@ -30,7 +30,7 @@ public class TimeRangeTests
     [Test]
     public void ThisMonth_RunsToTheMonthsLastDay()
     {
-        var month = TimeRange.For(TimeRangeKind.ThisMonth, Saturday);
+        TimeRange month = TimeRange.For(TimeRangeKind.ThisMonth, Saturday);
 
         Assert.That((month.First, month.Last), Is.EqualTo((new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30))));
     }
@@ -38,7 +38,7 @@ public class TimeRangeTests
     [Test]
     public void Previous_OfAMonth_IsTheWholeMonthBefore()
     {
-        var previous = TimeRange.For(TimeRangeKind.ThisMonth, Saturday).Previous();
+        TimeRange previous = TimeRange.For(TimeRangeKind.ThisMonth, Saturday).Previous();
 
         Assert.That((previous.First, previous.Last), Is.EqualTo((new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31))));
     }

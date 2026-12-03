@@ -8,7 +8,7 @@ public class ConsoleKeystrokesTests
     [Test]
     public void ALine_ClearsWhatIsHalfTyped_ThenIsEachCharacterDownAndUp_ThenEnter()
     {
-        var keys = ConsoleKeystrokes.ForLine("/x");
+        IReadOnlyList<ConsoleKeystroke> keys = ConsoleKeystrokes.ForLine("/x");
 
         Assert.That(keys, Is.EqualTo(new[]
         {

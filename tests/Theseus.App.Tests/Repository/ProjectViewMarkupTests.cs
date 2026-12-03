@@ -29,9 +29,9 @@ public class ProjectViewMarkupTests
     [Test]
     public void TheProjectView_IsItsOwnControl_InPlaceOfTheBoard()
     {
-        var window = Window();
-        var view = window.Descendants().Single(element => element.Name.LocalName == "ProjectView");
-        var surface = window.Descendants(Presentation + "Grid").Single(grid => (string?)grid.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == "BoardSurface");
+        XDocument window = Window();
+        XElement view = window.Descendants().Single(element => element.Name.LocalName == "ProjectView");
+        XElement surface = window.Descendants(Presentation + "Grid").Single(grid => (string?)grid.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == "BoardSurface");
 
         Assert.That((string?)view.Attribute("DataContext"), Is.EqualTo("{Binding ProjectView}"));
         Assert.That((string?)surface.Attribute("Visibility"), Is.EqualTo("{Binding IsBoardShown, Converter={StaticResource BoolToVisibility}}"));
@@ -49,7 +49,7 @@ public class ProjectViewMarkupTests
     public void TheMenuBarsProjectItems_AreDisabledWithTheirReason_WhileThereIsNothingToOffer()
     {
         // Disabled, not hidden, in the menu bar (W31, C8; G46, G61); Back to the board is disabled by its command.
-        var items = Menu("_View").Descendants(Presentation + "MenuItem")
+        List<XElement> items = Menu("_View").Descendants(Presentation + "MenuItem")
             .Concat(Menu("_Workstream").Descendants(Presentation + "MenuItem"))
             .Where(item => (string?)item.Attribute("Header") is "_Open project" or "Back to th_e board" or "_View spec" or "Acc_ept spec")
             .ToList();
@@ -68,7 +68,7 @@ public class ProjectViewMarkupTests
     [Test]
     public void TheRowsByFolderMode_IsLabelledFolder_AndKeepsItsSavedName()
     {
-        var item = Menu("_View").Descendants(Presentation + "MenuItem")
+        XElement item = Menu("_View").Descendants(Presentation + "MenuItem")
             .Single(each => (string?)each.Attribute("IsChecked") == "{Binding Board.RowsByProject, Mode=TwoWay}");
 
         Assert.That((string?)item.Attribute("Header"), Is.EqualTo("Rows by _folder"), "in the Group by submenu (W26, W32)");
@@ -77,7 +77,7 @@ public class ProjectViewMarkupTests
     [Test]
     public void ACardsFace_ShowsItsTooltip_WithTheProjectSourceWhenThereIsOne()
     {
-        var face = Window().Descendants(Presentation + "Border")
+        XElement face = Window().Descendants(Presentation + "Border")
             .Single(border => (string?)border.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == "CardFace");
 
         Assert.That((string?)face.Attribute("ToolTip"), Is.EqualTo("{Binding FaceTooltip}"));
@@ -87,13 +87,13 @@ public class ProjectViewMarkupTests
     [Apartment(ApartmentState.STA)]
     public void ACellsProjectStrip_TakesNoRoom_WithNoProjectCard()
     {
-        var strip = Window().Descendants(Presentation + "ItemsControl")
+        XElement strip = Window().Descendants(Presentation + "ItemsControl")
             .Single(control => (string?)control.Attribute("ItemsSource") == "{Binding Projects}");
 
         // The strip as the window declares it, less its template and handlers, which need the window behind them; with
         // no items neither is used.
-        var markup = new XElement(Presentation + "ItemsControl", new XAttribute("ItemsSource", "{Binding Projects}"));
-        var control = (ItemsControl)XamlReader.Parse(markup.ToString());
+        XElement markup = new XElement(Presentation + "ItemsControl", new XAttribute("ItemsSource", "{Binding Projects}"));
+        ItemsControl control = (ItemsControl)XamlReader.Parse(markup.ToString());
         control.DataContext = new ColumnViewModel("New", "Dev");
 
         control.Measure(new Size(300, 600));

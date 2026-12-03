@@ -106,8 +106,8 @@ public sealed class InstructionsViewModel : ObservableObject
             return;
         }
 
-        var workingDirectory = drawer.WorkingDirectory;
-        var added = drawer.AddDirectories.ToList();
+        string workingDirectory = drawer.WorkingDirectory;
+        List<string> added = drawer.AddDirectories.ToList();
 
         Heading = $"What a {drawer.Title} session reads and can run";
         Summary = "Looking…";
@@ -118,13 +118,13 @@ public sealed class InstructionsViewModel : ObservableObject
 
         try
         {
-            var loadAdded = Environment.GetEnvironmentVariable(InstructionScan.AdditionalDirectoriesVariable) == "1";
+            bool loadAdded = Environment.GetEnvironmentVariable(InstructionScan.AdditionalDirectoriesVariable) == "1";
 
             (_files, _commands) = await Task.Run(() => (
                 InstructionScan.For(workingDirectory, added, _userClaudeDirectory, _managedFile, loadAdded),
                 CommandScan.For(workingDirectory, added, _userClaudeDirectory, InstalledPlugins.Read(_userClaudeDirectory))));
 
-            foreach (var file in _files)
+            foreach (InstructionFile file in _files)
             {
                 Files.Add(InstructionRow.For(file));
             }
@@ -146,19 +146,19 @@ public sealed class InstructionsViewModel : ObservableObject
     {
         Commands.Clear();
 
-        var shown = _commands
+        IOrderedEnumerable<CommandEntry> shown = _commands
             .Where(entry => _showPluginItems || entry.Origin != CommandOrigin.Plugin)
             .OrderBy(entry => entry.Kind)
             .ThenBy(entry => entry.Origin)
             .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var entry in shown)
+        foreach (CommandEntry? entry in shown)
         {
             Commands.Add(InstructionRow.For(entry));
         }
 
-        var plugins = _commands.Count(entry => entry.Origin == CommandOrigin.Plugin);
-        var hidden = _commands.Count(entry => entry.HiddenBy is not null);
+        int plugins = _commands.Count(entry => entry.Origin == CommandOrigin.Plugin);
+        int hidden = _commands.Count(entry => entry.HiddenBy is not null);
 
         Summary = $"{_files.Count(file => file.Load == InstructionLoad.AtStart)} instruction files read at start, "
                   + $"{_files.Count(file => file.Load == InstructionLoad.OnDemand)} on demand, "
@@ -201,10 +201,10 @@ public sealed class InstructionsViewModel : ObservableObject
 
     private static string? VisualStudioCode()
     {
-        var folders = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+        string[] folders = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        foreach (var folder in folders)
+        foreach (string folder in folders)
         {
             try
             {

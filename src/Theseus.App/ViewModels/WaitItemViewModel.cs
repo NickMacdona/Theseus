@@ -48,7 +48,7 @@ public sealed class WaitItemViewModel : ObservableObject
     /// <summary>Its answers: its choices, then answering in his own words.</summary>
     public IReadOnlyList<WaitAnswerViewModel> Answers { get; }
 
-    /// <summary>Its answers to choose from, each a button on the row (Nigel, 2026-12-02).</summary>
+    /// <summary>Its answers to choose from, each a button on the row.</summary>
     public IReadOnlyList<WaitAnswerViewModel> Choices { get; }
 
     /// <summary>Answering in his own words, a smaller link below the choices; null when it is not offered.</summary>
@@ -61,7 +61,7 @@ public sealed class WaitItemViewModel : ObservableObject
     public QuestionCardCodes? Codes { get; }
 
     /// <summary>
-    /// For a session's question, where a code in it leads: only to a card of the asking card's project (Nigel, 2026-12-02); null for the
+    /// For a session's question, where a code in it leads: only to a card of the asking card's project; null for the
     /// other waits, whose words link as the rest of the view's do.
     /// </summary>
     public Func<string, (Action Follow, string ToolTip)?>? Links { get; }
@@ -89,7 +89,7 @@ public sealed class WaitItemViewModel : ObservableObject
 
     /// <summary>
     /// Whether the board's search found the card it concerns, which has no box to light, such as a scenario writer or a
-    /// verifier (Nigel, 2026-11-26).
+    /// verifier.
     /// </summary>
     public bool IsSearchHit
     {

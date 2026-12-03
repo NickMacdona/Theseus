@@ -5,7 +5,7 @@ namespace Theseus.Model.Links;
 /// <summary>
 /// Which of the cards a Start was asked for are still waiting on an input. They are held back and
 /// asked about rather than launched: a fresh session with nothing to read costs 42k-71k tokens to open
-/// and can only go looking for a document that does not exist yet (Nigel, 2026-10-21).
+/// and can only go looking for a document that does not exist yet.
 /// </summary>
 public static class WaitingStarts
 {

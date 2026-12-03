@@ -20,10 +20,10 @@ public class ResourceSamplerTests
     [Test]
     public void TheFirstReading_HasNoRates_ButCountsProcessesAndMemory()
     {
-        var sampler = new ResourceSampler(4);
+        ResourceSampler sampler = new ResourceSampler(4);
 
-        var reading = sampler.Take(Table(First, 0, 0, Claude(100, cpu: 0, io: 0), Child(200, 100, "bash")), [100]);
-        var session = reading.Session(100)!;
+        ResourceReading reading = sampler.Take(Table(First, 0, 0, Claude(100, cpu: 0, io: 0), Child(200, 100, "bash")), [100]);
+        SessionResources session = reading.Session(100)!;
 
         Assert.That(reading.HasRates, Is.False);
         Assert.That(session.ProcessCount, Is.EqualTo(2));
@@ -34,11 +34,11 @@ public class ResourceSamplerTests
     [Test]
     public void ProcessorTimeAndIo_AreRatesOverTheGapBetweenReadings_AsAShareOfTheWholeMachine()
     {
-        var sampler = new ResourceSampler(4);
+        ResourceSampler sampler = new ResourceSampler(4);
         sampler.Take(Table(First, 0, 0, Claude(100, cpu: 10 * Second1, io: 1000)), [100]);
 
-        var reading = sampler.Take(Table(Second, 0, 0, Claude(100, cpu: 12 * Second1, io: 1500)), [100]);
-        var session = reading.Session(100)!;
+        ResourceReading reading = sampler.Take(Table(Second, 0, 0, Claude(100, cpu: 12 * Second1, io: 1500)), [100]);
+        SessionResources session = reading.Session(100)!;
 
         Assert.That(reading.HasRates, Is.True);
         Assert.That(session.CpuPercent, Is.EqualTo(10).Within(0.001), "2s of processor time in 5s on 4 processors");
@@ -48,9 +48,9 @@ public class ResourceSamplerTests
     [Test]
     public void ASessionsTree_TakesEveryDescendant_AndNothingElse()
     {
-        var sampler = new ResourceSampler(4);
+        ResourceSampler sampler = new ResourceSampler(4);
 
-        var reading = sampler.Take(Table(First, 0, 0,
+        ResourceReading reading = sampler.Take(Table(First, 0, 0,
             Claude(100, 0, 0),
             Child(200, 100, "bash"),
             Child(300, 200, "dotnet"),
@@ -63,9 +63,9 @@ public class ResourceSamplerTests
     [Test]
     public void AProcessThatNamesAReusedIdAsItsParent_IsNotTakenIntoTheTree()
     {
-        var sampler = new ResourceSampler(4);
+        ResourceSampler sampler = new ResourceSampler(4);
 
-        var reading = sampler.Take(Table(First, 0, 0,
+        ResourceReading reading = sampler.Take(Table(First, 0, 0,
             Claude(100, 0, 0),
             new ProcessCounters(600, 100, "stale", Older, 0, 50 * Mb, 0)), [100]);
 
@@ -75,11 +75,11 @@ public class ResourceSamplerTests
     [Test]
     public void AProcessStartedBetweenReadings_CountsEverythingItHasUsed()
     {
-        var sampler = new ResourceSampler(1);
+        ResourceSampler sampler = new ResourceSampler(1);
         sampler.Take(Table(First, 0, 0, Claude(100, 0, 0)), [100]);
 
-        var born = First.AddSeconds(2).ToFileTime();
-        var reading = sampler.Take(Table(Second, 0, 0,
+        long born = First.AddSeconds(2).ToFileTime();
+        ResourceReading reading = sampler.Take(Table(Second, 0, 0,
             Claude(100, 0, 0),
             new ProcessCounters(700, 100, "dotnet", born, Second1, 10 * Mb, 50)), [100]);
 
@@ -90,10 +90,10 @@ public class ResourceSamplerTests
     [Test]
     public void AnIdReusedBetweenReadings_IsNotComparedWithTheProcessThatHadItBefore()
     {
-        var sampler = new ResourceSampler(1);
+        ResourceSampler sampler = new ResourceSampler(1);
         sampler.Take(Table(First, 0, 0, Claude(100, 0, 0), new ProcessCounters(800, 100, "node", Old, 100 * Second1, Mb, 0)), [100]);
 
-        var reading = sampler.Take(Table(Second, 0, 0,
+        ResourceReading reading = sampler.Take(Table(Second, 0, 0,
             Claude(100, 0, 0),
             new ProcessCounters(800, 100, "node", Old + 1, 101 * Second1, Mb, 0)), [100]);
 
@@ -103,13 +103,13 @@ public class ResourceSamplerTests
     [Test]
     public void TheMachine_ShowsHowBusyItIs_AndWhatDefenderDockerAndTheSessionsUse()
     {
-        var sampler = new ResourceSampler(2);
+        ResourceSampler sampler = new ResourceSampler(2);
         sampler.Take(Table(First, idle: 0, total: 0,
             Claude(100, 0, 0),
             new ProcessCounters(10, 4, "MsMpEng", Older, 0, 0, 0),
             new ProcessCounters(11, 4, "vmmemWSL", Older, 0, 0, 0)), [100]);
 
-        var reading = sampler.Take(Table(Second, idle: 4 * Second1, total: 10 * Second1,
+        ResourceReading reading = sampler.Take(Table(Second, idle: 4 * Second1, total: 10 * Second1,
             Claude(100, Second1, 0),
             new ProcessCounters(10, 4, "MsMpEng", Older, 2 * Second1, 0, 0),
             new ProcessCounters(11, 4, "vmmemWSL", Older, 3 * Second1, 0, 0)), [100]);
@@ -123,13 +123,13 @@ public class ResourceSamplerTests
     [Test]
     public void TheDefenderShare_IncludesTheDefenderForEndpointSensor()
     {
-        var sampler = new ResourceSampler(1);
+        ResourceSampler sampler = new ResourceSampler(1);
         sampler.Take(Table(First, idle: 0, total: 0,
             new ProcessCounters(10, 4, "MsMpEng", Older, 0, 0, 0),
             new ProcessCounters(12, 4, "MsSense", Older, 0, 0, 0),
             new ProcessCounters(13, 4, "SenseNDR", Older, 0, 0, 0)), []);
 
-        var reading = sampler.Take(Table(Second, idle: 0, total: 10 * Second1,
+        ResourceReading reading = sampler.Take(Table(Second, idle: 0, total: 10 * Second1,
             new ProcessCounters(10, 4, "MsMpEng", Older, Second1, 0, 0),
             new ProcessCounters(12, 4, "MsSense", Older, Second1, 0, 0),
             new ProcessCounters(13, 4, "SenseNDR", Older, Second1, 0, 0)), []);
@@ -140,7 +140,7 @@ public class ResourceSamplerTests
     [Test]
     public void ASessionWhoseProcessHasGone_HasNoReading()
     {
-        var reading = new ResourceSampler(4).Take(Table(First, 0, 0, Claude(100, 0, 0)), [100]);
+        ResourceReading reading = new ResourceSampler(4).Take(Table(First, 0, 0, Claude(100, 0, 0)), [100]);
 
         Assert.That(reading.Session(555), Is.Null);
         Assert.That(reading.Session(null), Is.Null);
@@ -149,14 +149,14 @@ public class ResourceSamplerTests
     [Test]
     public void TheBusiest_GroupProcessesOfOneName_BusiestFirst()
     {
-        var sampler = new ResourceSampler(1);
+        ResourceSampler sampler = new ResourceSampler(1);
         sampler.Take(Table(First, 0, 0, Claude(100, 0, 0), Child(200, 100, "dotnet"), Child(201, 100, "dotnet")), [100]);
 
-        var reading = sampler.Take(Table(Second, 0, 0,
+        ResourceReading reading = sampler.Take(Table(Second, 0, 0,
             Claude(100, 0, 0),
             Child(200, 100, "dotnet", cpu: Second1),
             Child(201, 100, "dotnet", cpu: Second1)), [100]);
-        var busiest = reading.Session(100)!.Busiest;
+        IReadOnlyList<ProcessShare> busiest = reading.Session(100)!.Busiest;
 
         Assert.That(busiest[0].Name, Is.EqualTo("dotnet ×2"));
         Assert.That(busiest[0].CpuPercent, Is.EqualTo(40).Within(0.001));

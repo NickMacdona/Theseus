@@ -47,12 +47,12 @@ public sealed record PieceStatus(StageNodeState State, string Text)
     {
         ArgumentNullException.ThrowIfNull(piece);
 
-        var stages = piece.Stages;
-        var card = piece.Card;
-        var isWorking = piece.IsCurrentPiece && card is { IsWorking: true };
+        IReadOnlyList<StageNode> stages = piece.Stages;
+        PieceCard? card = piece.Card;
+        bool isWorking = piece.IsCurrentPiece && card is { IsWorking: true };
         // A question asked outright still waits on the owner once its session has stopped: he answers it on the board, and
         // the answer is given when it next runs (2.4e).
-        var isAsking = piece.IsCurrentPiece
+        bool isAsking = piece.IsCurrentPiece
                        && (card is { Lifecycle: SessionLifecycle.NeedsAttention }
                            || card is { Question: { IsOpen: true, IsGuess: false }, Lifecycle: SessionLifecycle.Ended or SessionLifecycle.NotStarted or SessionLifecycle.Ghost });
 
@@ -87,7 +87,7 @@ public sealed record PieceStatus(StageNodeState State, string Text)
 
         if (stages.FirstOrDefault(stage => stage.State == StageNodeState.Stuck) is { } stuck)
         {
-            var blocked = piece.IsCurrentPiece && card is { IsBlocked: true };
+            bool blocked = piece.IsCurrentPiece && card is { IsBlocked: true };
 
             return new PieceStatus(StageNodeState.Stuck,
                 stuck.IsSessionState ? $"Stuck: {stuck.StatusReason}." : $"Stuck at {stuck.Name}: {stuck.StatusReason}.")
@@ -105,8 +105,8 @@ public sealed record PieceStatus(StageNodeState State, string Text)
             && !(isWorking && piece.AwaitsSpecAcceptance && piece.Kind == PieceKind.Build)
             && stages.FirstOrDefault(stage => stage.Reason == PiecesOfWork.NoEvidenceYet) is { } evidence)
         {
-            var hasSession = piece.IsCurrentPiece && card is { HasSession: true };
-            var canStart = piece.IsCurrentPiece && card is { HasSession: false, CanStart: true };
+            bool hasSession = piece.IsCurrentPiece && card is { HasSession: true };
+            bool canStart = piece.IsCurrentPiece && card is { HasSession: false, CanStart: true };
 
             return new PieceStatus(isWorking ? StageNodeState.Busy : StageNodeState.ToDo,
                 $"Evidence missing at {evidence.Name}: {evidence.Reason}; {(hasSession ? "its session can write it" : "nobody is working on it")}.")
@@ -172,7 +172,7 @@ public sealed record PieceStatus(StageNodeState State, string Text)
 
         if (stages.Any(stage => stage.State == StageNodeState.HoldoutsNotRun) && piece.CheckReported is { } reporter)
         {
-            // The one thing a check asks of the owner (git-22, 2026-11-23); Waits for you carries its Confirm the report… line.
+            // The one thing a check asks of the owner; Waits for you carries its Confirm the report… line.
             return new PieceStatus(StageNodeState.HoldoutsNotRun, $"Built; {reporter.Title} has reported.")
             {
                 WhoActs = "You: read the report and confirm or reject it on the board.",
@@ -183,13 +183,13 @@ public sealed record PieceStatus(StageNodeState State, string Text)
 
         if (stages.Any(stage => stage.State == StageNodeState.HoldoutsNotRun))
         {
-            // Theseus runs the check itself (git-22, 2026-11-23), so it waits for nobody.
+            // Theseus runs the check itself, so it waits for nobody.
             return new PieceStatus(StageNodeState.HoldoutsNotRun, "Built; its independent check has not run yet.")
             {
                 WhoActs = isWorking
                     ? "Theseus checks it once its session stops."
                     : "Theseus checks it once a scenario names it; if it cannot, Waits for you says why.",
-                // Theseus starts the check itself; Check it now is there for the owner who will not wait (Nigel, 2026-11-28).
+                // Theseus starts the check itself; Check it now is there for the owner who will not wait.
                 Action = piece.IsCurrentPiece && !isWorking ? PieceAction.CheckNow : PieceAction.None,
             };
         }
@@ -212,7 +212,7 @@ public sealed record PieceStatus(StageNodeState State, string Text)
             };
         }
 
-        var finished = stages.All(stage => StageNodeStates.IsFinished(stage.State));
+        bool finished = stages.All(stage => StageNodeStates.IsFinished(stage.State));
 
         if (piece.IsAnswered && (finished || piece.IsFreeform))
         {
@@ -222,7 +222,7 @@ public sealed record PieceStatus(StageNodeState State, string Text)
             };
         }
 
-        var noSpecHere = stages.Any(stage => stage.Reason == PiecesOfWork.NoSpecHere);
+        bool noSpecHere = stages.Any(stage => stage.Reason == PiecesOfWork.NoSpecHere);
 
         if (finished && noSpecHere)
         {
@@ -244,7 +244,7 @@ public sealed record PieceStatus(StageNodeState State, string Text)
 
         if (piece.IsBeforeKit && piece.IsObjectiveDone)
         {
-            var missing = stages.Where(stage => stage.State == StageNodeState.ToDo).Select(stage => stage.Name.ToLowerInvariant()).ToList();
+            List<string> missing = stages.Where(stage => stage.State == StageNodeState.ToDo).Select(stage => stage.Name.ToLowerInvariant()).ToList();
 
             return new PieceStatus(StageNodeState.Done,
                 $"{(piece.Pipeline == PipelineKind.Bug ? "Fixed and checked" : "Done")} before method-v0.2; no {Join(missing)} {(missing.Count == 1 ? "was" : "were")} written.")
@@ -262,7 +262,7 @@ public sealed record PieceStatus(StageNodeState State, string Text)
             };
         }
 
-        var startable = piece.IsCurrentPiece && card is { HasSession: false, CanStart: true };
+        bool startable = piece.IsCurrentPiece && card is { HasSession: false, CanStart: true };
 
         if (!piece.IsListed)
         {
@@ -276,7 +276,7 @@ public sealed record PieceStatus(StageNodeState State, string Text)
 
         if (stages.All(stage => stage.State == StageNodeState.ToDo))
         {
-            var line = piece.IsFreeform && piece.RecordsFolder is not null && piece.ObjectiveNumber is { } objective
+            string line = piece.IsFreeform && piece.RecordsFolder is not null && piece.ObjectiveNumber is { } objective
                 ? $"Freeform: done when objective {objective} is done."
                 : "Not started: no records yet.";
 
@@ -287,8 +287,8 @@ public sealed record PieceStatus(StageNodeState State, string Text)
             };
         }
 
-        var next = StageOrder.NextToDo(stages, stage => stage.State);
-        var nextName = next < 0 ? stages.First(stage => !StageNodeStates.IsFinished(stage.State)).Name : stages[next].Name;
+        int next = StageOrder.NextToDo(stages, stage => stage.State);
+        string nextName = next < 0 ? stages.First(stage => !StageNodeStates.IsFinished(stage.State)).Name : stages[next].Name;
 
         return new PieceStatus(StageNodeState.ToDo, $"Next: {nextName}.{(noSpecHere ? " Its spec gate is not passed here: no spec.md in its records." : string.Empty)}")
         {

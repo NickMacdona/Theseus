@@ -113,11 +113,11 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     /// Whether a session was launched as an unattended card's, known before its process starts: its run is recorded only
     /// once the terminal has started, which can be after the session first asks the MCP server for its instructions.
     /// </summary>
-    public bool LaunchedUnattended(string sessionId) => _unattendedSessions.TryGetValue(sessionId, out var unattended) && unattended;
+    public bool LaunchedUnattended(string sessionId) => _unattendedSessions.TryGetValue(sessionId, out bool unattended) && unattended;
 
     private string? SettingsFor(Workstream workstream, string sessionId, string? memory)
     {
-        var unattended = UnattendedSessionSettings is not null && UnattendedFor?.Invoke(workstream) == true;
+        bool unattended = UnattendedSessionSettings is not null && UnattendedFor?.Invoke(workstream) == true;
         _unattendedSessions[sessionId] = unattended;
 
         return SessionMemorySettings.With(unattended ? UnattendedSessionSettings : SessionSettings, memory);
@@ -175,7 +175,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         LastBlock = null;
 
         // A tab waiting at Claude Code's question about trusting its folder has registered no session yet, so the board's
-        // own check would start the card again (git-22, 2026-11-23).
+        // own check would start the card again.
         if (InFlight.IsInFlight(workstream.Key))
         {
             LastRefusal = $"{workstream.Title} is already starting: its tab is open, perhaps asking whether to trust its folder. Answer it there.";
@@ -189,9 +189,9 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             return null;
         }
 
-        var settings = _settings.Read();
-        var headless = Headless is not null && RunModeChoice.For(workstream, settings.ProjectRunModes) == RunMode.Headless;
-        var terminal = headless ? null : _terminals.Resolve();
+        TheseusSettings settings = _settings.Read();
+        bool headless = Headless is not null && RunModeChoice.For(workstream, settings.ProjectRunModes) == RunMode.Headless;
+        TerminalResolution? terminal = headless ? null : _terminals.Resolve();
 
         if (!headless && terminal is not { Source: not TerminalSource.None })
         {
@@ -206,16 +206,16 @@ public sealed class LaunchCoordinator : IAsyncDisposable
 
             return null;
         }
-        var requested = startMode ?? settings.DefaultStartMode;
+        StartMode requested = startMode ?? settings.DefaultStartMode;
 
-        var mode = StartModeChoice.For(requested,
+        LaunchMode mode = StartModeChoice.For(requested,
             !string.IsNullOrWhiteSpace(workstream.LastSessionId) && TranscriptExists(workstream.LastSessionId),
             workstream.Role, chosenOnTheCard);
-        var resume = mode == LaunchMode.Resume;
-        var sessionId = resume ? workstream.LastSessionId! : _sessionIds.Create();
+        bool resume = mode == LaunchMode.Resume;
+        string sessionId = resume ? workstream.LastSessionId! : _sessionIds.Create();
 
         // A card with worktrees starts in its workstream folder, so Claude Code does not ask to trust them (objective 1.3f).
-        var arranged = StartFolders.Arrange(workstream, settings.WorktreesFolder,
+        StartArrangement arranged = StartFolders.Arrange(workstream, settings.WorktreesFolder,
             resume && TranscriptLocator.Find(sessionId) is { } transcript ? Path.GetFileName(Path.GetDirectoryName(transcript)) : null,
             TranscriptLocator.ProjectsRoot);
 
@@ -226,12 +226,12 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         }
 
         // Only the launch itself moves: the handoff, window and project are still worked out from the card's own folder.
-        var launching = arranged.Workstream;
+        Workstream launching = arranged.Workstream;
         workstream = workstream with { StartInstruction = launching.StartInstruction };
-        var memory = arranged.MemoryDirectory;
+        string? memory = arranged.MemoryDirectory;
 
-        var handoff = HandoffPath.For(workstream);
-        var fullOpening = SessionOpening.For(
+        string handoff = HandoffPath.For(workstream);
+        string fullOpening = SessionOpening.For(
             settings.SessionPreamble,
             settings.ContinuePrompt,
             workstream,
@@ -242,8 +242,8 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             settings.IdentityPrompt,
             RelatedFor?.Invoke(workstream.Key));
 
-        var rules = BranchRulesFor?.Invoke(workstream);
-        var toldBefore = settings.CardsToldBranchRules.Contains(workstream.Key, StringComparer.OrdinalIgnoreCase);
+        string? rules = BranchRulesFor?.Invoke(workstream);
+        bool toldBefore = settings.CardsToldBranchRules.Contains(workstream.Key, StringComparer.OrdinalIgnoreCase);
 
         // A resume keeps its conversation, so it opens with one line. The full opening still
         // travels with it, for the shim to use if the resume dies at once and is reminted fresh.
@@ -255,7 +255,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         // Which cards were given the rules, so a later resume without them is told they are withdrawn (1.1e AC 12b).
         if ((rules is not null) != toldBefore)
         {
-            var told = settings.CardsToldBranchRules.Where(key => !string.Equals(key, workstream.Key, StringComparison.OrdinalIgnoreCase));
+            IEnumerable<string> told = settings.CardsToldBranchRules.Where(key => !string.Equals(key, workstream.Key, StringComparison.OrdinalIgnoreCase));
             _settings.Write(_settings.Read() with { CardsToldBranchRules = rules is null ? [.. told] : [.. told, workstream.Key] });
         }
 
@@ -266,23 +266,23 @@ public sealed class LaunchCoordinator : IAsyncDisposable
 
         // Which window this tab joins is the whole of grouping: same name, same window; a name
         // nothing is using yet makes a new one. Nothing else has to exist for sessions to be grouped.
-        var windowName = WindowGroupName.For(settings.TerminalWindowName, workstream, settings.AreaWindows, ReadableProjects?.Invoke());
+        string windowName = WindowGroupName.For(settings.TerminalWindowName, workstream, settings.AreaWindows, ReadableProjects?.Invoke());
 
         TrustFolders?.Invoke([launching.WorkingDirectory, .. launching.AddDirectories]);
 
-        var request = new WorkstreamLaunchRequest(launching, Guid.NewGuid().ToString("N"), sessionId,
+        WorkstreamLaunchRequest request = new WorkstreamLaunchRequest(launching, Guid.NewGuid().ToString("N"), sessionId,
             mode, claudePath, terminal!.ExecutablePath, _launcherPath, _pipeName,
             windowName, opening, McpConfigFor?.Invoke(sessionId), resume ? fullOpening : null)
         {
             Settings = SettingsFor(workstream, sessionId, memory),
         };
 
-        var plan = WorkstreamLaunchPlanner.Plan(request, _clock.UtcNow.AddMinutes(2));
+        WorkstreamLaunchPlan plan = WorkstreamLaunchPlanner.Plan(request, _clock.UtcNow.AddMinutes(2));
 
-        var runId = Guid.NewGuid();
+        Guid runId = Guid.NewGuid();
 
         // Every launch, said out loud. The run log records that one happened but not what asked for
-        // it, and on 2026-09-08 one press of Restart produced two launches forty seconds apart with
+        // it, and one press of Restart produced two launches forty seconds apart with
         // nothing to show which caller made either. One line here turns that from a mystery into a
         // reading.
         TheseusLog.Information(
@@ -324,7 +324,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     }
 
     /// <summary>
-    /// Runs headless the cards whose mode says so (Nigel, 2026-11-24); null runs every card in a tab, as before.
+    /// Runs headless the cards whose mode says so; null runs every card in a tab, as before.
     /// </summary>
     public HeadlessRunner? Headless { get; set; }
 
@@ -333,7 +333,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
 
     /// <summary>
     /// For a scenario writer, the built work its run is for, by slug, kept with the run so retries follow the writer's runs
-    /// (checks-run-by-themselves, 2026-11-28); empty for any other card.
+    /// ; empty for any other card.
     /// </summary>
     public Func<Workstream, IReadOnlyList<string>>? ForWorkOf { get; set; }
 
@@ -345,15 +345,15 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     private string LaunchHeadless(Workstream workstream, Workstream launching, string sessionId, LaunchMode mode, string claudePath, string opening,
         string? openingIfReminted, string handoff, TheseusSettings settings, RunReason reason, string? memory)
     {
-        var request = new WorkstreamLaunchRequest(launching, Guid.NewGuid().ToString("N"), sessionId, mode, claudePath,
+        WorkstreamLaunchRequest request = new WorkstreamLaunchRequest(launching, Guid.NewGuid().ToString("N"), sessionId, mode, claudePath,
             string.Empty, _launcherPath, _pipeName, string.Empty, opening, McpConfigFor?.Invoke(sessionId), openingIfReminted)
         {
             Settings = SettingsFor(workstream, sessionId, memory),
         };
 
-        var spec = WorkstreamLaunchPlanner.Plan(request, _clock.UtcNow).Ticket.Spec;
-        var stopText = StopRequest.For(settings.StopPrompt, new StopTarget(workstream.Title, handoff));
-        var runId = Guid.NewGuid();
+        LaunchSpec spec = WorkstreamLaunchPlanner.Plan(request, _clock.UtcNow).Ticket.Spec;
+        string stopText = StopRequest.For(settings.StopPrompt, new StopTarget(workstream.Title, handoff));
+        Guid runId = Guid.NewGuid();
 
         TheseusLog.Information("Launching {Workstream} headless as {Mode}: run {Run}, session {Session}", workstream.Key, mode, runId, sessionId);
 
@@ -377,7 +377,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             return null;
         }
 
-        var last = _runs.Read()
+        DateTimeOffset? last = _runs.Read()
             .Where(run => string.Equals(run.WorkstreamKey, key, StringComparison.OrdinalIgnoreCase))
             .Select(run => (DateTimeOffset?)run.StartedUtc)
             .Max();
@@ -414,7 +414,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             RefusedTerminals.Shared.Add(plan.TerminalExecutablePath);
             (_terminals as CachedTerminalResolver)?.Forget();
 
-            var retry = plan with { TerminalExecutablePath = TerminalResolver.AliasPath };
+            WorkstreamLaunchPlan retry = plan with { TerminalExecutablePath = TerminalResolver.AliasPath };
             Start(retry);
 
             return retry;

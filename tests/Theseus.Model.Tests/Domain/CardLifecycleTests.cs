@@ -10,7 +10,7 @@ public class CardLifecycleTests
     [Test]
     public void For_ShowsAWorkstreamWithALiveSessionAsRunning()
     {
-        var state = CardLifecycle.For("tailhawk", "busy", isLive: true, [], Now);
+        CardState state = CardLifecycle.For("tailhawk", "busy", isLive: true, [], Now);
 
         Assert.That(state.Lifecycle, Is.EqualTo(SessionLifecycle.Running));
     }
@@ -18,7 +18,7 @@ public class CardLifecycleTests
     [Test]
     public void For_KeepsSayingAWorkstreamRanAfterItsSessionExits()
     {
-        var state = CardLifecycle.For("tailhawk", "busy", isLive: false, [Run("tailhawk", Now.AddHours(-2))], Now);
+        CardState state = CardLifecycle.For("tailhawk", "busy", isLive: false, [Run("tailhawk", Now.AddHours(-2))], Now);
 
         Assert.That(state.Lifecycle, Is.EqualTo(SessionLifecycle.Ended),
             "a session that exited is not a workstream that was never started");
@@ -27,7 +27,7 @@ public class CardLifecycleTests
     [Test]
     public void For_ShowsAWorkstreamThatHasNotRunTodayAsNotStarted()
     {
-        var state = CardLifecycle.For("tailhawk", "busy", isLive: false, [Run("tailhawk", Now.AddDays(-1))], Now);
+        CardState state = CardLifecycle.For("tailhawk", "busy", isLive: false, [Run("tailhawk", Now.AddDays(-1))], Now);
 
         Assert.That(state.Lifecycle, Is.EqualTo(SessionLifecycle.NotStarted));
     }
@@ -42,7 +42,7 @@ public class CardLifecycleTests
     [Test]
     public void For_IgnoresOtherWorkstreamsRuns()
     {
-        var state = CardLifecycle.For("tailhawk", "busy", isLive: false, [Run("theseus", Now.AddHours(-1))], Now);
+        CardState state = CardLifecycle.For("tailhawk", "busy", isLive: false, [Run("theseus", Now.AddHours(-1))], Now);
 
         Assert.That(state.Lifecycle, Is.EqualTo(SessionLifecycle.NotStarted));
     }
@@ -50,7 +50,7 @@ public class CardLifecycleTests
     [Test]
     public void For_MatchesTheWorkstreamKeyTheWayTheFileSystemDoes()
     {
-        var state = CardLifecycle.For("TailHawk", "busy", isLive: false, [Run("tailhawk", Now.AddHours(-1))], Now);
+        CardState state = CardLifecycle.For("TailHawk", "busy", isLive: false, [Run("tailhawk", Now.AddHours(-1))], Now);
 
         Assert.That(state.Lifecycle, Is.EqualTo(SessionLifecycle.Ended));
     }
@@ -58,8 +58,8 @@ public class CardLifecycleTests
     [Test]
     public void For_DatesTheEndingFromWhenTheSessionActuallyEnded()
     {
-        var ended = Now.AddMinutes(-5);
-        var run = Run("tailhawk", Now.AddHours(-2)) with { EndedUtc = ended };
+        DateTimeOffset ended = Now.AddMinutes(-5);
+        SessionRun run = Run("tailhawk", Now.AddHours(-2)) with { EndedUtc = ended };
 
         Assert.That(CardLifecycle.For("tailhawk", "busy", isLive: false, [run], Now).Since, Is.EqualTo(ended));
     }
@@ -67,7 +67,7 @@ public class CardLifecycleTests
     [Test]
     public void For_SaysNothingAboutWhenARunEndedIfNobodyRecordedIt()
     {
-        var state = CardLifecycle.For("tailhawk", "busy", isLive: false, [Run("tailhawk", Now.AddHours(-2))], Now);
+        CardState state = CardLifecycle.For("tailhawk", "busy", isLive: false, [Run("tailhawk", Now.AddHours(-2))], Now);
 
         Assert.That(state.Lifecycle, Is.EqualTo(SessionLifecycle.Ended));
         Assert.That(state.Since, Is.Null,
@@ -77,7 +77,7 @@ public class CardLifecycleTests
     [Test]
     public void For_TakesTheMostRecentOfSeveralRunsToday()
     {
-        var ended = Now.AddMinutes(-9);
+        DateTimeOffset ended = Now.AddMinutes(-9);
         IReadOnlyList<SessionRun> runs =
         [
             Run("tailhawk", Now.AddHours(-6)) with { EndedUtc = Now.AddHours(-5) },
@@ -91,7 +91,7 @@ public class CardLifecycleTests
     [Test]
     public void For_LetsALiveSessionOutrankTheHistory()
     {
-        var state = CardLifecycle.For("tailhawk", "busy", isLive: true, [Run("tailhawk", Now.AddHours(-2))], Now);
+        CardState state = CardLifecycle.For("tailhawk", "busy", isLive: true, [Run("tailhawk", Now.AddHours(-2))], Now);
 
         Assert.That(state.Lifecycle, Is.EqualTo(SessionLifecycle.Running));
         Assert.That(state.Since, Is.Null);
@@ -104,7 +104,7 @@ public class CardLifecycleTests
     [Test]
     public void For_ShowsALiveSessionWaitingForAReplyAsNeedingAttention()
     {
-        var state = CardLifecycle.For("tailhawk", "waiting", isLive: true, [], Now);
+        CardState state = CardLifecycle.For("tailhawk", "waiting", isLive: true, [], Now);
 
         Assert.That(state.Lifecycle, Is.EqualTo(SessionLifecycle.NeedsAttention));
     }
@@ -112,7 +112,7 @@ public class CardLifecycleTests
     [Test]
     public void For_IgnoresAReportedStatusOnceTheSessionIsGone()
     {
-        var state = CardLifecycle.For("tailhawk", "busy", isLive: false, [], Now);
+        CardState state = CardLifecycle.For("tailhawk", "busy", isLive: false, [], Now);
 
         Assert.That(state.Lifecycle, Is.EqualTo(SessionLifecycle.NotStarted));
     }
@@ -120,10 +120,10 @@ public class CardLifecycleTests
     [Test]
     public void For_CountsASessionThatRanOvernightAndFinishedThisMorning()
     {
-        var ended = Now.AddHours(-4);
-        var overnight = Run("tailhawk", Now.AddDays(-1).AddHours(-2)) with { EndedUtc = ended };
+        DateTimeOffset ended = Now.AddHours(-4);
+        SessionRun overnight = Run("tailhawk", Now.AddDays(-1).AddHours(-2)) with { EndedUtc = ended };
 
-        var state = CardLifecycle.For("tailhawk", "busy", isLive: false, [overnight], Now);
+        CardState state = CardLifecycle.For("tailhawk", "busy", isLive: false, [overnight], Now);
 
         Assert.Multiple(() =>
         {
@@ -136,7 +136,7 @@ public class CardLifecycleTests
     [Test]
     public void For_StillIgnoresARunThatWasOverBeforeTodayBegan()
     {
-        var yesterday = Run("tailhawk", Now.AddDays(-1).AddHours(-2))
+        SessionRun yesterday = Run("tailhawk", Now.AddDays(-1).AddHours(-2))
             with { EndedUtc = Now.AddDays(-1), ExitReason = SessionExitReason.ClosedCleanly };
 
         Assert.That(CardLifecycle.For("tailhawk", "busy", isLive: false, [yesterday], Now).Lifecycle,
@@ -146,7 +146,7 @@ public class CardLifecycleTests
     [Test]
     public void For_PrefersTodaysOwnRunToAnOvernightOneThatOutlastedIt()
     {
-        var ended = Now.AddMinutes(-20);
+        DateTimeOffset ended = Now.AddMinutes(-20);
         IReadOnlyList<SessionRun> runs =
         [
             Run("tailhawk", Now.AddDays(-1)) with { EndedUtc = Now.AddHours(-6) },
@@ -159,14 +159,14 @@ public class CardLifecycleTests
     [Test]
     public void For_NotStartedToday_CarriesWhenTheLastRunEnded()
     {
-        var ended = Now.AddDays(-2);
-        var runs = new[]
+        DateTimeOffset ended = Now.AddDays(-2);
+        SessionRun[] runs = new[]
         {
             Run("tailhawk", Now.AddDays(-9)) with { EndedUtc = Now.AddDays(-8) },
             Run("tailhawk", Now.AddDays(-5)) with { EndedUtc = ended },
         };
 
-        var state = CardLifecycle.For("tailhawk", "busy", isLive: false, runs, Now);
+        CardState state = CardLifecycle.For("tailhawk", "busy", isLive: false, runs, Now);
 
         Assert.That(state.Lifecycle, Is.EqualTo(SessionLifecycle.NotStarted));
         Assert.That(state.LastExitedUtc, Is.EqualTo(ended));

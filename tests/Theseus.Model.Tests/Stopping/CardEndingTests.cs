@@ -41,7 +41,7 @@ public class CardEndingTests
     [Test]
     public void ACardHandedWorkAfterItsReportWasAccepted_StaysOpen()
     {
-        var facts = Facts(WorkstreamRole.None, Accepted(Now.AddMinutes(-5))) with { LastHandInUtc = Now.AddMinutes(-2) };
+        CardEndingFacts facts = Facts(WorkstreamRole.None, Accepted(Now.AddMinutes(-5))) with { LastHandInUtc = Now.AddMinutes(-2) };
 
         Assert.That(CardEnding.Decide(facts, Now), Is.Null);
     }
@@ -56,8 +56,8 @@ public class CardEndingTests
     [Test]
     public void ACardSpokenToInItsTabAfterAcceptance_StaysOpen()
     {
-        var accepted = Now.AddMinutes(-40);
-        var facts = Facts(WorkstreamRole.None, Accepted(accepted)) with { IdleSinceUtc = accepted + CardEnding.FinishWindow + TimeSpan.FromMinutes(1) };
+        DateTimeOffset accepted = Now.AddMinutes(-40);
+        CardEndingFacts facts = Facts(WorkstreamRole.None, Accepted(accepted)) with { IdleSinceUtc = accepted + CardEnding.FinishWindow + TimeSpan.FromMinutes(1) };
 
         Assert.That(CardEnding.Decide(facts, Now), Is.Null, "a turn that ended well after acceptance was somebody talking to it");
     }
@@ -65,8 +65,8 @@ public class CardEndingTests
     [Test]
     public void AVerifierStillWorkingLongAfterItsReport_StaysOpen()
     {
-        var reported = Now.AddMinutes(-40);
-        var facts = Facts(WorkstreamRole.Verifier, Reported(reported)) with { IdleSinceUtc = reported + CardEnding.FinishWindow + TimeSpan.FromMinutes(1) };
+        DateTimeOffset reported = Now.AddMinutes(-40);
+        CardEndingFacts facts = Facts(WorkstreamRole.Verifier, Reported(reported)) with { IdleSinceUtc = reported + CardEnding.FinishWindow + TimeSpan.FromMinutes(1) };
 
         Assert.That(CardEnding.Decide(facts, Now), Is.Null);
     }
@@ -74,7 +74,7 @@ public class CardEndingTests
     [Test]
     public void AScenarioWriter_EndsOnceItHasWrittenItsScenarios()
     {
-        var facts = Facts(WorkstreamRole.ScenarioWriter) with { ScenariosWrittenUtc = Now.AddMinutes(-5) };
+        CardEndingFacts facts = Facts(WorkstreamRole.ScenarioWriter) with { ScenariosWrittenUtc = Now.AddMinutes(-5) };
 
         Assert.That(CardEnding.Decide(facts, Now), Is.EqualTo(CardEndingReason.ScenariosWritten));
         Assert.That(CardEnding.Decide(facts with { ScenariosWrittenUtc = Started.AddMinutes(-20) }, Now), Is.Null,
@@ -84,7 +84,7 @@ public class CardEndingTests
     [Test]
     public void AFinishedCard_StaysOpen_UntilItIsIdleAndQuiet()
     {
-        var finished = Facts(WorkstreamRole.Verifier, Reported(Now.AddMinutes(-5)));
+        CardEndingFacts finished = Facts(WorkstreamRole.Verifier, Reported(Now.AddMinutes(-5)));
 
         Assert.Multiple(() =>
         {
@@ -98,7 +98,7 @@ public class CardEndingTests
     [Test]
     public void AFinishedCard_StaysOpen_WhileSomethingWaitsForIt_ItsQuestionIsOpen_OrItLeadsItsProject()
     {
-        var finished = Facts(WorkstreamRole.None, Accepted(Now.AddMinutes(-5)));
+        CardEndingFacts finished = Facts(WorkstreamRole.None, Accepted(Now.AddMinutes(-5)));
 
         Assert.Multiple(() =>
         {
@@ -121,7 +121,7 @@ public class CardEndingTests
     [Test]
     public void AnUnattendedCard_EndsOnceItHasReportedBack_WithItsHandoffWritten()
     {
-        var facts = Facts(WorkstreamRole.None, Reported(Now.AddMinutes(-5))) with
+        CardEndingFacts facts = Facts(WorkstreamRole.None, Reported(Now.AddMinutes(-5))) with
         {
             Unattended = true,
             HandoffWrittenUtc = Now.AddMinutes(-4),
@@ -133,7 +133,7 @@ public class CardEndingTests
     [Test]
     public void AnUnattendedCard_StaysOpen_WithoutAHandoffWrittenThisRun_OrWithItsQuestionOpen()
     {
-        var reported = Facts(WorkstreamRole.None, Reported(Now.AddMinutes(-5))) with { Unattended = true };
+        CardEndingFacts reported = Facts(WorkstreamRole.None, Reported(Now.AddMinutes(-5))) with { Unattended = true };
 
         Assert.Multiple(() =>
         {
@@ -152,7 +152,7 @@ public class CardEndingTests
     [Test]
     public void AnAttendedCard_ThatHasOnlyReported_StaysOpen_UntilTheReportIsAccepted()
     {
-        var facts = Facts(WorkstreamRole.None, Reported(Now.AddMinutes(-5))) with { HandoffWrittenUtc = Now.AddMinutes(-4) };
+        CardEndingFacts facts = Facts(WorkstreamRole.None, Reported(Now.AddMinutes(-5))) with { HandoffWrittenUtc = Now.AddMinutes(-4) };
 
         Assert.That(CardEnding.Decide(facts, Now), Is.Null, "the owner may still be talking to it");
     }

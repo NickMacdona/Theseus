@@ -68,7 +68,7 @@ public static class UnattendedHook
             return null;
         }
 
-        var tail = readTail(input.TranscriptPath);
+        string? tail = readTail(input.TranscriptPath);
 
         if (ProseQuestion.AskingLine(input.LastAssistantMessage ?? TranscriptTail.LastAssistantTextIn(tail)) is null)
         {

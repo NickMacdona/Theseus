@@ -19,7 +19,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void Build_MintsTheIdentityOnAFirstRun()
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec()).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec()).ToList();
 
         Assert.That(argv[0], Is.EqualTo("--session-id"));
         Assert.That(argv[1], Is.EqualTo(SessionId));
@@ -28,7 +28,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void Build_ContinuesTheSameIdentityOnAResume()
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec(LaunchMode.Resume)).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec(LaunchMode.Resume)).ToList();
 
         Assert.That(argv[0], Is.EqualTo("--resume"));
         Assert.That(argv[1], Is.EqualTo(SessionId));
@@ -37,7 +37,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void Build_NamesTheSession()
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec()).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec()).ToList();
 
         Assert.That(argv[argv.IndexOf("-n") + 1], Is.EqualTo("Contact form validation"));
     }
@@ -45,7 +45,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void Build_PutsThePromptBeforeAddDirBecauseAddDirIsVariadic()
     {
-        var argv = ClaudeArgumentBuilder.Build(
+        List<string> argv = ClaudeArgumentBuilder.Build(
             Spec(addDirectories: [@"C:\work\repo\Core", @"C:\work\repo\Harbor"])).ToList();
 
         Assert.That(argv.IndexOf("Pick up where we left off."),
@@ -55,7 +55,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void Build_PlacesEveryExtraDirectoryAfterASingleAddDirFlag()
     {
-        var argv = ClaudeArgumentBuilder.Build(
+        List<string> argv = ClaudeArgumentBuilder.Build(
             Spec(addDirectories: [@"C:\work\repo\Core", @"C:\work\repo\Harbor"])).ToList();
 
         Assert.That(argv.Count(a => a == "--add-dir"), Is.EqualTo(1));
@@ -66,7 +66,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void Build_OmitsAddDirEntirelyWhenThereAreNoExtraDirectories()
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec()).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec()).ToList();
 
         Assert.That(argv, Does.Not.Contain("--add-dir"));
     }
@@ -74,7 +74,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void Build_OmitsThePromptWhenThereIsNoneRatherThanPassingAnEmptyArgument()
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec(prompt: "   ")).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec(prompt: "   ")).ToList();
 
         Assert.That(argv, Has.No.Member(string.Empty));
         Assert.That(argv, Has.Count.EqualTo(6));
@@ -83,7 +83,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void Build_OmitsTheNameWhenThereIsNone()
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec(name: "")).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec(name: "")).ToList();
 
         Assert.That(argv, Does.Not.Contain("-n"));
     }
@@ -91,7 +91,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void Build_LeavesValuesUnescapedBecauseNoneOfThemReachTheTerminalCommandLine()
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec(name: "A;B", prompt: "run x; then y")).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec(name: "A;B", prompt: "run x; then y")).ToList();
 
         Assert.That(argv, Does.Contain("A;B"));
         Assert.That(argv, Does.Contain("run x; then y"));
@@ -101,7 +101,7 @@ public class ClaudeArgumentBuilderTests
     [TestCase(LaunchMode.Resume)]
     public void Build_StartsEverySessionInAutoMode_SoItRunsUnattended(LaunchMode mode)
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec(mode)).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec(mode)).ToList();
 
         Assert.That(argv, Does.Contain("--permission-mode"));
         Assert.That(argv[argv.IndexOf("--permission-mode") + 1], Is.EqualTo("auto"));
@@ -110,7 +110,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void Build_PutsThePermissionModeBeforeTheVariadicFlags()
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec(addDirectories: [@"C:\work\Core"])).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec(addDirectories: [@"C:\work\Core"])).ToList();
 
         Assert.That(argv.IndexOf("--permission-mode"), Is.GreaterThan(-1).And.LessThan(argv.IndexOf("--add-dir")));
     }
@@ -118,7 +118,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void AHeadlessRun_SpeaksStreamJsonBothWays_AndKeepsItsPromptOffTheCommandLine()
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec() with { Headless = true }).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec() with { Headless = true }).ToList();
 
         Assert.That(argv.Take(6), Is.EqualTo(new[] { "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose" }));
         Assert.That(argv, Does.Not.Contain("Pick up where we left off."));
@@ -128,7 +128,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void AHeadlessRun_CarriesClaudeCodesOwnCostCap()
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec() with { Headless = true, MaxBudgetUsd = 2.5m }).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec() with { Headless = true, MaxBudgetUsd = 2.5m }).ToList();
 
         Assert.That(argv[argv.IndexOf("--max-budget-usd") + 1], Is.EqualTo("2.50"));
     }
@@ -136,7 +136,7 @@ public class ClaudeArgumentBuilderTests
     [Test]
     public void ATab_NeverGetsTheHeadlessFlags()
     {
-        var argv = ClaudeArgumentBuilder.Build(Spec() with { MaxBudgetUsd = 2.5m }).ToList();
+        List<string> argv = ClaudeArgumentBuilder.Build(Spec() with { MaxBudgetUsd = 2.5m }).ToList();
 
         Assert.That(argv, Does.Not.Contain("-p").And.Not.Contain("--max-budget-usd"));
     }

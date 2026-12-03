@@ -21,7 +21,7 @@ using Theseus.Tests.Architecture;
 namespace Theseus.Tests.Performance;
 
 /// <summary>
-/// The measured baseline for the plan's speed rows and hot spots (Nigel, 2026-12-01), written as
+/// The measured baseline for the plan's speed rows and hot spots, written as
 /// a Markdown table. It runs on the synthetic fixture, or, when <c>THESEUS_PERF_DATA</c> names one, on a copy of a real
 /// data folder laid out with its plans in <c>plans</c> and its projects in <c>projects</c>. Never point it at the live
 /// folder: the lock and MCP measures write to what they are given. The table goes to <c>THESEUS_PERF_REPORT</c> if set.

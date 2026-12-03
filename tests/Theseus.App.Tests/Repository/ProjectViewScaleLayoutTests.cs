@@ -55,8 +55,8 @@ public class ProjectViewScaleLayoutTests
     public void InAShortWindow_TheSummaryScrollsWithinItsShare_AndTheWorkStillShows()
     {
         const double Short = 400;
-        var control = LaidOut(new ProjectView { DataContext = LargeView() }, Short);
-        var scroller = Named<ScrollViewer>(control, "WhereScroller");
+        ProjectView control = LaidOut(new ProjectView { DataContext = LargeView() }, Short);
+        ScrollViewer scroller = Named<ScrollViewer>(control, "WhereScroller");
 
         Assert.That(scroller.ActualHeight, Is.LessThanOrEqualTo(WhereShare.MaxHeight(Short) + 0.5));
         Assert.That(scroller.ScrollableHeight, Is.GreaterThan(0), "the summary is taller than its share here, so it scrolls");
@@ -68,16 +68,16 @@ public class ProjectViewScaleLayoutTests
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }
@@ -87,9 +87,9 @@ public class ProjectViewScaleLayoutTests
     [Test]
     public void ALargeProject_KeepsTheSummaryWithinItsShare_AndLeavesTheWorkRoomToScroll()
     {
-        var control = LaidOut(new ProjectView { DataContext = LargeView() });
-        var where = Named<Border>(control, "Where");
-        var flow = Named<ScrollViewer>(control, "Flow");
+        ProjectView control = LaidOut(new ProjectView { DataContext = LargeView() });
+        Border where = Named<Border>(control, "Where");
+        ScrollViewer flow = Named<ScrollViewer>(control, "Flow");
 
         Assert.That(where.ActualHeight, Is.LessThanOrEqualTo(Height * WhereShare.Share + 1), "the summary takes no more than its share");
         Assert.That(flow.ActualHeight, Is.GreaterThan(Height / 3), "the work keeps room under the summary and toolbar");
@@ -99,9 +99,9 @@ public class ProjectViewScaleLayoutTests
     [Test]
     public void TheBand_ShowsAFewLines_ThenAndMore()
     {
-        var view = LargeView();
-        var control = LaidOut(new ProjectView { DataContext = view });
-        var more = Named<Button>(control, "MoreWaits");
+        ProjectViewModel view = LargeView();
+        ProjectView control = LaidOut(new ProjectView { DataContext = view });
+        Button more = Named<Button>(control, "MoreWaits");
 
         Assert.That(Named<ItemsControl>(control, "WaitItems").Items, Has.Count.EqualTo(ProjectViewModel.ShownWaitsLimit));
         Assert.That((more.Visibility, view.MoreWaitsText), Is.EqualTo((Visibility.Visible, $"and {Yours - ProjectViewModel.ShownWaitsLimit} more")));
@@ -112,7 +112,7 @@ public class ProjectViewScaleLayoutTests
     public void AndMore_IsNotShown_WhenEveryLineFits()
     {
         WriteBuildYourMarket(_folder);
-        var control = LaidOut(new ProjectView { DataContext = _views.BuildYourMarket() });
+        ProjectView control = LaidOut(new ProjectView { DataContext = _views.BuildYourMarket() });
 
         Assert.That(Named<Button>(control, "MoreWaits").Visibility, Is.EqualTo(Visibility.Collapsed));
     }
@@ -120,8 +120,8 @@ public class ProjectViewScaleLayoutTests
     [Test]
     public void TheLeadsLine_SitsUnderTheBand_SayingWhatTheLeadPlans()
     {
-        var control = LaidOut(new ProjectView { DataContext = LargeView() });
-        var line = Named<TextBlock>(control, "LeadWaitsLine");
+        ProjectView control = LaidOut(new ProjectView { DataContext = LargeView() });
+        TextBlock line = Named<TextBlock>(control, "LeadWaitsLine");
 
         Assert.That((line.Visibility, line.Text), Is.EqualTo((Visibility.Visible, "Waits on the lead, large-lead: 35 objectives have no workstream yet.")));
     }
@@ -130,13 +130,13 @@ public class ProjectViewScaleLayoutTests
     public void AnotherProjectsTab_ShowsItsOwnWorkAndCounts_ToAnAutomationReadToo()
     {
         WriteBuildYourMarket(_folder);
-        var bym = _views.BuildYourMarket(_views.BuildYourMarket());
-        var control = LaidOut(new ProjectView { DataContext = bym });
-        var counts = UIElementAutomationPeer.CreatePeerForElement(Named<ItemsControl>(control, "Counts"));
-        var rounds = UIElementAutomationPeer.CreatePeerForElement(Named<ItemsControl>(control, "RootList"));
+        ProjectViewModel bym = _views.BuildYourMarket(_views.BuildYourMarket());
+        ProjectView control = LaidOut(new ProjectView { DataContext = bym });
+        AutomationPeer counts = UIElementAutomationPeer.CreatePeerForElement(Named<ItemsControl>(control, "Counts"));
+        AutomationPeer rounds = UIElementAutomationPeer.CreatePeerForElement(Named<ItemsControl>(control, "RootList"));
         Assert.That(rounds.GetChildren(), Is.Not.Empty, "BuildYourMarket's rounds are read first");
 
-        var large = LargeView();
+        ProjectViewModel large = LargeView();
         control.DataContext = large;
         LaidOut(control);
         control.ForgetAutomationChildren();
@@ -151,12 +151,12 @@ public class ProjectViewScaleLayoutTests
     [Test]
     public void TheWaitsWindow_ListsTodaysQuestions_LaterFolded_ThenOthers_AndCloses()
     {
-        var view = LargeView();
+        ProjectViewModel view = LargeView();
         WaitsViewModel? opened = null;
         view.AllWaitsRequested += (_, list) => opened = list;
 
         view.ShowAllWaitsCommand.Execute(null);
-        var window = Theseus.Tests.Windows.DialogHost.Open(new WaitsWindow(opened!));
+        Window window = Theseus.Tests.Windows.DialogHost.Open(new WaitsWindow(opened!));
 
         Assert.That(((ItemsControl)window.FindName("Today")).Items, Has.Count.EqualTo(Yours));
         Assert.That(((ItemsControl)window.FindName("Later")).Visibility, Is.Not.EqualTo(Visibility.Visible), "Later is folded");
@@ -170,7 +170,7 @@ public class ProjectViewScaleLayoutTests
     [Test]
     public void TheOthersLine_SaysWhomTheyAreOn_WithRespond()
     {
-        var control = LaidOut(new ProjectView { DataContext = LargeView() });
+        ProjectView control = LaidOut(new ProjectView { DataContext = LargeView() });
 
         Assert.That(Named<TextBlock>(control, "OthersText").Text, Is.EqualTo($"Waits on others: 2, on {Team} and {LegacyTeam}."));
         Assert.That(Named<Button>(control, "RespondToOthers").Command.CanExecute(null), Is.True);

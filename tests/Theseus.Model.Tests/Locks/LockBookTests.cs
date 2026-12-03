@@ -34,7 +34,7 @@ public class LockBookTests
     [Test]
     public void Request_GrantsAFreeLockAtOnce()
     {
-        var answer = Ask("Legacy job migration", "PersistenceTests.Jobs");
+        LockAnswer answer = Ask("Legacy job migration", "PersistenceTests.Jobs");
 
         Assert.That(answer.Status, Is.EqualTo(LockStatus.Granted));
         Assert.That(answer.ReservedUntilUtc, Is.EqualTo(Nine + LockBook.Reservation));
@@ -45,7 +45,7 @@ public class LockBookTests
     {
         Ask("Legacy job migration", "PersistenceTests.Jobs");
 
-        var answer = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer answer = Ask("KITE-1190", "Api.Contacts.Tests");
 
         Assert.That(answer.Status, Is.EqualTo(LockStatus.Waiting));
         Assert.That(answer.Position, Is.EqualTo(1));
@@ -92,7 +92,7 @@ public class LockBookTests
     [Test]
     public void Request_RefusesALockThatDoesNotExist()
     {
-        var answer = _book.Request(new LockRequest("sql", "Someone", "Something", HoldMode.Process));
+        LockAnswer answer = _book.Request(new LockRequest("sql", "Someone", "Something", HoldMode.Process));
 
         Assert.That(answer.Status, Is.EqualTo(LockStatus.Refused));
         Assert.That(_book.Snapshot(), Is.Empty);
@@ -101,7 +101,7 @@ public class LockBookTests
     [Test]
     public void Request_RefusesASessionHoldWithoutASession()
     {
-        var answer = _book.Request(new LockRequest(LockNames.DevStack, "Someone", "WREN", HoldMode.Session));
+        LockAnswer answer = _book.Request(new LockRequest(LockNames.DevStack, "Someone", "WREN", HoldMode.Session));
 
         Assert.That(answer.Status, Is.EqualTo(LockStatus.Refused));
     }
@@ -111,7 +111,7 @@ public class LockBookTests
     {
         Ask("Legacy job migration", "PersistenceTests.Jobs");
 
-        var stack = _book.Request(new LockRequest(LockNames.DevStack, "KITE-679", "WREN editor", HoldMode.Session, SessionId: "s-1"));
+        LockAnswer stack = _book.Request(new LockRequest(LockNames.DevStack, "KITE-679", "WREN editor", HoldMode.Session, SessionId: "s-1"));
 
         Assert.That(stack.Status, Is.EqualTo(LockStatus.Granted));
     }
@@ -119,8 +119,8 @@ public class LockBookTests
     [Test]
     public void Release_HandsTheLockToTheNextInLine()
     {
-        var holder = Ask("Legacy job migration", "PersistenceTests.Jobs");
-        var waiter = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer holder = Ask("Legacy job migration", "PersistenceTests.Jobs");
+        LockAnswer waiter = Ask("KITE-1190", "Api.Contacts.Tests");
 
         _book.Release(holder.Token!);
 
@@ -131,7 +131,7 @@ public class LockBookTests
     [Test]
     public void Attach_TiesTheHoldToTheProcess_AndItsExitReleasesIt()
     {
-        var holder = Ask("Legacy job migration", "PersistenceTests.Jobs");
+        LockAnswer holder = Ask("Legacy job migration", "PersistenceTests.Jobs");
         _liveness.Processes[20036] = "start-1";
 
         Assert.That(_book.Attach(holder.Token!, 20036).Status, Is.EqualTo(LockStatus.Granted));
@@ -139,7 +139,7 @@ public class LockBookTests
         _clock.Advance(TimeSpan.FromHours(3));
         Assert.That(_book.Check(holder.Token!).Status, Is.EqualTo(LockStatus.Granted), "an attached hold has no time limit");
 
-        var waiter = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer waiter = Ask("KITE-1190", "Api.Contacts.Tests");
         _liveness.Processes.Remove(20036);
 
         Assert.That(_book.Check(waiter.Token!).Status, Is.EqualTo(LockStatus.Granted));
@@ -148,7 +148,7 @@ public class LockBookTests
     [Test]
     public void Attach_AReusedProcessIdIsNotTheHolder()
     {
-        var holder = Ask("Legacy job migration", "PersistenceTests.Jobs");
+        LockAnswer holder = Ask("Legacy job migration", "PersistenceTests.Jobs");
         _liveness.Processes[20036] = "start-1";
         _book.Attach(holder.Token!, 20036);
 
@@ -161,7 +161,7 @@ public class LockBookTests
     public void Attach_RefusesAWaiter()
     {
         Ask("Legacy job migration", "PersistenceTests.Jobs");
-        var waiter = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer waiter = Ask("KITE-1190", "Api.Contacts.Tests");
         _liveness.Processes[1] = "start";
 
         Assert.That(_book.Attach(waiter.Token!, 1).Status, Is.EqualTo(LockStatus.Refused));
@@ -170,8 +170,8 @@ public class LockBookTests
     [Test]
     public void AGrantNobodyTakesUp_PassesOnAfterTheReservation()
     {
-        var holder = Ask("Legacy job migration", "PersistenceTests.Jobs");
-        var waiter = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer holder = Ask("Legacy job migration", "PersistenceTests.Jobs");
+        LockAnswer waiter = Ask("KITE-1190", "Api.Contacts.Tests");
 
         _clock.Advance(LockBook.Reservation + TimeSpan.FromSeconds(1));
 
@@ -183,10 +183,10 @@ public class LockBookTests
     public void AWaiterThatStopsAsking_IsDroppedAfterTheGrace()
     {
         HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
-        var quiet = Ask("KITE-1190", "Api.Contacts.Tests");
-        var keen = Ask("LEDGER", "Api.Ledger.Tests");
+        LockAnswer quiet = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer keen = Ask("LEDGER", "Api.Ledger.Tests");
 
-        for (var minute = 0; minute < 6; minute++)
+        for (int minute = 0; minute < 6; minute++)
         {
             _clock.Advance(TimeSpan.FromMinutes(1));
             _book.Check(keen.Token!);
@@ -200,14 +200,14 @@ public class LockBookTests
     public void ASessionHold_EndsOnlyAfterTheSessionIsMissedTwice()
     {
         _liveness.Sessions.Add("s-1");
-        var hold = _book.Request(new LockRequest(LockNames.DevStack, "KITE-679", "WREN editor", HoldMode.Session, SessionId: "s-1"));
+        LockAnswer hold = _book.Request(new LockRequest(LockNames.DevStack, "KITE-679", "WREN editor", HoldMode.Session, SessionId: "s-1"));
 
         _liveness.Sessions.Remove("s-1");
         _book.Sweep();
         Assert.That(_book.Check(hold.Token!).Status, Is.EqualTo(LockStatus.Ended), "the Check is the second miss");
 
         _liveness.Sessions.Add("s-2");
-        var other = _book.Request(new LockRequest(LockNames.DevStack, "KITE-690", "WREN", HoldMode.Session, SessionId: "s-2"));
+        LockAnswer other = _book.Request(new LockRequest(LockNames.DevStack, "KITE-690", "WREN", HoldMode.Session, SessionId: "s-2"));
         _liveness.Sessions.Remove("s-2");
         _book.Sweep();
         _liveness.Sessions.Add("s-2");
@@ -219,7 +219,7 @@ public class LockBookTests
     public void ASessionHoldingTwoLocks_IsMissedOncePerSweepNotOncePerLock()
     {
         _liveness.Sessions.Add("s-1");
-        var stack = _book.Request(new LockRequest(LockNames.DevStack, "KITE-679", "WREN", HoldMode.Session, SessionId: "s-1"));
+        LockAnswer stack = _book.Request(new LockRequest(LockNames.DevStack, "KITE-679", "WREN", HoldMode.Session, SessionId: "s-1"));
         _book.Request(new LockRequest(LockNames.Llama, "KITE-679", "classify", HoldMode.Session, SessionId: "s-1"));
 
         _liveness.Sessions.Remove("s-1");
@@ -243,8 +243,8 @@ public class LockBookTests
     public void Reorder_MovesAWaiterAheadButNeverAheadOfTheHolder()
     {
         HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
-        var first = Ask("KITE-1190", "Api.Contacts.Tests");
-        var second = Ask("LEDGER", "Api.Ledger.Tests");
+        LockAnswer first = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer second = Ask("LEDGER", "Api.Ledger.Tests");
 
         Assert.That(_book.Reorder(second.Token!, 0), Is.True);
 
@@ -257,8 +257,8 @@ public class LockBookTests
     public void Reorder_ToTheBack()
     {
         HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
-        var first = Ask("KITE-1190", "Api.Contacts.Tests");
-        var second = Ask("LEDGER", "Api.Ledger.Tests");
+        LockAnswer first = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer second = Ask("LEDGER", "Api.Ledger.Tests");
 
         _book.Reorder(first.Token!, 99);
 
@@ -269,7 +269,7 @@ public class LockBookTests
     [Test]
     public void Reorder_RefusesTheHolder()
     {
-        var holder = HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
+        string holder = HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
         Ask("KITE-1190", "Api.Contacts.Tests");
 
         Assert.That(_book.Reorder(holder, 1), Is.False);
@@ -279,11 +279,11 @@ public class LockBookTests
     public void Cancel_TakesAWaiterOutAndTellsItWhy()
     {
         HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
-        var waiter = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer waiter = Ask("KITE-1190", "Api.Contacts.Tests");
 
         Assert.That(_book.Cancel(waiter.Token!), Is.True);
 
-        var answer = _book.Check(waiter.Token!);
+        LockAnswer answer = _book.Check(waiter.Token!);
         Assert.That(answer.Status, Is.EqualTo(LockStatus.Ended));
         Assert.That(answer.Detail, Does.Contain("Nigel"));
     }
@@ -291,7 +291,7 @@ public class LockBookTests
     [Test]
     public void Cancel_NeverTouchesAHolder()
     {
-        var holder = HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
+        string holder = HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
 
         Assert.That(_book.Cancel(holder), Is.False);
         Assert.That(_book.Check(holder).Status, Is.EqualTo(LockStatus.Granted));
@@ -301,7 +301,7 @@ public class LockBookTests
     public void ForceRelease_TakesTheLockAndGrantsTheNext()
     {
         HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
-        var waiter = Ask("KITE-1190", "Api.Contacts.Tests");
+        LockAnswer waiter = Ask("KITE-1190", "Api.Contacts.Tests");
 
         Assert.That(_book.ForceRelease(LockNames.Tests), Is.True);
         Assert.That(_book.Check(waiter.Token!).Status, Is.EqualTo(LockStatus.Granted));
@@ -310,11 +310,11 @@ public class LockBookTests
     [Test]
     public void ARestartResumesHoldersAndQueueExactly()
     {
-        var holder = HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
-        var waiter = Ask("KITE-1190", "Api.Contacts.Tests");
+        string holder = HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
+        LockAnswer waiter = Ask("KITE-1190", "Api.Contacts.Tests");
 
         _clock.Advance(TimeSpan.FromMinutes(10));
-        var reopened = Open();
+        LockBook reopened = Open();
 
         Assert.That(reopened.Check(holder).Status, Is.EqualTo(LockStatus.Granted));
         Assert.That(reopened.Check(waiter.Token!).Status, Is.EqualTo(LockStatus.Waiting), "a waiter gets fresh grace after a restart");
@@ -323,10 +323,10 @@ public class LockBookTests
     [Test]
     public void ARestartGivesAnUnattachedGrantAFreshReservation()
     {
-        var holder = Ask("Legacy job migration", "PersistenceTests.Jobs");
+        LockAnswer holder = Ask("Legacy job migration", "PersistenceTests.Jobs");
 
         _clock.Advance(TimeSpan.FromMinutes(30));
-        var reopened = Open();
+        LockBook reopened = Open();
 
         Assert.That(reopened.Check(holder.Token!).Status, Is.EqualTo(LockStatus.Granted));
     }
@@ -334,8 +334,8 @@ public class LockBookTests
     [Test]
     public void History_RecordsWaitingAndHolding()
     {
-        var holder = HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
-        var waiter = Ask("KITE-1190", "Api.Contacts.Tests");
+        string holder = HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
+        LockAnswer waiter = Ask("KITE-1190", "Api.Contacts.Tests");
 
         _clock.Advance(TimeSpan.FromMinutes(1));
         _book.Check(waiter.Token!);
@@ -343,9 +343,9 @@ public class LockBookTests
         _book.Check(waiter.Token!);
         _book.Release(holder);
 
-        var history = new LockHistory(Path.Combine(_directory, "locks-history.jsonl")).Read();
-        var released = history.Single(lockEvent => lockEvent.Kind == LockEventKind.Released);
-        var granted = history.Last(lockEvent => lockEvent.Kind == LockEventKind.Granted);
+        IReadOnlyList<LockEvent> history = new LockHistory(Path.Combine(_directory, "locks-history.jsonl")).Read();
+        LockEvent released = history.Single(lockEvent => lockEvent.Kind == LockEventKind.Released);
+        LockEvent granted = history.Last(lockEvent => lockEvent.Kind == LockEventKind.Granted);
 
         Assert.That(released.HeldSeconds, Is.EqualTo(120));
         Assert.That(granted.Who, Is.EqualTo("KITE-1190"));
@@ -355,8 +355,8 @@ public class LockBookTests
     [Test]
     public void Changed_IsRaisedForAChangeButNotForAPlainCheck()
     {
-        var holder = HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
-        var raised = 0;
+        string holder = HoldWithProcess("Legacy job migration", "PersistenceTests.Jobs", 20036);
+        int raised = 0;
         _book.Changed += (_, _) => raised++;
 
         _book.Check(holder);
@@ -371,7 +371,7 @@ public class LockBookTests
 
     private string HoldWithProcess(string who, string purpose, int processId)
     {
-        var answer = Ask(who, purpose);
+        LockAnswer answer = Ask(who, purpose);
         _liveness.Processes[processId] = $"start-{processId}";
         _book.Attach(answer.Token!, processId);
 

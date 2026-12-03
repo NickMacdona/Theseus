@@ -14,7 +14,7 @@ public sealed class ProcessProbe : IProcessProbe
     {
         try
         {
-            using var process = Process.GetProcessById(pid);
+            using Process process = Process.GetProcessById(pid);
 
             // An exited process someone still holds open keeps its id; it is as gone as one nobody holds.
             if (process.HasExited)

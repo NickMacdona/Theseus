@@ -40,7 +40,7 @@ public class CardLocksTests
         SessionHold("card-a", "session-a", LockNames.DevStack);
         SessionHold("card-b", "session-b", LockNames.DevStack);
 
-        var released = CardLocks.Release(_book, "card-a", "session-a");
+        int released = CardLocks.Release(_book, "card-a", "session-a");
 
         Assert.That(released, Is.EqualTo(1));
         Assert.That(_book.Snapshot().Single(ticket => ticket.IsHolder).Card, Is.EqualTo("card-b"));
@@ -54,7 +54,7 @@ public class CardLocksTests
         _book.Request(new LockRequest(LockNames.Tests, "B", "Suite", HoldMode.Process, @"C:\w\b", Card: "card-b"));
         _book.Request(new LockRequest(LockNames.Tests, "A", "Suite", HoldMode.Process, @"C:\w\a", Card: "card-a"));
 
-        var released = CardLocks.Release(_book, "card-a", "session-a");
+        int released = CardLocks.Release(_book, "card-a", "session-a");
 
         Assert.That(released, Is.EqualTo(2));
         Assert.That(_book.Snapshot().Select(ticket => ticket.Card), Is.All.EqualTo("card-b"));
@@ -63,11 +63,11 @@ public class CardLocksTests
     [Test]
     public void Release_NeverEndsAProcessHold_WhichEndsWithItsRun()
     {
-        var answer = _book.Request(new LockRequest(LockNames.Tests, "A", "Suite", HoldMode.Process, @"C:\w\a", Card: "card-a"));
+        LockAnswer answer = _book.Request(new LockRequest(LockNames.Tests, "A", "Suite", HoldMode.Process, @"C:\w\a", Card: "card-a"));
         _liveness.Processes[42] = "start-42";
         _book.Attach(answer.Token!, 42);
 
-        var released = CardLocks.Release(_book, "card-a", "session-a");
+        int released = CardLocks.Release(_book, "card-a", "session-a");
 
         Assert.That(released, Is.Zero);
         Assert.That(_book.Snapshot().Single().IsHolder, Is.True);
@@ -78,7 +78,7 @@ public class CardLocksTests
     {
         SessionHold("card-a", "session-other", LockNames.DevStack);
 
-        var released = CardLocks.Release(_book, "card-a", "session-a", isAlive: session => session == "session-other");
+        int released = CardLocks.Release(_book, "card-a", "session-a", isAlive: session => session == "session-other");
 
         Assert.That(released, Is.Zero);
         Assert.That(_book.Snapshot().Single().IsHolder, Is.True);
@@ -91,7 +91,7 @@ public class CardLocksTests
         _book.Request(new LockRequest(LockNames.DevStack, "A", "Stack", HoldMode.Session, SessionId: "session-a"));
         SessionHold("card-b", "session-b", LockNames.Llama);
 
-        var tickets = CardLocks.Of(_book.Snapshot(), "card-a", "session-a");
+        IReadOnlyList<LockTicket> tickets = CardLocks.Of(_book.Snapshot(), "card-a", "session-a");
 
         Assert.That(tickets.Select(ticket => ticket.Lock), Is.EqualTo(new[] { LockNames.DevStack }));
     }

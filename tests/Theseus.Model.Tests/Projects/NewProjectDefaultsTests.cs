@@ -30,7 +30,7 @@ public class NewProjectDefaultsTests
     [TestCase(true, "<user>/<project>", false)]
     public void TheGrant_IsMadeOnlyWhenTickedForARealBranch(bool ticked, string primary, bool expected)
     {
-        var details = new NewProjectDetails("shop", "Shop", string.Empty, primary) { GrantBranchRules = ticked };
+        NewProjectDetails details = new NewProjectDetails("shop", "Shop", string.Empty, primary) { GrantBranchRules = ticked };
 
         Assert.That(NewProjectDefaults.GrantsBranchRules(details), Is.EqualTo(expected));
     }

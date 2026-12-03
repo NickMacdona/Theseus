@@ -4,7 +4,7 @@ namespace Theseus.Tests.Stopping;
 
 /// <summary>
 /// Theseus creates no handover file inside a git working tree that can be pushed (handoff-names review S5), and
-/// moves them freely in a repository with no remote (Nigel, 2026-11-20).
+/// moves them freely in a repository with no remote.
 /// </summary>
 [TestFixture]
 public class GitWorkingTreeTests
@@ -24,7 +24,7 @@ public class GitWorkingTreeTests
     public void AFolderBelowARepositoryWithARemote_IsPublishable()
     {
         WriteRepository(_root, WithRemote);
-        var notes = Directory.CreateDirectory(Path.Combine(_root, "docs", "notes")).FullName;
+        string notes = Directory.CreateDirectory(Path.Combine(_root, "docs", "notes")).FullName;
 
         Assert.That(GitWorkingTree.ContainsPublishable(notes), Is.True);
     }
@@ -48,11 +48,11 @@ public class GitWorkingTreeTests
     [Test]
     public void AWorktree_IsJudgedByItsRepositorysSharedConfig()
     {
-        var repository = Directory.CreateDirectory(Path.Combine(_root, "repo")).FullName;
+        string repository = Directory.CreateDirectory(Path.Combine(_root, "repo")).FullName;
         WriteRepository(repository, WithRemote);
-        var ownGit = Directory.CreateDirectory(Path.Combine(repository, ".git", "worktrees", "wt")).FullName;
+        string ownGit = Directory.CreateDirectory(Path.Combine(repository, ".git", "worktrees", "wt")).FullName;
         File.WriteAllText(Path.Combine(ownGit, "commondir"), "../..");
-        var worktree = Directory.CreateDirectory(Path.Combine(_root, "wt")).FullName;
+        string worktree = Directory.CreateDirectory(Path.Combine(_root, "wt")).FullName;
         File.WriteAllText(Path.Combine(worktree, ".git"), $"gitdir: {ownGit}");
 
         Assert.That(GitWorkingTree.ContainsPublishable(worktree), Is.True);
@@ -78,7 +78,7 @@ public class GitWorkingTreeTests
 
     private static void WriteRepository(string folder, string config)
     {
-        var git = Directory.CreateDirectory(Path.Combine(folder, ".git")).FullName;
+        string git = Directory.CreateDirectory(Path.Combine(folder, ".git")).FullName;
         File.WriteAllText(Path.Combine(git, "config"), config);
     }
 }

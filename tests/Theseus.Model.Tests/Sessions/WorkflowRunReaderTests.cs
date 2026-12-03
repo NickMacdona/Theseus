@@ -49,7 +49,7 @@ public class WorkflowRunReaderTests
             }
             """);
 
-        var run = _reader.Read(SessionId).Single();
+        WorkflowRun run = _reader.Read(SessionId).Single();
 
         Assert.That(run.WorkflowName, Is.EqualTo("harbor-instance-scripts"));
         Assert.That(run.AgentCount, Is.EqualTo(17));

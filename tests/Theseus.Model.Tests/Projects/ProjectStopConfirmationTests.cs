@@ -12,7 +12,7 @@ public class ProjectStopConfirmationTests
     [Test]
     public void For_NamesTheRunningCards_TheHoldsAndPlaces_AndSaysNothingIsClosed()
     {
-        var stop = ProjectStopConfirmation.For("Bug Fixing",
+        ProjectStopConfirmation stop = ProjectStopConfirmation.For("Bug Fixing",
             [new ProjectCloseCard("a", "Fix NUF-1", true, false), new ProjectCloseCard("b", "Fix NUF-2", true, false),
                 new ProjectCloseCard("c", "Idle one", false, false)],
             duties: 1, queueOn: true, holds: 2, places: 1, runs: 0);
@@ -33,7 +33,7 @@ public class ProjectStopConfirmationTests
     [Test]
     public void For_SaysATestRunKeepsItsLockUntilItEnds()
     {
-        var stop = ProjectStopConfirmation.For("Theseus", [new ProjectCloseCard("a", "Build", true, false)], 0, false, holds: 0, places: 0, runs: 1);
+        ProjectStopConfirmation stop = ProjectStopConfirmation.For("Theseus", [new ProjectCloseCard("a", "Build", true, false)], 0, false, holds: 0, places: 0, runs: 1);
 
         Assert.That(stop.Question, Does.Contain("1 test run keeps its lock until it ends"));
     }
@@ -41,7 +41,7 @@ public class ProjectStopConfirmationTests
     [Test]
     public void For_WithNoLocks_SaysNoneAreHeld()
     {
-        var stop = ProjectStopConfirmation.For("Theseus", [], 0, false, 0, 0, 0);
+        ProjectStopConfirmation stop = ProjectStopConfirmation.For("Theseus", [], 0, false, 0, 0, 0);
 
         Assert.That(stop.Question, Does.Contain("No card of Theseus is running").And.Contain("hold no lock"));
     }

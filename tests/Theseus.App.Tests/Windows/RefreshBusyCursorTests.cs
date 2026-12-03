@@ -6,7 +6,7 @@ namespace Theseus.Tests.Windows;
 
 /// <summary>
 /// While Refresh runs the window shows the busy cursor over every control, and its toolbar button is off until it ends
-/// (board-small-changes item 1, Nigel, 2026-11-26).
+/// .
 /// </summary>
 [TestFixture]
 [NonParallelizable]

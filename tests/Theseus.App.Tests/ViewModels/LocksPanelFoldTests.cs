@@ -6,7 +6,7 @@ namespace Theseus.Tests.ViewModels;
 
 /// <summary>
 /// The locks panel as a whole: every lock and every section around them folds, Expand all and Collapse all reach all of
-/// them, and the folds come back after a restart (Nigel, 2026-11-26).
+/// them, and the folds come back after a restart.
 /// </summary>
 [TestFixture]
 public class LocksPanelFoldTests
@@ -40,7 +40,7 @@ public class LocksPanelFoldTests
     [Test]
     public void EveryLock_StartsFolded_AndTheSectionsToo()
     {
-        using var locks = Panel(new MemorySettingsStore());
+        using LocksViewModel locks = Panel(new MemorySettingsStore());
 
         Assert.That(locks.Rows, Is.Not.Empty);
         Assert.That(locks.Rows.Select(row => row.Fold.IsExpanded), Is.All.False);
@@ -51,7 +51,7 @@ public class LocksPanelFoldTests
     [Test]
     public void ExpandAll_ReachesEveryLockItsQueueAndEverySection_AndCollapseAllFoldsThem()
     {
-        using var locks = Panel(new MemorySettingsStore());
+        using LocksViewModel locks = Panel(new MemorySettingsStore());
 
         locks.ExpandAllCommand.Execute(null);
 
@@ -68,15 +68,15 @@ public class LocksPanelFoldTests
     [Test]
     public void TheFolds_ComeBackAfterARestart()
     {
-        var store = new MemorySettingsStore();
+        MemorySettingsStore store = new MemorySettingsStore();
 
-        using (var first = Panel(store))
+        using (LocksViewModel first = Panel(store))
         {
             first.Rows.Single(row => row.Name == LockNames.Llama).Fold.IsExpanded = true;
             first.RulingsFold.IsExpanded = true;
         }
 
-        using var again = Panel(store);
+        using LocksViewModel again = Panel(store);
 
         Assert.That(again.Rows.Single(row => row.Name == LockNames.Llama).Fold.IsExpanded, Is.True);
         Assert.That(again.Rows.Single(row => row.Name == LockNames.DevStack).Fold.IsExpanded, Is.False);
@@ -86,7 +86,7 @@ public class LocksPanelFoldTests
     [Test]
     public void AnIdleBook_ShowsEveryLockFree()
     {
-        using var locks = Panel(new MemorySettingsStore());
+        using LocksViewModel locks = Panel(new MemorySettingsStore());
 
         locks.Refresh();
 

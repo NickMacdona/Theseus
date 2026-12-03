@@ -9,11 +9,11 @@ public class QueueReasonsTests
     [Test]
     public void AReason_IsSaidOnce_ThenAgainOnlyWhenItChanges()
     {
-        var reasons = new QueueReasons();
+        QueueReasons reasons = new QueueReasons();
 
-        var first = reasons.Changed([("card", "it has not been idle long enough")]);
-        var same = reasons.Changed([("card", "it has not been idle long enough")]);
-        var moved = reasons.Changed([("card", null)]);
+        IReadOnlyList<(string Card, string Reason)> first = reasons.Changed([("card", "it has not been idle long enough")]);
+        IReadOnlyList<(string Card, string Reason)> same = reasons.Changed([("card", "it has not been idle long enough")]);
+        IReadOnlyList<(string Card, string Reason)> moved = reasons.Changed([("card", null)]);
 
         Assert.Multiple(() =>
         {
@@ -26,7 +26,7 @@ public class QueueReasonsTests
     [Test]
     public void ACardThatLeavesTheQueue_IsSaidAgainWhenItComesBack()
     {
-        var reasons = new QueueReasons();
+        QueueReasons reasons = new QueueReasons();
         reasons.Changed([("card", "it is paused")]);
         reasons.Changed([]);
 

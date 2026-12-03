@@ -17,9 +17,9 @@ public static class WorkstreamKey
             return "workstream";
         }
 
-        var builder = new StringBuilder(title.Length);
+        StringBuilder builder = new StringBuilder(title.Length);
 
-        foreach (var character in title.Trim().ToLowerInvariant())
+        foreach (char character in title.Trim().ToLowerInvariant())
         {
             if (char.IsAsciiLetterOrDigit(character))
             {
@@ -31,7 +31,7 @@ public static class WorkstreamKey
             }
         }
 
-        var key = builder.ToString().Trim('-');
+        string key = builder.ToString().Trim('-');
 
         return key.Length == 0 ? "workstream" : key;
     }
@@ -44,16 +44,16 @@ public static class WorkstreamKey
     {
         ArgumentNullException.ThrowIfNull(taken);
 
-        var root = FromTitle(title);
+        string root = FromTitle(title);
 
         if (!taken.Contains(root, StringComparer.OrdinalIgnoreCase))
         {
             return root;
         }
 
-        for (var suffix = 2; suffix < 1000; suffix++)
+        for (int suffix = 2; suffix < 1000; suffix++)
         {
-            var candidate = $"{root}-{suffix}";
+            string candidate = $"{root}-{suffix}";
 
             if (!taken.Contains(candidate, StringComparer.OrdinalIgnoreCase))
             {

@@ -4,7 +4,7 @@ namespace Theseus.Model.Budgets;
 
 /// <summary>
 /// Decides whether a headless run may start, from what the ledger says its card and project have spent today, and
-/// gives it the least of the per-run limits and what is left of each day (Nigel, 2026-11-24). Runs still going are not
+/// gives it the least of the per-run limits and what is left of each day. Runs still going are not
 /// counted: their cost is only known when they end.
 /// </summary>
 public static class DayBudget
@@ -28,24 +28,24 @@ public static class DayBudget
         ArgumentNullException.ThrowIfNull(ledger);
         ArgumentNullException.ThrowIfNull(zone);
 
-        var today = TimeZoneInfo.ConvertTime(now, zone).Date;
-        var todays = ledger.Where(run => TimeZoneInfo.ConvertTime(run.EndedUtc, zone).Date == today).ToList();
+        DateTime today = TimeZoneInfo.ConvertTime(now, zone).Date;
+        List<RunRecord> todays = ledger.Where(run => TimeZoneInfo.ConvertTime(run.EndedUtc, zone).Date == today).ToList();
 
-        var cardSpent = Spent(todays.Where(run => Same(run.Workstream, workstream)));
+        decimal cardSpent = Spent(todays.Where(run => Same(run.Workstream, workstream)));
         if (settings.CardDayCostLimitUsd is { } cardLimit && cardSpent >= cardLimit)
         {
             return Refused(BudgetLimit.CardDay,
                 $"Stopped at its limit: card's spend today {Money.Usd(cardSpent)} of {Money.Usd(cardLimit)} a day.");
         }
 
-        var projectSpent = project is null ? 0m : Spent(todays.Where(run => Same(run.Project, project)));
+        decimal projectSpent = project is null ? 0m : Spent(todays.Where(run => Same(run.Project, project)));
         if (project is not null && settings.ProjectDayCostLimitUsd is { } projectLimit && projectSpent >= projectLimit)
         {
             return Refused(BudgetLimit.ProjectDay,
                 $"Stopped at its limit: project {project}'s spend today {Money.Usd(projectSpent)} of {Money.Usd(projectLimit)} a day.");
         }
 
-        var (cost, kind, full) = (settings.RunCostLimitUsd, BudgetLimit.RunCost, settings.RunCostLimitUsd);
+        (decimal? cost, BudgetLimit kind, decimal? full) = (settings.RunCostLimitUsd, BudgetLimit.RunCost, settings.RunCostLimitUsd);
 
         if (settings.CardDayCostLimitUsd is { } cardDay && (cost is null || cardDay - cardSpent < cost))
         {

@@ -22,19 +22,19 @@ public static class CardStatuses
         ArgumentNullException.ThrowIfNull(readingOf);
         ArgumentNullException.ThrowIfNull(zone);
 
-        var shown = repos.Where(repo => !string.IsNullOrWhiteSpace(repo.Origin)).ToList();
+        List<CardStatusRepo> shown = repos.Where(repo => !string.IsNullOrWhiteSpace(repo.Origin)).ToList();
 
         if (shown.Count == 0)
         {
             return CardStatus.None;
         }
 
-        var several = shown.Count > 1;
-        var parts = shown.Select(repo => Describe(repo, readingOf, limitedUntil, now, zone)).ToList();
-        var rows = parts.SelectMany(part => part.Rows.Select(row => several ? row with { Text = $"{part.Name}: {row.Text}" } : row))
+        bool several = shown.Count > 1;
+        List<Part> parts = shown.Select(repo => Describe(repo, readingOf, limitedUntil, now, zone)).ToList();
+        List<CardStatusRow> rows = parts.SelectMany(part => part.Rows.Select(row => several ? row with { Text = $"{part.Name}: {row.Text}" } : row))
             .ToList();
-        var worst = parts.MinBy(part => part.State)!;
-        var prefix = several
+        Part worst = parts.MinBy(part => part.State)!;
+        string prefix = several
             ? $"{shown.Count} repos · "
             : parts[0].PullRequest is { } pull ? $"PR {pull.Number}{(pull.IsDraft ? " draft" : string.Empty)} · " : string.Empty;
 
@@ -46,7 +46,7 @@ public static class CardStatuses
     {
         if (GitHubRepoRef.FromRemote(repo.Origin) is not { } github)
         {
-            var host = RemoteHost.Of(repo.Origin) ?? "Its remote";
+            string host = RemoteHost.Of(repo.Origin) ?? "Its remote";
 
             return Unknown(repo, CiState.NotRead, "CI not read",
                 $"{host} is not read: Theseus reads only GitHub",
@@ -59,13 +59,13 @@ public static class CardStatuses
                 $"{repo.Name}'s branch could not be read, or it is detached, so no pull request or run can be matched to it.");
         }
 
-        var reading = readingOf(github);
+        RepoReading? reading = readingOf(github);
 
         // While GitHub refuses calls, no reading can be renewed, so an earlier one is not shown as current (review must-fix 1).
         if (limitedUntil is not null || reading?.Kind == RepoReadingKind.Limited)
         {
-            var resets = limitedUntil ?? reading?.LimitResetsAt;
-            var when = resets is { } at ? $" until {Time(at, now, zone)}" : string.Empty;
+            DateTimeOffset? resets = limitedUntil ?? reading?.LimitResetsAt;
+            string when = resets is { } at ? $" until {Time(at, now, zone)}" : string.Empty;
 
             return Unknown(repo, CiState.Unknown, "CI unknown", $"GitHub's limit for calls without a token is used up{when}",
                 $"GitHub allows 60 calls an hour without a token, and they are used up{when}. Theseus reads again then; until it does, {github.FullName}'s status is unknown.");
@@ -89,20 +89,20 @@ public static class CardStatuses
                 $"The last read of {github.FullName} failed, so its status is unknown. Theseus tries again on its next poll.");
         }
 
-        var branch = repo.Branch;
-        var readAt = $"Read from GitHub at {Time(reading.At, now, zone)}.";
+        string branch = repo.Branch;
+        string readAt = $"Read from GitHub at {Time(reading.At, now, zone)}.";
 
         // A pull request whose head repository is gone or another one (a fork) is not this card's branch (review nit).
-        var pull = reading.PullRequests
+        OpenPullRequest? pull = reading.PullRequests
             .Where(candidate => string.Equals(candidate.HeadBranch, branch, StringComparison.Ordinal)
                                 && string.Equals(candidate.HeadRepository, github.FullName, StringComparison.OrdinalIgnoreCase))
             .MaxBy(candidate => candidate.Number);
-        var pullRow = pull is null
+        CardStatusRow pullRow = pull is null
             ? new CardStatusRow($"No open pull request from {branch}", null, null, $"{readAt} GitHub lists no open pull request from this branch.")
             : new CardStatusRow($"PR {pull.Number} open, {(pull.IsDraft ? "draft" : "ready")}", pull.Title, pull.Url,
                 $"{pull.Title}\n{readAt} Opens it on GitHub.");
 
-        var run = reading.Runs.Where(candidate => string.Equals(candidate.Branch, branch, StringComparison.Ordinal))
+        CiRun? run = reading.Runs.Where(candidate => string.Equals(candidate.Branch, branch, StringComparison.Ordinal))
             .MaxBy(candidate => candidate.CreatedAt);
 
         if (run is null)
@@ -115,11 +115,11 @@ public static class CardStatuses
             ]);
         }
 
-        var (state, word) = Classify(run);
-        var time = state == CiState.Running
+        (CiState state, string? word) = Classify(run);
+        string time = state == CiState.Running
             ? $"since {Time(run.StartedAt ?? run.CreatedAt, now, zone)}"
             : Time(run.UpdatedAt, now, zone);
-        var button = state switch
+        string button = state switch
         {
             CiState.Passed => "✓ CI passed",
             CiState.Failed => "✗ CI failed",
@@ -158,8 +158,8 @@ public static class CardStatuses
     {
         ArgumentNullException.ThrowIfNull(zone);
 
-        var local = TimeZoneInfo.ConvertTime(at, zone);
-        var today = TimeZoneInfo.ConvertTime(now, zone);
+        DateTimeOffset local = TimeZoneInfo.ConvertTime(at, zone);
+        DateTimeOffset today = TimeZoneInfo.ConvertTime(now, zone);
 
         return local.Date == today.Date
             ? local.ToString("HH:mm", CultureInfo.InvariantCulture)

@@ -31,21 +31,21 @@ public sealed class ResourceSampler
     /// </summary>
     public ResourceReading Take(ProcessTable table, IEnumerable<int> sessionRoots)
     {
-        var previous = _previous;
-        var wall = previous is null ? 0 : (table.CapturedUtc - previous.CapturedUtc).Ticks;
-        var hasRates = wall > 0;
-        var since = previous?.CapturedUtc.ToFileTime() ?? long.MaxValue;
-        var rates = new Dictionary<int, (double Cpu, double Io)>();
-        var processes = new Dictionary<int, ProcessCounters>();
-        var children = new Dictionary<int, List<ProcessCounters>>();
+        ProcessTable? previous = _previous;
+        long wall = previous is null ? 0 : (table.CapturedUtc - previous.CapturedUtc).Ticks;
+        bool hasRates = wall > 0;
+        long since = previous?.CapturedUtc.ToFileTime() ?? long.MaxValue;
+        Dictionary<int, (double Cpu, double Io)> rates = new Dictionary<int, (double Cpu, double Io)>();
+        Dictionary<int, ProcessCounters> processes = new Dictionary<int, ProcessCounters>();
+        Dictionary<int, List<ProcessCounters>> children = new Dictionary<int, List<ProcessCounters>>();
 
-        foreach (var process in table.Processes)
+        foreach (ProcessCounters process in table.Processes)
         {
             processes[process.ProcessId] = process;
 
             if (process.ProcessId != process.ParentProcessId)
             {
-                if (!children.TryGetValue(process.ParentProcessId, out var siblings))
+                if (!children.TryGetValue(process.ParentProcessId, out List<ProcessCounters>? siblings))
                 {
                     siblings = [];
                     children[process.ParentProcessId] = siblings;
@@ -60,9 +60,9 @@ public sealed class ResourceSampler
             }
         }
 
-        var reading = new ResourceReading(
+        ResourceReading reading = new ResourceReading(
             new MachineResources(0, 0, 0, 0), hasRates, processes, children, rates);
-        var machine = hasRates
+        MachineResources machine = hasRates
             ? new MachineResources(
                 Busy(previous!, table),
                 Share(table, rates, Defender),
@@ -83,7 +83,7 @@ public sealed class ResourceSampler
         long cpu;
         long io;
 
-        if (_previousByKey.TryGetValue((process.ProcessId, process.CreateTime), out var before))
+        if (_previousByKey.TryGetValue((process.ProcessId, process.CreateTime), out ProcessCounters? before))
         {
             cpu = Math.Max(0, process.CpuTicks - before.CpuTicks);
             io = Math.Max(0, process.IoOperations - before.IoOperations);
@@ -103,7 +103,7 @@ public sealed class ResourceSampler
 
     private static double Busy(ProcessTable before, ProcessTable now)
     {
-        var total = now.BusyAndIdleTicks - before.BusyAndIdleTicks;
+        long total = now.BusyAndIdleTicks - before.BusyAndIdleTicks;
 
         return total <= 0 ? 0 : Math.Clamp(100.0 * (1 - (double)(now.IdleTicks - before.IdleTicks) / total), 0, 100);
     }
@@ -111,7 +111,7 @@ public sealed class ResourceSampler
     private static double Share(ProcessTable table, Dictionary<int, (double Cpu, double Io)> rates, IReadOnlySet<string> names) =>
         table.Processes
             .Where(process => names.Contains(process.Name))
-            .Sum(process => rates.TryGetValue(process.ProcessId, out var rate) ? rate.Cpu : 0);
+            .Sum(process => rates.TryGetValue(process.ProcessId, out (double Cpu, double Io) rate) ? rate.Cpu : 0);
 
     private static double Sessions(
         ResourceReading reading, IEnumerable<int> roots, Dictionary<int, (double Cpu, double Io)> rates) =>
@@ -120,5 +120,5 @@ public sealed class ResourceSampler
             .Where(root => reading.Session(root) is not null)
             .SelectMany(reading.Tree)
             .DistinctBy(process => process.ProcessId)
-            .Sum(process => rates.TryGetValue(process.ProcessId, out var rate) ? rate.Cpu : 0);
+            .Sum(process => rates.TryGetValue(process.ProcessId, out (double Cpu, double Io) rate) ? rate.Cpu : 0);
 }

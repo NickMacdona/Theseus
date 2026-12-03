@@ -4,8 +4,8 @@ namespace Theseus.Model.Links;
 
 /// <summary>
 /// A Chains row's state and the rules the panel's filters use (chains-panel-at-scale criteria 8 and 12). Active is the
-/// board's own Show active only rule (Nigel, 2026-11-24), so the one word means one thing in both places; completed is
-/// Done or archived, never merely stopped (Nigel, 2026-11-25).
+/// board's own Show active only rule, so the one word means one thing in both places; completed is
+/// Done or archived, never merely stopped.
 /// </summary>
 public static class ChainRowStates
 {

@@ -35,7 +35,7 @@ public class HookQuestionTests
     {
         Stop(Said("All green.\n\nShall I push the branch?"));
 
-        var guess = _store.Read(SessionId)!;
+        OwnerQuestion guess = _store.Read(SessionId)!;
 
         Assert.That((guess.Text, guess.IsGuess, guess.AskedUtc), Is.EqualTo(("Shall I push the branch?", true, Nine)));
     }

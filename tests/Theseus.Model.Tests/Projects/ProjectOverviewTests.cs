@@ -28,7 +28,7 @@ public class ProjectOverviewTests
     [Test]
     public void ARoundedProject_SaysWhichRound_WhatMoves_HowManyThingsWait_AndWhatEarlierRoundsLeft()
     {
-        var overview = Bym();
+        ProjectOverview overview = Bym();
 
         Assert.That(overview.Sentence, Does.StartWith("Round 2 of 2, GUI parity: one build is under way and "));
         Assert.That(overview.Sentence, Does.Contain($"{Words(overview.Waits.Count)} things wait for you."));
@@ -38,7 +38,7 @@ public class ProjectOverviewTests
     [Test]
     public void ACountOfThingsWaiting_IsTheCountOfTheListThatAsksSomethingOfYou()
     {
-        var overview = Bym();
+        ProjectOverview overview = Bym();
 
         Assert.That(overview.Waits, Has.Count.GreaterThan(1));
         Assert.That(overview.Sentence, Does.Contain($"{Words(overview.Waits.Count)} things wait for you"),
@@ -51,7 +51,7 @@ public class ProjectOverviewTests
         // git-22, 2026-11-23: Theseus starts checks itself; Nigel only confirms or rejects their reports. The line that
         // asked him to press Start the checks… made the sentence say "nothing waits" beside "Waits for you (1)" (walkthrough
         // row 14).
-        var overview = Bym();
+        ProjectOverview overview = Bym();
 
         Assert.That(overview.Waits.Select(wait => wait.Text), Has.None.Contains("Start the checks"));
         Assert.That(overview.Waits.Select(wait => wait.Button), Has.None.EqualTo("Start the checks…"));
@@ -66,7 +66,7 @@ public class ProjectOverviewTests
             new("verify-w2-2", "Verify: W2 (2)", "w2", false, "a copy: Verify: W2 checks the same build"),
         ];
 
-        var wait = ProjectOverview.For(WriteBym(_folder).File!, BymPieces(_folder), BymLinks(), [], 5, wrongVerifiers: wrong)
+        WaitItem wait = ProjectOverview.For(WriteBym(_folder).File!, BymPieces(_folder), BymLinks(), [], 5, wrongVerifiers: wrong)
             .Waits.Single(item => item.Kind == WaitKind.ClearVerifiers);
 
         Assert.That(wait.Text, Is.EqualTo(
@@ -79,7 +79,7 @@ public class ProjectOverviewTests
     public void AClearUp_IsANoticeUnderTheHeading_NotAWait()
     {
         const string notice = "Three cards were cleared up: stopped, archived, their reports rejected. Undo until 19:24 tomorrow.";
-        var overview = ProjectOverview.For(WriteBym(_folder).File!, BymPieces(_folder), BymLinks(), [], 5, clearUpNotice: notice);
+        ProjectOverview overview = ProjectOverview.For(WriteBym(_folder).File!, BymPieces(_folder), BymLinks(), [], 5, clearUpNotice: notice);
 
         Assert.That(overview.ClearUpNotice, Is.EqualTo(notice));
         Assert.That(overview.Waits.Select(wait => wait.Text), Has.None.EqualTo(notice),
@@ -89,9 +89,9 @@ public class ProjectOverviewTests
     [Test]
     public void WhatIsUnderWay_IsSaid_AsksNothing_AndIsNotCountedAsAWait()
     {
-        var file = WriteBym(_folder).File!;
-        var without = ProjectOverview.For(file, BymPieces(_folder), BymLinks(), [], 5).Sentence;
-        var overview = ProjectOverview.For(file, BymPieces(_folder), BymLinks(), [], 5, underway: ["Writing scenarios for five builds…"]);
+        ProjectFile file = WriteBym(_folder).File!;
+        string without = ProjectOverview.For(file, BymPieces(_folder), BymLinks(), [], 5).Sentence;
+        ProjectOverview overview = ProjectOverview.For(file, BymPieces(_folder), BymLinks(), [], 5, underway: ["Writing scenarios for five builds…"]);
 
         Assert.That(overview.Underway, Is.EqualTo(new[] { "Writing scenarios for five builds…" }));
         Assert.That(overview.Waits.Select(wait => wait.Text), Has.None.EqualTo("Writing scenarios for five builds…"),
@@ -102,9 +102,9 @@ public class ProjectOverviewTests
     [Test]
     public void TheUndoLine_IsNotCountedAsAThingThatWaits()
     {
-        var file = WriteBym(_folder).File!;
-        var without = ProjectOverview.For(file, BymPieces(_folder), BymLinks(), [], 5).Sentence;
-        var with = ProjectOverview.For(file, BymPieces(_folder), BymLinks(), [], 5, clearUpNotice: "Three cards were cleared up.").Sentence;
+        ProjectFile file = WriteBym(_folder).File!;
+        string without = ProjectOverview.For(file, BymPieces(_folder), BymLinks(), [], 5).Sentence;
+        string with = ProjectOverview.For(file, BymPieces(_folder), BymLinks(), [], 5, clearUpNotice: "Three cards were cleared up.").Sentence;
 
         Assert.That(with, Is.EqualTo(without), "review of item 5, S7: the project read \"One thing waits for you\" until a restart");
     }
@@ -112,7 +112,7 @@ public class ProjectOverviewTests
     [Test]
     public void ARejectedReport_NoLongerWaitsForYou()
     {
-        var links = BymLinks().Select(link => link.Kind == LinkKind.ReportsBack && link.From == "w2"
+        List<Link> links = BymLinks().Select(link => link.Kind == LinkKind.ReportsBack && link.From == "w2"
             ? link with
             {
                 LatestReport = new LinkReport(DateTimeOffset.UnixEpoch, "s", "report.md", "done", null),
@@ -127,9 +127,9 @@ public class ProjectOverviewTests
     [Test]
     public void APiecesWaitItem_RepeatsTheWordsOfItsBoxsWhoActsLine()
     {
-        var pieces = BymPieces(_folder);
-        var asking = pieces.Single(piece => piece.Name == "bym-mcp-gui-search-reads");
-        var wait = Bym().Waits.Single(item => item.Kind == WaitKind.Answer);
+        IReadOnlyList<PieceOfWork> pieces = BymPieces(_folder);
+        PieceOfWork asking = pieces.Single(piece => piece.Name == "bym-mcp-gui-search-reads");
+        WaitItem wait = Bym().Waits.Single(item => item.Kind == WaitKind.Answer);
 
         Assert.That(wait.Text, Is.EqualTo($"{asking.Title}: {asking.Status.WhoActs}"));
     }
@@ -137,12 +137,12 @@ public class ProjectOverviewTests
     [Test]
     public void AReportWaitingForConfirmation_AndAPendingProposal_WaitForYou()
     {
-        var links = BymLinks().Select(link => link.Kind == LinkKind.ReportsBack && link.From == "w2"
+        List<Link> links = BymLinks().Select(link => link.Kind == LinkKind.ReportsBack && link.From == "w2"
             ? link with { LatestReport = new LinkReport(DateTimeOffset.UnixEpoch, "s", "report.md", "done", null) }
             : link).ToList();
-        var proposal = new WorkstreamProposal("p1", ProposalStatus.Pending, SpecCard, "s",
+        WorkstreamProposal proposal = new WorkstreamProposal("p1", ProposalStatus.Pending, SpecCard, "s",
             new ProposalRequest("A follow-up", "brief.md", false, null, "done", [], null), [], DateTimeOffset.UnixEpoch);
-        var waits = Bym(links, [proposal]).Waits;
+        IReadOnlyList<WaitItem> waits = Bym(links, [proposal]).Waits;
 
         Assert.That(waits.Single(wait => wait.Kind == WaitKind.ConfirmReport).Text, Does.StartWith("Config P5 refusal reported back"));
         Assert.That(waits.Single(wait => wait.Kind == WaitKind.Proposal).Text, Does.Contain("proposes a new piece of work, A follow-up"));
@@ -151,12 +151,12 @@ public class ProjectOverviewTests
     [Test]
     public void ACriterionWaitingOnTheOwner_IsListed_AndOneWaitingOnWorkIsNot()
     {
-        var text = TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: Data protection\n"
+        string text = TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: Data protection\n"
             + "- [ ] D7 recorded.\n      Waiting: owner: take D7 to the DPO\n- [ ] P6 recorded.\n      Waiting: work: write it up\n"
             + "- [ ] No note.\n\n**Pipeline:** freeform\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n");
-        var file = ProjectFileReader.Read("p", text).File!;
+        ProjectFile file = ProjectFileReader.Read("p", text).File!;
 
-        var waits = ProjectOverview.For(file, [], [], [], 0).Waits;
+        IReadOnlyList<WaitItem> waits = ProjectOverview.For(file, [], [], [], 0).Waits;
 
         Assert.That(waits.Select(wait => wait.Text), Is.EqualTo(new[]
         {
@@ -168,13 +168,13 @@ public class ProjectOverviewTests
     [Test]
     public void AVerifierStoppedAtAPrompt_WaitsForTheOwner_NamingItAndWhatItAsks_WithFocus()
     {
-        var file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P")).File!;
-        var verifier = new PieceCard("verify-a", "Verify: A", "#2f80ed", SessionLifecycle.NeedsAttention, Role: WorkstreamRole.Verifier)
+        ProjectFile file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P")).File!;
+        PieceCard verifier = new PieceCard("verify-a", "Verify: A", "#2f80ed", SessionLifecycle.NeedsAttention, Role: WorkstreamRole.Verifier)
         {
             Prompt = new PermissionPrompt("s", "Claude needs your permission to use Bash", DateTimeOffset.UnixEpoch),
         };
 
-        var waits = ProjectOverview.For(file, [], [], [], 0, others: [verifier, new PieceCard("verify-b", "Verify: B", "#2f80ed", SessionLifecycle.Running)]).Waits;
+        IReadOnlyList<WaitItem> waits = ProjectOverview.For(file, [], [], [], 0, others: [verifier, new PieceCard("verify-b", "Verify: B", "#2f80ed", SessionLifecycle.Running)]).Waits;
 
         Assert.That(waits.Select(wait => (wait.Kind, wait.Text, wait.CardKey)), Is.EqualTo(new[]
         {
@@ -185,13 +185,13 @@ public class ProjectOverviewTests
     [Test]
     public void AStoppedVerifierWithAnAskedQuestion_StillWaitsForTheOwner_ToAnswerHere()
     {
-        var file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P")).File!;
-        var verifier = new PieceCard("verify-a", "Verify: A", "#2f80ed", SessionLifecycle.Ended, Role: WorkstreamRole.Verifier)
+        ProjectFile file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P")).File!;
+        PieceCard verifier = new PieceCard("verify-a", "Verify: A", "#2f80ed", SessionLifecycle.Ended, Role: WorkstreamRole.Verifier)
         {
             Question = new OwnerQuestion("s", "Which route?", IsGuess: false, DateTimeOffset.UnixEpoch) { Options = ["A", "B"] },
         };
 
-        var waits = ProjectOverview.For(file, [], [], [], 0, others: [verifier]).Waits;
+        IReadOnlyList<WaitItem> waits = ProjectOverview.For(file, [], [], [], 0, others: [verifier]).Waits;
 
         Assert.That(waits.Select(wait => (wait.Kind, wait.Text, wait.CardKey)), Is.EqualTo(new[]
         {
@@ -202,8 +202,8 @@ public class ProjectOverviewTests
     [Test]
     public void AnAnswerGivenOnTheBoard_IsSaidAsOnItsWay_NotAsAWait()
     {
-        var file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P")).File!;
-        var verifier = new PieceCard("verify-a", "Verify: A", "#2f80ed", SessionLifecycle.Ended, Role: WorkstreamRole.Verifier)
+        ProjectFile file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P")).File!;
+        PieceCard verifier = new PieceCard("verify-a", "Verify: A", "#2f80ed", SessionLifecycle.Ended, Role: WorkstreamRole.Verifier)
         {
             Question = new OwnerQuestion("s", "Which route?", IsGuess: false, DateTimeOffset.UnixEpoch)
             {
@@ -212,7 +212,7 @@ public class ProjectOverviewTests
             },
         };
 
-        var overview = ProjectOverview.For(file, [], [], [], 0, others: [verifier]);
+        ProjectOverview overview = ProjectOverview.For(file, [], [], [], 0, others: [verifier]);
 
         Assert.That(overview.Waits, Is.Empty, "it asks nothing of him, so it is not among the waits (1.6b point 3c)");
         Assert.That(overview.Underway, Is.EqualTo(new[] { "Verify: A: answered, waiting to be delivered: your answer is on its way." }));
@@ -221,9 +221,9 @@ public class ProjectOverviewTests
     [Test]
     public void ABuildAwaitingItsCheck_WhoseSessionWorksOn_IsMoving()
     {
-        var reading = WriteBym(_folder);
-        var pieces = BymPieces(_folder, live: false).ToList();
-        var index = pieces.FindIndex(piece => piece.Status.State == StageNodeState.HoldoutsNotRun && piece.IsCurrentPiece && piece.Card is not null);
+        ProjectFileReading reading = WriteBym(_folder);
+        List<PieceOfWork> pieces = BymPieces(_folder, live: false).ToList();
+        int index = pieces.FindIndex(piece => piece.Status.State == StageNodeState.HoldoutsNotRun && piece.IsCurrentPiece && piece.Card is not null);
         pieces[index] = pieces[index] with { Card = pieces[index].Card! with { Lifecycle = Theseus.Model.Domain.SessionLifecycle.Running } };
 
         Assert.That(pieces[index].Status.State, Is.EqualTo(StageNodeState.HoldoutsNotRun));
@@ -234,10 +234,10 @@ public class ProjectOverviewTests
     [Test]
     public void AOneRoundProject_OmitsTheRoundClause_AndNamesWhatIsMoving()
     {
-        var reading = WriteTheseus(_folder);
-        var pieces = TheseusPieces(_folder);
+        ProjectFileReading reading = WriteTheseus(_folder);
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder);
 
-        var sentence = ProjectOverview.For(reading.File!, pieces, [], [], 0).Sentence;
+        string sentence = ProjectOverview.For(reading.File!, pieces, [], [], 0).Sentence;
 
         Assert.That(sentence, Does.Not.Contain("Round"));
         Assert.That(sentence, Is.EqualTo("Being built: “projects in use”; under way: “the project view made obvious (design)”. Nothing waits for you."),
@@ -247,7 +247,7 @@ public class ProjectOverviewTests
     [Test]
     public void ThePhaseStrip_HasOneCellPerPhase_PassedUnderWayNotStartedOrNotPlanned()
     {
-        var cells = Bym().Phases;
+        IReadOnlyList<PhaseCell> cells = Bym().Phases;
 
         Assert.That(cells.Select(cell => (cell.Title, cell.Line)), Is.EqualTo(new[]
         {
@@ -270,7 +270,7 @@ public class ProjectOverviewTests
     [Test]
     public void EachRound_HasOneLineOfWhatItDid()
     {
-        var lines = Bym().RoundLines;
+        IReadOnlyDictionary<int, string> lines = Bym().RoundLines;
 
         Assert.That(lines.Keys, Is.EqualTo(new[] { 1, 2 }));
         Assert.That(lines[2], Does.StartWith("Four pieces of work: "));

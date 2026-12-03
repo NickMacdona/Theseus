@@ -24,12 +24,12 @@ public class WorktreePreparerTests
     [Test]
     public void ACardSpanningTwoRepos_GetsAWorktreeInEach_OnOneBranch_OffThePrimary()
     {
-        var alpha = _scratch.Repo("alpha");
-        var beta = _scratch.Repo("beta");
+        string alpha = _scratch.Repo("alpha");
+        string beta = _scratch.Repo("beta");
         _scratch.RemoteBranch(alpha, Primary);
         _scratch.RemoteBranch(beta, Primary);
 
-        var prepared = Prepare("alpha, beta");
+        WorktreePreparation prepared = Prepare("alpha, beta");
 
         Assert.That(prepared.Refusal, Is.Null);
         Assert.That(prepared.Folders, Is.EqualTo(new[] { Folder("alpha"), Folder("beta") }));
@@ -45,7 +45,7 @@ public class WorktreePreparerTests
     {
         _scratch.Repo("alpha");
 
-        var prepared = Prepare("alpha");
+        WorktreePreparation prepared = Prepare("alpha");
 
         Assert.That(prepared.Refusal, Is.Null);
         Assert.That(MergeBase(Folder("alpha"), "origin/main"), Is.True);
@@ -54,7 +54,7 @@ public class WorktreePreparerTests
     [Test]
     public void ABranchOnlyOnTheOrigin_IsCheckedOutTrackingIt()
     {
-        var alpha = _scratch.Repo("alpha");
+        string alpha = _scratch.Repo("alpha");
         _scratch.RemoteBranch(alpha, Branch);
 
         Assert.That(Prepare("alpha").Refusal, Is.Null);
@@ -67,7 +67,7 @@ public class WorktreePreparerTests
         _scratch.Repo("alpha");
         Prepare("alpha");
 
-        var again = Prepare("alpha");
+        WorktreePreparation again = Prepare("alpha");
 
         Assert.That(again.Refusal, Is.Null);
         Assert.That(again.Repos.Single().Kind, Is.EqualTo(WorktreeKind.Adopted));
@@ -77,10 +77,10 @@ public class WorktreePreparerTests
     [Test]
     public void AWorktreeThereOnAnotherBranch_StopsTheStart_SayingSo()
     {
-        var alpha = _scratch.Repo("alpha");
+        string alpha = _scratch.Repo("alpha");
         _scratch.Must(alpha, "worktree", "add", "-b", "other", Folder("alpha"));
 
-        var prepared = Prepare("alpha");
+        WorktreePreparation prepared = Prepare("alpha");
 
         Assert.That(prepared.MayStart, Is.False);
         Assert.That(prepared.Refusal, Does.Contain("is on other, not nigel/feature"));
@@ -91,7 +91,7 @@ public class WorktreePreparerTests
     {
         _scratch.Repo("alpha");
 
-        var prepared = Prepare("alpha, missing");
+        WorktreePreparation prepared = Prepare("alpha, missing");
 
         Assert.That(prepared.MayStart, Is.False);
         Assert.That(prepared.Refusal, Does.Contain("No clone of missing was found in"));
@@ -103,11 +103,11 @@ public class WorktreePreparerTests
     [Test]
     public void ABranchCheckedOutElsewhere_IsAdoptedWhereItIs_AndNothingIsMade()
     {
-        var alpha = _scratch.Repo("alpha");
-        var elsewhere = Path.GetFullPath(Path.Combine(_scratch.Root, "elsewhere"));
+        string alpha = _scratch.Repo("alpha");
+        string elsewhere = Path.GetFullPath(Path.Combine(_scratch.Root, "elsewhere"));
         _scratch.Must(alpha, "worktree", "add", "-b", Branch, elsewhere);
 
-        var prepared = Prepare("alpha");
+        WorktreePreparation prepared = Prepare("alpha");
 
         Assert.That(prepared.Refusal, Is.Null);
         Assert.That(prepared.Repos.Single(), Is.EqualTo(new PreparedRepo("alpha", alpha, elsewhere, Branch, WorktreeKind.Adopted)));
@@ -117,7 +117,7 @@ public class WorktreePreparerTests
     [Test]
     public void TheBranchCheckedOutInTheCloneItself_StopsTheStart()
     {
-        var alpha = _scratch.Repo("alpha");
+        string alpha = _scratch.Repo("alpha");
         _scratch.Must(alpha, "switch", "-c", Branch);
 
         Assert.That(Prepare("alpha").Refusal, Does.Contain("is checked out in the clone"));
@@ -139,7 +139,7 @@ public class WorktreePreparerTests
     {
         _scratch.Repo("alpha");
 
-        var prepared = Prepare("alpha", branch);
+        WorktreePreparation prepared = Prepare("alpha", branch);
 
         Assert.That(prepared, Is.SameAs(WorktreePreparation.Nothing));
         Assert.That(Directory.Exists(_scratch.Worktrees), Is.False);
@@ -150,7 +150,7 @@ public class WorktreePreparerTests
     {
         _scratch.Repo("alpha");
 
-        var prepared = new WorktreePreparer(_scratch.Git).Prepare(
+        WorktreePreparation prepared = new WorktreePreparer(_scratch.Git).Prepare(
             new WorktreeRequest("feature", Branch, "alpha", null, null, Primary, null, _scratch.Worktrees));
 
         Assert.That(prepared, Is.SameAs(WorktreePreparation.Nothing));
@@ -159,7 +159,7 @@ public class WorktreePreparerTests
     [Test]
     public void AWorkedInPlaceRepo_IsGivenAsItsClone_WithNoWorktree_AndItsBranchSaid()
     {
-        var alpha = _scratch.Repo("alpha");
+        string alpha = _scratch.Repo("alpha");
         const string project = """
             ## Repos
 
@@ -168,7 +168,7 @@ public class WorktreePreparerTests
             | github/owner/alpha | code (worked in place, not in a worktree) | L0 |
             """;
 
-        var prepared = new WorktreePreparer(_scratch.Git).Prepare(
+        WorktreePreparation prepared = new WorktreePreparer(_scratch.Git).Prepare(
             new WorktreeRequest("feature", Branch, "alpha", project, null, Primary, _scratch.Clones, _scratch.Worktrees));
 
         Assert.That(prepared.Refusal, Is.Null);

@@ -26,7 +26,7 @@ public sealed class DispatchedSpecGates : ISpecGates
     /// <inheritdoc />
     public string? ReportAcceptance(string callerKey, string slug, string version, string ownerWords)
     {
-        var operation = _dispatcher.InvokeAsync(() => _inner.ReportAcceptance(callerKey, slug, version, ownerWords));
+        DispatcherOperation<string?> operation = _dispatcher.InvokeAsync(() => _inner.ReportAcceptance(callerKey, slug, version, ownerWords));
 
         if (operation.Wait(DispatchedWorkstreamControl.Wait) == DispatcherOperationStatus.Completed)
         {
@@ -40,7 +40,7 @@ public sealed class DispatchedSpecGates : ISpecGates
 
     private string? OnBoard(Func<string> call)
     {
-        var operation = _dispatcher.InvokeAsync(call);
+        DispatcherOperation<string> operation = _dispatcher.InvokeAsync(call);
 
         if (operation.Wait(DispatchedWorkstreamControl.Wait) == DispatcherOperationStatus.Completed)
         {

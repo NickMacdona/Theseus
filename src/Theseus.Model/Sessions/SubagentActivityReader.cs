@@ -43,14 +43,14 @@ public sealed class SubagentActivityReader
 
     private string? Locate(string sessionId)
     {
-        if (_located.TryGetValue(sessionId, out var known) && Directory.Exists(known))
+        if (_located.TryGetValue(sessionId, out string? known) && Directory.Exists(known))
         {
             return known;
         }
 
         try
         {
-            var found = Directory.Exists(_projects)
+            string? found = Directory.Exists(_projects)
                 ? Directory.EnumerateDirectories(_projects)
                     .Select(project => Path.Combine(project, sessionId, "subagents"))
                     .FirstOrDefault(Directory.Exists)

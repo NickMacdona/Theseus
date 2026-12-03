@@ -41,13 +41,13 @@ public sealed partial class ShellViewModel
         ArgumentNullException.ThrowIfNull(link);
 
         // Its recipient is told (1.1e AC 27a); in a project a stopped one is started with it (sessions-run-the-project 16a).
-        var confirmed = OwnerEvents.Confirmed(link.Kind, Board.Card(link.From)?.Title ?? link.From, link.Output);
+        string confirmed = OwnerEvents.Confirmed(link.Kind, Board.Card(link.From)?.Title ?? link.From, link.Output);
 
         // Only a report back starts its parent: accepting a hand-over tells the card it was for (review of PR 2, finding 3).
         if (!Tell(Board.Card(link.To), confirmed) && link.Kind == LinkKind.ReportsBack && Board.Card(link.To) is { } parent
             && ReportConfirmStart.StartsParent(parent.Workstream, parent.IsLive))
         {
-            var before = parent.Workstream;
+            Workstream before = parent.Workstream;
 
             if (before.IsPaused)
             {

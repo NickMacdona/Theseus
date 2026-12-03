@@ -16,7 +16,7 @@ public static partial class RepoEntries
             return [];
         }
 
-        var plain = Parenthesised().Replace(cell.Replace("`", string.Empty, StringComparison.Ordinal), string.Empty);
+        string plain = Parenthesised().Replace(cell.Replace("`", string.Empty, StringComparison.Ordinal), string.Empty);
 
         return [.. plain.Split(',')
             .Select(entry => entry.Trim().TrimEnd('/', '\\'))

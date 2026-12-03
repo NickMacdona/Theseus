@@ -36,7 +36,7 @@ public class SessionOpeningTests
     [Test]
     public void For_UsesTheConfiguredContinuationWhenThereIsOne()
     {
-        var opening = For(hasHistory: true,
+        string opening = For(hasHistory: true,
             continuePrompt: "Resume. Notes are in " + SessionOpening.HandoffPlaceholder + ".");
 
         Assert.That(opening, Does.Contain($"Resume. Notes are in {Handoff}."));
@@ -51,8 +51,8 @@ public class SessionOpeningTests
     [Test]
     public void For_KeepsTheStandingPreambleAheadOfEitherKindOfPrompt()
     {
-        var first = For(hasHistory: false, preamble: "House rules.");
-        var returning = For(hasHistory: true, preamble: "House rules.");
+        string first = For(hasHistory: false, preamble: "House rules.");
+        string returning = For(hasHistory: true, preamble: "House rules.");
 
         Assert.That(first.IndexOf("House rules.", StringComparison.Ordinal),
             Is.LessThan(first.IndexOf(Original, StringComparison.Ordinal)));
@@ -90,7 +90,7 @@ public class SessionOpeningTests
     [Test]
     public void HasHistory_IsFalseForAVerifier_SoEveryRunOpensWithItsOwnPrompt()
     {
-        var verifier = Workstream("session-1") with { Role = WorkstreamRole.Verifier };
+        Workstream verifier = Workstream("session-1") with { Role = WorkstreamRole.Verifier };
 
         Assert.That(SessionOpening.HasHistory(verifier, handoffExists: true), Is.False);
     }
@@ -98,7 +98,7 @@ public class SessionOpeningTests
     [Test]
     public void HasHistory_IsFalseForAScenarioWriter_SoEveryRunOpensWithItsOwnPrompt()
     {
-        var writer = Workstream("session-1") with { Role = WorkstreamRole.ScenarioWriter };
+        Workstream writer = Workstream("session-1") with { Role = WorkstreamRole.ScenarioWriter };
 
         Assert.That(SessionOpening.HasHistory(writer, handoffExists: true), Is.False);
     }
@@ -114,7 +114,7 @@ public class SessionOpeningTests
     [Test]
     public void For_SaysSoWhenTheHandoffItNamesIsNotThere()
     {
-        var opening = For(hasHistory: true, handoffExists: false);
+        string opening = For(hasHistory: true, handoffExists: false);
 
         Assert.That(opening, Does.Contain(Handoff));
         Assert.That(opening, Does.Contain("does not exist"));
@@ -138,8 +138,8 @@ public class SessionOpeningTests
     [Test]
     public void For_PutsAWorkstreamsOwnInstructionsAfterEverythingTheBoardSays()
     {
-        var first = WithOwnInstructions("Own words.", hasHistory: false, preamble: "House rules.");
-        var returning = WithOwnInstructions("Own words.", hasHistory: true, preamble: "House rules.");
+        string first = WithOwnInstructions("Own words.", hasHistory: false, preamble: "House rules.");
+        string returning = WithOwnInstructions("Own words.", hasHistory: true, preamble: "House rules.");
 
         Assert.That(first.IndexOf("Own words.", StringComparison.Ordinal),
             Is.GreaterThan(first.IndexOf(Original, StringComparison.Ordinal)));
@@ -152,7 +152,7 @@ public class SessionOpeningTests
     [Test]
     public void For_FillsInTheHandoffInAWorkstreamsOwnInstructions()
     {
-        var opening = WithOwnInstructions("Also skim " + SessionOpening.HandoffPlaceholder + ".", hasHistory: true);
+        string opening = WithOwnInstructions("Also skim " + SessionOpening.HandoffPlaceholder + ".", hasHistory: true);
 
         Assert.That(opening, Does.Contain($"Also skim {Handoff}."));
     }
@@ -166,7 +166,7 @@ public class SessionOpeningTests
     [Test]
     public void For_OpensWithTheIdentityWordingFromSettings()
     {
-        var opening = SessionOpening.For(null, null, Workstream("session-1"), hasHistory: true, Handoff,
+        string opening = SessionOpening.For(null, null, Workstream("session-1"), hasHistory: true, Handoff,
             handoffExists: true, identityTemplate: "I am {key}.");
 
         Assert.That(opening, Does.StartWith("I am contact-forms."));
@@ -177,8 +177,8 @@ public class SessionOpeningTests
     [Test]
     public void ForResume_SaysWhenTheSessionWasResumedAndNothingTheSessionAlreadyKnows()
     {
-        var opening = SessionOpening.ForResume(Workstream("session-1"), ResumedAt, Handoff);
-        var local = ResumedAt.ToLocalTime();
+        string opening = SessionOpening.ForResume(Workstream("session-1"), ResumedAt, Handoff);
+        DateTimeOffset local = ResumedAt.ToLocalTime();
 
         Assert.That(opening, Does.StartWith($"{SessionOpening.ResumedPrefix}{local:HH:mm} on {local:yyyy-MM-dd}."));
         Assert.That(opening, Does.Not.Contain("You are the"), "a resumed conversation knows which workstream it is");
@@ -191,9 +191,9 @@ public class SessionOpeningTests
     [Test]
     public void ForResume_StillGivesAWorkstreamItsOwnEveryStartInstructions()
     {
-        var workstream = Workstream("session-1") with { EveryStartPrompt = "Also skim " + SessionOpening.HandoffPlaceholder + "." };
+        Workstream workstream = Workstream("session-1") with { EveryStartPrompt = "Also skim " + SessionOpening.HandoffPlaceholder + "." };
 
-        var opening = SessionOpening.ForResume(workstream, ResumedAt, Handoff);
+        string opening = SessionOpening.ForResume(workstream, ResumedAt, Handoff);
 
         Assert.That(opening, Does.EndWith($"Also skim {Handoff}."));
     }
@@ -202,9 +202,9 @@ public class SessionOpeningTests
     [TestCase(true)]
     public void For_GivesTheRelatedWorkstreamsBeforeTheWorkstreamsOwnInstructions(bool hasHistory)
     {
-        var workstream = Workstream("session-1") with { EveryStartPrompt = "Own instructions." };
+        Workstream workstream = Workstream("session-1") with { EveryStartPrompt = "Own instructions." };
 
-        var opening = SessionOpening.For(null, null, workstream, hasHistory, Handoff, handoffExists: true,
+        string opening = SessionOpening.For(null, null, workstream, hasHistory, Handoff, handoffExists: true,
             related: "Related workstreams (from the Theseus board):");
 
         Assert.That(opening, Does.Contain("Related workstreams"));
@@ -215,7 +215,7 @@ public class SessionOpeningTests
     [Test]
     public void ForResume_GivesWhatChangedInItsLinks()
     {
-        var opening = SessionOpening.ForResume(Workstream("session-1"), ResumedAt, Handoff,
+        string opening = SessionOpening.ForResume(Workstream("session-1"), ResumedAt, Handoff,
             related: "- Since your last session: Nigel accepted the output of \"Token spike\".");
 
         Assert.That(opening, Does.Contain("Since your last session"));
@@ -224,7 +224,7 @@ public class SessionOpeningTests
     [Test]
     public void ForResume_IsOneLineForAWorkstreamWithNoInstructionsOfItsOwn()
     {
-        var opening = SessionOpening.ForResume(Workstream("session-1") with { EveryStartPrompt = "  " }, ResumedAt, Handoff);
+        string opening = SessionOpening.ForResume(Workstream("session-1") with { EveryStartPrompt = "  " }, ResumedAt, Handoff);
 
         Assert.That(opening, Does.Not.Contain(Environment.NewLine));
         Assert.That(opening, Does.EndWith("carry on where you left off."));

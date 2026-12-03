@@ -15,9 +15,9 @@ public class ProjectStopsTests
     [Test]
     public void Stop_SwitchesTheQueueOff_AndRemembersItWasOn()
     {
-        var settings = TheseusSettings.Default with { Duties = TheseusSettings.Default.Duties with { QueueProjects = ["bug-fixing"] } };
+        TheseusSettings settings = TheseusSettings.Default with { Duties = TheseusSettings.Default.Duties with { QueueProjects = ["bug-fixing"] } };
 
-        var stopped = ProjectStops.Stop(settings, "bug-fixing", new ProjectStopping(Nine) { PendingLockCards = ["a"] });
+        TheseusSettings stopped = ProjectStops.Stop(settings, "bug-fixing", new ProjectStopping(Nine) { PendingLockCards = ["a"] });
 
         Assert.Multiple(() =>
         {
@@ -30,10 +30,10 @@ public class ProjectStopsTests
     [Test]
     public void Resume_PutsTheQueueBackOnlyIfItWasOn_AndReturnsWhatTheStopPaused()
     {
-        var settings = ProjectStops.Stop(TheseusSettings.Default with { Duties = TheseusSettings.Default.Duties with { QueueProjects = ["theseus"] } }, "theseus",
+        TheseusSettings settings = ProjectStops.Stop(TheseusSettings.Default with { Duties = TheseusSettings.Default.Duties with { QueueProjects = ["theseus"] } }, "theseus",
             new ProjectStopping(Nine) { PausedDuties = ["d1"] });
 
-        var (resumed, stopping) = ProjectStops.Resume(settings, "theseus");
+        (TheseusSettings? resumed, ProjectStopping? stopping) = ProjectStops.Resume(settings, "theseus");
 
         Assert.Multiple(() =>
         {
@@ -46,9 +46,9 @@ public class ProjectStopsTests
     [Test]
     public void Resume_OfAProjectWhoseQueueWasOff_LeavesItOff()
     {
-        var settings = ProjectStops.Stop(TheseusSettings.Default, "theseus", new ProjectStopping(Nine));
+        TheseusSettings settings = ProjectStops.Stop(TheseusSettings.Default, "theseus", new ProjectStopping(Nine));
 
-        var (resumed, _) = ProjectStops.Resume(settings, "theseus");
+        (TheseusSettings? resumed, _) = ProjectStops.Resume(settings, "theseus");
 
         Assert.That(resumed.Duties.QueueIsOn("theseus"), Is.False);
     }
@@ -56,9 +56,9 @@ public class ProjectStopsTests
     [Test]
     public void Resume_OfAProjectNotStopped_ChangesNothing()
     {
-        var settings = TheseusSettings.Default;
+        TheseusSettings settings = TheseusSettings.Default;
 
-        var (resumed, stopping) = ProjectStops.Resume(settings, "theseus");
+        (TheseusSettings? resumed, ProjectStopping? stopping) = ProjectStops.Resume(settings, "theseus");
 
         Assert.Multiple(() =>
         {
@@ -70,9 +70,9 @@ public class ProjectStopsTests
     [Test]
     public void Released_TakesCardsOffThePendingList_AndKeepsTheStop()
     {
-        var settings = ProjectStops.Stop(TheseusSettings.Default, "theseus", new ProjectStopping(Nine) { PendingLockCards = ["a", "b"] });
+        TheseusSettings settings = ProjectStops.Stop(TheseusSettings.Default, "theseus", new ProjectStopping(Nine) { PendingLockCards = ["a", "b"] });
 
-        var after = ProjectStops.Released(settings, "theseus", ["A"]);
+        TheseusSettings after = ProjectStops.Released(settings, "theseus", ["A"]);
 
         Assert.That(ProjectStops.Of(after, "theseus")!.PendingLockCards, Is.EqualTo(new[] { "b" }));
     }
@@ -80,10 +80,10 @@ public class ProjectStopsTests
     [Test]
     public void Resume_WhileLocksAreStillToRelease_KeepsThemPending_ButTheProjectIsNoLongerStopped()
     {
-        var settings = ProjectStops.Stop(TheseusSettings.Default, "theseus", new ProjectStopping(Nine) { PendingLockCards = ["a"], PausedDuties = ["d1"] });
+        TheseusSettings settings = ProjectStops.Stop(TheseusSettings.Default, "theseus", new ProjectStopping(Nine) { PendingLockCards = ["a"], PausedDuties = ["d1"] });
 
-        var (resumed, stopping) = ProjectStops.Resume(settings, "theseus");
-        var (again, nothing) = ProjectStops.Resume(resumed, "theseus");
+        (TheseusSettings? resumed, ProjectStopping? stopping) = ProjectStops.Resume(settings, "theseus");
+        (TheseusSettings? again, ProjectStopping? nothing) = ProjectStops.Resume(resumed, "theseus");
 
         Assert.Multiple(() =>
         {
@@ -98,10 +98,10 @@ public class ProjectStopsTests
     [Test]
     public void Released_OfTheLastPendingCardOfAResumedProject_ForgetsTheStop()
     {
-        var settings = ProjectStops.Resume(
+        TheseusSettings settings = ProjectStops.Resume(
             ProjectStops.Stop(TheseusSettings.Default, "theseus", new ProjectStopping(Nine) { PendingLockCards = ["a"] }), "theseus").Settings;
 
-        var after = ProjectStops.Released(settings, "theseus", ["a"]);
+        TheseusSettings after = ProjectStops.Released(settings, "theseus", ["a"]);
 
         Assert.That(ProjectStops.Of(after, "theseus"), Is.Null);
     }
@@ -109,7 +109,7 @@ public class ProjectStopsTests
     [Test]
     public void IsStopped_IsTrueFromStopUntilStart()
     {
-        var settings = ProjectStops.Stop(TheseusSettings.Default, "theseus", new ProjectStopping(Nine));
+        TheseusSettings settings = ProjectStops.Stop(TheseusSettings.Default, "theseus", new ProjectStopping(Nine));
 
         Assert.Multiple(() =>
         {

@@ -21,7 +21,7 @@ public static class StopRequestPath
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
 
-        return Guid.TryParseExact(sessionId, "D", out var id)
+        return Guid.TryParseExact(sessionId, "D", out Guid id)
             ? Path.Combine(root, folder, $"{id:D}.json")
             : null;
     }

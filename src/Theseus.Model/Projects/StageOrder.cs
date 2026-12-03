@@ -9,9 +9,9 @@ internal static class StageOrder
     /// <summary>The index of the first To do stage after the last Done one, or -1 when there is none.</summary>
     public static int NextToDo<T>(IReadOnlyList<T> stages, Func<T, StageNodeState> stateOf)
     {
-        var lastDone = -1;
+        int lastDone = -1;
 
-        for (var index = 0; index < stages.Count; index++)
+        for (int index = 0; index < stages.Count; index++)
         {
             if (stateOf(stages[index]) == StageNodeState.Done)
             {
@@ -19,7 +19,7 @@ internal static class StageOrder
             }
         }
 
-        for (var index = lastDone + 1; index < stages.Count; index++)
+        for (int index = lastDone + 1; index < stages.Count; index++)
         {
             if (stateOf(stages[index]) == StageNodeState.ToDo)
             {

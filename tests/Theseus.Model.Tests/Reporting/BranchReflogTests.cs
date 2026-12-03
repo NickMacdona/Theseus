@@ -26,7 +26,7 @@ public class BranchReflogTests
     [Test]
     public void AReflog_GivesTheCut_TheCommits_AndTheMerges()
     {
-        var entries = BranchReflog.Parse(Reflog);
+        IReadOnlyList<BranchReflogEntry> entries = BranchReflog.Parse(Reflog);
 
         Assert.That(entries.Select(entry => entry.Kind), Is.EqualTo(new[]
         {
@@ -45,7 +45,7 @@ public class BranchReflogTests
     [Test]
     public void AFastForward_IsNamedAsOne()
     {
-        var entry = BranchReflog.Parse("f1\tb@{2026-11-26T15:30:00Z}\tmerge origin/develop: Fast-forward\n").Single();
+        BranchReflogEntry entry = BranchReflog.Parse("f1\tb@{2026-11-26T15:30:00Z}\tmerge origin/develop: Fast-forward\n").Single();
 
         Assert.That(entry is { Kind: BranchReflogKind.FastForward, Detail: "origin/develop" }, Is.True);
     }
@@ -53,7 +53,7 @@ public class BranchReflogTests
     [Test]
     public void APull_IsReadAsAMergeOrFastForward()
     {
-        var entries = BranchReflog.Parse("f2\tb@{2026-11-26T15:30:00Z}\tpull: Fast-forward\nf3\tb@{2026-11-26T15:31:00Z}\tpull: Merge made by the 'ort' strategy.\n");
+        IReadOnlyList<BranchReflogEntry> entries = BranchReflog.Parse("f2\tb@{2026-11-26T15:30:00Z}\tpull: Fast-forward\nf3\tb@{2026-11-26T15:31:00Z}\tpull: Merge made by the 'ort' strategy.\n");
 
         Assert.That(entries.Select(entry => entry.Kind), Is.EqualTo(new[] { BranchReflogKind.FastForward, BranchReflogKind.Merge }));
     }
@@ -61,7 +61,7 @@ public class BranchReflogTests
     [Test]
     public void AnythingElse_IsKeptAsOther_AndNotCounted()
     {
-        var entry = BranchReflog.Parse("f4\tb@{2026-11-26T15:30:00Z}\treset: moving to HEAD~1\n").Single();
+        BranchReflogEntry entry = BranchReflog.Parse("f4\tb@{2026-11-26T15:30:00Z}\treset: moving to HEAD~1\n").Single();
 
         Assert.That(entry.Kind, Is.EqualTo(BranchReflogKind.Other));
     }
@@ -69,7 +69,7 @@ public class BranchReflogTests
     [Test]
     public void OnlyEntriesInTheWindow_AreTheMovement()
     {
-        var movement = BranchMovement.Of("repo", "owner/fix-thing", BranchReflog.Parse(Reflog), From, To);
+        BranchMovement movement = BranchMovement.Of("repo", "owner/fix-thing", BranchReflog.Parse(Reflog), From, To);
 
         Assert.Multiple(() =>
         {
@@ -84,7 +84,7 @@ public class BranchReflogTests
     [Test]
     public void ABranchThatDidNotMove_IsEmpty()
     {
-        var movement = BranchMovement.Of("repo", "owner/fix-thing", BranchReflog.Parse(Reflog), From.AddDays(-3), From.AddDays(-2));
+        BranchMovement movement = BranchMovement.Of("repo", "owner/fix-thing", BranchReflog.Parse(Reflog), From.AddDays(-3), From.AddDays(-2));
 
         Assert.That(movement.IsEmpty, Is.True);
     }
@@ -92,7 +92,7 @@ public class BranchReflogTests
     [Test]
     public void NoReflog_GivesNothing()
     {
-        var git = new ScriptedGit(new GitResult(128, string.Empty, "fatal: ambiguous argument"));
+        ScriptedGit git = new ScriptedGit(new GitResult(128, string.Empty, "fatal: ambiguous argument"));
 
         Assert.That(BranchReflog.Read(git, @"C:\repo", "owner/gone"), Is.Empty);
     }
@@ -100,7 +100,7 @@ public class BranchReflogTests
     [Test]
     public void Read_AsksForTheBranchsOwnReflog_WithStrictDates()
     {
-        var git = new ScriptedGit(new GitResult(0, Reflog, string.Empty));
+        ScriptedGit git = new ScriptedGit(new GitResult(0, Reflog, string.Empty));
 
         BranchReflog.Read(git, @"C:\repo", "owner/fix-thing");
 
@@ -113,10 +113,10 @@ public class BranchReflogTests
     [Test]
     public void ATrunkBranch_CountsOnlyCommitsTouchingTheCardsFolder()
     {
-        var git = new ScriptedGit(new GitResult(0,
+        ScriptedGit git = new ScriptedGit(new GitResult(0,
             "c9\t2026-11-26T19:34:00+00:00\tEvidence for the fix\nc8\t2026-11-26T07:26:00+00:00\tEvidence round 4\n", string.Empty));
 
-        var movement = BranchMovement.OnTrunk(git, @"C:\notes", "main", @"work\fix-thing", From, To);
+        BranchMovement movement = BranchMovement.OnTrunk(git, @"C:\notes", "main", @"work\fix-thing", From, To);
 
         Assert.Multiple(() =>
         {

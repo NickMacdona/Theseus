@@ -4,7 +4,7 @@ using Theseus.Model.Projects;
 namespace Theseus.Tests.Projects;
 
 /// <summary>
-/// A project the size of a real one written before any work (project-view-scale, 2026-11-24): seven phases of five
+/// A project the size of a real one written before any work: seven phases of five
 /// objectives, 35 in all, no workstreams, and waiting notes in every form a lead writes: the owner's asks repeated across
 /// criteria and joined with work asks, an ask on someone named in the <c>on</c> form, an older line naming another team,
 /// and an older line naming the owner with others.
@@ -42,9 +42,9 @@ public static class ScaleFixtures
     /// <summary>The large project's text.</summary>
     public static string Text()
     {
-        var body = new StringBuilder();
+        StringBuilder body = new StringBuilder();
 
-        for (var index = 0; index < Objectives; index++)
+        for (int index = 0; index < Objectives; index++)
         {
             if (index % 5 == 0)
             {

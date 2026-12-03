@@ -37,7 +37,7 @@ public static class TabColourPalette
     /// <summary>The palette position of a colour, or -1 when it is not a palette colour.</summary>
     public static int IndexOf(string hex)
     {
-        for (var n = 0; n < All.Count; n++)
+        for (int n = 0; n < All.Count; n++)
         {
             if (string.Equals(All[n], hex, StringComparison.OrdinalIgnoreCase))
             {

@@ -5,11 +5,12 @@ using Theseus.Model.Projects;
 using Theseus.Model.Waits;
 using Theseus.Model.Questions;
 using Theseus.Model.Settings;
+using System.Text.RegularExpressions;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The whole-screen view of one project (1.1d AC 15 to 37; Nigel accepted the mockup, 2026-11-20): where the project is
+/// The whole-screen view of one project: where the project is
 /// in one sentence and six counts, then its pieces of work by round under a heading for each state, or under their
 /// phases and objectives (AC 45 to 51), beside a Properties pane that steps aside in a narrow window (AC 52 to 54).
 /// Every state it shows comes from the model in <c>Theseus.Model.Projects</c>; the view model only lays it out,
@@ -63,10 +64,10 @@ public sealed class ProjectViewModel : ObservableObject
         _actions = actions;
         _edits = edits;
 
-        var stored = settings.Read();
+        TheseusSettings stored = settings.Read();
         _folds = stored.ViewFolds.GetValueOrDefault(PieceFolds.KeyFor(file.Name)) ?? [];
-        PaneWidth = stored.PaneSizes.TryGetValue(ProjectPaneWidth.SettingsKey, out var width) ? width : ProjectPaneWidth.Default;
-        // The objectives lens is the main view; a remembered choice for the project still wins (Nigel, 2026-11-22).
+        PaneWidth = stored.PaneSizes.TryGetValue(ProjectPaneWidth.SettingsKey, out double width) ? width : ProjectPaneWidth.Default;
+        // The objectives lens is the main view; a remembered choice for the project still wins.
         _grouping = stored.ProjectGrouping.GetValueOrDefault(file.Name, ProjectViewGrouping.Objectives);
 
         CollapseAllCommand = new Command(_ => SetAll(false));
@@ -90,7 +91,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>The summary's sentence.</summary>
     public string Sentence => Overview.Sentence;
 
-    /// <summary>The quiet line the last clear-up leaves under the heading while it can be undone, or null (Nigel, 2026-11-23).</summary>
+    /// <summary>The quiet line the last clear-up leaves under the heading while it can be undone, or null.</summary>
     public string? ClearUpNotice => Overview.ClearUpNotice;
 
     /// <summary>Undo on the clear-up's notice.</summary>
@@ -99,7 +100,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>✕ Dismiss on the clear-up's notice.</summary>
     public ICommand? DismissClearUpCommand => _actions.DismissClearUp is { } dismiss ? new Command(_ => dismiss(Name)) : null;
 
-    /// <summary>Close project, from the view's More menu (archive-a-project, 2026-11-26); null where the view cannot.</summary>
+    /// <summary>Close project, from the view's More menu; null where the view cannot.</summary>
     public ICommand? CloseProjectCommand => _actions.CloseProject is { } close ? new Command(_ => close(Name)) : null;
 
     /// <summary>Archive project, from the view's More menu; null where the view cannot.</summary>
@@ -108,7 +109,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>The summary, phase strip, tallies and "Waits for you" (1.1f G33 to G37b).</summary>
     public ProjectOverview Overview { get; private set; } = null!;
 
-    /// <summary>"Lead: Theseus · idle", the project's lead card and its state (Nigel, 2026-11-22); empty with no rows.</summary>
+    /// <summary>"Lead: Theseus · idle", the project's lead card and its state; empty with no rows.</summary>
     public string LeadText { get; private set; } = string.Empty;
 
     /// <summary>Brings the lead's terminal forward; disabled with its reason when it has no session.</summary>
@@ -168,14 +169,14 @@ public sealed class ProjectViewModel : ObservableObject
 
         if (token.StartsWith("Objective ", StringComparison.OrdinalIgnoreCase))
         {
-            var number = token[(token.IndexOf(' ', StringComparison.Ordinal) + 1)..];
+            string number = token[(token.IndexOf(' ', StringComparison.Ordinal) + 1)..];
 
             return AllObjectives.Any(heading => heading.Objective?.Number == number)
                 ? (() => GoToObjective(number), $"Go to objective {number}")
                 : null;
         }
 
-        var code = new System.Text.RegularExpressions.Regex($@"\b{System.Text.RegularExpressions.Regex.Escape(token)}\b");
+        Regex code = new System.Text.RegularExpressions.Regex($@"\b{System.Text.RegularExpressions.Regex.Escape(token)}\b");
 
         return AllNodes.Where(node => code.IsMatch(node.Workstream)).OrderByDescending(node => node.Piece.IsCurrentPiece).FirstOrDefault() is { } piece
             ? (() => GoToPiece(piece.Name), $"Go to {piece.Title}")
@@ -183,7 +184,7 @@ public sealed class ProjectViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Where a card code in a session's question leads (Nigel, 2026-12-02): to the card it names in the asking card's
+    /// Where a card code in a session's question leads: to the card it names in the asking card's
     /// project, opening that project when another is open; null when it names none there, so it stays plain text.
     /// </summary>
     internal (Action Follow, string ToolTip)? QuestionLinkTarget(QuestionCardCodes codes, string token)
@@ -252,7 +253,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>Puts the view back at a place from the history: its lens and what was selected (I46). Not a jump.</summary>
     public void GoTo(string? lens, string? selection)
     {
-        if (lens is not null && Enum.TryParse<ProjectViewGrouping>(lens, out var grouping))
+        if (lens is not null && Enum.TryParse<ProjectViewGrouping>(lens, out ProjectViewGrouping grouping))
         {
             if (grouping == ProjectViewGrouping.Objectives)
             {
@@ -271,7 +272,7 @@ public sealed class ProjectViewModel : ObservableObject
         }
         else if (selection.StartsWith("objective:", StringComparison.Ordinal))
         {
-            var number = selection["objective:".Length..];
+            string number = selection["objective:".Length..];
             HighlightObjective(number);
 
             if (IsGroupedByObjectives && AllObjectives.FirstOrDefault(objective => objective.Objective?.Number == number) is { } heading)
@@ -305,7 +306,7 @@ public sealed class ProjectViewModel : ObservableObject
         _searchHits = matches is null ? [] : [.. AllNodes.Where(matches)];
         HighlightObjective(_highlightedObjective);
 
-        foreach (var line in Waits.Concat(OtherWaits).Concat(AllObjectives.SelectMany(heading => heading.Waits)))
+        foreach (WaitItemViewModel? line in Waits.Concat(OtherWaits).Concat(AllObjectives.SelectMany(heading => heading.Waits)))
         {
             line.IsSearchHit = matches is not null && cardMatches is not null && line.Item.CardKey is { } key && cardMatches(key);
         }
@@ -317,13 +318,13 @@ public sealed class ProjectViewModel : ObservableObject
     /// </summary>
     public void RevealSearch()
     {
-        foreach (var node in _searchHits)
+        foreach (PieceNodeViewModel node in _searchHits)
         {
             Reveal(node);
 
-            foreach (var phase in Phases)
+            foreach (PhaseHeadingViewModel phase in Phases)
             {
-                foreach (var heading in phase.Objectives.Where(heading => heading.Pieces.Contains(node)))
+                foreach (ObjectiveHeadingViewModel? heading in phase.Objectives.Where(heading => heading.Pieces.Contains(node)))
                 {
                     if (!phase.IsOpen)
                     {
@@ -352,17 +353,17 @@ public sealed class ProjectViewModel : ObservableObject
     {
         _highlightedObjective = number;
 
-        foreach (var node in AllNodes)
+        foreach (PieceNodeViewModel node in AllNodes)
         {
             node.IsHighlighted = (number is not null && node.Piece.ObjectiveNumber == number) || _searchHits.Contains(node);
         }
 
-        foreach (var chip in Rounds.SelectMany(round => round.Objectives))
+        foreach (RoundObjectiveViewModel? chip in Rounds.SelectMany(round => round.Objectives))
         {
             chip.IsHighlighted = number is not null && chip.Objective.Number == number;
         }
 
-        foreach (var round in Rounds)
+        foreach (RoundViewModel round in Rounds)
         {
             round.RaiseHighlight();
         }
@@ -381,20 +382,20 @@ public sealed class ProjectViewModel : ObservableObject
             ToggleFold(heading);
         }
 
-        foreach (var phase in Phases.Where(phase => phase.Objectives.Any(objective => objective.Pieces.Contains(node))))
+        foreach (PhaseHeadingViewModel? phase in Phases.Where(phase => phase.Objectives.Any(objective => objective.Pieces.Contains(node))))
         {
             if (!phase.IsOpen)
             {
                 ToggleFold(phase);
             }
 
-            foreach (var objective in phase.Objectives.Where(objective => objective.Pieces.Contains(node) && !objective.IsOpen))
+            foreach (ObjectiveHeadingViewModel? objective in phase.Objectives.Where(objective => objective.Pieces.Contains(node) && !objective.IsOpen))
             {
                 ToggleFold(objective);
             }
         }
 
-        foreach (var objective in Unlisted.Where(objective => objective.Pieces.Contains(node) && !objective.IsOpen))
+        foreach (ObjectiveHeadingViewModel? objective in Unlisted.Where(objective => objective.Pieces.Contains(node) && !objective.IsOpen))
         {
             ToggleFold(objective);
         }
@@ -411,7 +412,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// How many lines the band shows before "and n more": the band sits above the page, so 68 lines pushed the work off
-    /// the window and nothing scrolled (project-view-scale, Nigel 2026-11-24).
+    /// the window and nothing scrolled.
     /// </summary>
     public const int ShownWaitsLimit = 3;
 
@@ -433,7 +434,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>Raised with the Waits window's model; the view opens the dialog.</summary>
     public event EventHandler<WaitsViewModel>? AllWaitsRequested;
 
-    /// <summary>The criteria's asks of someone other than the owner, each with Respond… (git-22 for Nigel, 2026-11-24).</summary>
+    /// <summary>The criteria's asks of someone other than the owner, each with Respond….</summary>
     public IReadOnlyList<WaitItemViewModel> OtherWaits { get; private set; } = [];
 
     /// <summary>"Waits on others: 4, on the gateway team and the DPO.", or empty: said, not counted.</summary>
@@ -446,7 +447,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// The waits that concern no box, shown at the top of the work while the "waiting on you" chip filters, so the chip's
-    /// count is what the filter shows (git-22 for Nigel, 2026-11-24: the chip "filters to nothing in both lenses").
+    /// count is what the filter shows.
     /// </summary>
     public IReadOnlyList<WaitItemViewModel> NoPieceWaits => _filter.Contains(StageNodeState.WaitingOnYou)
         ? [.. Waits.Where(wait => !AllNodes.Any(node => Concerns(wait.Item, node)))]
@@ -464,7 +465,7 @@ public sealed class ProjectViewModel : ObservableObject
     public void Respond(IEnumerable<WaitItem> concerned)
     {
         ArgumentNullException.ThrowIfNull(concerned);
-        var asked = concerned.ToList();
+        List<WaitItem> asked = concerned.ToList();
         AllWaitsRequested?.Invoke(this, WaitsWindow(openLater: asked.Count > 0 && asked.All(item => item.LaterPhase is not null)));
     }
 
@@ -473,7 +474,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>
     /// "Waits on the lead, Spec lead: 35 objectives have no workstream yet.", or empty: the lead plans an objective's
-    /// work, so it is said under the band and not counted in it (project-view-scale, 2026-11-24).
+    /// work, so it is said under the band and not counted in it.
     /// </summary>
     public string LeadWaitsText => Overview.ForTheLead.Count == 0
         ? string.Empty
@@ -530,7 +531,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>The rounds while the view shows rounds and work; none in the objectives lens.</summary>
     public IReadOnlyList<RoundViewModel> ShownRounds => IsGroupedByFlow ? Rounds : [];
 
-    /// <summary>Every round's headings of its states (git-22, 2026-11-24).</summary>
+    /// <summary>Every round's headings of its states.</summary>
     public IEnumerable<RoundStateGroupViewModel> StateGroups => Rounds.SelectMany(round => round.Items);
 
     /// <summary>The tree's roots, in file order (AC 23).</summary>
@@ -667,16 +668,16 @@ public sealed class ProjectViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(actions);
 
-        var file = reading.File ?? throw new ArgumentException("Only a readable project has a view.", nameof(reading));
-        var tree = PieceTree.Build(pieces, links, file.Rounds);
-        var marks = ObjectiveGrouping.Marks(tree);
-        var view = new ProjectViewModel(file, ProjectSummary.For(pieces), settings, actions, edits) { BackCommand = back };
+        ProjectFile file = reading.File ?? throw new ArgumentException("Only a readable project has a view.", nameof(reading));
+        PieceTree tree = PieceTree.Build(pieces, links, file.Rounds);
+        IReadOnlyDictionary<PieceOfWork, IReadOnlyList<string>> marks = ObjectiveGrouping.Marks(tree);
+        ProjectViewModel view = new ProjectViewModel(file, ProjectSummary.For(pieces), settings, actions, edits) { BackCommand = back };
         view.Overview = overview ?? ProjectOverview.For(file, pieces, links.Links, [], 0);
 
         if ((lead ?? ProjectLead.KeyOf(file, new Dictionary<string, string>())) is { } leadKey)
         {
-            var card = pieces.Select(piece => piece.Card).FirstOrDefault(each => string.Equals(each?.Key, leadKey, StringComparison.OrdinalIgnoreCase));
-            var state = card switch
+            PieceCard? card = pieces.Select(piece => piece.Card).FirstOrDefault(each => string.Equals(each?.Key, leadKey, StringComparison.OrdinalIgnoreCase));
+            string state = card switch
             {
                 null => "not on the board",
                 { IsWorking: true } => "busy",
@@ -692,8 +693,8 @@ public sealed class ProjectViewModel : ObservableObject
                 ? $"Bring {card.Title}'s terminal forward"
                 : $"{card?.Title ?? leadKey} has no session: start it first";
         }
-        var specs = SpecsOf(reading, file.Name, pieces);
-        var parents = tree.All.SelectMany(node => node.Children.Select(child => (Child: child.Piece, Parent: node.Piece)))
+        Dictionary<string, SpecAtGate> specs = SpecsOf(reading, file.Name, pieces);
+        Dictionary<PieceOfWork, PieceOfWork> parents = tree.All.SelectMany(node => node.Children.Select(child => (Child: child.Piece, Parent: node.Piece)))
             .ToDictionary(pair => pair.Child, pair => pair.Parent);
 
         PieceNodeViewModel Node(PieceNode node) => view.NodeFor(node, [.. node.Children.Select(Node)], reading, file, links,
@@ -703,7 +704,7 @@ public sealed class ProjectViewModel : ObservableObject
         view.Tabs = tabs;
         view.WaitingSpecs = [.. pieces.Select(piece => specs.GetValueOrDefault(piece.Name)).OfType<SpecAtGate>()];
 
-        var byPiece = view.AllNodes.ToDictionary(node => node.Piece);
+        Dictionary<PieceOfWork, PieceNodeViewModel> byPiece = view.AllNodes.ToDictionary(node => node.Piece);
 
         view.Rounds = [.. tree.Rounds.Select((round, index) => view.RoundFor(round, tree.Rounds.ElementAtOrDefault(index + 1)?.Round,
             index == tree.Rounds.Count - 1, file, byPiece))];
@@ -732,7 +733,7 @@ public sealed class ProjectViewModel : ObservableObject
             view.Select(view.Find(previous._selection), reveal: false);
 
             // A round's "Set out to meet" table stays as the owner left it across refreshes.
-            foreach (var round in view.Rounds)
+            foreach (RoundViewModel round in view.Rounds)
             {
                 round.IsMeetOpen = previous.Rounds.FirstOrDefault(old => old.Round.Number == round.Round.Number)?.IsMeetOpen ?? false;
             }
@@ -854,8 +855,8 @@ public sealed class ProjectViewModel : ObservableObject
     {
         PaneWidth = width;
 
-        var settings = _settings.Read();
-        var sizes = new Dictionary<string, double>(settings.PaneSizes) { [ProjectPaneWidth.SettingsKey] = width };
+        TheseusSettings settings = _settings.Read();
+        Dictionary<string, double> sizes = new Dictionary<string, double>(settings.PaneSizes) { [ProjectPaneWidth.SettingsKey] = width };
 
         _settings.Write(settings with { PaneSizes = sizes });
     }
@@ -883,24 +884,24 @@ public sealed class ProjectViewModel : ObservableObject
         ProjectFile file, LinkStatus links, PieceTree tree, IReadOnlyDictionary<PieceOfWork, PieceOfWork> parents, SpecAtGate? spec,
         IReadOnlyList<string> crossMarks)
     {
-        var piece = node.Piece;
-        var starts = VerifierStarts(piece);
-        var stages = piece.Stages
+        PieceOfWork piece = node.Piece;
+        List<PieceActionViewModel> starts = VerifierStarts(piece);
+        List<StageNodeViewModel> stages = piece.Stages
             .Select((stage, index) => new StageNodeViewModel(stage, index, Select,
                 [.. stage.Actions.Select(offer => Action(offer, piece, stage, spec)), .. stage.Stage == PipelineStage.Verify ? starts : []]))
             .ToList();
 
         // Each kind of action once, in AC 27's order; a stage's own record is opened from its menu or Properties.
-        var boxActions = piece.Stages
+        List<PieceActionViewModel> boxActions = piece.Stages
             .SelectMany(stage => stage.Actions.Where(offer => offer.Action != StageAction.OpenRecord).Select(offer => (Offer: offer, Stage: stage)))
             .GroupBy(entry => entry.Offer.Action)
             .OrderBy(group => Array.IndexOf(BoxActionOrder, group.Key))
             .Select(group => Action(group.First().Offer, piece, group.First().Stage, spec))
             .ToList();
         // The way on, as a link, right after the button it unblocks (1.1e AC 6a, 6c).
-        for (var index = boxActions.Count - 1; index >= 0; index--)
+        for (int index = boxActions.Count - 1; index >= 0; index--)
         {
-            var offer = piece.Stages.SelectMany(stage => stage.Actions).FirstOrDefault(each => each.Label == boxActions[index].Label);
+            StageActionOffer? offer = piece.Stages.SelectMany(stage => stage.Actions).FirstOrDefault(each => each.Label == boxActions[index].Label);
 
             if (!boxActions[index].IsEnabled && offer is not null && _actions.WayOn?.Invoke(piece.CardKey, offer.Action) is { } wayOn)
             {
@@ -910,7 +911,7 @@ public sealed class ProjectViewModel : ObservableObject
 
         boxActions.AddRange(starts);
 
-        var addToProject = !piece.IsListed && _actions.AddToProject is { } add
+        PieceActionViewModel? addToProject = !piece.IsListed && _actions.AddToProject is { } add
             ? new PieceActionViewModel(AddToProjectLabel, () => add(reading.Name, piece.CardKey),
                 toolTip: $"Add {piece.Workstream} to an objective of this project in project.md")
             : null;
@@ -962,8 +963,8 @@ public sealed class ProjectViewModel : ObservableObject
     private PhaseHeadingViewModel PhaseFor(PhaseGroup group, IReadOnlyDictionary<PieceOfWork, PieceNodeViewModel> byPiece,
         ProjectViewEdits? edits)
     {
-        var title = $"Phase {group.Phase.Number.ToString(CultureInfo.InvariantCulture)}: {group.Phase.Name}";
-        var objectives = group.Objectives.Select(objective => ObjectiveFor(objective, title, byPiece, edits)).ToList();
+        string title = $"Phase {group.Phase.Number.ToString(CultureInfo.InvariantCulture)}: {group.Phase.Name}";
+        List<ObjectiveHeadingViewModel> objectives = group.Objectives.Select(objective => ObjectiveFor(objective, title, byPiece, edits)).ToList();
 
         IReadOnlyList<WaitItemViewModel> held = [.. Overview.Held.GetValueOrDefault(group.Phase.Number, [])
             .Select(item => Line(item, Name, answerable: item.Who is null)).OfType<WaitItemViewModel>()];
@@ -984,7 +985,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     private PieceActionViewModel Action(StageActionOffer offer, PieceOfWork piece, StageNode stage, SpecAtGate? spec)
     {
-        var key = piece.CardKey;
+        string key = piece.CardKey;
 
         (Action Run, string? ToolTip) what = offer.Action switch
         {
@@ -1006,12 +1007,12 @@ public sealed class ProjectViewModel : ObservableObject
         };
 
         // A button that cannot run is shown disabled with its own reason, never enabled to do nothing (1.1e AC 6a).
-        var why = offer.IsEnabled && offer.Action != StageAction.OpenRecords && offer.Action != StageAction.OpenRecord
+        string? why = offer.IsEnabled && offer.Action != StageAction.OpenRecords && offer.Action != StageAction.OpenRecord
             ? _actions.WhyNot?.Invoke(key, offer.Action)
             : null;
 
-        var isEnabled = offer.IsEnabled && why is null;
-        var reason = offer.DisabledReason ?? why;
+        bool isEnabled = offer.IsEnabled && why is null;
+        string? reason = offer.DisabledReason ?? why;
 
         // In a running project the project decides what runs: Start is the owner's override, asked about as before (item 5).
         if (offer.Action == StageAction.Start && _actions.WhoStarts?.Invoke(key) is { } run)
@@ -1026,7 +1027,7 @@ public sealed class ProjectViewModel : ObservableObject
         };
     }
 
-    // A verifier card has no box of its own (AC 13). Theseus starts one as it makes it (Nigel, 2026-11-23), so its subject's
+    // A verifier card has no box of its own (AC 13). Theseus starts one as it makes it, so its subject's
     // box and Verify stage offer it only when that start failed, with the card's own Start.
     private List<PieceActionViewModel> VerifierStarts(PieceOfWork piece) =>
     [
@@ -1068,7 +1069,7 @@ public sealed class ProjectViewModel : ObservableObject
     private RoundViewModel RoundFor(PieceRound round, ProjectRound? next, bool isLatest, ProjectFile file,
         IReadOnlyDictionary<PieceOfWork, PieceNodeViewModel> byPiece)
     {
-        var boxes = round.All.Select(node => byPiece[node.Piece]).ToList();
+        List<PieceNodeViewModel> boxes = round.All.Select(node => byPiece[node.Piece]).ToList();
         IReadOnlyList<RoundStateGroupViewModel> items =
         [
             .. StateCountViewModel.States
@@ -1078,7 +1079,7 @@ public sealed class ProjectViewModel : ObservableObject
                     ToggleFold)),
         ];
 
-        var objectives = file.Objectives.Where(objective => objective.Round == round.Round.Number)
+        List<RoundObjectiveViewModel> objectives = file.Objectives.Where(objective => objective.Round == round.Round.Number)
             .Select(objective => new RoundObjectiveViewModel(objective, new Command(_ => GoToObjective(objective.Number))))
             .ToList();
 
@@ -1114,18 +1115,18 @@ public sealed class ProjectViewModel : ObservableObject
     {
         bool Shown(PieceNodeViewModel node) => _filter.Count == 0 || InFilter(node);
 
-        foreach (var node in AllNodes)
+        foreach (PieceNodeViewModel node in AllNodes)
         {
             node.IsShown = Shown(node);
         }
 
         // A heading counts and names only what the filter shows, and opens, unremembered, so the match is not behind it.
-        foreach (var group in StateGroups)
+        foreach (RoundStateGroupViewModel group in StateGroups)
         {
             group.ShowFiltered(opens: _filter.Count > 0);
         }
 
-        foreach (var round in Rounds)
+        foreach (RoundViewModel round in Rounds)
         {
             round.IsShown = round.Boxes.Any(box => box.IsShown);
         }
@@ -1211,7 +1212,7 @@ public sealed class ProjectViewModel : ObservableObject
     }
 
     // A question to the owner, asked with ask_owner or parked with set_waiting, is asked in this project, since the overview
-    // lists this project's waits only; its codes name this project's cards by their whole titles (Nigel, 2026-12-02). A piece's
+    // lists this project's waits only; its codes name this project's cards by their whole titles. A piece's
     // own question names the card working it, not the piece.
     private QuestionCardCodes? CodesFor(WaitItem item)
     {
@@ -1230,8 +1231,8 @@ public sealed class ProjectViewModel : ObservableObject
 
     private System.Windows.Input.ICommand? AnswerCommand(WaitItem item, WaitQuestion question, WaitAnswer answer, string project)
     {
-        var node = item.Pieces.Count == 0 ? null : AllNodes.FirstOrDefault(each => each.Name == item.Pieces[0]);
-        var card = item.CardKey;
+        PieceNodeViewModel? node = item.Pieces.Count == 0 ? null : AllNodes.FirstOrDefault(each => each.Name == item.Pieces[0]);
+        string? card = item.CardKey;
 
         return (answer.Action, item.Kind) switch
         {
@@ -1243,7 +1244,7 @@ public sealed class ProjectViewModel : ObservableObject
                     Record(item, question.Question, words.Trim());
                 }
             }),
-            (WaitAnswerAction.NotNow, WaitKind.Decide) when CanEdit && int.TryParse(answer.Value, out var phase) => new Command(_ =>
+            (WaitAnswerAction.NotNow, WaitKind.Decide) when CanEdit && int.TryParse(answer.Value, out int phase) => new Command(_ =>
                 _edits!.EditFile!(text => ProjectFileEditor.AddDecision(WaitEdits.Later(text, item.Criteria, phase), Today(),
                     $"Not now, asked again when phase {phase} starts: {question.Question}", "owner"), $"Moved to Later in {Title}.")),
             (WaitAnswerAction.Choose, WaitKind.Answer) when card is not null && _actions.AnswerQuestion is { } give =>
@@ -1309,7 +1310,7 @@ public sealed class ProjectViewModel : ObservableObject
     // Headings and boxes together, in either grouping, through the one * entry (AC 21, 48).
     private void SetAll(bool open)
     {
-        foreach (var fold in AllNodes.Cast<IFoldable>().Concat(Headings).Where(fold => fold is not RoundViewModel))
+        foreach (IFoldable? fold in AllNodes.Cast<IFoldable>().Concat(Headings).Where(fold => fold is not RoundViewModel))
         {
             fold.IsOpen = open;
         }
@@ -1323,17 +1324,17 @@ public sealed class ProjectViewModel : ObservableObject
     // review, finding 2).
     private void OpenWhatNeedsAttention()
     {
-        foreach (var node in AllNodes)
+        foreach (PieceNodeViewModel node in AllNodes)
         {
             node.IsOpen = NeedsAttention.Contains(node.State);
         }
 
-        foreach (var round in Rounds)
+        foreach (RoundViewModel round in Rounds)
         {
             round.IsOpen = round.IsLatest || round.Boxes.Any(box => NeedsAttention.Contains(box.State));
         }
 
-        foreach (var group in StateGroups)
+        foreach (RoundStateGroupViewModel group in StateGroups)
         {
             group.IsOpen = NeedsAttention.Contains(group.State);
         }
@@ -1341,19 +1342,19 @@ public sealed class ProjectViewModel : ObservableObject
 
         if (!IsGroupedByObjectives)
         {
-            var headings = Headings.Where(heading => heading.IsOpen != heading.StartsOpen).Select(heading => (heading.FoldName, heading.IsOpen));
+            IEnumerable<(string FoldName, bool IsOpen)> headings = Headings.Where(heading => heading.IsOpen != heading.StartsOpen).Select(heading => (heading.FoldName, heading.IsOpen));
 
             RememberFolds(PieceFolds.Each(AllNodes.Select(node => (node.Name, node.IsOpen)).Concat(headings)));
 
             return;
         }
 
-        foreach (var objective in AllObjectives)
+        foreach (ObjectiveHeadingViewModel objective in AllObjectives)
         {
             objective.IsOpen = objective.Pieces.Any(piece => piece.IsOpen);
         }
 
-        foreach (var phase in Phases)
+        foreach (PhaseHeadingViewModel phase in Phases)
         {
             phase.IsOpen = phase.Objectives.Any(objective => objective.IsOpen);
         }
@@ -1367,8 +1368,8 @@ public sealed class ProjectViewModel : ObservableObject
         {
             _grouping = grouping;
 
-            var settings = _settings.Read();
-            var groupings = new Dictionary<string, ProjectViewGrouping>(settings.ProjectGrouping) { [Name] = grouping };
+            TheseusSettings settings = _settings.Read();
+            Dictionary<string, ProjectViewGrouping> groupings = new Dictionary<string, ProjectViewGrouping>(settings.ProjectGrouping) { [Name] = grouping };
 
             _settings.Write(settings with { ProjectGrouping = groupings });
             Signature = SignatureOf();
@@ -1420,8 +1421,8 @@ public sealed class ProjectViewModel : ObservableObject
     {
         _folds = folds;
 
-        var settings = _settings.Read();
-        var views = new Dictionary<string, IReadOnlyList<string>>(settings.ViewFolds) { [PieceFolds.KeyFor(Name)] = folds };
+        TheseusSettings settings = _settings.Read();
+        Dictionary<string, IReadOnlyList<string>> views = new Dictionary<string, IReadOnlyList<string>>(settings.ViewFolds) { [PieceFolds.KeyFor(Name)] = folds };
 
         _settings.Write(settings with { ViewFolds = views });
     }
@@ -1438,10 +1439,10 @@ public sealed class ProjectViewModel : ObservableObject
 
     private static Dictionary<string, SpecAtGate> SpecsOf(ProjectFileReading reading, string project, IReadOnlyList<PieceOfWork> pieces)
     {
-        var specs = new Dictionary<string, SpecAtGate>(StringComparer.Ordinal);
+        Dictionary<string, SpecAtGate> specs = new Dictionary<string, SpecAtGate>(StringComparer.Ordinal);
 
         // A session can report an acceptance for any piece with a spec, freeform included, and its Confirm… needs the spec.
-        foreach (var piece in pieces.Where(piece => piece.Reported is not null
+        foreach (PieceOfWork? piece in pieces.Where(piece => piece.Reported is not null
                      || piece.Stages.OfType<SpecStageNode>().Any(stage => stage.AwaitsAcceptance)))
         {
             if (reading.Artefacts.GetValueOrDefault(piece.Name) is { } artefacts
@@ -1472,10 +1473,10 @@ public sealed class ProjectViewModel : ObservableObject
     private static IReadOnlyList<string> LinkLines(PieceNode node, LinkStatus links, PieceTree tree,
         IReadOnlyDictionary<PieceOfWork, PieceOfWork> parents)
     {
-        var piece = node.Piece;
-        var lines = new List<string>();
+        PieceOfWork piece = node.Piece;
+        List<string> lines = new List<string>();
 
-        if (parents.TryGetValue(piece, out var parent))
+        if (parents.TryGetValue(piece, out PieceOfWork? parent))
         {
             lines.Add($"{parent.Name} hands work to this{StateWords(HandOver(links, parent, piece), links)}");
         }
@@ -1515,7 +1516,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     private string SignatureOf()
     {
-        var view = this;
+        ProjectViewModel view = this;
 
         IEnumerable<string> Lines(PieceNodeViewModel node, int depth) =>
             node.Children.SelectMany(child => Lines(child, depth + 1)).Prepend(string.Join("/",

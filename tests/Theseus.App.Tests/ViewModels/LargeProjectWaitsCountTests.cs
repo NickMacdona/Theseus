@@ -7,7 +7,7 @@ namespace Theseus.Tests.ViewModels;
 
 /// <summary>
 /// On a project of 35 objectives, the sentence, the band's heading, the "waiting on you" chip, the project card's chip and
-/// the dialog's rows are one count, from ProjectOverview.Waits (project-view-scale, 2026-11-24).
+/// the dialog's rows are one count, from ProjectOverview.Waits.
 /// </summary>
 [TestFixture]
 public class LargeProjectWaitsCountTests
@@ -23,11 +23,11 @@ public class LargeProjectWaitsCountTests
     [Test]
     public void TheSentence_Heading_Chip_CardChip_AndDialog_GiveOneCount()
     {
-        var view = new ProjectViews(_folder).Large();
-        var overview = view.Overview;
-        var card = new ProjectCardViewModel(ScaleFixtures.Large, "Large");
+        ProjectViewModel view = new ProjectViews(_folder).Large();
+        ProjectOverview overview = view.Overview;
+        ProjectCardViewModel card = new ProjectCardViewModel(ScaleFixtures.Large, "Large");
         ProjectCardFace.Fill(card, [], overview: overview);
-        var count = overview.Waits.Count;
+        int count = overview.Waits.Count;
 
         Assert.That(count, Is.EqualTo(Yours));
         Assert.That(view.Sentence, Does.Contain("Seven things wait for you"));

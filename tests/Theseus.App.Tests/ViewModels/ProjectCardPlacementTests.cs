@@ -27,9 +27,9 @@ public class ProjectCardPlacementTests
     [Test]
     public void AFilledCard_WhoseCardWaitsForAnAnswer_SitsInNeedsYou_AndInItsFirstCardsFolderRow()
     {
-        var fixture = new BoardFixture().With(Git22, folder: @"<root>\Theseus").With("ad-hoc", folder: @"<root>\Other");
+        BoardFixture fixture = new BoardFixture().With(Git22, folder: @"<root>\Theseus").With("ad-hoc", folder: @"<root>\Other");
         fixture.Board.Refresh();
-        var project = new ProjectCardViewModel(TheseusProject, "Theseus bootstrap");
+        ProjectCardViewModel project = new ProjectCardViewModel(TheseusProject, "Theseus bootstrap");
         ProjectCardFace.Fill(project, TheseusPieces(_folder, SessionLifecycle.NeedsAttention));
         fixture.Board.ShowProjects([project]);
         fixture.Board.ColumnsBy = BoardColumnsBy.SessionState;
@@ -44,7 +44,7 @@ public class ProjectCardPlacementTests
     [Test]
     public void ADimmedCard_SitsInNotRunning_WithNoFirstCard()
     {
-        var project = new ProjectCardViewModel(TheseusProject, "Theseus bootstrap");
+        ProjectCardViewModel project = new ProjectCardViewModel(TheseusProject, "Theseus bootstrap");
         ProjectCardFace.Fill(project, TheseusPieces(_folder, SessionLifecycle.Running));
 
         ProjectCardFace.Dim(project);

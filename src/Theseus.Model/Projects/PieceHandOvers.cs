@@ -21,19 +21,19 @@ internal static class PieceHandOvers
     public static List<(int Parent, int Child)> Resolve<T>(IReadOnlyList<T> pieces, Func<T, string> cardOf, Func<T, string> nameOf,
         Func<T, bool> isCurrent, Func<T, int?> roundOf, IEnumerable<Link> links)
     {
-        var resolved = new List<(int Parent, int Child)>();
-        var placed = new HashSet<int>();
+        List<(int Parent, int Child)> resolved = new List<(int Parent, int Child)>();
+        HashSet<int> placed = new HashSet<int>();
 
-        foreach (var link in PieceTree.HandOvers(links))
+        foreach (Link link in PieceTree.HandOvers(links))
         {
-            var child = IndexOf(pieces, index => Same(cardOf(pieces[index]), link.To) && isCurrent(pieces[index]));
+            int child = IndexOf(pieces, index => Same(cardOf(pieces[index]), link.To) && isCurrent(pieces[index]));
 
             if (child < 0)
             {
                 continue;
             }
 
-            var parent = ParentOf(pieces, cardOf, nameOf, isCurrent, roundOf, roundOf(pieces[child]), link);
+            int parent = ParentOf(pieces, cardOf, nameOf, isCurrent, roundOf, roundOf(pieces[child]), link);
 
             if (parent >= 0 && parent != child && placed.Add(child))
             {
@@ -54,14 +54,14 @@ internal static class PieceHandOvers
             return IndexOf(pieces, index => From(index) && Same(nameOf(pieces[index]), named));
         }
 
-        var current = LastIndexOf(pieces, index => From(index) && isCurrent(pieces[index]));
+        int current = LastIndexOf(pieces, index => From(index) && isCurrent(pieces[index]));
 
         if (current >= 0 && (childRound is null || roundOf(pieces[current]) == childRound))
         {
             return current;
         }
 
-        var inRound = childRound is null ? -1 : LastIndexOf(pieces, index => From(index) && roundOf(pieces[index]) == childRound);
+        int inRound = childRound is null ? -1 : LastIndexOf(pieces, index => From(index) && roundOf(pieces[index]) == childRound);
 
         if (inRound >= 0)
         {
@@ -73,7 +73,7 @@ internal static class PieceHandOvers
 
     private static int IndexOf<T>(IReadOnlyList<T> pieces, Func<int, bool> matches)
     {
-        for (var index = 0; index < pieces.Count; index++)
+        for (int index = 0; index < pieces.Count; index++)
         {
             if (matches(index))
             {
@@ -86,7 +86,7 @@ internal static class PieceHandOvers
 
     private static int LastIndexOf<T>(IReadOnlyList<T> pieces, Func<int, bool> matches)
     {
-        for (var index = pieces.Count - 1; index >= 0; index--)
+        for (int index = pieces.Count - 1; index >= 0; index--)
         {
             if (matches(index))
             {

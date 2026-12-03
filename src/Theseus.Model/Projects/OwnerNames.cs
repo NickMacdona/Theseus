@@ -10,8 +10,8 @@ public static class OwnerNames
     /// <summary>The names, from the account's name and its full name, either possibly empty.</summary>
     public static IReadOnlyList<string> From(string? account, string? fullName)
     {
-        var full = fullName?.Trim() ?? string.Empty;
-        var first = full.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
+        string full = fullName?.Trim() ?? string.Empty;
+        string first = full.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
 
         return [.. new[] { account?.Trim() ?? string.Empty, full, first }.Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)];
     }

@@ -27,7 +27,7 @@ public static class JiraKeySelection
         IEnumerable<string>? kept,
         IEnumerable<string>? removed)
     {
-        var gone = new HashSet<string>(removed ?? [], StringComparer.OrdinalIgnoreCase);
+        HashSet<string> gone = new HashSet<string>(removed ?? [], StringComparer.OrdinalIgnoreCase);
 
         return JiraKeyExtractor.Extract(prompt)
             .Concat(Normalised(declared))
@@ -47,7 +47,7 @@ public static class JiraKeySelection
         IEnumerable<string>? nowVisible,
         IEnumerable<string>? alreadyRemoved)
     {
-        var showing = new HashSet<string>(Normalised(nowVisible), StringComparer.OrdinalIgnoreCase);
+        HashSet<string> showing = new HashSet<string>(Normalised(nowVisible), StringComparer.OrdinalIgnoreCase);
 
         return Normalised(alreadyRemoved)
             .Concat(Normalised(wasVisible))

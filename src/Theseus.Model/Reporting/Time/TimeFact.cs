@@ -6,7 +6,7 @@ namespace Theseus.Model.Reporting.Time;
 
 /// <summary>
 /// One piece of measured time, the row shape every view of the Time window and every export is built from, so the screen
-/// and the export cannot disagree (SUGGESTIONS.md section 2, accepted 2026-11-27). Split at local midnight, at a change
+/// and the export cannot disagree. Split at local midnight, at a change
 /// of Jira issue and, because 7.3 splits a line when its stamp changes, at a change of stage.
 /// </summary>
 /// <param name="Kind">Attended or machine. The two are never added together.</param>
@@ -60,7 +60,7 @@ public sealed record TimeFact(
     /// <summary>The ISO week of a day, as <c>2026-W48</c>.</summary>
     public static string IsoWeekOf(DateOnly day)
     {
-        var date = day.ToDateTime(TimeOnly.MinValue);
+        DateTime date = day.ToDateTime(TimeOnly.MinValue);
 
         return string.Create(CultureInfo.InvariantCulture, $"{ISOWeek.GetYear(date)}-W{ISOWeek.GetWeekOfYear(date):00}");
     }

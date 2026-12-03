@@ -1,10 +1,12 @@
+using System.Text.Json.Nodes;
 using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Projects;
 
 /// <summary>
 /// Clear up verifiers… takes a cleared card's rows out of project.md, which the view drew as "Spec · not started"
-/// (git-22, 2026-11-23: 1.3's verify-…-search-and-tags and its -2), and Undo puts them back where they were.
+/// , and Undo puts them back where they were.
 /// </summary>
 [TestFixture]
 public class ClearedRowsTests
@@ -28,7 +30,7 @@ public class ClearedRowsTests
     [Test]
     public void ClearingUp_TakesOutTheCardsRows_AndNothingElse()
     {
-        var (text, rows) = ProjectFileEditor.TakeRows(File, Cleared);
+        (string? text, IReadOnlyList<ClearedRow>? rows) = ProjectFileEditor.TakeRows(File, Cleared);
 
         Assert.That(text, Is.EqualTo(Without(File, "verify-first-slug", "verify-first-slug-2")));
         Assert.That(rows.Select(row => row.Slug), Is.EqualTo(new[] { "verify-first-slug", "verify-first-slug-2" }));
@@ -38,7 +40,7 @@ public class ClearedRowsTests
     [Test]
     public void Undo_PutsTheRowsBackExactlyWhereTheyWere()
     {
-        var (text, rows) = ProjectFileEditor.TakeRows(File, Cleared);
+        (string? text, IReadOnlyList<ClearedRow>? rows) = ProjectFileEditor.TakeRows(File, Cleared);
 
         Assert.That(ProjectFileEditor.PutBackRows(text, rows), Is.EqualTo(File));
     }
@@ -46,8 +48,8 @@ public class ClearedRowsTests
     [Test]
     public void Undo_InAFileWithWindowsLineEndings_KeepsThem()
     {
-        var windows = File.Replace("\n", "\r\n", StringComparison.Ordinal);
-        var (text, rows) = ProjectFileEditor.TakeRows(windows, Cleared);
+        string windows = File.Replace("\n", "\r\n", StringComparison.Ordinal);
+        (string? text, IReadOnlyList<ClearedRow>? rows) = ProjectFileEditor.TakeRows(windows, Cleared);
 
         Assert.That(ProjectFileEditor.PutBackRows(text, rows), Is.EqualTo(windows));
     }
@@ -55,7 +57,7 @@ public class ClearedRowsTests
     [Test]
     public void Undo_OfARowAlreadyBack_ChangesNothing()
     {
-        var (_, rows) = ProjectFileEditor.TakeRows(File, Cleared);
+        (string _, IReadOnlyList<ClearedRow>? rows) = ProjectFileEditor.TakeRows(File, Cleared);
 
         Assert.That(ProjectFileEditor.PutBackRows(File, rows), Is.EqualTo(File), "a second Undo, or a session that wrote it again");
     }
@@ -63,10 +65,10 @@ public class ClearedRowsTests
     [Test]
     public void Undo_WhenTheRowAboveHasGone_PutsItAtTheEndOfItsTable()
     {
-        var (_, rows) = ProjectFileEditor.TakeRows(File, ["verify-first-2"]);
-        var edited = Without(File, "verify-first-slug", "verify-first-slug-2");
+        (string _, IReadOnlyList<ClearedRow>? rows) = ProjectFileEditor.TakeRows(File, ["verify-first-2"]);
+        string edited = Without(File, "verify-first-slug", "verify-first-slug-2");
 
-        var back = ProjectFileEditor.PutBackRows(edited, rows);
+        string back = ProjectFileEditor.PutBackRows(edited, rows);
 
         Assert.That(back, Does.Contain("| git-23 | later-slug | owner/later-slug | repo | Later |\n| verify-first-2 | verify-first-slug-2 |"));
     }
@@ -74,7 +76,7 @@ public class ClearedRowsTests
     [Test]
     public void ACardWithNoRow_LeavesTheFileAsItWas()
     {
-        var (text, rows) = ProjectFileEditor.TakeRows(File, ["not-in-the-file"]);
+        (string? text, IReadOnlyList<ClearedRow>? rows) = ProjectFileEditor.TakeRows(File, ["not-in-the-file"]);
 
         Assert.That(text, Is.EqualTo(File));
         Assert.That(rows, Is.Empty);
@@ -83,8 +85,8 @@ public class ClearedRowsTests
     [Test]
     public void TheTakenRows_AreKeptWithTheClearUp_ForUndoAfterARestart()
     {
-        var (_, rows) = ProjectFileEditor.TakeRows(File, Cleared);
-        var clearUp = VerifierClearUp.From(new VerifierClearUpRecord("a-project", Cleared, Cleared, []));
+        (string _, IReadOnlyList<ClearedRow>? rows) = ProjectFileEditor.TakeRows(File, Cleared);
+        VerifierClearUp clearUp = VerifierClearUp.From(new VerifierClearUpRecord("a-project", Cleared, Cleared, []));
 
         clearUp.TookRows(rows);
 
@@ -94,20 +96,20 @@ public class ClearedRowsTests
     [Test]
     public void TheTakenRows_SurviveTheSettingsFile_AndAnOlderRecordHasNone()
     {
-        var folder = Directory.CreateTempSubdirectory("theseus-cleared-rows-").FullName;
+        string folder = Directory.CreateTempSubdirectory("theseus-cleared-rows-").FullName;
 
         try
         {
-            var store = new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json"));
-            var (_, rows) = ProjectFileEditor.TakeRows(File, Cleared);
+            SettingsStore store = new Theseus.Model.Settings.SettingsStore(Path.Combine(folder, "settings.json"));
+            (string _, IReadOnlyList<ClearedRow>? rows) = ProjectFileEditor.TakeRows(File, Cleared);
             store.Write(store.Read() with { VerifierClearUp = new VerifierClearUpRecord("a-project", Cleared, Cleared, []) { Rows = rows } });
 
             Assert.That(store.Read().VerifierClearUp!.Rows, Is.EqualTo(rows));
 
             store.Write(store.Read() with { VerifierClearUp = new VerifierClearUpRecord("a-project", Cleared, Cleared, []) });
-            var path = Path.Combine(folder, "settings.json");
-            var json = System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(path))!.AsObject();
-            var record = json.First(each => string.Equals(each.Key, "verifierClearUp", StringComparison.OrdinalIgnoreCase)).Value!.AsObject();
+            string path = Path.Combine(folder, "settings.json");
+            JsonObject json = System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(path))!.AsObject();
+            JsonObject record = json.First(each => string.Equals(each.Key, "verifierClearUp", StringComparison.OrdinalIgnoreCase)).Value!.AsObject();
             Assert.That(record.Remove(record.First(each => string.Equals(each.Key, "rows", StringComparison.OrdinalIgnoreCase)).Key), Is.True);
             System.IO.File.WriteAllText(path, json.ToJsonString());
 

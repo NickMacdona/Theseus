@@ -8,7 +8,7 @@ public class FrontmatterTests
     [Test]
     public void Read_GivesPlainAndQuotedValues()
     {
-        var fields = Frontmatter.Read("---\nname: deploy\ndescription: \"Ships it\"\n---\n# Body");
+        IReadOnlyDictionary<string, string> fields = Frontmatter.Read("---\nname: deploy\ndescription: \"Ships it\"\n---\n# Body");
 
         Assert.That(fields["name"], Is.EqualTo("deploy"));
         Assert.That(fields["description"], Is.EqualTo("Ships it"));
@@ -17,7 +17,7 @@ public class FrontmatterTests
     [Test]
     public void Read_JoinsAListIntoOneValue()
     {
-        var fields = Frontmatter.Read("---\npaths:\n  - \"src/**/*.ts\"\n  - lib/**/*.ts\n---\n");
+        IReadOnlyDictionary<string, string> fields = Frontmatter.Read("---\npaths:\n  - \"src/**/*.ts\"\n  - lib/**/*.ts\n---\n");
 
         Assert.That(fields["paths"], Is.EqualTo("src/**/*.ts, lib/**/*.ts"));
     }
@@ -25,7 +25,7 @@ public class FrontmatterTests
     [Test]
     public void Read_JoinsFoldedText()
     {
-        var fields = Frontmatter.Read("---\ndescription: >\n  First line\n  second line\n---\n");
+        IReadOnlyDictionary<string, string> fields = Frontmatter.Read("---\ndescription: >\n  First line\n  second line\n---\n");
 
         Assert.That(fields["description"], Is.EqualTo("First line second line"));
     }

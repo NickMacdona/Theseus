@@ -75,20 +75,20 @@ public sealed class ClaudeFolderTrust
             return [];
         }
 
-        var trusted = projects
+        HashSet<string> trusted = projects
             .Where(entry => entry.Value is JsonObject entryObject && entryObject["hasTrustDialogAccepted"]?.GetValueKind() == JsonValueKind.True)
             .Select(entry => Spelled(entry.Key))
             .ToHashSet(StringComparer.Ordinal);
-        var needs = new List<FolderTrustNeed>();
+        List<FolderTrustNeed> needs = new List<FolderTrustNeed>();
 
-        foreach (var folder in folders.Where(folder => !string.IsNullOrWhiteSpace(folder)).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (string? folder in folders.Where(folder => !string.IsNullOrWhiteSpace(folder)).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (!Directory.Exists(folder))
             {
                 continue;
             }
 
-            var key = KeyOf(folder);
+            string key = KeyOf(folder);
 
             if (trusted.Contains(key) || LookedUp(folder).Any(trusted.Contains)
                 || needs.Any(need => string.Equals(need.Key, key, StringComparison.Ordinal)))
@@ -106,11 +106,11 @@ public sealed class ClaudeFolderTrust
     public string Change(IReadOnlyList<FolderTrustNeed> needs)
     {
         ArgumentNullException.ThrowIfNull(needs);
-        var text = new StringBuilder();
+        StringBuilder text = new StringBuilder();
         text.AppendLine($"In {ConfigPath}, Theseus will set:");
         text.AppendLine();
 
-        foreach (var need in needs)
+        foreach (FolderTrustNeed need in needs)
         {
             text.AppendLine($"  projects[\"{need.Key}\"].hasTrustDialogAccepted = true");
 
@@ -145,10 +145,10 @@ public sealed class ClaudeFolderTrust
         }
 
         JsonObject known = root["projects"] as JsonObject ?? [];
-        var undo = ReadUndo();
-        var set = 0;
+        JsonArray undo = ReadUndo();
+        int set = 0;
 
-        foreach (var need in needs)
+        foreach (FolderTrustNeed need in needs)
         {
             // Answered Yes in a tab since the list was read: his own answer, which Undo must never take back.
             if (known[need.Key] is JsonObject entry && entry["hasTrustDialogAccepted"]?.GetValueKind() == JsonValueKind.True)
@@ -193,7 +193,7 @@ public sealed class ClaudeFolderTrust
             return new FolderTrustOutcome(false, $"Claude Code's configuration was not changed: {patched.Problem ?? $"{ConfigPath} could not be read as Claude Code's configuration."}");
         }
 
-        var left = Needs(needs.Select(need => need.Folder));
+        IReadOnlyList<FolderTrustNeed> left = Needs(needs.Select(need => need.Folder));
 
         return left.Count == 0
             ? new FolderTrustOutcome(true, set == 1 ? "Trusted 1 folder in Claude Code." : $"Trusted {set} folders in Claude Code.")
@@ -217,7 +217,7 @@ public sealed class ClaudeFolderTrust
             return new FolderTrustOutcome(false, $"Nothing was changed: {ConfigPath} could not be read as Claude Code's configuration.");
         }
 
-        var undo = ReadUndo();
+        JsonArray undo = ReadUndo();
         ClaudePatchOutcome patched = _config.Patch(Root, config =>
         {
             if (config["projects"] is not JsonObject projects)
@@ -225,9 +225,9 @@ public sealed class ClaudeFolderTrust
                 return;
             }
 
-            foreach (var item in undo.OfType<JsonObject>())
+            foreach (JsonObject item in undo.OfType<JsonObject>())
             {
-                var key = item["key"]?.GetValue<string>();
+                string? key = item["key"]?.GetValue<string>();
 
                 if (key is null || projects[key] is not JsonObject entry)
                 {
@@ -266,7 +266,7 @@ public sealed class ClaudeFolderTrust
     // root. Its lookup is an exact property read, so keys are compared exactly.
     private static string Spelled(string path)
     {
-        var forward = path.Replace('\\', '/');
+        string forward = path.Replace('\\', '/');
 
         if (forward.Length >= 2 && forward[1] == ':')
         {
@@ -279,11 +279,11 @@ public sealed class ClaudeFolderTrust
     // The folders Claude Code walks for an inherited record: up to the working tree's root, or to the drive's.
     private static IEnumerable<string> LookedUp(string folder)
     {
-        var stop = RepositoryRoot.WorkingTreeOf(folder) is { } tree ? Spelled(tree) : null;
+        string? stop = RepositoryRoot.WorkingTreeOf(folder) is { } tree ? Spelled(tree) : null;
 
-        for (var current = new DirectoryInfo(folder); current is not null; current = current.Parent)
+        for (DirectoryInfo? current = new DirectoryInfo(folder); current is not null; current = current.Parent)
         {
-            var spelled = Spelled(current.FullName);
+            string spelled = Spelled(current.FullName);
 
             yield return spelled;
 
@@ -314,15 +314,15 @@ public sealed class ClaudeFolderTrust
     // Read on every Start, so the parsed file is kept until it changes on disk.
     private JsonObject? ReadProjects()
     {
-        var info = new FileInfo(ConfigPath);
-        var stamp = info.Exists ? (info.LastWriteTimeUtc, info.Length) : default;
+        FileInfo info = new FileInfo(ConfigPath);
+        (DateTime LastWriteTimeUtc, long Length) stamp = info.Exists ? (info.LastWriteTimeUtc, info.Length) : default;
 
         if (_cached is { } cached && cached.Stamp == stamp)
         {
             return cached.Projects;
         }
 
-        var projects = ReadRoot() is { } root ? root["projects"] as JsonObject ?? [] : null;
+        JsonObject? projects = ReadRoot() is { } root ? root["projects"] as JsonObject ?? [] : null;
         _cached = (stamp, projects);
 
         return projects;
@@ -357,7 +357,7 @@ public sealed class ClaudeFolderTrust
 
     private static void Replace(string path, string text)
     {
-        var staged = path + ".theseus";
+        string staged = path + ".theseus";
 
         try
         {

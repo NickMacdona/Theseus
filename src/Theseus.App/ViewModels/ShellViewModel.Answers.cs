@@ -1,6 +1,7 @@
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
 using Theseus.Model.Questions;
+using Theseus.Model.Settings;
 using Theseus.Model.Stopping;
 using Theseus.Model.Terminal;
 
@@ -49,7 +50,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var reach = ReachOf(card);
+        AnswerReach reach = ReachOf(card);
         string answer;
 
         if (given is not null)
@@ -58,7 +59,7 @@ public sealed partial class ShellViewModel
         }
         else
         {
-            var model = AskAnswer!(new AnswerQuestionViewModel(card.Title, question, reach == AnswerReach.Tab, ReachesWhen(reach)));
+            AnswerQuestionViewModel? model = AskAnswer!(new AnswerQuestionViewModel(card.Title, question, reach == AnswerReach.Tab, ReachesWhen(reach)));
 
             if (model is null)
             {
@@ -87,7 +88,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var outcome = Answering.Answer(new OwnerAnswerTarget(card.Key, card.Title, sessionId, reach), answer, _clock.UtcNow,
+        OwnerAnswerOutcome outcome = Answering.Answer(new OwnerAnswerTarget(card.Key, card.Title, sessionId, reach), answer, _clock.UtcNow,
             wake: () => StepsFor([card]).FirstOrDefault() is { } step && Wake(step, HandInMarker) == ConsoleTypingOutcome.Sent,
             resume: () =>
             {
@@ -115,9 +116,9 @@ public sealed partial class ShellViewModel
             return AnswerReach.Tab;
         }
 
-        var settings = _settings.Read();
-        var workstream = card.Workstream;
-        var heldBack = workstream.IsPaused || workstream.IsBlocked || workstream.IsArchived
+        TheseusSettings settings = _settings.Read();
+        Workstream workstream = card.Workstream;
+        bool heldBack = workstream.IsPaused || workstream.IsBlocked || workstream.IsArchived
                        || settings.CardsStoppedByOwner.Contains(card.Key, StringComparer.OrdinalIgnoreCase)
                        || (workstream.Project is { } project && settings.ProjectRunStates.ContainsKey(project));
 

@@ -20,7 +20,7 @@ public class ProjectMembersTests
     [Test]
     public void ACardTheTableNames_IsInTheProject_UnderItsLastRowsSlug()
     {
-        var members = ProjectMembers.From([Project("theseus", ("git-22", "first-slug"), ("other-card", "other-slug"), ("git-22", "last-slug"))]);
+        ProjectMembers members = ProjectMembers.From([Project("theseus", ("git-22", "first-slug"), ("other-card", "other-slug"), ("git-22", "last-slug"))]);
 
         Assert.That(members.Of("git-22"), Is.EqualTo(new ProjectMember("theseus", "last-slug")));
         Assert.That(members.Of("GIT-22"), Is.EqualTo(new ProjectMember("theseus", "last-slug")), "card keys compare without case");
@@ -32,7 +32,7 @@ public class ProjectMembersTests
     [Test]
     public void APinnedOrUnreadableProject_NamesNoOne()
     {
-        var members = ProjectMembers.From(
+        ProjectMembers members = ProjectMembers.From(
         [
             ProjectFileReading.PinnedTo("old"),
             ProjectFileReading.Unreadable("broken", "line 1: no **Kit:** line under the title"),
@@ -44,7 +44,7 @@ public class ProjectMembersTests
     [Test]
     public void ACardTwoProjectsName_IsInTheFirstByName_AndBothAreReported()
     {
-        var members = ProjectMembers.From([Project("b-project", ("shared", "b-slug")), Project("a-project", ("shared", "a-slug"))]);
+        ProjectMembers members = ProjectMembers.From([Project("b-project", ("shared", "b-slug")), Project("a-project", ("shared", "a-slug"))]);
 
         Assert.That(members.Of("shared"), Is.EqualTo(new ProjectMember("a-project", "a-slug")));
         Assert.That(members.Clashes, Is.EqualTo(new[] { "a-project", "b-project" }));

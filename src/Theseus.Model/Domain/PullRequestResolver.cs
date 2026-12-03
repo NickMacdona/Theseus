@@ -21,7 +21,7 @@ public sealed class PullRequestResolver
     {
         ArgumentNullException.ThrowIfNull(workstream);
 
-        var numbers = PullRequestExtractor.Extract(workstream.Prompt);
+        IReadOnlyList<int> numbers = PullRequestExtractor.Extract(workstream.Prompt);
 
         if (numbers.Count == 0)
         {
@@ -33,7 +33,7 @@ public sealed class PullRequestResolver
         if (repos.Count > 0)
         {
             // One origin written two ways (".git" or not, a trailing slash, ssh or https) is one origin (pass 2, F5).
-            var origins = repos
+            List<string> origins = repos
                 .Select(_remotes.ReadOriginUrl)
                 .OfType<string>()
                 .Where(url => !string.IsNullOrWhiteSpace(url))
@@ -44,7 +44,7 @@ public sealed class PullRequestResolver
             // there is only one place it can be; with several, a guessed link could open the wrong pull request.
             if (origins.Count > 1)
             {
-                var names = string.Join(", ", repos.Select(repo => new DirectoryInfo(repo).Name));
+                string names = string.Join(", ", repos.Select(repo => new DirectoryInfo(repo).Name));
 
                 return [.. numbers.Select(number => new PullRequestLink(number, null) { Note = $"in one of {names}" })];
             }
@@ -56,13 +56,13 @@ public sealed class PullRequestResolver
 
             // Declared repos replace the working directory (spec AC 4), so with none of them able to say where its
             // pull requests live, the working directory is not asked either: that would be the guessed link AC 11
-            // rules out (review should-fix 1, 2026-11-19).
-            var unlinked = string.Join(", ", repos.Select(repo => new DirectoryInfo(repo).Name));
+            // rules out.
+            string unlinked = string.Join(", ", repos.Select(repo => new DirectoryInfo(repo).Name));
 
             return [.. numbers.Select(number => new PullRequestLink(number, null) { Note = $"{unlinked} have no remote to link to" })];
         }
 
-        var remote = Candidates(workstream)
+        string? remote = Candidates(workstream)
             .Select(_remotes.ReadOriginUrl)
             .FirstOrDefault(url => !string.IsNullOrWhiteSpace(url));
 
@@ -72,8 +72,8 @@ public sealed class PullRequestResolver
     /// <summary>An origin reduced to host and path, lower case, without scheme, user, port separator or ".git".</summary>
     private static string OriginKey(string url)
     {
-        var key = url.Trim().ToLowerInvariant();
-        var scheme = key.IndexOf("://", StringComparison.Ordinal);
+        string key = url.Trim().ToLowerInvariant();
+        int scheme = key.IndexOf("://", StringComparison.Ordinal);
 
         if (scheme >= 0)
         {
@@ -101,7 +101,7 @@ public sealed class PullRequestResolver
             yield return workstream.WorkingDirectory;
         }
 
-        foreach (var directory in workstream.AddDirectories.Where(d => !string.IsNullOrWhiteSpace(d)))
+        foreach (string? directory in workstream.AddDirectories.Where(d => !string.IsNullOrWhiteSpace(d)))
         {
             yield return directory;
         }

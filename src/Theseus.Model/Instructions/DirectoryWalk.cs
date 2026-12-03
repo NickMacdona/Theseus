@@ -17,9 +17,9 @@ public static class DirectoryWalk
     /// <summary>A directory and every directory above it, the filesystem root first.</summary>
     public static IReadOnlyList<string> RootDownTo(string directory)
     {
-        var chain = new List<string>();
+        List<string> chain = new List<string>();
 
-        for (var current = new DirectoryInfo(directory); current is not null; current = current.Parent)
+        for (DirectoryInfo? current = new DirectoryInfo(directory); current is not null; current = current.Parent)
         {
             chain.Add(current.FullName);
         }
@@ -35,13 +35,13 @@ public static class DirectoryWalk
     /// </summary>
     public static IEnumerable<(string Directory, string Relative)> Below(string root, int depth)
     {
-        var frontier = new List<string> { root };
+        List<string> frontier = new List<string> { root };
 
-        for (var level = 0; level < depth && frontier.Count > 0; level++)
+        for (int level = 0; level < depth && frontier.Count > 0; level++)
         {
-            var next = frontier.SelectMany(Children).Where(IsWorthSearching).ToList();
+            List<string> next = frontier.SelectMany(Children).Where(IsWorthSearching).ToList();
 
-            foreach (var directory in next)
+            foreach (string? directory in next)
             {
                 yield return (directory, Path.GetRelativePath(root, directory));
             }
@@ -64,7 +64,7 @@ public static class DirectoryWalk
     {
         try
         {
-            var file = new FileInfo(path);
+            FileInfo file = new FileInfo(path);
 
             return file.Exists && file.Length <= LargestReadable ? File.ReadAllText(path) : string.Empty;
         }
@@ -97,7 +97,7 @@ public static class DirectoryWalk
 
     private static bool IsWorthSearching(string directory)
     {
-        var name = Path.GetFileName(directory);
+        string name = Path.GetFileName(directory);
 
         if (name.StartsWith('.') || UninterestingDirectories.Contains(name, StringComparer.OrdinalIgnoreCase))
         {

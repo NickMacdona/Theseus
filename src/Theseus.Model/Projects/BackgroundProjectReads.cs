@@ -107,7 +107,7 @@ public sealed class BackgroundProjectReads
     /// <summary>Asks for the projects folder to be read, if it changed or is stale. Never waits for the read.</summary>
     public void Request(string? folder)
     {
-        var key = string.IsNullOrWhiteSpace(folder) ? null : folder.Trim();
+        string? key = string.IsNullOrWhiteSpace(folder) ? null : folder.Trim();
 
         if (IsReading)
         {
@@ -118,7 +118,7 @@ public sealed class BackgroundProjectReads
             return;
         }
 
-        var due = !_hasRequested || _stale || !string.Equals(key, _folder, StringComparison.OrdinalIgnoreCase);
+        bool due = !_hasRequested || _stale || !string.Equals(key, _folder, StringComparison.OrdinalIgnoreCase);
 
         if (!due)
         {

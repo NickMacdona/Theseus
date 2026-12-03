@@ -5,7 +5,7 @@ using Theseus.Model.Diagnostics;
 namespace Theseus.Model.Locks;
 
 /// <summary>
-/// The machine's locks and their queues, held by Theseus (Nigel, 2026-10-06). Sessions and scripts ask
+/// The machine's locks and their queues, held by Theseus. Sessions and scripts ask
 /// for a lock and wait their turn; only Nigel, from the board, reorders, cancels or releases someone
 /// else's. Every change is saved, so a restart picks up exactly where it stopped, and every grant and
 /// release is recorded, so what contention costs can be measured.
@@ -80,7 +80,7 @@ public sealed class LockBook
         _table = table ?? tableStore?.Load() ?? ResourceTable.Seeded();
         _cardFamily = cardFamily ?? (card => card);
 
-        var now = clock.UtcNow;
+        DateTimeOffset now = clock.UtcNow;
         _lastAwakeUtc = now;
 
         _tickets = store.Load()
@@ -102,7 +102,7 @@ public sealed class LockBook
 
     /// <summary>
     /// One hold per named resource, each clashing with every other request, so nothing is granted until the owner has
-    /// released them all: a lost lock state may hide a test run still holding its containers (Nigel, 2026-12-01).
+    /// released them all: a lost lock state may hide a test run still holding its containers.
     /// </summary>
     private static IEnumerable<LockTicket> HeldByUnknown(ResourceTable table, DateTimeOffset now) =>
         table.Rules
@@ -170,7 +170,7 @@ public sealed class LockBook
     public bool Overturn(string resource) =>
         Change(now =>
         {
-            var name = ResourceClaim.Name(resource);
+            string name = ResourceClaim.Name(resource);
 
             if (!_table.Rules.Any(rule => rule.Name == name))
             {
@@ -197,14 +197,14 @@ public sealed class LockBook
     public LockAnswer Finish(string token, int exitCode) =>
         Change(now =>
         {
-            var index = IndexOf(token);
+            int index = IndexOf(token);
 
             if (index < 0)
             {
                 return (Answer(token, now), false);
             }
 
-            var ticket = _tickets[index];
+            LockTicket ticket = _tickets[index];
             _runs.Add(new RunResult(ticket.Card, ticket.Commit, ticket.Command, exitCode, now, ticket.Who));
 
             if (_runs.Count > RunsRemembered)
@@ -238,7 +238,7 @@ public sealed class LockBook
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var name = LockNames.Find(request.Lock);
+        string? name = LockNames.Find(request.Lock);
 
         if (!string.IsNullOrWhiteSpace(request.Lock) && name is null)
         {
@@ -257,30 +257,30 @@ public sealed class LockBook
 
         return Change(now =>
         {
-            var scope = ScopeOf(name, request.Scope, request.Command, Trimmed(request.Root) ?? Trimmed(request.WorkingDirectory), Trimmed(request.WorkingDirectory));
+            IReadOnlyList<ResourceClaim> scope = ScopeOf(name, request.Scope, request.Command, Trimmed(request.Root) ?? Trimmed(request.WorkingDirectory), Trimmed(request.WorkingDirectory));
 
             if (scope.Count == 0)
             {
                 return (new LockAnswer(LockStatus.Refused, "A lock request needs a lock, a scope or a command."), false);
             }
 
-            var label = name ?? string.Join(" + ", scope);
-            var key = KeyFor(label, request);
-            var index = _tickets.FindIndex(ticket => string.Equals(ticket.RequesterKey, key, StringComparison.Ordinal));
-            var changed = false;
-            var askedAgain = index >= 0;
+            string label = name ?? string.Join(" + ", scope);
+            string key = KeyFor(label, request);
+            int index = _tickets.FindIndex(ticket => string.Equals(ticket.RequesterKey, key, StringComparison.Ordinal));
+            bool changed = false;
+            bool askedAgain = index >= 0;
             string token;
 
             if (askedAgain)
             {
-                var existing = _tickets[index];
+                LockTicket existing = _tickets[index];
                 token = existing.Token;
                 _tickets[index] = existing with { LastSeenUtc = now, Reason = Trimmed(request.Reason) ?? existing.Reason };
             }
             else if (!request.Again && SameRun(request) is { } running)
             {
-                var state = running.IsHolder ? "granted" : "waiting";
-                var since = (running.GrantedUtc ?? running.RequestedUtc).ToString("HH:mm 'UTC'", CultureInfo.InvariantCulture);
+                string state = running.IsHolder ? "granted" : "waiting";
+                string since = (running.GrantedUtc ?? running.RequestedUtc).ToString("HH:mm 'UTC'", CultureInfo.InvariantCulture);
 
                 return (new LockAnswer(LockStatus.Refused,
                     $"{running.Card} is already running this command on {running.Commit} ({state}, since {since}). " +
@@ -289,15 +289,15 @@ public sealed class LockBook
             else
             {
                 token = Guid.NewGuid().ToString("N");
-                var asked = SequencePlace(request, now);
-                var ticket = new LockTicket(
+                DateTimeOffset asked = SequencePlace(request, now);
+                LockTicket ticket = new LockTicket(
                     token, label, request.Who.Trim(), request.Purpose.Trim(), request.Mode, key, now, now,
                     Trimmed(request.WorkingDirectory), Trimmed(request.SessionId), Trimmed(request.Reason),
                     Scope: scope, Owner: OwnerOf(request),
                     Card: Trimmed(request.Card), Command: Trimmed(request.Command), Commit: Trimmed(request.Commit),
                     HeldAlone: scope.Any(claim => !_table.IsKnown(claim.Resource)));
 
-                var place = _tickets.FindIndex(other => !other.IsHolder && other.RequestedUtc > asked);
+                int place = _tickets.FindIndex(other => !other.IsHolder && other.RequestedUtc > asked);
                 _tickets.Insert(place < 0 ? _tickets.Count : place, ticket);
 
                 if (Deadlock(ticket, now) is { } stopped)
@@ -334,14 +334,14 @@ public sealed class LockBook
     public LockAnswer Check(string token) =>
         Change(now =>
         {
-            var index = IndexOf(token);
+            int index = IndexOf(token);
 
             if (index >= 0)
             {
                 _tickets[index] = _tickets[index] with { LastSeenUtc = now };
             }
 
-            var promoted = Promote(now);
+            bool promoted = Promote(now);
 
             return (Answer(token, now), promoted);
         });
@@ -353,14 +353,14 @@ public sealed class LockBook
     public LockAnswer Attach(string token, int processId) =>
         Change(now =>
         {
-            var index = IndexOf(token);
+            int index = IndexOf(token);
 
             if (index < 0)
             {
                 return (Answer(token, now), false);
             }
 
-            var ticket = _tickets[index];
+            LockTicket ticket = _tickets[index];
 
             if (!ticket.IsHolder)
             {
@@ -387,14 +387,14 @@ public sealed class LockBook
     public LockAnswer Release(string token) =>
         Change(now =>
         {
-            var index = IndexOf(token);
+            int index = IndexOf(token);
 
             if (index < 0)
             {
                 return (Answer(token, now), false);
             }
 
-            var ticket = _tickets[index];
+            LockTicket ticket = _tickets[index];
 
             End(index, now, ticket.IsHolder ? LockEventKind.Released : LockEventKind.WaiterDropped, "Released by its holder.",
                 ticket.IsHolder ? null : "Left the queue.");
@@ -412,7 +412,7 @@ public sealed class LockBook
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var lockName = LockNames.Find(request.Lock);
+        string? lockName = LockNames.Find(request.Lock);
 
         if (!string.IsNullOrWhiteSpace(request.Lock) && lockName is null)
         {
@@ -421,8 +421,8 @@ public sealed class LockBook
 
         return Change(now =>
         {
-            var name = lockName ?? "scope";
-            var index = lockName is null
+            string name = lockName ?? "scope";
+            int index = lockName is null
                 ? _tickets.FindIndex(ticket => ticket.Mode == HoldMode.Process && KeyFor(ticket.Lock, request) == ticket.RequesterKey)
                 : _tickets.FindIndex(ticket => string.Equals(ticket.RequesterKey, KeyFor(lockName, request), StringComparison.Ordinal));
 
@@ -431,7 +431,7 @@ public sealed class LockBook
                 return (new LockAnswer(LockStatus.Unknown, $"Nothing from {request.Who} for {request.Purpose} is waiting for the {name} lock."), false);
             }
 
-            var ticket = _tickets[index];
+            LockTicket ticket = _tickets[index];
 
             if (ticket.IsHolder)
             {
@@ -453,11 +453,11 @@ public sealed class LockBook
     /// </summary>
     public LockAnswer ReleaseForSession(string sessionId, string? lockName, IReadOnlyList<ResourceClaim>? scope = null)
     {
-        var label = LockNames.Find(lockName) ?? (scope is { Count: > 0 } ? string.Join(" + ", ScopeOf(null, scope)) : null);
-        var mine = Snapshot()
+        string? label = LockNames.Find(lockName) ?? (scope is { Count: > 0 } ? string.Join(" + ", ScopeOf(null, scope)) : null);
+        List<LockTicket> mine = Snapshot()
             .Where(ticket => ticket.Mode == HoldMode.Session && string.Equals(ticket.SessionId, sessionId, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        var token = label is null
+        string? token = label is null
             ? (mine.Count == 1 ? mine[0].Token : null)
             : mine.FirstOrDefault(ticket => string.Equals(ticket.Lock, label, StringComparison.Ordinal))?.Token;
 
@@ -475,19 +475,19 @@ public sealed class LockBook
     public bool Reorder(string token, int position) =>
         Change(now =>
         {
-            var index = IndexOf(token);
+            int index = IndexOf(token);
 
             if (index < 0 || _tickets[index].IsHolder)
             {
                 return (false, false);
             }
 
-            var ticket = _tickets[index];
+            LockTicket ticket = _tickets[index];
             _tickets.RemoveAt(index);
 
-            var waiters = Waiters(ticket).Where(other => !ReferenceEquals(other, ticket)).ToList();
-            var place = Math.Clamp(position, 0, waiters.Count);
-            var insertAt = place < waiters.Count
+            List<LockTicket> waiters = Waiters(ticket).Where(other => !ReferenceEquals(other, ticket)).ToList();
+            int place = Math.Clamp(position, 0, waiters.Count);
+            int insertAt = place < waiters.Count
                 ? _tickets.IndexOf(waiters[place])
                 : waiters.Count > 0 ? _tickets.IndexOf(waiters[^1]) + 1 : _tickets.Count;
 
@@ -504,17 +504,17 @@ public sealed class LockBook
     public bool MoveNextTo(string token, string anchor, bool after) =>
         Change(now =>
         {
-            var index = IndexOf(token);
-            var target = IndexOf(anchor);
+            int index = IndexOf(token);
+            int target = IndexOf(anchor);
 
             if (index < 0 || target < 0 || index == target || _tickets[index].IsHolder || _tickets[target].IsHolder)
             {
                 return (false, false);
             }
 
-            var ticket = _tickets[index];
+            LockTicket ticket = _tickets[index];
             _tickets.RemoveAt(index);
-            var place = IndexOf(anchor) + (after ? 1 : 0);
+            int place = IndexOf(anchor) + (after ? 1 : 0);
             _tickets.Insert(place, ticket);
             _history.Append(new LockEvent(now, LockEventKind.Reordered, ticket.Lock, ticket.Who, ticket.Purpose,
                 Detail: $"moved {(after ? "behind" : "ahead of")} {_tickets[IndexOf(anchor)].Who}"));
@@ -526,7 +526,7 @@ public sealed class LockBook
     public bool ForceReleaseTicket(string token) =>
         Change(now =>
         {
-            var index = IndexOf(token);
+            int index = IndexOf(token);
 
             if (index < 0 || !_tickets[index].IsHolder)
             {
@@ -543,7 +543,7 @@ public sealed class LockBook
     public bool Cancel(string token) =>
         Change(now =>
         {
-            var index = IndexOf(token);
+            int index = IndexOf(token);
 
             if (index < 0 || _tickets[index].IsHolder)
             {
@@ -559,7 +559,7 @@ public sealed class LockBook
     public bool ForceRelease(string lockName) =>
         Change(now =>
         {
-            var index = _tickets.FindIndex(ticket => ticket.IsHolder && string.Equals(ticket.Lock, LockNames.Find(lockName), StringComparison.Ordinal));
+            int index = _tickets.FindIndex(ticket => ticket.IsHolder && string.Equals(ticket.Lock, LockNames.Find(lockName), StringComparison.Ordinal));
 
             if (index < 0)
             {
@@ -579,7 +579,7 @@ public sealed class LockBook
     /// </summary>
     public void Sweep() => Change(now =>
     {
-        var recorded = RecordTestHosts();
+        bool recorded = RecordTestHosts();
 
         return (true, Promote(now) | recorded);
     });
@@ -591,19 +591,19 @@ public sealed class LockBook
             return false;
         }
 
-        var changed = false;
+        bool changed = false;
 
-        for (var index = 0; index < _tickets.Count; index++)
+        for (int index = 0; index < _tickets.Count; index++)
         {
-            var ticket = _tickets[index];
+            LockTicket ticket = _tickets[index];
 
             if (ticket is not { IsHolder: true, ProcessId: { } processId } || !ticket.Needs(ResourceTable.SqlContainers))
             {
                 continue;
             }
 
-            var known = ticket.TestHosts ?? [];
-            var fresh = _tree.TestHostsUnder(processId)
+            IReadOnlyList<HeldProcess> known = ticket.TestHosts ?? [];
+            List<HeldProcess> fresh = _tree.TestHostsUnder(processId)
                 .Where(host => !known.Any(seen => seen.ProcessId == host.ProcessId && seen.Start == host.Start))
                 .ToList();
 
@@ -624,8 +624,8 @@ public sealed class LockBook
 
         lock (_gate)
         {
-            var now = _clock.UtcNow;
-            var swept = Expire(now);
+            DateTimeOffset now = _clock.UtcNow;
+            bool swept = Expire(now);
 
             (result, changed) = work(now);
             changed |= swept;
@@ -646,20 +646,20 @@ public sealed class LockBook
 
     private bool Expire(DateTimeOffset now)
     {
-        var changed = Wake(now);
-        var gone = _tickets
+        bool changed = Wake(now);
+        Dictionary<string, bool> gone = _tickets
             .Where(ticket => ticket.Mode == HoldMode.Session)
             .Select(ticket => ticket.SessionId!)
             .Distinct(StringComparer.Ordinal)
             .ToDictionary(sessionId => sessionId, SessionGone, StringComparer.Ordinal);
 
-        for (var index = _tickets.Count - 1; index >= 0; index--)
+        for (int index = _tickets.Count - 1; index >= 0; index--)
         {
-            var ticket = _tickets[index];
+            LockTicket ticket = _tickets[index];
 
             if (Ending(ticket, now, gone) is { } ending)
             {
-                var cleaned = ending.Kind == LockEventKind.HolderGone && ticket is { ProcessId: not null, GrantedUtc: { } granted } && ticket.Needs(ResourceTable.SqlContainers)
+                string? cleaned = ending.Kind == LockEventKind.HolderGone && ticket is { ProcessId: not null, GrantedUtc: { } granted } && ticket.Needs(ResourceTable.SqlContainers)
                     ? _cleaner?.Clean(ticket.TestHosts ?? [], granted, now)
                     : null;
 
@@ -677,7 +677,7 @@ public sealed class LockBook
     /// </summary>
     private bool Wake(DateTimeOffset now)
     {
-        var gap = now - _lastAwakeUtc;
+        TimeSpan gap = now - _lastAwakeUtc;
         _lastAwakeUtc = now;
 
         if (gap <= WaiterGrace)
@@ -685,11 +685,11 @@ public sealed class LockBook
             return false;
         }
 
-        var changed = false;
+        bool changed = false;
 
-        for (var index = 0; index < _tickets.Count; index++)
+        for (int index = 0; index < _tickets.Count; index++)
         {
-            var ticket = _tickets[index];
+            LockTicket ticket = _tickets[index];
 
             if (!ticket.IsHolder)
             {
@@ -753,7 +753,7 @@ public sealed class LockBook
             return false;
         }
 
-        var misses = _sessionMisses.GetValueOrDefault(sessionId) + 1;
+        int misses = _sessionMisses.GetValueOrDefault(sessionId) + 1;
         _sessionMisses[sessionId] = misses;
 
         return misses >= SessionMissesBeforeGone;
@@ -761,14 +761,14 @@ public sealed class LockBook
 
     private bool Promote(DateTimeOffset now)
     {
-        var plan = Plan();
-        var changed = false;
+        GrantPlan plan = Plan();
+        bool changed = false;
 
-        for (var index = 0; index < _tickets.Count; index++)
+        for (int index = 0; index < _tickets.Count; index++)
         {
-            var ticket = _tickets[index];
+            LockTicket ticket = _tickets[index];
 
-            if (plan.Overtaken.TryGetValue(ticket.Token, out var overtaken) && overtaken != ticket.Overtaken)
+            if (plan.Overtaken.TryGetValue(ticket.Token, out int overtaken) && overtaken != ticket.Overtaken)
             {
                 ticket = ticket with { Overtaken = overtaken };
                 _tickets[index] = ticket;
@@ -797,17 +797,17 @@ public sealed class LockBook
 
     private StoppedDeadlock? Deadlock(LockTicket request, DateTimeOffset now)
     {
-        var plan = Plan();
+        GrantPlan plan = Plan();
 
         return plan.Granted.Contains(request.Token) ? null : DeadlockCheck.Closes(_tickets, request, _table, plan.Reserved, now);
     }
 
     private void End(int index, DateTimeOffset now, LockEventKind kind, string clientDetail, string? historyDetail, int? exitCode = null)
     {
-        var ticket = _tickets[index];
+        LockTicket ticket = _tickets[index];
         _tickets.RemoveAt(index);
 
-        var ended = ticket.GrantedUtc is { } granted
+        LockEvent ended = ticket.GrantedUtc is { } granted
             ? new LockEvent(now, kind, ticket.Lock, ticket.Who, ticket.Purpose, Seconds(granted - ticket.RequestedUtc), Seconds(now - granted), historyDetail)
             : new LockEvent(now, kind, ticket.Lock, ticket.Who, ticket.Purpose, Seconds(now - ticket.RequestedUtc), Detail: historyDetail);
 
@@ -837,29 +837,29 @@ public sealed class LockBook
 
     private LockAnswer Answer(string token, DateTimeOffset now)
     {
-        var index = IndexOf(token);
+        int index = IndexOf(token);
 
         if (index < 0)
         {
-            return _ended.TryGetValue(token, out var detail)
+            return _ended.TryGetValue(token, out string? detail)
                 ? new LockAnswer(LockStatus.Ended, detail, token)
                 : new LockAnswer(LockStatus.Unknown, "This Theseus has no record of that ticket.", token);
         }
 
-        var ticket = _tickets[index];
+        LockTicket ticket = _tickets[index];
 
         if (ticket.IsHolder)
         {
-            var detail = ticket.ReservedUntilUtc is { } until
+            string detail = ticket.ReservedUntilUtc is { } until
                 ? $"You hold the {ticket.Lock} lock. Start the work within {Say(until - now)} or it passes to the next in line."
                 : $"You hold the {ticket.Lock} lock.";
 
             return new LockAnswer(LockStatus.Granted, detail, token, ticket.Lock, 0, null, ticket.ReservedUntilUtc, ticket.Claims);
         }
 
-        var position = Waiters(ticket).TakeWhile(other => !ReferenceEquals(other, ticket)).Count() + 1;
-        var holder = _tickets.FirstOrDefault(other => other.IsHolder && Clash(other, ticket));
-        var behind = holder is null
+        int position = Waiters(ticket).TakeWhile(other => !ReferenceEquals(other, ticket)).Count() + 1;
+        LockTicket? holder = _tickets.FirstOrDefault(other => other.IsHolder && Clash(other, ticket));
+        string behind = holder is null
             ? "what it needs is held back for an earlier request"
             : $"held by {holder.Who} for {holder.Purpose}, for {Say(now - holder.GrantedUtc!.Value)}";
 
@@ -879,8 +879,8 @@ public sealed class LockBook
     /// </summary>
     private IReadOnlyList<ResourceClaim> ScopeOf(string? name, IReadOnlyList<ResourceClaim>? declared, string? command = null, string? root = null, string? folder = null)
     {
-        var least = string.IsNullOrWhiteSpace(command) ? [] : CommandClasses.Shipped.LeastScope(command, root, folder);
-        var scope = ResourceClaim.Normalise([.. PredefinedScopes.Find(name, _table) ?? [], .. declared ?? [], .. least]);
+        IReadOnlyList<ResourceClaim> least = string.IsNullOrWhiteSpace(command) ? [] : CommandClasses.Shipped.LeastScope(command, root, folder);
+        IReadOnlyList<ResourceClaim> scope = ResourceClaim.Normalise([.. PredefinedScopes.Find(name, _table) ?? [], .. declared ?? [], .. least]);
 
         return scope.Count == 0 && !string.IsNullOrWhiteSpace(command)
             ? PredefinedScopes.Find(LockNames.Tests, _table)!
@@ -898,8 +898,8 @@ public sealed class LockBook
             return now;
         }
 
-        var who = request.Who.Trim();
-        var stepJustEnded = _runs.Any(run => string.Equals(run.Who, who, StringComparison.OrdinalIgnoreCase)
+        string who = request.Who.Trim();
+        bool stepJustEnded = _runs.Any(run => string.Equals(run.Who, who, StringComparison.OrdinalIgnoreCase)
                                              && run.WhenUtc >= since && now - run.WhenUtc <= StepGap);
 
         return stepJustEnded ? since : now;
@@ -912,7 +912,7 @@ public sealed class LockBook
             return null;
         }
 
-        var family = _cardFamily(card);
+        string family = _cardFamily(card);
 
         return _tickets.FirstOrDefault(ticket =>
             ticket.Card is { } other

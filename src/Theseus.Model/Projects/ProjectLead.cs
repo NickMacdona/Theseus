@@ -13,9 +13,9 @@ public static class ProjectLead
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(chosen);
 
-        var cards = file.Workstreams.Select(row => row.Workstream).ToList();
+        List<string> cards = file.Workstreams.Select(row => row.Workstream).ToList();
 
-        return chosen.TryGetValue(file.Name, out var lead) && cards.Contains(lead, StringComparer.OrdinalIgnoreCase)
+        return chosen.TryGetValue(file.Name, out string? lead) && cards.Contains(lead, StringComparer.OrdinalIgnoreCase)
             ? lead
             : cards.FirstOrDefault();
     }

@@ -32,7 +32,7 @@ public class LinkBookTests
     [Test]
     public void Add_RecordsALinkMadeOnTheBoard()
     {
-        var change = _book.Add(LinkKind.HandsOver, "auth-design", "auth-implementation", output: @"C:\work\DESIGN.md");
+        LinkChange change = _book.Add(LinkKind.HandsOver, "auth-design", "auth-implementation", output: @"C:\work\DESIGN.md");
 
         Assert.That(change.Refusal, Is.Null);
         Assert.That(change.Link!.Kind, Is.EqualTo(LinkKind.HandsOver));
@@ -47,7 +47,7 @@ public class LinkBookTests
     [Test]
     public void Add_RefusesALinkFromACardToItself()
     {
-        var change = _book.Add(LinkKind.HandsOver, "auth-research", "auth-research");
+        LinkChange change = _book.Add(LinkKind.HandsOver, "auth-research", "auth-research");
 
         Assert.That(change.Link, Is.Null);
         Assert.That(change.Refusal, Does.Contain("itself"));
@@ -58,7 +58,7 @@ public class LinkBookTests
     {
         _book.Add(LinkKind.HandsOver, "auth-design", "auth-implementation");
 
-        var change = _book.Add(LinkKind.HandsOver, "auth-design", "auth-implementation");
+        LinkChange change = _book.Add(LinkKind.HandsOver, "auth-design", "auth-implementation");
 
         Assert.That(change.Refusal, Does.Contain("already"));
         Assert.That(_book.Active, Has.Count.EqualTo(1));
@@ -69,7 +69,7 @@ public class LinkBookTests
     {
         _book.Add(LinkKind.HandsOver, "research", "spike-one");
 
-        var change = _book.Add(LinkKind.HandsOver, "research", "spike-two");
+        LinkChange change = _book.Add(LinkKind.HandsOver, "research", "spike-two");
 
         Assert.That(change.Refusal, Is.Null);
     }
@@ -79,7 +79,7 @@ public class LinkBookTests
     {
         _book.Add(LinkKind.HandsOver, "research", "spike");
 
-        var change = _book.Add(LinkKind.HandsOver, "other-research", "spike");
+        LinkChange change = _book.Add(LinkKind.HandsOver, "other-research", "spike");
 
         Assert.That(change.Refusal, Does.Contain("research already hands over to spike"));
     }
@@ -90,7 +90,7 @@ public class LinkBookTests
         _book.Add(LinkKind.HandsOver, "research", "design");
         _book.Add(LinkKind.HandsOver, "design", "implementation");
 
-        var change = _book.Add(LinkKind.HandsOver, "implementation", "research");
+        LinkChange change = _book.Add(LinkKind.HandsOver, "implementation", "research");
 
         Assert.That(change.Refusal, Does.Contain("ancestor"));
     }
@@ -100,7 +100,7 @@ public class LinkBookTests
     {
         _book.Add(LinkKind.HandsOver, "research", "spike");
 
-        var change = _book.Add(LinkKind.ReportsBack, "spike", "research", output: @"C:\work\REPORT.md");
+        LinkChange change = _book.Add(LinkKind.ReportsBack, "spike", "research", output: @"C:\work\REPORT.md");
 
         Assert.That(change.Refusal, Is.Null);
     }
@@ -110,7 +110,7 @@ public class LinkBookTests
     {
         _book.Add(LinkKind.HandsOver, "research", "spike");
 
-        var change = _book.Add(LinkKind.ReportsBack, "research", "spike");
+        LinkChange change = _book.Add(LinkKind.ReportsBack, "research", "spike");
 
         Assert.That(change.Refusal, Does.Contain("spike does not hand over to research"));
     }
@@ -118,10 +118,10 @@ public class LinkBookTests
     [Test]
     public void Add_IgnoresRemovedLinksWhenLookingForAParent()
     {
-        var first = _book.Add(LinkKind.HandsOver, "a", "b").Link!;
+        Link first = _book.Add(LinkKind.HandsOver, "a", "b").Link!;
         _book.Remove(first.Id);
 
-        var change = _book.Add(LinkKind.HandsOver, "c", "b");
+        LinkChange change = _book.Add(LinkKind.HandsOver, "c", "b");
 
         Assert.That(change.Refusal, Is.Null);
     }
@@ -129,7 +129,7 @@ public class LinkBookTests
     [Test]
     public void Remove_KeepsTheLinkAsATombstone()
     {
-        var link = _book.Add(LinkKind.HandsOver, "a", "b").Link!;
+        Link link = _book.Add(LinkKind.HandsOver, "a", "b").Link!;
         _clock.Advance(TimeSpan.FromMinutes(5));
 
         _book.Remove(link.Id);
@@ -141,7 +141,7 @@ public class LinkBookTests
     [Test]
     public void Remove_OfAHandOverTakesItsReportBackWithIt()
     {
-        var handOver = _book.Add(LinkKind.HandsOver, "research", "spike").Link!;
+        Link handOver = _book.Add(LinkKind.HandsOver, "research", "spike").Link!;
         _book.Add(LinkKind.ReportsBack, "spike", "research", output: @"C:\work\REPORT.md");
 
         _book.Remove(handOver.Id);
@@ -153,10 +153,10 @@ public class LinkBookTests
     [Test]
     public void Satisfy_RecordsTheReasonGivenByHand()
     {
-        var link = _book.Add(LinkKind.HandsOver, "a", "b", output: @"C:\work\DESIGN.md").Link!;
+        Link link = _book.Add(LinkKind.HandsOver, "a", "b", output: @"C:\work\DESIGN.md").Link!;
         _clock.Advance(TimeSpan.FromMinutes(5));
 
-        var change = _book.Satisfy(link.Id, "Read the spike's handoff");
+        LinkChange change = _book.Satisfy(link.Id, "Read the spike's handoff");
 
         Assert.That(change.Link!.SatisfiedUtc, Is.EqualTo(Nine.AddMinutes(5)));
         Assert.That(change.Link.SatisfiedBy, Is.EqualTo("by hand: Read the spike's handoff"));
@@ -165,9 +165,9 @@ public class LinkBookTests
     [Test]
     public void Satisfy_RefusesWithoutAReason()
     {
-        var link = _book.Add(LinkKind.HandsOver, "a", "b", output: @"C:\work\DESIGN.md").Link!;
+        Link link = _book.Add(LinkKind.HandsOver, "a", "b", output: @"C:\work\DESIGN.md").Link!;
 
-        var change = _book.Satisfy(link.Id, "  ");
+        LinkChange change = _book.Satisfy(link.Id, "  ");
 
         Assert.That(change.Refusal, Does.Contain("reason"));
         Assert.That(_book.Active.Single().SatisfiedUtc, Is.Null);
@@ -176,9 +176,9 @@ public class LinkBookTests
     [Test]
     public void Satisfy_RefusesALinkThatNamesNoDocument()
     {
-        var link = _book.Add(LinkKind.HandsOver, "a", "b").Link!;
+        Link link = _book.Add(LinkKind.HandsOver, "a", "b").Link!;
 
-        var change = _book.Satisfy(link.Id, "done");
+        LinkChange change = _book.Satisfy(link.Id, "done");
 
         Assert.That(change.Refusal, Does.Contain("no document"));
     }
@@ -208,10 +208,10 @@ public class LinkBookTests
     [Test]
     public void Links_SurviveAReopen()
     {
-        var link = _book.Add(LinkKind.HandsOver, "a", "b", output: @"C:\work\REPORT.md").Link!;
+        Link link = _book.Add(LinkKind.HandsOver, "a", "b", output: @"C:\work\REPORT.md").Link!;
         _book.Satisfy(link.Id, "checked");
 
-        var reopened = Open();
+        LinkBook reopened = Open();
 
         Assert.That(reopened.Active.Single(), Is.EqualTo(_book.Active.Single()));
     }
@@ -238,7 +238,7 @@ public class LinkBookTests
             Legacy("lk-4", "Spawned", "research", "spike"),
             Legacy("lk-5", "Feeds", "spike", "research", output: @"C:\\work\\SPIKE.md"));
 
-        var book = Open();
+        LinkBook book = Open();
 
         Assert.That(book.Active.Select(link => (link.Id, link.Kind)), Is.EquivalentTo(new[]
         {
@@ -257,7 +257,7 @@ public class LinkBookTests
             Legacy("lk-1", "Spawned", "design", "implementation", created: "2026-10-22T08:00:00+00:00"),
             Legacy("lk-2", "Feeds", "design", "implementation", output: @"C:\\work\\DESIGN.md", created: "2026-10-22T09:00:00+00:00"));
 
-        var book = Open();
+        LinkBook book = Open();
 
         Assert.That(book.Active.Single().Id, Is.EqualTo("lk-2"));
         Assert.That(book.Active.Single().Output, Is.EqualTo(@"C:\work\DESIGN.md"));

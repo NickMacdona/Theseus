@@ -3,7 +3,7 @@ using Theseus.Model.Stopping;
 namespace Theseus.Tests.Stopping;
 
 /// <summary>
-/// resumed-stop review S1 and S2 (2026-11-18): trying to type /exit is not the same as a stop finishing, and a stop
+/// resumed-stop review S1 and S2: trying to type /exit is not the same as a stop finishing, and a stop
 /// belongs to the session it was handed to.
 /// </summary>
 [TestFixture]
@@ -15,7 +15,7 @@ public class StopFinishedTests
     [Test]
     public void AStopWhoseExitWasOnlyAttempted_HasNotFinished()
     {
-        var exits = new ExitsTyped();
+        ExitsTyped exits = new ExitsTyped();
 
         exits.Typed(Request());
 
@@ -26,7 +26,7 @@ public class StopFinishedTests
     [Test]
     public void AStopWhoseExitLanded_HasFinished()
     {
-        var exits = new ExitsTyped();
+        ExitsTyped exits = new ExitsTyped();
 
         exits.Typed(Request());
         exits.Finished(Request());
@@ -37,7 +37,7 @@ public class StopFinishedTests
     [Test]
     public void AStopHandedToTheSessionRunningNow_BelongsToIt()
     {
-        var started = Asked.AddMinutes(-30);
+        DateTimeOffset started = Asked.AddMinutes(-30);
 
         Assert.That(SessionClosing.HandedBefore(Request() with { DeliveredUtc = Asked.AddSeconds(1) }, started), Is.False);
     }
@@ -45,7 +45,7 @@ public class StopFinishedTests
     [Test]
     public void AStopAskedOfAnEarlierRunButHandedToThisOne_BelongsToThisOne()
     {
-        var started = Asked.AddMinutes(10);
+        DateTimeOffset started = Asked.AddMinutes(10);
 
         Assert.That(SessionClosing.HandedBefore(Request() with { DeliveredUtc = Asked.AddMinutes(11) }, started), Is.False,
             "the hook handed it to the session resumed at 15:10; that session has been told");
@@ -54,7 +54,7 @@ public class StopFinishedTests
     [Test]
     public void AStopHandedToAnEarlierRun_DoesNotBelongToTheSessionRunningNow()
     {
-        var started = Asked.AddMinutes(10);
+        DateTimeOffset started = Asked.AddMinutes(10);
 
         Assert.That(SessionClosing.HandedBefore(Request() with { DeliveredUtc = Asked.AddSeconds(1) }, started), Is.True);
     }

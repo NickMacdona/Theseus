@@ -15,7 +15,7 @@ public class UpdateViewModelTests
     [Test]
     public async Task CheckAsync_OffersANewerRelease()
     {
-        var updates = Updates(Release("2026.10.29.100"));
+        UpdateViewModel updates = Updates(Release("2026.10.29.100"));
 
         await updates.CheckAsync();
 
@@ -26,7 +26,7 @@ public class UpdateViewModelTests
     [Test]
     public async Task CheckAsync_OffersNothingWhenThisIsTheNewest()
     {
-        var updates = Updates(Release(Running));
+        UpdateViewModel updates = Updates(Release(Running));
 
         await updates.CheckAsync();
 
@@ -36,8 +36,8 @@ public class UpdateViewModelTests
     [Test]
     public async Task Later_PutsThatVersionAsideButNotANewerOne()
     {
-        var feed = new Feed(Release("2026.10.29.100"));
-        var updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { });
+        Feed feed = new Feed(Release("2026.10.29.100"));
+        UpdateViewModel updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { });
         await updates.CheckAsync();
 
         updates.LaterCommand.Execute(null);
@@ -54,8 +54,8 @@ public class UpdateViewModelTests
     [Test]
     public async Task CheckNowAsync_SaysUpToDate()
     {
-        var said = new List<string>();
-        var updates = Updates(Release(Running));
+        List<string> said = new List<string>();
+        UpdateViewModel updates = Updates(Release(Running));
         updates.Said = said.Add;
 
         await updates.CheckNowAsync();
@@ -67,11 +67,11 @@ public class UpdateViewModelTests
     [Test]
     public async Task CheckNowAsync_OffersAVersionPutAsideWithLater()
     {
-        var updates = Updates(Release("2026.10.29.100"));
+        UpdateViewModel updates = Updates(Release("2026.10.29.100"));
         await updates.CheckAsync();
         updates.LaterCommand.Execute(null);
 
-        var answer = await updates.CheckNowAsync();
+        string answer = await updates.CheckNowAsync();
 
         Assert.That(answer, Is.EqualTo("Theseus 2026.10.29.100 is available."));
         Assert.That(updates.IsOffered, Is.True, "asking by hand is changing your mind about Later");
@@ -80,10 +80,10 @@ public class UpdateViewModelTests
     [Test]
     public async Task CheckNowAsync_SaysWhenTheCheckFailedRatherThanUpToDate()
     {
-        var updates = new UpdateViewModel(new Feed(null!) { Failure = new HttpRequestException("No such host is known.") },
+        UpdateViewModel updates = new UpdateViewModel(new Feed(null!) { Failure = new HttpRequestException("No such host is known.") },
             Running, Path.GetTempPath(), _ => { });
 
-        var answer = await updates.CheckNowAsync();
+        string answer = await updates.CheckNowAsync();
 
         Assert.That(answer, Is.EqualTo("Could not check for updates: No such host is known."));
     }
@@ -91,7 +91,7 @@ public class UpdateViewModelTests
     [Test]
     public void AnInstallerThatCannotBeStarted_IsSaid_NotThrown_SoTheseusKeepsRunning()
     {
-        var why = UpdateInstaller.Start(@"C:\updates\Theseus.msi", @"C:\Program Files\Theseus\Theseus.exe", 4242,
+        string? why = UpdateInstaller.Start(@"C:\updates\Theseus.msi", @"C:\Program Files\Theseus\Theseus.exe", 4242,
             _ => throw new System.ComponentModel.Win32Exception("The request is not supported."));
 
         Assert.That(why, Is.EqualTo("The update's installer could not be started: The request is not supported."));
@@ -100,7 +100,7 @@ public class UpdateViewModelTests
     [Test]
     public void AFailedInstall_IsShownAsAnError_AndTheUpdateCanBeTriedAgain()
     {
-        var updates = Updates(Release("2026.10.29.100"));
+        UpdateViewModel updates = Updates(Release("2026.10.29.100"));
 
         updates.InstallFailed("The update's installer could not be started: The request is not supported.");
 
@@ -111,7 +111,7 @@ public class UpdateViewModelTests
     [Test]
     public void Script_QuotesPathsSoNothingInThemIsExpanded()
     {
-        var script = UpdateInstaller.Script(@"C:\Users\o'brien\$updates\Theseus.msi", @"C:\Program Files\Theseus\Theseus.exe", 4242);
+        string script = UpdateInstaller.Script(@"C:\Users\o'brien\$updates\Theseus.msi", @"C:\Program Files\Theseus\Theseus.exe", 4242);
 
         Assert.That(script, Does.Contain(@"'C:\Users\o''brien\$updates\Theseus.msi'"));
         Assert.That(script, Does.Contain(@"Start-Process -FilePath 'C:\Program Files\Theseus\Theseus.exe'"));
@@ -122,8 +122,8 @@ public class UpdateViewModelTests
     [Test]
     public async Task CheckAsync_WithdrawsAnOfferWhenTheFeedNoLongerAnswersWithANewerRelease()
     {
-        var feed = new Feed(Release("2026.10.29.100"));
-        var updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { });
+        Feed feed = new Feed(Release("2026.10.29.100"));
+        UpdateViewModel updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { });
         await updates.CheckAsync();
 
         feed.Latest = Release(Running);
@@ -135,8 +135,8 @@ public class UpdateViewModelTests
     [Test]
     public async Task CheckAsync_KeepsAnOfferWhenTheCheckFails()
     {
-        var feed = new Feed(Release("2026.10.29.100"));
-        var updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { });
+        Feed feed = new Feed(Release("2026.10.29.100"));
+        UpdateViewModel updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { });
         await updates.CheckAsync();
 
         feed.Latest = null;
@@ -148,12 +148,12 @@ public class UpdateViewModelTests
     [Test]
     public async Task CheckNowAsync_SayingUpToDateWithdrawsAnEarlierOffer()
     {
-        var feed = new Feed(Release("2026.10.29.100"));
-        var updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { });
+        Feed feed = new Feed(Release("2026.10.29.100"));
+        UpdateViewModel updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { });
         await updates.CheckAsync();
 
         feed.Latest = Release(Running);
-        var answer = await updates.CheckNowAsync();
+        string answer = await updates.CheckNowAsync();
 
         Assert.That(answer, Is.EqualTo($"Theseus {Running} is up to date."));
         Assert.That(updates.IsOffered, Is.False);
@@ -162,9 +162,9 @@ public class UpdateViewModelTests
     [Test]
     public async Task TheQuietCheck_OffersANewerRelease_AndAFailureSaysNothing()
     {
-        var feed = new Feed(Release("2026.10.29.100"));
-        var said = new List<string>();
-        var updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { }) { Said = said.Add };
+        Feed feed = new Feed(Release("2026.10.29.100"));
+        List<string> said = new List<string>();
+        UpdateViewModel updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { }) { Said = said.Add };
 
         await updates.CheckQuietlyAsync();
 
@@ -179,9 +179,9 @@ public class UpdateViewModelTests
     [Test]
     public async Task TheRefreshCheck_SaysANewerReleaseIsOffered()
     {
-        var updates = Updates(Release("2026.10.29.100"));
+        UpdateViewModel updates = Updates(Release("2026.10.29.100"));
 
-        var found = await updates.CheckForRefreshAsync();
+        string found = await updates.CheckForRefreshAsync();
 
         Assert.That((found, updates.IsOffered), Is.EqualTo(("Theseus 2026.10.29.100 is available (you have 2026.10.28.20000).", true)));
     }
@@ -189,7 +189,7 @@ public class UpdateViewModelTests
     [Test]
     public async Task TheRefreshCheck_SaysUpToDate()
     {
-        var found = await Updates(Release(Running)).CheckForRefreshAsync();
+        string found = await Updates(Release(Running)).CheckForRefreshAsync();
 
         Assert.That(found, Is.EqualTo($"Theseus {Running} is up to date."));
     }
@@ -197,11 +197,11 @@ public class UpdateViewModelTests
     [Test]
     public async Task TheRefreshCheck_SaysAVersionPutAsideIsStillThere_RatherThanUpToDate()
     {
-        var updates = Updates(Release("2026.10.29.100"));
+        UpdateViewModel updates = Updates(Release("2026.10.29.100"));
         await updates.CheckAsync();
         updates.LaterCommand.Execute(null);
 
-        var found = await updates.CheckForRefreshAsync();
+        string found = await updates.CheckForRefreshAsync();
 
         Assert.That((found, updates.IsOffered), Is.EqualTo(("Theseus 2026.10.29.100 is available; you chose Later for it.", false)));
     }
@@ -209,10 +209,10 @@ public class UpdateViewModelTests
     [Test]
     public async Task TheRefreshCheck_SaysAFailedCheckFailed_RatherThanUpToDate()
     {
-        var feed = new Feed(Release(Running)) { Failure = new HttpRequestException("offline") };
-        var updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { });
+        Feed feed = new Feed(Release(Running)) { Failure = new HttpRequestException("offline") };
+        UpdateViewModel updates = new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { });
 
-        var found = await updates.CheckForRefreshAsync();
+        string found = await updates.CheckForRefreshAsync();
 
         Assert.That(found, Is.EqualTo("Could not check for a new version: offline"));
     }
@@ -220,9 +220,9 @@ public class UpdateViewModelTests
     [Test]
     public async Task TheRefreshCheck_WithNoRelease_SaysSo()
     {
-        var feed = new Feed(Release(Running)) { Latest = null };
+        Feed feed = new Feed(Release(Running)) { Latest = null };
 
-        var found = await new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { }).CheckForRefreshAsync();
+        string found = await new UpdateViewModel(feed, Running, Path.GetTempPath(), _ => { }).CheckForRefreshAsync();
 
         Assert.That(found, Is.EqualTo("No published release of Theseus was found."));
     }

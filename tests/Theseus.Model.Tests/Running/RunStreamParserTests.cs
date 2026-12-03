@@ -14,7 +14,7 @@ public class RunStreamParserTests
     [Test]
     public void AnAssistantLine_GivesItsTextAndTokens()
     {
-        var parsed = (RunAssistantEvent)RunStreamParser.Parse(StreamLines.Text("m1", "ok", output: 4, input: 2, creation: 9, read: 7))!;
+        RunAssistantEvent parsed = (RunAssistantEvent)RunStreamParser.Parse(StreamLines.Text("m1", "ok", output: 4, input: 2, creation: 9, read: 7))!;
 
         Assert.That(parsed.Line, Is.EqualTo("ok"));
         Assert.That(parsed.MessageId, Is.EqualTo("m1"));
@@ -24,7 +24,7 @@ public class RunStreamParserTests
     [Test]
     public void AToolCall_IsShownAsItsNameAndCommand()
     {
-        var parsed = (RunAssistantEvent)RunStreamParser.Parse(StreamLines.Tool("m2", "git status"))!;
+        RunAssistantEvent parsed = (RunAssistantEvent)RunStreamParser.Parse(StreamLines.Tool("m2", "git status"))!;
 
         Assert.That(parsed.Line, Is.EqualTo("Bash: git status"));
     }
@@ -32,7 +32,7 @@ public class RunStreamParserTests
     [Test]
     public void AResultLine_GivesItsCostTokensAndSubtype()
     {
-        var parsed = (RunResultEvent)RunStreamParser.Parse(StreamLines.Result(0.2056221m))!;
+        RunResultEvent parsed = (RunResultEvent)RunStreamParser.Parse(StreamLines.Result(0.2056221m))!;
 
         Assert.That(parsed.TotalCostUsd, Is.EqualTo(0.2056221m));
         Assert.That(parsed.Usage.CacheCreation, Is.EqualTo(50959));

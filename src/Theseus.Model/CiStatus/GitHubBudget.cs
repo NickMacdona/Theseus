@@ -5,7 +5,7 @@ namespace Theseus.Model.CiStatus;
 
 /// <summary>
 /// GitHub's limit for calls without a token, as its last answer reported it: 60 an hour per address, and a 304 costs
-/// one too (measured 2026-11-19 and 2026-11-24, pr-ci-status research).
+/// one too.
 /// </summary>
 /// <param name="Limit">Calls allowed in the window.</param>
 /// <param name="Remaining">Calls left in it.</param>
@@ -28,8 +28,8 @@ public sealed record GitHubBudget(int Limit, int Remaining, DateTimeOffset Reset
     }
 
     private static long? Number(HttpResponseHeaders headers, string name) =>
-        headers.TryGetValues(name, out var values)
-        && long.TryParse(values.FirstOrDefault(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
+        headers.TryGetValues(name, out IEnumerable<string>? values)
+        && long.TryParse(values.FirstOrDefault(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long number)
             ? number
             : null;
 }

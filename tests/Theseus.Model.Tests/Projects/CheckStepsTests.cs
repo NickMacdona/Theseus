@@ -26,10 +26,10 @@ public class CheckStepsTests
     [Test]
     public void ABuildAScenarioNames_GetsItsVerifier_WithNoPress()
     {
-        var waiting = Waiting();
-        var named = waiting.Where(piece => piece.Card is { IsWorking: false }).Take(2).Select(piece => piece.Name).ToHashSet();
+        IReadOnlyList<PieceOfWork> waiting = Waiting();
+        HashSet<string> named = waiting.Where(piece => piece.Card is { IsWorking: false }).Take(2).Select(piece => piece.Name).ToHashSet();
 
-        var plan = CheckSteps.For(BymPieces(_folder), piece => named.Contains(piece.Name), writerStands: true, writerRunning: false, canWrite: true);
+        CheckPlan plan = CheckSteps.For(BymPieces(_folder), piece => named.Contains(piece.Name), writerStands: true, writerRunning: false, canWrite: true);
 
         Assert.That(plan.VerifyKeys, Is.EquivalentTo(waiting.Where(piece => named.Contains(piece.Name)).Select(piece => piece.CardKey)));
         Assert.That(plan.MakeWriter, Is.False, "a writer stands already");
@@ -38,11 +38,11 @@ public class CheckStepsTests
     [Test]
     public void ABuildAlreadyChecked_GetsNoSecondVerifier_AndNeedsNoWriter()
     {
-        var first = Waiting().First(piece => piece.Card is { IsWorking: false });
+        PieceOfWork first = Waiting().First(piece => piece.Card is { IsWorking: false });
 
-        var plan = CheckSteps.For(BymPieces(_folder), _ => true, writerStands: true, writerRunning: false, canWrite: true,
+        CheckPlan plan = CheckSteps.For(BymPieces(_folder), _ => true, writerStands: true, writerRunning: false, canWrite: true,
             isChecked: piece => piece.Name == first.Name);
-        var unnamed = CheckSteps.For(BymPieces(_folder), piece => piece.Name != first.Name, writerStands: false, writerRunning: false,
+        CheckPlan unnamed = CheckSteps.For(BymPieces(_folder), piece => piece.Name != first.Name, writerStands: false, writerRunning: false,
             canWrite: true, isChecked: piece => piece.Name == first.Name);
 
         Assert.That(plan.VerifyKeys, Has.None.EqualTo(first.CardKey),
@@ -53,9 +53,9 @@ public class CheckStepsTests
     [Test]
     public void ABuildTheOwnerHeld_GetsNoVerifier()
     {
-        var held = Waiting().First(piece => piece.Card is { IsWorking: false });
+        PieceOfWork held = Waiting().First(piece => piece.Card is { IsWorking: false });
 
-        var plan = CheckSteps.For(BymPieces(_folder), _ => true, writerStands: true, writerRunning: false, canWrite: true,
+        CheckPlan plan = CheckSteps.For(BymPieces(_folder), _ => true, writerStands: true, writerRunning: false, canWrite: true,
             isHeld: piece => piece.Name == held.Name);
 
         Assert.That(plan.VerifyKeys, Has.None.EqualTo(held.CardKey), "review of the follow-on, S3: paused, blocked or stopped by him");
@@ -64,9 +64,9 @@ public class CheckStepsTests
     [Test]
     public void ABuildStillBusy_WaitsForItsSessionToStop()
     {
-        var busy = Waiting().First(piece => piece.Card is { IsWorking: true });
+        PieceOfWork busy = Waiting().First(piece => piece.Card is { IsWorking: true });
 
-        var plan = CheckSteps.For(BymPieces(_folder), _ => true, writerStands: true, writerRunning: false, canWrite: true);
+        CheckPlan plan = CheckSteps.For(BymPieces(_folder), _ => true, writerStands: true, writerRunning: false, canWrite: true);
 
         Assert.That(plan.VerifyKeys, Has.None.EqualTo(busy.CardKey), "a build is checked once its own session has stopped");
     }
@@ -84,7 +84,7 @@ public class CheckStepsTests
     [Test]
     public void AWriterThatStandsButIsNotRunning_IsStarted_WhileBuildsAreNamedByNoScenario()
     {
-        var plan = CheckSteps.For(BymPieces(_folder), _ => false, writerStands: true, writerRunning: false, canWrite: true, idleWriter: "write-bym");
+        CheckPlan plan = CheckSteps.For(BymPieces(_folder), _ => false, writerStands: true, writerRunning: false, canWrite: true, idleWriter: "write-bym");
 
         Assert.That(plan.StartWriter, Is.EqualTo("write-bym"), "git-22, 2026-11-23: BYM's writers stood, never started, waiting on nobody");
         Assert.That(plan.MakeWriter, Is.False);
@@ -95,12 +95,12 @@ public class CheckStepsTests
     [Test]
     public void ABuildWithAStandingVerifier_IsLeftAlone()
     {
-        var pieces = BymPieces(_folder);
-        var first = Waiting()[0];
+        IReadOnlyList<PieceOfWork> pieces = BymPieces(_folder);
+        PieceOfWork first = Waiting()[0];
         IReadOnlyList<PieceOfWork> withVerifier =
             [.. pieces.Select(piece => piece.Name == first.Name ? piece with { PendingVerifiers = [ProjectViewFixtures.Card("verify", SessionLifecycle.Running, role: WorkstreamRole.Verifier)] } : piece)];
 
-        var plan = CheckSteps.For(withVerifier, _ => true, writerStands: true, writerRunning: false, canWrite: true);
+        CheckPlan plan = CheckSteps.For(withVerifier, _ => true, writerStands: true, writerRunning: false, canWrite: true);
 
         Assert.That(plan.VerifyKeys, Has.None.EqualTo(first.CardKey));
         Assert.That(plan.Underway, Does.Contain("Checking one build…"), "it says what is happening, and asks nothing");
@@ -109,9 +109,9 @@ public class CheckStepsTests
     [Test]
     public void ARunningWriter_SaysHowManyBuildsItWritesFor()
     {
-        var unnamed = Waiting().Count;
+        int unnamed = Waiting().Count;
 
-        var plan = CheckSteps.For(BymPieces(_folder), _ => false, writerStands: true, writerRunning: true, canWrite: true);
+        CheckPlan plan = CheckSteps.For(BymPieces(_folder), _ => false, writerStands: true, writerRunning: true, canWrite: true);
 
         Assert.That(plan.Underway, Does.Contain($"Writing scenarios for {(unnamed == 5 ? "five" : unnamed.ToString())} builds…"));
     }

@@ -5,7 +5,7 @@ namespace Theseus.Model.Attention;
 /// <summary>
 /// The method breaks this build introduces, and what reports say about them (7.3). Attended time was unmeasured from
 /// late October, when the owner moved into Theseus's own windows, until this build; it is labelled as such, never as 0,
-/// until two clean weeks have been measured the new way (decision, 2026-11-27).
+/// until two clean weeks have been measured the new way.
 /// </summary>
 public static class MethodBreaks
 {
@@ -31,14 +31,14 @@ public static class MethodBreaks
     {
         ArgumentNullException.ThrowIfNull(log);
 
-        var breaks = log.Read();
+        IReadOnlyList<MethodBreak> breaks = log.Read();
 
         if (breaks.Any(each => each.Id == AllTimeRecorded))
         {
             return breaks;
         }
 
-        var added = new MethodBreak(AllTimeRecorded, now, AllTimeRecordedChange);
+        MethodBreak added = new MethodBreak(AllTimeRecorded, now, AllTimeRecordedChange);
         log.Append(added);
 
         return [.. breaks, added];
@@ -54,7 +54,7 @@ public static class MethodBreaks
     /// </summary>
     public static bool AttendedIsUnmeasured(DateTimeOffset from, DateTimeOffset to, IReadOnlyList<MethodBreak> breaks)
     {
-        var reliableFrom = AllTimeRecordedAt(breaks) is { } at ? at + CleanSpell : DateTimeOffset.MaxValue;
+        DateTimeOffset reliableFrom = AllTimeRecordedAt(breaks) is { } at ? at + CleanSpell : DateTimeOffset.MaxValue;
 
         return to > UnmeasuredSince && from < reliableFrom;
     }

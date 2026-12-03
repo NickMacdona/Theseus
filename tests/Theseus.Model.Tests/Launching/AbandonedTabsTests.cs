@@ -19,7 +19,7 @@ public class AbandonedTabsTests
     [Test]
     public void Among_FindsAWorkstreamWhoseTabOutlivedItsSession()
     {
-        var stopping = Workstream("ledger-mcp", "MCP: LEDGER Changes");
+        Workstream stopping = Workstream("ledger-mcp", "MCP: LEDGER Changes");
 
         Assert.That(
             AbandonedTabs.Among([stopping], ["MCP: LEDGER Changes", "TailHawk"], SessionRegistrySnapshot.Empty)
@@ -38,7 +38,7 @@ public class AbandonedTabsTests
     [Test]
     public void Among_IgnoresAWorkstreamWhoseSessionIsActuallyRunning()
     {
-        var running = Workstream("tailhawk", "TailHawk") with { LastSessionId = SessionId };
+        Workstream running = Workstream("tailhawk", "TailHawk") with { LastSessionId = SessionId };
 
         Assert.That(
             AbandonedTabs.Among([running], ["TailHawk"], Live(SessionId)), Is.Empty,
@@ -48,7 +48,7 @@ public class AbandonedTabsTests
     [Test]
     public void Among_MatchesTheNameLooselyBecauseATitleIsTypedByAPerson()
     {
-        var workstream = Workstream("ledger", "MCP: LEDGER Changes");
+        Workstream workstream = Workstream("ledger", "MCP: LEDGER Changes");
 
         Assert.That(
             AbandonedTabs.Among([workstream], ["mcp ledger changes"], SessionRegistrySnapshot.Empty),
@@ -69,8 +69,8 @@ public class AbandonedTabsTests
     [Test]
     public void Among_KeepsTheOrderItWasGiven()
     {
-        var first = Workstream("one", "First");
-        var second = Workstream("two", "Second");
+        Workstream first = Workstream("one", "First");
+        Workstream second = Workstream("two", "Second");
 
         Assert.That(
             AbandonedTabs.Among([first, second], ["Second", "First"], SessionRegistrySnapshot.Empty)
@@ -82,8 +82,8 @@ public class AbandonedTabsTests
     public void Among_LeavesATabToTheSiblingOfTheSameNameThatIsLaunchingOrRunning()
     {
         // Two checks of the same work share a title. Pressing Start on the second while the first's tab was opening
-        // held it as "already has a tab open", and every verifier Start asked for Open new tabs (Nigel, 2026-11-23).
-        var second = Workstream("verify-two", "Verify: Search");
+        // held it as "already has a tab open", and every verifier Start asked for Open new tabs.
+        Workstream second = Workstream("verify-two", "Verify: Search");
 
         Assert.That(
             AbandonedTabs.Among([second], ["Verify: Search"], SessionRegistrySnapshot.Empty, occupiedTitles: ["Verify: Search"]),
@@ -93,7 +93,7 @@ public class AbandonedTabsTests
     [Test]
     public void Among_StillFindsATabTheSiblingsDoNotAccountFor()
     {
-        var second = Workstream("verify-two", "Verify: Search");
+        Workstream second = Workstream("verify-two", "Verify: Search");
 
         Assert.That(
             AbandonedTabs.Among([second], ["Verify: Search", "Verify: Search"], SessionRegistrySnapshot.Empty,

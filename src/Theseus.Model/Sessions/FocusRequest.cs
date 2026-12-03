@@ -15,7 +15,7 @@ public static class FocusRequest
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        for (var index = 0; index < arguments.Count - 1; index++)
+        for (int index = 0; index < arguments.Count - 1; index++)
         {
             if (string.Equals(arguments[index], Switch, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(arguments[index + 1]))

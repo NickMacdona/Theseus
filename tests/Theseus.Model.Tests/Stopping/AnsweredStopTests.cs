@@ -3,7 +3,7 @@ using Theseus.Model.Stopping;
 namespace Theseus.Tests.Stopping;
 
 /// <summary>
-/// A stop the session took and answered, after which it stayed open: seen live on 2026-11-24, when two sessions answered
+/// A stop the session took and answered, after which it stayed open: seen live, when two sessions answered
 /// their stops at 14:48 and 14:51, took another turn an hour later, and every Stop after that said it had already been
 /// handed its stop.
 /// </summary>

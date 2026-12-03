@@ -23,8 +23,8 @@ public class ProjectCardMarkupTests
     [Test]
     public void AProjectCard_IsClickedAndRightClickedAsACardIs_AndEnterOpensIt()
     {
-        var face = Face();
-        var enter = face.Descendants(Presentation + "KeyBinding").Single(binding => (string?)binding.Attribute("Key") == "Return");
+        XElement face = Face();
+        XElement enter = face.Descendants(Presentation + "KeyBinding").Single(binding => (string?)binding.Attribute("Key") == "Return");
 
         Assert.That(((string?)face.Attribute("MouseLeftButtonUp"), (string?)face.Attribute("PreviewMouseRightButtonDown")),
             Is.EqualTo(("OnProjectCardClicked", "OnProjectCardRightButtonDown")));
@@ -36,7 +36,7 @@ public class ProjectCardMarkupTests
     [Test]
     public void ItsMenu_Opens_StartsStops_AndShowsProjectProperties()
     {
-        var headers = Face().Descendants(Presentation + "MenuItem")
+        List<(string?, string?)> headers = Face().Descendants(Presentation + "MenuItem")
             .Select(item => ((string?)item.Attribute("Header"), (string?)item.Attribute("Command")))
             .ToList();
 
@@ -61,7 +61,7 @@ public class ProjectCardMarkupTests
     [Test]
     public void ACellsProjectStrip_TakesADrop_AsTheCellsCardsDo()
     {
-        var strip = Window().Descendants(Presentation + "ItemsControl").Single(control => (string?)control.Attribute(Xaml + "Name") == "ProjectCards");
+        XElement strip = Window().Descendants(Presentation + "ItemsControl").Single(control => (string?)control.Attribute(Xaml + "Name") == "ProjectCards");
 
         Assert.That(((string?)strip.Attribute("AllowDrop"), (string?)strip.Attribute("Drop"), (string?)strip.Attribute("DragOver")),
             Is.EqualTo(("True", "OnProjectsDrop", "OnColumnDragOver")));
@@ -70,7 +70,7 @@ public class ProjectCardMarkupTests
     [Test]
     public void CommandsForOneWorkstream_SayWhyTheyAreRefusedForAProject()
     {
-        var items = Window().Descendants(Presentation + "MenuItem")
+        List<XElement> items = Window().Descendants(Presentation + "MenuItem")
             .Where(item => (string?)item.Attribute("Command") is "{Binding PropertiesCommand}" or "{Binding VerifySelectedWithHoldoutsCommand}")
             .Where(item => item.Ancestors(Presentation + "Menu").Any())
             .ToList();

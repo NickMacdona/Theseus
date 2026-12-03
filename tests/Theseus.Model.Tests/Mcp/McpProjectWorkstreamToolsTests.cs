@@ -66,7 +66,7 @@ public class McpProjectWorkstreamToolsTests
                     return ProposalApproval.Refused(refusal);
                 }
 
-                var key = proposal.Request.Slug!;
+                string key = proposal.Request.Slug!;
                 _created.Add($"{key} start:{startNow}");
                 _proposals.Create(proposal.Id, key);
                 _cards.Add(Card(key, Project));
@@ -81,7 +81,7 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void ProposeInAProject_CreatesTheCardAtOnce_UnderItsObjective()
     {
-        var result = Propose("New piece", objective: "1.6", slug: "new-piece");
+        JsonNode result = Propose("New piece", objective: "1.6", slug: "new-piece");
 
         Assert.Multiple(() =>
         {
@@ -96,7 +96,7 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void StartNow_StartsTheCreatedCard()
     {
-        var result = Propose("New piece", objective: "1.6", slug: "new-piece", startNow: true);
+        JsonNode result = Propose("New piece", objective: "1.6", slug: "new-piece", startNow: true);
 
         Assert.Multiple(() =>
         {
@@ -109,7 +109,7 @@ public class McpProjectWorkstreamToolsTests
     [TestCase("1.6", null, "name the new workstream's records folder (slug)")]
     public void ProposeInAProject_WithoutAnObjectiveOrSlug_IsRefused_AndNothingIsMade(string? objective, string? slug, string reason)
     {
-        var result = Propose("New piece", objective, slug);
+        JsonNode result = Propose("New piece", objective, slug);
 
         Assert.Multiple(() =>
         {
@@ -125,7 +125,7 @@ public class McpProjectWorkstreamToolsTests
     {
         _createRefusal = "It cannot be approved yet: It names objective 9.9, which the project file does not have.";
 
-        var result = Propose("New piece", objective: "9.9", slug: "new-piece");
+        JsonNode result = Propose("New piece", objective: "9.9", slug: "new-piece");
 
         Assert.Multiple(() =>
         {
@@ -140,7 +140,7 @@ public class McpProjectWorkstreamToolsTests
     {
         _shortfall = "Created New piece, not in theseus: theseus's project.md changed since Theseus read it";
 
-        var text = Text(Propose("New piece", objective: "1.6", slug: "new-piece"));
+        string text = Text(Propose("New piece", objective: "1.6", slug: "new-piece"));
 
         Assert.Multiple(() =>
         {
@@ -153,10 +153,10 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void AFailedCreate_LeavesAnEarlierWaitingProposalOfTheSameTitleAlone()
     {
-        var brief = Path.Combine(_directory, "work", "new-piece", "BRIEF.md");
+        string brief = Path.Combine(_directory, "work", "new-piece", "BRIEF.md");
         Directory.CreateDirectory(Path.GetDirectoryName(brief)!);
         File.WriteAllText(brief, "Do the work.");
-        var earlier = _proposals.Propose("lead", "lead-session", new ProposalRequest("New piece", brief, false, null, "Done.", [], null),
+        WorkstreamProposal earlier = _proposals.Propose("lead", "lead-session", new ProposalRequest("New piece", brief, false, null, "Done.", [], null),
             new ProposalCheckResult(null, [])).Proposal!;
         _createRefusal = "It cannot be approved yet: the file changed.";
 
@@ -168,7 +168,7 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void ACreateThatThrows_LeavesNothingWaiting()
     {
-        var handler = new McpHandler(
+        McpHandler handler = new McpHandler(
             new WorkLog(Path.Combine(_directory, "work2.jsonl")), () => [],
             _ => new McpSession("lead-session", "lead", "Lead"), () => Nine, TimeZoneInfo.Utc,
             links: new LinkBook(new LinkStateStore(Path.Combine(_directory, "links2.json")), new FixedClock(Nine)),
@@ -176,10 +176,10 @@ public class McpProjectWorkstreamToolsTests
             paths: new SessionPathRule(Path.Combine(_directory, "plans"), Path.Combine(_directory, "data")),
             proposals: _proposals, control: _control,
             create: (_, _) => throw new IOException("the plan folder is locked"));
-        var brief = Path.Combine(_directory, "work", "new-piece", "BRIEF.md");
+        string brief = Path.Combine(_directory, "work", "new-piece", "BRIEF.md");
         Directory.CreateDirectory(Path.GetDirectoryName(brief)!);
         File.WriteAllText(brief, "Do the work.");
-        var message = new JsonObject
+        JsonObject message = new JsonObject
         {
             ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = "tools/call",
             ["params"] = new JsonObject
@@ -193,7 +193,7 @@ public class McpProjectWorkstreamToolsTests
             },
         };
 
-        var result = JsonNode.Parse(handler.Handle("lead-session", message.ToJsonString(), null).Body!)!["result"]!;
+        JsonNode result = JsonNode.Parse(handler.Handle("lead-session", message.ToJsonString(), null).Body!)!["result"]!;
 
         Assert.Multiple(() =>
         {
@@ -205,7 +205,7 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void AProjectsSession_IsNotCapped()
     {
-        for (var each = 1; each <= ProposalBook.MaximumPending + 2; each++)
+        for (int each = 1; each <= ProposalBook.MaximumPending + 2; each++)
         {
             Assert.That(IsError(Propose($"Piece {each}", "1.6", $"piece-{each}")), Is.False);
         }
@@ -218,7 +218,7 @@ public class McpProjectWorkstreamToolsTests
     {
         Propose("New piece", objective: "1.6", slug: "new-piece");
 
-        var status = Text(Call("proposal_status", new JsonObject(), "lead-session"));
+        string status = Text(Call("proposal_status", new JsonObject(), "lead-session"));
 
         Assert.That(status, Does.Contain("\"status\": \"created\""));
     }
@@ -226,7 +226,7 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void AnAdHocSession_StillProposes_AndWaitsForTheUser()
     {
-        var result = Propose("Ad hoc piece", null, null, session: "adhoc-session");
+        JsonNode result = Propose("Ad hoc piece", null, null, session: "adhoc-session");
 
         Assert.Multiple(() =>
         {
@@ -242,7 +242,7 @@ public class McpProjectWorkstreamToolsTests
         Propose("New piece", objective: "1.6", slug: "new-piece");
         _cards[1] = Card("sibling", Project) with { Workstream = Card("sibling", Project).Workstream with { IsPaused = true, PausedBy = "new-piece" } };
 
-        var text = Text(Call("workstreams", new JsonObject(), "lead-session"));
+        string text = Text(Call("workstreams", new JsonObject(), "lead-session"));
 
         Assert.Multiple(() =>
         {
@@ -259,7 +259,7 @@ public class McpProjectWorkstreamToolsTests
         _cards.Add(Card("writer", null, live: true) with { ProjectOfRole = Project });
         _cards.Add(Card("other-writer", null, live: true) with { ProjectOfRole = "another-project" });
 
-        var text = Text(Call("workstreams", new JsonObject(), "lead-session"));
+        string text = Text(Call("workstreams", new JsonObject(), "lead-session"));
 
         Assert.Multiple(() =>
         {
@@ -273,12 +273,12 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void Workstreams_ListsTheProjectsVerifiers_AndTheyMayBeStarted()
     {
-        // The bug-fixing lead's workstreams() stopped listing its verify-fix cards (git-22, 2026-11-26): a project's lead
+        // The bug-fixing lead's workstreams() stopped listing its verify-fix cards: a project's lead
         // lists and starts its verifiers like any card of it.
-        var verifier = Card("verify-sibling", Project);
+        BoardSnapshotCard verifier = Card("verify-sibling", Project);
         _cards.Add(verifier with { Workstream = verifier.Workstream with { Role = WorkstreamRole.Verifier } });
 
-        var text = Text(Call("workstreams", new JsonObject(), "lead-session"));
+        string text = Text(Call("workstreams", new JsonObject(), "lead-session"));
 
         Assert.Multiple(() =>
         {
@@ -306,7 +306,7 @@ public class McpProjectWorkstreamToolsTests
     {
         _cards[1] = Card("sibling", Project, live: tool == "stop_workstream");
 
-        var result = Call(tool, new JsonObject { ["card"] = "sibling" }, "lead-session");
+        JsonNode result = Call(tool, new JsonObject { ["card"] = "sibling" }, "lead-session");
 
         Assert.That(IsError(result), Is.False, Text(result));
         Assert.That(_control.Calls, Has.Count.EqualTo(1));
@@ -316,9 +316,9 @@ public class McpProjectWorkstreamToolsTests
     [TestCase("adhoc", "is not a card of theseus")]
     public void AnotherProjectsCard_OrAnAdHocCard_IsRefused(string card, string reason)
     {
-        foreach (var tool in new[] { "start_workstream", "stop_workstream", "pause_workstream", "resume_workstream" })
+        foreach (string? tool in new[] { "start_workstream", "stop_workstream", "pause_workstream", "resume_workstream" })
         {
-            var result = Call(tool, new JsonObject { ["card"] = card }, "lead-session");
+            JsonNode result = Call(tool, new JsonObject { ["card"] = card }, "lead-session");
 
             Assert.That(Text(result), Does.Contain(reason), tool);
         }
@@ -329,7 +329,7 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void TheCallersOwnCard_IsRefused()
     {
-        var result = Call("stop_workstream", new JsonObject { ["card"] = "lead" }, "lead-session");
+        JsonNode result = Call("stop_workstream", new JsonObject { ["card"] = "lead" }, "lead-session");
 
         Assert.That(Text(result), Is.EqualTo("That is this workstream's own card: to stop, write your handover and end your turn."));
         Assert.That(_control.Calls, Is.Empty);
@@ -346,7 +346,7 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void AnotherSessionsPause_MayBeClearedOrTakenOver_ButNotTheUsers()
     {
-        var paused = Card("sibling", Project).Workstream with { IsPaused = true, PausedBy = "someone" };
+        Workstream paused = Card("sibling", Project).Workstream with { IsPaused = true, PausedBy = "someone" };
         _cards[1] = Card("sibling", Project) with { Workstream = paused };
 
         Assert.That(Text(Call("start_workstream", new JsonObject { ["card"] = "sibling" }, "lead-session")), Does.Contain("resume it instead"));
@@ -370,9 +370,9 @@ public class McpProjectWorkstreamToolsTests
     {
         _cards[1] = Card("sibling", Project) with { Workstream = Card("sibling", Project).Workstream with { IsPaused = true } };
 
-        var result = Call(tool, new JsonObject { ["card"] = "sibling", ["instruction"] = "go on", ["reason"] = "its spec is accepted" },
+        JsonNode result = Call(tool, new JsonObject { ["card"] = "sibling", ["instruction"] = "go on", ["reason"] = "its spec is accepted" },
             "lead-session");
-        var request = _requests.Pending.Single();
+        StartRequest request = _requests.Pending.Single();
 
         Assert.Multiple(() =>
         {
@@ -390,7 +390,7 @@ public class McpProjectWorkstreamToolsTests
         _cards[1] = Card("sibling", Project) with { Workstream = Card("sibling", Project).Workstream with { IsPaused = true } };
         Call("start_workstream", new JsonObject { ["card"] = "sibling" }, "lead-session");
 
-        var again = Text(Call("start_workstream", new JsonObject { ["card"] = "sibling", ["reason"] = "still waiting" }, "lead-session"));
+        string again = Text(Call("start_workstream", new JsonObject { ["card"] = "sibling", ["reason"] = "still waiting" }, "lead-session"));
 
         Assert.Multiple(() =>
         {
@@ -402,7 +402,7 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void TheUsersPause_IsNeverTakenOver_NorARunningOrBlockedCardRequested()
     {
-        var paused = Card("sibling", Project).Workstream with { IsPaused = true };
+        Workstream paused = Card("sibling", Project).Workstream with { IsPaused = true };
         _cards[1] = Card("sibling", Project) with { Workstream = paused };
 
         Assert.That(Text(Call("pause_workstream", new JsonObject { ["card"] = "sibling" }, "lead-session")), Is.EqualTo("Sibling is paused by the user."));
@@ -451,7 +451,7 @@ public class McpProjectWorkstreamToolsTests
             ? new ProposalProject(Path.Combine(_directory, "work"), "nigel/theseus")
             : null;
 
-        var result = Propose("New piece", objective: "1.6", slug: "new-piece");
+        JsonNode result = Propose("New piece", objective: "1.6", slug: "new-piece");
 
         Assert.That(Text(result), Does.Not.Contain("Warnings"));
     }
@@ -459,17 +459,17 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void ProposeInAProject_WithoutItsProjectKnown_StillWarnsOfTheBriefFolder()
     {
-        var result = Propose("New piece", objective: "1.6", slug: "new-piece");
+        JsonNode result = Propose("New piece", objective: "1.6", slug: "new-piece");
 
         Assert.That(Text(result), Does.Contain("outside the brief folder"));
     }
 
     private JsonNode Propose(string title, string? objective, string? slug, bool startNow = false, string session = "lead-session")
     {
-        var brief = Path.Combine(_directory, "work", slug ?? "ad-hoc", "BRIEF.md");
+        string brief = Path.Combine(_directory, "work", slug ?? "ad-hoc", "BRIEF.md");
         Directory.CreateDirectory(Path.GetDirectoryName(brief)!);
         File.WriteAllText(brief, "Do the work.");
-        var arguments = new JsonObject
+        JsonObject arguments = new JsonObject
         {
             ["title"] = title,
             ["brief"] = brief,
@@ -498,7 +498,7 @@ public class McpProjectWorkstreamToolsTests
 
     private JsonNode Call(string tool, JsonObject arguments, string session)
     {
-        var message = new JsonObject
+        JsonObject message = new JsonObject
         {
             ["jsonrpc"] = "2.0",
             ["id"] = 1,

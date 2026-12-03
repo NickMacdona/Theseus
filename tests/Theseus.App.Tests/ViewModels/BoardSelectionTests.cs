@@ -1,7 +1,7 @@
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// Selecting cards the Windows way (Nigel, 2026-10-30): click, Ctrl+click, Shift+click and a rubber
+/// Selecting cards the Windows way: click, Ctrl+click, Shift+click and a rubber
 /// band, with no tick boxes.
 /// </summary>
 [TestFixture]
@@ -9,7 +9,7 @@ public class BoardSelectionTests
 {
     private static BoardFixture Board()
     {
-        var fixture = new BoardFixture().With("a").With("b").With("c").With("d", "Done");
+        BoardFixture fixture = new BoardFixture().With("a").With("b").With("c").With("d", "Done");
         fixture.Board.Refresh();
 
         return fixture;
@@ -18,7 +18,7 @@ public class BoardSelectionTests
     [Test]
     public void Click_SelectsThatCardAlone()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Card("a")!.IsSelected = true;
 
         fixture.Board.ClickSelect(fixture.Card("b")!, toggle: false, extend: false);
@@ -29,7 +29,7 @@ public class BoardSelectionTests
     [Test]
     public void CtrlClick_AddsAndRemoves()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         fixture.Board.ClickSelect(fixture.Card("a")!, toggle: false, extend: false);
         fixture.Board.ClickSelect(fixture.Card("c")!, toggle: true, extend: false);
@@ -44,7 +44,7 @@ public class BoardSelectionTests
     [Test]
     public void ShiftClick_SelectsTheRunInReadingOrder()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         fixture.Board.ClickSelect(fixture.Card("b")!, toggle: false, extend: false);
         fixture.Board.ClickSelect(fixture.Card("d")!, toggle: false, extend: true);
@@ -55,7 +55,7 @@ public class BoardSelectionTests
     [Test]
     public void ShiftClick_SkipsAFoldedStage()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.ToggleStage(fixture.Board.StageHeaders.Single(header => header.Stage == "Done"));
 
         fixture.Board.ClickSelect(fixture.Card("a")!, toggle: false, extend: false);
@@ -67,7 +67,7 @@ public class BoardSelectionTests
     [Test]
     public void BandSelect_ReplacesOrAdds()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Card("a")!.IsSelected = true;
 
         fixture.Board.BandSelect([fixture.Card("c")!], add: true);
@@ -82,7 +82,7 @@ public class BoardSelectionTests
     [Test]
     public void ClearSelection_UnselectsEverything()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.BandSelect([fixture.Card("a")!, fixture.Card("b")!], add: false);
 
         fixture.Board.ClearSelection();

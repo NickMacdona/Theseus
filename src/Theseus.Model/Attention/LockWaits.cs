@@ -18,7 +18,7 @@ public static class LockWaits
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(workstreams);
 
-        var byName = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string?> byName = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
         return
         [
@@ -37,7 +37,7 @@ public static class LockWaits
     // A ticket's holder is named by its session's name, which is the card's tab title.
     private static string? CardNamed(string who, IReadOnlyList<Workstream> workstreams, Dictionary<string, string?> byName)
     {
-        if (!byName.TryGetValue(who, out var card))
+        if (!byName.TryGetValue(who, out string? card))
         {
             card = workstreams.FirstOrDefault(workstream => LooseName.Same(workstream.Title, who) || LooseName.Same(workstream.Key, who))?.Key;
             byName[who] = card;

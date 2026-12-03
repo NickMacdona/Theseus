@@ -6,7 +6,7 @@ namespace Theseus.Tests.Locks;
 
 /// <summary>
 /// The guard honours quotes only when it can be sure how the shell reads them, and otherwise refuses rather
-/// than allows (guard-mentions, fix pass 3, Nigel's option A, 2026-11-18). Each refused case is a command whose
+/// than allows. Each refused case is a command whose
 /// unlocked run really executed in its shell when the second verifier tried it against fix pass 2.
 /// </summary>
 [TestFixture]
@@ -48,7 +48,7 @@ public class LockGuardUnsureQuotingTests
 
     private static string Guard(string command, string tool)
     {
-        var node = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+        string? node = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
             .Split(Path.PathSeparator)
             .Select(directory => Path.Combine(directory, "node.exe"))
             .FirstOrDefault(File.Exists);
@@ -57,8 +57,8 @@ public class LockGuardUnsureQuotingTests
             Assert.Ignore("Node is not installed here.");
         }
 
-        var script = Path.Combine(new SourceTree().Root, "tools", "locks", "ndc-test-lock-guard.js");
-        var start = new ProcessStartInfo(node!, $"\"{script}\"")
+        string script = Path.Combine(new SourceTree().Root, "tools", "locks", "ndc-test-lock-guard.js");
+        ProcessStartInfo start = new ProcessStartInfo(node!, $"\"{script}\"")
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -66,10 +66,10 @@ public class LockGuardUnsureQuotingTests
         };
         start.Environment["THESEUS_LOCKS_URL"] = "http://localhost:1/locks";
 
-        using var process = Process.Start(start)!;
+        using Process process = Process.Start(start)!;
         process.StandardInput.Write(JsonSerializer.Serialize(new { tool_name = tool, tool_input = new { command } }));
         process.StandardInput.Close();
-        var output = process.StandardOutput.ReadToEnd();
+        string output = process.StandardOutput.ReadToEnd();
         process.WaitForExit(30_000);
 
         return output;

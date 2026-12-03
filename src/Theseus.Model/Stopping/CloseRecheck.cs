@@ -17,7 +17,7 @@ public static class CloseRecheck
 
         DateTimeOffset? earliest = null;
 
-        foreach (var end in quietEnds)
+        foreach (DateTimeOffset end in quietEnds)
         {
             if (earliest is null || end < earliest)
             {

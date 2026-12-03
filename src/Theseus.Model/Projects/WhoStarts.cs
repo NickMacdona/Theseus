@@ -2,7 +2,7 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// Who starts a card of a running project, and when: F31's "who acts next, and when" for a box whose project decides
-/// what runs (project-view-usability item 5, Nigel 2026-11-23). In a running project every member's Start is the owner's
+/// what runs. In a running project every member's Start is the owner's
 /// override, Start anyway…; a plain ▶ Start is left for a stopped project, an ad hoc card and a verifier.
 /// </summary>
 public static class WhoStarts
@@ -27,8 +27,8 @@ public static class WhoStarts
             return null;
         }
 
-        var who = liveLead is null ? $"{project}'s sessions start it" : $"{liveLead} starts it";
-        var when = waitsOn.Count switch
+        string who = liveLead is null ? $"{project}'s sessions start it" : $"{liveLead} starts it";
+        string when = waitsOn.Count switch
         {
             0 => "when the project's plan reaches it",
             1 => $"when {waitsOn[0]} hands work over to it",

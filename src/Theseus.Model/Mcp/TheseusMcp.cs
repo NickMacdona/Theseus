@@ -26,9 +26,9 @@ public static class TheseusMcp
 
     /// <summary>
     /// The tools a launched session may use without being asked. Those that change the board are left
-    /// out (decision 10, 2026-10-21): a report, a proposal or its withdrawal, a link made or removed, and
+    /// out: a report, a proposal or its withdrawal, a link made or removed, and
     /// a proposal approved or rejected all pass the person in the tab before they are sent. So do a new objective, an
-    /// objective's criteria and a new round in a project file, which are the owner's acts (1.1g, decision G9, 2026-11-22).
+    /// objective's criteria and a new round in a project file, which are the owner's acts.
     /// </summary>
     public static readonly IReadOnlyList<string> PreApproved =
         [.. ToolNames.Where(tool => tool is not ("report_back" or "propose_workstream" or "withdraw_proposal"
@@ -41,7 +41,7 @@ public static class TheseusMcp
 
     /// <summary>
     /// The <c>--allowedTools</c> value that lets a launched session use exactly these tools without being
-    /// asked each time (Nigel, 2026-09-17 for the time tools, 2026-10-06 for the lock tools). Named one by
+    /// asked each time. Named one by
     /// one rather than with a wildcard, so a tool added to the server later is not approved without anyone
     /// deciding it should be. None of them writes to Jira, and none can reorder, cancel or take another
     /// session's lock; those stay on the board.

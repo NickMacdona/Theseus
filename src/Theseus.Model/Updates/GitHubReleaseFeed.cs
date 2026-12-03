@@ -8,7 +8,7 @@ namespace Theseus.Model.Updates;
 /// <summary>
 /// Reads the newest release of the public Theseus repository from GitHub, with no token: the
 /// releases are public precisely so that nothing secret has to sit on the machine to check them
-/// (Nigel, 2026-10-28). The CI workflow publishes Theseus.msi and SHA256SUMS.txt on every release.
+/// . The CI workflow publishes Theseus.msi and SHA256SUMS.txt on every release.
 /// </summary>
 public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
 {
@@ -54,8 +54,8 @@ public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
     {
         try
         {
-            var includePreReleases = _includePreReleases();
-            using var response = await _http.GetAsync(includePreReleases ? ListEndpoint : LatestEndpoint, cancellationToken);
+            bool includePreReleases = _includePreReleases();
+            using HttpResponseMessage response = await _http.GetAsync(includePreReleases ? ListEndpoint : LatestEndpoint, cancellationToken);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
@@ -71,7 +71,7 @@ public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
                 return null;
             }
 
-            var json = await response.Content.ReadAsStringAsync(cancellationToken);
+            string json = await response.Content.ReadAsStringAsync(cancellationToken);
 
             return includePreReleases ? Newest(json) : Parse(json);
         }
@@ -89,7 +89,7 @@ public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
     /// </summary>
     public static AvailableRelease? Parse(string json)
     {
-        using var document = JsonDocument.Parse(json);
+        using JsonDocument document = JsonDocument.Parse(json);
 
         return Read(document.RootElement, allowPreRelease: false);
     }
@@ -100,7 +100,7 @@ public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
     /// </summary>
     public static AvailableRelease? Newest(string json)
     {
-        using var document = JsonDocument.Parse(json);
+        using JsonDocument document = JsonDocument.Parse(json);
 
         if (document.RootElement.ValueKind != JsonValueKind.Array)
         {
@@ -121,7 +121,7 @@ public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
             return null;
         }
 
-        var version = tag.StartsWith('v') || tag.StartsWith('V') ? tag[1..] : tag;
+        string version = tag.StartsWith('v') || tag.StartsWith('V') ? tag[1..] : tag;
 
         if (BuildStamp.BuiltAt(version) is null)
         {
@@ -131,11 +131,11 @@ public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
         Uri? installer = null;
         Uri? checksums = null;
 
-        if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+        if (root.TryGetProperty("assets", out JsonElement assets) && assets.ValueKind == JsonValueKind.Array)
         {
-            foreach (var asset in assets.EnumerateArray())
+            foreach (JsonElement asset in assets.EnumerateArray())
             {
-                if (Text(asset, "browser_download_url") is not { } url || !Uri.TryCreate(url, UriKind.Absolute, out var uri))
+                if (Text(asset, "browser_download_url") is not { } url || !Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
                 {
                     continue;
                 }
@@ -186,8 +186,8 @@ public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
     public void Dispose() => _http.Dispose();
 
     private static string? Text(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     private static bool Flag(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+        element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.True;
 }

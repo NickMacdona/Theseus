@@ -63,7 +63,7 @@ public partial class ProjectPropertiesWindow : Window
     // Change beside the lead: a menu of the project's workstreams, the lead ticked. With none, the button is off and says why.
     private void OnChooseLead(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { PlacementTarget = LeadChange };
+        ContextMenu menu = new ContextMenu { PlacementTarget = LeadChange };
 
         foreach (MenuItem item in LeadMenu.Items(Properties.Leads, Properties.Lead, key => Properties.Lead = key))
         {
@@ -78,8 +78,8 @@ public partial class ProjectPropertiesWindow : Window
 
     private void OnChooseHoldout(object sender, RoutedEventArgs e)
     {
-        var current = Properties.HoldoutValue;
-        var dialog = new OpenFolderDialog
+        string current = Properties.HoldoutValue;
+        OpenFolderDialog dialog = new OpenFolderDialog
         {
             Title = $"Choose the holdout folder of {Properties.ShownTitle}",
             InitialDirectory = Directory.Exists(current) ? current : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),

@@ -8,7 +8,7 @@ public class GitHubListsTests
     [Test]
     public void PullRequests_ReadsNumberTitleBranchDraftAndPage()
     {
-        var pulls = GitHubLists.PullRequests(GitHubJson.Pulls(GitHubJson.Pull(41, "user/feature", draft: true, title: "Status on cards")));
+        IReadOnlyList<OpenPullRequest> pulls = GitHubLists.PullRequests(GitHubJson.Pulls(GitHubJson.Pull(41, "user/feature", draft: true, title: "Status on cards")));
 
         Assert.That(pulls, Has.Count.EqualTo(1));
         Assert.That(pulls[0], Is.EqualTo(new OpenPullRequest(41, "Status on cards", "user/feature", "owner/repo", true,
@@ -18,7 +18,7 @@ public class GitHubListsTests
     [Test]
     public void PullRequests_SkipsAnEntryWithoutAHeadBranch()
     {
-        var pulls = GitHubLists.PullRequests("""[{"number":3,"html_url":"https://github.com/o/r/pull/3"},"junk"]""");
+        IReadOnlyList<OpenPullRequest> pulls = GitHubLists.PullRequests("""[{"number":3,"html_url":"https://github.com/o/r/pull/3"},"junk"]""");
 
         Assert.That(pulls, Is.Empty);
     }
@@ -26,7 +26,7 @@ public class GitHubListsTests
     [Test]
     public void Runs_ReadsBranchStateAndTimes()
     {
-        var runs = GitHubLists.Runs(GitHubJson.Runs(GitHubJson.Run(7, "main", "completed", "success", "2026-11-24T21:38:00Z", "2026-11-24T21:43:01Z")));
+        IReadOnlyList<CiRun> runs = GitHubLists.Runs(GitHubJson.Runs(GitHubJson.Run(7, "main", "completed", "success", "2026-11-24T21:38:00Z", "2026-11-24T21:43:01Z")));
 
         Assert.That(runs, Has.Count.EqualTo(1));
         Assert.That(runs[0].Branch, Is.EqualTo("main"));
@@ -38,7 +38,7 @@ public class GitHubListsTests
     [Test]
     public void AnEntryWhosePageIsNotOnGitHub_IsSkipped_SoNothingElseIsOpened()
     {
-        var json = GitHubJson.Pulls(GitHubJson.Pull(41, "feature")).Replace("https://github.com/", "file:///C:/", StringComparison.Ordinal);
+        string json = GitHubJson.Pulls(GitHubJson.Pull(41, "feature")).Replace("https://github.com/", "file:///C:/", StringComparison.Ordinal);
 
         Assert.That(GitHubLists.PullRequests(json), Is.Empty);
     }

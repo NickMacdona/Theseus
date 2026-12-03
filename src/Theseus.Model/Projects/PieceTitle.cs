@@ -32,9 +32,9 @@ public static class PieceTitle
 
     private static string? AfterSeparator(string name)
     {
-        foreach (var separator in Separators)
+        foreach (string separator in Separators)
         {
-            var at = name.LastIndexOf(separator, StringComparison.Ordinal);
+            int at = name.LastIndexOf(separator, StringComparison.Ordinal);
 
             if (at >= 0 && name[(at + separator.Length)..].Trim() is { Length: > 0 } rest)
             {

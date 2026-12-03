@@ -12,7 +12,7 @@ public class TranscriptFactsTests
     [Test]
     public void Known_IsEmptyUntilTheTranscriptHasBeenRead()
     {
-        var facts = new TranscriptFacts((_, _) => new TranscriptFact(new TranscriptTail.Measurement(10, 20), "Opus 5.5"));
+        TranscriptFacts facts = new TranscriptFacts((_, _) => new TranscriptFact(new TranscriptTail.Measurement(10, 20), "Opus 5.5"));
 
         Assert.That(facts.Known("a"), Is.EqualTo(default(TranscriptFact)));
     }
@@ -20,14 +20,14 @@ public class TranscriptFactsTests
     [Test]
     public async Task Refresh_ReadsInTheBackground_AndSaysWhenSomethingChanged()
     {
-        var gate = new ManualResetEventSlim();
-        var facts = new TranscriptFacts((_, _) =>
+        ManualResetEventSlim gate = new ManualResetEventSlim();
+        TranscriptFacts facts = new TranscriptFacts((_, _) =>
         {
             gate.Wait(TimeSpan.FromSeconds(10));
 
             return new TranscriptFact(new TranscriptTail.Measurement(10, 20), "Opus 5.5");
         });
-        var changes = 0;
+        int changes = 0;
         facts.Changed += (_, _) => Interlocked.Increment(ref changes);
 
         facts.Refresh([("a", false)]);
@@ -45,8 +45,8 @@ public class TranscriptFactsTests
     [Test]
     public async Task Refresh_SaysNothingWhenNothingChanged()
     {
-        var facts = new TranscriptFacts((_, _) => new TranscriptFact(default, "Opus 5.5"));
-        var changes = 0;
+        TranscriptFacts facts = new TranscriptFacts((_, _) => new TranscriptFact(default, "Opus 5.5"));
+        int changes = 0;
         facts.Changed += (_, _) => Interlocked.Increment(ref changes);
 
         facts.Refresh([("a", true)]);
@@ -60,8 +60,8 @@ public class TranscriptFactsTests
     [Test]
     public async Task Refresh_TellsTheReaderWhichSessionsAreRunning_AndSkipsCardsWithNoSession()
     {
-        var asked = new List<(string, bool)>();
-        var facts = new TranscriptFacts((id, live) =>
+        List<(string, bool)> asked = new List<(string, bool)>();
+        TranscriptFacts facts = new TranscriptFacts((id, live) =>
         {
             lock (asked)
             {
@@ -80,9 +80,9 @@ public class TranscriptFactsTests
     [Test]
     public async Task Refresh_DuringARead_GetsOneMorePass_WithTheLatestSessions()
     {
-        var gate = new ManualResetEventSlim();
-        var asked = new List<string>();
-        var facts = new TranscriptFacts((id, _) =>
+        ManualResetEventSlim gate = new ManualResetEventSlim();
+        List<string> asked = new List<string>();
+        TranscriptFacts facts = new TranscriptFacts((id, _) =>
         {
             gate.Wait(TimeSpan.FromSeconds(10));
 
@@ -107,7 +107,7 @@ public class TranscriptFactsTests
     [Test]
     public async Task AReadThatFails_IsSkipped_AndTheRestAreStillRead()
     {
-        var facts = new TranscriptFacts((id, _) => id == "bad"
+        TranscriptFacts facts = new TranscriptFacts((id, _) => id == "bad"
             ? throw new InvalidOperationException("boom")
             : new TranscriptFact(default, "Opus 5.5"));
 

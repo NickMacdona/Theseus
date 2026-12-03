@@ -44,19 +44,19 @@ public enum WaitKind
 
     /// <summary>
     /// A criterion's ask of the owner: he answers it, marks it done, or asks the lead, and the project file records it
-    /// (project-view-scale, git-22 for Nigel, 2026-11-24: "there is no way for me to take any action on them").
+    /// .
     /// </summary>
     Decide,
 
     /// <summary>A criterion's ask of someone other than the owner: said as theirs, never counted as his.</summary>
     Outside,
 
-    /// <summary>A card's circuit breaker tripped; only the owner's Reset lets it run again (Nigel, 2026-11-24).</summary>
+    /// <summary>A card's circuit breaker tripped; only the owner's Reset lets it run again.</summary>
     ResetBreaker,
 
     /// <summary>
     /// The project's scenario writer ran its tries for built work and wrote nothing for it: Run it again, or Open its card
-    /// (checks-run-by-themselves, 2026-11-28).
+    /// .
     /// </summary>
     WriterWroteNothing,
 

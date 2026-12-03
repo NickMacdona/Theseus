@@ -26,9 +26,9 @@ public class OrphanCleanupTests
     [Test]
     public void TheRunningTestProcessIsFoundUnderItsParent()
     {
-        var parent = ProcessSnapshot.Capture().Single(entry => entry.ProcessId == Environment.ProcessId).ParentProcessId;
+        int parent = ProcessSnapshot.Capture().Single(entry => entry.ProcessId == Environment.ProcessId).ParentProcessId;
 
-        var hosts = new WindowsProcessTree(new ProcessProbe()).TestHostsUnder(parent);
+        IReadOnlyList<HeldProcess> hosts = new WindowsProcessTree(new ProcessProbe()).TestHostsUnder(parent);
 
         Assert.That(hosts.Select(host => host.ProcessId), Does.Contain(Environment.ProcessId));
     }
@@ -44,15 +44,15 @@ public class OrphanCleanupTests
     [Test]
     public void Clean_EndsOnlyHostsThatAreStillTheSameProcess_AndContainersInsideTheHold()
     {
-        var killed = new List<int>();
-        var removed = new List<string>();
-        var cleaner = new OrphanCleaner(
+        List<int> killed = new List<int>();
+        List<string> removed = new List<string>();
+        OrphanCleaner cleaner = new OrphanCleaner(
             pid => pid switch { 1 => "s1", 2 => "reused", _ => null },
             killed.Add,
             () => [("before", Nine.AddMinutes(-1)), ("during", Nine.AddMinutes(5)), ("after", Nine.AddMinutes(61))],
             removed.Add);
 
-        var detail = cleaner.Clean(
+        string? detail = cleaner.Clean(
             [new HeldProcess(1, "s1", "testhost"), new HeldProcess(2, "s2", "testhost"), new HeldProcess(3, "s3", "testhost")],
             Nine,
             Nine.AddHours(1));
@@ -65,7 +65,7 @@ public class OrphanCleanupTests
     [Test]
     public void Clean_WithNothingLeft_SaysNothing()
     {
-        var cleaner = new OrphanCleaner(_ => null, _ => Assert.Fail("nothing should be killed"), () => [], _ => Assert.Fail("nothing should be removed"));
+        OrphanCleaner cleaner = new OrphanCleaner(_ => null, _ => Assert.Fail("nothing should be killed"), () => [], _ => Assert.Fail("nothing should be removed"));
 
         Assert.That(cleaner.Clean([new HeldProcess(1, "s1", "testhost")], Nine, Nine.AddHours(1)), Is.Null);
     }
@@ -73,9 +73,9 @@ public class OrphanCleanupTests
     [Test]
     public void ADeadTestRunIsClearedUpBeforeTheNextIsGranted()
     {
-        using var fixture = new BookFixture();
-        var holder = fixture.HoldTests(4242);
-        var waiter = fixture.Book.Request(new LockRequest(LockNames.Tests, "KITE-1190", "Api.Contacts.Tests", HoldMode.Process));
+        using BookFixture fixture = new BookFixture();
+        string holder = fixture.HoldTests(4242);
+        LockAnswer waiter = fixture.Book.Request(new LockRequest(LockNames.Tests, "KITE-1190", "Api.Contacts.Tests", HoldMode.Process));
 
         fixture.Tree.Hosts[4242] = [new HeldProcess(5000, "t", "testhost")];
         fixture.Book.Sweep();
@@ -91,8 +91,8 @@ public class OrphanCleanupTests
     [Test]
     public void ANormalReleaseCleansNothing()
     {
-        using var fixture = new BookFixture();
-        var holder = fixture.HoldTests(4242);
+        using BookFixture fixture = new BookFixture();
+        string holder = fixture.HoldTests(4242);
         fixture.Tree.Hosts[4242] = [new HeldProcess(5000, "t", "testhost")];
         fixture.Book.Sweep();
 
@@ -104,8 +104,8 @@ public class OrphanCleanupTests
     [Test]
     public void OtherLocksAreNeverCleanedUp()
     {
-        using var fixture = new BookFixture();
-        var answer = fixture.Book.Request(new LockRequest(LockNames.Llama, "Someone", "classify", HoldMode.Process));
+        using BookFixture fixture = new BookFixture();
+        LockAnswer answer = fixture.Book.Request(new LockRequest(LockNames.Llama, "Someone", "classify", HoldMode.Process));
         fixture.Liveness.Processes[77] = "s";
         fixture.Book.Attach(answer.Token!, 77);
         fixture.Tree.Hosts[77] = [new HeldProcess(5000, "t", "testhost")];
@@ -120,12 +120,12 @@ public class OrphanCleanupTests
     [Test]
     public void RecordedHostsSurviveARestart()
     {
-        using var fixture = new BookFixture();
+        using BookFixture fixture = new BookFixture();
         fixture.HoldTests(4242);
         fixture.Tree.Hosts[4242] = [new HeldProcess(5000, "t", "testhost")];
         fixture.Book.Sweep();
 
-        var reopened = fixture.Open();
+        LockBook reopened = fixture.Open();
         fixture.Tree.Hosts.Clear();
         fixture.Liveness.Processes.Remove(4242);
         reopened.Sweep();
@@ -161,7 +161,7 @@ public class OrphanCleanupTests
 
         public string HoldTests(int processId)
         {
-            var answer = Book.Request(new LockRequest(LockNames.Tests, "Legacy job migration", "PersistenceTests.Jobs", HoldMode.Process));
+            LockAnswer answer = Book.Request(new LockRequest(LockNames.Tests, "Legacy job migration", "PersistenceTests.Jobs", HoldMode.Process));
             Liveness.Processes[processId] = $"start-{processId}";
             Book.Attach(answer.Token!, processId);
 

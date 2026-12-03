@@ -32,7 +32,7 @@ public class BoardViewTests
     [Test]
     public void ChainRoots_NamesEveryLinkedCardByTheCardItsChainStartsFrom()
     {
-        var roots = ChainRoots.Of(
+        IReadOnlyDictionary<string, string> roots = ChainRoots.Of(
         [
             Link(LinkKind.HandsOver, "analysis", "design"),
             Link(LinkKind.HandsOver, "design", "build"),

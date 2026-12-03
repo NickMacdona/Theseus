@@ -18,7 +18,7 @@ public class BoardGestureTests
 {
     private static TextBlock TextOn(object item)
     {
-        var text = new TextBlock { Text = "a title" };
+        TextBlock text = new TextBlock { Text = "a title" };
         _ = new Border { DataContext = item, Child = new StackPanel { Children = { text } } };
 
         return text;
@@ -27,7 +27,7 @@ public class BoardGestureTests
     [Test]
     public void APressOnAProjectCard_StartsNoRubberBand()
     {
-        var text = TextOn(new ProjectCardViewModel("theseus", "Theseus bootstrap"));
+        TextBlock text = TextOn(new ProjectCardViewModel("theseus", "Theseus bootstrap"));
 
         Assert.That(BoardGesture.StartsBand(text), Is.False);
     }
@@ -35,8 +35,8 @@ public class BoardGestureTests
     [Test]
     public void APressOnEmptyBoard_StartsARubberBand_AndOnAButtonDoesNot()
     {
-        var empty = new Border { DataContext = new ColumnViewModel("New", "Dev") };
-        var button = new Button();
+        Border empty = new Border { DataContext = new ColumnViewModel("New", "Dev") };
+        Button button = new Button();
         _ = new Border { DataContext = new ColumnViewModel("New", "Dev"), Child = button };
 
         Assert.That((BoardGesture.StartsBand(empty), BoardGesture.StartsBand(button)), Is.EqualTo((true, false)));
@@ -45,7 +45,7 @@ public class BoardGestureTests
     [Test]
     public void APressOnAProjectCard_IsOnThatProjectCard_WhichADragCarriesByName()
     {
-        var project = new ProjectCardViewModel("theseus", "Theseus bootstrap");
+        ProjectCardViewModel project = new ProjectCardViewModel("theseus", "Theseus bootstrap");
 
         Assert.That(BoardGesture.ItemAt(TextOn(project)), Is.SameAs(project));
         Assert.That(project.DragPayload, Is.EqualTo("project:theseus"));
@@ -54,7 +54,7 @@ public class BoardGestureTests
     [Test]
     public void WithNeitherAxisPlacedByHand_ADropIsRefused_SayingWhy()
     {
-        var fixture = new BoardFixture().With("ad-hoc");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc");
         fixture.Board.Refresh();
         fixture.Board.ColumnsBySessionState = true;
         fixture.Board.RowsByProject = true;
@@ -74,11 +74,11 @@ public class BoardGestureTests
     [Test]
     public void AProjectCardDropped_OnAnyCell_GoesThere_AboveItsCards_AndIsKept()
     {
-        var fixture = new BoardFixture().With("ad-hoc", column: "In progress", area: "Dev");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc", column: "In progress", area: "Dev");
         fixture.Board.Refresh();
-        var project = new ProjectCardViewModel("theseus", "Theseus bootstrap");
+        ProjectCardViewModel project = new ProjectCardViewModel("theseus", "Theseus bootstrap");
         fixture.Board.ShowProjects([project]);
-        var target = fixture.Board.Cells.Single(cell => cell.Column == "In progress" && cell.Area == "Dev");
+        ColumnViewModel target = fixture.Board.Cells.Single(cell => cell.Column == "In progress" && cell.Area == "Dev");
 
         BoardGesture.Drop(fixture.Board, project.DragPayload, target, 0);
 
@@ -90,10 +90,10 @@ public class BoardGestureTests
     [Test]
     public void ADragCarriesWhatWasPressed_EvenOnceThePointerHasLeftIt()
     {
-        var fixture = new BoardFixture().With("ad-hoc");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc");
         fixture.Board.Refresh();
-        var project = new ProjectCardViewModel("theseus", "Theseus bootstrap");
-        var press = new BoardPress();
+        ProjectCardViewModel project = new ProjectCardViewModel("theseus", "Theseus bootstrap");
+        BoardPress press = new BoardPress();
 
         press.Down(TextOn(project), new Point(10, 10));
 
@@ -108,9 +108,9 @@ public class BoardGestureTests
     [Test]
     public void APressOnEmptyBoard_OrInTheProjectView_DragsNothing()
     {
-        var fixture = new BoardFixture().With("ad-hoc");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc");
         fixture.Board.Refresh();
-        var press = new BoardPress();
+        BoardPress press = new BoardPress();
 
         press.Down(new Border(), new Point(0, 0));
 
@@ -124,18 +124,18 @@ public class BoardGestureTests
     [Test]
     public void WhereNothingCanBeDropped_NoDragStarts_SoAWobblingClickStillSelects_AndARealDragIsToldWhyOnce()
     {
-        var fixture = new BoardFixture().With("ad-hoc");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc");
         fixture.Board.Refresh();
         fixture.Board.ColumnsBySessionState = true;
         fixture.Board.RowsByProject = true;
-        var press = new BoardPress();
+        BoardPress press = new BoardPress();
 
         press.Down(TextOn(fixture.Card("ad-hoc")!), new Point(0, 0));
 
         Assert.That(press.Moved(new Point(0, 6), leftPressed: true, projectOpen: false, fixture.Board), Is.EqualTo(BoardDragStep.None),
             "a wobble says nothing");
 
-        var dragged = press.Moved(new Point(0, 60), leftPressed: true, projectOpen: false, fixture.Board);
+        BoardDragStep dragged = press.Moved(new Point(0, 60), leftPressed: true, projectOpen: false, fixture.Board);
 
         Assert.That((dragged.Drag, dragged.Refusal), Is.EqualTo(((IBoardCard?)null, BoardGesture.Refusal(fixture.Board))));
         Assert.That(press.Moved(new Point(0, 90), leftPressed: true, projectOpen: false, fixture.Board), Is.EqualTo(BoardDragStep.None), "once");

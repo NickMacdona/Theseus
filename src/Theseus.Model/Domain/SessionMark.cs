@@ -2,7 +2,7 @@ namespace Theseus.Model.Domain;
 
 /// <summary>
 /// A session's state in one mark, beside the ⌖ Focus that reaches its tab in one click, on a Chains row and a project
-/// view box (project-view-usability item 8, Nigel 2026-11-23: four clicks to reach a card's tab "really is not great").
+/// view box.
 /// </summary>
 public static class SessionMark
 {

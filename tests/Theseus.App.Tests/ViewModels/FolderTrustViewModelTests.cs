@@ -7,7 +7,7 @@ namespace Theseus.Tests.ViewModels;
 
 /// <summary>
 /// Options › Folders, Base folders kept trusted (objective 1.3f): set once, with Add…, Reset and Undo, each saying what it
-/// did where it can be seen. Nigel pressed a trust button on 2026-11-23 and had "no idea if it adjusted the claude trust".
+/// did where it can be seen. Nigel pressed a trust button and had "no idea if it adjusted the claude trust".
 /// </summary>
 [TestFixture]
 public class FolderTrustViewModelTests
@@ -34,7 +34,7 @@ public class FolderTrustViewModelTests
     public void Reset_TrustsTheDefaults_AndSaysSoInTheStatusBarToo()
     {
         string? said = null;
-        var section = Section();
+        FolderTrustViewModel section = Section();
         section.Said = text => said = text;
 
         section.ResetCommand.Execute(null);
@@ -50,10 +50,10 @@ public class FolderTrustViewModelTests
     [Test]
     public void Add_RefusesAFolderInsideARepository_AndSaysWhy()
     {
-        var repo = Directory.CreateDirectory(Path.Combine(_root, "repo")).FullName;
+        string repo = Directory.CreateDirectory(Path.Combine(_root, "repo")).FullName;
         Directory.CreateDirectory(Path.Combine(repo, ".git"));
-        var inside = Directory.CreateDirectory(Path.Combine(repo, "docs")).FullName;
-        var section = Section();
+        string inside = Directory.CreateDirectory(Path.Combine(repo, "docs")).FullName;
+        FolderTrustViewModel section = Section();
         section.ChooseFolder = () => inside;
 
         section.AddCommand.Execute(null);
@@ -68,7 +68,7 @@ public class FolderTrustViewModelTests
     [Test]
     public void Add_WhenTheOwnerCancels_ChangesNothing()
     {
-        var section = Section();
+        FolderTrustViewModel section = Section();
         section.ChooseFolder = () => null;
 
         section.AddCommand.Execute(null);
@@ -83,7 +83,7 @@ public class FolderTrustViewModelTests
     [Test]
     public void Undo_EmptiesTheBaseFolders_SoTheFirstRunStepAsksAgain()
     {
-        var section = Section();
+        FolderTrustViewModel section = Section();
         section.ResetCommand.Execute(null);
 
         section.UndoCommand.Execute(null);
@@ -101,7 +101,7 @@ public class FolderTrustViewModelTests
 
     private static string Spelled(string path)
     {
-        var forward = path.Replace('\\', '/').TrimEnd('/');
+        string forward = path.Replace('\\', '/').TrimEnd('/');
 
         return char.ToUpperInvariant(forward[0]) + forward[1..];
     }

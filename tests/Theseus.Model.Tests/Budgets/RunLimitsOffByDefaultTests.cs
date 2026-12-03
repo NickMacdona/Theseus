@@ -18,7 +18,7 @@ public class RunLimitsOffByDefaultTests
     [Test]
     public void TheDefaults_HaveNoPerRunLimit()
     {
-        var defaults = BudgetSettings.Default;
+        BudgetSettings defaults = BudgetSettings.Default;
 
         Assert.That((defaults.RunCostLimitUsd, defaults.RunTokenLimit, defaults.RunTimeLimitMinutes),
             Is.EqualTo(((decimal?)null, (long?)null, (int?)null)));
@@ -27,7 +27,7 @@ public class RunLimitsOffByDefaultTests
     [Test]
     public void WithTheDefaults_ARunStartsWithNoCostCap_NoTokenLimit_AndNoTimeLimit()
     {
-        var verdict = DayBudget.Check(BudgetSettings.Default, [Run(cost: 100m)], "card", "proj", Noon, TimeZoneInfo.Utc);
+        BudgetVerdict verdict = DayBudget.Check(BudgetSettings.Default, [Run(cost: 100m)], "card", "proj", Noon, TimeZoneInfo.Utc);
 
         Assert.That(verdict.Allowed, Is.True);
         Assert.That((verdict.Limits!.CostUsd, verdict.Limits.Tokens, verdict.Limits.Time),
@@ -37,7 +37,7 @@ public class RunLimitsOffByDefaultTests
     [Test]
     public void APerRunLimitSwitchedOn_StillHolds()
     {
-        var verdict = DayBudget.Check(BudgetSettings.Default with { RunCostLimitUsd = 5m, RunTimeLimitMinutes = 120 }, [], "card", "proj",
+        BudgetVerdict verdict = DayBudget.Check(BudgetSettings.Default with { RunCostLimitUsd = 5m, RunTimeLimitMinutes = 120 }, [], "card", "proj",
             Noon, TimeZoneInfo.Utc);
 
         Assert.That((verdict.Limits!.CostUsd, verdict.Limits.CostLimit, verdict.Limits.Time),
@@ -47,7 +47,7 @@ public class RunLimitsOffByDefaultTests
     [Test]
     public void ADayLimitSwitchedOn_CapsARunThatHasNoPerRunLimit()
     {
-        var verdict = DayBudget.Check(BudgetSettings.Default with { CardDayCostLimitUsd = 20m }, [Run(cost: 12m)], "card", "proj",
+        BudgetVerdict verdict = DayBudget.Check(BudgetSettings.Default with { CardDayCostLimitUsd = 20m }, [Run(cost: 12m)], "card", "proj",
             Noon, TimeZoneInfo.Utc);
 
         Assert.That((verdict.Limits!.CostUsd, verdict.Limits.CostLimit), Is.EqualTo(((decimal?)8m, BudgetLimit.CardDay)));
@@ -56,13 +56,13 @@ public class RunLimitsOffByDefaultTests
     [Test]
     public void ARunWithNoLimits_IsNeverAskedToStop_NorInterrupted_HoweverLongItGoes()
     {
-        var input = new RecordingInput();
-        var limits = DayBudget.Check(BudgetSettings.Default, [], "card", "proj", Start, TimeZoneInfo.Utc).Limits!;
-        var run = new HeadlessRun(new HeadlessRunStart(Guid.NewGuid(), "card", "proj", "session", RunReason.Owner, limits, "Stop."), input, Start);
+        RecordingInput input = new RecordingInput();
+        RunLimits limits = DayBudget.Check(BudgetSettings.Default, [], "card", "proj", Start, TimeZoneInfo.Utc).Limits!;
+        HeadlessRun run = new HeadlessRun(new HeadlessRunStart(Guid.NewGuid(), "card", "proj", "session", RunReason.Owner, limits, "Stop."), input, Start);
         run.Begin("Read your brief.");
         run.Observe(StreamLines.Init);
 
-        foreach (var hours in new[] { 2, 3, 10 })
+        foreach (int hours in new[] { 2, 3, 10 })
         {
             Assert.That(run.Tick(Start.AddHours(hours)), Is.EqualTo(HeadlessRunAction.None));
         }

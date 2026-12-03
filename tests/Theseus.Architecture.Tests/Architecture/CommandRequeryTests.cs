@@ -2,7 +2,7 @@ namespace Theseus.Tests.Architecture;
 
 /// <summary>
 /// No command hangs on WPF's requery, which re-asks every command on every key press and mouse move: a command says
-/// by itself when its answer may have changed (Nigel, 2026-12-01).
+/// by itself when its answer may have changed.
 /// </summary>
 public sealed class CommandRequeryTests
 {

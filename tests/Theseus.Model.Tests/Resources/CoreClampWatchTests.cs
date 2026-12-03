@@ -17,11 +17,11 @@ public class CoreClampWatchTests
     [Test]
     public void AClampHeldForThreeSamples_StartsTheWarning()
     {
-        var watch = new CoreClampWatch(new CoreClampSettings());
+        CoreClampWatch watch = new CoreClampWatch(new CoreClampSettings());
 
         watch.Observe(Clamp);
         watch.Observe(Clamp);
-        var third = watch.Observe(Clamp);
+        CoreClampState third = watch.Observe(Clamp);
 
         Assert.That(third.Standing, Is.True);
         Assert.That(third.Started, Is.True);
@@ -30,11 +30,11 @@ public class CoreClampWatchTests
     [Test]
     public void ABurstShorterThanTheHold_DoesNotWarn()
     {
-        var watch = new CoreClampWatch(new CoreClampSettings());
+        CoreClampWatch watch = new CoreClampWatch(new CoreClampSettings());
 
         watch.Observe(Clamp);
-        var second = watch.Observe(Clamp);
-        var after = watch.Observe(HeavyHealthy);
+        CoreClampState second = watch.Observe(Clamp);
+        CoreClampState after = watch.Observe(HeavyHealthy);
 
         Assert.That(second.Standing, Is.False);
         Assert.That(after.Standing, Is.False);
@@ -43,9 +43,9 @@ public class CoreClampWatchTests
     [Test]
     public void IdleWithMostCoresParked_NeverWarns()
     {
-        var watch = new CoreClampWatch(new CoreClampSettings());
+        CoreClampWatch watch = new CoreClampWatch(new CoreClampSettings());
 
-        var states = Enumerable.Range(0, 10).Select(_ => watch.Observe(Idle)).ToList();
+        List<CoreClampState> states = Enumerable.Range(0, 10).Select(_ => watch.Observe(Idle)).ToList();
 
         Assert.That(states.Any(state => state.Standing), Is.False, "16 to 17 of 20 parked is how this machine idles");
     }
@@ -53,9 +53,9 @@ public class CoreClampWatchTests
     [Test]
     public void HealthyHeavyUse_NeverWarns()
     {
-        var watch = new CoreClampWatch(new CoreClampSettings());
+        CoreClampWatch watch = new CoreClampWatch(new CoreClampSettings());
 
-        var states = Enumerable.Range(0, 10).Select(_ => watch.Observe(HeavyHealthy)).ToList();
+        List<CoreClampState> states = Enumerable.Range(0, 10).Select(_ => watch.Observe(HeavyHealthy)).ToList();
 
         Assert.That(states.Any(state => state.Standing), Is.False);
     }
@@ -63,13 +63,13 @@ public class CoreClampWatchTests
     [Test]
     public void OneSampleWithoutAClamp_StopsTheWarning()
     {
-        var watch = new CoreClampWatch(new CoreClampSettings());
+        CoreClampWatch watch = new CoreClampWatch(new CoreClampSettings());
         watch.Observe(Clamp);
         watch.Observe(Clamp);
         watch.Observe(Clamp);
-        var still = watch.Observe(Clamp);
+        CoreClampState still = watch.Observe(Clamp);
 
-        var stopped = watch.Observe(Idle);
+        CoreClampState stopped = watch.Observe(Idle);
 
         Assert.That(still.Started, Is.False, "it starts once, not on every sample");
         Assert.That(stopped.Standing, Is.False);
@@ -79,12 +79,12 @@ public class CoreClampWatchTests
     [Test]
     public void AnUnreadableSample_IsNoClamp_AndStopsTheWarning()
     {
-        var watch = new CoreClampWatch(new CoreClampSettings());
+        CoreClampWatch watch = new CoreClampWatch(new CoreClampSettings());
         watch.Observe(Clamp);
         watch.Observe(Clamp);
         watch.Observe(Clamp);
 
-        var unread = watch.Observe(null);
+        CoreClampState unread = watch.Observe(null);
 
         Assert.That(unread.Standing, Is.False);
         Assert.That(unread.Stopped, Is.True);
@@ -109,8 +109,8 @@ public class CoreClampWatchTests
     [Test]
     public void TheSettingsAreHonoured()
     {
-        var strict = new CoreClampSettings { ParkedShare = 0.9, RunningBusyPercent = 99, HeldSamples = 1 };
-        var watch = new CoreClampWatch(strict);
+        CoreClampSettings strict = new CoreClampSettings { ParkedShare = 0.9, RunningBusyPercent = 99, HeldSamples = 1 };
+        CoreClampWatch watch = new CoreClampWatch(strict);
 
         Assert.That(watch.Observe(Clamp).Standing, Is.False, "16 of 20 is 80%, below the 90% asked for");
         Assert.That(watch.Observe(new CoreSample(20, 19, 99.5, null)).Standing, Is.True, "one sample is enough when the hold is one");
@@ -120,7 +120,7 @@ public class CoreClampWatchTests
     [TestCase(-2)]
     public void AHoldOfZeroOrLess_StillNeedsAClamp_IdleNeverWarns(int held)
     {
-        var watch = new CoreClampWatch(new CoreClampSettings { HeldSamples = held });
+        CoreClampWatch watch = new CoreClampWatch(new CoreClampSettings { HeldSamples = held });
 
         Assert.That(watch.Observe(Idle).Standing, Is.False, "a hand-edited hold of zero must not make every sample a warning");
     }

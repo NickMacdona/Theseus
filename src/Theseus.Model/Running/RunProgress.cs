@@ -4,7 +4,7 @@ namespace Theseus.Model.Running;
 
 /// <summary>
 /// Whether a headless run made progress: a new commit in any of its card's repositories, or a call to a Theseus tool
-/// that writes a record. A handoff alone is not progress, since a card that loops writes handoffs (Nigel, 2026-11-24).
+/// that writes a record. A handoff alone is not progress, since a card that loops writes handoffs.
 /// </summary>
 public static class RunProgress
 {
@@ -19,9 +19,9 @@ public static class RunProgress
     {
         ArgumentNullException.ThrowIfNull(folders);
 
-        var heads = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> heads = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var folder in folders.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (string? folder in folders.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (Head(folder) is { } head)
             {
@@ -39,14 +39,14 @@ public static class RunProgress
         ArgumentNullException.ThrowIfNull(after);
 
         return recordCalls > 0
-               || after.Any(pair => !before.TryGetValue(pair.Key, out var old) || !string.Equals(old, pair.Value, StringComparison.Ordinal));
+               || after.Any(pair => !before.TryGetValue(pair.Key, out string? old) || !string.Equals(old, pair.Value, StringComparison.Ordinal));
     }
 
     private static string? Head(string folder)
     {
         try
         {
-            var startInfo = new ProcessStartInfo("git")
+            ProcessStartInfo startInfo = new ProcessStartInfo("git")
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -58,14 +58,14 @@ public static class RunProgress
             startInfo.ArgumentList.Add("rev-parse");
             startInfo.ArgumentList.Add("HEAD");
 
-            using var git = Process.Start(startInfo);
+            using Process? git = Process.Start(startInfo);
 
             if (git is null)
             {
                 return null;
             }
 
-            var output = git.StandardOutput.ReadToEnd().Trim();
+            string output = git.StandardOutput.ReadToEnd().Trim();
 
             return git.WaitForExit(10_000) && git.ExitCode == 0 && output.Length > 0 ? output : null;
         }

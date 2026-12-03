@@ -22,12 +22,12 @@ public class AllProjectsTabTests
     [Test]
     public void WithAllProjectsOpen_TheMainAreaDrawsTheKanban_AndTheStripChoosesItsTab()
     {
-        using var folder = TestProjectsFolder.Create();
-        var views = new ProjectViews(folder);
+        using TestProjectsFolder folder = TestProjectsFolder.Create();
+        ProjectViews views = new ProjectViews(folder);
 
         MainWindowFixture.Run((window, shell) =>
         {
-            var kanban = KanbanViewModel.Build(
+            KanbanViewModel kanban = KanbanViewModel.Build(
                 [
                     new KanbanProjectSource(TheseusProject, "Theseus", views.Theseus()) { WaitingCount = 2 },
                     new KanbanProjectSource(BuildYourMarket, "BuildYourMarket MCP", views.BuildYourMarket()),
@@ -35,13 +35,13 @@ public class AllProjectsTabTests
                 views.Settings, _ => null, _ => { }, (_, _) => { });
 
             shell.ShowAllProjects(kanban, [new ProjectTabViewModel(TheseusProject, "Theseus", false, null)]);
-            var content = (FrameworkElement)window.Content;
+            FrameworkElement content = (FrameworkElement)window.Content;
             content.Measure(new Size(1400, 760));
             content.Arrange(new Rect(0, 0, 1400, 760));
             content.UpdateLayout();
 
-            var pane = (ContentControl)window.FindName("AllProjectsPane");
-            var drawn = Descendants<KanbanView>(pane).SingleOrDefault();
+            ContentControl pane = (ContentControl)window.FindName("AllProjectsPane");
+            KanbanView? drawn = Descendants<KanbanView>(pane).SingleOrDefault();
 
             Assert.Multiple(() =>
             {
@@ -63,28 +63,28 @@ public class AllProjectsTabTests
     [Test]
     public void ACollapsedColumn_ShowsOnlyItsIcon_InTheIconFontAndItsColour()
     {
-        using var folder = TestProjectsFolder.Create();
-        var views = new ProjectViews(folder);
+        using TestProjectsFolder folder = TestProjectsFolder.Create();
+        ProjectViews views = new ProjectViews(folder);
 
         MainWindowFixture.Run((window, shell) =>
         {
-            var kanban = KanbanViewModel.Build(
+            KanbanViewModel kanban = KanbanViewModel.Build(
                 [new KanbanProjectSource(TheseusProject, "Theseus", views.Theseus()) { WaitingCount = 2 }],
                 views.Settings, _ => null, _ => { }, (_, _) => { });
-            var plan = kanban.Columns.Single(column => column.Name == "Plan");
+            KanbanColumnViewModel plan = kanban.Columns.Single(column => column.Name == "Plan");
             plan.ToggleCommand.Execute(null);
 
             shell.ShowAllProjects(kanban, [new ProjectTabViewModel(TheseusProject, "Theseus", false, null)]);
-            var content = (FrameworkElement)window.Content;
+            FrameworkElement content = (FrameworkElement)window.Content;
             content.Measure(new Size(1400, 760));
             content.Arrange(new Rect(0, 0, 1400, 760));
             content.UpdateLayout();
 
-            var drawn = Descendants<KanbanView>((ContentControl)window.FindName("AllProjectsPane")).Single();
-            var strip = Descendants<Button>(drawn).Single(button => button.Name == "CollapsedIcon" && button.DataContext == plan);
-            var words = Descendants<TextBlock>(strip).ToList();
-            var research = kanban.Columns.Single(column => column.Name == "Research");
-            var heading = Descendants<GlyphText>(drawn).Single(glyph => glyph.Name == "HeaderIcon" && glyph.DataContext == research);
+            KanbanView drawn = Descendants<KanbanView>((ContentControl)window.FindName("AllProjectsPane")).Single();
+            Button strip = Descendants<Button>(drawn).Single(button => button.Name == "CollapsedIcon" && button.DataContext == plan);
+            List<TextBlock> words = Descendants<TextBlock>(strip).ToList();
+            KanbanColumnViewModel research = kanban.Columns.Single(column => column.Name == "Research");
+            GlyphText heading = Descendants<GlyphText>(drawn).Single(glyph => glyph.Name == "HeaderIcon" && glyph.DataContext == research);
 
             Assert.Multiple(() =>
             {
@@ -106,27 +106,27 @@ public class AllProjectsTabTests
 
     private static void Save(FrameworkElement content, string path)
     {
-        var bitmap = new RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        RenderTargetBitmap bitmap = new RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(content);
-        var png = new PngBitmapEncoder();
+        PngBitmapEncoder png = new PngBitmapEncoder();
         png.Frames.Add(BitmapFrame.Create(bitmap));
 
-        using var file = File.Create(path);
+        using FileStream file = File.Create(path);
         png.Save(file);
     }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var each in Descendants<T>(child))
+            foreach (T each in Descendants<T>(child))
             {
                 yield return each;
             }

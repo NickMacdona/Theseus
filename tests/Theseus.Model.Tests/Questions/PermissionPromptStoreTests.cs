@@ -40,7 +40,7 @@ public class PermissionPromptStoreTests
     [Test]
     public void ASweep_KeepsAWaitingSessionsPrompt_AndAFreshOne_AndRemovesAnAnsweredOne()
     {
-        var now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = DateTimeOffset.UtcNow;
 
         _store.Write(new PermissionPrompt(Waiting, "Claude needs your permission to use Bash", now));
         _store.Write(new PermissionPrompt(Working, "Claude needs your permission to use Edit", now));

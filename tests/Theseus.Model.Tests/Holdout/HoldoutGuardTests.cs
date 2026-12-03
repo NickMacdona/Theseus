@@ -25,7 +25,7 @@ public class HoldoutGuardTests
     [OneTimeSetUp]
     public void WriteSettings()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "theseus-holdout-guard-tests", Guid.NewGuid().ToString("N"));
+        string folder = Path.Combine(Path.GetTempPath(), "theseus-holdout-guard-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
 
         _settingsWithHoldout = Path.Combine(folder, "with.json");
@@ -101,14 +101,14 @@ public class HoldoutGuardTests
 
     private bool Guard(string tool, string field, string value, string? role, bool author = false, string? settings = null)
     {
-        var node = FindNode();
+        string? node = FindNode();
         if (node is null)
         {
             Assert.Ignore("Node is not installed here.");
         }
 
-        var script = Path.Combine(new SourceTree().Root, "tools", "holdout", "holdout-guard.js");
-        var start = new ProcessStartInfo(node!, $"\"{script}\"")
+        string script = Path.Combine(new SourceTree().Root, "tools", "holdout", "holdout-guard.js");
+        ProcessStartInfo start = new ProcessStartInfo(node!, $"\"{script}\"")
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -128,14 +128,14 @@ public class HoldoutGuardTests
             start.Environment["THESEUS_HOLDOUT_AUTHOR"] = "1";
         }
 
-        using var process = Process.Start(start)!;
+        using Process process = Process.Start(start)!;
         process.StandardInput.Write(JsonSerializer.Serialize(new
         {
             tool_name = tool,
             tool_input = new Dictionary<string, string> { [field] = value },
         }));
         process.StandardInput.Close();
-        var output = process.StandardOutput.ReadToEnd();
+        string output = process.StandardOutput.ReadToEnd();
         process.WaitForExit(30_000);
 
         return output.Contains("\"deny\"", StringComparison.Ordinal);

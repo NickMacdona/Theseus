@@ -35,7 +35,7 @@ public class DutiesViewModelTests
     [Test]
     public void Pause_PausesTheTickedDuty_AndSaysSo()
     {
-        var model = Model();
+        DutiesViewModel model = Model();
         model.Rows.Single().IsTicked = true;
 
         model.PauseCommand.Execute(null);
@@ -52,7 +52,7 @@ public class DutiesViewModelTests
     [Test]
     public void RunNow_AsksForARun_AndSaysWhenItWillGo()
     {
-        var model = Model();
+        DutiesViewModel model = Model();
         model.Rows.Single().IsTicked = true;
 
         model.RunNowCommand.Execute(null);
@@ -68,7 +68,7 @@ public class DutiesViewModelTests
     [Test]
     public void Resume_ResumesIt_AndSaysSo()
     {
-        var model = Model();
+        DutiesViewModel model = Model();
         model.Rows.Single().IsTicked = true;
         model.PauseCommand.Execute(null);
 

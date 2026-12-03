@@ -18,12 +18,12 @@ public class NewWorkstreamProposalTests
     [Test]
     public void CreateFromProposal_MakesTheFollowOnTheProposalAsksFor()
     {
-        var composer = Composer(out var created, out var plans);
+        NewWorkstreamViewModel composer = Composer(out List<NewWorkstream>? created, out FakePlans? plans);
 
-        var approval = composer.CreateFromProposal(Parent(), Proposal(), startNow: false);
+        ProposalApproval approval = composer.CreateFromProposal(Parent(), Proposal(), startNow: false);
 
-        var made = created.Single();
-        var plan = plans.TryRead(made.Key)!;
+        NewWorkstream made = created.Single();
+        SessionPlan plan = plans.TryRead(made.Key)!;
 
         Assert.Multiple(() =>
         {
@@ -45,8 +45,8 @@ public class NewWorkstreamProposalTests
     [Test]
     public void CreateFromProposal_UsesTheReportPathTheProposalNamed()
     {
-        var composer = Composer(out var created, out _);
-        var proposal = Proposal();
+        NewWorkstreamViewModel composer = Composer(out List<NewWorkstream>? created, out _);
+        WorkstreamProposal proposal = Proposal();
 
         composer.CreateFromProposal(Parent(), proposal with { Request = proposal.Request with { ExpectedOutput = @"C:\work\out\VERDICT.md" } }, false);
 
@@ -56,8 +56,8 @@ public class NewWorkstreamProposalTests
     [Test]
     public void CreateFromProposal_ThatDoesNotReportBackHasNoReportPath()
     {
-        var composer = Composer(out var created, out _);
-        var proposal = Proposal();
+        NewWorkstreamViewModel composer = Composer(out List<NewWorkstream>? created, out _);
+        WorkstreamProposal proposal = Proposal();
 
         composer.CreateFromProposal(Parent(), proposal with { Request = proposal.Request with { ReportBack = false } }, true);
 
@@ -71,7 +71,7 @@ public class NewWorkstreamProposalTests
     [Test]
     public void CreateFromProposal_LeavesAnOpenComposerAlone()
     {
-        var composer = Composer(out var created, out _);
+        NewWorkstreamViewModel composer = Composer(out List<NewWorkstream>? created, out _);
         composer.OpenCommand.Execute(null);
         composer.Title = "Something else";
         composer.Prompt = "Do it.";
@@ -90,10 +90,10 @@ public class NewWorkstreamProposalTests
     [Test]
     public void CreateFromProposal_RefusesWhenTheProposersFolderIsGone()
     {
-        var composer = Composer(out var created, out _);
-        var parent = Parent() with { WorkingDirectory = Path.Combine(Path.GetTempPath(), "no-such-folder-" + Guid.NewGuid().ToString("N")) };
+        NewWorkstreamViewModel composer = Composer(out List<NewWorkstream>? created, out _);
+        Workstream parent = Parent() with { WorkingDirectory = Path.Combine(Path.GetTempPath(), "no-such-folder-" + Guid.NewGuid().ToString("N")) };
 
-        var approval = composer.CreateFromProposal(parent, Proposal(), false);
+        ProposalApproval approval = composer.CreateFromProposal(parent, Proposal(), false);
 
         Assert.Multiple(() =>
         {
@@ -105,7 +105,7 @@ public class NewWorkstreamProposalTests
     [Test]
     public void CreateFromProposal_BySession_SaysSoOnTheNewCard()
     {
-        var composer = Composer(out var created, out _);
+        NewWorkstreamViewModel composer = Composer(out List<NewWorkstream>? created, out _);
 
         composer.CreateFromProposal(Parent(), Proposal(), false, bySession: true);
 
@@ -115,7 +115,7 @@ public class NewWorkstreamProposalTests
     [Test]
     public void AnOrdinaryNewWorkstreamApprovesNothing()
     {
-        var composer = Composer(out var created, out _);
+        NewWorkstreamViewModel composer = Composer(out List<NewWorkstream>? created, out _);
 
         composer.OpenCommand.Execute(null);
         composer.Title = "Something else";
@@ -129,7 +129,7 @@ public class NewWorkstreamProposalTests
     [Test]
     public void ProposalPrompt_SaysWhatApprovalDidNotAuthorise()
     {
-        var prompt = ProposalPrompt.For(Proposal().Request with { ReportBack = false });
+        string prompt = ProposalPrompt.For(Proposal().Request with { ReportBack = false });
 
         Assert.That(prompt, Does.Contain("Done when: A verdict on dropping the token cache."));
         Assert.That(prompt, Does.Contain("carry this work on"));
@@ -148,8 +148,8 @@ public class NewWorkstreamProposalTests
 
     private static NewWorkstreamViewModel Composer(out List<NewWorkstream> created, out FakePlans plans)
     {
-        var made = new List<NewWorkstream>();
-        var store = new FakePlans();
+        List<NewWorkstream> made = new List<NewWorkstream>();
+        FakePlans store = new FakePlans();
 
         created = made;
         plans = store;

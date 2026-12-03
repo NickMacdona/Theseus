@@ -32,7 +32,7 @@ public sealed class OwnerAnswering
         ArgumentNullException.ThrowIfNull(wake);
         ArgumentNullException.ThrowIfNull(resume);
 
-        var given = answer?.Trim();
+        string? given = answer?.Trim();
 
         if (string.IsNullOrEmpty(given))
         {

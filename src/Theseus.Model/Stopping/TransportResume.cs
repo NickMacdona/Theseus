@@ -2,7 +2,7 @@ namespace Theseus.Model.Stopping;
 
 /// <summary>
 /// When Theseus tries again after a card's turn ended on a transport error (2.4 W2): a minute after the error, then twice
-/// as long after each further error, up to <see cref="Cap"/> tries in a row. A DNS outage on 2026-11-25 lasted about half
+/// as long after each further error, up to <see cref="Cap"/> tries in a row. A DNS outage lasted about half
 /// an hour, which six tries over an hour cover; a machine that slept is tried as soon as it wakes, since the first delay
 /// has long passed. After the cap the card waits for the owner, as it did before.
 /// </summary>

@@ -29,7 +29,7 @@ public class WhyStoppedTests
     [Test]
     public void AConfirmedReportBack_IsDone_WithItsDate()
     {
-        var reason = Reason(Card(), links: [ConfirmedReport("a-card")]);
+        WhyStopped? reason = Reason(Card(), links: [ConfirmedReport("a-card")]);
 
         Assert.That((reason!.Kind, reason.Line), Is.EqualTo((WhyStoppedKind.Done, "✓ Done: reported back " + Reported.ToLocalTime().ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture))));
     }
@@ -37,7 +37,7 @@ public class WhyStoppedTests
     [Test]
     public void AReportOnlyMade_OrToAnotherCard_IsNotDone()
     {
-        var made = ConfirmedReport("a-card") with { SatisfiedUtc = null, SatisfiedBy = null };
+        Link made = ConfirmedReport("a-card") with { SatisfiedUtc = null, SatisfiedBy = null };
 
         Assert.That(Reason(Card(), links: [made, ConfirmedReport("other")]), Is.Null);
     }
@@ -45,7 +45,7 @@ public class WhyStoppedTests
     [Test]
     public void TheLastStage_NotRunning_IsDone()
     {
-        var card = Card();
+        WorkstreamCardViewModel card = Card();
         card.IsInLastStage = true;
 
         Assert.That(Reason(card)!.Line, Is.EqualTo("✓ Done"));
@@ -54,7 +54,7 @@ public class WhyStoppedTests
     [Test]
     public void InAStoppedProjectsRunState_ItResumesWithTheProject()
     {
-        var reason = Reason(Card(), new Dictionary<string, IReadOnlyList<string>> { ["p"] = ["a-card"] });
+        WhyStopped? reason = Reason(Card(), new Dictionary<string, IReadOnlyList<string>> { ["p"] = ["a-card"] });
 
         Assert.That((reason!.Kind, reason.Line), Is.EqualTo((WhyStoppedKind.ProjectStopped, "⏸ Project stopped: resumes with Title of p")));
     }
@@ -68,7 +68,7 @@ public class WhyStoppedTests
     [Test]
     public void ARunningCard_HasNoReason_AndAPlainOne_KeepsItsOwnLine()
     {
-        var running = Card();
+        WorkstreamCardViewModel running = Card();
         running.Lifecycle = SessionLifecycle.Running;
 
         Assert.That(Reason(running, byOwner: ["a-card"], links: [ConfirmedReport("a-card")]), Is.Null);
@@ -79,9 +79,9 @@ public class WhyStoppedTests
     [Test]
     public void TheReason_IsTheCardsStatusLine_AndChangesWhatItsPlayButtonSays()
     {
-        var done = Card();
+        WorkstreamCardViewModel done = Card();
         done.StopReason = Reason(done, links: [ConfirmedReport("a-card")]);
-        var stopped = Card();
+        WorkstreamCardViewModel stopped = Card();
         stopped.StopReason = Reason(stopped, new Dictionary<string, IReadOnlyList<string>> { ["p"] = ["a-card"] });
 
         Assert.That((done.StatusLine, done.PrimaryAction, done.IsDone), Is.EqualTo((done.StopReason!.Line, "Restart for more work", true)));
@@ -92,7 +92,7 @@ public class WhyStoppedTests
     [Test]
     public void ADoneCardInAProject_IsAPlainRestart_AskingNothing()
     {
-        var done = Card();
+        WorkstreamCardViewModel done = Card();
         done.Workstream = done.Workstream with { Project = "theseus" };
         done.StopReason = Reason(done, links: [ConfirmedReport("a-card")]);
 
@@ -107,7 +107,7 @@ public class WhyStoppedTests
     [Test]
     public void StoppingACardOfARunningProject_AsksFirst_InTheSpecsWords()
     {
-        var project = new ProjectCardViewModel("p", "Theseus bootstrap") { IsLive = true, MemberKeys = ["a-card"] };
+        ProjectCardViewModel project = new ProjectCardViewModel("p", "Theseus bootstrap") { IsLive = true, MemberKeys = ["a-card"] };
 
         Assert.That(ProjectCardGuard.Question([Card()], [project], "Stop"),
             Is.EqualTo("a-card is part of Theseus bootstrap, which decides what runs. Stop it anyway?"));
@@ -117,8 +117,8 @@ public class WhyStoppedTests
     [Test]
     public void ACardOfAStoppedProject_OrAnAdHocCard_IsNotAskedAbout()
     {
-        var stopped = new ProjectCardViewModel("p", "P") { IsLive = true, MemberKeys = ["a-card"], RunState = ["a-card"] };
-        var idle = new ProjectCardViewModel("q", "Q") { IsLive = false, MemberKeys = ["a-card"] };
+        ProjectCardViewModel stopped = new ProjectCardViewModel("p", "P") { IsLive = true, MemberKeys = ["a-card"], RunState = ["a-card"] };
+        ProjectCardViewModel idle = new ProjectCardViewModel("q", "Q") { IsLive = false, MemberKeys = ["a-card"] };
 
         Assert.That(ProjectCardGuard.Question([Card()], [stopped, idle], "Stop"), Is.Null);
         Assert.That(ProjectCardGuard.Question([Card("ad-hoc")], [new ProjectCardViewModel("r", "R") { IsLive = true, MemberKeys = ["x"] }], "Stop"),

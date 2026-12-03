@@ -29,7 +29,7 @@ public sealed class AttentionRecorder(TimeSpan maxGap)
     {
         ArgumentNullException.ThrowIfNull(sample);
 
-        var closed = new List<AttentionInterval>();
+        List<AttentionInterval> closed = new List<AttentionInterval>();
 
         if (_last is { } last && sample.At - last > maxGap)
         {
@@ -39,7 +39,7 @@ public sealed class AttentionRecorder(TimeSpan maxGap)
 
         _last = sample.At;
 
-        var attending = sample.Attending is { Length: > 0 } focused
+        AttentionInterval? attending = sample.Attending is { Length: > 0 } focused
             ? Shape(AttentionKind.Attended, focused, sample.AttendingSession, sample.AttendingStamp, sample.Offset, sample.AttendingSource)
             : null;
 
@@ -55,23 +55,23 @@ public sealed class AttentionRecorder(TimeSpan maxGap)
             _attended.LastSeen = sample.At;
         }
 
-        var busy = new Dictionary<string, AttentionInterval>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, AttentionInterval> busy = new Dictionary<string, AttentionInterval>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var session in BusyOf(sample))
+        foreach (BusySession session in BusyOf(sample))
         {
             busy.TryAdd(Key(session.Workstream, session.SessionId),
                 Shape(AttentionKind.Machine, session.Workstream, session.SessionId, session.Stamp, sample.Offset, source: null));
         }
 
-        foreach (var (key, open) in _machine.Where(entry => !busy.TryGetValue(entry.Key, out var shape) || shape != entry.Value.Shape).ToList())
+        foreach ((string? key, Open? open) in _machine.Where(entry => !busy.TryGetValue(entry.Key, out AttentionInterval? shape) || shape != entry.Value.Shape).ToList())
         {
             closed.AddRange(Close(open, sample.At));
             _machine.Remove(key);
         }
 
-        foreach (var (key, shape) in busy)
+        foreach ((string? key, AttentionInterval? shape) in busy)
         {
-            if (!_machine.TryGetValue(key, out var open))
+            if (!_machine.TryGetValue(key, out Open? open))
             {
                 open = new Open(shape, sample.At);
                 _machine[key] = open;
@@ -101,7 +101,7 @@ public sealed class AttentionRecorder(TimeSpan maxGap)
     /// <summary>The gaps seen since last asked, oldest first; each is given once.</summary>
     public IReadOnlyList<AttentionGap> DrainGaps()
     {
-        var gaps = _gaps.ToList();
+        List<AttentionGap> gaps = _gaps.ToList();
         _gaps.Clear();
 
         return gaps;
@@ -128,7 +128,7 @@ public sealed class AttentionRecorder(TimeSpan maxGap)
 
     private List<AttentionInterval> CloseAll(bool atLastSighting, DateTimeOffset at)
     {
-        var closed = new List<AttentionInterval>();
+        List<AttentionInterval> closed = new List<AttentionInterval>();
 
         if (_attended is { } attending)
         {
@@ -136,7 +136,7 @@ public sealed class AttentionRecorder(TimeSpan maxGap)
             _attended = null;
         }
 
-        foreach (var open in _machine.Values)
+        foreach (Open open in _machine.Values)
         {
             closed.AddRange(Close(open, atLastSighting ? open.LastSeen : at));
         }

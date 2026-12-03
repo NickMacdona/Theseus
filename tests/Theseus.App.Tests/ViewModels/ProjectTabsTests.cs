@@ -12,9 +12,9 @@ public class ProjectTabsTests
     [Test]
     public void AllProjects_IsAnUnnumberedTabMarkedAsSuch()
     {
-        var open = new RecordingCommandStub();
+        RecordingCommandStub open = new RecordingCommandStub();
 
-        var tab = ProjectTabViewModel.AllProjects(isOpen: true, open);
+        ProjectTabViewModel tab = ProjectTabViewModel.AllProjects(isOpen: true, open);
 
         Assert.Multiple(() =>
         {
@@ -30,7 +30,7 @@ public class ProjectTabsTests
     [Test]
     public void ProjectTabs_AreNotAllProjects()
     {
-        var tab = new ProjectTabViewModel("theseus", "Theseus", false, null);
+        ProjectTabViewModel tab = new ProjectTabViewModel("theseus", "Theseus", false, null);
 
         Assert.That(tab.IsAllProjects, Is.False);
     }

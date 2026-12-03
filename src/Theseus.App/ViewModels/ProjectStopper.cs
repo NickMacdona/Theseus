@@ -67,7 +67,7 @@ public sealed class ProjectStopper
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        var members = Members(project.Name, project.MemberKeys);
+        List<string> members = Members(project.Name, project.MemberKeys);
 
         return project.StopPlan is { CanStop: true }
                || members.Select(_cardOf).OfType<WorkstreamCardViewModel>().Any(HasSession)
@@ -81,9 +81,9 @@ public sealed class ProjectStopper
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        var running = project.StopPlan?.Keys ?? [];
-        var members = Members(project.Name, project.MemberKeys);
-        var tickets = Owned(members);
+        IReadOnlyList<string> running = project.StopPlan?.Keys ?? [];
+        List<string> members = Members(project.Name, project.MemberKeys);
+        List<LockTicket> tickets = Owned(members);
 
         return ProjectStopConfirmation.For(project.Title, Cards(members, running), DutiesToPause(members).Count,
             _settings.Read().Duties.QueueIsOn(project.Name),
@@ -97,7 +97,7 @@ public sealed class ProjectStopper
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        var plan = Plan(project);
+        ProjectStopConfirmation plan = Plan(project);
 
         if (!_confirm(plan.Caption, plan.Question, plan.Action))
         {
@@ -106,8 +106,8 @@ public sealed class ProjectStopper
 
         _stop(project);
 
-        var covered = project.StopPlan?.Keys ?? [];
-        var members = Members(project.Name, project.MemberKeys);
+        IReadOnlyList<string> covered = project.StopPlan?.Keys ?? [];
+        List<string> members = Members(project.Name, project.MemberKeys);
         List<WorkstreamCardViewModel> others =
         [
             .. members.Where(key => !covered.Contains(key, StringComparer.OrdinalIgnoreCase))
@@ -119,15 +119,15 @@ public sealed class ProjectStopper
             StopCards?.Invoke(others);
 
             // In its run state too, so Start the project brings them back as the confirmation says.
-            var read = _settings.Read();
-            var states = new Dictionary<string, IReadOnlyList<string>>(read.ProjectRunStates, StringComparer.OrdinalIgnoreCase);
+            TheseusSettings read = _settings.Read();
+            Dictionary<string, IReadOnlyList<string>> states = new Dictionary<string, IReadOnlyList<string>>(read.ProjectRunStates, StringComparer.OrdinalIgnoreCase);
             states[project.Name] = [.. (states.GetValueOrDefault(project.Name) ?? []).Union(others.Select(card => card.Key), StringComparer.OrdinalIgnoreCase)];
             _settings.Write(read with { ProjectRunStates = states });
         }
 
-        var paused = new List<string>();
+        List<string> paused = new List<string>();
 
-        foreach (var duty in DutiesToPause(members))
+        foreach (Duty duty in DutiesToPause(members))
         {
             if (_duties!.Pause(duty.Id, Duty.Theseus, "its project is stopped") is { PausedBy: Duty.Theseus })
             {
@@ -158,11 +158,11 @@ public sealed class ProjectStopper
             return;
         }
 
-        var done = new List<string>();
+        List<string> done = new List<string>();
 
-        foreach (var key in stopping.PendingLockCards)
+        foreach (string key in stopping.PendingLockCards)
         {
-            var card = _cardOf(key);
+            WorkstreamCardViewModel? card = _cardOf(key);
 
             if (card is not null && HasSession(card))
             {
@@ -188,7 +188,7 @@ public sealed class ProjectStopper
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        var (settings, stopping) = ProjectStops.Resume(_settings.Read(), name);
+        (TheseusSettings? settings, ProjectStopping? stopping) = ProjectStops.Resume(_settings.Read(), name);
 
         if (stopping is null)
         {
@@ -197,7 +197,7 @@ public sealed class ProjectStopper
 
         _settings.Write(settings);
 
-        foreach (var id in stopping.PausedDuties)
+        foreach (string id in stopping.PausedDuties)
         {
             if (_duties?.Get(id) is { PausedBy: Duty.Theseus })
             {
@@ -215,7 +215,7 @@ public sealed class ProjectStopper
 
     private List<LockTicket> Owned(IReadOnlyList<string> members)
     {
-        var tickets = Tickets();
+        IReadOnlyList<LockTicket> tickets = Tickets();
 
         return
         [

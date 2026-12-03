@@ -42,7 +42,7 @@ public sealed class PieceActionViewModel
 
     /// <summary>
     /// Why it cannot run, drawn beside the disabled button, not only as its tooltip: Independent check's reason
-    /// (Nigel, 2026-11-23: a refusal seen nowhere but the status line read as "nothing happens"). Null otherwise.
+    /// . Null otherwise.
     /// </summary>
     public string? Note { get; init; }
 

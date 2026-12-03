@@ -7,7 +7,7 @@ namespace Theseus.Tests.Launching;
 
 /// <summary>
 /// A card's role reaches its session's hooks as an environment variable set on the claude process, which the session's
-/// own commands cannot change (verifier-card AC 2; measured on 2026-11-19 that a hook sees it).
+/// own commands cannot change.
 /// </summary>
 [TestFixture]
 public class LaunchEnvironmentTests
@@ -32,8 +32,8 @@ public class LaunchEnvironmentTests
     [Test]
     public void TheLauncher_StartsClaudeWithTheSpecsVariables()
     {
-        var launcher = new RecordingLauncher();
-        var spec = new LaunchSpec("session-1", LaunchMode.FirstRun, @"C:\claude.cmd", @"C:\work\repo", "Verify",
+        RecordingLauncher launcher = new RecordingLauncher();
+        LaunchSpec spec = new LaunchSpec("session-1", LaunchMode.FirstRun, @"C:\claude.cmd", @"C:\work\repo", "Verify",
             "Carry on.", [])
         {
             Environment = new Dictionary<string, string> { ["THESEUS_ROLE"] = "verifier" },
@@ -47,7 +47,7 @@ public class LaunchEnvironmentTests
 
     private static WorkstreamLaunchPlan Plan(WorkstreamRole role)
     {
-        var workstream = new Workstream("checking", "Verify: something", "#C0392B", ColorIsManual: true,
+        Workstream workstream = new Workstream("checking", "Verify: something", "#C0392B", ColorIsManual: true,
             @"C:\holdout", [@"C:\work\repo"], "Carry on.", 1, "Today",
             IsBlocked: false, ReopenTomorrow: true, IsArchived: false, LastSessionId: null,
             [], null, DateTimeOffset.UtcNow)
@@ -55,7 +55,7 @@ public class LaunchEnvironmentTests
             Role = role,
         };
 
-        var request = new WorkstreamLaunchRequest(workstream, "abc123", "session-1", LaunchMode.FirstRun,
+        WorkstreamLaunchRequest request = new WorkstreamLaunchRequest(workstream, "abc123", "session-1", LaunchMode.FirstRun,
             @"C:\claude.exe", @"C:\WindowsTerminal.exe", @"C:\Theseus.Launcher.exe", "Theseus.Launch", "theseus",
             "Carry on.");
 

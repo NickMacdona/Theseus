@@ -8,7 +8,7 @@ namespace Theseus.Tests.ViewModels;
 ///
 /// It used to clear the list and refill it, which raised a change for every row on every refresh,
 /// and the taskbar jump list was committed on each of those changes - a blocking call into the shell
-/// that froze the board on 2026-09-15.
+/// that froze the board.
 /// </summary>
 [TestFixture]
 public class SessionsViewModelTests
@@ -18,11 +18,11 @@ public class SessionsViewModelTests
     [Test]
     public void Refresh_KeepsEveryRowAndChangesNothingWhenTheSameSessionsAreReadAgain()
     {
-        var registry = new FakeRegistry(Session(1, "a", minutes: 0), Session(2, "b", minutes: 5));
-        var panel = new SessionsViewModel(registry, new FakeTitles());
+        FakeRegistry registry = new FakeRegistry(Session(1, "a", minutes: 0), Session(2, "b", minutes: 5));
+        SessionsViewModel panel = new SessionsViewModel(registry, new FakeTitles());
         panel.Refresh();
-        var before = panel.Sessions.ToList();
-        var changes = 0;
+        List<LiveSessionViewModel> before = panel.Sessions.ToList();
+        int changes = 0;
         panel.Sessions.CollectionChanged += (_, _) => changes++;
 
         registry.Live = [Session(1, "a", minutes: 0, status: "busy"), Session(2, "b", minutes: 5, status: "idle")];
@@ -39,11 +39,11 @@ public class SessionsViewModelTests
     [Test]
     public void Refresh_AddsAndRemovesOnlyTheSessionsThatStartedOrEnded()
     {
-        var registry = new FakeRegistry(Session(1, "a", minutes: 0), Session(2, "b", minutes: 5));
-        var panel = new SessionsViewModel(registry, new FakeTitles());
+        FakeRegistry registry = new FakeRegistry(Session(1, "a", minutes: 0), Session(2, "b", minutes: 5));
+        SessionsViewModel panel = new SessionsViewModel(registry, new FakeTitles());
         panel.Refresh();
-        var kept = panel.Sessions.Single(row => row.SessionId == "b");
-        var changes = 0;
+        LiveSessionViewModel kept = panel.Sessions.Single(row => row.SessionId == "b");
+        int changes = 0;
         panel.Sessions.CollectionChanged += (_, _) => changes++;
 
         registry.Live = [Session(2, "b", minutes: 5), Session(3, "c", minutes: 10)];
@@ -60,11 +60,11 @@ public class SessionsViewModelTests
     [Test]
     public void Refresh_TakesARenamedTabOnTheSameRow()
     {
-        var titles = new FakeTitles();
-        var registry = new FakeRegistry(Session(1, "a", minutes: 0));
-        var panel = new SessionsViewModel(registry, titles);
+        FakeTitles titles = new FakeTitles();
+        FakeRegistry registry = new FakeRegistry(Session(1, "a", minutes: 0));
+        SessionsViewModel panel = new SessionsViewModel(registry, titles);
         panel.Refresh();
-        var row = panel.Sessions.Single();
+        LiveSessionViewModel row = panel.Sessions.Single();
 
         titles.Titles[1] = "Renamed tab";
         panel.Refresh();
@@ -76,8 +76,8 @@ public class SessionsViewModelTests
     [Test]
     public void Refresh_TellsTwoProcessesOnOneSessionApart()
     {
-        var registry = new FakeRegistry(Session(1, "forked", minutes: 0), Session(2, "forked", minutes: 1));
-        var panel = new SessionsViewModel(registry, new FakeTitles());
+        FakeRegistry registry = new FakeRegistry(Session(1, "forked", minutes: 0), Session(2, "forked", minutes: 1));
+        SessionsViewModel panel = new SessionsViewModel(registry, new FakeTitles());
 
         panel.Refresh();
         panel.Refresh();
@@ -88,9 +88,9 @@ public class SessionsViewModelTests
     [Test]
     public void Refresh_SaysOnceThatItHasFinished()
     {
-        var registry = new FakeRegistry(Session(1, "a", minutes: 0), Session(2, "b", minutes: 5), Session(3, "c", minutes: 9));
-        var panel = new SessionsViewModel(registry, new FakeTitles());
-        var finished = 0;
+        FakeRegistry registry = new FakeRegistry(Session(1, "a", minutes: 0), Session(2, "b", minutes: 5), Session(3, "c", minutes: 9));
+        SessionsViewModel panel = new SessionsViewModel(registry, new FakeTitles());
+        int finished = 0;
         panel.Refreshed += (_, _) => finished++;
 
         panel.Refresh();

@@ -13,10 +13,10 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_StartsClaudeWithTheArgumentVectorTheSpecDescribes()
     {
-        var launcher = new FakeProcessLauncher(exitCodes: [0]);
+        FakeProcessLauncher launcher = new FakeProcessLauncher(exitCodes: [0]);
         Run(launcher, Spec(addDirectories: [@"C:\work\repo\Core"]));
 
-        var request = launcher.Requests.Single();
+        ProcessStartRequest request = launcher.Requests.Single();
         Assert.That(request.ExecutablePath, Is.EqualTo(@"C:\claude.cmd"));
         Assert.That(request.WorkingDirectory, Is.EqualTo(@"C:\work\repo"));
         Assert.That(request.Arguments, Is.EqualTo(new[]
@@ -29,7 +29,7 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_ReportsTheClaudeProcessIdAsSoonAsItStarts()
     {
-        var reporter = new RecordingReporter();
+        RecordingReporter reporter = new RecordingReporter();
         Run(new FakeProcessLauncher(exitCodes: [0], processIds: [8080]), Spec(), reporter);
 
         Assert.That(reporter.Started, Is.EqualTo(new[] { (SessionId, 8080) }));
@@ -38,11 +38,11 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_ReportsTheExitCodeAndDuration()
     {
-        var reporter = new RecordingReporter();
-        var clock = new StubClock(TimeSpan.FromSeconds(30));
+        RecordingReporter reporter = new RecordingReporter();
+        StubClock clock = new StubClock(TimeSpan.FromSeconds(30));
         Run(new FakeProcessLauncher(exitCodes: [0]), Spec(), reporter, clock);
 
-        var (sessionId, exitCode, durationMs) = reporter.Exited.Single();
+        (string? sessionId, int exitCode, long durationMs) = reporter.Exited.Single();
         Assert.That(sessionId, Is.EqualTo(SessionId));
         Assert.That(exitCode, Is.Zero);
         Assert.That(durationMs, Is.EqualTo(30_000));
@@ -51,7 +51,7 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_HoldsTheTabOnAnyNonZeroExit()
     {
-        var result = Run(new FakeProcessLauncher(exitCodes: [1]), Spec());
+        ClaudeRunResult result = Run(new FakeProcessLauncher(exitCodes: [1]), Spec());
 
         Assert.That(result.HoldTab, Is.True);
         Assert.That(result.ExitCode, Is.EqualTo(1));
@@ -66,8 +66,8 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_RemintsWhenAResumeDiesImmediately()
     {
-        var launcher = new FakeProcessLauncher(exitCodes: [1, 0]);
-        var result = Run(launcher, Spec(LaunchMode.Resume), clock: new StubClock(TimeSpan.FromSeconds(1)));
+        FakeProcessLauncher launcher = new FakeProcessLauncher(exitCodes: [1, 0]);
+        ClaudeRunResult result = Run(launcher, Spec(LaunchMode.Resume), clock: new StubClock(TimeSpan.FromSeconds(1)));
 
         Assert.That(launcher.Requests, Has.Count.EqualTo(2));
         Assert.That(launcher.Requests[1].Arguments[0], Is.EqualTo("--session-id"));
@@ -80,11 +80,11 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_ReportsTheRemintSoTheApplicationCanRewriteThePlan()
     {
-        var reporter = new RecordingReporter();
+        RecordingReporter reporter = new RecordingReporter();
         Run(new FakeProcessLauncher(exitCodes: [1, 0]), Spec(LaunchMode.Resume), reporter,
             new StubClock(TimeSpan.FromSeconds(1)));
 
-        var (previous, minted, _) = reporter.Reminted.Single();
+        (string? previous, string? minted, string _) = reporter.Reminted.Single();
         Assert.That(previous, Is.EqualTo(SessionId));
         Assert.That(minted, Is.EqualTo(MintedId));
     }
@@ -92,8 +92,8 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_DoesNotRemintWhenAResumeRanLongEnoughToBeRealWork()
     {
-        var launcher = new FakeProcessLauncher(exitCodes: [1]);
-        var result = Run(launcher, Spec(LaunchMode.Resume), clock: new StubClock(TimeSpan.FromSeconds(600)));
+        FakeProcessLauncher launcher = new FakeProcessLauncher(exitCodes: [1]);
+        ClaudeRunResult result = Run(launcher, Spec(LaunchMode.Resume), clock: new StubClock(TimeSpan.FromSeconds(600)));
 
         Assert.That(launcher.Requests, Has.Count.EqualTo(1));
         Assert.That(result.SessionId, Is.EqualTo(SessionId));
@@ -102,7 +102,7 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_DoesNotRemintAFirstRunBecauseThereIsNoStaleIdentifierToBlame()
     {
-        var launcher = new FakeProcessLauncher(exitCodes: [1]);
+        FakeProcessLauncher launcher = new FakeProcessLauncher(exitCodes: [1]);
         Run(launcher, Spec(), clock: new StubClock(TimeSpan.FromSeconds(1)));
 
         Assert.That(launcher.Requests, Has.Count.EqualTo(1));
@@ -111,8 +111,8 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_RemintsAtMostOnceSoAFailingExecutableCannotLoop()
     {
-        var launcher = new FakeProcessLauncher(exitCodes: [1, 1]);
-        var result = Run(launcher, Spec(LaunchMode.Resume), clock: new StubClock(TimeSpan.FromSeconds(1)));
+        FakeProcessLauncher launcher = new FakeProcessLauncher(exitCodes: [1, 1]);
+        ClaudeRunResult result = Run(launcher, Spec(LaunchMode.Resume), clock: new StubClock(TimeSpan.FromSeconds(1)));
 
         Assert.That(launcher.Requests, Has.Count.EqualTo(2));
         Assert.That(result.HoldTab, Is.True);
@@ -121,8 +121,8 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_OpensARemintedSessionWithTheFullOpeningRatherThanTheResumeLine()
     {
-        var launcher = new FakeProcessLauncher(exitCodes: [1, 0]);
-        var spec = Spec(LaunchMode.Resume) with { Prompt = "Resumed by Theseus.", PromptIfReminted = "You are the workstream. Read the handoff." };
+        FakeProcessLauncher launcher = new FakeProcessLauncher(exitCodes: [1, 0]);
+        LaunchSpec spec = Spec(LaunchMode.Resume) with { Prompt = "Resumed by Theseus.", PromptIfReminted = "You are the workstream. Read the handoff." };
 
         Run(launcher, spec, clock: new StubClock(TimeSpan.FromSeconds(1)));
 
@@ -135,7 +135,7 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_OpensARemintedSessionWithTheSamePromptWhenNoOtherWasGiven()
     {
-        var launcher = new FakeProcessLauncher(exitCodes: [1, 0]);
+        FakeProcessLauncher launcher = new FakeProcessLauncher(exitCodes: [1, 0]);
 
         Run(launcher, Spec(LaunchMode.Resume), clock: new StubClock(TimeSpan.FromSeconds(1)));
 
@@ -145,7 +145,7 @@ public class ClaudeProcessRunnerTests
     [Test]
     public void Run_ReportsTheExitUnderTheRemintedIdentifierNotTheAbandonedOne()
     {
-        var reporter = new RecordingReporter();
+        RecordingReporter reporter = new RecordingReporter();
         Run(new FakeProcessLauncher(exitCodes: [1, 0]), Spec(LaunchMode.Resume), reporter,
             new StubClock(TimeSpan.FromSeconds(1)));
 

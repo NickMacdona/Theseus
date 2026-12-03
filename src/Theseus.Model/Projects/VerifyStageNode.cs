@@ -14,7 +14,7 @@ public sealed class VerifyStageNode : StageNode
         Verifiers = verifiers;
     }
 
-    /// <summary>The label of the action that takes the next step of the check (Nigel, 2026-11-28).</summary>
+    /// <summary>The label of the action that takes the next step of the check.</summary>
     public const string CheckNowLabel = "Check it now";
 
     /// <summary>The names of the verifier cards that report back to this piece's card, in link order.</summary>

@@ -4,9 +4,9 @@ namespace Theseus.Model.Stopping;
 /// The stops Theseus has already typed /exit for, held for the life of the board. Typing it twice into one stop
 /// would land in a session that had moved on to something else, and there is no taking a keystroke back.
 ///
-/// A stop is its session and the moment it was asked (resumed-stop rule 1, Nigel 2026-11-18). It was the session
+/// A stop is its session and the moment it was asked. It was the session
 /// alone, which meant a session resumed under the same id was never closed by a later stop for the rest of the
-/// board's run: seen live on 2026-11-18.
+/// board's run: seen live.
 /// </summary>
 public sealed class ExitsTyped
 {
@@ -67,7 +67,7 @@ public sealed class ExitsTyped
     /// closing (close-step verify F1). A session started after the attempt is a later run, which was never asked.
     /// </summary>
     public ExitAttempt? Closing(string sessionId, DateTimeOffset sessionStartedUtc) =>
-        _closing.TryGetValue(sessionId, out var attempt) && attempt.AtUtc >= sessionStartedUtc ? attempt : null;
+        _closing.TryGetValue(sessionId, out ExitAttempt? attempt) && attempt.AtUtc >= sessionStartedUtc ? attempt : null;
 
     /// <summary>
     /// The owner pressed Close now. The attempt is made only if it is offered, and if the session turns out not to be
@@ -86,7 +86,7 @@ public sealed class ExitsTyped
             return null;
         }
 
-        var decision = attempt();
+        CloseDecision decision = attempt();
 
         if (decision.Verdict != CloseVerdict.Close)
         {
@@ -98,7 +98,7 @@ public sealed class ExitsTyped
 
     /// <summary>The last attempt for this stop, if there was one.</summary>
     public ExitAttempt? LastAttempt(PendingStopRequest? request) =>
-        request is not null && _attempts.TryGetValue((request.SessionId, request.RequestedUtc), out var attempt)
+        request is not null && _attempts.TryGetValue((request.SessionId, request.RequestedUtc), out ExitAttempt? attempt)
             ? attempt
             : null;
 

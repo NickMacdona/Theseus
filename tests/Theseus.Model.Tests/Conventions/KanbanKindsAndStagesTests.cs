@@ -19,9 +19,9 @@ public class KanbanKindsAndStagesTests
     [Test]
     public void EveryKind_HasAStripeColour_TheFirstKindBeingTheDefault()
     {
-        var stripe = Style("KindStripe");
-        var triggered = Triggers(stripe).ToHashSet(StringComparer.Ordinal);
-        var defaulted = ((string?)stripe.Elements(Presentation + "Setter").Single().Attribute("Value"))!;
+        XElement stripe = Style("KindStripe");
+        HashSet<string> triggered = Triggers(stripe).ToHashSet(StringComparer.Ordinal);
+        string defaulted = ((string?)stripe.Elements(Presentation + "Setter").Single().Attribute("Value"))!;
 
         Assert.That(Enum.GetValues<PieceKind>().Where(kind => !triggered.Contains(kind.ToString()) && !defaulted.Contains($"Kind{kind}Brush", StringComparison.Ordinal)),
             Is.Empty, "each kind needs a DataTrigger in KindStripe, or to be its default");
@@ -30,16 +30,16 @@ public class KanbanKindsAndStagesTests
     [Test]
     public void EveryColumn_HasAnIcon_AColourInEachTheme_AndTriggersForItsIconAndBand()
     {
-        var themes = new[] { "StateColours.Light.xaml", "StateColours.Dark.xaml", "StateColours.HighContrast.xaml" }
+        List<XDocument> themes = new[] { "StateColours.Light.xaml", "StateColours.Dark.xaml", "StateColours.HighContrast.xaml" }
             .Select(name => XDocument.Load(Path.Combine(AppRoot(), "Themes", name))).ToList();
 
         Assert.Multiple(() =>
         {
-            foreach (var column in KanbanColumns.All)
+            foreach (KanbanColumn column in KanbanColumns.All)
             {
                 Assert.That(KanbanColumns.Glyph(column), Has.Length.EqualTo(1), $"{column}'s icon");
 
-                foreach (var theme in themes)
+                foreach (XDocument? theme in themes)
                 {
                     Assert.That(theme.Descendants().Any(element => (string?)element.Attribute(Xaml + "Key") == $"Stage{column}Brush"), Is.True,
                         $"Stage{column}Brush in {theme.BaseUri}");

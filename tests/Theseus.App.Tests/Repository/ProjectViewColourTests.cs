@@ -31,15 +31,15 @@ public class ProjectViewColourTests
     [Test]
     public void TheTabsAndTheSummaryMark_TakeEachProjectsOwnColour()
     {
-        var reading = WriteTheseus(_folder);
+        ProjectFileReading reading = WriteTheseus(_folder);
         WriteBuildYourMarket(_folder);
         IReadOnlyList<PieceCard> cards = [Card(Git22, SessionLifecycle.Idle)];
-        var pieces = PiecesOfWork.Build(reading, _ => null, cards, []);
-        var colours = new Dictionary<string, string> { [TheseusProject] = "#8674D6", [BuildYourMarket] = "#1D9F5E" };
-        var tabs = ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), TheseusProject, _ => null, name => colours[name]);
-        var view = ProjectViewModel.Build(reading, pieces, LinksOn([], cards), tabs, new MemorySettingsStore(),
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, cards, []);
+        Dictionary<string, string> colours = new Dictionary<string, string> { [TheseusProject] = "#8674D6", [BuildYourMarket] = "#1D9F5E" };
+        IReadOnlyList<ProjectTabViewModel> tabs = ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), TheseusProject, _ => null, name => colours[name]);
+        ProjectViewModel view = ProjectViewModel.Build(reading, pieces, LinksOn([], cards), tabs, new MemorySettingsStore(),
             new ProjectViews(_folder).Actions);
-        var control = new ProjectView { DataContext = view, Width = 1400, Height = 900 };
+        ProjectView control = new ProjectView { DataContext = view, Width = 1400, Height = 900 };
 
         control.Measure(new Size(1400, 900));
         control.Arrange(new Rect(0, 0, 1400, 900));
@@ -47,12 +47,12 @@ public class ProjectViewColourTests
 
         Assert.That(view.ColourHex, Is.EqualTo("#8674D6"));
         Assert.That(ColourOf((StackedCardMark)control.FindName("SummaryMark")), Is.EqualTo("#FF8674D6"));
-        var strip = new ProjectTabStrip { DataContext = new TabStripContext(view.Tabs), Width = 1400 };
+        ProjectTabStrip strip = new ProjectTabStrip { DataContext = new TabStripContext(view.Tabs), Width = 1400 };
 
         strip.Measure(new Size(1400, 60));
         strip.Arrange(new Rect(0, 0, 1400, 60));
         strip.UpdateLayout();
-        // Each tab is filled with its project's colour (project-tabs-look-like-tabs, 2026-11-28); a closed tab's mark keeps
+        // Each tab is filled with its project's colour; a closed tab's mark keeps
         // the colour too, while the open tab's mark is drawn in the open tab's words, since it sits on its own colour.
         Assert.That(Descendants<ListBoxItem>(strip).Where(tab => tab.DataContext is ProjectTabViewModel)
                 .Select(tab => (((ProjectTabViewModel)tab.DataContext).Name, (((Border)tab.Template.FindName("Fill", tab)).Background as SolidColorBrush)?.Color.ToString())),
@@ -65,7 +65,7 @@ public class ProjectViewColourTests
     [Test]
     public void AViewWhoseTabsHaveNoColour_KeepsTheAccentColour()
     {
-        var view = new ProjectViews(_folder).Theseus();
+        ProjectViewModel view = new ProjectViews(_folder).Theseus();
 
         Assert.That(view.ColourHex, Is.Null);
         Assert.That(view.Tabs.Select(tab => tab.ColourHex), Is.All.Null);
@@ -76,16 +76,16 @@ public class ProjectViewColourTests
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

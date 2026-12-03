@@ -30,11 +30,11 @@ public class AttentionCheckpointTests
     [Test]
     public void Recover_AfterACrash_GivesBackWhatWasOpenAndTheTimeNotMeasured_Once()
     {
-        var open = new[] { new AttentionInterval(AttentionKind.Machine, "alpha", Zero, Zero.AddSeconds(50)) { Session = "s1" } };
+        AttentionInterval[] open = new[] { new AttentionInterval(AttentionKind.Machine, "alpha", Zero, Zero.AddSeconds(50)) { Session = "s1" } };
         new AttentionCheckpoint(_path).Write(open, Zero.AddSeconds(55));
 
-        var restarted = new AttentionCheckpoint(_path);
-        var (intervals, gap) = restarted.Recover(Zero.AddMinutes(10), "+02:00");
+        AttentionCheckpoint restarted = new AttentionCheckpoint(_path);
+        (IReadOnlyList<AttentionInterval>? intervals, AttentionGap? gap) = restarted.Recover(Zero.AddMinutes(10), "+02:00");
 
         Assert.That(intervals, Is.EqualTo(open));
         Assert.That(gap, Is.EqualTo(new AttentionGap(Zero.AddSeconds(55), Zero.AddMinutes(10), AttentionGap.Crashed) { Offset = "+02:00" }));
@@ -47,7 +47,7 @@ public class AttentionCheckpointTests
     {
         new AttentionCheckpoint(_path).Close(Zero);
 
-        var (intervals, gap) = new AttentionCheckpoint(_path).Recover(Zero.AddHours(9), null);
+        (IReadOnlyList<AttentionInterval>? intervals, AttentionGap? gap) = new AttentionCheckpoint(_path).Recover(Zero.AddHours(9), null);
 
         Assert.That(intervals, Is.Empty);
         Assert.That(gap?.Reason, Is.EqualTo(AttentionGap.NotRunning));
@@ -57,7 +57,7 @@ public class AttentionCheckpointTests
     [Test]
     public void Recover_WithNoCheckpoint_GivesNothing()
     {
-        var (intervals, gap) = new AttentionCheckpoint(_path).Recover(Zero, null);
+        (IReadOnlyList<AttentionInterval>? intervals, AttentionGap? gap) = new AttentionCheckpoint(_path).Recover(Zero, null);
 
         Assert.That(intervals, Is.Empty);
         Assert.That(gap, Is.Null);
@@ -66,7 +66,7 @@ public class AttentionCheckpointTests
     [Test]
     public void IsDue_EveryMinute()
     {
-        var checkpoint = new AttentionCheckpoint(_path);
+        AttentionCheckpoint checkpoint = new AttentionCheckpoint(_path);
 
         Assert.That(checkpoint.IsDue(Zero), Is.True, "the first is due at once");
         checkpoint.Write([], Zero);
@@ -77,10 +77,10 @@ public class AttentionCheckpointTests
     [Test]
     public void ARecorderCheckpointedThenCrashed_LosesAtMostTheMinuteSinceTheCheckpoint()
     {
-        var recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
-        var checkpoint = new AttentionCheckpoint(_path);
+        AttentionRecorder recorder = new AttentionRecorder(TimeSpan.FromSeconds(20));
+        AttentionCheckpoint checkpoint = new AttentionCheckpoint(_path);
 
-        for (var seconds = 0; seconds <= 90; seconds += 5)
+        for (int seconds = 0; seconds <= 90; seconds += 5)
         {
             recorder.Observe(new AttentionSample(Zero.AddSeconds(seconds), "alpha", []));
 
@@ -91,7 +91,7 @@ public class AttentionCheckpointTests
         }
 
         // The process dies here, with nothing flushed.
-        var recovered = new AttentionCheckpoint(_path).Recover(Zero.AddMinutes(5), null).Intervals.Single();
+        AttentionInterval recovered = new AttentionCheckpoint(_path).Recover(Zero.AddMinutes(5), null).Intervals.Single();
 
         Assert.That(recovered.Length, Is.EqualTo(TimeSpan.FromSeconds(60)), "written at 60 s, lost the 30 s after");
     }

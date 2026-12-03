@@ -28,22 +28,22 @@ public static class LayoutPlanner
             return [];
         }
 
-        var (columns, rows) = TileShape.For(count, area);
-        var width = area.Width / columns;
-        var height = area.Height / rows;
-        var placed = new List<LayoutRect>(count);
+        (int columns, int rows) = TileShape.For(count, area);
+        int width = area.Width / columns;
+        int height = area.Height / rows;
+        List<LayoutRect> placed = new List<LayoutRect>(count);
 
-        for (var index = 0; index < count; index++)
+        for (int index = 0; index < count; index++)
         {
-            var column = index % columns;
-            var row = index / columns;
+            int column = index % columns;
+            int row = index / columns;
 
             // The last window in a row takes whatever is left over, so a width that does not divide
             // evenly leaves no strip of desktop showing down the right-hand side.
-            var isLastColumn = column == columns - 1 || index == count - 1;
-            var isLastRow = row == rows - 1;
+            bool isLastColumn = column == columns - 1 || index == count - 1;
+            bool isLastRow = row == rows - 1;
 
-            var cell = new LayoutRect(
+            LayoutRect cell = new LayoutRect(
                 area.X + (column * width),
                 area.Y + (row * height),
                 isLastColumn ? area.Width - (column * width) : width,
@@ -67,9 +67,9 @@ public static class LayoutPlanner
             return [];
         }
 
-        var travel = step * (count - 1);
-        var width = Math.Max(1, area.Width - travel);
-        var height = Math.Max(1, area.Height - travel);
+        int travel = step * (count - 1);
+        int width = Math.Max(1, area.Width - travel);
+        int height = Math.Max(1, area.Height - travel);
 
         return [.. Enumerable.Range(0, count).Select(index =>
             new LayoutRect(area.X + (index * step), area.Y + (index * step), width, height))];

@@ -45,7 +45,7 @@ public sealed class ProjectOverview
 
     /// <summary>
     /// What Theseus is doing itself for its checks, such as "Checking one build…": said apart from Waits for you, since it
-    /// asks nothing (git-22, 2026-11-24: it was counted in the heading as a wait).
+    /// asks nothing.
     /// </summary>
     public IReadOnlyList<string> Underway { get; }
 
@@ -58,13 +58,13 @@ public sealed class ProjectOverview
 
     /// <summary>
     /// The criteria's asks of someone other than the owner in the phases under way, as "Waits on the gateway team: …": said
-    /// beside Waits for you and never counted in it (project-view-scale, git-22 for Nigel, 2026-11-24).
+    /// beside Waits for you and never counted in it.
     /// </summary>
     public IReadOnlyList<WaitItem> Others { get; init; } = [];
 
     /// <summary>
     /// The criteria's asks in phases not yet started, by phase number, the owner's and others': held under their phase,
-    /// not in the band, since the band shows what blocks the phase under way (git-22 for Nigel, 2026-11-24).
+    /// not in the band, since the band shows what blocks the phase under way.
     /// </summary>
     public IReadOnlyDictionary<int, IReadOnlyList<WaitItem>> Held { get; init; } = new Dictionary<int, IReadOnlyList<WaitItem>>();
 
@@ -85,7 +85,7 @@ public sealed class ProjectOverview
     /// <param name="others">The project's cards that work no current piece, such as its verifiers: one waiting on the owner waits here.</param>
     /// <param name="wrongVerifiers">The project's verifier cards that should not be kept; any makes one line to clear them up.</param>
     /// <param name="clearUpNotice">The line its last clear-up leaves while it can be undone, or null: a notice, not a wait.</param>
-    /// <param name="underway">What Theseus is doing itself for its checks, said with nothing to press (git-22, 2026-11-23).</param>
+    /// <param name="underway">What Theseus is doing itself for its checks, said with nothing to press.</param>
     /// <param name="otherWaits">Lines the shell works out that the file and pieces cannot say, such as a check Theseus cannot start and why.</param>
     /// <param name="ownerNames">The owner's names, for criteria lines written before the <c>on &lt;who&gt;:</c> form.</param>
     public static ProjectOverview For(ProjectFile file, IReadOnlyList<PieceOfWork> pieces, IEnumerable<Link> links,
@@ -99,9 +99,9 @@ public sealed class ProjectOverview
         ArgumentNullException.ThrowIfNull(links);
         ArgumentNullException.ThrowIfNull(proposals);
 
-        var names = ownerNames ?? [];
-        var asks = CriterionAsks(file, names);
-        var waits = WaitsOf(file, pieces, [.. links], proposals, startRequests ?? [], titleOf, others ?? []);
+        IReadOnlyCollection<string> names = ownerNames ?? [];
+        List<(WaitItem Item, int? Phase)> asks = CriterionAsks(file, names);
+        List<WaitItem> waits = WaitsOf(file, pieces, [.. links], proposals, startRequests ?? [], titleOf, others ?? []);
         waits.AddRange(asks.Where(ask => ask.Phase is null && ask.Item.Who is null).Select(ask => ask.Item));
         waits.AddRange(otherWaits ?? []);
 
@@ -115,12 +115,12 @@ public sealed class ProjectOverview
         waits = Distinct(waits);
 
         // An answer on its way asks nothing of him, so it is said with what Theseus is doing itself, not among the waits (1.6b).
-        var delivering = waits.Where(wait => wait.Kind == WaitKind.Delivering).Select(wait => $"{wait.Text}: your answer is on its way.").ToList();
+        List<string> delivering = waits.Where(wait => wait.Kind == WaitKind.Delivering).Select(wait => $"{wait.Text}: your answer is on its way.").ToList();
         waits = [.. waits.Where(wait => wait.Kind != WaitKind.Delivering)];
-        var sentence = SentenceOf(file, pieces, waits);
-        var roundLines = file.Rounds.ToDictionary(round => round.Number, round => RoundLine(pieces.Where(piece => piece.Round == round.Number).ToList()));
+        string sentence = SentenceOf(file, pieces, waits);
+        Dictionary<int, string> roundLines = file.Rounds.ToDictionary(round => round.Number, round => RoundLine(pieces.Where(piece => piece.Round == round.Number).ToList()));
 
-        var unplanned = file.Objectives.Count(objective => !objective.IsDone && objective.Workstreams.Count == 0);
+        int unplanned = file.Objectives.Count(objective => !objective.IsDone && objective.Workstreams.Count == 0);
 
         return new ProjectOverview(sentence, roundLines, [.. file.Phases.Select(phase => Cell(phase, pieces))],
             TalliesOf(file, pieces, accepted), waits, [.. underway ?? [], .. delivering])
@@ -138,11 +138,11 @@ public sealed class ProjectOverview
         IEnumerable<WorkstreamProposal> proposals, IEnumerable<StartRequest> startRequests, Func<string, string>? titleOf,
         IEnumerable<PieceCard> others)
     {
-        var waits = new List<WaitItem>();
+        List<WaitItem> waits = new List<WaitItem>();
 
-        foreach (var piece in pieces)
+        foreach (PieceOfWork piece in pieces)
         {
-            var status = piece.Status;
+            PieceStatus status = piece.Status;
 
             if (piece.Reported is not null)
             {
@@ -157,7 +157,7 @@ public sealed class ProjectOverview
                 continue;
             }
 
-            var kind = status.Action switch
+            WaitKind kind = status.Action switch
             {
                 PieceAction.Accept => WaitKind.AcceptSpec,
                 PieceAction.Answer => WaitKind.Answer,
@@ -165,7 +165,7 @@ public sealed class ProjectOverview
                 _ => WaitKind.Unblock,
             };
 
-            var text = status.Question is { } question
+            string text = status.Question is { } question
                 ? Questions.QuestionWords.Named(piece.Title, question)
                 : $"{piece.Title}: {status.WhoActs}";
 
@@ -182,8 +182,8 @@ public sealed class ProjectOverview
         }
 
         // A card working no piece, such as a verifier, shows in no box, so its waiting on the owner is said here or nowhere
-        // (1.6, Nigel 2026-11-23: "there is no indication in theseus that I need to respond").
-        foreach (var card in others.Where(card => card.Lifecycle == SessionLifecycle.NeedsAttention
+        // .
+        foreach (PieceCard? card in others.Where(card => card.Lifecycle == SessionLifecycle.NeedsAttention
                                                   || card is { Question: { IsOpen: true, IsGuess: false }, Lifecycle: SessionLifecycle.Ended or SessionLifecycle.NotStarted or SessionLifecycle.Ghost }))
         {
             if (waits.Any(wait => string.Equals(wait.CardKey, card.Key, StringComparison.OrdinalIgnoreCase)))
@@ -204,21 +204,21 @@ public sealed class ProjectOverview
         }
 
         // An answer given on the board shows until it is delivered, so it is not taken for lost (2.4e).
-        var answered = pieces.Where(piece => piece.IsCurrentPiece).Select(piece => piece.Card).OfType<PieceCard>().Concat(others)
+        IEnumerable<PieceCard> answered = pieces.Where(piece => piece.IsCurrentPiece).Select(piece => piece.Card).OfType<PieceCard>().Concat(others)
             .Where(card => card.Question is { IsOpen: false })
             .DistinctBy(card => card.Key, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var card in answered)
+        foreach (PieceCard? card in answered)
         {
             waits.Add(new WaitItem(WaitKind.Delivering, Questions.QuestionWords.Named(card.Title, card.Question!), []) { CardKey = card.Key });
         }
 
-        // Theseus starts a verifier itself as it makes one (Nigel, 2026-11-23), so one waits for the owner only when it is
+        // Theseus starts a verifier itself as it makes one, so one waits for the owner only when it is
         // neither running nor starting nor reported, whatever its subject's state: this line and its subject's Verify stage
         // say so, with Start again.
-        foreach (var piece in pieces)
+        foreach (PieceOfWork piece in pieces)
         {
-            foreach (var verifier in piece.PendingVerifiers.Where(VerifierCards.NeedsAStart))
+            foreach (PieceCard? verifier in piece.PendingVerifiers.Where(VerifierCards.NeedsAStart))
             {
                 waits.Add(new WaitItem(WaitKind.StartVerifier, VerifierCards.NotRunning(verifier), [piece.Name])
                 {
@@ -229,22 +229,22 @@ public sealed class ProjectOverview
         }
 
         // No line asks the owner to start a round's independent checks: Theseus starts each itself once a scenario names
-        // the build, and only a start that failed waits for him, as a verifier's Start again above (git-22, 2026-11-23).
+        // the build, and only a start that failed waits for him, as a verifier's Start again above.
 
 
-        var cards = pieces.Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> cards = pieces.Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var link in links.Where(link => link.IsActive && link.Kind == LinkKind.ReportsBack && link.LatestReport is not null
+        foreach (Link? link in links.Where(link => link.IsActive && link.Kind == LinkKind.ReportsBack && link.LatestReport is not null
                                                  && link.SatisfiedUtc is null && !link.ReportIsRejected && cards.Contains(link.From)))
         {
-            var from = pieces.FirstOrDefault(piece => piece.IsCurrentPiece && Same(piece.CardKey, link.From));
+            PieceOfWork? from = pieces.FirstOrDefault(piece => piece.IsCurrentPiece && Same(piece.CardKey, link.From));
             waits.Add(new WaitItem(WaitKind.ConfirmReport,
                 $"{from?.Title ?? link.From} reported back: read it and confirm it on the board, which lets its objective's criteria be ticked.",
                 from is null ? [] : [from.Name]) { CardKey = link.From, Subject = from?.Title ?? link.From });
         }
 
         // A verifier is never a piece, so its report is found from the build it checks.
-        foreach (var piece in pieces.Where(piece => piece.CheckReported is not null))
+        foreach (PieceOfWork? piece in pieces.Where(piece => piece.CheckReported is not null))
         {
             waits.Add(new WaitItem(WaitKind.ConfirmReport,
                 $"{piece.CheckReported!.Title} reported on {piece.Title}: read it and confirm or reject it on the board.", [piece.Name])
@@ -254,9 +254,9 @@ public sealed class ProjectOverview
             });
         }
 
-        foreach (var proposal in proposals.Where(proposal => proposal.IsPending && cards.Contains(proposal.RequesterKey)))
+        foreach (WorkstreamProposal? proposal in proposals.Where(proposal => proposal.IsPending && cards.Contains(proposal.RequesterKey)))
         {
-            var by = pieces.FirstOrDefault(piece => piece.IsCurrentPiece && Same(piece.CardKey, proposal.RequesterKey));
+            PieceOfWork? by = pieces.FirstOrDefault(piece => piece.IsCurrentPiece && Same(piece.CardKey, proposal.RequesterKey));
             waits.Add(new WaitItem(WaitKind.Proposal,
                 $"{by?.Title ?? proposal.RequesterKey} proposes a new piece of work, {proposal.Request.Title}: approve or reject it.", [])
             {
@@ -269,9 +269,9 @@ public sealed class ProjectOverview
         string Title(string key) =>
             pieces.FirstOrDefault(piece => piece.IsCurrentPiece && Same(piece.CardKey, key))?.Title ?? titleOf?.Invoke(key) ?? key;
 
-        var current = pieces.Where(piece => piece.IsCurrentPiece).Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> current = pieces.Where(piece => piece.IsCurrentPiece).Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var request in startRequests.Where(request => request.IsPending && current.Contains(request.CardKey)))
+        foreach (StartRequest? request in startRequests.Where(request => request.IsPending && current.Contains(request.CardKey)))
         {
             waits.Add(new WaitItem(WaitKind.StartRequest,
                 $"{Title(request.RequesterKey)} wants to start {Title(request.CardKey)}, which you paused"
@@ -287,22 +287,22 @@ public sealed class ProjectOverview
     }
 
     // One line per thing asked of one person, however many criteria wait on it: a real project's 68 owner notes were 47
-    // asks, one of them on sixteen criteria (project-view-scale, 2026-11-24). An ask in a phase after the one under way is
+    // asks, one of them on sixteen criteria. An ask in a phase after the one under way is
     // held there; Phase is null for the phases under way and done.
     private static List<(WaitItem Item, int? Phase)> CriterionAsks(ProjectFile file, IReadOnlyCollection<string> names)
     {
-        var current = file.CurrentPhase?.Number ?? int.MaxValue;
-        var next = file.Phases.Select(phase => phase.Number).Where(number => number > current).Order().Cast<int?>().FirstOrDefault();
-        var phaseOf = file.Phases.SelectMany(phase => phase.Objectives.Select(objective => (objective.Number, phase.Number)))
+        int current = file.CurrentPhase?.Number ?? int.MaxValue;
+        int? next = file.Phases.Select(phase => phase.Number).Where(number => number > current).Order().Cast<int?>().FirstOrDefault();
+        Dictionary<string, int> phaseOf = file.Phases.SelectMany(phase => phase.Objectives.Select(objective => (objective.Number, phase.Number)))
             .ToDictionary(pair => pair.Item1, pair => pair.Item2, StringComparer.Ordinal);
-        var entries = file.Objectives
+        IEnumerable<((ProjectObjective Objective, string? Who, string Asked, WaitingAsk Parts, WaitCriterion Criterion) Entry, int? Phase)> entries = file.Objectives
             .SelectMany(objective => objective.Criteria
                 .Select((criterion, index) => (Criterion: criterion, Index: index))
                 .Where(each => each.Criterion.WaitsOnOwner)
                 .SelectMany(each => each.Criterion.Waiting!.OwnerAsks.Select(ask =>
                 {
                     // An older line's "Who: what" is read without its whom; its parts are read from what is left.
-                    var parts = new WaitingAsk(ask.IsOwner, ask.Asked(names));
+                    WaitingAsk parts = new WaitingAsk(ask.IsOwner, ask.Asked(names));
 
                     return (
                         Objective: objective,
@@ -327,7 +327,7 @@ public sealed class ProjectOverview
         // Held for its objective's phase when that is after the current, or for the phase it was put off to (1.6b).
         int? Later(string objective, int? putOff)
         {
-            var phase = Math.Max(phaseOf.TryGetValue(objective, out var of) ? of : 0, putOff ?? 0);
+            int phase = Math.Max(phaseOf.TryGetValue(objective, out int of) ? of : 0, putOff ?? 0);
 
             return phase > current ? phase : null;
         }
@@ -336,13 +336,13 @@ public sealed class ProjectOverview
     private static WaitItem AskLine(List<(ProjectObjective Objective, string? Who, string Asked, WaitingAsk Parts, WaitCriterion Criterion)> entries,
         int? laterPhase, int? nextPhase)
     {
-        var (_, who, asked, parts, _) = entries[0];
-        var objectives = entries.Select(entry => entry.Objective).DistinctBy(objective => objective.Number).ToList();
-        var criteria = entries.Count;
-        var where = objectives.Count == 1
+        (ProjectObjective _, string? who, string? asked, WaitingAsk? parts, WaitCriterion _) = entries[0];
+        List<ProjectObjective> objectives = entries.Select(entry => entry.Objective).DistinctBy(objective => objective.Number).ToList();
+        int criteria = entries.Count;
+        string where = objectives.Count == 1
             ? $"objective {objectives[0].Number}, {objectives[0].Title}" + (criteria == 1 ? string.Empty : $", {Count(criteria, "criterion", "criteria")}")
             : $"{Count(criteria, "criterion", "criteria")}, in objectives {List(objectives.Select(objective => objective.Number))}";
-        var text = who is null ? $"{Capital(asked)} ({where})." : $"Waits on {who}: {asked} ({where}).";
+        string text = who is null ? $"{Capital(asked)} ({where})." : $"Waits on {who}: {asked} ({where}).";
 
         return new WaitItem(who is null ? WaitKind.Decide : WaitKind.Outside, text, [])
         {
@@ -360,7 +360,7 @@ public sealed class ProjectOverview
     }
 
     // The same ask of the same person is one line: a card serving two objectives is two pieces, and its question was two
-    // lines (project-view-scale, 2026-11-24: "many duplicates as well"). A card's question is its session's one question,
+    // lines. A card's question is its session's one question,
     // so it merges across the card's pieces; a block or a spec to accept is the piece's own and keeps its line.
     private static List<WaitItem> Distinct(List<WaitItem> waits) =>
     [
@@ -377,7 +377,7 @@ public sealed class ProjectOverview
     // A line names at most four objectives, so an ask on every objective stays one line.
     private static string List(IEnumerable<string> items)
     {
-        var all = items.ToList();
+        List<string> all = items.ToList();
 
         return all.Count switch
         {
@@ -389,19 +389,19 @@ public sealed class ProjectOverview
 
     private static string SentenceOf(ProjectFile file, IReadOnlyList<PieceOfWork> pieces, List<WaitItem> waits)
     {
-        var rounds = file.Rounds;
-        var latest = rounds[^1];
+        IReadOnlyList<ProjectRound> rounds = file.Rounds;
+        ProjectRound latest = rounds[^1];
         // A built piece awaiting its check keeps that state while its session works on, so "moving" also counts a working session.
-        var moving = pieces.Where(piece => piece.Round == latest.Number
+        List<PieceOfWork> moving = pieces.Where(piece => piece.Round == latest.Number
                                            && (piece.Status.State == StageNodeState.Busy || piece.IsCurrentPiece && piece.Card is { IsWorking: true }))
             .ToList();
 
         if (rounds.Count == 1)
         {
-            var named = moving.Count == 0
+            string named = moving.Count == 0
                 ? "Nothing is moving"
                 : Moving(moving);
-            var waiting = waits.Count switch
+            string waiting = waits.Count switch
             {
                 0 => "Nothing waits for you.",
                 1 => $"One thing waits for you: {Uncapital(waits[0].Text)}",
@@ -411,15 +411,15 @@ public sealed class ProjectOverview
             return $"{named}. {waiting}";
         }
 
-        var movingWords = moving.Count == 0
+        string movingWords = moving.Count == 0
             ? "nothing is moving"
             : moving.All(piece => piece.Kind == PieceKind.Build)
                 ? $"{Count(moving.Count, "build")} {(moving.Count == 1 ? "is" : "are")} under way"
                 : $"{Count(moving.Count, "piece of work", "pieces of work")} {(moving.Count == 1 ? "is" : "are")} under way";
-        var sentence = $"Round {latest.Number} of {rounds.Count}, {latest.Name}: {movingWords} and "
+        string sentence = $"Round {latest.Number} of {rounds.Count}, {latest.Name}: {movingWords} and "
                        + $"{(waits.Count == 0 ? "nothing waits" : $"{Count(waits.Count, "thing")} {(waits.Count == 1 ? "waits" : "wait")}")} for you.";
 
-        foreach (var round in rounds.Take(rounds.Count - 1))
+        foreach (ProjectRound? round in rounds.Take(rounds.Count - 1))
         {
             sentence += " " + EarlierRound(round, pieces.Where(piece => piece.Round == round.Number).ToList());
         }
@@ -429,8 +429,8 @@ public sealed class ProjectOverview
 
     private static string EarlierRound(ProjectRound round, List<PieceOfWork> pieces)
     {
-        var checks = pieces.Count(piece => piece.Status.State == StageNodeState.HoldoutsNotRun);
-        var open = pieces.Count(piece => !IsFinished(piece.Status.State) && piece.Status.State != StageNodeState.HoldoutsNotRun);
+        int checks = pieces.Count(piece => piece.Status.State == StageNodeState.HoldoutsNotRun);
+        int open = pieces.Count(piece => !IsFinished(piece.Status.State) && piece.Status.State != StageNodeState.HoldoutsNotRun);
 
         return (checks, open) switch
         {
@@ -448,7 +448,7 @@ public sealed class ProjectOverview
             return "No work yet.";
         }
 
-        var parts = pieces.GroupBy(piece => piece.Status.State)
+        IEnumerable<string> parts = pieces.GroupBy(piece => piece.Status.State)
             .OrderBy(group => group.Key)
             .Select(group => $"{Number(group.Count())} {StageNodeStates.Word(group.Key).ToLowerInvariant()}");
 
@@ -467,8 +467,8 @@ public sealed class ProjectOverview
             return new PhaseCell(phase, "✓ gate passed", StageNodeState.Done);
         }
 
-        var numbers = phase.Objectives.Select(objective => objective.Number).ToHashSet(StringComparer.Ordinal);
-        var inPhase = pieces.Where(piece => piece.ObjectiveNumber is { } number && numbers.Contains(number)).ToList();
+        HashSet<string> numbers = phase.Objectives.Select(objective => objective.Number).ToHashSet(StringComparer.Ordinal);
+        List<PieceOfWork> inPhase = pieces.Where(piece => piece.ObjectiveNumber is { } number && numbers.Contains(number)).ToList();
 
         return inPhase.Any(piece => !IsFinished(piece.Status.State)) || phase.Objectives.Any(objective => objective.IsDone)
             ? new PhaseCell(phase, $"● under way · {phase.Objectives.Count(objective => objective.IsDone)} of {phase.Objectives.Count} objectives met",
@@ -478,11 +478,11 @@ public sealed class ProjectOverview
 
     private static List<string> TalliesOf(ProjectFile file, IReadOnlyList<PieceOfWork> pieces, int accepted)
     {
-        var gates = file.Phases.Count(phase => phase.Objectives.Count > 0 && !phase.HasOpenObjective);
-        var checksRun = pieces.Count(piece => piece.Stages.Any(stage => stage is VerifyStageNode { State: StageNodeState.Done }));
-        var checksOutstanding = pieces.Count(piece => piece.Stages.Any(stage => stage.State == StageNodeState.HoldoutsNotRun));
-        var reviews = pieces.Count(piece => piece.Stages.Any(stage => stage.Stage == PipelineStage.Review && stage.RecordFile is not null));
-        var changes = file.Rounds.Count - 1;
+        int gates = file.Phases.Count(phase => phase.Objectives.Count > 0 && !phase.HasOpenObjective);
+        int checksRun = pieces.Count(piece => piece.Stages.Any(stage => stage is VerifyStageNode { State: StageNodeState.Done }));
+        int checksOutstanding = pieces.Count(piece => piece.Stages.Any(stage => stage.State == StageNodeState.HoldoutsNotRun));
+        int reviews = pieces.Count(piece => piece.Stages.Any(stage => stage.Stage == PipelineStage.Review && stage.RecordFile is not null));
+        int changes = file.Rounds.Count - 1;
 
         return
         [
@@ -507,14 +507,14 @@ public sealed class ProjectOverview
     {
         static string Quoted(IReadOnlyList<PieceOfWork> pieces)
         {
-            var titles = pieces.Select(piece => $"“{piece.Title}”").ToList();
+            List<string> titles = pieces.Select(piece => $"“{piece.Title}”").ToList();
 
             return titles.Count <= 2 ? string.Join(" and ", titles) : $"{string.Join(", ", titles[..^1])} and {titles[^1]}";
         }
 
-        var built = moving.Where(piece => piece.Kind == PieceKind.Build).ToList();
-        var other = moving.Where(piece => piece.Kind != PieceKind.Build).ToList();
-        var parts = new List<string>();
+        List<PieceOfWork> built = moving.Where(piece => piece.Kind == PieceKind.Build).ToList();
+        List<PieceOfWork> other = moving.Where(piece => piece.Kind != PieceKind.Build).ToList();
+        List<string> parts = new List<string>();
 
         if (built.Count > 0)
         {

@@ -10,7 +10,7 @@ public class KanbanLayoutTests
     [Test]
     public void ANewKanban_HasDoneCollapsed_AndTheRestOpenAtTheDefaultWidth()
     {
-        var layout = KanbanLayout.From(TheseusSettings.Default);
+        KanbanLayout layout = KanbanLayout.From(TheseusSettings.Default);
 
         Assert.That(layout.Collapsed, Is.EquivalentTo(new[] { KanbanColumn.Done }));
         Assert.That(layout.WidthOf(KanbanColumn.Spec), Is.EqualTo(KanbanLayout.DefaultWidth));
@@ -27,12 +27,12 @@ public class KanbanLayoutTests
     [Test]
     public void ALayout_RoundTripsThroughTheSettings_AndLeavesTheRestAlone()
     {
-        var settings = TheseusSettings.Default with { PaneSizes = new Dictionary<string, double> { ["ProjectView:Pane"] = 400 } };
-        var layout = KanbanLayout.Default.WithWidth(KanbanColumn.Build, 320).WithCollapsed(KanbanColumn.Done, false)
+        TheseusSettings settings = TheseusSettings.Default with { PaneSizes = new Dictionary<string, double> { ["ProjectView:Pane"] = 400 } };
+        KanbanLayout layout = KanbanLayout.Default.WithWidth(KanbanColumn.Build, 320).WithCollapsed(KanbanColumn.Done, false)
             .WithCollapsed(KanbanColumn.Review, true).WithFolded("bug-fixing", true);
 
-        var written = layout.Into(settings);
-        var read = KanbanLayout.From(written);
+        TheseusSettings written = layout.Into(settings);
+        KanbanLayout read = KanbanLayout.From(written);
 
         Assert.That(read.WidthOf(KanbanColumn.Build), Is.EqualTo(320));
         Assert.That(read.Collapsed, Is.EquivalentTo(new[] { KanbanColumn.Review }));
@@ -43,7 +43,7 @@ public class KanbanLayoutTests
     [Test]
     public void OpeningEveryColumn_IsRemembered_NotResetToTheDefault()
     {
-        var read = KanbanLayout.From(KanbanLayout.Default.WithCollapsed(KanbanColumn.Done, false).Into(TheseusSettings.Default));
+        KanbanLayout read = KanbanLayout.From(KanbanLayout.Default.WithCollapsed(KanbanColumn.Done, false).Into(TheseusSettings.Default));
 
         Assert.That(read.Collapsed, Is.Empty);
     }

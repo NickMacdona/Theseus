@@ -22,28 +22,28 @@ public static class SharedHandoffs
         ArgumentNullException.ThrowIfNull(exists);
         ArgumentNullException.ThrowIfNull(inRepository);
 
-        var moves = new List<HandoffMove>();
+        List<HandoffMove> moves = new List<HandoffMove>();
 
-        foreach (var group in cards.Where(card => card.IsChosen).GroupBy(card => card.File, StringComparer.OrdinalIgnoreCase))
+        foreach (IGrouping<string, HandoffCard> group in cards.Where(card => card.IsChosen).GroupBy(card => card.File, StringComparer.OrdinalIgnoreCase))
         {
-            var sharers = group.ToList();
+            List<HandoffCard> sharers = group.ToList();
 
             if (sharers.Count < 2 || inRepository(Path.GetDirectoryName(group.Key) ?? string.Empty))
             {
                 continue;
             }
 
-            var ownerKey = HandoffOwner.Of(group.Key, [.. sharers.Select(card => (card.Key, card.Title))]);
-            var owner = sharers.FirstOrDefault(card => string.Equals(card.Key, ownerKey, StringComparison.OrdinalIgnoreCase));
+            string? ownerKey = HandoffOwner.Of(group.Key, [.. sharers.Select(card => (card.Key, card.Title))]);
+            HandoffCard? owner = sharers.FirstOrDefault(card => string.Equals(card.Key, ownerKey, StringComparison.OrdinalIgnoreCase));
 
             if (owner is null)
             {
                 continue;
             }
 
-            foreach (var card in sharers.Where(card => card != owner && !card.IsBusy))
+            foreach (HandoffCard? card in sharers.Where(card => card != owner && !card.IsBusy))
             {
-                var own = HandoffPointer.OwnFile(group.Key, card.Key);
+                string own = HandoffPointer.OwnFile(group.Key, card.Key);
 
                 if (IsTaken(own, card, cards))
                 {
@@ -60,7 +60,7 @@ public static class SharedHandoffs
 
     private static bool IsTaken(string own, HandoffCard moving, IReadOnlyList<HandoffCard> cards)
     {
-        var name = Path.GetFileNameWithoutExtension(own);
+        string name = Path.GetFileNameWithoutExtension(own);
 
         return cards.Where(card => card != moving).Any(card =>
             string.Equals(card.File, own, StringComparison.OrdinalIgnoreCase)

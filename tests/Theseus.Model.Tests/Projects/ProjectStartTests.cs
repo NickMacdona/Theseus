@@ -30,7 +30,7 @@ public class ProjectStartTests
     [Test]
     public void AStoppedProject_StartsExactlyItsRunState()
     {
-        var start = ProjectStart.For("BuildYourMarket MCP server", BuildYourMarketWith(card => card), [Host, Config]);
+        ProjectStart start = ProjectStart.For("BuildYourMarket MCP server", BuildYourMarketWith(card => card), [Host, Config]);
 
         Assert.That(start.Keys, Is.EqualTo(new[] { Host, Config }));
         Assert.That((start.IsStopped, start.CanStart, start.Skipped), Is.EqualTo((true, true, Array.Empty<string>())));
@@ -40,14 +40,14 @@ public class ProjectStartTests
     [Test]
     public void ACardInTheRunState_ThatCannotStartNow_IsSkippedAndNamed()
     {
-        var pieces = BuildYourMarketWith(card => card.Key switch
+        IReadOnlyList<PieceOfWork> pieces = BuildYourMarketWith(card => card.Key switch
         {
             Host => card with { Lifecycle = SessionLifecycle.Running },
             Infra => card with { CanStart = false },
             _ => card,
         });
 
-        var start = ProjectStart.For("BuildYourMarket MCP server", pieces, [Host, Infra, "gone-card", Config]);
+        ProjectStart start = ProjectStart.For("BuildYourMarket MCP server", pieces, [Host, Infra, "gone-card", Config]);
 
         Assert.That(start.Keys, Is.EqualTo(new[] { Config }));
         Assert.That(start.Skipped, Has.Count.EqualTo(3));
@@ -59,10 +59,10 @@ public class ProjectStartTests
     [Test]
     public void AProjectNeverStopped_StartsTheCardOfItsFirstPieceNotDone()
     {
-        var pieces = BuildYourMarketWith(card => card);
-        var expected = pieces.First(piece => piece.IsListed && piece.Card is not null && piece.Status.State != StageNodeState.Done);
+        IReadOnlyList<PieceOfWork> pieces = BuildYourMarketWith(card => card);
+        PieceOfWork expected = pieces.First(piece => piece.IsListed && piece.Card is not null && piece.Status.State != StageNodeState.Done);
 
-        var start = ProjectStart.For("BuildYourMarket MCP server", pieces);
+        ProjectStart start = ProjectStart.For("BuildYourMarket MCP server", pieces);
 
         Assert.That((start.IsStopped, start.Keys), Is.EqualTo((false, new[] { expected.CardKey })));
     }
@@ -70,7 +70,7 @@ public class ProjectStartTests
     [Test]
     public void AProjectWithEveryPieceDone_StartsItsFirstRowsCard()
     {
-        var done = OnePiece(_folder, "freeform", objectiveDone: true);
+        PieceOfWork done = OnePiece(_folder, "freeform", objectiveDone: true);
 
         Assert.That(ProjectStart.For("One", [done]).Keys, Is.EqualTo(new[] { ACard }));
     }
@@ -78,9 +78,9 @@ public class ProjectStartTests
     [Test]
     public void AProjectNeverStopped_DoesNotStartACardTheOwnerStopped_AndSaysWhy()
     {
-        var pieces = TheseusPieces(_folder, SessionLifecycle.Ended);
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder, SessionLifecycle.Ended);
 
-        var start = ProjectStart.For("Theseus bootstrap", pieces, null, [Git22]);
+        ProjectStart start = ProjectStart.For("Theseus bootstrap", pieces, null, [Git22]);
 
         Assert.That(start.CanStart, Is.False);
         Assert.That(start.ToolTip, Is.EqualTo("No card of Theseus bootstrap can start: git-22 was stopped by you"));
@@ -89,7 +89,7 @@ public class ProjectStartTests
     [Test]
     public void AProjectWhoseFirstCardRuns_CannotStart_AndStopAsksIt()
     {
-        var pieces = TheseusPieces(_folder, SessionLifecycle.Running);
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder, SessionLifecycle.Running);
 
         Assert.That(ProjectStart.For("Theseus bootstrap", pieces).ToolTip,
             Is.EqualTo("No card of Theseus bootstrap can start: git-22 is already running"));

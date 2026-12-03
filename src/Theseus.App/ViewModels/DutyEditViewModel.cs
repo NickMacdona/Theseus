@@ -170,14 +170,14 @@ public sealed class DutyEditViewModel : ObservableObject
     /// <summary>Saves it; false with <see cref="Refusal"/> set when it cannot be.</summary>
     public bool Save()
     {
-        Refusal = Validate(out var cadence, out var end, out var cap);
+        Refusal = Validate(out DutyCadence? cadence, out DutyEnd? end, out int? cap);
 
         if (Refusal is not null)
         {
             return false;
         }
 
-        var (duty, _, refusal) = _book.Set(_card!, _name, _instruction, cadence!, end!, null, cap, _throughQuietHours);
+        (Duty? duty, bool _, string? refusal) = _book.Set(_card!, _name, _instruction, cadence!, end!, null, cap, _throughQuietHours);
         Refusal = refusal;
         Saved = duty;
 
@@ -231,7 +231,7 @@ public sealed class DutyEditViewModel : ObservableObject
             return null;
         }
 
-        if (!int.TryParse(_cap, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) || number < 1)
+        if (!int.TryParse(_cap, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) || number < 1)
         {
             return "The daily cap is a whole number of runs, at least 1, or empty for the board's.";
         }

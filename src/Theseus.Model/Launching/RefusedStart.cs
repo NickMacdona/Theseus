@@ -4,7 +4,7 @@ namespace Theseus.Model.Launching;
 
 /// <summary>
 /// What the board says when a press of Start was refused by a breaker or a limit: at once and where it was pressed, with
-/// the action that clears it (Nigel, 2026-11-25: it was only a Warning in the log, and "Start again did not do anything").
+/// the action that clears it.
 /// </summary>
 /// <param name="Title">The dialog's title, naming what could not be done (baseline A5).</param>
 /// <param name="Text">Why, and what clears it.</param>
@@ -24,8 +24,8 @@ public sealed record RefusedStart(string Title, string Text, IReadOnlyList<strin
             return null;
         }
 
-        var title = blocks.Count == 1 ? $"Couldn't start {blocks[0].Title}" : $"Couldn't start {blocks.Count} cards";
-        var lines = blocks.Select(block => blocks.Count == 1 ? $"{block.Detail} {WayOn(block)}" : $"{block.Title}: {block.Detail} {WayOn(block)}");
+        string title = blocks.Count == 1 ? $"Couldn't start {blocks[0].Title}" : $"Couldn't start {blocks.Count} cards";
+        IEnumerable<string> lines = blocks.Select(block => blocks.Count == 1 ? $"{block.Detail} {WayOn(block)}" : $"{block.Title}: {block.Detail} {WayOn(block)}");
         IReadOnlyList<string> breakers = [.. blocks.Where(block => block.Reason == RefusalReason.BreakerTripped).Select(block => block.Key)];
 
         return new RefusedStart(title, string.Join(Environment.NewLine + Environment.NewLine, lines), breakers,

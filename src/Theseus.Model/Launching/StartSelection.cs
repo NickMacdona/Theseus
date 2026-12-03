@@ -68,8 +68,8 @@ public static class StartSelection
 
     private static int LanePosition(string? column, IReadOnlyList<string> lanes)
     {
-        var resolved = BoardLanes.Resolve(column, lanes);
-        var index = lanes.ToList().FindIndex(lane => string.Equals(lane, resolved, StringComparison.Ordinal));
+        string resolved = BoardLanes.Resolve(column, lanes);
+        int index = lanes.ToList().FindIndex(lane => string.Equals(lane, resolved, StringComparison.Ordinal));
 
         return index < 0 ? lanes.Count : index;
     }

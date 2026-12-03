@@ -19,27 +19,27 @@ public class KanbanMeasureTests
     [Test]
     public void TheKanban_OnARealProjectsFolder_IsBuiltInTime_AndUnchangedGivesTheSameSignature()
     {
-        var folder = Environment.GetEnvironmentVariable("THESEUS_KANBAN_MEASURE");
+        string? folder = Environment.GetEnvironmentVariable("THESEUS_KANBAN_MEASURE");
 
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
         {
             Assert.Ignore("Set THESEUS_KANBAN_MEASURE to a projects folder.");
         }
 
-        var settings = new MemorySettingsStore();
-        var actions = new ProjectViewActions(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
-        var readings = ProjectCatalog.Read(folder).Where(reading => reading.IsReadable).ToList();
-        var watch = Stopwatch.StartNew();
-        var sources = readings.Select(reading => new KanbanProjectSource(reading.Name, reading.File!.Title,
+        MemorySettingsStore settings = new MemorySettingsStore();
+        ProjectViewActions actions = new ProjectViewActions(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
+        List<ProjectFileReading> readings = ProjectCatalog.Read(folder).Where(reading => reading.IsReadable).ToList();
+        Stopwatch watch = Stopwatch.StartNew();
+        List<KanbanProjectSource> sources = readings.Select(reading => new KanbanProjectSource(reading.Name, reading.File!.Title,
             ProjectViewModel.Build(reading, PiecesOfWork.Build(reading, _ => null, [], []), new LinkStatus([], []), [], settings, actions))).ToList();
-        var views = watch.Elapsed;
-        var kanban = KanbanViewModel.Build(sources, settings, _ => null, _ => { }, (_, _) => { });
-        var built = watch.Elapsed - views;
-        var again = KanbanViewModel.Build(sources, settings, _ => null, _ => { }, (_, _) => { });
+        TimeSpan views = watch.Elapsed;
+        KanbanViewModel kanban = KanbanViewModel.Build(sources, settings, _ => null, _ => { }, (_, _) => { });
+        TimeSpan built = watch.Elapsed - views;
+        KanbanViewModel again = KanbanViewModel.Build(sources, settings, _ => null, _ => { }, (_, _) => { });
 
         TestContext.Out.WriteLine($"projects {kanban.Rows.Count}, cards {kanban.Cards.Count()}");
 
-        foreach (var row in kanban.Rows)
+        foreach (KanbanRowViewModel row in kanban.Rows)
         {
             TestContext.Out.WriteLine($"  {row.Title}: {row.Cards.Count()} cards ({row.CountsText}); "
                 + string.Join(" ", row.Cells.Select(cell => $"{cell.Column.Name}={cell.Cards.Count}")));

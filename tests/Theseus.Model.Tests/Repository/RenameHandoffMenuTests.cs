@@ -12,12 +12,12 @@ public class RenameHandoffMenuTests
     [Test]
     public void TheCardsMenu_OffersRenameHandover_OnlyWhenOffered()
     {
-        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
-        var cardMenu = window.Descendants(Presentation + "ContextMenu")
+        XDocument window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
+        XElement cardMenu = window.Descendants(Presentation + "ContextMenu")
             .Single(menu => menu.Descendants(Presentation + "MenuItem")
                 .Any(item => (string?)item.Attribute("Command") == "{Binding SpawnFollowOnCommand}"));
 
-        var rename = cardMenu.Descendants(Presentation + "MenuItem")
+        XElement? rename = cardMenu.Descendants(Presentation + "MenuItem")
             .SingleOrDefault(item => (string?)item.Attribute("Command") == "{Binding RenameHandoffCommand}");
 
         Assert.That(rename, Is.Not.Null);

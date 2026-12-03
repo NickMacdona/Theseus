@@ -14,8 +14,8 @@ public static class ConsoleTitle
             return string.Empty;
         }
 
-        var span = title.AsSpan().Trim();
-        var start = 0;
+        ReadOnlySpan<char> span = title.AsSpan().Trim();
+        int start = 0;
 
         while (start < span.Length && !char.IsLetterOrDigit(span[start]))
         {
@@ -28,8 +28,8 @@ public static class ConsoleTitle
     /// <summary>Whether a console title and a tab title name the same session.</summary>
     public static bool Matches(string? consoleTitle, string? tabTitle)
     {
-        var console = Clean(consoleTitle);
-        var tab = Clean(tabTitle);
+        string console = Clean(consoleTitle);
+        string tab = Clean(tabTitle);
 
         return console.Length > 0
                && tab.Length > 0

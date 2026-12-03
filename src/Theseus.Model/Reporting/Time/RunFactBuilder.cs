@@ -13,14 +13,14 @@ public static class RunFactBuilder
         ArgumentNullException.ThrowIfNull(cards);
         ArgumentNullException.ThrowIfNull(zone);
 
-        var byKey = cards.GroupBy(card => card.Key, StringComparer.OrdinalIgnoreCase)
+        Dictionary<string, Workstream> byKey = cards.GroupBy(card => card.Key, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 
         return
         [
             .. runs.Select(run =>
             {
-                var card = byKey.GetValueOrDefault(run.Workstream);
+                Workstream? card = byKey.GetValueOrDefault(run.Workstream);
 
                 return new RunFact(
                     run.RunId,

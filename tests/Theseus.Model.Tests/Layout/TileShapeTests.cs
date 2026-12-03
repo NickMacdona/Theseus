@@ -29,9 +29,9 @@ public class TileShapeTests
     [Test]
     public void For_NeverAsksForMoreTilesThanThereAreWindows()
     {
-        for (var count = 1; count <= 12; count++)
+        for (int count = 1; count <= 12; count++)
         {
-            var (columns, rows) = TileShape.For(count, Wide);
+            (int columns, int rows) = TileShape.For(count, Wide);
 
             Assert.That(columns * rows, Is.GreaterThanOrEqualTo(count), $"{count} windows must all fit");
             Assert.That((columns - 1) * rows, Is.LessThan(count),
@@ -42,7 +42,7 @@ public class TileShapeTests
     [Test]
     public void For_StillReturnsAUsableGridForAnAreaOfNoSize()
     {
-        var (columns, rows) = TileShape.For(3, new LayoutRect(0, 0, 0, 0));
+        (int columns, int rows) = TileShape.For(3, new LayoutRect(0, 0, 0, 0));
 
         Assert.That(columns * rows, Is.GreaterThanOrEqualTo(3),
             "a monitor that reports nothing should not also produce a grid that holds nothing");

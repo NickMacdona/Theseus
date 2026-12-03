@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Theseus.App.ViewModels;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Attention;
 using Theseus.Model.Domain;
@@ -68,7 +69,7 @@ public class McpWorkstreamToolsTests
     {
         _cards[1] = Card("child") with { StopLine = "✓ Done" };
 
-        var text = Text(Call("workstreams", new JsonObject(), "parent-session"));
+        string text = Text(Call("workstreams", new JsonObject(), "parent-session"));
 
         Assert.That(text, Does.Contain("Child (child): not running; ✓ Done"));
         Assert.That(text, Does.Contain("Grandchild (grandchild): not running"));
@@ -78,7 +79,7 @@ public class McpWorkstreamToolsTests
     [Test]
     public void StartWorkstream_StartsADescendant_WithItsInstructionForThisStartOnly()
     {
-        var result = Call("start_workstream", new JsonObject { ["card"] = "grandchild", ["instruction"] = "more work: the chips" }, "parent-session");
+        JsonNode result = Call("start_workstream", new JsonObject { ["card"] = "grandchild", ["instruction"] = "more work: the chips" }, "parent-session");
 
         Assert.That(IsError(result), Is.False);
         Assert.That(_control.Calls, Is.EqualTo(new[] { "Start grandchild more work: the chips by parent" }));
@@ -89,7 +90,7 @@ public class McpWorkstreamToolsTests
     [TestCase("nobody", "No card on the board is called nobody")]
     public void ACardThatIsNotADescendant_IsRefused_AndNothingIsDone(string card, string reason)
     {
-        var result = Call("start_workstream", new JsonObject { ["card"] = card }, "parent-session");
+        JsonNode result = Call("start_workstream", new JsonObject { ["card"] = card }, "parent-session");
 
         Assert.That(IsError(result), Is.True);
         Assert.That(Text(result), Does.Contain(reason));
@@ -99,7 +100,7 @@ public class McpWorkstreamToolsTests
     [Test]
     public void TheCallersOwnParent_IsRefused()
     {
-        var result = Call("stop_workstream", new JsonObject { ["card"] = "parent" }, "child-session");
+        JsonNode result = Call("stop_workstream", new JsonObject { ["card"] = "parent" }, "child-session");
 
         Assert.That(Text(result), Does.Contain("is not one of your descendants"));
         Assert.That(_control.Calls, Is.Empty);
@@ -153,7 +154,7 @@ public class McpWorkstreamToolsTests
 
     private void Approved(string session, string child)
     {
-        var brief = Path.Combine(_directory, "proposals", child, "BRIEF.md");
+        string brief = Path.Combine(_directory, "proposals", child, "BRIEF.md");
         Directory.CreateDirectory(Path.GetDirectoryName(brief)!);
         File.WriteAllText(brief, "Do the work.");
         Call("propose_workstream", new JsonObject
@@ -173,7 +174,7 @@ public class McpWorkstreamToolsTests
 
     private JsonNode Call(string tool, JsonObject arguments, string session)
     {
-        var message = new JsonObject
+        JsonObject message = new JsonObject
         {
             ["jsonrpc"] = "2.0",
             ["id"] = 1,
@@ -268,7 +269,7 @@ public class McpWorkstreamToolsTests
     [Test]
     public void AProposalsKeys_StayTaken_SoADeletedDescendantsKeyIsNeverGivenToANewCard()
     {
-        var proposals = new Theseus.App.ViewModels.ProposalsViewModel(_proposals, () => [], _ => { });
+        ProposalsViewModel proposals = new Theseus.App.ViewModels.ProposalsViewModel(_proposals, () => [], _ => { });
 
         Assert.That(proposals.TakenKeys, Is.SupersetOf(new[] { "parent", "child", "grandchild" }), "review of PR 3, finding 2");
     }

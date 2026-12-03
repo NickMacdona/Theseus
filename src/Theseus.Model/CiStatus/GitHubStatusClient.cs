@@ -9,8 +9,8 @@ namespace Theseus.Model.CiStatus;
 /// <summary>
 /// Reads a repository's open pull requests and newest workflow runs from GitHub, with no token and nothing written:
 /// the criterion approved 2026-11-19 forbids a token on the machine, and Theseus only reads trackers. Two calls per
-/// repository. Each is conditional on the last ETag: without a token a 304 still costs a call (measured 2026-11-19),
-/// but it does not send the 1.5 MB run list again (measured 2026-11-24).
+/// repository. Each is conditional on the last ETag: without a token a 304 still costs a call,
+/// but it does not send the 1.5 MB run list again.
 /// </summary>
 public sealed class GitHubStatusClient : IGitHubStatusClient, IDisposable
 {
@@ -51,14 +51,14 @@ public sealed class GitHubStatusClient : IGitHubStatusClient, IDisposable
     {
         ArgumentNullException.ThrowIfNull(repo);
 
-        var pulls = await GetAsync(PullRequestsAddress(repo), cancellationToken).ConfigureAwait(false);
+        (string? Body, RepoReading? Failure, GitHubBudget? Budget) pulls = await GetAsync(PullRequestsAddress(repo), cancellationToken).ConfigureAwait(false);
 
         if (pulls.Body is null)
         {
             return new GitHubRead(pulls.Failure!, pulls.Budget);
         }
 
-        var runs = await GetAsync(RunsAddress(repo), cancellationToken).ConfigureAwait(false);
+        (string? Body, RepoReading? Failure, GitHubBudget? Budget) runs = await GetAsync(RunsAddress(repo), cancellationToken).ConfigureAwait(false);
 
         if (runs.Body is null)
         {
@@ -81,28 +81,28 @@ public sealed class GitHubStatusClient : IGitHubStatusClient, IDisposable
     private async Task<(string? Body, RepoReading? Failure, GitHubBudget? Budget)> GetAsync(Uri address,
         CancellationToken cancellationToken)
     {
-        var key = address.AbsoluteUri;
+        string key = address.AbsoluteUri;
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, address);
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, address);
 
-            if (_cache.TryGetValue(key, out var cached))
+            if (_cache.TryGetValue(key, out (string ETag, string Body) cached))
             {
                 request.Headers.TryAddWithoutValidation("If-None-Match", cached.ETag);
             }
 
-            using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            var budget = GitHubBudget.FromHeaders(response.Headers);
+            using HttpResponseMessage response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            GitHubBudget? budget = GitHubBudget.FromHeaders(response.Headers);
 
-            if (response.StatusCode == HttpStatusCode.NotModified && _cache.TryGetValue(key, out var unchanged))
+            if (response.StatusCode == HttpStatusCode.NotModified && _cache.TryGetValue(key, out (string ETag, string Body) unchanged))
             {
                 return (unchanged.Body, null, budget);
             }
 
             if (response.IsSuccessStatusCode)
             {
-                var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
                 if (response.Headers.ETag is { } etag)
                 {
@@ -114,12 +114,12 @@ public sealed class GitHubStatusClient : IGitHubStatusClient, IDisposable
 
             // The hourly limit (403 or 429 with none remaining) waits for its reset; a secondary limit (429, or 403 with
             // Retry-After) waits as long as GitHub says, or a minute when it says nothing (review nit).
-            var retryAfter = response.Headers.RetryAfter?.Delta;
+            TimeSpan? retryAfter = response.Headers.RetryAfter?.Delta;
 
             if (response.StatusCode == HttpStatusCode.TooManyRequests
                 || (response.StatusCode == HttpStatusCode.Forbidden && (budget is { Remaining: 0 } || retryAfter is not null)))
             {
-                var resets = budget is { Remaining: 0 } && retryAfter is null
+                DateTimeOffset resets = budget is { Remaining: 0 } && retryAfter is null
                     ? budget.ResetsAt
                     : _now() + (retryAfter ?? TimeSpan.FromMinutes(1));
                 TheseusLog.Information("GitHub refuses calls without a token until {Reset}", resets);

@@ -27,7 +27,7 @@ public class WriterRetryTests
     [Test]
     public void ANoProgressRun_IsRetriedOnce()
     {
-        var tries = WriterRetry.Fruitless([WriterRun()], "writer", Unnamed);
+        IReadOnlyDictionary<string, int> tries = WriterRetry.Fruitless([WriterRun()], "writer", Unnamed);
 
         Assert.That((tries["pr-ci-status"], WriterRetry.MayStart(tries)), Is.EqualTo((1, true)));
     }
@@ -35,7 +35,7 @@ public class WriterRetryTests
     [Test]
     public void TwoRunsForTheSameWork_StopTheStarts()
     {
-        var tries = WriterRetry.Fruitless([WriterRun(), WriterRun()], "writer", Unnamed);
+        IReadOnlyDictionary<string, int> tries = WriterRetry.Fruitless([WriterRun(), WriterRun()], "writer", Unnamed);
 
         Assert.That((WriterRetry.MayStart(tries), WriterRetry.Spent(tries)), Is.EqualTo((false, new[] { "pr-ci-status" })));
     }
@@ -59,7 +59,7 @@ public class WriterRetryTests
     [Test]
     public void WorkBuiltSince_HasTriesOfItsOwn_SoOnePieceThatDefeatsTheWriterHoldsUpNoOther()
     {
-        var tries = WriterRetry.Fruitless([WriterRun(), WriterRun()], "writer", ["pr-ci-status", "finished-sessions-end"]);
+        IReadOnlyDictionary<string, int> tries = WriterRetry.Fruitless([WriterRun(), WriterRun()], "writer", ["pr-ci-status", "finished-sessions-end"]);
 
         Assert.That((WriterRetry.MayStart(tries), WriterRetry.Spent(tries)), Is.EqualTo((true, new[] { "pr-ci-status" })),
             "review, 2026-11-29: one total across both would have stopped the writer for work never tried");
@@ -68,8 +68,8 @@ public class WriterRetryTests
     [Test]
     public void TheKey_ChangesWithEveryRunCounted()
     {
-        var once = WriterRetry.Key(WriterRetry.Fruitless([WriterRun()], "writer", Unnamed));
-        var twice = WriterRetry.Key(WriterRetry.Fruitless([WriterRun(), WriterRun()], "writer", Unnamed));
+        string once = WriterRetry.Key(WriterRetry.Fruitless([WriterRun()], "writer", Unnamed));
+        string twice = WriterRetry.Key(WriterRetry.Fruitless([WriterRun(), WriterRun()], "writer", Unnamed));
 
         Assert.That(once, Is.Not.EqualTo(twice), "so the next try needs no restart of Theseus");
     }
@@ -77,11 +77,11 @@ public class WriterRetryTests
     [Test]
     public void TheQuestion_IsOnePlainLine_WithRunItAgain()
     {
-        var writer = new Workstream("writer", "Write holdout scenarios for Theseus", "#208DD7", false, @"C:\t", [], "Write them.", 0,
+        Workstream writer = new Workstream("writer", "Write holdout scenarios for Theseus", "#208DD7", false, @"C:\t", [], "Write them.", 0,
             "New", false, false, false, "session-1", [], null, DateTimeOffset.UnixEpoch) { Role = WorkstreamRole.ScenarioWriter };
         PieceOfWork[] pieces = [new("pr-ci-status", "card-a", "PR and CI status", null, null, null, null, false, []) { Title = "PR and CI status" }];
 
-        var question = WriterRetry.Question("Theseus", writer, pieces, 2);
+        WaitItem question = WriterRetry.Question("Theseus", writer, pieces, 2);
 
         Assert.Multiple(() =>
         {

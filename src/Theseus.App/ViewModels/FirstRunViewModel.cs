@@ -1,4 +1,5 @@
 using Theseus.Model.Diagnostics;
+using Theseus.Model.Guards;
 using Theseus.Model.Projects;
 using Theseus.Model.Settings;
 using Theseus.Model.Setup;
@@ -231,7 +232,7 @@ public sealed class FirstRunViewModel : ObservableObject
     {
         _tools = _checkTools();
 
-        foreach (var guard in Guards)
+        foreach (GuardViewModel guard in Guards)
         {
             guard.Load();
         }
@@ -302,7 +303,7 @@ public sealed class FirstRunViewModel : ObservableObject
             return;
         }
 
-        var outcome = _hook.Add();
+        GuardOutcome outcome = _hook.Add();
         HookResult = outcome.Message;
         TheseusLog.Information("Stop hook: {Result}", outcome.Message);
         Raise(nameof(HookIsRegistered));

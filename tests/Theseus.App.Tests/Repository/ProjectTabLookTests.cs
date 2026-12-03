@@ -40,10 +40,10 @@ public class ProjectTabLookTests
     [TestCase("StateColours.HighContrast.xaml")]
     public void TheOpenTab_DiffersFromAClosedOne_InFillWordsAndHeight(string theme)
     {
-        var strip = LaidOut(theme);
-        var open = Tab(strip, TheseusProject);
-        var closed = Tab(strip, BuildYourMarket);
-        var band = Solid(((Border)strip.FindName("TabRow")).Background);
+        ProjectTabStrip strip = LaidOut(theme);
+        ListBoxItem open = Tab(strip, TheseusProject);
+        ListBoxItem closed = Tab(strip, BuildYourMarket);
+        Color band = Solid(((Border)strip.FindName("TabRow")).Background);
 
         Assert.Multiple(() =>
         {
@@ -62,9 +62,9 @@ public class ProjectTabLookTests
     [TestCase("StateColours.Dark.xaml")]
     public void EachTab_IsFilledWithItsOwnProjectsColour_SolidWhenOpen(string theme)
     {
-        var strip = LaidOut(theme);
-        var open = Fill(Tab(strip, TheseusProject));
-        var closed = Fill(Tab(strip, BuildYourMarket));
+        ProjectTabStrip strip = LaidOut(theme);
+        Border open = Fill(Tab(strip, TheseusProject));
+        Border closed = Fill(Tab(strip, BuildYourMarket));
 
         Assert.Multiple(() =>
         {
@@ -77,12 +77,12 @@ public class ProjectTabLookTests
     [TestCase("StateColours.Dark.xaml")]
     public void TheOpenTab_RunsIntoARuleOfItsColour_WithNoGapBelowIt(string theme)
     {
-        var strip = LaidOut(theme);
-        var open = Tab(strip, TheseusProject);
-        var rule = (FrameworkElement)strip.FindName("OpenRule");
-        var colour = (Border)strip.FindName("OpenRuleColour");
-        var openFoot = open.TranslatePoint(new Point(0, open.ActualHeight), strip).Y;
-        var ruleTop = rule.TranslatePoint(new Point(0, 0), strip).Y;
+        ProjectTabStrip strip = LaidOut(theme);
+        ListBoxItem open = Tab(strip, TheseusProject);
+        FrameworkElement rule = (FrameworkElement)strip.FindName("OpenRule");
+        Border colour = (Border)strip.FindName("OpenRuleColour");
+        double openFoot = open.TranslatePoint(new Point(0, open.ActualHeight), strip).Y;
+        double ruleTop = rule.TranslatePoint(new Point(0, 0), strip).Y;
 
         Assert.Multiple(() =>
         {
@@ -94,9 +94,9 @@ public class ProjectTabLookTests
     [Test]
     public void UnderAContrastTheme_TheOpenTabAndTheRule_TakeTheHighlightPair_AndNoProjectColourShows()
     {
-        var strip = LaidOut("StateColours.HighContrast.xaml");
-        var open = Tab(strip, TheseusProject);
-        var frame = (Border)open.Template.FindName("Frame", open);
+        ProjectTabStrip strip = LaidOut("StateColours.HighContrast.xaml");
+        ListBoxItem open = Tab(strip, TheseusProject);
+        Border frame = (Border)open.Template.FindName("Frame", open);
 
         Assert.Multiple(() =>
         {
@@ -111,10 +111,10 @@ public class ProjectTabLookTests
     [Test]
     public void TheStrip_IsATabList_AndOnlyTheOpenTab_IsSelected()
     {
-        var strip = LaidOut("StateColours.Light.xaml");
-        var tabs = (ProjectTabList)strip.FindName("Tabs");
-        var list = UIElementAutomationPeer.CreatePeerForElement(tabs);
-        var items = list.GetChildren().OfType<ListBoxItemAutomationPeer>().ToList();
+        ProjectTabStrip strip = LaidOut("StateColours.Light.xaml");
+        ProjectTabList tabs = (ProjectTabList)strip.FindName("Tabs");
+        AutomationPeer list = UIElementAutomationPeer.CreatePeerForElement(tabs);
+        List<ListBoxItemAutomationPeer> items = list.GetChildren().OfType<ListBoxItemAutomationPeer>().ToList();
 
         Assert.Multiple(() =>
         {
@@ -130,9 +130,9 @@ public class ProjectTabLookTests
     {
         WriteTheseus(_folder);
         WriteBuildYourMarket(_folder);
-        var colours = new Dictionary<string, string> { [TheseusProject] = Purple, [BuildYourMarket] = Green };
-        var tabs = ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), TheseusProject, _ => null, name => colours[name]);
-        var strip = new ProjectTabStrip { DataContext = new TabStripContext(tabs), Width = 1400 };
+        Dictionary<string, string> colours = new Dictionary<string, string> { [TheseusProject] = Purple, [BuildYourMarket] = Green };
+        IReadOnlyList<ProjectTabViewModel> tabs = ProjectTabViewModel.For(ProjectCatalog.Read(_folder.Folder), TheseusProject, _ => null, name => colours[name]);
+        ProjectTabStrip strip = new ProjectTabStrip { DataContext = new TabStripContext(tabs), Width = 1400 };
         strip.Resources.MergedDictionaries.Add(LooseXaml.Dictionary("Themes", theme));
 
         strip.Measure(new Size(1400, 80));
@@ -155,11 +155,11 @@ public class ProjectTabLookTests
     // The tab's fill as the eye sees it: its colour layer at its opacity, over its frame, over the band.
     private static Color Drawn(ListBoxItem tab, Color band)
     {
-        var frame = (Border)tab.Template.FindName("Frame", tab);
-        var under = Theming.ThemeFiles.Over(Solid(frame.Background), band);
-        var fill = Fill(tab);
-        var colour = Solid(fill.Background);
-        var alpha = (byte)Math.Round(colour.A * fill.Opacity);
+        Border frame = (Border)tab.Template.FindName("Frame", tab);
+        Color under = Theming.ThemeFiles.Over(Solid(frame.Background), band);
+        Border fill = Fill(tab);
+        Color colour = Solid(fill.Background);
+        byte alpha = (byte)Math.Round(colour.A * fill.Opacity);
 
         return Theming.ThemeFiles.Over(Color.FromArgb(alpha, colour.R, colour.G, colour.B), under);
     }
@@ -171,16 +171,16 @@ public class ProjectTabLookTests
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

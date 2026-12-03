@@ -73,7 +73,7 @@ public sealed class SpecAcceptanceStore
     {
         ArgumentNullException.ThrowIfNull(acceptance);
 
-        var kept = Load()
+        List<SpecAcceptance> kept = Load()
             .Where(existing => !(Matches(existing, acceptance.Project, acceptance.Slug)
                                  && string.Equals(existing.ContentHash, acceptance.ContentHash, StringComparison.OrdinalIgnoreCase)))
             .Append(acceptance)

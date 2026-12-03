@@ -31,15 +31,15 @@ public static class IssueTimeCalculator
         ArgumentNullException.ThrowIfNull(marks);
         ArgumentNullException.ThrowIfNull(intervals);
 
-        var attended = TimeSpan.Zero;
-        var inTheseus = TimeSpan.Zero;
-        var machine = TimeSpan.Zero;
-        var waited = TimeSpan.Zero;
-        var workstreams = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        TimeSpan attended = TimeSpan.Zero;
+        TimeSpan inTheseus = TimeSpan.Zero;
+        TimeSpan machine = TimeSpan.Zero;
+        TimeSpan waited = TimeSpan.Zero;
+        SortedSet<string> workstreams = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var workstream in marks.GroupBy(mark => mark.Workstream, StringComparer.OrdinalIgnoreCase))
+        foreach (IGrouping<string, WorkMark> workstream in marks.GroupBy(mark => mark.Workstream, StringComparer.OrdinalIgnoreCase))
         {
-            var spans = Spans([.. workstream.OrderBy(mark => mark.At)], issue, now)
+            List<(DateTimeOffset Start, DateTimeOffset End)> spans = Spans([.. workstream.OrderBy(mark => mark.At)], issue, now)
                 .Select(span => (Start: Max(span.Start, from), End: Min(span.End, to)))
                 .Where(span => span.End > span.Start)
                 .ToList();
@@ -50,14 +50,14 @@ public static class IssueTimeCalculator
             }
 
             workstreams.Add(workstream.Key);
-            var cardWaits = (waits ?? []).Where(wait => string.Equals(wait.Workstream, workstream.Key, StringComparison.OrdinalIgnoreCase)).ToList();
+            List<LockWait> cardWaits = (waits ?? []).Where(wait => string.Equals(wait.Workstream, workstream.Key, StringComparison.OrdinalIgnoreCase)).ToList();
 
-            foreach (var interval in intervals.Where(interval =>
+            foreach (AttentionInterval? interval in intervals.Where(interval =>
                          string.Equals(interval.Workstream, workstream.Key, StringComparison.OrdinalIgnoreCase)))
             {
-                foreach (var span in spans)
+                foreach ((DateTimeOffset Start, DateTimeOffset End) span in spans)
                 {
-                    var overlap = Min(span.End, interval.End) - Max(span.Start, interval.Start);
+                    TimeSpan overlap = Min(span.End, interval.End) - Max(span.Start, interval.Start);
 
                     if (overlap <= TimeSpan.Zero)
                     {
@@ -76,8 +76,8 @@ public static class IssueTimeCalculator
                         continue;
                     }
 
-                    var part = (Start: Max(span.Start, interval.Start), End: Min(span.End, interval.End));
-                    var queued = Attention.Spans.Covered(part, cardWaits
+                    (DateTimeOffset Start, DateTimeOffset End) part = (Start: Max(span.Start, interval.Start), End: Min(span.End, interval.End));
+                    TimeSpan queued = Attention.Spans.Covered(part, cardWaits
                         .Where(wait => wait.Session is null || interval.Session is null
                                        || string.Equals(wait.Session, interval.Session, StringComparison.OrdinalIgnoreCase))
                         .Select(wait => (wait.From, wait.To)));
@@ -94,11 +94,11 @@ public static class IssueTimeCalculator
     private static IEnumerable<(DateTimeOffset Start, DateTimeOffset End)> Spans(
         IReadOnlyList<WorkMark> marks, string issue, DateTimeOffset now)
     {
-        var active = new Dictionary<string, (string Issue, DateTimeOffset Since)>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, (string Issue, DateTimeOffset Since)> active = new Dictionary<string, (string Issue, DateTimeOffset Since)>(StringComparer.OrdinalIgnoreCase);
 
-        for (var index = 0; index < marks.Count; index++)
+        for (int index = 0; index < marks.Count; index++)
         {
-            var mark = marks[index];
+            WorkMark mark = marks[index];
 
             if (mark.Kind == WorkMarkKind.Start && !string.IsNullOrWhiteSpace(mark.Issue))
             {
@@ -109,8 +109,8 @@ public static class IssueTimeCalculator
                 active.Remove(mark.SessionId);
             }
 
-            var current = active.Values.OrderByDescending(entry => entry.Since).Select(entry => entry.Issue).FirstOrDefault();
-            var end = index + 1 < marks.Count ? marks[index + 1].At : now;
+            string? current = active.Values.OrderByDescending(entry => entry.Since).Select(entry => entry.Issue).FirstOrDefault();
+            DateTimeOffset end = index + 1 < marks.Count ? marks[index + 1].At : now;
 
             if (end > mark.At && string.Equals(current, issue, StringComparison.OrdinalIgnoreCase))
             {

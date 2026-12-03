@@ -11,7 +11,7 @@ namespace Theseus.App.Services;
 /// finding Theseus.
 ///
 /// The menu is committed only when its entries change. Committing is a blocking call into the shell
-/// on the UI thread, and making it on every refresh froze the board on 2026-09-15.
+/// on the UI thread, and making it on every refresh froze the board.
 /// </summary>
 public static class SessionJumpList
 {
@@ -25,7 +25,7 @@ public static class SessionJumpList
         ArgumentNullException.ThrowIfNull(application);
         ArgumentNullException.ThrowIfNull(sessions);
 
-        var entries = SessionMenu.Entries(sessions);
+        IReadOnlyList<SessionMenuEntry> entries = SessionMenu.Entries(sessions);
 
         if (SessionMenu.Unchanged(_applied, entries))
         {
@@ -38,9 +38,9 @@ public static class SessionJumpList
             return;
         }
 
-        var list = new JumpList { ShowFrequentCategory = false, ShowRecentCategory = false };
+        JumpList list = new JumpList { ShowFrequentCategory = false, ShowRecentCategory = false };
 
-        foreach (var entry in entries)
+        foreach (SessionMenuEntry entry in entries)
         {
             list.JumpItems.Add(Task(executable, entry));
         }

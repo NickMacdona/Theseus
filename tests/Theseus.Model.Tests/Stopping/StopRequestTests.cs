@@ -17,7 +17,7 @@ public class StopRequestTests
     [Test]
     public void For_AsksForAHandoffBeforeAnExit()
     {
-        var request = StopRequest.For(null, Target);
+        string request = StopRequest.For(null, Target);
 
         Assert.That(request.IndexOf("handoff", StringComparison.OrdinalIgnoreCase),
             Is.LessThan(request.IndexOf("exit", StringComparison.OrdinalIgnoreCase)),
@@ -27,7 +27,7 @@ public class StopRequestTests
     [Test]
     public void For_UsesTheConfiguredWordingWhenThereIsSome()
     {
-        var request = StopRequest.For("Down tools. Notes to " + StopRequest.HandoffPlaceholder + ".", Target);
+        string request = StopRequest.For("Down tools. Notes to " + StopRequest.HandoffPlaceholder + ".", Target);
 
         Assert.That(request, Is.EqualTo($@"Down tools. Notes to {Target.HandoffPath}."));
     }

@@ -35,7 +35,7 @@ public class QuestionWordsTests
     [Test]
     public void APrompt_ReadsAsClaudeCodeSaysIt_AboutTheCard()
     {
-        var prompt = new PermissionPrompt("s", "Claude needs your permission to use Bash", Nine);
+        PermissionPrompt prompt = new PermissionPrompt("s", "Claude needs your permission to use Bash", Nine);
 
         Assert.That(QuestionWords.Card(prompt), Is.EqualTo("Needs your permission to use Bash"));
         Assert.That(QuestionWords.Named("W7", prompt), Is.EqualTo("W7 needs your permission to use Bash"));
@@ -46,7 +46,7 @@ public class QuestionWordsTests
     [Test]
     public void AWait_SaysThePromptFirst_ThenTheQuestion_ElseOnlyThatItWaits()
     {
-        var prompt = new PermissionPrompt("s", "Claude needs your permission to use Bash", Nine);
+        PermissionPrompt prompt = new PermissionPrompt("s", "Claude needs your permission to use Bash", Nine);
 
         Assert.That(QuestionWords.Named("W7", prompt, Asked), Is.EqualTo("W7 needs your permission to use Bash"));
         Assert.That(QuestionWords.Named("W7", null, Asked), Is.EqualTo("W7 asks: Push now?"));

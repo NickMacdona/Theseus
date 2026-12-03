@@ -5,7 +5,7 @@ using Theseus.Model.Proposals;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// Open brief shows the brief in Theseus's own Markdown view, not the system's editor for .md files (Nigel, 2026-11-22).
+/// Open brief shows the brief in Theseus's own Markdown view, not the system's editor for.md files.
 /// </summary>
 [TestFixture]
 public class ProposalBriefTests
@@ -25,10 +25,10 @@ public class ProposalBriefTests
     [Test]
     public void OpenBrief_ShowsTheBriefInTheMarkdownView()
     {
-        var proposal = new WorkstreamProposal("p1", ProposalStatus.Pending, "git-22", "s",
+        WorkstreamProposal proposal = new WorkstreamProposal("p1", ProposalStatus.Pending, "git-22", "s",
             new ProposalRequest("A follow-up", _brief, false, null, "it is built", [], null), [], DateTimeOffset.UnixEpoch);
         string? shown = null;
-        var row = new ProposalRowViewModel(proposal, "git-22", "#2f80ed", _ => { }, (_, _) => null, path => shown = path);
+        ProposalRowViewModel row = new ProposalRowViewModel(proposal, "git-22", "#2f80ed", _ => { }, (_, _) => null, path => shown = path);
 
         row.OpenBriefCommand.Execute(null);
 
@@ -38,7 +38,7 @@ public class ProposalBriefTests
     [Test]
     public void TheMarkdownView_ShowsOneDocument_WithItsText()
     {
-        var records = new RecordsViewModel("Brief: a follow-up", new RecordEntry("Brief", "What it asks", StageNodeState.Done, _brief), _ => { });
+        RecordsViewModel records = new RecordsViewModel("Brief: a follow-up", new RecordEntry("Brief", "What it asks", StageNodeState.Done, _brief), _ => { });
 
         Assert.Multiple(() =>
         {

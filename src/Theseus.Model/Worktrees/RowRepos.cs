@@ -18,12 +18,12 @@ public static class RowRepos
     /// </summary>
     public static IReadOnlyList<RowRepo> For(string? reposCell, string? projectText, string? projectName = null)
     {
-        var table = RepoTable.Read(projectText);
-        var repos = new List<RowRepo>();
+        IReadOnlyList<RepoTableRow> table = RepoTable.Read(projectText);
+        List<RowRepo> repos = new List<RowRepo>();
 
-        foreach (var entry in RepoEntries.Split(reposCell))
+        foreach (string entry in RepoEntries.Split(reposCell))
         {
-            var row = table.FirstOrDefault(each => each.Match(entry) is not null);
+            RepoTableRow? row = table.FirstOrDefault(each => each.Match(entry) is not null);
 
             if (row is { IsHome: true }
                 || (row is null && projectName is not null && string.Equals(entry, projectName, StringComparison.OrdinalIgnoreCase)))
@@ -31,7 +31,7 @@ public static class RowRepos
                 continue;
             }
 
-            var reference = row?.Match(entry) is { } matched && RepoEntries.Segments(matched).Count > RepoEntries.Segments(entry).Count
+            string reference = row?.Match(entry) is { } matched && RepoEntries.Segments(matched).Count > RepoEntries.Segments(entry).Count
                 ? matched
                 : entry;
 

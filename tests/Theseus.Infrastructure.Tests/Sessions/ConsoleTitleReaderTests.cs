@@ -15,11 +15,11 @@ public class ConsoleTitleReaderTests
     [Test]
     public void Read_LeavesAWindowedProcessAbleToStartChildren()
     {
-        var saved = new[] { StandardInput, StandardOutput, StandardError }
+        (int which, nint handle)[] saved = new[] { StandardInput, StandardOutput, StandardError }
             .Select(which => (which, handle: GetStdHandle(which)))
             .ToArray();
 
-        using var console = Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 30 127.0.0.1")
+        using Process console = Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 30 127.0.0.1")
         {
             UseShellExecute = true,
             WindowStyle = ProcessWindowStyle.Minimized,
@@ -29,7 +29,7 @@ public class ConsoleTitleReaderTests
         {
             FreeConsole();
 
-            foreach (var (which, _) in saved)
+            foreach ((int which, nint _) in saved)
             {
                 SetStdHandle(which, IntPtr.Zero);
             }
@@ -39,7 +39,7 @@ public class ConsoleTitleReaderTests
 
             Assert.DoesNotThrow(() =>
                 {
-                    using var child = Process.Start(new ProcessStartInfo("cmd.exe", "/c exit 0")
+                    using Process child = Process.Start(new ProcessStartInfo("cmd.exe", "/c exit 0")
                     {
                         UseShellExecute = false,
                         CreateNoWindow = true,
@@ -51,7 +51,7 @@ public class ConsoleTitleReaderTests
         }
         finally
         {
-            foreach (var (which, handle) in saved)
+            foreach ((int which, nint handle) in saved)
             {
                 SetStdHandle(which, handle);
             }

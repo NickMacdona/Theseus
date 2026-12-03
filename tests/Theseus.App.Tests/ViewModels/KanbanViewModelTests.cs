@@ -39,7 +39,7 @@ public class KanbanViewModelTests
     [Test]
     public void ThereIsARowPerProject_InTheOrderGiven()
     {
-        var kanban = Kanban(Theseus(), BuildYourMarket());
+        KanbanViewModel kanban = Kanban(Theseus(), BuildYourMarket());
 
         Assert.That(kanban.Rows.Select(row => row.Title), Is.EqualTo(new[] { "Theseus", "BuildYourMarket MCP" }));
     }
@@ -50,7 +50,7 @@ public class KanbanViewModelTests
         Assert.That(Kanban(Theseus(putAway: "closed"), BuildYourMarket()).Rows.Select(row => row.Title), Is.EqualTo(new[] { "BuildYourMarket MCP" }));
 
         Kanban().SetShowsClosed(true);
-        var shown = Kanban(Theseus(putAway: "closed"), BuildYourMarket());
+        KanbanViewModel shown = Kanban(Theseus(putAway: "closed"), BuildYourMarket());
 
         Assert.That(shown.Rows.Select(row => row.Title), Is.EqualTo(new[] { "BuildYourMarket MCP", "Theseus" }));
         Assert.That(shown.Rows[1].IsDimmed, Is.True);
@@ -60,8 +60,8 @@ public class KanbanViewModelTests
     [Test]
     public void EveryBox_IsOneCard_InTheColumnOfItsStage()
     {
-        var source = BuildYourMarket();
-        var kanban = Kanban(source);
+        KanbanProjectSource source = BuildYourMarket();
+        KanbanViewModel kanban = Kanban(source);
 
         Assert.That(kanban.Cards.Select(card => card.Box), Is.EquivalentTo(source.View!.AllNodes));
         Assert.That(kanban.Cards.All(card => card.Column == KanbanPlacement.ColumnOf(card.Box.Piece)), Is.True);
@@ -71,7 +71,7 @@ public class KanbanViewModelTests
     [Test]
     public void APieceWaitingOnItsSpec_IsInSpec_AndItsButtonIsAcceptSpec()
     {
-        var card = Kanban(Theseus()).Cards.Single(each => each.Box.Name == "project-view");
+        KanbanCardViewModel card = Kanban(Theseus()).Cards.Single(each => each.Box.Name == "project-view");
 
         Assert.That(card.Column, Is.EqualTo(KanbanColumn.Spec));
         Assert.That(card.PrimaryAction?.Label, Does.StartWith("Accept spec"));
@@ -81,7 +81,7 @@ public class KanbanViewModelTests
     [Test]
     public void ACardsButton_RunsTheProjectViewsAction()
     {
-        var card = Kanban(Theseus()).Cards.Single(each => each.Box.Name == "project-view");
+        KanbanCardViewModel card = Kanban(Theseus()).Cards.Single(each => each.Box.Name == "project-view");
 
         card.PrimaryAction!.Command.Execute(null);
 
@@ -91,7 +91,7 @@ public class KanbanViewModelTests
     [Test]
     public void OpeningACard_OpensItsProjectWithThePiece_AndARowHeaderOpensTheProject()
     {
-        var kanban = Kanban(Theseus());
+        KanbanViewModel kanban = Kanban(Theseus());
 
         kanban.Cards.Single(each => each.Box.Name == "project-view").OpenCommand.Execute(null);
         kanban.Rows[0].OpenCommand.Execute(null);
@@ -102,9 +102,9 @@ public class KanbanViewModelTests
     [Test]
     public void InACell_WaitingForYouComesFirst()
     {
-        foreach (var cell in Kanban(Theseus(), BuildYourMarket()).Rows.SelectMany(row => row.Cells).Where(cell => cell.Cards.Count > 1))
+        foreach (KanbanCellViewModel? cell in Kanban(Theseus(), BuildYourMarket()).Rows.SelectMany(row => row.Cells).Where(cell => cell.Cards.Count > 1))
         {
-            var waiting = cell.Cards.Select((card, index) => (card, index)).Where(entry => entry.card.State == StageNodeState.WaitingOnYou)
+            List<int> waiting = cell.Cards.Select((card, index) => (card, index)).Where(entry => entry.card.State == StageNodeState.WaitingOnYou)
                 .Select(entry => entry.index).ToList();
 
             Assert.That(waiting, Is.EqualTo(Enumerable.Range(0, waiting.Count)), cell.AutomationName);
@@ -120,7 +120,7 @@ public class KanbanViewModelTests
             StageNodeState.HoldoutsNotRun, StageNodeState.Stuck, StageNodeState.NotNeeded,
         ];
 
-        var ordered = KanbanCellViewModel.Ordered(states.Select((state, index) => (state, index)), entry => entry.state);
+        IReadOnlyList<(StageNodeState state, int index)> ordered = KanbanCellViewModel.Ordered(states.Select((state, index) => (state, index)), entry => entry.state);
 
         Assert.That(ordered.Select(entry => entry.index), Is.EqualTo(new[] { 3, 5, 1, 4, 0, 2, 6 }));
     }
@@ -128,8 +128,8 @@ public class KanbanViewModelTests
     [Test]
     public void TheRowHeader_SaysItsWaitsAndCounts()
     {
-        var row = Kanban(Theseus(waiting: 4)).Rows[0];
-        var done = row.Cells.Single(cell => cell.Column.Column == KanbanColumn.Done).Cards.Count;
+        KanbanRowViewModel row = Kanban(Theseus(waiting: 4)).Rows[0];
+        int done = row.Cells.Single(cell => cell.Column.Column == KanbanColumn.Done).Cards.Count;
 
         Assert.That(row.WaitsText, Is.EqualTo("◆ 4 waiting"));
         Assert.That(row.CountsText, Is.EqualTo($"{row.Cards.Count() - done} open · {done} done"));
@@ -139,9 +139,9 @@ public class KanbanViewModelTests
     [Test]
     public void AColumnsCount_IsItsCardsAcrossEveryRow()
     {
-        var kanban = Kanban(Theseus(), BuildYourMarket());
+        KanbanViewModel kanban = Kanban(Theseus(), BuildYourMarket());
 
-        foreach (var column in kanban.Columns)
+        foreach (KanbanColumnViewModel column in kanban.Columns)
         {
             Assert.That(column.Count, Is.EqualTo(kanban.Cards.Count(card => card.Column == column.Column)), column.Name);
         }
@@ -150,7 +150,7 @@ public class KanbanViewModelTests
     [Test]
     public void DoneStartsCollapsed_AndACollapseOrResize_IsRememberedNextRun()
     {
-        var kanban = Kanban(Theseus());
+        KanbanViewModel kanban = Kanban(Theseus());
 
         Assert.That(kanban.Columns.Single(column => column.Column == KanbanColumn.Done).IsCollapsed, Is.True);
 
@@ -158,7 +158,7 @@ public class KanbanViewModelTests
         kanban.Columns.Single(column => column.Column == KanbanColumn.Plan).Resize(300);
         kanban.Columns.Single(column => column.Column == KanbanColumn.Review).IsCollapsed = true;
 
-        var again = Kanban(Theseus());
+        KanbanViewModel again = Kanban(Theseus());
 
         Assert.That(again.Columns.Where(column => column.IsCollapsed).Select(column => column.Column), Is.EqualTo(new[] { KanbanColumn.Review }));
         Assert.That(again.Columns.Single(column => column.Column == KanbanColumn.Plan).Width, Is.EqualTo(300));
@@ -167,7 +167,7 @@ public class KanbanViewModelTests
     [Test]
     public void DraggingAnEdge_IsRememberedOnlyWhenTheDragEnds()
     {
-        var plan = Kanban(Theseus()).Columns.Single(column => column.Column == KanbanColumn.Plan);
+        KanbanColumnViewModel plan = Kanban(Theseus()).Columns.Single(column => column.Column == KanbanColumn.Plan);
 
         plan.Drag(300);
         plan.Drag(320);
@@ -183,11 +183,11 @@ public class KanbanViewModelTests
     [Test]
     public void ACardsBranch_AndItsToolTip_NameTheSameBranch()
     {
-        var branched = Kanban(Theseus(), BuildYourMarket()).Cards.Where(card => card.Box.Piece.Branch is { Length: > 0 } branch && branch != "none").ToList();
+        List<KanbanCardViewModel> branched = Kanban(Theseus(), BuildYourMarket()).Cards.Where(card => card.Box.Piece.Branch is { Length: > 0 } branch && branch != "none").ToList();
 
         Assert.That(branched, Is.Not.Empty);
 
-        foreach (var card in branched)
+        foreach (KanbanCardViewModel? card in branched)
         {
             Assert.That(card.BranchToolTip, Does.Contain(card.Box.Piece.Branch), card.Title);
             Assert.That(card.Signature, Does.Contain(card.BranchText), card.Title);
@@ -197,7 +197,7 @@ public class KanbanViewModelTests
     [Test]
     public void TheSignature_HoldsEachCardsTitle()
     {
-        var kanban = Kanban(Theseus());
+        KanbanViewModel kanban = Kanban(Theseus());
 
         Assert.That(kanban.Cards.All(card => card.Signature.Contains(card.Title, StringComparison.Ordinal)), Is.True);
     }
@@ -205,7 +205,7 @@ public class KanbanViewModelTests
     [Test]
     public void FitAll_FitsOnlyOpenColumns_WithinTheBounds()
     {
-        var kanban = Kanban(Theseus());
+        KanbanViewModel kanban = Kanban(Theseus());
 
         kanban.FitAll(_ => 9000);
 
@@ -218,7 +218,7 @@ public class KanbanViewModelTests
     {
         Kanban(Theseus(), BuildYourMarket()).Rows[1].ToggleCommand.Execute(null);
 
-        var again = Kanban(Theseus(), BuildYourMarket());
+        KanbanViewModel again = Kanban(Theseus(), BuildYourMarket());
 
         Assert.That(again.Rows.Select(row => row.IsFolded), Is.EqualTo(new[] { false, true }));
     }
@@ -226,7 +226,7 @@ public class KanbanViewModelTests
     [Test]
     public void FoldAll_FoldsEveryRow()
     {
-        var kanban = Kanban(Theseus(), BuildYourMarket());
+        KanbanViewModel kanban = Kanban(Theseus(), BuildYourMarket());
 
         kanban.FoldAllCommand.Execute(null);
 
@@ -236,7 +236,7 @@ public class KanbanViewModelTests
     [Test]
     public void TheSignature_IsTheSame_WhenNothingChanged_AndMovesWhenAWaitDoes()
     {
-        var first = Kanban(Theseus(), BuildYourMarket()).Signature;
+        string first = Kanban(Theseus(), BuildYourMarket()).Signature;
 
         Assert.That(Kanban(Theseus(), BuildYourMarket()).Signature, Is.EqualTo(first));
         Assert.That(Kanban(Theseus(waiting: 2), BuildYourMarket()).Signature, Is.Not.EqualTo(first));
@@ -245,7 +245,7 @@ public class KanbanViewModelTests
     [Test]
     public void ACard_IsNamedForScreenReaders_WithItsStateColumnAndProject()
     {
-        var card = Kanban(Theseus()).Cards.Single(each => each.Box.Name == "project-view");
+        KanbanCardViewModel card = Kanban(Theseus()).Cards.Single(each => each.Box.Name == "project-view");
 
         Assert.That(card.AutomationName, Is.EqualTo($"{card.Title}, Waiting for you, in Spec, Theseus"));
     }
@@ -253,7 +253,7 @@ public class KanbanViewModelTests
     [Test]
     public void AProjectThatDoesNotRead_HasARowThatSaysWhy_AndNoCards()
     {
-        var row = Kanban(new KanbanProjectSource("broken", "broken", null) { Problem = "project.md does not read" }).Rows[0];
+        KanbanRowViewModel row = Kanban(new KanbanProjectSource("broken", "broken", null) { Problem = "project.md does not read" }).Rows[0];
 
         Assert.That(row.CountsText, Is.EqualTo("project.md does not read"));
         Assert.That(row.Cards, Is.Empty);
@@ -265,7 +265,7 @@ public class KanbanViewModelTests
     {
         _views.Settings.Write(_views.Settings.Read() with { KanbanShowsClosed = true });
 
-        var row = Kanban(Theseus(putAway: "closed")).Rows[0];
+        KanbanRowViewModel row = Kanban(Theseus(putAway: "closed")).Rows[0];
 
         Assert.That((row.PutAwayText, row.OpenCommand.CanExecute(null)), Is.EqualTo(("closed", false)));
     }

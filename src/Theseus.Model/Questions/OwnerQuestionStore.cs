@@ -95,7 +95,7 @@ public sealed class OwnerQuestionStore : IOwnerQuestionBook
             return null;
         }
 
-        var answered = open with { Answer = answer, AnsweredUtc = now };
+        OwnerQuestion answered = open with { Answer = answer, AnsweredUtc = now };
 
         return Write(answered) ? answered : null;
     }
@@ -151,16 +151,16 @@ public sealed class OwnerQuestionStore : IOwnerQuestionBook
             return;
         }
 
-        var running = new HashSet<string>(runningSessionIds, StringComparer.OrdinalIgnoreCase);
-        var kept = new HashSet<string>(keepAsked ?? [], StringComparer.OrdinalIgnoreCase);
+        HashSet<string> running = new HashSet<string>(runningSessionIds, StringComparer.OrdinalIgnoreCase);
+        HashSet<string> kept = new HashSet<string>(keepAsked ?? [], StringComparer.OrdinalIgnoreCase);
 
         try
         {
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var path in Directory.GetFiles(_root, "*.json"))
+            foreach (string path in Directory.GetFiles(_root, "*.json"))
             {
-                var session = Path.GetFileNameWithoutExtension(path);
+                string session = Path.GetFileNameWithoutExtension(path);
                 seen.Add(session);
 
                 if (running.Contains(session) || (Read(session) is { } held && (held.AnsweredUtc > writtenBeforeUtc - AnswerKept || (held is { IsOpen: true, IsGuess: false } && kept.Contains(session)))))
@@ -170,7 +170,7 @@ public sealed class OwnerQuestionStore : IOwnerQuestionBook
                     continue;
                 }
 
-                var missing = _missing[session] = _missing.GetValueOrDefault(session) + 1;
+                int missing = _missing[session] = _missing.GetValueOrDefault(session) + 1;
 
                 if (missing >= SweepsMissing && File.GetLastWriteTimeUtc(path) < writtenBeforeUtc.UtcDateTime)
                 {
@@ -179,7 +179,7 @@ public sealed class OwnerQuestionStore : IOwnerQuestionBook
                 }
             }
 
-            foreach (var gone in _missing.Keys.Where(session => !seen.Contains(session)).ToList())
+            foreach (string? gone in _missing.Keys.Where(session => !seen.Contains(session)).ToList())
             {
                 _missing.Remove(gone);
             }
@@ -193,7 +193,7 @@ public sealed class OwnerQuestionStore : IOwnerQuestionBook
     // The identifier arrives from a hook's standard input or a request's path, so it becomes a path only once it parses
     // as a session id, as StopRequestPath does.
     private string? PathFor(string? sessionId) =>
-        Guid.TryParseExact(sessionId, "D", out var id) ? Path.Combine(_root, $"{id:D}.json") : null;
+        Guid.TryParseExact(sessionId, "D", out Guid id) ? Path.Combine(_root, $"{id:D}.json") : null;
 
     // The hook's facts are applied in the order posted, under the lock every write takes, so a question asked after the
     // owner typed is never cleared by that earlier typing.

@@ -21,7 +21,7 @@ public class SecondPressNoticeTests
     [Test]
     public void AFailedExit_NamesTheSessionAndSaysWhatItsCardSays()
     {
-        var notice = SecondPressNotice.For([("stop check", Failed(ExitResult.FocusLost))], Described,
+        string notice = SecondPressNotice.For([("stop check", Failed(ExitResult.FocusLost))], Described,
             othersDescribed: false, TimeZoneInfo.Utc);
 
         Assert.That(notice, Is.EqualTo("stop check: Could not type /exit: the terminal was not in front. Close now tries again."));
@@ -30,7 +30,7 @@ public class SecondPressNoticeTests
     [Test]
     public void AFailedExitAmongOthers_IsFollowedByTheUsualDescription()
     {
-        var notice = SecondPressNotice.For([("stop check", Failed(ExitResult.Elevated))], Described,
+        string notice = SecondPressNotice.For([("stop check", Failed(ExitResult.Elevated))], Described,
             othersDescribed: true, TimeZoneInfo.Utc);
 
         Assert.That(notice, Is.EqualTo(

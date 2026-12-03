@@ -39,12 +39,12 @@ public class HandoffRenameTests
     [Test]
     public void Apply_MovesTheFile_AndLeavesNothingAtTheOldName()
     {
-        var folder = Directory.CreateTempSubdirectory("handoff-rename-").FullName;
+        string folder = Directory.CreateTempSubdirectory("handoff-rename-").FullName;
 
         try
         {
-            var current = Path.Combine(folder, "HANDOFF-old-key.md");
-            var target = Path.Combine(folder, "HANDOFF-ledger.md");
+            string current = Path.Combine(folder, "HANDOFF-old-key.md");
+            string target = Path.Combine(folder, "HANDOFF-ledger.md");
             File.WriteAllText(current, "notes");
 
             HandoffRename.Apply(current, target);
@@ -61,12 +61,12 @@ public class HandoffRenameTests
     [Test]
     public void Apply_RefusesToReplaceAFileAtTheNewName()
     {
-        var folder = Directory.CreateTempSubdirectory("handoff-rename-").FullName;
+        string folder = Directory.CreateTempSubdirectory("handoff-rename-").FullName;
 
         try
         {
-            var current = Path.Combine(folder, "HANDOFF-old-key.md");
-            var target = Path.Combine(folder, "HANDOFF-ledger.md");
+            string current = Path.Combine(folder, "HANDOFF-old-key.md");
+            string target = Path.Combine(folder, "HANDOFF-ledger.md");
             File.WriteAllText(current, "mine");
             File.WriteAllText(target, "somebody else's");
 

@@ -3,7 +3,7 @@ using Theseus.Model.Setup;
 
 namespace Theseus.Tests.Setup;
 
-/// <summary>When the first-run setup opens by itself, and which of its steps it shows (first-run-setup, Nigel 2026-11-25).</summary>
+/// <summary>When the first-run setup opens by itself, and which of its steps it shows.</summary>
 [TestFixture]
 public class FirstRunSetupTests
 {
@@ -30,7 +30,7 @@ public class FirstRunSetupTests
     [Test]
     public void TheFolderTrustStep_IsShownWhileNoBaseFolderIsSet_BeforeTheTools()
     {
-        var facts = new SetupFacts(true, true, true, [new("Node", false, "Node was not found")], FolderTrustIsOn: false);
+        SetupFacts facts = new SetupFacts(true, true, true, [new("Node", false, "Node was not found")], FolderTrustIsOn: false);
 
         Assert.That(FirstRunSetup.Steps(facts), Is.EqualTo(new[] { SetupStep.FolderTrust, SetupStep.Tools }));
     }
@@ -44,7 +44,7 @@ public class FirstRunSetupTests
     [Test]
     public void OnlyTheMissingSteps_AreShown_InTheirOrder()
     {
-        var facts = new SetupFacts(HasProjectsFolder: false, HookIsRegistered: true, GuardIsReady: false, AllTools);
+        SetupFacts facts = new SetupFacts(HasProjectsFolder: false, HookIsRegistered: true, GuardIsReady: false, AllTools);
 
         Assert.That(FirstRunSetup.Steps(facts), Is.EqualTo(new[] { SetupStep.Folders, SetupStep.Guards }));
     }
@@ -52,7 +52,7 @@ public class FirstRunSetupTests
     [Test]
     public void EveryStep_IsShown_WhenNothingIsSetUp()
     {
-        var facts = new SetupFacts(false, false, false, [new("Node", false, "Node was not found")]);
+        SetupFacts facts = new SetupFacts(false, false, false, [new("Node", false, "Node was not found")]);
 
         Assert.That(FirstRunSetup.Steps(facts),
             Is.EqualTo(new[] { SetupStep.Folders, SetupStep.Hook, SetupStep.Guards, SetupStep.Tools }));
@@ -67,7 +67,7 @@ public class FirstRunSetupTests
     [Test]
     public void AStepAskedFor_IsShownFirst_EvenWhenItIsSetUp()
     {
-        var facts = new SetupFacts(true, false, true, AllTools);
+        SetupFacts facts = new SetupFacts(true, false, true, AllTools);
 
         Assert.That(FirstRunSetup.Steps(facts, SetupStep.Folders), Is.EqualTo(new[] { SetupStep.Folders, SetupStep.Hook }));
     }
@@ -75,12 +75,12 @@ public class FirstRunSetupTests
     [Test]
     public void TheDoneFlag_SurvivesASaveAndARead()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "theseus-first-run-" + Guid.NewGuid().ToString("N"));
+        string folder = Path.Combine(Path.GetTempPath(), "theseus-first-run-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
 
         try
         {
-            var store = new SettingsStore(Path.Combine(folder, "settings.json"));
+            SettingsStore store = new SettingsStore(Path.Combine(folder, "settings.json"));
             store.Write(TheseusSettings.Default with { FirstRunSetupDone = true });
 
             Assert.That(new SettingsStore(Path.Combine(folder, "settings.json")).Read().FirstRunSetupDone, Is.True);
@@ -94,10 +94,10 @@ public class FirstRunSetupTests
     [Test]
     public void AProjectsFolderInsideACodeRepo_IsWarnedAbout_ButOneThatIsItsOwnRepoIsNot()
     {
-        var root = Path.Combine(Path.GetTempPath(), "theseus-first-run-" + Guid.NewGuid().ToString("N"));
-        var repo = Path.Combine(root, "repo");
-        var inside = Path.Combine(repo, "projects");
-        var own = Path.Combine(root, "projects");
+        string root = Path.Combine(Path.GetTempPath(), "theseus-first-run-" + Guid.NewGuid().ToString("N"));
+        string repo = Path.Combine(root, "repo");
+        string inside = Path.Combine(repo, "projects");
+        string own = Path.Combine(root, "projects");
         Directory.CreateDirectory(Path.Combine(repo, ".git"));
         Directory.CreateDirectory(inside);
         Directory.CreateDirectory(Path.Combine(own, ".git"));

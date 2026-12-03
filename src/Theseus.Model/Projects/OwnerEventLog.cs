@@ -41,8 +41,8 @@ public sealed class OwnerEventLog
         lock (_gate)
         {
             Dictionary<string, DateTimeOffset> marks = new(_marks.Load() ?? [], StringComparer.OrdinalIgnoreCase);
-            var since = marks.GetValueOrDefault(cardKey);
-            var events = All().Where(owned => string.Equals(owned.CardKey, cardKey, StringComparison.OrdinalIgnoreCase) && owned.AtUtc > since)
+            DateTimeOffset since = marks.GetValueOrDefault(cardKey);
+            List<OwnerEvent> events = All().Where(owned => string.Equals(owned.CardKey, cardKey, StringComparison.OrdinalIgnoreCase) && owned.AtUtc > since)
                 .ToList();
             marks[cardKey] = now;
             _marks.Save(marks);

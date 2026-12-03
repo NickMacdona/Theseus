@@ -30,17 +30,17 @@ public sealed class WorktreeClearUp
             return new WorktreeClearUpList([], []);
         }
 
-        var slugFolder = Path.Combine(worktreesFolder, slug);
+        string slugFolder = Path.Combine(worktreesFolder, slug);
 
         if (!Directory.Exists(slugFolder))
         {
             return new WorktreeClearUpList([], []);
         }
 
-        var clean = new List<RemovableWorktree>();
-        var kept = new List<RemovableWorktree>();
+        List<RemovableWorktree> clean = new List<RemovableWorktree>();
+        List<RemovableWorktree> kept = new List<RemovableWorktree>();
 
-        foreach (var folder in Directory.EnumerateDirectories(slugFolder).Order(StringComparer.OrdinalIgnoreCase))
+        foreach (string? folder in Directory.EnumerateDirectories(slugFolder).Order(StringComparer.OrdinalIgnoreCase))
         {
             if (!File.Exists(Path.Combine(folder, ".git"))
                 || !string.Equals(GitBranchReader.Read(folder), branch!.Trim(), StringComparison.Ordinal)
@@ -50,7 +50,7 @@ public sealed class WorktreeClearUp
                 continue;
             }
 
-            var worktree = new RemovableWorktree(ListedWorktree.Normal(folder), Path.GetFileName(folder), clone, branch.Trim());
+            RemovableWorktree worktree = new RemovableWorktree(ListedWorktree.Normal(folder), Path.GetFileName(folder), clone, branch.Trim());
 
             (IsClean(folder) ? clean : kept).Add(worktree);
         }
@@ -69,7 +69,7 @@ public sealed class WorktreeClearUp
         }
 
         // No --force: git itself refuses a worktree with changes, a second guard behind the check above.
-        var removed = _git.Run(worktree.ClonePath, "worktree", "remove", worktree.Folder);
+        GitResult removed = _git.Run(worktree.ClonePath, "worktree", "remove", worktree.Folder);
 
         if (!removed.Succeeded)
         {
@@ -105,7 +105,7 @@ public sealed class WorktreeClearUp
     /// </summary>
     private bool IsClean(string folder)
     {
-        var status = _git.Run(folder, "status", "--porcelain", "--untracked-files=all");
+        GitResult status = _git.Run(folder, "status", "--porcelain", "--untracked-files=all");
 
         if (!status.Succeeded || status.Output.Trim().Length != 0)
         {
@@ -113,7 +113,7 @@ public sealed class WorktreeClearUp
         }
 
         // Traditional mode names an ignored folder once, so node_modules is one line, not thousands.
-        var ignored = _git.Run(folder, "status", "--porcelain", "--ignored=traditional", "--untracked-files=normal");
+        GitResult ignored = _git.Run(folder, "status", "--porcelain", "--ignored=traditional", "--untracked-files=normal");
 
         return ignored.Succeeded
                && ignored.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -128,14 +128,14 @@ public sealed class WorktreeClearUp
 
     private string? CloneOf(string folder)
     {
-        var common = _git.Run(folder, "rev-parse", "--path-format=absolute", "--git-common-dir");
+        GitResult common = _git.Run(folder, "rev-parse", "--path-format=absolute", "--git-common-dir");
 
         if (!common.Succeeded || common.Output.Trim() is not { Length: > 0 } gitDir)
         {
             return null;
         }
 
-        var normal = ListedWorktree.Normal(gitDir);
+        string normal = ListedWorktree.Normal(gitDir);
 
         return string.Equals(Path.GetFileName(normal), ".git", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(normal) : null;
     }

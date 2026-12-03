@@ -13,24 +13,24 @@ public sealed class ProcessLauncher : IProcessRunner
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var startInfo = new ProcessStartInfo
+        ProcessStartInfo startInfo = new ProcessStartInfo
         {
             FileName = request.ExecutablePath,
             WorkingDirectory = request.WorkingDirectory,
             UseShellExecute = false,
         };
 
-        foreach (var argument in request.Arguments)
+        foreach (string argument in request.Arguments)
         {
             startInfo.ArgumentList.Add(argument);
         }
 
-        foreach (var (name, value) in request.Environment)
+        foreach ((string? name, string? value) in request.Environment)
         {
             startInfo.Environment[name] = value;
         }
 
-        var process = Process.Start(startInfo)
+        Process process = Process.Start(startInfo)
             ?? throw new InvalidOperationException($"Could not start '{request.ExecutablePath}'.");
 
         return new ProcessHandle(process);

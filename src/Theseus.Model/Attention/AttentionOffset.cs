@@ -4,7 +4,7 @@ namespace Theseus.Model.Attention;
 
 /// <summary>
 /// The UTC offset stamped on a line, written as <c>+02:00</c> (7.3). Days follow it, so a past day's totals never move
-/// when the owner travels between SAST and the UK (decision 17, 2026-11-27).
+/// when the owner travels between SAST and the UK.
 /// </summary>
 public static class AttentionOffset
 {
@@ -28,7 +28,7 @@ public static class AttentionOffset
             return null;
         }
 
-        if (!TimeSpan.TryParseExact(text[1..], @"hh\:mm", CultureInfo.InvariantCulture, out var value))
+        if (!TimeSpan.TryParseExact(text[1..], @"hh\:mm", CultureInfo.InvariantCulture, out TimeSpan value))
         {
             return null;
         }
@@ -45,7 +45,7 @@ public static class AttentionOffset
         ArgumentNullException.ThrowIfNull(interval);
         ArgumentNullException.ThrowIfNull(fallback);
 
-        var offset = Parse(interval.Offset) ?? fallback.GetUtcOffset(interval.Start.UtcDateTime);
+        TimeSpan offset = Parse(interval.Offset) ?? fallback.GetUtcOffset(interval.Start.UtcDateTime);
 
         return DateOnly.FromDateTime(interval.Start.ToOffset(offset).DateTime);
     }

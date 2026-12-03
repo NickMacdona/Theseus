@@ -15,20 +15,20 @@ public sealed class QueueReasons
     {
         ArgumentNullException.ThrowIfNull(now);
 
-        var changed = new List<(string Card, string Reason)>();
+        List<(string Card, string Reason)> changed = new List<(string Card, string Reason)>();
 
-        foreach (var (card, reason) in now)
+        foreach ((string? card, string? reason) in now)
         {
-            var said = reason ?? "resumed";
+            string said = reason ?? "resumed";
 
-            if (!_last.TryGetValue(card, out var before) || !string.Equals(before, said, StringComparison.Ordinal))
+            if (!_last.TryGetValue(card, out string? before) || !string.Equals(before, said, StringComparison.Ordinal))
             {
                 _last[card] = said;
                 changed.Add((card, said));
             }
         }
 
-        foreach (var gone in _last.Keys.Where(card => !now.Any(each => string.Equals(each.Card, card, StringComparison.OrdinalIgnoreCase))).ToList())
+        foreach (string? gone in _last.Keys.Where(card => !now.Any(each => string.Equals(each.Card, card, StringComparison.OrdinalIgnoreCase))).ToList())
         {
             _last.Remove(gone);
         }

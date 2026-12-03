@@ -1,3 +1,5 @@
+using Theseus.App.ViewModels;
+
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
@@ -15,12 +17,12 @@ public class BoardRefreshInPlaceTests
     [Test]
     public void Refresh_KeepsEveryCardWhenNothingHasChanged()
     {
-        var fixture = new BoardFixture().With("one").With("two");
+        BoardFixture fixture = new BoardFixture().With("one").With("two");
         fixture.Board.Refresh();
-        var before = fixture.Board.Cards.ToList();
+        List<WorkstreamCardViewModel> before = fixture.Board.Cards.ToList();
 
         fixture.Board.Refresh();
-        var after = fixture.Board.Cards.ToList();
+        List<WorkstreamCardViewModel> after = fixture.Board.Cards.ToList();
 
         Assert.That(after, Has.Count.EqualTo(before.Count));
         Assert.That(after.Zip(before).All(pair => ReferenceEquals(pair.First, pair.Second)), Is.True,
@@ -30,9 +32,9 @@ public class BoardRefreshInPlaceTests
     [Test]
     public void Refresh_ChangesNothingOnScreenWhenNothingHasChanged()
     {
-        var fixture = new BoardFixture().With("one").With("two").With("three", "Done", "Dev");
+        BoardFixture fixture = new BoardFixture().With("one").With("two").With("three", "Done", "Dev");
         fixture.Board.Refresh();
-        var changes = CountChanges(fixture);
+        Func<int> changes = CountChanges(fixture);
 
         fixture.Board.Refresh();
 
@@ -42,9 +44,9 @@ public class BoardRefreshInPlaceTests
     [Test]
     public void Refresh_UpdatesACardInPlaceWhenItsPlanChanges()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
-        var card = fixture.Card("one");
+        WorkstreamCardViewModel? card = fixture.Card("one");
 
         fixture.Retitle("one", "A better name").Board.Refresh();
 
@@ -55,9 +57,9 @@ public class BoardRefreshInPlaceTests
     [Test]
     public void Refresh_MovesACardToTheStageItNowBelongsTo()
     {
-        var fixture = new BoardFixture().With("one").With("two");
+        BoardFixture fixture = new BoardFixture().With("one").With("two");
         fixture.Board.Refresh();
-        var card = fixture.Card("one");
+        WorkstreamCardViewModel? card = fixture.Card("one");
 
         fixture.MoveTo("one", "Done").Board.Refresh();
 
@@ -73,9 +75,9 @@ public class BoardRefreshInPlaceTests
     [Test]
     public void Refresh_TakesAwayOnlyTheCardWhosePlanHasGone()
     {
-        var fixture = new BoardFixture().With("one").With("two");
+        BoardFixture fixture = new BoardFixture().With("one").With("two");
         fixture.Board.Refresh();
-        var kept = fixture.Card("one");
+        WorkstreamCardViewModel? kept = fixture.Card("one");
 
         fixture.Without("two").Board.Refresh();
 
@@ -86,9 +88,9 @@ public class BoardRefreshInPlaceTests
     [Test]
     public void Refresh_AddsANewWorkstreamWithoutDisturbingTheOthers()
     {
-        var fixture = new BoardFixture().With("one").With("two");
+        BoardFixture fixture = new BoardFixture().With("one").With("two");
         fixture.Board.Refresh();
-        var changes = CountChanges(fixture);
+        Func<int> changes = CountChanges(fixture);
 
         fixture.With("three").Board.Refresh();
 
@@ -99,7 +101,7 @@ public class BoardRefreshInPlaceTests
     [Test]
     public void Refresh_KeepsATickOnACardThatMoved()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
         fixture.Card("one")!.IsSelected = true;
 
@@ -110,11 +112,11 @@ public class BoardRefreshInPlaceTests
 
     private static Func<int> CountChanges(BoardFixture fixture)
     {
-        var changes = 0;
+        int changes = 0;
 
         fixture.Board.Rows.CollectionChanged += (_, _) => changes++;
 
-        foreach (var cell in fixture.Board.Cells)
+        foreach (ColumnViewModel cell in fixture.Board.Cells)
         {
             cell.Cards.CollectionChanged += (_, _) => changes++;
         }

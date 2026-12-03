@@ -45,7 +45,7 @@ public sealed class BaseFolderTrust
     public static IReadOnlyList<string> Defaults(TheseusSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var folders = new List<string>();
+        List<string> folders = new List<string>();
 
         if (Existing(settings.ProjectsFolder) is { } projects)
         {
@@ -66,7 +66,7 @@ public sealed class BaseFolderTrust
     /// </summary>
     public bool SetDefaultsOnUpgrade()
     {
-        var settings = _settings.Read();
+        TheseusSettings settings = _settings.Read();
 
         if (settings.BaseFolders is not null || Defaults(settings) is not { Count: > 0 } defaults)
         {
@@ -83,8 +83,8 @@ public sealed class BaseFolderTrust
     public bool Add(string folder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
-        var full = Full(folder);
-        var current = Folders;
+        string full = Full(folder);
+        IReadOnlyList<string> current = Folders;
 
         if (current.Contains(full, StringComparer.OrdinalIgnoreCase))
         {
@@ -103,8 +103,8 @@ public sealed class BaseFolderTrust
     public string? Refusal(string folder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
-        var full = Full(folder);
-        var key = Full(ClaudeFolderTrust.KeyOf(full));
+        string full = Full(folder);
+        string key = Full(ClaudeFolderTrust.KeyOf(full));
 
         if (Guarded(full) is { } reason)
         {
@@ -125,10 +125,10 @@ public sealed class BaseFolderTrust
     /// </summary>
     public BaseTrustOutcome Keep()
     {
-        var allowed = new List<string>();
-        var refused = new List<string>();
+        List<string> allowed = new List<string>();
+        List<string> refused = new List<string>();
 
-        foreach (var folder in Folders.Where(Directory.Exists))
+        foreach (string? folder in Folders.Where(Directory.Exists))
         {
             if (Refusal(folder) is { } reason)
             {
@@ -145,18 +145,18 @@ public sealed class BaseFolderTrust
             allowed.Add(folder);
         }
 
-        var needs = _trust.Needs(allowed).Where(need => allowed.Any(folder => string.Equals(Full(folder), Full(need.Key), StringComparison.OrdinalIgnoreCase))).ToList();
+        List<FolderTrustNeed> needs = _trust.Needs(allowed).Where(need => allowed.Any(folder => string.Equals(Full(folder), Full(need.Key), StringComparison.OrdinalIgnoreCase))).ToList();
 
         if (needs.Count == 0)
         {
             return new BaseTrustOutcome([], refused, null);
         }
 
-        var outcome = _trust.Trust(needs);
-        var stillAsked = _trust.Needs(needs.Select(need => need.Folder)).Select(need => need.Key).ToHashSet(StringComparer.Ordinal);
-        var trusted = needs.Select(need => need.Key).Where(key => !stillAsked.Contains(key)).ToList();
+        FolderTrustOutcome outcome = _trust.Trust(needs);
+        HashSet<string> stillAsked = _trust.Needs(needs.Select(need => need.Folder)).Select(need => need.Key).ToHashSet(StringComparer.Ordinal);
+        List<string> trusted = needs.Select(need => need.Key).Where(key => !stillAsked.Contains(key)).ToList();
 
-        foreach (var key in trusted)
+        foreach (string? key in trusted)
         {
             TheseusLog.Information("Folder trust: trusted base folder {Key} in Claude Code", key);
         }
@@ -180,22 +180,22 @@ public sealed class BaseFolderTrust
     public BaseTrustOutcome KeepLaunch(IEnumerable<string> folders)
     {
         ArgumentNullException.ThrowIfNull(folders);
-        var kept = Keep();
+        BaseTrustOutcome kept = Keep();
 
         if (kept.Failure is not null)
         {
             return kept;
         }
 
-        var bases = Folders.Where(Directory.Exists).Where(folder => Refusal(folder) is null).Select(Full).ToList();
-        var candidates = folders
+        List<string> bases = Folders.Where(Directory.Exists).Where(folder => Refusal(folder) is null).Select(Full).ToList();
+        List<string> candidates = folders
             .Where(folder => !string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder))
             .Select(Full)
             .Where(folder => bases.Any(baseFolder => Within(folder, baseFolder)))
             .Where(folder => Guarded(folder) is null && Guarded(Full(_trust.OwnKeyOf(folder))) is null)
             .ToList();
 
-        var needs = _trust.Needs(candidates)
+        List<FolderTrustNeed> needs = _trust.Needs(candidates)
             .Select(need => new FolderTrustNeed(need.Folder, _trust.OwnKeyOf(need.Folder)))
             .DistinctBy(need => need.Key, StringComparer.Ordinal)
             .ToList();
@@ -205,11 +205,11 @@ public sealed class BaseFolderTrust
             return kept;
         }
 
-        var outcome = _trust.Trust(needs);
-        var stillAsked = _trust.Needs(needs.Select(need => need.Folder)).Select(need => need.Folder).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var trusted = needs.Where(need => !stillAsked.Contains(need.Folder)).Select(need => need.Key).ToList();
+        FolderTrustOutcome outcome = _trust.Trust(needs);
+        HashSet<string> stillAsked = _trust.Needs(needs.Select(need => need.Folder)).Select(need => need.Folder).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        List<string> trusted = needs.Where(need => !stillAsked.Contains(need.Folder)).Select(need => need.Key).ToList();
 
-        foreach (var key in trusted)
+        foreach (string? key in trusted)
         {
             TheseusLog.Information("Folder trust: trusted {Key}, a repository under a base folder that a session starts in or adds", key);
         }
@@ -254,7 +254,7 @@ public sealed class BaseFolderTrust
             return $"{full} is or holds the home folder";
         }
 
-        var holdouts = _holdouts().Where(each => !string.IsNullOrWhiteSpace(each)).Select(Full).ToList();
+        List<string> holdouts = _holdouts().Where(each => !string.IsNullOrWhiteSpace(each)).Select(Full).ToList();
 
         if (holdouts.Any(holdout => Within(full, holdout) || Within(holdout, full)) || NamedAsAHoldout(full))
         {
@@ -273,7 +273,7 @@ public sealed class BaseFolderTrust
 
     private static string Full(string path)
     {
-        var full = Path.GetFullPath(path.Replace('/', Path.DirectorySeparatorChar));
+        string full = Path.GetFullPath(path.Replace('/', Path.DirectorySeparatorChar));
 
         return string.Equals(Path.GetPathRoot(full), full, StringComparison.OrdinalIgnoreCase) ? full : Path.TrimEndingDirectorySeparator(full);
     }
@@ -286,7 +286,7 @@ public sealed class BaseFolderTrust
             return true;
         }
 
-        var prefix = folder.EndsWith(Path.DirectorySeparatorChar) ? folder : folder + Path.DirectorySeparatorChar;
+        string prefix = folder.EndsWith(Path.DirectorySeparatorChar) ? folder : folder + Path.DirectorySeparatorChar;
 
         return path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
     }

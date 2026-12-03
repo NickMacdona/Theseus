@@ -44,7 +44,7 @@ public partial class KanbanView : UserControl
     // the regenerated rows would drop keyboard focus, so it goes back to the same piece of work (AC 21).
     private void OnKanbanReplaced(object sender, DependencyPropertyChangedEventArgs e)
     {
-        var focused = Keyboard.FocusedElement is Border { DataContext: KanbanCardViewModel card } frame && IsAncestorOf(frame)
+        (string, string)? focused = Keyboard.FocusedElement is Border { DataContext: KanbanCardViewModel card } frame && IsAncestorOf(frame)
             ? (card.ProjectTitle, card.Box.Name)
             : default((string, string)?);
 
@@ -67,9 +67,9 @@ public partial class KanbanView : UserControl
             return;
         }
 
-        var near = new Rect(-RealiseMargin, -RealiseMargin, Body.ViewportWidth + (2 * RealiseMargin), Body.ViewportHeight + (2 * RealiseMargin));
+        Rect near = new Rect(-RealiseMargin, -RealiseMargin, Body.ViewportWidth + (2 * RealiseMargin), Body.ViewportHeight + (2 * RealiseMargin));
 
-        foreach (var frame in Descendants<Border>(RowList).Where(border => border.Tag is "Placeholder" or "RowPlaceholder").ToList())
+        foreach (Border? frame in Descendants<Border>(RowList).Where(border => border.Tag is "Placeholder" or "RowPlaceholder").ToList())
         {
             if (!frame.IsArrangeValid || frame.ActualHeight == 0
                 || !near.IntersectsWith(frame.TransformToAncestor(Body).TransformBounds(new Rect(frame.RenderSize))))
@@ -167,9 +167,9 @@ public partial class KanbanView : UserControl
     /// </summary>
     internal double WidestCard(KanbanColumnViewModel column)
     {
-        var widest = 0.0;
+        double widest = 0.0;
 
-        foreach (var card in Descendants<Border>(RowList).Where(border => Equals(border.Tag, "Card")
+        foreach (Border? card in Descendants<Border>(RowList).Where(border => Equals(border.Tag, "Card")
                      && border.DataContext is KanbanCardViewModel each && each.Column == column.Column))
         {
             card.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -229,7 +229,7 @@ public partial class KanbanView : UserControl
 
         e.Handled = true;
 
-        var menu = new ContextMenu
+        ContextMenu menu = new ContextMenu
         {
             ItemsSource = card.MenuEntries,
             ItemContainerStyle = (Style)FindResource("KanbanMenuItem"),
@@ -249,10 +249,10 @@ public partial class KanbanView : UserControl
             return;
         }
 
-        var cell = row.Cells.First(each => each.Cards.Contains(card));
-        var shown = cell.Cards.Where(each => each.IsShown).ToList();
-        var at = shown.IndexOf(card);
-        var cellAt = row.Cells.ToList().IndexOf(cell);
+        KanbanCellViewModel cell = row.Cells.First(each => each.Cards.Contains(card));
+        List<KanbanCardViewModel> shown = cell.Cards.Where(each => each.IsShown).ToList();
+        int at = shown.IndexOf(card);
+        int cellAt = row.Cells.ToList().IndexOf(cell);
 
         KanbanCardViewModel? target = e.Key switch
         {
@@ -281,7 +281,7 @@ public partial class KanbanView : UserControl
         frame.BringIntoView();
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            var left = frame.TranslatePoint(new Point(0, 0), Body).X;
+            double left = frame.TranslatePoint(new Point(0, 0), Body).X;
 
             if (left < RowHeaderWidth)
             {
@@ -305,9 +305,9 @@ public partial class KanbanView : UserControl
             return;
         }
 
-        var menu = new ContextMenu { PlacementTarget = button, Placement = PlacementMode.Bottom };
+        ContextMenu menu = new ContextMenu { PlacementTarget = button, Placement = PlacementMode.Bottom };
 
-        foreach (var row in rows)
+        foreach (CardItemRow row in rows)
         {
             menu.Items.Add(new MenuItem { Header = row.Display, Command = row.OpenCommand, ToolTip = row.Tooltip });
         }
@@ -317,16 +317,16 @@ public partial class KanbanView : UserControl
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var each in Descendants<T>(child))
+            foreach (T each in Descendants<T>(child))
             {
                 yield return each;
             }

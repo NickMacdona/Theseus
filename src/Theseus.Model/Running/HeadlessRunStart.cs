@@ -24,7 +24,7 @@ public sealed record HeadlessRunStart(
 
     /// <summary>
     /// For a scenario writer, the built work it was started to write test cases for, by slug: Theseus's retries follow
-    /// these runs, not its own lifetime (checks-run-by-themselves, 2026-11-28). Empty otherwise.
+    /// these runs, not its own lifetime. Empty otherwise.
     /// </summary>
     public IReadOnlyList<string> ForWork { get; init; } = [];
 

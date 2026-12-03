@@ -10,9 +10,9 @@ public static class RepositoryRoot
     /// <summary>The folder holding the nearest <c>.git</c> at or above <paramref name="folder"/>, or null.</summary>
     public static string? WorkingTreeOf(string folder)
     {
-        for (var current = new DirectoryInfo(folder); current is not null; current = current.Parent)
+        for (DirectoryInfo? current = new DirectoryInfo(folder); current is not null; current = current.Parent)
         {
-            var git = Path.Combine(current.FullName, ".git");
+            string git = Path.Combine(current.FullName, ".git");
 
             if (Directory.Exists(git) || File.Exists(git))
             {
@@ -34,7 +34,7 @@ public static class RepositoryRoot
             return null;
         }
 
-        var git = Path.Combine(tree, ".git");
+        string git = Path.Combine(tree, ".git");
 
         if (Directory.Exists(git))
         {
@@ -43,15 +43,15 @@ public static class RepositoryRoot
 
         try
         {
-            var line = File.ReadLines(git).FirstOrDefault(text => text.StartsWith("gitdir:", StringComparison.Ordinal));
+            string? line = File.ReadLines(git).FirstOrDefault(text => text.StartsWith("gitdir:", StringComparison.Ordinal));
 
             if (line is null)
             {
                 return tree;
             }
 
-            var gitDir = Path.GetFullPath(line["gitdir:".Length..].Trim(), tree);
-            var commonFile = Path.Combine(gitDir, "commondir");
+            string gitDir = Path.GetFullPath(line["gitdir:".Length..].Trim(), tree);
+            string commonFile = Path.Combine(gitDir, "commondir");
 
             // A submodule's .git file has no commondir: it is its own repository.
             if (!File.Exists(commonFile))
@@ -59,7 +59,7 @@ public static class RepositoryRoot
                 return tree;
             }
 
-            var commonDir = Path.GetFullPath(File.ReadAllText(commonFile).Trim(), gitDir);
+            string commonDir = Path.GetFullPath(File.ReadAllText(commonFile).Trim(), gitDir);
 
             // A worktree of a bare repository has no main working tree to key it by: it is its own.
             if (!string.Equals(Path.GetFileName(Path.TrimEndingDirectorySeparator(commonDir)), ".git", StringComparison.OrdinalIgnoreCase))

@@ -41,15 +41,15 @@ public sealed class SessionCards
     /// <summary>Session id to card key, the latest run of each session winning.</summary>
     public IReadOnlyDictionary<string, string> Current()
     {
-        var length = _length();
+        long length = _length();
 
         lock (_gate)
         {
             if (length != _readAt || length < 0)
             {
-                var cards = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                Dictionary<string, string> cards = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-                foreach (var run in _read().OrderBy(run => run.StartedUtc))
+                foreach (SessionRun? run in _read().OrderBy(run => run.StartedUtc))
                 {
                     if (!string.IsNullOrWhiteSpace(run.ClaudeSessionId) && !string.IsNullOrWhiteSpace(run.WorkstreamKey))
                     {

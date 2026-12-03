@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Xml.Linq;
 
 namespace Theseus.Tests.Theming;
 
@@ -25,14 +26,14 @@ public class StateColoursKeysTests
     [Test]
     public void EveryHighContrastBrush_IsASystemColour()
     {
-        var brushes = ThemeFiles.Entries("StateColours.HighContrast.xaml")
+        List<KeyValuePair<string, XElement>> brushes = ThemeFiles.Entries("StateColours.HighContrast.xaml")
             .Where(entry => entry.Value.Name == ThemeFiles.Presentation + "SolidColorBrush")
             .ToList();
 
         Assert.That(brushes, Is.Not.Empty);
         Assert.Multiple(() =>
         {
-            foreach (var (key, brush) in brushes)
+            foreach ((string? key, System.Xml.Linq.XElement? brush) in brushes)
             {
                 Assert.That((string?)brush.Attribute("Color"), Does.Match(SystemColour), key);
             }
@@ -52,7 +53,7 @@ public class StateColoursKeysTests
     [Test]
     public void TheHighContrastDictionary_LoadsTheSystemsOwnColours_AndAThickerFlyoutEdge()
     {
-        var dictionary = (ResourceDictionary)XamlReader.Parse(ThemeFiles.Text("StateColours.HighContrast.xaml"));
+        ResourceDictionary dictionary = (ResourceDictionary)XamlReader.Parse(ThemeFiles.Text("StateColours.HighContrast.xaml"));
 
         Assert.That(((SolidColorBrush)dictionary["SearchHighlightBrush"]).Color, Is.EqualTo(SystemColors.HighlightColor));
         Assert.That(((SolidColorBrush)dictionary["StateDoneBrush"]).Color, Is.EqualTo(SystemColors.WindowTextColor));

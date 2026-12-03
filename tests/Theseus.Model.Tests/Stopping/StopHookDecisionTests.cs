@@ -37,7 +37,7 @@ public class StopHookDecisionTests
     [Test]
     public void Deliver_DropsARequestThatHasBeenWaitingTooLong()
     {
-        var stale = Waiting() with { ExpiresUtc = Now.AddMinutes(-1) };
+        PendingStopRequest stale = Waiting() with { ExpiresUtc = Now.AddMinutes(-1) };
 
         Assert.That(StopHookDecision.Deliver(Input(), stale, Now), Is.Null,
             "a request from last night must not interrupt a session resumed this morning");

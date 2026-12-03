@@ -24,8 +24,8 @@ public class ProjectWindowClashTests
     [Test]
     public void AnAreaNamedLikeAReadableProjectsWindow_GetsItsOwnWindow()
     {
-        var area = WindowGroupName.For("theseus", Card("Project P"), readableProjects: Readable);
-        var project = WindowGroupName.For("theseus", Card("Dev", "p"), readableProjects: Readable);
+        string area = WindowGroupName.For("theseus", Card("Project P"), readableProjects: Readable);
+        string project = WindowGroupName.For("theseus", Card("Dev", "p"), readableProjects: Readable);
 
         Assert.That(project, Is.EqualTo("theseus-project-p"));
         Assert.That(area, Is.EqualTo("theseus-project-p-area"));

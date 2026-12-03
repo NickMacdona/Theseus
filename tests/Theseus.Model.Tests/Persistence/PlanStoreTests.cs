@@ -40,7 +40,7 @@ public class PlanStoreTests
     {
         Write("contact-forms", RealPlan);
 
-        var plan = _store.TryRead("contact-forms");
+        SessionPlan? plan = _store.TryRead("contact-forms");
 
         Assert.That(plan, Is.Not.Null);
         Assert.That(plan!.Order, Is.EqualTo(1));
@@ -109,7 +109,7 @@ public class PlanStoreTests
     [Test]
     public void Keys_IsEmptyWhenTheDirectoryDoesNotExistYet()
     {
-        var store = new PlanStore(Path.Combine(_directory, "not-created"));
+        PlanStore store = new PlanStore(Path.Combine(_directory, "not-created"));
 
         Assert.That(store.Keys(), Is.Empty);
     }
@@ -117,13 +117,13 @@ public class PlanStoreTests
     [Test]
     public void Write_RoundTripsAPlanThroughDisk()
     {
-        var plan = new SessionPlan(2, "Job queue migration", "#D68910", @"C:\work\repo",
+        SessionPlan plan = new SessionPlan(2, "Job queue migration", "#D68910", @"C:\work\repo",
             [@"C:\work\repo\JobDispatcher"], "3f2b1c40-9d5e-4a10-8b77-2c9e1d4a55aa",
             "2026-08-26T09:00:00", "Carry on.");
 
         _store.Write("job-queue", plan);
 
-        var read = _store.TryRead("job-queue");
+        SessionPlan? read = _store.TryRead("job-queue");
         Assert.That(read, Is.Not.Null);
         Assert.That(read! with { AddDirs = [], JiraKeys = [] }, Is.EqualTo(plan with { AddDirs = [], JiraKeys = [] }));
         Assert.That(read.AddDirs, Is.EqualTo(plan.AddDirs));

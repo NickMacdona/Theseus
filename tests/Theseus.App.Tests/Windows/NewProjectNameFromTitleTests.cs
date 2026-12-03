@@ -5,7 +5,7 @@ using Theseus.App;
 namespace Theseus.Tests.Windows;
 
 /// <summary>
-/// New project asks for the title first and makes the name from it, as a slug the user can change (Nigel, 2026-11-24):
+/// New project asks for the title first and makes the name from it, as a slug the user can change:
 /// a name changed by hand stays as it is, and a cleared name follows the title again.
 /// </summary>
 [TestFixture]

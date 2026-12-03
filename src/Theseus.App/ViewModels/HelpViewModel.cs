@@ -32,7 +32,7 @@ public sealed class HelpViewModel : ObservableObject
             return Site;
         }
 
-        var parts = page.Trim().Split('#', 2);
+        string[] parts = page.Trim().Split('#', 2);
 
         return parts.Length == 2 ? $"{Site}{parts[0]}.html#{parts[1]}" : $"{Site}{parts[0]}.html";
     }

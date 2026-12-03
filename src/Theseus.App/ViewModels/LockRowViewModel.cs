@@ -7,7 +7,7 @@ namespace Theseus.App.ViewModels;
 /// One resource on the locks panel: its capacity, every hold on it with how much it takes, and the queue of requests
 /// that need it. A request for several resources shows on each of them; a hold taken as <c>tests</c> shows on all three
 /// of its resources. Folded, it is one line: its name, its state with the holds and waits counts, and an amber mark when it
-/// waits on the owner; its queue folds on its own (Nigel, 2026-11-26).
+/// waits on the owner; its queue folds on its own.
 /// </summary>
 public sealed class LockRowViewModel : ObservableObject
 {
@@ -222,7 +222,7 @@ public sealed class LockRowViewModel : ObservableObject
             : $"{Name}: {(IsHeld ? $"held {HeldFor}" : "free")}{(Waiting.Count > 0 ? $", {Waiting.Count} waiting" : string.Empty)}";
 
     // A lock that waits on the owner stays folded and says so on its line: with real holds, unfolding every long one
-    // brought back the busy panel the folds exist to remove (decision, 2026-11-26).
+    // brought back the busy panel the folds exist to remove.
     private void UpdateState(int stoppedDeadlocks)
     {
         List<string> parts = [Holders.Count == 0 ? "free" : $"held by {Holders.Count}"];

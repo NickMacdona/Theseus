@@ -4,7 +4,7 @@ namespace Theseus.Model.Running;
 
 /// <summary>
 /// The mode a card runs in: its own, else its project's default, else headless for a verifier or scenario writer, whose
-/// work nobody watches, else a tab (Nigel, 2026-11-24).
+/// work nobody watches, else a tab.
 /// </summary>
 public static class RunModeChoice
 {
@@ -19,7 +19,7 @@ public static class RunModeChoice
             return own;
         }
 
-        if (workstream.Project is { } project && projectModes.TryGetValue(project, out var projectMode))
+        if (workstream.Project is { } project && projectModes.TryGetValue(project, out RunMode projectMode))
         {
             return projectMode;
         }

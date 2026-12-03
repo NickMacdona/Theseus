@@ -13,7 +13,7 @@ public class BoardSearchTests
 {
     private static BoardFixture Board()
     {
-        var fixture = new BoardFixture()
+        BoardFixture fixture = new BoardFixture()
             .With("bym-w7", area: "Dev").Retitle("bym-w7", "BYM MCP W7 - GUI parity, search-backed reads")
             .With("bym-w6", area: "Dev").Retitle("bym-w6", "BYM MCP W6 - GUI table reads")
             .With("theseus-search", column: "In progress", area: "Dev").Retitle("theseus-search", "Theseus finding cards")
@@ -31,7 +31,7 @@ public class BoardSearchTests
     [Test]
     public void Typing_FiltersAtOnce_SeveralWordsAllMatching()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         fixture.Board.Search.Text = "bym search";
 
@@ -41,7 +41,7 @@ public class BoardSearchTests
     [Test]
     public void NonMatchingCards_AreDimmed_NotRemoved()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         fixture.Board.Search.Text = "bym";
 
@@ -56,7 +56,7 @@ public class BoardSearchTests
     [Test]
     public void AMatchingCard_HasTheMatchedTextHighlighted()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         fixture.Board.Search.Text = "gdpr";
 
@@ -66,11 +66,11 @@ public class BoardSearchTests
     [Test]
     public void HideTheRest_HidesWhatDoesNotMatch_AndTurningItOffBringsItBack()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Search.Text = "bym";
 
         fixture.Board.Search.HideRest = true;
-        var hidden = fixture.Board.GridCards.Select(card => card.Key).Order().ToList();
+        List<string> hidden = fixture.Board.GridCards.Select(card => card.Key).Order().ToList();
         fixture.Board.Search.HideRest = false;
 
         Assert.Multiple(() =>
@@ -83,9 +83,9 @@ public class BoardSearchTests
     [Test]
     public void TheKeyProjectAreaJiraKeysBranchAndRepos_AreAllSearched()
     {
-        var fixture = Board().Sidecar("gdpr", sidecar => sidecar with { JiraKeys = ["DPO-17"] });
+        BoardFixture fixture = Board().Sidecar("gdpr", sidecar => sidecar with { JiraKeys = ["DPO-17"] });
         fixture.Board.Refresh();
-        var gdpr = CardOf(fixture, "gdpr");
+        WorkstreamCardViewModel gdpr = CardOf(fixture, "gdpr");
         gdpr.Repos = [new CardRepo(@"C:\work\privacy-site", "privacy-site", "user/consent-banner")];
 
         string[] Finds(string typed)
@@ -108,12 +108,12 @@ public class BoardSearchTests
     [Test]
     public void TheProject_IsSearched()
     {
-        var fixture = Board();
-        var card = CardOf(fixture, "theseus-search");
+        BoardFixture fixture = Board();
+        WorkstreamCardViewModel card = CardOf(fixture, "theseus-search");
         card.Workstream = card.Workstream with { Project = "Theseus" };
 
         fixture.Board.Search.Text = "theseus";
-        var withProject = Matched(fixture);
+        IReadOnlyList<string> withProject = Matched(fixture);
         card.Workstream = card.Workstream with { Title = "Other", Key = "other-key", Project = "Theseus" };
         fixture.Board.Regroup();
 
@@ -127,15 +127,15 @@ public class BoardSearchTests
     [Test]
     public void AFoldedRowOrColumn_HoldingAMatch_SaysSo_AndDrawsIt_WithoutUnfolding()
     {
-        var fixture = Board();
-        var dev = fixture.Board.Rows.Single(row => row.Area == "Dev");
-        var progress = fixture.Board.StageHeaders.Single(header => header.Stage == "In progress");
+        BoardFixture fixture = Board();
+        BoardRowViewModel dev = fixture.Board.Rows.Single(row => row.Area == "Dev");
+        StageHeaderViewModel progress = fixture.Board.StageHeaders.Single(header => header.Stage == "In progress");
         fixture.Board.ToggleRow(dev);
         fixture.Board.ToggleStage(progress);
 
         fixture.Board.Search.Text = "bym";
-        var devMatch = dev.MatchText;
-        var strip = dev.Matched.Select(item => item.Title).ToList();
+        string devMatch = dev.MatchText;
+        List<string> strip = dev.Matched.Select(item => item.Title).ToList();
         fixture.Board.Search.Text = "finding";
 
         Assert.Multiple(() =>
@@ -151,7 +151,7 @@ public class BoardSearchTests
     [Test]
     public void TheStatusBar_CountsTheMatches()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         fixture.Board.Search.Text = "bym";
 
@@ -161,12 +161,12 @@ public class BoardSearchTests
     [Test]
     public void NoMatch_SaysSo_AndOffersIncludeArchived_OnlyWhenAnArchivedCardWouldMatch()
     {
-        var fixture = Board().With("old-audit").Retitle("old-audit", "Old audit").Archive("old-audit");
+        BoardFixture fixture = Board().With("old-audit").Retitle("old-audit", "Old audit").Archive("old-audit");
         fixture.Board.Refresh();
 
         fixture.Board.Search.Text = "audit";
-        var offered = fixture.Board.Search.ShowsIncludeArchived;
-        var said = fixture.Board.Search.StatusText;
+        bool offered = fixture.Board.Search.ShowsIncludeArchived;
+        string said = fixture.Board.Search.StatusText;
         fixture.Board.Search.Text = "xyz";
 
         Assert.Multiple(() =>
@@ -180,7 +180,7 @@ public class BoardSearchTests
     [Test]
     public void IncludeArchived_ShowsTheArchive_KeepingTheSearch()
     {
-        var fixture = Board().With("old-audit").Retitle("old-audit", "Old audit").Archive("old-audit");
+        BoardFixture fixture = Board().With("old-audit").Retitle("old-audit", "Old audit").Archive("old-audit");
         fixture.Board.Refresh();
         fixture.Board.Search.Text = "audit";
 
@@ -196,13 +196,13 @@ public class BoardSearchTests
     [Test]
     public void Enter_SelectsTheFirstMatch_F3TheNext_ShiftF3TheOneBefore()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Search.Text = "bym";
-        var order = Matched(fixture);
+        IReadOnlyList<string> order = Matched(fixture);
 
-        var first = fixture.Board.StepMatch(forward: true);
-        var second = fixture.Board.StepMatch(forward: true);
-        var back = fixture.Board.StepMatch(forward: false);
+        IBoardCard? first = fixture.Board.StepMatch(forward: true);
+        IBoardCard? second = fixture.Board.StepMatch(forward: true);
+        IBoardCard? back = fixture.Board.StepMatch(forward: false);
 
         Assert.Multiple(() =>
         {
@@ -218,7 +218,7 @@ public class BoardSearchTests
     [Test]
     public void TheKeys_DoNothing_WithNoSearch()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         Assert.That(fixture.Board.StepMatch(forward: true), Is.Null);
     }
@@ -226,9 +226,9 @@ public class BoardSearchTests
     [Test]
     public void AProjectCard_MatchesThroughItsWorkstreams_AndSaysHowManyInside()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.KeepOutOfGrid = card => card.Key is "bym-w7" or "bym-w6";
-        var project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP") { MemberKeys = ["bym-w7", "bym-w6"] };
+        ProjectCardViewModel project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP") { MemberKeys = ["bym-w7", "bym-w6"] };
         fixture.Board.ShowProjects([project]);
 
         fixture.Board.Search.Text = "w7";
@@ -245,14 +245,14 @@ public class BoardSearchTests
     [Test]
     public void AProjectCard_MatchesThroughAVerifierOfItsCards()
     {
-        // "Verify: Theseus" found 0 of 69 (Nigel, 2026-11-23): a verifier is kept off the grid with its project's cards, but
+        // "Verify: Theseus" found 0 of 69: a verifier is kept off the grid with its project's cards, but
         // is not among the cards the project's pieces name, so neither it nor its project was found.
-        var fixture = Board().With("verify-w7", area: "Dev").Retitle("verify-w7", "Verify: BYM MCP W7");
+        BoardFixture fixture = Board().With("verify-w7", area: "Dev").Retitle("verify-w7", "Verify: BYM MCP W7");
         fixture.Board.Refresh();
-        var verifier = CardOf(fixture, "verify-w7");
+        WorkstreamCardViewModel verifier = CardOf(fixture, "verify-w7");
         verifier.Workstream = verifier.Workstream with { Project = "bym-mcp" };
         fixture.Board.KeepOutOfGrid = card => card.Key is "bym-w7" or "bym-w6" or "verify-w7";
-        var project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP") { MemberKeys = ["bym-w7", "bym-w6"] };
+        ProjectCardViewModel project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP") { MemberKeys = ["bym-w7", "bym-w6"] };
         fixture.Board.ShowProjects([project]);
 
         fixture.Board.Search.Text = "Verify: BYM";
@@ -269,13 +269,13 @@ public class BoardSearchTests
     [Test]
     public void AProjectCard_MatchesThroughItsScenarioWriter()
     {
-        // "nothing shows when I search for write holdout" (Nigel, 2026-11-26): no project file names a writer, so it carried
+        // "nothing shows when I search for write holdout": no project file names a writer, so it carried
         // no project and its project card was never found through it.
-        var fixture = Board().With("writer", area: "Dev").Retitle("writer", "Write scenarios for BYM MCP");
+        BoardFixture fixture = Board().With("writer", area: "Dev").Retitle("writer", "Write scenarios for BYM MCP");
         fixture.Board.Refresh();
         CardOf(fixture, "writer").ProjectOfRole = "bym-mcp";
         fixture.Board.KeepOutOfGrid = card => card.Key is "bym-w7" or "bym-w6";
-        var project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP") { MemberKeys = ["bym-w7", "bym-w6"] };
+        ProjectCardViewModel project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP") { MemberKeys = ["bym-w7", "bym-w6"] };
         fixture.Board.ShowProjects([project]);
 
         fixture.Board.Search.Text = "write scenarios";
@@ -291,8 +291,8 @@ public class BoardSearchTests
     [Test]
     public void AProjectCard_MatchesOnItsOwnTitle()
     {
-        var fixture = Board();
-        var project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP");
+        BoardFixture fixture = Board();
+        ProjectCardViewModel project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP");
         fixture.Board.ShowProjects([project]);
 
         fixture.Board.Search.Text = "buildyour";
@@ -308,8 +308,8 @@ public class BoardSearchTests
     [Test]
     public void AProjectCardThatDoesNotMatch_IsDimmed()
     {
-        var fixture = Board();
-        var project = new ProjectCardViewModel("other", "Other project");
+        BoardFixture fixture = Board();
+        ProjectCardViewModel project = new ProjectCardViewModel("other", "Other project");
         fixture.Board.ShowProjects([project]);
 
         fixture.Board.Search.Text = "gdpr";
@@ -324,7 +324,7 @@ public class BoardSearchTests
     [Test]
     public void TheTitleLine_SaysTheBoardIsFiltered()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         fixture.Board.Search.Text = "bym";
 
@@ -334,8 +334,8 @@ public class BoardSearchTests
     [Test]
     public void Clear_RestoresTheBoardExactlyAsBefore()
     {
-        var fixture = Board();
-        var before = fixture.Board.GridCards.Select(card => card.Key).ToList();
+        BoardFixture fixture = Board();
+        List<string> before = fixture.Board.GridCards.Select(card => card.Key).ToList();
         fixture.Board.Search.Text = "bym";
         fixture.Board.Search.HideRest = true;
 
@@ -355,7 +355,7 @@ public class BoardSearchTests
     [Test]
     public void Clear_IsDisabledWithAReason_WhenNothingIsOn()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         Assert.Multiple(() =>
         {
@@ -367,11 +367,11 @@ public class BoardSearchTests
     [Test]
     public void TheSearch_IsNotRemembered_ButItsHistoryIsKeptForTheRun()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Search.Text = "bym";
         fixture.Board.Search.Remember();
 
-        var reopened = fixture.Reopen();
+        BoardViewModel reopened = fixture.Reopen();
 
         Assert.Multiple(() =>
         {
@@ -384,8 +384,8 @@ public class BoardSearchTests
     [Test]
     public void WhoeverHearsTheFilterChange_ReadsTheNewMatches()
     {
-        var fixture = Board();
-        var heard = new List<bool>();
+        BoardFixture fixture = Board();
+        List<bool> heard = new List<bool>();
         fixture.Board.Search.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(BoardSearchViewModel.Filter))
@@ -403,13 +403,13 @@ public class BoardSearchTests
     [Test]
     public void RememberingASearch_MovesItsEntry_NeverEmptyingTheList()
     {
-        var fixture = Board();
-        var search = fixture.Board.Search;
+        BoardFixture fixture = Board();
+        BoardSearchViewModel search = fixture.Board.Search;
         search.Text = "one";
         search.Remember();
         search.Text = "two";
         search.Remember();
-        var emptied = false;
+        bool emptied = false;
         search.History.CollectionChanged += (_, e) => emptied |= e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset;
 
         search.Text = "one";
@@ -426,7 +426,7 @@ public class BoardSearchTests
     [Test]
     public void CtrlEnter_OpensNothing_OnceTheOwnerHasSelectedAnotherCard()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Search.Text = "bym";
         fixture.Board.StepMatch(forward: true);
 
@@ -438,9 +438,9 @@ public class BoardSearchTests
     [Test]
     public void CtrlEnter_OpensTheSameCard_AfterARefreshReordersTheMatches()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Search.Text = "bym";
-        var first = fixture.Board.StepMatch(forward: true);
+        IBoardCard? first = fixture.Board.StepMatch(forward: true);
 
         fixture.Board.Refresh();
 
@@ -450,9 +450,9 @@ public class BoardSearchTests
     [Test]
     public void Clear_TurnsHideTheRestOffToo_AndIsOfferedWhileItIsOn()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Search.HideRest = true;
-        var offered = fixture.Board.Search.ClearCommand.CanExecute(null);
+        bool offered = fixture.Board.Search.ClearCommand.CanExecute(null);
 
         fixture.Board.Search.Clear();
 
@@ -466,7 +466,7 @@ public class BoardSearchTests
     [Test]
     public void ARefresh_KeepsTheSearchApplied()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Search.Text = "gdpr";
 
         fixture.Board.Refresh();

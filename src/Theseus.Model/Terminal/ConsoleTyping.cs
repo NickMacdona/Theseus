@@ -30,8 +30,8 @@ public static class ConsoleTyping
     /// <summary>Types <paramref name="line"/> and Enter into the console of process <paramref name="processId"/>.</summary>
     public static ConsoleTypingOutcome TypeLine(int processId, string line)
     {
-        var keys = ConsoleKeystrokes.ForLine(line);
-        var records = keys.Select(Record).ToArray();
+        IReadOnlyList<ConsoleKeystroke> keys = ConsoleKeystrokes.ForLine(line);
+        InputRecord[] records = keys.Select(Record).ToArray();
 
         lock (Gate)
         {
@@ -68,7 +68,7 @@ public static class ConsoleTyping
 
         try
         {
-            var input = CreateFileW("CONIN$", GenericReadWrite, ShareReadWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
+            nint input = CreateFileW("CONIN$", GenericReadWrite, ShareReadWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
 
             if (input == InvalidHandle)
             {
@@ -79,7 +79,7 @@ public static class ConsoleTyping
 
             try
             {
-                var written = WriteConsoleInputW(input, records, (uint)records.Length, out var count) ? count : 0;
+                uint written = WriteConsoleInputW(input, records, (uint)records.Length, out uint count) ? count : 0;
 
                 return written == records.Length ? ConsoleTypingOutcome.Sent : ConsoleTypingOutcome.PartlyWritten;
             }

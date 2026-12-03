@@ -26,7 +26,7 @@ public class LauncherKitTests
     [Test]
     public void Prepare_RunsTheLauncherFromSomewhereTheInstallerWillNotBeReplacing()
     {
-        var prepared = LauncherKit.Prepare(Installed(), _kits);
+        string prepared = LauncherKit.Prepare(Installed(), _kits);
 
         Assert.That(prepared, Does.StartWith(_kits));
         Assert.That(File.Exists(prepared), Is.True);
@@ -35,8 +35,8 @@ public class LauncherKitTests
     [Test]
     public void Prepare_TakesTheFilesTheLauncherNeedsAndNotOnlyTheExecutable()
     {
-        var prepared = LauncherKit.Prepare(Installed(), _kits);
-        var directory = Path.GetDirectoryName(prepared)!;
+        string prepared = LauncherKit.Prepare(Installed(), _kits);
+        string directory = Path.GetDirectoryName(prepared)!;
 
         Assert.That(File.Exists(Path.Combine(directory, "Theseus.Model.dll")), Is.True);
         Assert.That(File.Exists(Path.Combine(directory, "Theseus.Launcher.runtimeconfig.json")), Is.True);
@@ -48,7 +48,7 @@ public class LauncherKitTests
         Directory.CreateDirectory(Path.Combine(_installation, "runtimes", "win-x64"));
         File.WriteAllText(Path.Combine(_installation, "runtimes", "win-x64", "native.dll"), "native");
 
-        var directory = Path.GetDirectoryName(LauncherKit.Prepare(Installed(), _kits))!;
+        string directory = Path.GetDirectoryName(LauncherKit.Prepare(Installed(), _kits))!;
 
         Assert.That(File.Exists(Path.Combine(directory, "runtimes", "win-x64", "native.dll")), Is.True);
     }
@@ -56,8 +56,8 @@ public class LauncherKitTests
     [Test]
     public void Prepare_CopiesOncePerBuildRatherThanOncePerSession()
     {
-        var first = LauncherKit.Prepare(Installed(), _kits);
-        var marker = Path.Combine(Path.GetDirectoryName(first)!, "witness.txt");
+        string first = LauncherKit.Prepare(Installed(), _kits);
+        string marker = Path.Combine(Path.GetDirectoryName(first)!, "witness.txt");
 
         File.WriteAllText(marker, "still here");
 
@@ -68,12 +68,12 @@ public class LauncherKitTests
     [Test]
     public void Prepare_ReplacesTheKitWhenTheInstallationHasBeenUpgraded()
     {
-        var first = LauncherKit.Prepare(Installed(), _kits);
+        string first = LauncherKit.Prepare(Installed(), _kits);
 
         Directory.Delete(_installation, recursive: true);
         Directory.CreateDirectory(_installation);
 
-        var second = LauncherKit.Prepare(Installed(version: "2026.08.27.1"), _kits);
+        string second = LauncherKit.Prepare(Installed(version: "2026.08.27.1"), _kits);
 
         Assert.That(second, Is.Not.EqualTo(first));
         Assert.That(File.Exists(second), Is.True);
@@ -95,8 +95,8 @@ public class LauncherKitTests
     [Test]
     public void Prepare_CopiesAgainWhenAnEarlierAttemptWasCutShort()
     {
-        var prepared = LauncherKit.Prepare(Installed(), _kits);
-        var directory = Path.GetDirectoryName(prepared)!;
+        string prepared = LauncherKit.Prepare(Installed(), _kits);
+        string directory = Path.GetDirectoryName(prepared)!;
 
         File.Delete(Path.Combine(directory, ".complete"));
         File.WriteAllText(Path.Combine(directory, "Theseus.Model.dll"), "truncated");
@@ -109,14 +109,14 @@ public class LauncherKitTests
     [Test]
     public void Prepare_FallsBackToTheInstalledLauncherRatherThanLeavingStartDead()
     {
-        var missing = Path.Combine(_installation, "Theseus.Launcher.exe");
+        string missing = Path.Combine(_installation, "Theseus.Launcher.exe");
 
         Assert.That(LauncherKit.Prepare(missing, _kits), Is.EqualTo(missing));
     }
 
     private string Installed(string version = "2026.08.26.1")
     {
-        var launcher = Path.Combine(_installation, "Theseus.Launcher.exe");
+        string launcher = Path.Combine(_installation, "Theseus.Launcher.exe");
 
         if (!File.Exists(launcher) || File.ReadAllText(launcher) != version)
         {
@@ -132,8 +132,8 @@ public class LauncherKitTests
     [Test]
     public void Prepare_LeavesTheKitOfABuildASessionIsStillRunningFrom()
     {
-        var first = LauncherKit.Prepare(Installed(), _kits);
-        var directory = Path.GetDirectoryName(first)!;
+        string first = LauncherKit.Prepare(Installed(), _kits);
+        string directory = Path.GetDirectoryName(first)!;
 
         Upgrade();
 
@@ -147,7 +147,7 @@ public class LauncherKitTests
     [Test]
     public void Prepare_ClearsAwayAKitOnceNothingIsRunningFromIt()
     {
-        var first = LauncherKit.Prepare(Installed(), _kits);
+        string first = LauncherKit.Prepare(Installed(), _kits);
 
         Upgrade();
 
@@ -159,11 +159,11 @@ public class LauncherKitTests
     [Test]
     public void Prepare_LeavesAKitWholeWhenAFileInItCannotEvenBeMoved()
     {
-        var first = LauncherKit.Prepare(Installed(), _kits);
-        var directory = Path.GetDirectoryName(first)!;
-        var held = Path.Combine(directory, "Theseus.Model.dll");
+        string first = LauncherKit.Prepare(Installed(), _kits);
+        string directory = Path.GetDirectoryName(first)!;
+        string held = Path.Combine(directory, "Theseus.Model.dll");
 
-        using var _ = new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using FileStream _ = new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.Read);
 
         Upgrade();
 

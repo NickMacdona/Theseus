@@ -40,7 +40,7 @@ public sealed class StopRequestStore : IStopRequestStore
         }
 
         // Asking again while the request still waits is the same stop: it keeps the moment it was first asked, so
-        // its figures run from the first press (resumed-stop rule 4, Nigel 2026-11-18). Unless the waiting request
+        // its figures run from the first press. Unless the waiting request
         // was asked before the session now running started: that was an earlier run's stop, never delivered, and
         // keeping its time would make the close step take this stop for an earlier process's (fix pass 2, G3).
         if (Waiting(request.SessionId) is { } waiting)
@@ -112,7 +112,7 @@ public sealed class StopRequestStore : IStopRequestStore
             return null;
         }
 
-        var request = Parse(delivered);
+        PendingStopRequest? request = Parse(delivered);
 
         if (request is null || deliveredUtc is not { } when)
         {
@@ -123,7 +123,7 @@ public sealed class StopRequestStore : IStopRequestStore
         // note when must never stop the session being told, so nothing thrown here escapes. It is written
         // whole (AtomicFile), so Theseus never reads half of it, and only while the file is still there, so a
         // request Theseus has just removed is not written back.
-        var stamped = request with { DeliveredUtc = when };
+        PendingStopRequest stamped = request with { DeliveredUtc = when };
 
         try
         {
@@ -149,7 +149,7 @@ public sealed class StopRequestStore : IStopRequestStore
     /// <inheritdoc />
     public IReadOnlyList<PendingStopRequest> Pending()
     {
-        var directory = Path.Combine(_root, StopRequestPath.PendingFolder);
+        string directory = Path.Combine(_root, StopRequestPath.PendingFolder);
 
         if (!Directory.Exists(directory))
         {
@@ -171,7 +171,7 @@ public sealed class StopRequestStore : IStopRequestStore
     /// <inheritdoc />
     public IReadOnlyList<PendingStopRequest> Handed()
     {
-        var directory = Path.Combine(_root, StopRequestPath.DeliveredFolder);
+        string directory = Path.Combine(_root, StopRequestPath.DeliveredFolder);
 
         if (!Directory.Exists(directory))
         {
@@ -226,9 +226,9 @@ public sealed class StopRequestStore : IStopRequestStore
     /// <inheritdoc />
     public int Sweep(DateTimeOffset now, Func<PendingStopRequest, bool>? finished = null)
     {
-        var gone = 0;
+        int gone = 0;
 
-        foreach (var stale in Pending().Where(request => request.ExpiresUtc <= now))
+        foreach (PendingStopRequest? stale in Pending().Where(request => request.ExpiresUtc <= now))
         {
             if (Cancel(stale.SessionId))
             {
@@ -240,7 +240,7 @@ public sealed class StopRequestStore : IStopRequestStore
         // Delivered requests expire too. Sweeping only the waiting ones left them on disk
         // indefinitely - one here was five days old and still armed - so a session that was never
         // successfully told to exit stayed a target for every Theseus that started afterwards.
-        foreach (var stale in Handed().Where(request => request.ExpiresUtc <= now))
+        foreach (PendingStopRequest? stale in Handed().Where(request => request.ExpiresUtc <= now))
         {
             if (Retire(stale.SessionId))
             {

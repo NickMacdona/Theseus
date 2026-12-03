@@ -17,19 +17,19 @@ public static class StandupMarkdown
     {
         ArgumentNullException.ThrowIfNull(report);
 
-        var text = new StringBuilder();
+        StringBuilder text = new StringBuilder();
         text.AppendLine($"# {Escape(StandupText.Title(report))}").AppendLine().AppendLine(Escape(StandupText.Since(report)));
 
-        foreach (var notice in report.Notices)
+        foreach (StandupLine notice in report.Notices)
         {
             text.AppendLine().AppendLine($"> {Escape(notice.Text)}");
         }
 
-        foreach (var project in report.Projects.Where(project => project.Moved))
+        foreach (StandupProject? project in report.Projects.Where(project => project.Moved))
         {
             text.AppendLine().AppendLine($"## {Escape(project.Title)}");
 
-            foreach (var item in project.Items)
+            foreach (StandupItem item in project.Items)
             {
                 Item(text, item, "###");
             }
@@ -38,20 +38,20 @@ public static class StandupMarkdown
             {
                 text.AppendLine().AppendLine($"### {StandupProject.UntrackedTitle}");
 
-                foreach (var item in project.Untracked)
+                foreach (StandupItem item in project.Untracked)
                 {
                     Item(text, item, "####");
                 }
             }
         }
 
-        var summary = report.Projects.SelectMany(project => project.Summary).ToList();
+        List<StandupLine> summary = report.Projects.SelectMany(project => project.Summary).ToList();
 
         if (summary.Count > 0)
         {
             text.AppendLine().AppendLine("## Summary").AppendLine();
 
-            foreach (var line in summary)
+            foreach (StandupLine? line in summary)
             {
                 text.AppendLine($"- {Escape(line.Text)}");
             }
@@ -62,10 +62,10 @@ public static class StandupMarkdown
 
     private static void Item(StringBuilder text, StandupItem item, string level)
     {
-        var label = item.Heading.Url is { } url ? $"[{Escape(item.Heading.Label)}]({url})" : Escape(item.Heading.Label);
+        string label = item.Heading.Url is { } url ? $"[{Escape(item.Heading.Label)}]({url})" : Escape(item.Heading.Label);
         text.AppendLine().AppendLine(item.Heading.Title is null ? $"{level} {label}" : $"{level} {label}: {Escape(item.Heading.Title)}").AppendLine();
 
-        foreach (var line in (item.Now is null ? [] : new[] { item.Now }).Concat(item.Objectives))
+        foreach (StandupLine? line in (item.Now is null ? [] : new[] { item.Now }).Concat(item.Objectives))
         {
             text.AppendLine($"{Escape(line.Text)}  ");
         }
@@ -75,9 +75,9 @@ public static class StandupMarkdown
             text.AppendLine();
         }
 
-        foreach (var part in item.Parts)
+        foreach (StandupPart part in item.Parts)
         {
-            foreach (var line in part.Lines)
+            foreach (StandupLine line in part.Lines)
             {
                 text.AppendLine(part.Name is null ? $"- {Escape(line.Text)}" : $"- **{Escape(part.Name)}:** {Escape(line.Text)}");
             }
@@ -86,9 +86,9 @@ public static class StandupMarkdown
 
     private static string Escape(string text)
     {
-        var escaped = new StringBuilder(text.Length);
+        StringBuilder escaped = new StringBuilder(text.Length);
 
-        foreach (var character in text)
+        foreach (char character in text)
         {
             if (character is '\\' or '`' or '*' or '_' or '[' or ']' or '<' or '>' or '#')
             {

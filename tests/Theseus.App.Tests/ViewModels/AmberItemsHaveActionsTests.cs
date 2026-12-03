@@ -42,7 +42,7 @@ public class AmberItemsHaveActionsTests
     [Test]
     public void EveryAmberItem_HasAnAnswerThatDoesSomething()
     {
-        foreach (var view in Views())
+        foreach (ProjectViewModel view in Views())
         {
             IEnumerable<WaitItemViewModel> amber =
             [
@@ -58,13 +58,13 @@ public class AmberItemsHaveActionsTests
     public void AWaitWhoseAnswersCannotBeCarriedOut_OffersItsWork_SoTheBoardAndTheBandAgree()
     {
         string? named = null;
-        var view = _views.BuildYourMarket(otherWaits: pieces =>
+        ProjectViewModel view = _views.BuildYourMarket(otherWaits: pieces =>
         {
             named = pieces.First(piece => piece.IsCurrentPiece).Name;
 
             return [new WaitItem(WaitKind.CheckCannotRun, "The check cannot run.", [named]) { Subject = "A build" }];
         });
-        var line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.CheckCannotRun);
+        WaitItemViewModel line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.CheckCannotRun);
 
         Assert.That(line.Answers.Select(answer => answer.Label), Is.EqualTo(new[] { "Show its work" }));
         Assert.That(view.Waits, Has.Count.EqualTo(view.Overview.Waits.Count), "the band counts what the board and the sentence count");
@@ -73,7 +73,7 @@ public class AmberItemsHaveActionsTests
     [Test]
     public void AWaitNothingCanAnswer_IsNotShown_AndTheBandCountsOnlyWhatItShows()
     {
-        var view = _views.BuildYourMarket(otherWaits: _ => [new WaitItem(WaitKind.ConfirmReport, "A check reported.", [])]);
+        ProjectViewModel view = _views.BuildYourMarket(otherWaits: _ => [new WaitItem(WaitKind.ConfirmReport, "A check reported.", [])]);
 
         Assert.That(view.Waits.Select(line => line.Item.Kind), Has.No.Member(WaitKind.ConfirmReport), "a report with no card cannot be opened");
         Assert.That(view.WaitsHeading, Is.EqualTo($"◆ Waits for you ({view.Waits.Count})"));
@@ -82,7 +82,7 @@ public class AmberItemsHaveActionsTests
     [Test]
     public void AnAnswerOnItsWay_IsSaidUnderTheBand_NotInIt()
     {
-        var view = _views.BuildYourMarket(underway: ["Checking one build…"]);
+        ProjectViewModel view = _views.BuildYourMarket(underway: ["Checking one build…"]);
 
         Assert.That(view.Waits.Select(line => line.Item.Kind), Has.No.Member(WaitKind.Delivering));
         Assert.That(view.UnderwayText, Does.Contain("Checking one build"));

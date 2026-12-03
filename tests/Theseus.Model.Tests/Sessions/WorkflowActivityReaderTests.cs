@@ -29,7 +29,7 @@ public class WorkflowActivityReaderTests
     {
         Journal("wf_8729a217-6ed", started: 33, finished: 12);
 
-        var activity = _reader.Read(SessionId)!;
+        WorkflowActivity activity = _reader.Read(SessionId)!;
 
         Assert.That(activity.RunId, Is.EqualTo("wf_8729a217-6ed"));
         Assert.That(activity.Started, Is.EqualTo(33));
@@ -58,10 +58,10 @@ public class WorkflowActivityReaderTests
     [Test]
     public void Silence_MeasuresHowLongTheJournalHasStoodStill()
     {
-        var written = DateTimeOffset.UtcNow.AddMinutes(-40);
+        DateTimeOffset written = DateTimeOffset.UtcNow.AddMinutes(-40);
         Journal("wf_stalled", started: 33, finished: 12, written: written);
 
-        var activity = _reader.Read(SessionId)!;
+        WorkflowActivity activity = _reader.Read(SessionId)!;
 
         Assert.That(activity.Silence(DateTimeOffset.UtcNow).TotalMinutes, Is.EqualTo(40).Within(2),
             "a run whose agents are all outstanding looks the same as one killed mid-flight");
@@ -85,11 +85,11 @@ public class WorkflowActivityReaderTests
     [Test]
     public void Read_CanCountAJournalThatIsBeingWrittenTo()
     {
-        var path = Path.Combine(_runs, "wf_live", "journal.jsonl");
+        string path = Path.Combine(_runs, "wf_live", "journal.jsonl");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, Lines(4, 1));
 
-        using var held = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+        using FileStream held = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
 
         Assert.That(_reader.Read(SessionId)!.Started, Is.EqualTo(4),
             "the workflow holds the journal open for the whole run");
@@ -97,7 +97,7 @@ public class WorkflowActivityReaderTests
 
     private void Journal(string runId, int started, int finished, DateTimeOffset? written = null)
     {
-        var path = Path.Combine(_runs, runId, "journal.jsonl");
+        string path = Path.Combine(_runs, runId, "journal.jsonl");
 
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, Lines(started, finished));
@@ -110,7 +110,7 @@ public class WorkflowActivityReaderTests
 
     private static string Lines(int started, int finished)
     {
-        var lines = Enumerable.Repeat("""{"type":"started","key":"v2:abc","agentId":"a1"}""", started)
+        IEnumerable<string> lines = Enumerable.Repeat("""{"type":"started","key":"v2:abc","agentId":"a1"}""", started)
             .Concat(Enumerable.Repeat("""{"type":"result","key":"v2:abc","agentId":"a1","result":{}}""", finished));
 
         return string.Join(Environment.NewLine, lines) + Environment.NewLine;
@@ -122,7 +122,7 @@ public class WorkflowActivityReaderTests
         Journal("wf_over", started: 10, finished: 9);
         Summary("wf_over");
 
-        var activity = _reader.Read(SessionId)!;
+        WorkflowActivity activity = _reader.Read(SessionId)!;
 
         Assert.That(activity.InFlight, Is.True, "the gap outlives the run that left it");
         Assert.That(activity.IsRunning(DateTimeOffset.UtcNow), Is.False,
@@ -157,7 +157,7 @@ public class WorkflowActivityReaderTests
 
     private void Summary(string runId)
     {
-        var session = Path.Combine(_root, "C--dev-work", SessionId);
+        string session = Path.Combine(_root, "C--dev-work", SessionId);
 
         Directory.CreateDirectory(Path.Combine(session, "workflows"));
         File.WriteAllText(Path.Combine(session, "workflows", $"{runId}.json"), """{"status":"killed"}""");

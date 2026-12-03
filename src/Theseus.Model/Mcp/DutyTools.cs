@@ -7,7 +7,7 @@ namespace Theseus.Model.Mcp;
 
 /// <summary>
 /// set_duty, duties, pause_duty and end_duty: a session asks Theseus to give a card an instruction on a cadence instead of
-/// running a loop in its own tab (Nigel, 2026-11-24). A session may act on its own card and on the cards start_workstream
+/// running a loop in its own tab. A session may act on its own card and on the cards start_workstream
 /// lets it act on; a duty the owner set is his alone to change.
 /// </summary>
 public sealed class DutyTools
@@ -109,7 +109,7 @@ public sealed class DutyTools
                 : $"{Named(arguments)} is not a card you may set duties on: your own card, and those workstreams lists.", true);
         }
 
-        var name = Text(arguments["name"]);
+        string? name = Text(arguments["name"]);
 
         if (name is null)
         {
@@ -126,8 +126,8 @@ public sealed class DutyTools
 
     private (string, bool) Set(McpSession session, BoardSnapshotCard card, string name, JsonObject arguments)
     {
-        var every = Text(arguments["every"]);
-        var at = Text(arguments["at"]);
+        string? every = Text(arguments["every"]);
+        string? at = Text(arguments["at"]);
         DutyCadence cadence;
 
         if (every is not null && at is null)
@@ -168,14 +168,14 @@ public sealed class DutyTools
             return ("Only a card in a project can end on a criterion.", true);
         }
 
-        var existing = _book.Find(card.Key, name);
-        var cap = arguments["daily_cap"] is JsonValue capValue && capValue.TryGetValue<int>(out var number) ? number : existing?.DailyRunCap;
-        var through = arguments["through_quiet_hours"] is JsonValue quiet && quiet.TryGetValue<bool>(out var flag)
+        Duty? existing = _book.Find(card.Key, name);
+        int? cap = arguments["daily_cap"] is JsonValue capValue && capValue.TryGetValue<int>(out int number) ? number : existing?.DailyRunCap;
+        bool through = arguments["through_quiet_hours"] is JsonValue quiet && quiet.TryGetValue<bool>(out bool flag)
             ? flag
             : existing?.ThroughQuietHours ?? false;
-        var resumes = existing?.PausedBy is { } by && !string.Equals(by, Duty.Owner, StringComparison.Ordinal)
+        bool resumes = existing?.PausedBy is { } by && !string.Equals(by, Duty.Owner, StringComparison.Ordinal)
                                                    && !string.Equals(by, Duty.Theseus, StringComparison.Ordinal);
-        var (duty, updated, refusal) = _book.Set(card.Key, name, Text(arguments["instruction"]) ?? string.Empty, cadence, end,
+        (Duty? duty, bool updated, string? refusal) = _book.Set(card.Key, name, Text(arguments["instruction"]) ?? string.Empty, cadence, end,
             session.WorkstreamKey, cap, through);
 
         if (refusal is not null)
@@ -188,7 +188,7 @@ public sealed class DutyTools
             duty = _book.Resume(duty!.Id) ?? duty;
         }
 
-        var verb = updated ? "Changed" : "Set";
+        string verb = updated ? "Changed" : "Set";
 
         _record(card.Key, $"{verb} duty \"{duty!.Name}\" ({duty.Cadence.Describe()}) by {session.WorkstreamTitle}");
 
@@ -229,31 +229,31 @@ public sealed class DutyTools
 
     private (string, bool) List(JsonObject arguments, BoardSnapshot board, IReadOnlyList<BoardSnapshotCard> allowed)
     {
-        var named = Named(arguments);
-        var cards = named is null
+        string? named = Named(arguments);
+        IReadOnlyList<BoardSnapshotCard> cards = named is null
             ? allowed
             : [.. allowed.Where(card => string.Equals(card.Key, named, StringComparison.OrdinalIgnoreCase) || SameTitle(card, named))];
-        var lines = cards.SelectMany(card => _book.For(card.Key).Select(duty => Line(card, duty))).ToList();
+        List<string> lines = cards.SelectMany(card => _book.For(card.Key).Select(duty => Line(card, duty))).ToList();
 
         return (lines.Count == 0 ? "No duties on the cards you may act on." : string.Join(Environment.NewLine, lines), false);
     }
 
     private string Line(BoardSnapshotCard card, Duty duty)
     {
-        var state = duty.IsPaused ? $"paused: {duty.PauseReason ?? (duty.PausedBy == Duty.Owner ? "by the user" : duty.PausedBy)}"
+        string state = duty.IsPaused ? $"paused: {duty.PauseReason ?? (duty.PausedBy == Duty.Owner ? "by the user" : duty.PausedBy)}"
             : duty.State.Waiting is { } waiting ? $"waiting: {waiting}"
             : $"next {Time(duty.State.NextDueUtc)}";
-        var last = duty.State.LastRunUtc is { } at ? $"; last {Time(at)}, {DutyPrompt.Word(duty.State.LastOutcome)}" : string.Empty;
-        var by = duty.IsOwners ? "the user" : duty.SetBy;
+        string last = duty.State.LastRunUtc is { } at ? $"; last {Time(at)}, {DutyPrompt.Word(duty.State.LastOutcome)}" : string.Empty;
+        string? by = duty.IsOwners ? "the user" : duty.SetBy;
 
         return $"{card.Workstream.Title} ({card.Key}): \"{duty.Name}\", {duty.Cadence.Describe()}, {state}{last}; set by {by}. {duty.FirstLine()}";
     }
 
     private static BoardSnapshotCard? Card(JsonObject arguments, McpSession session, BoardSnapshot board, IReadOnlyList<BoardSnapshotCard> allowed)
     {
-        var named = Named(arguments) ?? session.WorkstreamKey;
-        var byKey = allowed.FirstOrDefault(card => string.Equals(card.Key, named, StringComparison.OrdinalIgnoreCase));
-        var byTitle = allowed.Where(card => SameTitle(card, named)).ToList();
+        string named = Named(arguments) ?? session.WorkstreamKey;
+        BoardSnapshotCard? byKey = allowed.FirstOrDefault(card => string.Equals(card.Key, named, StringComparison.OrdinalIgnoreCase));
+        List<BoardSnapshotCard> byTitle = allowed.Where(card => SameTitle(card, named)).ToList();
 
         return byKey ?? (byTitle.Count == 1 ? byTitle[0] : null);
     }
@@ -269,7 +269,7 @@ public sealed class DutyTools
     private static string Why(string? why) => string.IsNullOrWhiteSpace(why) ? string.Empty : $": {why.Trim()}";
 
     private static string? Text(JsonNode? node) =>
-        node is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null;
+        node is JsonValue value && value.TryGetValue<string>(out string? text) && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null;
 
     private static JsonObject Tool(string name, string description, JsonObject properties, params string[] required) => new()
     {

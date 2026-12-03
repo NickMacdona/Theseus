@@ -2,7 +2,7 @@ namespace Theseus.Model.Links;
 
 /// <summary>
 /// What a Chains row says about its card, in one mark and word, so a greyed Focus is no longer the only sign that a card
-/// is inactive (chains-panel-at-scale criterion 12, Nigel 2026-11-25). Listed in the order they are tried.
+/// is inactive. Listed in the order they are tried.
 /// </summary>
 public enum ChainRowState
 {

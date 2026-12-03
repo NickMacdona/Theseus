@@ -1,6 +1,6 @@
 namespace Theseus.Model.Settings;
 
-/// <summary>What the board's rows show (Nigel, 2026-10-30, Option E: View > Rows by).</summary>
+/// <summary>What the board's rows show.</summary>
 public enum BoardRowsBy
 {
     /// <summary>The kind of work: the configured areas. Cards can be dragged between them.</summary>

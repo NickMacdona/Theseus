@@ -1,10 +1,11 @@
 using Theseus.Model.Locks;
 using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// Stop the project and Start the project (project-view-as-tabs, Nigel 2026-11-26). They are on the project card's ▶ and ■,
+/// Stop the project and Start the project. They are on the project card's ▶ and ■,
 /// the project's tab, the toolbar and the Project menu. They are the owner's alone: no session tool reaches them.
 /// </summary>
 public sealed partial class ShellViewModel
@@ -46,12 +47,12 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void RefreshStopping(IReadOnlyList<ProjectCardViewModel> projects)
     {
-        var stopper = Stopper;
-        var settings = _settings.Read();
+        ProjectStopper stopper = Stopper;
+        TheseusSettings settings = _settings.Read();
 
         if (settings.StoppedProjects.Count > 0)
         {
-            foreach (var project in projects)
+            foreach (ProjectCardViewModel project in projects)
             {
                 stopper.ReleaseDue(project.Name, project.MemberKeys);
             }

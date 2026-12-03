@@ -3,7 +3,7 @@ using Theseus.Model.Launching;
 namespace Theseus.Tests.Launching;
 
 /// <summary>
-/// One card started twice never opens a second session (git-22, 2026-11-23): a launch stays in flight from its ticket until
+/// One card started twice never opens a second session: a launch stays in flight from its ticket until
 /// its run ends, which covers the time its tab waits at Claude Code's question about trusting the folder, when no session
 /// is registered yet and the board's own check sees nothing running.
 /// </summary>
@@ -13,7 +13,7 @@ public class LaunchesInFlightTests
     [Test]
     public void ALaunch_IsInFlight_UntilItsRunEnds()
     {
-        var launches = new LaunchesInFlight();
+        LaunchesInFlight launches = new LaunchesInFlight();
 
         launches.Began("verify-close-step", "ticket-1");
 
@@ -27,7 +27,7 @@ public class LaunchesInFlightTests
     [Test]
     public void AnEndForAnotherTicket_LeavesTheLaunchInFlight()
     {
-        var launches = new LaunchesInFlight();
+        LaunchesInFlight launches = new LaunchesInFlight();
         launches.Began("verify-close-step", "ticket-2");
 
         launches.Ended("ticket-1");
@@ -39,7 +39,7 @@ public class LaunchesInFlightTests
     [Test]
     public void OtherCards_AreNotInFlight()
     {
-        var launches = new LaunchesInFlight();
+        LaunchesInFlight launches = new LaunchesInFlight();
         launches.Began("verify-close-step", "ticket-1");
 
         Assert.That(launches.IsInFlight("close-step"), Is.False);

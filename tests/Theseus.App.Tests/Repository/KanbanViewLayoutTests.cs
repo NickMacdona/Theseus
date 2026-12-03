@@ -36,13 +36,13 @@ public class KanbanViewLayoutTests
 
     private (KanbanView View, KanbanViewModel Kanban) LaidOut(double width = 1000)
     {
-        var kanban = KanbanViewModel.Build(
+        KanbanViewModel kanban = KanbanViewModel.Build(
             [
                 new KanbanProjectSource(TheseusProject, "Theseus", _views.Theseus()) { WaitingCount = 2 },
                 new KanbanProjectSource(ProjectViewFixtures.BuildYourMarket, "BuildYourMarket MCP", _views.BuildYourMarket()),
             ],
             _views.Settings, _ => null, _ => { }, (_, _) => { });
-        var view = new KanbanView { DataContext = kanban, Width = width, Height = 800 };
+        KanbanView view = new KanbanView { DataContext = kanban, Width = width, Height = 800 };
 
         Lay(view);
 
@@ -59,14 +59,14 @@ public class KanbanViewLayoutTests
     [Test]
     public void EveryCell_IsAsWideAsItsColumn_AndACollapsedColumnIsAStrip()
     {
-        var (view, _) = LaidOut();
-        var cells = Descendants<ContentPresenter>(view).Where(presenter => presenter.Content is KanbanCellViewModel).ToList();
+        (KanbanView? view, KanbanViewModel _) = LaidOut();
+        List<ContentPresenter> cells = Descendants<ContentPresenter>(view).Where(presenter => presenter.Content is KanbanCellViewModel).ToList();
 
         Assert.That(cells, Is.Not.Empty);
 
-        foreach (var cell in cells)
+        foreach (ContentPresenter? cell in cells)
         {
-            var model = (KanbanCellViewModel)cell.Content;
+            KanbanCellViewModel model = (KanbanCellViewModel)cell.Content;
 
             Assert.That(cell.ActualWidth, Is.EqualTo(model.Column.Width).Within(0.5), model.AutomationName);
         }
@@ -78,15 +78,15 @@ public class KanbanViewLayoutTests
     [Test]
     public void TheRowHeaders_StayAtTheLeft_WhenTheBodyScrollsSideways()
     {
-        var (view, _) = LaidOut(width: 700);
-        var body = (ScrollViewer)view.FindName("Body");
+        (KanbanView? view, KanbanViewModel _) = LaidOut(width: 700);
+        ScrollViewer body = (ScrollViewer)view.FindName("Body");
 
         Assert.That(body.ScrollableWidth, Is.GreaterThan(0), "eight columns are wider than 700 px");
 
         body.ScrollToHorizontalOffset(300);
         Lay(view);
 
-        var header = Descendants<Border>(view).First(border => border.Name == "RowHeader");
+        Border header = Descendants<Border>(view).First(border => border.Name == "RowHeader");
 
         Assert.That(header.TranslatePoint(new Point(0, 0), view).X, Is.EqualTo(0).Within(0.5));
     }
@@ -94,8 +94,8 @@ public class KanbanViewLayoutTests
     [Test]
     public void ARedraw_KeepsWhereTheBodyWasScrolled()
     {
-        var (view, _) = LaidOut(width: 700);
-        var body = (ScrollViewer)view.FindName("Body");
+        (KanbanView? view, KanbanViewModel _) = LaidOut(width: 700);
+        ScrollViewer body = (ScrollViewer)view.FindName("Body");
 
         body.ScrollToHorizontalOffset(300);
         body.ScrollToVerticalOffset(40);
@@ -113,13 +113,13 @@ public class KanbanViewLayoutTests
     [Test]
     public void ResizingAColumn_WidensItsCells()
     {
-        var (view, kanban) = LaidOut();
-        var plan = kanban.Columns.Single(column => column.Column == KanbanColumn.Plan);
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
+        KanbanColumnViewModel plan = kanban.Columns.Single(column => column.Column == KanbanColumn.Plan);
 
         plan.Resize(400);
         Lay(view);
 
-        var cell = Descendants<ContentPresenter>(view).First(presenter => presenter.Content is KanbanCellViewModel model && model.Column == plan);
+        ContentPresenter cell = Descendants<ContentPresenter>(view).First(presenter => presenter.Content is KanbanCellViewModel model && model.Column == plan);
 
         Assert.That(cell.ActualWidth, Is.EqualTo(400).Within(0.5));
     }
@@ -127,23 +127,23 @@ public class KanbanViewLayoutTests
     [Test]
     public void AtItsNarrowest_AColumnHoldsItsCardsWhole()
     {
-        var (view, kanban) = LaidOut();
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
 
-        foreach (var column in kanban.Columns)
+        foreach (KanbanColumnViewModel column in kanban.Columns)
         {
             column.Resize(0);
         }
 
         Lay(view);
 
-        var frames = Descendants<Border>(view).Where(border => border.Name == "CardFrame" && IsShown(border)).ToList();
+        List<Border> frames = Descendants<Border>(view).Where(border => border.Name == "CardFrame" && IsShown(border)).ToList();
 
         Assert.That(frames, Is.Not.Empty);
 
-        foreach (var frame in frames)
+        foreach (Border? frame in frames)
         {
-            var model = (KanbanCardViewModel)frame.DataContext;
-            var cell = Descendants<ContentPresenter>(view).First(presenter => presenter.Content is KanbanCellViewModel each && each.Cards.Contains(model));
+            KanbanCardViewModel model = (KanbanCardViewModel)frame.DataContext;
+            ContentPresenter cell = Descendants<ContentPresenter>(view).First(presenter => presenter.Content is KanbanCellViewModel each && each.Cards.Contains(model));
 
             Assert.That(frame.ActualWidth + 17, Is.LessThanOrEqualTo(cell.ActualWidth + 0.5), model.Title);
         }
@@ -152,10 +152,10 @@ public class KanbanViewLayoutTests
     [Test]
     public void Fitting_FollowsTheWidestCard_WithinTheBounds()
     {
-        var (view, kanban) = LaidOut();
-        var column = kanban.Columns.First(each => each.IsOpen && kanban.Cards.Any(card => card.Column == each.Column));
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
+        KanbanColumnViewModel column = kanban.Columns.First(each => each.IsOpen && kanban.Cards.Any(card => card.Column == each.Column));
 
-        var widest = view.WidestCard(column);
+        double widest = view.WidestCard(column);
 
         Assert.That(widest, Is.GreaterThan(0));
 
@@ -167,8 +167,8 @@ public class KanbanViewLayoutTests
     [Test]
     public void EveryCard_IsNamedForScreenReaders_DrawnInFullOrNot()
     {
-        var (view, kanban) = LaidOut();
-        var frames = Descendants<Border>(view).Where(border => border.Name == "CardFrame" || Equals(border.Tag, "Placeholder")).ToList();
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
+        List<Border> frames = Descendants<Border>(view).Where(border => border.Name == "CardFrame" || Equals(border.Tag, "Placeholder")).ToList();
 
         Assert.That(frames.Select(AutomationProperties.GetName),
             Is.EquivalentTo(kanban.Cards.Where(card => kanban.Columns.Single(column => column.Column == card.Column).IsOpen)
@@ -178,14 +178,14 @@ public class KanbanViewLayoutTests
     [Test]
     public void AFoldedRow_ShowsOnlyCounts()
     {
-        var (view, kanban) = LaidOut();
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
 
         kanban.Rows[0].IsFolded = true;
         Lay(view);
 
-        var firstRow = Descendants<ContentPresenter>(view).First(presenter => presenter.Content == kanban.Rows[0]);
+        ContentPresenter firstRow = Descendants<ContentPresenter>(view).First(presenter => presenter.Content == kanban.Rows[0]);
 
-        var secondRow = Descendants<ContentPresenter>(view).First(presenter => presenter.Content == kanban.Rows[1]);
+        ContentPresenter secondRow = Descendants<ContentPresenter>(view).First(presenter => presenter.Content == kanban.Rows[1]);
 
         Assert.That(Descendants<Border>(firstRow).Count(border => border.Name == "CardFrame" && IsShown(border)), Is.Zero);
         Assert.That(Descendants<Border>(secondRow).Count(border => border.Name == "CardFrame" && IsShown(border)), Is.Positive);
@@ -208,16 +208,16 @@ public class KanbanViewLayoutTests
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

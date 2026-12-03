@@ -39,31 +39,31 @@ public static class TimeFactBuilder
         ArgumentNullException.ThrowIfNull(memberOf);
         ArgumentNullException.ThrowIfNull(zone);
 
-        var byKey = cards.GroupBy(card => card.Key, StringComparer.OrdinalIgnoreCase)
+        Dictionary<string, Workstream> byKey = cards.GroupBy(card => card.Key, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-        var timelines = marks.GroupBy(mark => mark.Workstream, StringComparer.OrdinalIgnoreCase)
+        Dictionary<string, IReadOnlyList<IssueSpan>> timelines = marks.GroupBy(mark => mark.Workstream, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => IssueTimeline.For(group, now), StringComparer.OrdinalIgnoreCase);
-        var waitsByCard = waits.Where(wait => wait.Workstream is not null)
+        ILookup<string, LockWait> waitsByCard = waits.Where(wait => wait.Workstream is not null)
             .ToLookup(wait => wait.Workstream!, StringComparer.OrdinalIgnoreCase);
-        var facts = new List<TimeFact>();
+        List<TimeFact> facts = new List<TimeFact>();
 
-        foreach (var interval in intervals.Where(interval => interval.End > interval.Start))
+        foreach (AttentionInterval? interval in intervals.Where(interval => interval.End > interval.Start))
         {
-            var parts = interval.Kind == AttentionKind.Machine
+            IReadOnlyList<(DateTimeOffset Start, DateTimeOffset End)> parts = interval.Kind == AttentionKind.Machine
                 ? Spans.Without((interval.Start, interval.End), waitsByCard[interval.Workstream]
                     .Where(wait => wait.Session is null || interval.Session is null
                                    || string.Equals(wait.Session, interval.Session, StringComparison.OrdinalIgnoreCase))
                     .Select(wait => (wait.From, wait.To)))
                 : [(interval.Start, interval.End)];
-            var template = Template(interval, byKey, memberOf);
-            var timeline = timelines.GetValueOrDefault(interval.Workstream) ?? [];
-            var offset = AttentionOffset.Parse(interval.Offset);
+            TimeFact template = Template(interval, byKey, memberOf);
+            IReadOnlyList<IssueSpan> timeline = timelines.GetValueOrDefault(interval.Workstream) ?? [];
+            TimeSpan? offset = AttentionOffset.Parse(interval.Offset);
 
-            foreach (var (start, end) in parts)
+            foreach ((DateTimeOffset start, DateTimeOffset end) in parts)
             {
-                foreach (var (from, to, day) in SplitAtMidnight(start, end, offset, zone))
+                foreach ((DateTimeOffset from, DateTimeOffset to, DateOnly day) in SplitAtMidnight(start, end, offset, zone))
                 {
-                    foreach (var (pieceStart, pieceEnd, issue) in SplitByIssue(from, to, timeline))
+                    foreach ((DateTimeOffset pieceStart, DateTimeOffset pieceEnd, string? issue) in SplitByIssue(from, to, timeline))
                     {
                         facts.Add(template with { Start = pieceStart, End = pieceEnd, Day = day, Issue = issue });
                     }
@@ -77,15 +77,15 @@ public static class TimeFactBuilder
     private static TimeFact Template(
         AttentionInterval interval, Dictionary<string, Workstream> byKey, Func<string, ProjectMember?> memberOf)
     {
-        var key = interval.Workstream;
-        var card = byKey.GetValueOrDefault(key);
-        var stamped = interval.Offset is not null || interval.Project is not null;
-        var member = card is null ? null : memberOf(key);
-        var viewProject = key.StartsWith(ProjectPrefix, StringComparison.OrdinalIgnoreCase) ? key[ProjectPrefix.Length..] : null;
-        var project = stamped
+        string key = interval.Workstream;
+        Workstream? card = byKey.GetValueOrDefault(key);
+        bool stamped = interval.Offset is not null || interval.Project is not null;
+        ProjectMember? member = card is null ? null : memberOf(key);
+        string? viewProject = key.StartsWith(ProjectPrefix, StringComparison.OrdinalIgnoreCase) ? key[ProjectPrefix.Length..] : null;
+        string? project = stamped
             ? interval.Project ?? viewProject
             : viewProject ?? card?.Project ?? member?.Project;
-        var pieceId = stamped ? interval.PieceId : member?.PieceId;
+        string? pieceId = stamped ? interval.PieceId : member?.PieceId;
 
         return new TimeFact(interval.Kind, interval.Start, interval.End, default, key, TitleOf(key, card), project, null)
         {
@@ -121,14 +121,14 @@ public static class TimeFactBuilder
     private static IEnumerable<(DateTimeOffset From, DateTimeOffset To, DateOnly Day)> SplitAtMidnight(
         DateTimeOffset start, DateTimeOffset end, TimeSpan? stamped, TimeZoneInfo zone)
     {
-        var cursor = start;
+        DateTimeOffset cursor = start;
 
         while (cursor < end)
         {
-            var offset = stamped ?? zone.GetUtcOffset(cursor.UtcDateTime);
-            var local = cursor.ToOffset(offset);
-            var midnight = new DateTimeOffset(local.Date.AddDays(1), offset);
-            var to = midnight < end ? midnight : end;
+            TimeSpan offset = stamped ?? zone.GetUtcOffset(cursor.UtcDateTime);
+            DateTimeOffset local = cursor.ToOffset(offset);
+            DateTimeOffset midnight = new DateTimeOffset(local.Date.AddDays(1), offset);
+            DateTimeOffset to = midnight < end ? midnight : end;
 
             yield return (cursor, to, DateOnly.FromDateTime(local.DateTime));
 
@@ -139,12 +139,12 @@ public static class TimeFactBuilder
     private static IEnumerable<(DateTimeOffset From, DateTimeOffset To, string? Issue)> SplitByIssue(
         DateTimeOffset from, DateTimeOffset to, IReadOnlyList<IssueSpan> timeline)
     {
-        var cursor = from;
+        DateTimeOffset cursor = from;
 
-        foreach (var span in timeline.Where(span => span.End > from && span.Start < to))
+        foreach (IssueSpan? span in timeline.Where(span => span.End > from && span.Start < to))
         {
-            var spanStart = span.Start > cursor ? span.Start : cursor;
-            var spanEnd = span.End < to ? span.End : to;
+            DateTimeOffset spanStart = span.Start > cursor ? span.Start : cursor;
+            DateTimeOffset spanEnd = span.End < to ? span.End : to;
 
             if (spanStart > cursor)
             {

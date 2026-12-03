@@ -19,7 +19,7 @@ public class SessionPathRuleTests
     [Test]
     public void AStoredHandoffIsRefused()
     {
-        var board = Board(Card("token-spike", stored: @"C:\work\HANDOFF-old.md"));
+        BoardSnapshot board = Board(Card("token-spike", stored: @"C:\work\HANDOFF-old.md"));
 
         Assert.That(_rule.Refusal(@"c:\work\handoff-old.md", board), Does.Contain("handoff"));
     }
@@ -27,7 +27,7 @@ public class SessionPathRuleTests
     [Test]
     public void AResolvedHandoffIsRefused()
     {
-        var board = Board(Card("token-spike", handoff: @"C:\work\HANDOFF-token-spike.md"));
+        BoardSnapshot board = Board(Card("token-spike", handoff: @"C:\work\HANDOFF-token-spike.md"));
 
         Assert.That(_rule.Refusal(@"C:\work\HANDOFF-token-spike.md", board), Does.Contain("handoff"));
     }
@@ -46,7 +46,7 @@ public class SessionPathRuleTests
         Assert.That(_rule.Refusal(path, Board(Card("token-spike"))), Is.Not.Null);
     }
 
-    // The live case (Bug Fixing lead, 2026-11-25): every verifier wrote its results where its prompt said, under the
+    // The live case: every verifier wrote its results where its prompt said, under the
     // default holdout folder in Theseus's data, and report_back refused that path, so each asked to be started again.
     [Test]
     public void AVerifiersResultsInADefaultHoldoutFolder_AreAllowed()

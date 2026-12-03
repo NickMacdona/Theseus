@@ -18,8 +18,8 @@ public static class ChainView
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(filters);
 
-        var search = new CardFilter(query, [], TagMatch.Any);
-        var visibility = Visibilities(roots, filters, entry => search.Admits(entry.Card));
+        CardFilter search = new CardFilter(query, [], TagMatch.Any);
+        Dictionary<string, ChainVisibility> visibility = Visibilities(roots, filters, entry => search.Admits(entry.Card));
 
         return new ChainViewResult(
             visibility,
@@ -48,11 +48,11 @@ public static class ChainView
     private static Dictionary<string, ChainVisibility> Visibilities(IReadOnlyList<ChainEntry> roots, ChainFilters filters,
         Func<ChainEntry, bool> matches)
     {
-        var result = new Dictionary<string, ChainVisibility>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, ChainVisibility> result = new Dictionary<string, ChainVisibility>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var root in roots)
+        foreach (ChainEntry root in roots)
         {
-            var chainHidden = filters.HideCompleted && ChainRowStates.IsCompleted(root.Facts) && AllCompletedBelow(root);
+            bool chainHidden = filters.HideCompleted && ChainRowStates.IsCompleted(root.Facts) && AllCompletedBelow(root);
             Visit(root, chainHidden, filters, matches, result);
         }
 
@@ -63,14 +63,14 @@ public static class ChainView
     private static bool Visit(ChainEntry entry, bool chainHidden, ChainFilters filters, Func<ChainEntry, bool> matches,
         Dictionary<string, ChainVisibility> result)
     {
-        var keptBelow = false;
+        bool keptBelow = false;
 
-        foreach (var child in entry.Children)
+        foreach (ChainEntry child in entry.Children)
         {
             keptBelow |= Visit(child, chainHidden, filters, matches, result);
         }
 
-        var kept = !chainHidden
+        bool kept = !chainHidden
                    && (!filters.ActiveOnly || ChainRowStates.IsActive(entry.Facts))
                    && (!filters.WaitingOnMe || ChainRowStates.WaitsOnOwner(entry.Facts))
                    && matches(entry);

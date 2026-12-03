@@ -24,7 +24,7 @@ public class ProjectFoldersSettingTests
     {
         File.WriteAllText(Path.Combine(_folder, "settings.json"), """{ "ProjectRepositories": [ "C:\\repos\\home" ] }""");
 
-        var read = new SettingsStore(Path.Combine(_folder, "settings.json")).Read();
+        TheseusSettings read = new SettingsStore(Path.Combine(_folder, "settings.json")).Read();
 
         Assert.That((read.ProjectsFolder, read.WorktreesFolder), Is.EqualTo((string.Empty, string.Empty)));
         Assert.That((TheseusSettings.Default.ProjectsFolder, TheseusSettings.Default.WorktreesFolder), Is.EqualTo((string.Empty, string.Empty)));
@@ -34,8 +34,8 @@ public class ProjectFoldersSettingTests
     [Test]
     public void ChangingThePanel_KeepsEachFolder_Trimmed()
     {
-        var store = new SettingsStore(Path.Combine(_folder, "settings.json"));
-        var panel = new SettingsViewModel(store, () => { });
+        SettingsStore store = new SettingsStore(Path.Combine(_folder, "settings.json"));
+        SettingsViewModel panel = new SettingsViewModel(store, () => { });
 
         panel.OpenCommand.Execute(null);
         panel.ProjectsFolder = "  C:\\projects  ";
@@ -43,7 +43,7 @@ public class ProjectFoldersSettingTests
 
         Assert.That((store.Read().ProjectsFolder, store.Read().WorktreesFolder), Is.EqualTo(("C:\\projects", "C:\\work")));
 
-        var reopened = new SettingsViewModel(store, () => { });
+        SettingsViewModel reopened = new SettingsViewModel(store, () => { });
         reopened.OpenCommand.Execute(null);
 
         Assert.That((reopened.ProjectsFolder, reopened.WorktreesFolder), Is.EqualTo(("C:\\projects", "C:\\work")));
@@ -52,8 +52,8 @@ public class ProjectFoldersSettingTests
     [Test]
     public void TheIntro_ShowsUntilAProjectsFolderIsSet_AndStaysWhileOneIsTyped()
     {
-        var store = new SettingsStore(Path.Combine(_folder, "settings.json"));
-        var panel = new SettingsViewModel(store, () => { });
+        SettingsStore store = new SettingsStore(Path.Combine(_folder, "settings.json"));
+        SettingsViewModel panel = new SettingsViewModel(store, () => { });
 
         panel.OpenCommand.Execute(null);
         Assert.That(panel.ShowsProjectsIntro, Is.True, "no projects folder saved (1.1b AC 11)");

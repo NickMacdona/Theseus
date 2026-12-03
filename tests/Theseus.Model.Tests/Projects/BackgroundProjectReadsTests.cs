@@ -55,7 +55,7 @@ public class BackgroundProjectReadsTests
     [Test]
     public void ARequest_ReturnsWithoutWaitingForTheRead()
     {
-        var reads = Reads();
+        BackgroundProjectReads reads = Reads();
 
         reads.Request(@"C:\projects");
 
@@ -71,8 +71,8 @@ public class BackgroundProjectReadsTests
     [Test]
     public void OneReadRunsAtATime_AndAFolderChangedMeanwhileIsReadAfterIt()
     {
-        var reads = Reads();
-        var changed = 0;
+        BackgroundProjectReads reads = Reads();
+        int changed = 0;
         reads.Changed += (_, _) => changed++;
 
         reads.Request(@"C:\projects");
@@ -92,7 +92,7 @@ public class BackgroundProjectReadsTests
     [Test]
     public void AFolderChangedAndChangedBack_DuringARead_IsNotReadAgainAfterIt()
     {
-        var reads = Reads();
+        BackgroundProjectReads reads = Reads();
 
         reads.Request(@"C:\projects");
         reads.Request(@"C:\other");
@@ -109,7 +109,7 @@ public class BackgroundProjectReadsTests
     public void TheSameFolder_IsNotReadAgain_UntilItIsMarkedStale()
     {
         _readAnswers.Set();
-        var reads = Reads();
+        BackgroundProjectReads reads = Reads();
 
         reads.Request(@"C:\projects");
         WaitForTheResult();
@@ -128,7 +128,7 @@ public class BackgroundProjectReadsTests
     [Test]
     public void MarkedStaleDuringARead_IsReadOnceMoreAfterIt()
     {
-        var reads = Reads();
+        BackgroundProjectReads reads = Reads();
 
         reads.Request(@"C:\projects");
         reads.MarkStale();
@@ -144,15 +144,15 @@ public class BackgroundProjectReadsTests
     [Test]
     public void AProjectJustWritten_ReplacesItsReadingAtOnce_AndItsMembersWithIt()
     {
-        var before = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: TestProjectsFolder.OneObjective("a-slug"))
+        ProjectFileReading before = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: TestProjectsFolder.OneObjective("a-slug"))
             .Replace("| A workstream |", "| old-card |", StringComparison.Ordinal));
-        var after = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: TestProjectsFolder.OneObjective("a-slug"))
+        ProjectFileReading after = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: TestProjectsFolder.OneObjective("a-slug"))
             .Replace("| A workstream |", "| new-card |", StringComparison.Ordinal));
-        var reads = Reads(_ => [before]);
+        BackgroundProjectReads reads = Reads(_ => [before]);
         _readAnswers.Set();
         reads.Request(@"C:\projects");
         WaitForTheResult();
-        var changed = 0;
+        int changed = 0;
         reads.Changed += (_, _) => changed++;
 
         reads.Replace(after);
@@ -164,7 +164,7 @@ public class BackgroundProjectReadsTests
     [Test]
     public void NoFolderSet_RunsNoRead()
     {
-        var reads = Reads();
+        BackgroundProjectReads reads = Reads();
 
         reads.Request("  ");
 
@@ -174,7 +174,7 @@ public class BackgroundProjectReadsTests
     [Test]
     public void AReadThatThrows_LeavesTheFolderUnreadable_AndNothingEscapes()
     {
-        var reads = Reads(_ => throw new ArgumentOutOfRangeException("index"));
+        BackgroundProjectReads reads = Reads(_ => throw new ArgumentOutOfRangeException("index"));
 
         reads.Request(@"C:\projects");
         WaitForTheResult();

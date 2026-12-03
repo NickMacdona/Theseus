@@ -49,7 +49,7 @@ public sealed class PdhCoreCounters : ICoreCounters
                 return null;
             }
 
-            var collected = PdhCollectQueryData(_query);
+            uint collected = PdhCollectQueryData(_query);
 
             if (collected != 0)
             {
@@ -63,14 +63,14 @@ public sealed class PdhCoreCounters : ICoreCounters
                 return null;
             }
 
-            var parked = Values(_parking, FormatLarge, out var parkedStatus);
-            var busy = Values(_busy, FormatDouble, out var busyStatus);
+            Dictionary<string, double>? parked = Values(_parking, FormatLarge, out uint parkedStatus);
+            Dictionary<string, double>? busy = Values(_busy, FormatDouble, out uint busyStatus);
 
             // A warning-level status (such as a negative denominator in one rate) costs this sample only; anything
             // else stops the reader, logged once (parked-cores pass 3).
             if (parked is null || busy is null)
             {
-                var status = parked is null ? parkedStatus : busyStatus;
+                uint status = parked is null ? parkedStatus : busyStatus;
 
                 return PdhStatus.IsTemporary(status) ? null : Fail($"could not be read (0x{status:X8})");
             }
@@ -80,7 +80,7 @@ public sealed class PdhCoreCounters : ICoreCounters
                 return null;
             }
 
-            var running = parked.Where(pair => pair.Value != 1).Select(pair => busy.GetValueOrDefault(pair.Key)).ToList();
+            List<double> running = parked.Where(pair => pair.Value != 1).Select(pair => busy.GetValueOrDefault(pair.Key)).ToList();
 
             return new CoreSample(
                 parked.Count,
@@ -153,7 +153,7 @@ public sealed class PdhCoreCounters : ICoreCounters
     /// </summary>
     private static Dictionary<string, double>? Values(IntPtr counter, uint format, out uint status)
     {
-        var values = new Dictionary<string, double>(StringComparer.Ordinal);
+        Dictionary<string, double> values = new Dictionary<string, double>(StringComparer.Ordinal);
         uint size = 0;
 
         status = PdhGetFormattedCounterArray(counter, format, ref size, out _, IntPtr.Zero);
@@ -163,11 +163,11 @@ public sealed class PdhCoreCounters : ICoreCounters
             return null;
         }
 
-        var buffer = Marshal.AllocHGlobal((int)size);
+        nint buffer = Marshal.AllocHGlobal((int)size);
 
         try
         {
-            status = PdhGetFormattedCounterArray(counter, format, ref size, out var count, buffer);
+            status = PdhGetFormattedCounterArray(counter, format, ref size, out uint count, buffer);
 
             if (status != 0)
             {
@@ -175,20 +175,20 @@ public sealed class PdhCoreCounters : ICoreCounters
             }
 
             // PDH_FMT_COUNTERVALUE_ITEM_W: the name's pointer, then the status (4 bytes, padded to 8), then the value.
-            var stride = IntPtr.Size + 16;
+            int stride = IntPtr.Size + 16;
 
-            for (var index = 0; index < count; index++)
+            for (int index = 0; index < count; index++)
             {
-                var item = buffer + (index * stride);
-                var name = Marshal.PtrToStringUni(Marshal.ReadIntPtr(item)) ?? string.Empty;
-                var itemStatus = (uint)Marshal.ReadInt32(item + IntPtr.Size);
+                nint item = buffer + (index * stride);
+                string name = Marshal.PtrToStringUni(Marshal.ReadIntPtr(item)) ?? string.Empty;
+                uint itemStatus = (uint)Marshal.ReadInt32(item + IntPtr.Size);
 
                 if (name.Contains("_Total", StringComparison.Ordinal) || itemStatus is not (ValidData or NewData))
                 {
                     continue;
                 }
 
-                var raw = Marshal.ReadInt64(item + IntPtr.Size + 8);
+                long raw = Marshal.ReadInt64(item + IntPtr.Size + 8);
                 values[name] = format == FormatLarge ? raw : BitConverter.Int64BitsToDouble(raw);
             }
         }
@@ -207,7 +207,7 @@ public sealed class PdhCoreCounters : ICoreCounters
             return null;
         }
 
-        return PdhGetFormattedCounterValue(_clock, FormatDouble, out _, out var value) == 0 && value.Status is ValidData or NewData
+        return PdhGetFormattedCounterValue(_clock, FormatDouble, out _, out CounterValue value) == 0 && value.Status is ValidData or NewData
             ? value.Double
             : null;
     }

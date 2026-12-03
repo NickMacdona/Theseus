@@ -28,8 +28,8 @@ public static class TimeColumns
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(row);
 
-        var levels = Math.Max(table.GroupBy.Count, 1);
-        var labels = Enumerable.Range(0, levels)
+        int levels = Math.Max(table.GroupBy.Count, 1);
+        IEnumerable<string> labels = Enumerable.Range(0, levels)
             .Select(index => index == Math.Max(row.Level, 0) ? row.Label : string.Empty);
 
         return [.. labels, .. table.Measures.Select(measure => row[measure].Text)];
@@ -48,7 +48,7 @@ public static class TimeColumns
     {
         ArgumentNullException.ThrowIfNull(fact);
 
-        var offset = fact.Start.Offset;
+        TimeSpan offset = fact.Start.Offset;
 
         return
         [

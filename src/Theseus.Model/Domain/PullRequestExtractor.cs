@@ -17,7 +17,7 @@ public static partial class PullRequestExtractor
         }
 
         return ReferencePattern().Matches(text)
-            .Select(match => int.TryParse(match.Groups["number"].Value, out var number) ? number : 0)
+            .Select(match => int.TryParse(match.Groups["number"].Value, out int number) ? number : 0)
             .Where(number => number > 0)
             .Distinct()
             .ToList();

@@ -15,7 +15,7 @@ public static partial class ScenarioChecks
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        string lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
 
         return ChecksLine().Matches(lines)
             .SelectMany(match => match.Groups["names"].Value.Split([',', ';'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))

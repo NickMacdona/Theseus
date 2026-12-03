@@ -230,14 +230,14 @@ public sealed class NewWorkstreamViewModel : ObservableObject
             return ProposalApproval.Refused($"{parent.WorkingDirectory}, {parent.Title}'s working directory, is not there, so the card cannot be made.");
         }
 
-        var key = WorkstreamKey.Unique(proposal.Request.Title, [.. _plans.Keys(), .. _takenKeys()]);
-        var stages = _stages();
-        var areas = _areas();
-        var area = parent.Area is { } own && areas.Contains(own) ? own : areas.FirstOrDefault() ?? string.Empty;
-        var reportTo = proposal.Request.ReportBack
+        string key = WorkstreamKey.Unique(proposal.Request.Title, [.. _plans.Keys(), .. _takenKeys()]);
+        IReadOnlyList<string> stages = _stages();
+        IReadOnlyList<string> areas = _areas();
+        string area = parent.Area is { } own && areas.Contains(own) ? own : areas.FirstOrDefault() ?? string.Empty;
+        string? reportTo = proposal.Request.ReportBack
             ? proposal.Request.ExpectedOutput ?? BriefFolder.ReportPath(parent.WorkingDirectory, _briefFolderName(), key)
             : null;
-        var plan = new SessionPlan(_plans.Keys().Count + 1, proposal.Request.Title.Trim(),
+        SessionPlan plan = new SessionPlan(_plans.Keys().Count + 1, proposal.Request.Title.Trim(),
             _colours.Allocate(new ColourAllocationState(ColoursInUse(), [])), parent.WorkingDirectory, [], null,
             DateTimeOffset.Now.ToString("s"), ProposalPrompt.For(proposal.Request));
 
@@ -272,7 +272,7 @@ public sealed class NewWorkstreamViewModel : ObservableObject
     {
         collection.Clear();
 
-        foreach (var value in values)
+        foreach (string value in values)
         {
             collection.Add(value);
         }
@@ -280,7 +280,7 @@ public sealed class NewWorkstreamViewModel : ObservableObject
 
     private string SuggestedWorkingDirectory()
     {
-        var existing = _plans.Keys()
+        IGrouping<string, string?>? existing = _plans.Keys()
             .Select(key => _plans.TryRead(key)?.Cwd)
             .Where(cwd => !string.IsNullOrWhiteSpace(cwd))
             .GroupBy(cwd => cwd!, StringComparer.OrdinalIgnoreCase)
@@ -293,9 +293,9 @@ public sealed class NewWorkstreamViewModel : ObservableObject
 
     private void Create()
     {
-        var key = Key;
-        var reportTo = _parent is not null && ReportBack ? ReportPath : null;
-        var plan = new SessionPlan(_plans.Keys().Count + 1, Title.Trim(), ColourHex,
+        string key = Key;
+        string? reportTo = _parent is not null && ReportBack ? ReportPath : null;
+        SessionPlan plan = new SessionPlan(_plans.Keys().Count + 1, Title.Trim(), ColourHex,
             WorkingDirectory.Trim(), [], null, DateTimeOffset.Now.ToString("s"), Prompt.Trim());
 
         // The report path is read before the plan is written: afterwards the key counts its own plan

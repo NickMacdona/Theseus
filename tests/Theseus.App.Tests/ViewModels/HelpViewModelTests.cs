@@ -18,9 +18,9 @@ public class HelpViewModelTests
     [Test]
     public void EveryPageTheAppLinksToIsInTheDocsFolder()
     {
-        var docs = Docs();
+        string docs = Docs();
 
-        foreach (var page in new[] { "index", "board", "cards", "starting-and-stopping", "chains", "locks", "updates", "shortcuts" })
+        foreach (string? page in new[] { "index", "board", "cards", "starting-and-stopping", "chains", "locks", "updates", "shortcuts" })
         {
             Assert.That(File.Exists(Path.Combine(docs, $"{page}.md")), Is.True, $"docs/{page}.md");
         }

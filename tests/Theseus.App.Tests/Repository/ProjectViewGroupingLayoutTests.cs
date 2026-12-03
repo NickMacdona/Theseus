@@ -38,7 +38,7 @@ public class ProjectViewGroupingLayoutTests
 
     private static ProjectView LaidOut(ProjectViewModel view, double width = 1400, double height = 900)
     {
-        var control = new ProjectView { DataContext = view };
+        ProjectView control = new ProjectView { DataContext = view };
 
         return Relaid(control, width, height);
     }
@@ -63,10 +63,10 @@ public class ProjectViewGroupingLayoutTests
     [Test]
     public void GroupedByObjectives_PhasesAndObjectivesAreHeadings_OverTheFlowsBoxes()
     {
-        var view = _views.BuildYourMarket();
+        ProjectViewModel view = _views.BuildYourMarket();
         view.IsGroupedByObjectives = true;
-        var control = LaidOut(view);
-        var objectives = (FrameworkElement)control.FindName("ObjectiveList");
+        ProjectView control = LaidOut(view);
+        FrameworkElement objectives = (FrameworkElement)control.FindName("ObjectiveList");
 
         Assert.That(AllNamed<TextBlock>(objectives, "PhaseTitle").Select(text => text.Text), Is.EqualTo(new[]
         {
@@ -81,12 +81,12 @@ public class ProjectViewGroupingLayoutTests
         Assert.That(AllNamed<Border>(objectives, "Box").Count(), Is.EqualTo(8), "every piece of the open phases once, under its objective");
         Assert.That(AllNamed<Border>((FrameworkElement)control.FindName("RootList"), "Box"), Is.Empty);
 
-        var readApi = BoxOf(objectives, "bym-mcp-read-api");
+        Border readApi = BoxOf(objectives, "bym-mcp-read-api");
 
         Assert.That(AllNamed<TextBlock>(readApi, "CrossMark").Select(text => (text.Text, Shown(text, control))),
             Is.EqualTo(new[] { ($"← handed on from Specify the BuildYourMarket MCP server", true) }));
         Assert.That(Shown(AllNamed<TextBlock>(readApi, "ReportBack").Single(), control), Is.True);
-        var criteria = AllNamed<Button>(objectives, "ObjectiveCriteria").First();
+        Button criteria = AllNamed<Button>(objectives, "ObjectiveCriteria").First();
         List<string> words = Descendants<TextBlock>(criteria).Select(text => text.Text).ToList();
         Assert.That(words, Has.Member("0 of 1 criteria met"));
         Assert.That(words, Has.Member(FoldGlyph.Folded).Or.Member(FoldGlyph.Open), "its chevron says the criteria are listed by opening it (walkthrough row 20)");
@@ -97,7 +97,7 @@ public class ProjectViewGroupingLayoutTests
     [Test]
     public void InTheFlow_TheMarksAreShown_SinceNoLineIsDrawn()
     {
-        var control = LaidOut(_views.BuildYourMarket());
+        ProjectView control = LaidOut(_views.BuildYourMarket());
 
         Assert.That(AllNamed<ItemsControl>(control, "CrossMarks").Select(marks => marks.Visibility), Has.All.EqualTo(Visibility.Visible),
             "a round's pieces sit under their states' headings, so a box says who handed it work (git-22, 2026-11-24)");
@@ -108,10 +108,10 @@ public class ProjectViewGroupingLayoutTests
     [Test]
     public void AHeadingsChevron_FoldsItsBranch()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.IsGroupedByObjectives = true;
-        var control = LaidOut(view);
-        var phase = AllNamed<Button>(control, "PhaseChevron").First();
+        ProjectView control = LaidOut(view);
+        Button phase = AllNamed<Button>(control, "PhaseChevron").First();
 
         phase.Command.Execute(null);
         Relaid(control, 1400);
@@ -123,10 +123,10 @@ public class ProjectViewGroupingLayoutTests
     [Test]
     public void SwitchingTheGrouping_StartsAtTheTop()
     {
-        var view = _views.BuildYourMarket();
+        ProjectViewModel view = _views.BuildYourMarket();
         view.ExpandAllCommand.Execute(null);
-        var control = LaidOut(view, 1400, 400);
-        var flow = (ScrollViewer)control.FindName("Flow");
+        ProjectView control = LaidOut(view, 1400, 400);
+        ScrollViewer flow = (ScrollViewer)control.FindName("Flow");
 
         flow.ScrollToVerticalOffset(300);
         Relaid(control, 1400, 400);
@@ -144,18 +144,18 @@ public class ProjectViewGroupingLayoutTests
     [Test]
     public void FoldedAndOpenBoxes_AreLeftAligned_AtTheirTwoWidths_InAWideView()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.Toggle(view.AllNodes.Single(node => node.Name == "project-view"));
 
-        foreach (var run in view.StateGroups.Where(group => !group.IsOpen).ToList())
+        foreach (RoundStateGroupViewModel? run in view.StateGroups.Where(group => !group.IsOpen).ToList())
         {
             run.ToggleCommand.Execute(null);
         }
 
-        var control = LaidOut(view);
-        var connectors = (FrameworkElement)control.FindName("FlowContent");
-        var folded = BoxOf(control, "method-kit");
-        var open = BoxOf(control, "project-view");
+        ProjectView control = LaidOut(view);
+        FrameworkElement connectors = (FrameworkElement)control.FindName("FlowContent");
+        Border folded = BoxOf(control, "method-kit");
+        Border open = BoxOf(control, "project-view");
 
         Assert.That((folded.ActualWidth, open.ActualWidth), Is.EqualTo((PieceNodeViewModel.FoldedWidth, PieceNodeViewModel.OpenWidth)));
         Assert.That(open.TranslatePoint(new Point(0, 0), connectors).X, Is.EqualTo(folded.TranslatePoint(new Point(0, 0), connectors).X));
@@ -167,24 +167,24 @@ public class ProjectViewGroupingLayoutTests
     [TestCase(true, true)]
     public void At720WithLiveSessionsOpen_NothingIsCutOff(bool byObjectives, bool open)
     {
-        foreach (var view in new[] { _views.Theseus(), _views.BuildYourMarket() })
+        foreach (ProjectViewModel? view in new[] { _views.Theseus(), _views.BuildYourMarket() })
         {
             view.IsGroupedByObjectives = byObjectives;
             (open ? view.ExpandAllCommand : view.CollapseAllCommand).Execute(null);
-            var control = LaidOut(view, Narrow);
-            var flow = (ScrollViewer)control.FindName("Flow");
+            ProjectView control = LaidOut(view, Narrow);
+            ScrollViewer flow = (ScrollViewer)control.FindName("Flow");
             // The phase strip scrolls across by design: one line however many phases (walkthrough row 17).
-            var strip = (ScrollViewer)control.FindName("PhaseStripScroller");
-            var where = $"{view.Name}, {(byObjectives ? "objectives" : "flow")}, {(open ? "open" : "folded")}";
+            ScrollViewer strip = (ScrollViewer)control.FindName("PhaseStripScroller");
+            string where = $"{view.Name}, {(byObjectives ? "objectives" : "flow")}, {(open ? "open" : "folded")}";
 
             Assert.That(flow.ExtentWidth, Is.LessThanOrEqualTo(flow.ViewportWidth + 0.5), $"{where}: no sideways scroll");
 
-            foreach (var element in Descendants<FrameworkElement>(control)
+            foreach (FrameworkElement? element in Descendants<FrameworkElement>(control)
                          .Where(element => element is Button or TextBlock or Border { Name: "Box" } && Shown(element, control) && element.ActualWidth > 0
                                            && !strip.IsAncestorOf(element)))
             {
-                var inFlow = flow.IsAncestorOf(element);
-                var right = element.TranslatePoint(new Point(element.ActualWidth, 0), inFlow ? flow : control).X;
+                bool inFlow = flow.IsAncestorOf(element);
+                double right = element.TranslatePoint(new Point(element.ActualWidth, 0), inFlow ? flow : control).X;
 
                 Assert.That(right, Is.LessThanOrEqualTo((inFlow ? flow.ViewportWidth : Narrow) + 0.5), $"{where}: {Describe(element)} runs off the view");
 
@@ -204,12 +204,12 @@ public class ProjectViewGroupingLayoutTests
     [Test]
     public void At720WithLiveSessionsOpen_ThePaneStepsAside_AndSelectingOpensItOverTheFlow_WhichIsNotChanged()
     {
-        var view = _views.BuildYourMarket();
-        var control = LaidOut(view, Narrow);
-        var flow = (ScrollViewer)control.FindName("Flow");
-        var pane = (Border)control.FindName("Pane");
-        var box = BoxOf(control, "bym-mcp-read-api");
-        var before = (flow.ActualWidth, box.TranslatePoint(new Point(0, 0), flow));
+        ProjectViewModel view = _views.BuildYourMarket();
+        ProjectView control = LaidOut(view, Narrow);
+        ScrollViewer flow = (ScrollViewer)control.FindName("Flow");
+        Border pane = (Border)control.FindName("Pane");
+        Border box = BoxOf(control, "bym-mcp-read-api");
+        (double ActualWidth, Point) before = (flow.ActualWidth, box.TranslatePoint(new Point(0, 0), flow));
 
         Assert.That((view.IsPaneDocked, pane.Visibility), Is.EqualTo((false, Visibility.Collapsed)));
         Assert.That(flow.ActualWidth, Is.EqualTo(Narrow).Within(0.5), "the flow takes the whole width");
@@ -218,7 +218,7 @@ public class ProjectViewGroupingLayoutTests
 
         view.Select(view.AllNodes.Single(node => node.Name == "bym-mcp-read-api"));
         Relaid(control, Narrow);
-        var left = pane.TranslatePoint(new Point(0, 0), control).X;
+        double left = pane.TranslatePoint(new Point(0, 0), control).X;
 
         Assert.That((pane.Visibility, pane.ActualWidth), Is.EqualTo((Visibility.Visible, ProjectPaneWidth.Minimum)));
         Assert.That(left + pane.ActualWidth, Is.EqualTo(Narrow).Within(0.5), "on the right of the view");
@@ -233,8 +233,8 @@ public class ProjectViewGroupingLayoutTests
     public void At720WithoutTheLiveSessionsPanel_ThePaneDocks_NarrowedToFitBesideTheFlow()
     {
         const double width = 720 - 16 - 24;
-        var control = LaidOut(_views.Theseus(), width);
-        var pane = (Border)control.FindName("Pane");
+        ProjectView control = LaidOut(_views.Theseus(), width);
+        Border pane = (Border)control.FindName("Pane");
 
         Assert.That(pane.TranslatePoint(new Point(pane.ActualWidth, 0), control).X, Is.EqualTo(width).Within(0.5), "the pane's right edge is the view's");
         Assert.That(((ScrollViewer)control.FindName("Flow")).ActualWidth, Is.EqualTo(ProjectPaneWidth.MinimumFlow).Within(0.5));
@@ -244,10 +244,10 @@ public class ProjectViewGroupingLayoutTests
     [Test]
     public void ClosingTheOverlay_LeavesTheSelection_AndWideningDocksThePaneAtItsRememberedWidth()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
         view.RememberPaneWidth(420);
-        var control = LaidOut(view, Narrow);
-        var box = view.AllNodes.Single(node => node.Name == "stop-timing");
+        ProjectView control = LaidOut(view, Narrow);
+        PieceNodeViewModel box = view.AllNodes.Single(node => node.Name == "stop-timing");
         view.Select(box);
         Relaid(control, Narrow);
 
@@ -258,7 +258,7 @@ public class ProjectViewGroupingLayoutTests
         Assert.That((view.Selection, box.IsSelected), Is.EqualTo((box, true)));
 
         Relaid(control, 1400);
-        var pane = (Border)control.FindName("Pane");
+        Border pane = (Border)control.FindName("Pane");
 
         Assert.That((view.IsPaneDocked, pane.Visibility, Grid.GetColumn(pane)), Is.EqualTo((true, Visibility.Visible, 2)));
         Assert.That(pane.ActualWidth, Is.EqualTo(420), "at its remembered width");
@@ -296,8 +296,8 @@ public class ProjectViewGroupingLayoutTests
             return true;
         }
 
-        var parts = text.TextWrapping == TextWrapping.NoWrap ? [text.Text] : text.Text.Split(' ');
-        var typeface = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
+        string[] parts = text.TextWrapping == TextWrapping.NoWrap ? [text.Text] : text.Text.Split(' ');
+        Typeface typeface = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
 
         return parts.All(part => new FormattedText(part, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, text.FontSize,
             Brushes.Black, 1.0).Width <= text.ActualWidth + 0.5);
@@ -305,16 +305,16 @@ public class ProjectViewGroupingLayoutTests
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

@@ -33,7 +33,7 @@ public class DutySchedulerTests
     [Test]
     public void Due_OnAnIdleCard_Runs()
     {
-        var decision = Decide(DueDuty(), Idle(), SetAt.AddMinutes(21));
+        DutyDecision decision = Decide(DueDuty(), Idle(), SetAt.AddMinutes(21));
 
         Assert.That((decision.Action, decision.Missed), Is.EqualTo((DutyAction.Run, 0)));
     }
@@ -48,7 +48,7 @@ public class DutySchedulerTests
     [Test]
     public void AfterDowntime_RunsOnce_SayingHowManyItMissed()
     {
-        var decision = Decide(DueDuty(), Idle(), SetAt.AddMinutes(20 + 95));
+        DutyDecision decision = Decide(DueDuty(), Idle(), SetAt.AddMinutes(20 + 95));
 
         Assert.That((decision.Action, decision.Missed), Is.EqualTo((DutyAction.Run, 4)));
     }
@@ -58,7 +58,7 @@ public class DutySchedulerTests
     [TestCase(SessionLifecycle.NeedsAttention, "it is asking you something")]
     public void Due_OnABusyOrAskingCard_Waits(SessionLifecycle lifecycle, string why)
     {
-        var decision = Decide(DueDuty(), new DutyCard("card", "Card", lifecycle, true), SetAt.AddMinutes(21));
+        DutyDecision decision = Decide(DueDuty(), new DutyCard("card", "Card", lifecycle, true), SetAt.AddMinutes(21));
 
         Assert.That((decision.Action, decision.Reason), Is.EqualTo((DutyAction.Wait, why)));
     }
@@ -78,7 +78,7 @@ public class DutySchedulerTests
     [Test]
     public void Due_OnACardThatIsPausedBlockedOrStopped_IsSkipped_WithWhy()
     {
-        var now = SetAt.AddMinutes(21);
+        DateTimeOffset now = SetAt.AddMinutes(21);
 
         Assert.Multiple(() =>
         {
@@ -93,7 +93,7 @@ public class DutySchedulerTests
     [Test]
     public void APausedDuty_DoesNotRun_UnlessRunNowIsAsked()
     {
-        var paused = DueDuty() with { PausedBy = Duty.Owner };
+        Duty paused = DueDuty() with { PausedBy = Duty.Owner };
 
         Assert.Multiple(() =>
         {
@@ -118,7 +118,7 @@ public class DutySchedulerTests
     [Test]
     public void TheDailyCap_SkipsTheRestOfTheDay()
     {
-        var capped = DueDuty(state => state with { CountedDay = new DateOnly(2026, 11, 24), RunsThatDay = 2 }) with { DailyRunCap = 2 };
+        Duty capped = DueDuty(state => state with { CountedDay = new DateOnly(2026, 11, 24), RunsThatDay = 2 }) with { DailyRunCap = 2 };
 
         Assert.Multiple(() =>
         {
@@ -131,9 +131,9 @@ public class DutySchedulerTests
     [Test]
     public void QuietHours_HoldADueRun_UnlessItRunsThroughThem()
     {
-        var quiet = new DutySettings { QuietHoursOn = true, QuietFrom = new TimeOnly(22, 0), QuietUntil = new TimeOnly(7, 0) };
-        var night = new DateTimeOffset(2026, 11, 24, 23, 0, 0, TimeSpan.Zero);
-        var duty = DueDuty(state => state with { NextDueUtc = night.AddMinutes(-1) });
+        DutySettings quiet = new DutySettings { QuietHoursOn = true, QuietFrom = new TimeOnly(22, 0), QuietUntil = new TimeOnly(7, 0) };
+        DateTimeOffset night = new DateTimeOffset(2026, 11, 24, 23, 0, 0, TimeSpan.Zero);
+        Duty duty = DueDuty(state => state with { NextDueUtc = night.AddMinutes(-1) });
 
         Assert.Multiple(() =>
         {
@@ -146,7 +146,7 @@ public class DutySchedulerTests
     [Test]
     public void Ends_EndTheDuty()
     {
-        var now = new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.Zero);
+        DateTimeOffset now = new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.Zero);
 
         Assert.Multiple(() =>
         {
@@ -161,7 +161,7 @@ public class DutySchedulerTests
     [Test]
     public void ACardMissingFromTheBoard_EndsNothing()
     {
-        var decision = DutyScheduler.Decide([DueDuty()], new Dictionary<string, DutyCard>(), Settings, SetAt.AddHours(1), Utc).Single();
+        DutyDecision decision = DutyScheduler.Decide([DueDuty()], new Dictionary<string, DutyCard>(), Settings, SetAt.AddHours(1), Utc).Single();
 
         Assert.That(decision.Action, Is.EqualTo(DutyAction.None));
     }
@@ -169,10 +169,10 @@ public class DutySchedulerTests
     [Test]
     public void Observe_FinishesOnceTheCardWorkedAndIsIdleAgain()
     {
-        var given = DueDuty(state => state with { DeliveredUtc = SetAt });
-        var working = DutyScheduler.Observe(given, new DutyCard("card", "Card", SessionLifecycle.Running, true), SetAt.AddMinutes(1));
-        var seen = given with { State = given.State with { SeenWorking = true } };
-        var done = DutyScheduler.Observe(seen, Idle(), SetAt.AddMinutes(3));
+        Duty given = DueDuty(state => state with { DeliveredUtc = SetAt });
+        (DutyOutcome? Outcome, string? Detail, bool SeenWorking) working = DutyScheduler.Observe(given, new DutyCard("card", "Card", SessionLifecycle.Running, true), SetAt.AddMinutes(1));
+        Duty seen = given with { State = given.State with { SeenWorking = true } };
+        (DutyOutcome? Outcome, string? Detail, bool SeenWorking) done = DutyScheduler.Observe(seen, Idle(), SetAt.AddMinutes(3));
 
         Assert.Multiple(() =>
         {
@@ -186,9 +186,9 @@ public class DutySchedulerTests
     [Test]
     public void Observe_CountsAShortTurnBetweenTwoLooks_ByItsStatusChange()
     {
-        var given = DueDuty(state => state with { DeliveredUtc = SetAt });
+        Duty given = DueDuty(state => state with { DeliveredUtc = SetAt });
 
-        var outcome = DutyScheduler.Observe(given, Idle() with { StatusSinceUtc = SetAt.AddSeconds(20) }, SetAt.AddMinutes(1));
+        (DutyOutcome? Outcome, string? Detail, bool SeenWorking) outcome = DutyScheduler.Observe(given, Idle() with { StatusSinceUtc = SetAt.AddSeconds(20) }, SetAt.AddMinutes(1));
 
         Assert.That(outcome.Outcome, Is.EqualTo(DutyOutcome.Finished));
     }
@@ -196,9 +196,9 @@ public class DutySchedulerTests
     [Test]
     public void Observe_DoesNotCountAStatusChange_WhileTheTellStillWaits()
     {
-        var given = DueDuty(state => state with { DeliveredUtc = SetAt });
+        Duty given = DueDuty(state => state with { DeliveredUtc = SetAt });
 
-        var outcome = DutyScheduler.Observe(given, Idle() with { StatusSinceUtc = SetAt.AddMinutes(3), TellWaiting = true }, SetAt.AddMinutes(4));
+        (DutyOutcome? Outcome, string? Detail, bool SeenWorking) outcome = DutyScheduler.Observe(given, Idle() with { StatusSinceUtc = SetAt.AddMinutes(3), TellWaiting = true }, SetAt.AddMinutes(4));
 
         Assert.That((outcome.Outcome, outcome.SeenWorking), Is.EqualTo(((DutyOutcome?)null, false)), "an idle notice is not a turn");
     }
@@ -206,7 +206,7 @@ public class DutySchedulerTests
     [Test]
     public void Due_WhileAnEarlierInstructionWaitsUntaken_Waits()
     {
-        var decision = Decide(DueDuty(), Idle() with { TellWaiting = true }, SetAt.AddMinutes(21));
+        DutyDecision decision = Decide(DueDuty(), Idle() with { TellWaiting = true }, SetAt.AddMinutes(21));
 
         Assert.That((decision.Action, decision.Reason), Is.EqualTo((DutyAction.Wait, "its last instruction is not yet taken up")));
     }
@@ -214,7 +214,7 @@ public class DutySchedulerTests
     [Test]
     public void Observe_CountsADeadSession_AsACrash_AndAnUntakenRun_AsNotDelivered()
     {
-        var given = DueDuty(state => state with { DeliveredUtc = SetAt });
+        Duty given = DueDuty(state => state with { DeliveredUtc = SetAt });
 
         Assert.Multiple(() =>
         {

@@ -31,12 +31,12 @@ public class LinkBookReportTests
     [Test]
     public void Report_OnTheOneLinkThatWaitsIsRecordedAndLeavesItUnsatisfied()
     {
-        var link = HandOver("token-spike", "auth-research");
+        Link link = HandOver("token-spike", "auth-research");
 
-        var outcome = _book.Report("token-spike", "session-1", [], Output, "Found the lifetime.", "go");
+        ReportOutcome outcome = _book.Report("token-spike", "session-1", [], Output, "Found the lifetime.", "go");
 
         Assert.That(outcome.Refusal, Is.Null);
-        var stored = _book.Active.Single(each => each.Id == link.Id);
+        Link stored = _book.Active.Single(each => each.Id == link.Id);
         Assert.That(stored.LatestReport, Is.EqualTo(new LinkReport(Nine, "session-1", Output, "Found the lifetime.", "go")));
         Assert.That(stored.SatisfiedUtc, Is.Null);
     }
@@ -44,9 +44,9 @@ public class LinkBookReportTests
     [Test]
     public void Report_IsRefusedWhenTheCallerDoesNotWriteTheDocument()
     {
-        var link = HandOver("token-spike", "auth-research");
+        Link link = HandOver("token-spike", "auth-research");
 
-        var outcome = _book.Report("auth-research", "session-1", [link.Id], Output, "Done.", null);
+        ReportOutcome outcome = _book.Report("auth-research", "session-1", [link.Id], Output, "Done.", null);
 
         Assert.That(outcome.Refusal, Does.Contain("does not write the document"));
         Assert.That(_book.Active.Single().LatestReport, Is.Null);
@@ -66,7 +66,7 @@ public class LinkBookReportTests
     {
         HandOver("token-spike", "auth-research");
 
-        var outcome = _book.Report("token-spike", "session-1", [], @"C:\work\HANDOFF-token-spike.md", "Done.", null);
+        ReportOutcome outcome = _book.Report("token-spike", "session-1", [], @"C:\work\HANDOFF-token-spike.md", "Done.", null);
 
         Assert.That(outcome.Refusal, Does.Contain(Output));
         Assert.That(_book.Active.Single().LatestReport, Is.Null);
@@ -86,7 +86,7 @@ public class LinkBookReportTests
         HandOver("token-spike", "auth-research");
         HandOver("token-spike", "auth-implementation");
 
-        var outcome = _book.Report("token-spike", "session-1", [], Output, "Done.", null);
+        ReportOutcome outcome = _book.Report("token-spike", "session-1", [], Output, "Done.", null);
 
         Assert.That(outcome.Refusal, Does.Contain("More than one"));
         Assert.That(_book.Active.All(link => link.LatestReport is null), Is.True);
@@ -95,10 +95,10 @@ public class LinkBookReportTests
     [Test]
     public void Report_OnLinksNamedReachesEachOfThem()
     {
-        var one = HandOver("token-spike", "auth-research");
-        var two = HandOver("token-spike", "auth-implementation");
+        Link one = HandOver("token-spike", "auth-research");
+        Link two = HandOver("token-spike", "auth-implementation");
 
-        var outcome = _book.Report("token-spike", "session-1", [one.Id, two.Id], Output, "Done.", "done");
+        ReportOutcome outcome = _book.Report("token-spike", "session-1", [one.Id, two.Id], Output, "Done.", "done");
 
         Assert.That(outcome.Links.Select(link => link.Id), Is.EquivalentTo(new[] { one.Id, two.Id }));
         Assert.That(_book.Active.All(link => link.LatestReport?.Verdict == "done"), Is.True);
@@ -118,7 +118,7 @@ public class LinkBookReportTests
     {
         HandOver("token-spike", "auth-research");
 
-        var summary = new string('x', LinkReport.MaxSummaryLength + 1);
+        string summary = new string('x', LinkReport.MaxSummaryLength + 1);
 
         Assert.That(_book.Report("token-spike", "session-1", [], Output, summary, null).Refusal, Does.Contain("2000"));
     }
@@ -154,10 +154,10 @@ public class LinkBookReportTests
     [Test]
     public void Confirm_SatisfiesAReportedLink()
     {
-        var link = HandOver("token-spike", "auth-research");
+        Link link = HandOver("token-spike", "auth-research");
         _book.Report("token-spike", "session-1", [], Output, "Found it.", "go");
 
-        var change = _book.Confirm(link.Id);
+        LinkChange change = _book.Confirm(link.Id);
 
         Assert.That(change.Refusal, Is.Null);
         Assert.That(change.Link!.SatisfiedBy, Is.EqualTo(LinkBook.ConfirmedReport));
@@ -167,7 +167,7 @@ public class LinkBookReportTests
     [Test]
     public void Confirm_IsRefusedWithNoReport()
     {
-        var link = HandOver("token-spike", "auth-research");
+        Link link = HandOver("token-spike", "auth-research");
 
         Assert.That(_book.Confirm(link.Id).Refusal, Does.Contain("no report"));
     }
@@ -176,7 +176,7 @@ public class LinkBookReportTests
     public void Changed_IsRaisedForAReportAndNotForARefusal()
     {
         HandOver("token-spike", "auth-research");
-        var raised = 0;
+        int raised = 0;
         _book.Changed += (_, _) => raised++;
 
         _book.Report("auth-research", "session-1", [], Output, "Wrong end.", null);
@@ -189,9 +189,9 @@ public class LinkBookReportTests
     public void Report_FromAChildReachesItsReportBackAndLeavesTheParentFree()
     {
         _book.Add(LinkKind.HandsOver, "auth-research", "token-spike");
-        var back = _book.Add(LinkKind.ReportsBack, "token-spike", "auth-research", output: Output).Link!;
+        Link back = _book.Add(LinkKind.ReportsBack, "token-spike", "auth-research", output: Output).Link!;
 
-        var outcome = _book.Report("token-spike", "session-1", [], Output, "Found the lifetime.", "done");
+        ReportOutcome outcome = _book.Report("token-spike", "session-1", [], Output, "Found the lifetime.", "done");
 
         Assert.That(outcome.Links.Single().Id, Is.EqualTo(back.Id));
         Assert.That(new LinkStatus(_book.Active, []).Inputs("auth-research"), Is.Empty);
@@ -200,7 +200,7 @@ public class LinkBookReportTests
     [Test]
     public void Report_FromManyThreadsAtOnceLosesNothing()
     {
-        var links = Enumerable.Range(0, 20).Select(index => HandOver("auth-research", $"spike-{index}")).ToList();
+        List<Link> links = Enumerable.Range(0, 20).Select(index => HandOver("auth-research", $"spike-{index}")).ToList();
 
         Parallel.ForEach(links, link => _book.Report(link.From, "session-1", [link.Id], Output, "Done.", null));
 

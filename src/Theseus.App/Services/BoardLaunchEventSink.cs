@@ -63,7 +63,7 @@ public sealed class BoardLaunchEventSink : ILaunchEventSink
 
         _dispatcher.BeginInvoke(() =>
         {
-            var title = _board.Card(workstreamKey)?.Title ?? workstreamKey;
+            string title = _board.Card(workstreamKey)?.Title ?? workstreamKey;
 
             StartLost?.Invoke(workstreamKey, $"{title} did not start: Windows Terminal opened the tab but never ran the session in it."
                               + " Close that tab and press Start again.");
@@ -109,7 +109,7 @@ public sealed class BoardLaunchEventSink : ILaunchEventSink
 
         lock (_ticketsToWorkstreams)
         {
-            if (!_ticketsToWorkstreams.TryGetValue(ticket, out var found) || found.Ended)
+            if (!_ticketsToWorkstreams.TryGetValue(ticket, out Launched? found) || found.Ended)
             {
                 return;
             }
@@ -134,7 +134,7 @@ public sealed class BoardLaunchEventSink : ILaunchEventSink
 
         lock (_ticketsToWorkstreams)
         {
-            launched = _ticketsToWorkstreams.TryGetValue(ticket, out var found) ? found : null;
+            launched = _ticketsToWorkstreams.TryGetValue(ticket, out Launched? found) ? found : null;
         }
 
         if (launched is not { WorkstreamKey: var key })

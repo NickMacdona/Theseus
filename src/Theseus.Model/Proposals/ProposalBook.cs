@@ -136,12 +136,12 @@ public sealed class ProposalBook
             return ProposalOutcome.Refused(refusal);
         }
 
-        var pending = _proposals.Where(proposal => proposal.IsPending && Same(proposal.RequesterKey, requesterKey)).ToList();
-        var title = Normalised(request.Title);
+        List<WorkstreamProposal> pending = _proposals.Where(proposal => proposal.IsPending && Same(proposal.RequesterKey, requesterKey)).ToList();
+        string title = Normalised(request.Title);
 
         if (pending.FirstOrDefault(proposal => Normalised(proposal.Request.Title) == title) is { } repeat)
         {
-            var updated = repeat with { SessionId = sessionId, Request = request, Warnings = check.Warnings };
+            WorkstreamProposal updated = repeat with { SessionId = sessionId, Request = request, Warnings = check.Warnings };
 
             _proposals[_proposals.IndexOf(repeat)] = updated;
             Save();
@@ -155,7 +155,7 @@ public sealed class ProposalBook
                                            + "Withdraw one, or wait for the user to decide.");
         }
 
-        var proposal = new WorkstreamProposal(NewId(), ProposalStatus.Pending, requesterKey, sessionId, request, check.Warnings,
+        WorkstreamProposal proposal = new WorkstreamProposal(NewId(), ProposalStatus.Pending, requesterKey, sessionId, request, check.Warnings,
             _clock.UtcNow);
 
         _proposals.Add(proposal);
@@ -171,7 +171,7 @@ public sealed class ProposalBook
 
         lock (_gate)
         {
-            var index = _proposals.FindIndex(proposal => Same(proposal.Id, id));
+            int index = _proposals.FindIndex(proposal => Same(proposal.Id, id));
 
             if (index < 0)
             {

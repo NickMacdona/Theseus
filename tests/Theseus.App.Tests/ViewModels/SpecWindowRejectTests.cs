@@ -6,7 +6,7 @@ using Theseus.Model.Projects;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// Reject… in the spec window, beside Accept spec… (board-small-changes item 4, Nigel, 2026-11-26): it asks for an
+/// Reject… in the spec window, beside Accept spec…: it asks for an
 /// optional note, then rejects the version on screen, never one changed since it was drawn, and says what was done.
 /// </summary>
 [TestFixture]
@@ -30,7 +30,7 @@ public class SpecWindowRejectTests
     [Test]
     public void RejectDotDotDot_AsksForANote_AndRejectsNothingYet()
     {
-        var model = Model(Write("v1"));
+        SpecWindowViewModel model = Model(Write("v1"));
 
         model.AskRejectCommand.Execute(null);
 
@@ -40,8 +40,8 @@ public class SpecWindowRejectTests
     [Test]
     public void RejectingIt_RejectsTheVersionOnScreen_WithTheNote_AndSaysWhatWasDone()
     {
-        var spec = Write("v1");
-        var model = Model(spec);
+        SpecAtGate spec = Write("v1");
+        SpecWindowViewModel model = Model(spec);
         model.AskRejectCommand.Execute(null);
         model.Note = "The second criterion cannot be tested.";
 
@@ -54,7 +54,7 @@ public class SpecWindowRejectTests
     [Test]
     public void AnEmptyNote_IsNoNote()
     {
-        var model = Model(Write("v1"));
+        SpecWindowViewModel model = Model(Write("v1"));
         model.AskRejectCommand.Execute(null);
         model.Note = "   ";
 
@@ -66,8 +66,8 @@ public class SpecWindowRejectTests
     [Test]
     public void ASpecChangedSinceItWasDrawn_IsDrawnAgain_AndNotRejected()
     {
-        var spec = Write("v1");
-        var model = Model(spec);
+        SpecAtGate spec = Write("v1");
+        SpecWindowViewModel model = Model(spec);
         model.AskRejectCommand.Execute(null);
         File.WriteAllText(spec.FilePath!, "v2");
 
@@ -80,7 +80,7 @@ public class SpecWindowRejectTests
     [Test]
     public void ASpecAlreadyAcceptedAtThisVersion_CannotBeRejected()
     {
-        var model = Model(Write("v1"), whyNot: _ => "Version 1 was accepted.");
+        SpecWindowViewModel model = Model(Write("v1"), whyNot: _ => "Version 1 was accepted.");
 
         Assert.That(model.AskRejectCommand.CanExecute(null), Is.False);
     }
@@ -88,8 +88,8 @@ public class SpecWindowRejectTests
     [Test]
     public void AVersionRejected_CannotBeRejectedAgain_UntilItChanges()
     {
-        var spec = Write("v1");
-        var model = Model(spec);
+        SpecAtGate spec = Write("v1");
+        SpecWindowViewModel model = Model(spec);
         model.AskRejectCommand.Execute(null);
         model.RejectCommand.Execute(null);
 
@@ -106,7 +106,7 @@ public class SpecWindowRejectTests
     public void AVersionAcceptedWhileTheNoteWasOpen_CannotThenBeRejected()
     {
         string? accepted = null;
-        var model = Model(Write("v1"), whyNot: _ => accepted);
+        SpecWindowViewModel model = Model(Write("v1"), whyNot: _ => accepted);
         model.AskRejectCommand.Execute(null);
 
         accepted = "Version 1 was accepted.";
@@ -118,7 +118,7 @@ public class SpecWindowRejectTests
     [Test]
     public void Cancel_PutsTheNoteAway_RejectsNothing_AndAcceptCanRunAgain()
     {
-        var model = Model(Write("v1"));
+        SpecWindowViewModel model = Model(Write("v1"));
         model.AskRejectCommand.Execute(null);
         model.Note = "half a thought";
 
@@ -132,8 +132,8 @@ public class SpecWindowRejectTests
     public void ARulesWindow_SaysRule()
     {
         File.WriteAllText(Path.Combine(_folder, "fix.md"), "## Rule\n\nIt holds.");
-        var rule = new SpecAtGate("theseus", "bug1", SpecIdentity.Hash("It holds."), "It holds.", new WorkstreamSource(_folder)) { IsRule = true };
-        var model = Model(rule);
+        SpecAtGate rule = new SpecAtGate("theseus", "bug1", SpecIdentity.Hash("It holds."), "It holds.", new WorkstreamSource(_folder)) { IsRule = true };
+        SpecWindowViewModel model = Model(rule);
 
         Assert.That(model.RejectToolTip, Is.EqualTo("Send the rule back to its session to be written again, with a note; asks for the note first. Nothing is started"));
     }
@@ -141,7 +141,7 @@ public class SpecWindowRejectTests
     [Test]
     public void TheWindow_HasRejectBesideAccept_AndItsNotePanelOnlyWhileRejecting()
     {
-        var window = (SpecWindow)Theseus.Tests.Windows.DialogHost.Open(new SpecWindow(Model(Write("v1"))));
+        SpecWindow window = (SpecWindow)Theseus.Tests.Windows.DialogHost.Open(new SpecWindow(Model(Write("v1"))));
 
         try
         {
@@ -161,8 +161,8 @@ public class SpecWindowRejectTests
     [Test]
     public void AWindowWithNoReject_HasNoRejectButton()
     {
-        var spec = Write("v1");
-        var window = (SpecWindow)Theseus.Tests.Windows.DialogHost.Open(
+        SpecAtGate spec = Write("v1");
+        SpecWindow window = (SpecWindow)Theseus.Tests.Windows.DialogHost.Open(
             new SpecWindow(new SpecWindowViewModel(spec, shown => shown.ReadAgain(), _ => null, _ => true, _ => { })));
 
         try

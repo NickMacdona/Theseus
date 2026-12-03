@@ -13,7 +13,7 @@ public class LockWaitsTests
     [Test]
     public void From_TakesEachGrantsWait_WithTheCardItWasTakenFor()
     {
-        var events = new[]
+        LockEvent[] events = new[]
         {
             new LockEvent(At(0), LockEventKind.Requested, "tests", "Alpha", "suite") { Card = "alpha", Session = "s1" },
             new LockEvent(At(20), LockEventKind.Granted, "tests", "Alpha", "suite", WaitedSeconds: 1200) { Card = "alpha", Session = "s1" },
@@ -27,7 +27,7 @@ public class LockWaitsTests
     [Test]
     public void From_MatchesALineFromBefore73ToItsCardByTheHoldersName()
     {
-        var events = new[] { new LockEvent(At(20), LockEventKind.Granted, "tests", "Theseus 7.3: all time", "suite", WaitedSeconds: 600) };
+        LockEvent[] events = new[] { new LockEvent(At(20), LockEventKind.Granted, "tests", "Theseus 7.3: all time", "suite", WaitedSeconds: 600) };
 
         Assert.That(LockWaits.From(events, [Card("theseus-7-3", "Theseus 7.3: all time")]).Single().Workstream, Is.EqualTo("theseus-7-3"));
     }
@@ -35,7 +35,7 @@ public class LockWaitsTests
     [Test]
     public void From_CountsAWaiterThatLeftTheQueueWithoutTheLock()
     {
-        var events = new[] { new LockEvent(At(5), LockEventKind.WaiterDropped, "tests", "Alpha", "suite", WaitedSeconds: 300) { Card = "alpha" } };
+        LockEvent[] events = new[] { new LockEvent(At(5), LockEventKind.WaiterDropped, "tests", "Alpha", "suite", WaitedSeconds: 300) { Card = "alpha" } };
 
         Assert.That(LockWaits.From(events, []).Single().From, Is.EqualTo(At(0)));
     }
@@ -43,11 +43,11 @@ public class LockWaitsTests
     [Test]
     public void IssueTime_TakesALockWaitOutOfMachineTime_AndShowsItOnItsOwn()
     {
-        var marks = new[] { new WorkMark("s1", "alpha", WorkMarkKind.Start, "KITE-1", null, At(0)) };
-        var intervals = new[] { new AttentionInterval(AttentionKind.Machine, "alpha", At(0), At(60)) { Session = "s1" } };
-        var waits = new[] { new LockWait("alpha", "s1", "tests", At(10), At(30)) };
+        WorkMark[] marks = new[] { new WorkMark("s1", "alpha", WorkMarkKind.Start, "KITE-1", null, At(0)) };
+        AttentionInterval[] intervals = new[] { new AttentionInterval(AttentionKind.Machine, "alpha", At(0), At(60)) { Session = "s1" } };
+        LockWait[] waits = new[] { new LockWait("alpha", "s1", "tests", At(10), At(30)) };
 
-        var time = IssueTimeCalculator.For("KITE-1", marks, intervals, At(0), At(60), At(60), waits);
+        IssueTime time = IssueTimeCalculator.For("KITE-1", marks, intervals, At(0), At(60), At(60), waits);
 
         Assert.That((time.Machine, time.LockWait), Is.EqualTo((TimeSpan.FromMinutes(40), TimeSpan.FromMinutes(20))));
     }
@@ -55,15 +55,15 @@ public class LockWaitsTests
     [Test]
     public void IssueTime_TakesAWaitOnlyFromItsOwnSessionsTime()
     {
-        var marks = new[] { new WorkMark("s1", "alpha", WorkMarkKind.Start, "KITE-1", null, At(0)) };
-        var intervals = new[]
+        WorkMark[] marks = new[] { new WorkMark("s1", "alpha", WorkMarkKind.Start, "KITE-1", null, At(0)) };
+        AttentionInterval[] intervals = new[]
         {
             new AttentionInterval(AttentionKind.Machine, "alpha", At(0), At(60)) { Session = "s1" },
             new AttentionInterval(AttentionKind.Machine, "alpha", At(0), At(60)) { Session = "s2" },
         };
-        var waits = new[] { new LockWait("alpha", "s1", "tests", At(10), At(30)) };
+        LockWait[] waits = new[] { new LockWait("alpha", "s1", "tests", At(10), At(30)) };
 
-        var time = IssueTimeCalculator.For("KITE-1", marks, intervals, At(0), At(60), At(60), waits);
+        IssueTime time = IssueTimeCalculator.For("KITE-1", marks, intervals, At(0), At(60), At(60), waits);
 
         Assert.That(time.Machine, Is.EqualTo(TimeSpan.FromMinutes(100)), "the other session was working, not waiting");
     }

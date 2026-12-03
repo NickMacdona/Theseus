@@ -1,7 +1,7 @@
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// A project's pieces of work under its phases and objectives (1.1d AC 46, 47; Nigel's decision 5, 2026-11-21): every
+/// A project's pieces of work under its phases and objectives: every
 /// phase and every objective, even one nothing works on yet, and each piece under its own objective. No connector is
 /// drawn across headings, so a hand-over and a move to the next piece become marks on the boxes.
 /// </summary>
@@ -28,7 +28,7 @@ public static class ObjectiveGrouping
     {
         ArgumentNullException.ThrowIfNull(pieces);
 
-        var unlisted = pieces.Where(piece => piece.ObjectiveNumber is null).ToList();
+        List<PieceOfWork> unlisted = pieces.Where(piece => piece.ObjectiveNumber is null).ToList();
 
         return unlisted.Count == 0 ? null : new ObjectiveGroup(null, unlisted);
     }
@@ -43,11 +43,11 @@ public static class ObjectiveGrouping
     {
         ArgumentNullException.ThrowIfNull(tree);
 
-        var marks = tree.All.ToDictionary(node => node.Piece, _ => new List<string>());
+        Dictionary<PieceOfWork, List<string>> marks = tree.All.ToDictionary(node => node.Piece, _ => new List<string>());
 
-        foreach (var node in tree.All)
+        foreach (PieceNode node in tree.All)
         {
-            foreach (var child in node.Children)
+            foreach (PieceNode child in node.Children)
             {
                 marks[child.Piece].Add($"← handed on from {node.Piece.Title}");
             }
@@ -58,13 +58,13 @@ public static class ObjectiveGrouping
             }
         }
 
-        foreach (var link in tree.ThenWorkedOn.Where(link =>
+        foreach (ThenWorkedOnLink? link in tree.ThenWorkedOn.Where(link =>
                      !string.Equals(link.From.ObjectiveNumber, link.To.ObjectiveNumber, StringComparison.Ordinal)))
         {
             marks[link.To].Add($"┈ worked on after {link.From.Name}");
         }
 
-        foreach (var link in tree.ThenWorkedOn.Where(link =>
+        foreach (ThenWorkedOnLink? link in tree.ThenWorkedOn.Where(link =>
                      !string.Equals(link.From.ObjectiveNumber, link.To.ObjectiveNumber, StringComparison.Ordinal)))
         {
             marks[link.From].Add($"┈ then worked on {link.To.Name}");

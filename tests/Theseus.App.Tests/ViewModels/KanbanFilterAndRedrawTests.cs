@@ -8,7 +8,7 @@ using Theseus.Tests.Projects;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// The projects kanban's filter (Nigel, 2026-11-28: show all, running only, or chosen kinds) and its redraw in place
+/// The projects kanban's filter and its redraw in place
 /// (projects-kanban spec AC 26), over the project view's own fixtures.
 /// </summary>
 [TestFixture]
@@ -44,8 +44,8 @@ public class KanbanFilterAndRedrawTests
     [Test]
     public void ChoosingAKind_ShowsOnlyItsCards_AndShowAllShowsEveryCardAgain()
     {
-        var kanban = Kanban();
-        var kind = kanban.Cards.First().Kind;
+        KanbanViewModel kanban = Kanban();
+        PieceKind kind = kanban.Cards.First().Kind;
         Assume.That(kanban.Cards.Select(card => card.Kind).Distinct().Count(), Is.GreaterThan(1), "cards of several kinds");
 
         kanban.KindFilters.Single(each => each.Kind == kind).IsChecked = true;
@@ -62,7 +62,7 @@ public class KanbanFilterAndRedrawTests
     [Test]
     public void RunningOnly_ShowsOnlyCardsASessionIsWorkingOn()
     {
-        var kanban = Kanban();
+        KanbanViewModel kanban = Kanban();
         Assume.That(kanban.Cards.Count(card => card.IsRunning), Is.InRange(1, kanban.Cards.Count() - 1), "running cards and others");
 
         kanban.RunningOnly = true;
@@ -73,13 +73,13 @@ public class KanbanFilterAndRedrawTests
     [Test]
     public void EachToggle_CountsItsCards_AndAKindWithNoneIsDisabledButStays()
     {
-        var kanban = Kanban();
+        KanbanViewModel kanban = Kanban();
 
         Assert.Multiple(() =>
         {
-            foreach (var each in kanban.KindFilters)
+            foreach (KanbanKindFilterViewModel each in kanban.KindFilters)
             {
-                var count = kanban.Cards.Count(card => card.Kind == each.Kind);
+                int count = kanban.Cards.Count(card => card.Kind == each.Kind);
                 Assert.That(each.Label, Does.EndWith($"({count})"), each.Kind.ToString());
                 Assert.That(each.IsEnabled, Is.EqualTo(count > 0), each.Kind.ToString());
             }
@@ -92,8 +92,8 @@ public class KanbanFilterAndRedrawTests
     [Test]
     public void ARowOrColumnTheFilterEmpties_KeepsItsHeader_AndSaysNoneMatch()
     {
-        var kanban = Kanban();
-        var missing = Enum.GetValues<PieceKind>().FirstOrDefault(kind => kanban.KindFilters.Single(each => each.Kind == kind).Count == 0);
+        KanbanViewModel kanban = Kanban();
+        PieceKind missing = Enum.GetValues<PieceKind>().FirstOrDefault(kind => kanban.KindFilters.Single(each => each.Kind == kind).Count == 0);
         Assume.That(kanban.KindFilters.Single(each => each.Kind == missing).Count, Is.Zero, "a kind the fixtures have no card of");
 
         kanban.Filter = kanban.Filter.WithKind(missing, true);
@@ -109,10 +109,10 @@ public class KanbanFilterAndRedrawTests
     [Test]
     public void TheFilter_IsRememberedNextRun()
     {
-        var kanban = Kanban();
+        KanbanViewModel kanban = Kanban();
         kanban.Filter = KanbanFilter.All.WithRunningOnly(true).WithKind(PieceKind.Bug, true);
 
-        var next = Kanban();
+        KanbanViewModel next = Kanban();
 
         Assert.That((next.RunningOnly, next.KindFilters.Single(each => each.Kind == PieceKind.Bug).IsChecked), Is.EqualTo((true, true)));
     }
@@ -120,14 +120,14 @@ public class KanbanFilterAndRedrawTests
     [Test]
     public void ARedraw_KeepsEveryUnchangedCard_AndReplacesOnlyTheChangedOne()
     {
-        var shown = Kanban();
-        var before = shown.Cards.ToList();
-        var changed = before.First(card => card.Box.Piece.CardKey is { Length: > 0 });
+        KanbanViewModel shown = Kanban();
+        List<KanbanCardViewModel> before = shown.Cards.ToList();
+        KanbanCardViewModel changed = before.First(card => card.Box.Piece.CardKey is { Length: > 0 });
         changed.IsRealised = true;
-        var links = KanbanCardLinks.None with { CiText = "PR 41 · ✓ CI passed", CiState = CiState.Passed };
+        KanbanCardLinks links = KanbanCardLinks.None with { CiText = "PR 41 · ✓ CI passed", CiState = CiState.Passed };
 
-        var adopted = shown.TryAdopt(Kanban(key => key == changed.Box.Piece.CardKey ? links : null));
-        var after = shown.Cards.ToList();
+        bool adopted = shown.TryAdopt(Kanban(key => key == changed.Box.Piece.CardKey ? links : null));
+        List<KanbanCardViewModel> after = shown.Cards.ToList();
 
         Assert.Multiple(() =>
         {
@@ -142,8 +142,8 @@ public class KanbanFilterAndRedrawTests
     [Test]
     public void ARedrawOfOtherProjects_IsNotTakenInPlace()
     {
-        var shown = Kanban();
-        var other = KanbanViewModel.Build([new KanbanProjectSource(ProjectViewFixtures.TheseusProject, "Theseus", _views.Theseus())],
+        KanbanViewModel shown = Kanban();
+        KanbanViewModel other = KanbanViewModel.Build([new KanbanProjectSource(ProjectViewFixtures.TheseusProject, "Theseus", _views.Theseus())],
             _views.Settings, _ => null, _ => { }, (_, _) => { });
 
         Assert.That(shown.TryAdopt(other), Is.False);
@@ -153,7 +153,7 @@ public class KanbanFilterAndRedrawTests
     [Test]
     public void ARedraw_KeepsTheFilter()
     {
-        var shown = Kanban();
+        KanbanViewModel shown = Kanban();
         shown.RunningOnly = true;
 
         shown.TryAdopt(Kanban());

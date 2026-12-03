@@ -54,13 +54,13 @@ public sealed record VerifierCard(
         ArgumentNullException.ThrowIfNull(checkedCard);
         ArgumentException.ThrowIfNullOrWhiteSpace(holdoutFolder);
 
-        var stem = Path.Combine(holdoutFolder, ResultsFolder,
+        string stem = Path.Combine(holdoutFolder, ResultsFolder,
             $"{checkedCard.Key}-{now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}");
-        var report = stem + ".md";
+        string report = stem + ".md";
 
         // It starts in the checked card's own folder, with the holdout as an extra directory: the holdout guard refuses
         // any shell command run inside the holdout, so its builds and tests run in the code, and it reads the scenarios
-        // by path (verifier-card fix pass 2, overnight decision 3, 2026-11-19).
+        // by path.
         IReadOnlyList<string> reach = [.. new[] { holdoutFolder }
             .Concat(checkedCard.AddDirectories)
             .Concat(recordsFolder is null ? [] : [recordsFolder])

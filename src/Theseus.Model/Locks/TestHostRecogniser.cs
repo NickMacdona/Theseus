@@ -10,7 +10,7 @@ public static class TestHostRecogniser
     /// <summary>Whether a process with this image name and command line is a test host.</summary>
     public static bool IsTestHost(string imageName, string? commandLine)
     {
-        var name = Path.GetFileName(imageName ?? string.Empty);
+        string name = Path.GetFileName(imageName ?? string.Empty);
 
         if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
         {

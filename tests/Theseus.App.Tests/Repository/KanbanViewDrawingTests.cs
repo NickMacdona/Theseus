@@ -39,9 +39,9 @@ public class KanbanViewDrawingTests
     [Test]
     public void TheFilterBar_HasShowAll_RunningOnly_AndAToggleNamedForEachKind()
     {
-        var (view, kanban) = LaidOut();
-        var bar = (FrameworkElement)view.FindName("FilterBar");
-        var toggles = Descendants<ToggleButton>(bar).ToList();
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
+        FrameworkElement bar = (FrameworkElement)view.FindName("FilterBar");
+        List<ToggleButton> toggles = Descendants<ToggleButton>(bar).ToList();
 
         Assert.Multiple(() =>
         {
@@ -57,10 +57,10 @@ public class KanbanViewDrawingTests
     public void AKindToggle_HidesEveryOtherKindsCard_AndShowAllBringsThemBack()
     {
         // Wide and tall enough that every card is drawn in full.
-        var (view, kanban) = LaidOut(width: 2600, height: 4000);
-        var open = kanban.Cards.Where(card => IsOpen(kanban, card)).ToList();
-        var kind = kanban.KindFilters.First(each => open.Any(card => card.Kind == each.Kind) && open.Any(card => card.Kind != each.Kind));
-        var toggle = Descendants<ToggleButton>((FrameworkElement)view.FindName("FilterBar")).Single(each => each.DataContext == kind);
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut(width: 2600, height: 4000);
+        List<KanbanCardViewModel> open = kanban.Cards.Where(card => IsOpen(kanban, card)).ToList();
+        KanbanKindFilterViewModel kind = kanban.KindFilters.First(each => open.Any(card => card.Kind == each.Kind) && open.Any(card => card.Kind != each.Kind));
+        ToggleButton toggle = Descendants<ToggleButton>((FrameworkElement)view.FindName("FilterBar")).Single(each => each.DataContext == kind);
 
         toggle.IsChecked = true;
         Lay(view);
@@ -76,9 +76,9 @@ public class KanbanViewDrawingTests
     [Test]
     public void ACollapsedColumn_StillCollapses_WithAFilterOn()
     {
-        var (view, kanban) = LaidOut();
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
         kanban.RunningOnly = true;
-        var spec = kanban.Columns.Single(column => column.Name == "Spec");
+        KanbanColumnViewModel spec = kanban.Columns.Single(column => column.Name == "Spec");
 
         spec.ToggleCommand.Execute(null);
         Lay(view);
@@ -90,9 +90,9 @@ public class KanbanViewDrawingTests
     [Test]
     public void CardsFarFromTheView_AreFramesUntilScrolledTo_ThenDrawnInFull()
     {
-        var (view, kanban) = LaidOut(height: 300, width: 700);
-        var body = (ScrollViewer)view.FindName("Body");
-        var undrawn = kanban.Cards.Count(card => !card.IsRealised);
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut(height: 300, width: 700);
+        ScrollViewer body = (ScrollViewer)view.FindName("Body");
+        int undrawn = kanban.Cards.Count(card => !card.IsRealised);
         Assume.That(undrawn, Is.GreaterThan(0), "some cards out of reach of a small view");
 
         body.ScrollToBottom();
@@ -108,19 +108,19 @@ public class KanbanViewDrawingTests
     [Test]
     public void ArrowDown_ReachesACardNotYetDrawn_AndDrawsIt()
     {
-        var (view, kanban) = LaidOut(height: 300);
-        var cell = kanban.Rows.SelectMany(row => row.Cells).FirstOrDefault(each => each.Column.IsOpen && each.Cards.Count > 1
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut(height: 300);
+        KanbanCellViewModel? cell = kanban.Rows.SelectMany(row => row.Cells).FirstOrDefault(each => each.Column.IsOpen && each.Cards.Count > 1
             && each.Cards[0].IsRealised && !each.Cards[^1].IsRealised);
         Assume.That(cell, Is.Not.Null, "a cell whose first card is drawn and whose last is not");
-        var source = new HwndSource(new HwndSourceParameters("kanban-drawing-test")) { RootVisual = view };
+        HwndSource source = new HwndSource(new HwndSourceParameters("kanban-drawing-test")) { RootVisual = view };
 
         try
         {
             Lay(view);
-            var at = cell!.Cards.Count - 2;
-            var frame = DrawnCards(view).Single(each => each.DataContext == cell.Cards[0]);
+            int at = cell!.Cards.Count - 2;
+            Border frame = DrawnCards(view).Single(each => each.DataContext == cell.Cards[0]);
 
-            for (var step = 0; step <= at; step++)
+            for (int step = 0; step <= at; step++)
             {
                 frame.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Down) { RoutedEvent = UIElement.PreviewKeyDownEvent });
                 frame = DrawnCards(view).Single(each => each.DataContext == cell.Cards[step + 1]);
@@ -153,13 +153,13 @@ public class KanbanViewDrawingTests
 
     private (KanbanView View, KanbanViewModel Kanban) LaidOut(double width = 1000, double height = 800)
     {
-        var kanban = KanbanViewModel.Build(
+        KanbanViewModel kanban = KanbanViewModel.Build(
             [
                 new KanbanProjectSource(TheseusProject, "Theseus", _views.Theseus(SessionLifecycle.Running)) { WaitingCount = 2 },
                 new KanbanProjectSource(ProjectViewFixtures.BuildYourMarket, "BuildYourMarket MCP", _views.BuildYourMarket()),
             ],
             _views.Settings, _ => null, _ => { }, (_, _) => { });
-        var view = new KanbanView { DataContext = kanban, Width = width, Height = height };
+        KanbanView view = new KanbanView { DataContext = kanban, Width = width, Height = height };
 
         Lay(view);
 
@@ -177,16 +177,16 @@ public class KanbanViewDrawingTests
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var each in Descendants<T>(child))
+            foreach (T each in Descendants<T>(child))
             {
                 yield return each;
             }

@@ -6,7 +6,7 @@ using Theseus.Model.Settings;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// Dragging along the axes the owner places by hand, and only those (1.1e AC 1 to 4, 7; Nigel, 2026-11-21): stages
+/// Dragging along the axes the owner places by hand, and only those: stages
 /// between columns, areas between rows, for workstream and project cards alike. A derived axis is never stored, and a
 /// project on one sits by its cards.
 /// </summary>
@@ -22,7 +22,7 @@ public class BoardAxesTests
     [Test]
     public void EachAxis_CanBeDraggedAlong_OnlyWhilePlacedByHand()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
 
         Assert.That((fixture.Board.CanMoveColumns, fixture.Board.CanMoveRows, fixture.Board.CanDrag), Is.EqualTo((true, true, true)));
@@ -41,11 +41,11 @@ public class BoardAxesTests
     [Test]
     public void UnderSessionStateColumns_ACardMovesBetweenAreas_AndKeepsItsStage()
     {
-        var fixture = new BoardFixture().With("one", "In progress", "Research");
+        BoardFixture fixture = new BoardFixture().With("one", "In progress", "Research");
         fixture.Board.Refresh();
         fixture.Board.ColumnsBy = BoardColumnsBy.SessionState;
 
-        var notice = fixture.Board.Move("one", BoardView.NotRunning, "Dev");
+        string? notice = fixture.Board.Move("one", BoardView.NotRunning, "Dev");
 
         Assert.That(notice, Is.Null);
         Assert.That((fixture.Card("one")!.Column, fixture.Card("one")!.Area), Is.EqualTo(("In progress", "Dev")));
@@ -60,11 +60,11 @@ public class BoardAxesTests
     [Test]
     public void ADropAcrossADerivedColumn_KeepsTheStage_MovesTheArea_AndSaysWhyOnce()
     {
-        var fixture = new BoardFixture().With("one", "In progress", "Research");
+        BoardFixture fixture = new BoardFixture().With("one", "In progress", "Research");
         fixture.Board.Refresh();
         fixture.Board.ColumnsBy = BoardColumnsBy.SessionState;
 
-        var notice = fixture.Board.Move("one", BoardView.Working, "Dev");
+        string? notice = fixture.Board.Move("one", BoardView.Working, "Dev");
 
         Assert.That(notice, Is.EqualTo("Columns show session state: a card's place there follows its work"));
         Assert.That((fixture.Card("one")!.Column, fixture.Card("one")!.Area), Is.EqualTo(("In progress", "Dev")));
@@ -74,11 +74,11 @@ public class BoardAxesTests
     [Test]
     public void UnderFolderRows_ADropInAnotherFolder_MovesTheStageOnly_AndSaysRowsShowFolders()
     {
-        var fixture = new BoardFixture().With("one", "New", "Research", @"<root>\Theseus").With("two", folder: @"<root>\Other");
+        BoardFixture fixture = new BoardFixture().With("one", "New", "Research", @"<root>\Theseus").With("two", folder: @"<root>\Other");
         fixture.Board.Refresh();
         fixture.Board.RowsBy = BoardRowsBy.Project;
 
-        var notice = fixture.Board.Move("one", "In progress", "Other");
+        string? notice = fixture.Board.Move("one", "In progress", "Other");
 
         Assert.That(notice, Is.EqualTo("Rows show folders: a card's place there follows its work"));
         Assert.That((fixture.Card("one")!.Column, fixture.Card("one")!.Area), Is.EqualTo(("In progress", "Research")),
@@ -89,13 +89,13 @@ public class BoardAxesTests
     [Test]
     public void ADropOnlyAlongADerivedAxis_ChangesNothing_ButSaysWhy()
     {
-        var fixture = new BoardFixture().With("one", "New", "Research", @"<root>\Theseus").With("two", folder: @"<root>\Other");
+        BoardFixture fixture = new BoardFixture().With("one", "New", "Research", @"<root>\Theseus").With("two", folder: @"<root>\Other");
         fixture.Board.Refresh();
         fixture.Board.RowsBy = BoardRowsBy.Chain;
         fixture.Board.ChainOf = key => key == "one" ? "Chain A" : null;
         fixture.Board.Regroup();
 
-        var notice = fixture.Board.Move("one", "New", BoardView.NoChain);
+        string? notice = fixture.Board.Move("one", "New", BoardView.NoChain);
 
         Assert.That(notice, Is.EqualTo("Rows show chains: a card's place there follows its work"));
         Assert.That((fixture.Card("one")!.Column, fixture.Card("one")!.Area), Is.EqualTo(("New", "Research")));
@@ -105,7 +105,7 @@ public class BoardAxesTests
     [Test]
     public void WithNeitherAxisPlacedByHand_ADropDoesNothing()
     {
-        var fixture = new BoardFixture().With("one", "New", "Research", @"<root>\Theseus");
+        BoardFixture fixture = new BoardFixture().With("one", "New", "Research", @"<root>\Theseus");
         fixture.Board.Refresh();
         fixture.Board.ColumnsBy = BoardColumnsBy.SessionState;
         fixture.Board.RowsBy = BoardRowsBy.Project;
@@ -118,9 +118,9 @@ public class BoardAxesTests
     [Test]
     public void AProjectCard_KeepsBothPlaces_AcrossASwitchOfAxes()
     {
-        var fixture = new BoardFixture().With("ad-hoc");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc");
         fixture.Board.Refresh();
-        var project = new ProjectCardViewModel("p", "P") { StateColumn = BoardView.Idle };
+        ProjectCardViewModel project = new ProjectCardViewModel("p", "P") { StateColumn = BoardView.Idle };
         fixture.Board.ShowProjects([project]);
 
         fixture.Board.MoveProject("p", "In progress", "Dev");
@@ -142,14 +142,14 @@ public class BoardAxesTests
     [Test]
     public void AProjectDroppedUnderFolderRows_StoresItsStage_ButNeverTheFoldersName()
     {
-        var fixture = new BoardFixture().With("member", folder: @"<root>\Theseus").With("other", folder: @"<root>\Other");
+        BoardFixture fixture = new BoardFixture().With("member", folder: @"<root>\Theseus").With("other", folder: @"<root>\Other");
         fixture.Board.Refresh();
-        var project = new ProjectCardViewModel("p", "P") { FirstCardKey = "member" };
+        ProjectCardViewModel project = new ProjectCardViewModel("p", "P") { FirstCardKey = "member" };
         fixture.Board.ShowProjects([project]);
         fixture.Board.MoveProject("p", "New", "Dev");
         fixture.Board.RowsBy = BoardRowsBy.Project;
 
-        var notice = fixture.Board.MoveProject("p", "In progress", "Other");
+        string? notice = fixture.Board.MoveProject("p", "In progress", "Other");
 
         Assert.That(notice, Is.EqualTo("Rows show folders: a card's place there follows its work"));
         Assert.That(fixture.Settings.ProjectCardPlaces["p"], Is.EqualTo(new ProjectCardPlace("In progress", "Dev")));
@@ -160,9 +160,9 @@ public class BoardAxesTests
     [Test]
     public void AProjectFirstPlacedUnderSessionStateColumns_KeepsItsAreaUnderStages()
     {
-        var fixture = new BoardFixture().With("ad-hoc");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc");
         fixture.Board.Refresh();
-        var project = new ProjectCardViewModel("p", "P");
+        ProjectCardViewModel project = new ProjectCardViewModel("p", "P");
         fixture.Board.ShowProjects([project]);
         fixture.Board.ColumnsBy = BoardColumnsBy.SessionState;
 
@@ -175,9 +175,9 @@ public class BoardAxesTests
     [Test]
     public void UnderSessionStateColumns_AProjectSitsInItsCardsColumn()
     {
-        var fixture = new BoardFixture().With("ad-hoc");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc");
         fixture.Board.Refresh();
-        var project = new ProjectCardViewModel("p", "P") { StateColumn = BoardView.NeedsYou };
+        ProjectCardViewModel project = new ProjectCardViewModel("p", "P") { StateColumn = BoardView.NeedsYou };
         fixture.Board.ShowProjects([project]);
         fixture.Board.ColumnsBy = BoardColumnsBy.SessionState;
 
@@ -187,7 +187,7 @@ public class BoardAxesTests
     [Test]
     public void UnderStageColumns_ADropAboveAnotherCard_RewritesBothPlansOrder()
     {
-        var fixture = new BoardFixture().With("a").With("b");
+        BoardFixture fixture = new BoardFixture().With("a").With("b");
         fixture.Board.Refresh();
         fixture.Board.Move("a", "New", "Research", 0);
         fixture.Board.Move("b", "New", "Research", 0);
@@ -199,9 +199,9 @@ public class BoardAxesTests
     [Test]
     public void UnderSessionStateColumns_AMoveBetweenAreas_WritesNoPlansOrder_AndKeepsTheStage()
     {
-        var fixture = new BoardFixture().With("a", "In progress").With("b", "In progress", "Dev");
+        BoardFixture fixture = new BoardFixture().With("a", "In progress").With("b", "In progress", "Dev");
         fixture.Board.Refresh();
-        var before = (fixture.Plans.TryRead("a")!.Order, fixture.Plans.TryRead("b")!.Order);
+        (int, int) before = (fixture.Plans.TryRead("a")!.Order, fixture.Plans.TryRead("b")!.Order);
         fixture.Board.ColumnsBy = BoardColumnsBy.SessionState;
 
         fixture.Board.Move("a", BoardView.NotRunning, "Dev", 0);
@@ -213,10 +213,10 @@ public class BoardAxesTests
     [Test]
     public void UnderChainRows_AProjectSitsInItsFirstCardsChain()
     {
-        var fixture = new BoardFixture().With("member").With("other");
+        BoardFixture fixture = new BoardFixture().With("member").With("other");
         fixture.Board.Refresh();
         fixture.Board.ChainOf = key => key == "member" ? "Chain A" : null;
-        var project = new ProjectCardViewModel("p", "P") { FirstCardKey = "member" };
+        ProjectCardViewModel project = new ProjectCardViewModel("p", "P") { FirstCardKey = "member" };
         fixture.Board.ShowProjects([project]);
         fixture.Board.RowsBy = BoardRowsBy.Chain;
 

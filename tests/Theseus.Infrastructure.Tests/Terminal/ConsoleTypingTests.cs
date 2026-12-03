@@ -13,8 +13,8 @@ public class ConsoleTypingTests
     [Test]
     public void ALineTypedIntoAConsole_IsReadByTheProcessWaitingInIt()
     {
-        var output = Path.Combine(Path.GetTempPath(), $"theseus-console-typing-{Guid.NewGuid():N}.txt");
-        using var reader = Process.Start(new ProcessStartInfo("cmd.exe", $"/d /c \"set /p line=<CON& call echo %line%>\"{output}\"\"")
+        string output = Path.Combine(Path.GetTempPath(), $"theseus-console-typing-{Guid.NewGuid():N}.txt");
+        using Process reader = Process.Start(new ProcessStartInfo("cmd.exe", $"/d /c \"set /p line=<CON& call echo %line%>\"{output}\"\"")
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -22,7 +22,7 @@ public class ConsoleTypingTests
 
         try
         {
-            var outcome = TypeOnceItsConsoleIsUp(reader.Id, "typed into its console");
+            ConsoleTypingOutcome outcome = TypeOnceItsConsoleIsUp(reader.Id, "typed into its console");
 
             Assert.That(reader.WaitForExit(TimeSpan.FromSeconds(20)), Is.True, "the waiting process read the line and ended");
             // cmd keeps the clear-line key as a character where Claude Code's prompt acts on it, so every key arrives, in order.
@@ -43,7 +43,7 @@ public class ConsoleTypingTests
     [Test]
     public void AProcessThatIsGone_IsNotTypedInto()
     {
-        using var ended = Process.Start(new ProcessStartInfo("cmd.exe", "/d /c exit") { UseShellExecute = false, CreateNoWindow = true })!;
+        using Process ended = Process.Start(new ProcessStartInfo("cmd.exe", "/d /c exit") { UseShellExecute = false, CreateNoWindow = true })!;
         ended.WaitForExit();
 
         Assert.That(ConsoleTyping.TypeLine(ended.Id, "nothing"), Is.EqualTo(ConsoleTypingOutcome.NotAttached));
@@ -99,9 +99,9 @@ public class ConsoleTypingTests
     // A console is made a moment after its process starts; joining it before then fails.
     private static ConsoleTypingOutcome TypeOnceItsConsoleIsUp(int processId, string line)
     {
-        var outcome = ConsoleTypingOutcome.NotAttached;
+        ConsoleTypingOutcome outcome = ConsoleTypingOutcome.NotAttached;
 
-        for (var attempt = 0; attempt < 50 && outcome == ConsoleTypingOutcome.NotAttached; attempt++)
+        for (int attempt = 0; attempt < 50 && outcome == ConsoleTypingOutcome.NotAttached; attempt++)
         {
             Thread.Sleep(100);
             outcome = ConsoleTyping.TypeLine(processId, line);

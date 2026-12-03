@@ -31,7 +31,7 @@ public static partial class ProjectBranchRules
     /// </summary>
     public static bool HasPrimary(string? primary)
     {
-        var name = primary?.Trim() ?? string.Empty;
+        string name = primary?.Trim() ?? string.Empty;
 
         return name.Length > 0
                && !string.Equals(name, "none", StringComparison.OrdinalIgnoreCase)
@@ -81,7 +81,7 @@ public static partial class ProjectBranchRules
         ArgumentException.ThrowIfNullOrWhiteSpace(primary);
         ArgumentException.ThrowIfNullOrWhiteSpace(ownName);
 
-        var owner = primary.Trim().LastIndexOf('/') is var slash and > 0 ? primary.Trim()[..(slash + 1)] : string.Empty;
+        string owner = primary.Trim().LastIndexOf('/') is var slash and > 0 ? primary.Trim()[..(slash + 1)] : string.Empty;
 
         return $"Project branch rules (granted by the owner for this project): you may create your own branch {owner}{ownName.Trim()} off "
                + $"{primary.Trim()} and its worktree, commit, push it, and merge it into {primary.Trim()} once your full test suite "
@@ -105,7 +105,7 @@ public static partial class ProjectBranchRules
         ArgumentException.ThrowIfNullOrWhiteSpace(primary);
         ArgumentException.ThrowIfNullOrWhiteSpace(ownName);
 
-        var owner = primary.Trim().LastIndexOf('/') is var slash and > 0 ? primary.Trim()[..(slash + 1)] : string.Empty;
+        string owner = primary.Trim().LastIndexOf('/') is var slash and > 0 ? primary.Trim()[..(slash + 1)] : string.Empty;
 
         return $"Project branch rules (granted by the owner for this project): for the item you work on, you may create your own "
                + $"branch {owner}{ownName.Trim()} off its repository's trunk, with its worktree, commit, push that branch, and raise "
@@ -148,14 +148,14 @@ public static partial class ProjectBranchRules
     {
         ArgumentNullException.ThrowIfNull(full);
 
-        var withRules = Apply(full, rules);
+        string withRules = Apply(full, rules);
 
         if (resume is null)
         {
             return (withRules, withRules);
         }
 
-        var sent = rules is not null
+        string sent = rules is not null
             ? Apply(resume, rules)
             : toldBefore
                 ? $"{resume.TrimEnd()}{Environment.NewLine}{Environment.NewLine}{Withdrawn}"

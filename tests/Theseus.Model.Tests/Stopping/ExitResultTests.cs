@@ -18,7 +18,7 @@ public class ExitResultTests
     [TestCase(ExitResult.FocusLost)]
     public void NothingTyped_CloseNowMayTryAgain(ExitResult result)
     {
-        var exits = Attempted(result);
+        ExitsTyped exits = Attempted(result);
 
         Assert.That(exits.MayCloseNow(Request()), Is.True);
     }
@@ -41,7 +41,7 @@ public class ExitResultTests
     [Test]
     public void AnAttempt_IsRememberedWithItsResultAndTime()
     {
-        var attempt = Attempted(ExitResult.FocusLost).LastAttempt(Request());
+        ExitAttempt? attempt = Attempted(ExitResult.FocusLost).LastAttempt(Request());
 
         Assert.That(attempt, Is.EqualTo(new ExitAttempt(ExitResult.FocusLost, Tried)));
     }
@@ -55,7 +55,7 @@ public class ExitResultTests
     [Test]
     public void CloseNow_AllowsExactlyOneMoreAttempt()
     {
-        var exits = Attempted(ExitResult.FocusLost);
+        ExitsTyped exits = Attempted(ExitResult.FocusLost);
 
         Assert.That(exits.AllowCloseNow(Request()), Is.True);
         Assert.That(exits.AlreadyTyped(Request()), Is.False, "the press lets the close step try once more");
@@ -68,7 +68,7 @@ public class ExitResultTests
     [Test]
     public void CloseNow_IsRefusedWhenNotOffered()
     {
-        var exits = Attempted(ExitResult.Refused);
+        ExitsTyped exits = Attempted(ExitResult.Refused);
 
         Assert.That(exits.AllowCloseNow(Request()), Is.False);
         Assert.That(exits.AlreadyTyped(Request()), Is.True);
@@ -83,7 +83,7 @@ public class ExitResultTests
 
     private static ExitsTyped Attempted(ExitResult result)
     {
-        var exits = new ExitsTyped();
+        ExitsTyped exits = new ExitsTyped();
         exits.Attempted(Request(), new ExitAttempt(result, Tried));
 
         return exits;

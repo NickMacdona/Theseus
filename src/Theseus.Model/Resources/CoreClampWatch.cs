@@ -3,7 +3,7 @@ using Theseus.Model.Settings;
 namespace Theseus.Model.Resources;
 
 /// <summary>
-/// Whether the machine is holding its cores back (parked-cores, spec approved by Nigel 2026-11-19). In November 2026 a
+/// Whether the machine is holding its cores back. In November 2026 a
 /// laptop that had overheated kept 16 of its 20 processors parked under full load, and finding that out took most of
 /// a day. Many parked processors alone is normal (the same laptop idled with 16 to 17 parked), and total busy stays
 /// low in a clamp, so the sign is most processors parked while the rest are saturated, held for a while.
@@ -33,7 +33,7 @@ public sealed class CoreClampWatch
     {
         _run = ShowsClamp(sample, _settings) ? _run + 1 : 0;
 
-        var was = _standing;
+        bool was = _standing;
         _standing = _run >= Math.Max(1, _settings.HeldSamples);
 
         return new CoreClampState(_standing, _standing && !was, was && !_standing);

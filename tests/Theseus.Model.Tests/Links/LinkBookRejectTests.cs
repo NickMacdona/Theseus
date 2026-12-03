@@ -38,12 +38,12 @@ public class LinkBookRejectTests
     [Test]
     public void Reject_KeepsTheReason_AndTheLinkStaysUnsatisfied()
     {
-        var link = Reported();
+        Link link = Reported();
 
-        var change = _book.Reject(link.Id, "it ran another project's scenarios");
+        LinkChange change = _book.Reject(link.Id, "it ran another project's scenarios");
 
         Assert.That(change.Refusal, Is.Null);
-        var stored = Open().Active.Single(each => each.Kind == LinkKind.ReportsBack);
+        Link stored = Open().Active.Single(each => each.Kind == LinkKind.ReportsBack);
         Assert.That(stored.SatisfiedUtc, Is.Null, "a rejected report never satisfies the link");
         Assert.That(stored.Rejection, Is.EqualTo(new LinkRejection(Nine, "it ran another project's scenarios", Nine)));
         Assert.That(stored.ReportIsRejected, Is.True);
@@ -52,7 +52,7 @@ public class LinkBookRejectTests
     [Test]
     public void ARejectedReport_CannotBeConfirmed()
     {
-        var link = Reported();
+        Link link = Reported();
         _book.Reject(link.Id, "wrong scenarios");
 
         Assert.That(_book.Confirm(link.Id).Refusal, Does.Contain("rejected"));
@@ -61,9 +61,9 @@ public class LinkBookRejectTests
     [Test]
     public void Reject_NeedsAReason_AndAReport()
     {
-        var link = Reported();
+        Link link = Reported();
         _book.Add(LinkKind.HandsOver, "close-step", "verify-two");
-        var empty = _book.Add(LinkKind.ReportsBack, "verify-two", "close-step", output: Output).Link!;
+        Link empty = _book.Add(LinkKind.ReportsBack, "verify-two", "close-step", output: Output).Link!;
 
         Assert.That(_book.Reject(link.Id, "  ").Refusal, Does.Contain("Say why"));
         Assert.That(_book.Reject(empty.Id, "wrong").Refusal, Does.Contain("no report"));
@@ -72,7 +72,7 @@ public class LinkBookRejectTests
     [Test]
     public void ASatisfiedLink_IsNotRejected()
     {
-        var link = Reported();
+        Link link = Reported();
         _book.Confirm(link.Id);
 
         Assert.That(_book.Reject(link.Id, "changed my mind").Refusal, Does.Contain("already satisfied"));
@@ -81,7 +81,7 @@ public class LinkBookRejectTests
     [Test]
     public void ANewerReport_IsNotRejected()
     {
-        var link = Reported();
+        Link link = Reported();
         _book.Reject(link.Id, "wrong scenarios");
         _clock.Advance(TimeSpan.FromHours(1));
 
@@ -93,9 +93,9 @@ public class LinkBookRejectTests
     [Test]
     public void ARejectedReport_ReadsAsRejected_NotReported()
     {
-        var link = Reported();
+        Link link = Reported();
         _book.Reject(link.Id, "wrong scenarios");
-        var status = new LinkStatus(_book.Active,
+        LinkStatus status = new LinkStatus(_book.Active,
             [new LinkCard("verify-close-step", "Verify: close-step", false, false, false, null), new LinkCard("close-step", "close-step", false, false, false, null)]);
 
         Assert.That(status.StateOf(_book.Active.Single(each => each.Kind == LinkKind.ReportsBack)), Is.EqualTo(LinkState.Rejected));
@@ -104,7 +104,7 @@ public class LinkBookRejectTests
     [Test]
     public void ASecondRejection_DoesNotReplaceTheFirstReason()
     {
-        var link = Reported();
+        Link link = Reported();
         _book.Reject(link.Id, "the owner's own reason");
 
         Assert.That(_book.Reject(link.Id, "Cleared up").Refusal, Does.Contain("rejected already"), "review of item 5, S4");
@@ -115,7 +115,7 @@ public class LinkBookRejectTests
     public void ARetiredLink_RejectsAReportFiledAfterwards()
     {
         _book.Add(LinkKind.HandsOver, "close-step", "verify-close-step");
-        var link = _book.Add(LinkKind.ReportsBack, "verify-close-step", "close-step", output: Output).Link!;
+        Link link = _book.Add(LinkKind.ReportsBack, "verify-close-step", "close-step", output: Output).Link!;
         _book.Retire(link.Id, "Cleared up: a copy");
         _clock.Advance(TimeSpan.FromMinutes(5));
 
@@ -128,7 +128,7 @@ public class LinkBookRejectTests
     [Test]
     public void RetiringAConfirmedLink_TakesTheConfirmationBack()
     {
-        var link = Reported();
+        Link link = Reported();
         _book.Confirm(link.Id);
 
         _book.Retire(link.Id, "Cleared up: it ran another project's scenarios");
@@ -140,9 +140,9 @@ public class LinkBookRejectTests
     [Test]
     public void Restore_PutsALinkBackExactlyAsItWas()
     {
-        var link = Reported();
+        Link link = Reported();
         _book.Reject(link.Id, "the owner's own reason");
-        var before = ReportsBack();
+        Link before = ReportsBack();
         _book.Retire(link.Id, "Cleared up");
 
         Assert.That(_book.Restore(before).Refusal, Is.Null);
@@ -155,7 +155,7 @@ public class LinkBookRejectTests
     private Link Reported()
     {
         _book.Add(LinkKind.HandsOver, "close-step", "verify-close-step");
-        var link = _book.Add(LinkKind.ReportsBack, "verify-close-step", "close-step", output: Output).Link!;
+        Link link = _book.Add(LinkKind.ReportsBack, "verify-close-step", "close-step", output: Output).Link!;
         _book.Report("verify-close-step", "session-1", [link.Id], Output, "lock contention: fail", "partial");
 
         return link;

@@ -59,7 +59,7 @@ public sealed class StopHookRegistration
     /// <summary>Adds the entry, keeping everything else in the settings and the old file beside it.</summary>
     public GuardOutcome Add()
     {
-        var text = Read();
+        string? text = Read();
 
         if (HookInstallation.IsInstalled(text))
         {
@@ -86,12 +86,12 @@ public sealed class StopHookRegistration
     // Adds this hook's entry to each event's list that lacks it, so applying it twice changes nothing.
     private void AddEntries(JsonObject settings)
     {
-        var hooks = settings["hooks"] as JsonObject ?? new JsonObject();
+        JsonObject hooks = settings["hooks"] as JsonObject ?? new JsonObject();
         settings["hooks"] = hooks;
 
-        foreach (var name in HookInstallation.Events)
+        foreach (string name in HookInstallation.Events)
         {
-            var list = hooks[name] as JsonArray ?? new JsonArray();
+            JsonArray list = hooks[name] as JsonArray ?? new JsonArray();
             hooks[name] = list;
 
             if (!list.Any(entry => JsonNode.DeepEquals(entry, EventEntry())))
@@ -103,9 +103,9 @@ public sealed class StopHookRegistration
 
     private JsonObject Entries()
     {
-        var entries = new JsonObject();
+        JsonObject entries = new JsonObject();
 
-        foreach (var name in HookInstallation.Events)
+        foreach (string name in HookInstallation.Events)
         {
             entries[name] = new JsonArray(EventEntry());
         }
@@ -134,7 +134,7 @@ public sealed class StopHookRegistration
 
         try
         {
-            using var strict = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            using JsonDocument strict = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false });
 
             if (JsonNode.Parse(text) is not JsonObject settings)
             {

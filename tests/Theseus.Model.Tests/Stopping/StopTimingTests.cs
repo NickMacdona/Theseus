@@ -4,7 +4,7 @@ namespace Theseus.Tests.Stopping;
 
 /// <summary>
 /// How long a stop took, and how far an unfinished one got. Every figure comes from a time recorded on the
-/// machine; a missing time stays missing (stop-timing spec, 2026-11-18).
+/// machine; a missing time stays missing.
 /// </summary>
 [TestFixture]
 public class StopTimingTests
@@ -14,9 +14,9 @@ public class StopTimingTests
     [Test]
     public void AFinishedStop_IsTimedFromRequestToDeliveryToHandoffToExit()
     {
-        var request = Request() with { DeliveredUtc = Asked.AddSeconds(31) };
+        PendingStopRequest request = Request() with { DeliveredUtc = Asked.AddSeconds(31) };
 
-        var durations = StopTiming.Finished(request, Asked.AddSeconds(33.4), Asked.AddSeconds(54.2));
+        StopDurations durations = StopTiming.Finished(request, Asked.AddSeconds(33.4), Asked.AddSeconds(54.2));
 
         Assert.That(durations.Total, Is.EqualTo(TimeSpan.FromSeconds(54.2)));
         Assert.That(durations.RequestToDelivery, Is.EqualTo(TimeSpan.FromSeconds(31)));
@@ -28,7 +28,7 @@ public class StopTimingTests
     [Test]
     public void AFinishedStopWithNoDeliveryTime_LeavesTheDeliveryFiguresMissing_AndStillTimesTheRest()
     {
-        var durations = StopTiming.Finished(Request(), Asked.AddSeconds(40), Asked.AddSeconds(61));
+        StopDurations durations = StopTiming.Finished(Request(), Asked.AddSeconds(40), Asked.AddSeconds(61));
 
         Assert.That(durations.RequestToDelivery, Is.Null, "a hook older than the change records no delivery time");
         Assert.That(durations.DeliveryToHandoff, Is.Null);
@@ -40,7 +40,7 @@ public class StopTimingTests
     [Test]
     public void AFinishedStopWhoseHandoffTimeCannotBeRead_StillHasItsTotal()
     {
-        var durations = StopTiming.Finished(Request(), null, Asked.AddSeconds(61));
+        StopDurations durations = StopTiming.Finished(Request(), null, Asked.AddSeconds(61));
 
         Assert.That(durations.Total, Is.EqualTo(TimeSpan.FromSeconds(61)));
         Assert.That(durations.RequestToHandoff, Is.Null);
@@ -85,7 +85,7 @@ public class StopTimingTests
     [Test]
     public void AFinishedStopWithEveryTime_SaysEachStep()
     {
-        var text = StopTiming.FinishedText(new StopDurations(
+        string text = StopTiming.FinishedText(new StopDurations(
             TimeSpan.FromSeconds(54.2), TimeSpan.FromSeconds(31), TimeSpan.FromSeconds(2.4),
             TimeSpan.FromSeconds(33.4), TimeSpan.FromSeconds(20.8)));
 
@@ -95,7 +95,7 @@ public class StopTimingTests
     [Test]
     public void AFinishedStopWithNoDeliveryTime_SaysSo()
     {
-        var text = StopTiming.FinishedText(new StopDurations(
+        string text = StopTiming.FinishedText(new StopDurations(
             TimeSpan.FromSeconds(61), null, null, TimeSpan.FromSeconds(40), TimeSpan.FromSeconds(21)));
 
         Assert.That(text, Is.EqualTo(
@@ -105,7 +105,7 @@ public class StopTimingTests
     [Test]
     public void AFinishedStopWhoseHandoffTimeCannotBeRead_DoesNotBlameTheDeliveryTime()
     {
-        var text = StopTiming.FinishedText(new StopDurations(
+        string text = StopTiming.FinishedText(new StopDurations(
             TimeSpan.FromSeconds(61), TimeSpan.FromSeconds(30), null, null, null));
 
         Assert.That(text, Is.EqualTo("finished in 61.0s: delivered after 30.0s, handoff time could not be read"));
@@ -121,7 +121,7 @@ public class StopTimingTests
     [Test]
     public void ANegativeFigure_IsFlaggedRatherThanPassedOffAsATime()
     {
-        var text = StopTiming.FinishedText(new StopDurations(
+        string text = StopTiming.FinishedText(new StopDurations(
             TimeSpan.FromSeconds(50), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(-5),
             TimeSpan.FromSeconds(25), TimeSpan.FromSeconds(25)));
 
@@ -167,9 +167,9 @@ public class StopTimingTests
     [Test]
     public void AHandoffThatIsThere_HasItsFilesWriteTime()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"theseus-handoff-{Guid.NewGuid():N}.md");
+        string path = Path.Combine(Path.GetTempPath(), $"theseus-handoff-{Guid.NewGuid():N}.md");
         File.WriteAllText(path, "handed over");
-        var written = new DateTime(2026, 11, 18, 13, 46, 21, DateTimeKind.Utc);
+        DateTime written = new DateTime(2026, 11, 18, 13, 46, 21, DateTimeKind.Utc);
         File.SetLastWriteTimeUtc(path, written);
 
         try

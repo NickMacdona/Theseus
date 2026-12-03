@@ -3,15 +3,15 @@ using Theseus.Model.Settings;
 
 namespace Theseus.Tests.ViewModels;
 
-/// <summary>Columns and rows can be resized, and keep their sizes per view across a restart (Nigel, 2026-10-30).</summary>
+/// <summary>Columns and rows can be resized, and keep their sizes per view across a restart.</summary>
 [TestFixture]
 public class BoardSizingTests
 {
     [Test]
     public void ResizeColumns_TradesWidthBetweenTheTwoAndLeavesTheRest()
     {
-        var fixture = new BoardFixture();
-        var (first, second, third) = Headers(fixture);
+        BoardFixture fixture = new BoardFixture();
+        (StageHeaderViewModel? first, StageHeaderViewModel? second, StageHeaderViewModel? third) = Headers(fixture);
 
         fixture.Board.ResizeColumns(first, 0.5);
 
@@ -28,8 +28,8 @@ public class BoardSizingTests
     [Test]
     public void ResizeColumns_NeverShrinksAColumnBelowAFifth()
     {
-        var fixture = new BoardFixture();
-        var (first, second, _) = Headers(fixture);
+        BoardFixture fixture = new BoardFixture();
+        (StageHeaderViewModel? first, StageHeaderViewModel? second, StageHeaderViewModel _) = Headers(fixture);
 
         fixture.Board.ResizeColumns(first, 5);
 
@@ -40,8 +40,8 @@ public class BoardSizingTests
     [Test]
     public void ResizeColumns_SkipsAFoldedNeighbour()
     {
-        var fixture = new BoardFixture();
-        var (first, second, third) = Headers(fixture);
+        BoardFixture fixture = new BoardFixture();
+        (StageHeaderViewModel? first, StageHeaderViewModel? second, StageHeaderViewModel? third) = Headers(fixture);
         fixture.Board.ToggleStage(second);
 
         fixture.Board.ResizeColumns(first, 0.25);
@@ -52,15 +52,15 @@ public class BoardSizingTests
     [Test]
     public void Sizes_AreRememberedPerViewAcrossARestart()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
-        var (first, _, _) = Headers(fixture);
+        (StageHeaderViewModel? first, StageHeaderViewModel _, StageHeaderViewModel _) = Headers(fixture);
 
         fixture.Board.ResizeColumns(first, 0.5);
         fixture.Board.SetRowHeight(fixture.Board.Rows[0], 300);
         fixture.Board.RememberSizes();
 
-        var reopened = fixture.Reopen();
+        BoardViewModel reopened = fixture.Reopen();
 
         Assert.Multiple(() =>
         {
@@ -78,8 +78,8 @@ public class BoardSizingTests
     [Test]
     public void Reset_PutsColumnsBackToEvenAndARowBackToFitting()
     {
-        var fixture = new BoardFixture();
-        var (first, _, _) = Headers(fixture);
+        BoardFixture fixture = new BoardFixture();
+        (StageHeaderViewModel? first, StageHeaderViewModel _, StageHeaderViewModel _) = Headers(fixture);
         fixture.Board.ResizeColumns(first, 0.5);
         fixture.Board.SetRowHeight(fixture.Board.Rows[0], 50);
 

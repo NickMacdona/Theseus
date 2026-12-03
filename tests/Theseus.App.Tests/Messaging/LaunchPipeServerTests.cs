@@ -36,8 +36,8 @@ public class LaunchPipeServerTests
     {
         _server.Register(Ticket("t-1"));
 
-        using var client = Connect();
-        var spec = client.Redeem("t-1", shimProcessId: 4242);
+        using LauncherPipeClient client = Connect();
+        LaunchSpec? spec = client.Redeem("t-1", shimProcessId: 4242);
 
         Assert.That(spec, Is.Not.Null);
         Assert.That(spec!.SessionId, Is.EqualTo(SessionId));
@@ -50,7 +50,7 @@ public class LaunchPipeServerTests
     {
         _server.Register(Ticket("t-1"));
 
-        using var client = Connect();
+        using LauncherPipeClient client = Connect();
         client.Redeem("t-1", shimProcessId: 4242);
 
         Assert.That(WaitFor(() => _sink.Connected.Count == 1), Is.True);
@@ -60,7 +60,7 @@ public class LaunchPipeServerTests
     [Test]
     public void Redeem_RefusesAnUnknownTicket()
     {
-        using var client = Connect();
+        using LauncherPipeClient client = Connect();
 
         Assert.That(client.Redeem("never-issued", 1), Is.Null);
         Assert.That(WaitFor(() => _sink.Refused.Count == 1), Is.True);
@@ -71,12 +71,12 @@ public class LaunchPipeServerTests
     {
         _server.Register(Ticket("t-1"));
 
-        using (var first = Connect())
+        using (LauncherPipeClient first = Connect())
         {
             Assert.That(first.Redeem("t-1", 1), Is.Not.Null);
         }
 
-        using var second = Connect();
+        using LauncherPipeClient second = Connect();
         Assert.That(second.Redeem("t-1", 2), Is.Null);
     }
 
@@ -85,7 +85,7 @@ public class LaunchPipeServerTests
     {
         _server.Register(Ticket("t-1") with { ExpiresUtc = _clock.UtcNow.AddSeconds(-1) });
 
-        using var client = Connect();
+        using LauncherPipeClient client = Connect();
 
         Assert.That(client.Redeem("t-1", 1), Is.Null);
         Assert.That(WaitFor(() => _sink.Refused.Count == 1), Is.True);
@@ -97,7 +97,7 @@ public class LaunchPipeServerTests
     {
         _server.Register(Ticket("t-1"));
 
-        using var client = Connect();
+        using LauncherPipeClient client = Connect();
         client.Redeem("t-1", 4242);
 
         client.Started(SessionId, 8080);
@@ -115,7 +115,7 @@ public class LaunchPipeServerTests
     {
         _server.Register(Ticket("t-1"));
 
-        using (var client = Connect())
+        using (LauncherPipeClient client = Connect())
         {
             client.Redeem("t-1", 4242);
         }
@@ -129,8 +129,8 @@ public class LaunchPipeServerTests
         _server.Register(Ticket("t-1"));
         _server.Register(Ticket("t-2"));
 
-        using var first = Connect();
-        using var second = Connect();
+        using LauncherPipeClient first = Connect();
+        using LauncherPipeClient second = Connect();
 
         Assert.That(first.Redeem("t-1", 1), Is.Not.Null);
         Assert.That(second.Redeem("t-2", 2), Is.Not.Null);
@@ -165,7 +165,7 @@ public class LaunchPipeServerTests
     {
         _server.Register(Ticket("t-1") with { ExpiresUtc = new DateTimeOffset(2026, 8, 26, 9, 0, 1, TimeSpan.Zero) });
 
-        using var client = Connect();
+        using LauncherPipeClient client = Connect();
         client.Redeem("t-1", shimProcessId: 4242);
         Assert.That(WaitFor(() => _sink.Connected.Count == 1), Is.True);
 
@@ -181,7 +181,7 @@ public class LaunchPipeServerTests
 
     private static bool WaitFor(Func<bool> condition)
     {
-        var deadline = DateTime.UtcNow + Patience;
+        DateTime deadline = DateTime.UtcNow + Patience;
 
         while (DateTime.UtcNow < deadline)
         {

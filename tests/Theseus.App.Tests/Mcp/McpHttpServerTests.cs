@@ -25,15 +25,15 @@ public class McpHttpServerTests
     {
         _directory = Path.Combine(Path.GetTempPath(), $"theseus-mcp-http-{Guid.NewGuid():N}");
 
-        var handler = new McpHandler(
+        McpHandler handler = new McpHandler(
             new WorkLog(Path.Combine(_directory, "work.jsonl")),
             () => [],
             sessionId => new McpSession(sessionId, "ledger-mcp", "LEDGER MCP"),
             () => DateTimeOffset.UtcNow);
 
-        var port = FreePort();
+        int port = FreePort();
 
-        var locks = new LockHttpApi(
+        LockHttpApi locks = new LockHttpApi(
             new LockBook(
                 new LockStateStore(Path.Combine(_directory, "locks.json")),
                 new LockHistory(Path.Combine(_directory, "locks-history.jsonl")),
@@ -64,12 +64,12 @@ public class McpHttpServerTests
     [Test]
     public async Task Post_AnswersInitializeWithOneJsonObject()
     {
-        using var response = await Post("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""");
+        using HttpResponseMessage response = await Post("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/json"));
 
-        var body = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
+        JsonNode body = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
 
         Assert.That(body["result"]!["protocolVersion"]!.GetValue<string>(), Is.EqualTo("2025-06-18"));
     }
@@ -77,7 +77,7 @@ public class McpHttpServerTests
     [Test]
     public async Task Post_AcceptsANotificationWith202()
     {
-        using var response = await Post("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
+        using HttpResponseMessage response = await Post("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
     }
@@ -85,7 +85,7 @@ public class McpHttpServerTests
     [Test]
     public async Task Get_IsRefusedBecauseThereIsNoEventStream()
     {
-        using var response = await _client.GetAsync(_url);
+        using HttpResponseMessage response = await _client.GetAsync(_url);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.MethodNotAllowed));
     }
@@ -93,7 +93,7 @@ public class McpHttpServerTests
     [Test]
     public async Task Post_FromAWebPageOnAnotherOrigin_IsRefused()
     {
-        using var response = await Post("""{"jsonrpc":"2.0","id":1,"method":"ping"}""", origin: "http://evil.example");
+        using HttpResponseMessage response = await Post("""{"jsonrpc":"2.0","id":1,"method":"ping"}""", origin: "http://evil.example");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
@@ -101,12 +101,12 @@ public class McpHttpServerTests
     [Test]
     public async Task Locks_RequestAndListOverPlainHttp()
     {
-        using var requested = await Post("""{"lock":"tests","who":"Legacy job migration","purpose":"PersistenceTests.Jobs"}""", url: _locksUrl + "request");
-        var answer = JsonNode.Parse(await requested.Content.ReadAsStringAsync())!;
+        using HttpResponseMessage requested = await Post("""{"lock":"tests","who":"Legacy job migration","purpose":"PersistenceTests.Jobs"}""", url: _locksUrl + "request");
+        JsonNode answer = JsonNode.Parse(await requested.Content.ReadAsStringAsync())!;
 
         Assert.That(answer["status"]!.GetValue<string>(), Is.EqualTo("granted"));
 
-        var listing = JsonNode.Parse(await _client.GetStringAsync(_locksUrl))!;
+        JsonNode listing = JsonNode.Parse(await _client.GetStringAsync(_locksUrl))!;
 
         Assert.That(listing["locks"]!.AsArray()[0]!["holder"]!["who"]!.GetValue<string>(), Is.EqualTo("Legacy job migration"));
     }
@@ -114,14 +114,14 @@ public class McpHttpServerTests
     [Test]
     public async Task Locks_FromAWebPageOnAnotherOrigin_AreRefused()
     {
-        using var response = await Post("""{"lock":"tests","who":"a","purpose":"b"}""", origin: "http://evil.example", url: _locksUrl + "request");
+        using HttpResponseMessage response = await Post("""{"lock":"tests","who":"a","purpose":"b"}""", origin: "http://evil.example", url: _locksUrl + "request");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 
     private async Task<HttpResponseMessage> Post(string json, string? origin = null, string? url = null)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, url ?? _url)
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, url ?? _url)
         {
             Content = new StringContent(json, Encoding.UTF8, "application/json"),
         };
@@ -139,10 +139,10 @@ public class McpHttpServerTests
 
     private static int FreePort()
     {
-        var listener = new TcpListener(IPAddress.Loopback, 0);
+        TcpListener listener = new TcpListener(IPAddress.Loopback, 0);
 
         listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
 
         return port;

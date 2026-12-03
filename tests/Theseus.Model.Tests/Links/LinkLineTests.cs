@@ -16,7 +16,7 @@ public class LinkLineTests
     [Test]
     public void For_SaysReadyFirstAndWhereTheCardCameFrom()
     {
-        var line = LinkLine.For("auth-implementation", Status(
+        LinkLineText line = LinkLine.For("auth-implementation", Status(
         [
             HandOver("auth-research", "auth-implementation", satisfied: true),
         ]));
@@ -28,7 +28,7 @@ public class LinkLineTests
     [Test]
     public void For_NamesTheHandOverAWaitingCardWaitsOn()
     {
-        var line = LinkLine.For("auth-implementation", Status(
+        LinkLineText line = LinkLine.For("auth-implementation", Status(
         [
             HandOver("auth-design", "auth-implementation"),
         ]));
@@ -40,7 +40,7 @@ public class LinkLineTests
     [Test]
     public void For_AHandOverWithNoDocumentHoldsNothingBack()
     {
-        var line = LinkLine.For("token-spike", Status(
+        LinkLineText line = LinkLine.For("token-spike", Status(
         [
             Lineage("auth-research", "token-spike"),
         ]));
@@ -51,7 +51,7 @@ public class LinkLineTests
     [Test]
     public void For_NamesTheCardsAParentHandsOverTo()
     {
-        var line = LinkLine.For("auth-research", Status(
+        LinkLineText line = LinkLine.For("auth-research", Status(
         [
             Lineage("auth-research", "token-spike"),
             Lineage("auth-research", "cache-spike"),
@@ -64,7 +64,7 @@ public class LinkLineTests
     [Test]
     public void For_SaysWhomAChildReportsBackTo()
     {
-        var line = LinkLine.For("token-spike", Status(
+        LinkLineText line = LinkLine.For("token-spike", Status(
         [
             Lineage("auth-research", "token-spike"),
             ReportBack("token-spike", "auth-research"),
@@ -76,7 +76,7 @@ public class LinkLineTests
     [Test]
     public void For_CountsAReportBackWaitingForConfirmOnTheParent()
     {
-        var line = LinkLine.For("auth-research", Status(
+        LinkLineText line = LinkLine.For("auth-research", Status(
         [
             Lineage("auth-research", "token-spike"),
             ReportBack("token-spike", "auth-research") with
@@ -91,8 +91,8 @@ public class LinkLineTests
     [Test]
     public void For_SaysWhenALinkedCardIsMissing()
     {
-        var links = new[] { Lineage("auth-research", "deleted-spike") };
-        var status = new LinkStatus(links, [new LinkCard("auth-research", "Auth research", false, false, false, null)]);
+        Link[] links = new[] { Lineage("auth-research", "deleted-spike") };
+        LinkStatus status = new LinkStatus(links, [new LinkCard("auth-research", "Auth research", false, false, false, null)]);
 
         Assert.That(LinkLine.For("auth-research", status).Text, Does.Contain("linked card missing"));
     }
@@ -100,7 +100,7 @@ public class LinkLineTests
     [Test]
     public void For_ListsEveryLinkInTheTooltip()
     {
-        var line = LinkLine.For("token-spike", Status(
+        LinkLineText line = LinkLine.For("token-spike", Status(
         [
             HandOver("auth-research", "token-spike"),
             ReportBack("token-spike", "auth-research"),
@@ -112,7 +112,7 @@ public class LinkLineTests
 
     private static LinkStatus Status(IReadOnlyList<Link> links)
     {
-        var keys = links.SelectMany(link => new[] { link.From, link.To }).Append("lonely").Distinct();
+        IEnumerable<string> keys = links.SelectMany(link => new[] { link.From, link.To }).Append("lonely").Distinct();
 
         return new LinkStatus(links, keys.Select(key => new LinkCard(key, Title(key), false, false, false, null)));
     }

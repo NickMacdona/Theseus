@@ -2,7 +2,7 @@ namespace Theseus.Model.Reporting.Time;
 
 /// <summary>
 /// Each measure's heading and definition, shared by the screen's tooltips, the exports' headers and the About sheet, so
-/// they cannot drift apart. The four default columns are the first increment's, cut down by review (2026-11-27).
+/// they cannot drift apart. The four default columns are the first increment's, cut down by review.
 /// </summary>
 public static class TimeMeasures
 {

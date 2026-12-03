@@ -4,7 +4,7 @@ using Theseus.Model.Domain;
 namespace Theseus.Tests.Domain;
 
 /// <summary>
-/// card-branches review, should-fix 1 and 2 (2026-11-19): a card whose declared repos have no readable origin does
+/// card-branches review, should-fix 1 and 2: a card whose declared repos have no readable origin does
 /// not fall back to guessing from its working directory, and a PR row's changed reason reaches the card.
 /// </summary>
 [TestFixture]
@@ -31,12 +31,12 @@ public class CardBranchesReviewFixTests
     [Test]
     public void DeclaredReposWithNoOrigin_GiveNoLink_EvenWhenTheWorkingDirectoryHasOne()
     {
-        var working = Clone("notes");
-        var api = Clone("api");
-        var ui = Clone("ui");
-        var remotes = new Remotes { [working] = "https://github.com/owner/notes.git" };
+        string working = Clone("notes");
+        string api = Clone("api");
+        string ui = Clone("ui");
+        Remotes remotes = new Remotes { [working] = "https://github.com/owner/notes.git" };
 
-        var link = new PullRequestResolver(remotes).Resolve(Card(working, [api, ui], "Review PR 42.")).Single();
+        PullRequestLink link = new PullRequestResolver(remotes).Resolve(Card(working, [api, ui], "Review PR 42.")).Single();
 
         Assert.That(link.Url, Is.Null, "the working directory is not one of the card's repos (AC 4)");
         Assert.That(link.Note, Is.EqualTo("api, ui have no remote to link to"));
@@ -45,7 +45,7 @@ public class CardBranchesReviewFixTests
     [Test]
     public void APullRequestRowWhoseReasonChanged_IsReplacedOnTheCard()
     {
-        var card = new WorkstreamCardViewModel(Card(_root, [], "Review PR 42."));
+        WorkstreamCardViewModel card = new WorkstreamCardViewModel(Card(_root, [], "Review PR 42."));
         card.SetItems([], [new CardItemRow("PR 42", null, null, whyNoLink: "in one of api, ui")]);
 
         card.SetItems([], [new CardItemRow("PR 42", null, null, whyNoLink: "in one of api, db")]);
@@ -55,7 +55,7 @@ public class CardBranchesReviewFixTests
 
     private string Clone(string name)
     {
-        var path = Directory.CreateDirectory(Path.Combine(_root, name)).FullName;
+        string path = Directory.CreateDirectory(Path.Combine(_root, name)).FullName;
         Directory.CreateDirectory(Path.Combine(path, ".git"));
 
         return path;
@@ -73,6 +73,6 @@ public class CardBranchesReviewFixTests
         }
 
         public string? ReadOriginUrl(string? directory) =>
-            directory is not null && TryGetValue(directory, out var url) ? url : null;
+            directory is not null && TryGetValue(directory, out string? url) ? url : null;
     }
 }

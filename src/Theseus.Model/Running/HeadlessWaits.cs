@@ -5,7 +5,7 @@ namespace Theseus.Model.Running;
 
 /// <summary>
 /// What a project's headless cards wait on the owner for: a tripped breaker, which only his Reset clears, and a run
-/// stopped at a budget limit, which he can raise (Nigel, 2026-11-24).
+/// stopped at a budget limit, which he can raise.
 /// </summary>
 public static class HeadlessWaits
 {
@@ -30,9 +30,9 @@ public static class HeadlessWaits
         ArgumentNullException.ThrowIfNull(cards);
         ArgumentNullException.ThrowIfNull(stateOf);
 
-        var waits = new List<WaitItem>();
+        List<WaitItem> waits = new List<WaitItem>();
 
-        foreach (var card in cards)
+        foreach (Workstream card in cards)
         {
             if (card.Breaker is { } trip)
             {

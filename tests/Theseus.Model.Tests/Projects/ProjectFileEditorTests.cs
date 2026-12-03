@@ -29,7 +29,7 @@ public class ProjectFileEditorTests
     // The edited text with one line taken out is the original, so nothing else moved.
     private static void AssertOnlyAdded(string before, string after, string line)
     {
-        var lines = after.Split('\n').ToList();
+        List<string> lines = after.Split('\n').ToList();
         Assert.That(lines.Remove(line), Is.True, $"'{line}' is not in the edited file");
         Assert.That(string.Join('\n', lines), Is.EqualTo(before));
     }
@@ -37,7 +37,7 @@ public class ProjectFileEditorTests
     [Test]
     public void AddingARow_PutsItAtTheEndOfTheObjectivesTable_AndChangesNothingElse()
     {
-        var edited = ProjectFileEditor.AddRow(File, "0.1", NewRow);
+        string edited = ProjectFileEditor.AddRow(File, "0.1", NewRow);
 
         AssertOnlyAdded(File, edited, "| other-card | new-slug | owner/new-slug | repo |");
         Assert.That(Read(edited).ObjectiveOf("new-slug")!.Number, Is.EqualTo("0.1"));
@@ -46,7 +46,7 @@ public class ProjectFileEditorTests
     [Test]
     public void AddingARow_ToAnEmptyTable_PutsItUnderTheSeparator()
     {
-        var edited = ProjectFileEditor.AddRow(File, "0.2", NewRow);
+        string edited = ProjectFileEditor.AddRow(File, "0.2", NewRow);
 
         AssertOnlyAdded(File, edited, "| other-card | new-slug | owner/new-slug | repo |");
         Assert.That(Read(edited).ObjectiveOf("new-slug")!.Number, Is.EqualTo("0.2"));
@@ -55,7 +55,7 @@ public class ProjectFileEditorTests
     [Test]
     public void RemovingACard_TakesOutItsRows_AndNothingElse()
     {
-        var added = ProjectFileEditor.AddRow(File, "0.1", NewRow);
+        string added = ProjectFileEditor.AddRow(File, "0.1", NewRow);
 
         Assert.That(ProjectFileEditor.RemoveRows(added, "other-card"), Is.EqualTo(File));
         Assert.Throws<ProjectEditRefusedException>(() => ProjectFileEditor.RemoveRows(File, "not-named"));
@@ -64,9 +64,9 @@ public class ProjectFileEditorTests
     [Test]
     public void TickingACriterion_ChangesOnlyItsBox()
     {
-        var one = Read(File).Objectives[0].Criteria[0];
+        ProjectCriterion one = Read(File).Objectives[0].Criteria[0];
 
-        var ticked = ProjectFileEditor.SetCriterion(File, one.Line, ticked: true);
+        string ticked = ProjectFileEditor.SetCriterion(File, one.Line, ticked: true);
 
         Assert.That(ticked, Is.EqualTo(File.Replace("- [ ] One.", "- [x] One.", StringComparison.Ordinal)));
         Assert.That(ProjectFileEditor.SetCriterion(ticked, one.Line, ticked: false), Is.EqualTo(File));
@@ -76,7 +76,7 @@ public class ProjectFileEditorTests
     [Test]
     public void RenamingAnObjective_KeepsItsNumber()
     {
-        var renamed = ProjectFileEditor.RenameObjective(File, "0.2", "Second, renamed");
+        string renamed = ProjectFileEditor.RenameObjective(File, "0.2", "Second, renamed");
 
         Assert.That(renamed, Is.EqualTo(File.Replace("### Objective 0.2: Second\n", "### Objective 0.2: Second, renamed\n", StringComparison.Ordinal)));
     }
@@ -84,8 +84,8 @@ public class ProjectFileEditorTests
     [Test]
     public void AddingAnObjective_NumbersItAfterThePhasesLast_AtThePhasesEnd()
     {
-        var (edited, number) = ProjectFileEditor.AddObjective(File, 0, "Third", ["Five.", " "]);
-        var file = Read(edited);
+        (string? edited, string? number) = ProjectFileEditor.AddObjective(File, 0, "Third", ["Five.", " "]);
+        ProjectFile file = Read(edited);
 
         Assert.That(number, Is.EqualTo("0.3"));
         Assert.That(file.Phases[0].Objectives.Select(objective => objective.Number), Is.EqualTo(new[] { "0.1", "0.2", "0.3" }));
@@ -97,9 +97,9 @@ public class ProjectFileEditorTests
     [Test]
     public void WindowsLineEndings_AreKept()
     {
-        var crlf = File.Replace("\n", "\r\n", StringComparison.Ordinal);
+        string crlf = File.Replace("\n", "\r\n", StringComparison.Ordinal);
 
-        var edited = ProjectFileEditor.AddRow(crlf, "0.1", NewRow);
+        string edited = ProjectFileEditor.AddRow(crlf, "0.1", NewRow);
 
         Assert.That(edited.Replace("\r\n", "\n", StringComparison.Ordinal), Is.EqualTo(ProjectFileEditor.AddRow(File, "0.1", NewRow)));
         Assert.That(edited.Split("\r\n").Length, Is.EqualTo(edited.Split('\n').Length), "no bare line feed was added");
@@ -118,7 +118,7 @@ public class ProjectFileEditorTests
     [Test]
     public void ARowWithASlugTheFileHasAlready_IsRefused_RatherThanBreakingTheFile()
     {
-        var taken = NewRow with { Slug = "first-slug" };
+        ProjectWorkstreamRow taken = NewRow with { Slug = "first-slug" };
 
         Assert.That(Assert.Throws<ProjectEditRefusedException>(() => ProjectFileEditor.AddRow(File, "0.2", taken))!.Message,
             Is.EqualTo("the slug first-slug is already in project's table, for git-22"));
@@ -128,15 +128,15 @@ public class ProjectFileEditorTests
     public void InAFileWithMixedLineEndings_EditsLandOnTheLineTheReaderCounted_AndEachLineKeepsItsEnding()
     {
         // As a CRLF file looks after a session wrote one line with a bare line feed.
-        var mixed = File.Replace("\n", "\r\n", StringComparison.Ordinal)
+        string mixed = File.Replace("\n", "\r\n", StringComparison.Ordinal)
             .Replace("- [ ] One.\r\n", "- [ ] One.\n", StringComparison.Ordinal);
-        var two = Read(mixed).Objectives[0].Criteria[1];
+        ProjectCriterion two = Read(mixed).Objectives[0].Criteria[1];
 
-        var ticked = ProjectFileEditor.SetCriterion(mixed, two.Line, ticked: false);
+        string ticked = ProjectFileEditor.SetCriterion(mixed, two.Line, ticked: false);
 
         Assert.That(ticked, Is.EqualTo(mixed.Replace("- [x] Two.", "- [ ] Two.", StringComparison.Ordinal)));
 
-        var removed = ProjectFileEditor.RemoveRows(ProjectFileEditor.AddRow(mixed, "0.1", NewRow), "other-card");
+        string removed = ProjectFileEditor.RemoveRows(ProjectFileEditor.AddRow(mixed, "0.1", NewRow), "other-card");
 
         Assert.That(removed, Is.EqualTo(mixed));
     }
@@ -144,7 +144,7 @@ public class ProjectFileEditorTests
     [Test]
     public void ATableHeaderWrittenWithOtherSpacing_IsStillFound()
     {
-        var spaced = File.Replace("| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n| git-22",
+        string spaced = File.Replace("| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n| git-22",
             "|Workstream|Slug|Branch|Repos|\n|---|---|---|---|\n| git-22", StringComparison.Ordinal);
         Assume.That(Read(spaced).ObjectiveOf("first-slug"), Is.Not.Null, "the reader accepts it");
 
@@ -154,9 +154,9 @@ public class ProjectFileEditorTests
     [Test]
     public void AnObjectiveAddedToTheLastPhase_OfAFileWithNoFinalLineEnding_Reads()
     {
-        var noEnding = File[..File.IndexOf("## Decisions", StringComparison.Ordinal)].TrimEnd('\n');
+        string noEnding = File[..File.IndexOf("## Decisions", StringComparison.Ordinal)].TrimEnd('\n');
 
-        var (edited, number) = ProjectFileEditor.AddObjective(noEnding, 1, "Last", ["Six."]);
+        (string? edited, string? number) = ProjectFileEditor.AddObjective(noEnding, 1, "Last", ["Six."]);
 
         Assert.That((number, Read(edited).Phases[1].Objectives.Count), Is.EqualTo(("1.2", 2)));
         Assert.That(edited, Does.StartWith(noEnding + "\n"));

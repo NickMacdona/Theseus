@@ -58,7 +58,7 @@ public class BaseFolderTrustTests
     [Test]
     public void Keep_WritesOnePlainRecordForEachBaseFolder()
     {
-        var outcome = Base().Keep();
+        BaseTrustOutcome outcome = Base().Keep();
 
         Assert.Multiple(() =>
         {
@@ -71,7 +71,7 @@ public class BaseFolderTrustTests
     [Test]
     public void Keep_WritesNoRecordForTheRepositoriesUnderABaseFolder()
     {
-        var worktree = Directory.CreateDirectory(Path.Combine(_work, "feature", "repo")).FullName;
+        string worktree = Directory.CreateDirectory(Path.Combine(_work, "feature", "repo")).FullName;
         File.WriteAllText(Path.Combine(worktree, ".git"), "gitdir: elsewhere");
 
         Base().Keep();
@@ -84,7 +84,7 @@ public class BaseFolderTrustTests
     {
         Base().Keep();
 
-        var again = Base().Keep();
+        BaseTrustOutcome again = Base().Keep();
 
         Assert.That(again.Trusted, Is.Empty);
     }
@@ -92,11 +92,11 @@ public class BaseFolderTrustTests
     [Test]
     public void Keep_LeavesARecordTheOwnerGaveAlone()
     {
-        var root = (JsonObject)JsonNode.Parse(File.ReadAllText(_config))!;
+        JsonObject root = (JsonObject)JsonNode.Parse(File.ReadAllText(_config))!;
         root["projects"] = new JsonObject { [Spelled(_hq)] = new JsonObject { ["hasTrustDialogAccepted"] = true, ["allowedTools"] = new JsonArray("Bash") } };
         File.WriteAllText(_config, root.ToJsonString());
 
-        var outcome = Base().Keep();
+        BaseTrustOutcome outcome = Base().Keep();
 
         Assert.Multiple(() =>
         {
@@ -122,7 +122,7 @@ public class BaseFolderTrustTests
     {
         _settings.Settings = _settings.Settings with { BaseFolders = [] };
 
-        var outcome = Base().Keep();
+        BaseTrustOutcome outcome = Base().Keep();
 
         Assert.Multiple(() =>
         {
@@ -134,10 +134,10 @@ public class BaseFolderTrustTests
     [Test]
     public void Keep_NeverTrustsTheHomeFolder_OrAFolderHoldingIt()
     {
-        var home = Directory.CreateDirectory(Path.Combine(_work, "me")).FullName;
+        string home = Directory.CreateDirectory(Path.Combine(_work, "me")).FullName;
         _settings.Settings = _settings.Settings with { BaseFolders = [home, _work] };
 
-        var outcome = new BaseFolderTrust(new ClaudeFolderTrust(_config, _undo), _settings, () => [], home).Keep();
+        BaseTrustOutcome outcome = new BaseFolderTrust(new ClaudeFolderTrust(_config, _undo), _settings, () => [], home).Keep();
 
         Assert.Multiple(() =>
         {
@@ -149,7 +149,7 @@ public class BaseFolderTrustTests
     [Test]
     public void Keep_NeverTrustsADrivesRoot()
     {
-        var drive = Path.GetPathRoot(_root)!;
+        string drive = Path.GetPathRoot(_root)!;
         _settings.Settings = _settings.Settings with { BaseFolders = [drive] };
 
         Assert.That(Base().Keep().Trusted, Is.Empty);
@@ -158,12 +158,12 @@ public class BaseFolderTrustTests
     [Test]
     public void Keep_NeverTrustsAHoldout_AFolderInOne_OrAFolderHoldingOne()
     {
-        var inside = Directory.CreateDirectory(Path.Combine(_holdout, "scenarios")).FullName;
-        var holding = Directory.CreateDirectory(Path.Combine(_root, "holding")).FullName;
-        var held = Directory.CreateDirectory(Path.Combine(holding, "checks")).FullName;
+        string inside = Directory.CreateDirectory(Path.Combine(_holdout, "scenarios")).FullName;
+        string holding = Directory.CreateDirectory(Path.Combine(_root, "holding")).FullName;
+        string held = Directory.CreateDirectory(Path.Combine(holding, "checks")).FullName;
         _settings.Settings = _settings.Settings with { BaseFolders = [_holdout, inside, holding] };
 
-        var outcome = new BaseFolderTrust(new ClaudeFolderTrust(_config, _undo), _settings, () => [_holdout, held], Path.Combine(_root, "user")).Keep();
+        BaseTrustOutcome outcome = new BaseFolderTrust(new ClaudeFolderTrust(_config, _undo), _settings, () => [_holdout, held], Path.Combine(_root, "user")).Keep();
 
         Assert.That(outcome.Trusted, Is.Empty);
     }
@@ -171,7 +171,7 @@ public class BaseFolderTrustTests
     [Test]
     public void Keep_NeverTrustsAFolderNamedAsAHoldout()
     {
-        var named = Directory.CreateDirectory(Path.Combine(_root, "repo" + Theseus.Model.Links.HomeRepo.HoldoutSuffix)).FullName;
+        string named = Directory.CreateDirectory(Path.Combine(_root, "repo" + Theseus.Model.Links.HomeRepo.HoldoutSuffix)).FullName;
         _settings.Settings = _settings.Settings with { BaseFolders = [named] };
 
         Assert.That(Base().Keep().Trusted, Is.Empty);
@@ -182,7 +182,7 @@ public class BaseFolderTrustTests
     {
         _settings.Settings = _settings.Settings with { BaseFolders = [_projects] };
 
-        var outcome = Base().Keep();
+        BaseTrustOutcome outcome = Base().Keep();
 
         Assert.Multiple(() =>
         {
@@ -194,8 +194,8 @@ public class BaseFolderTrustTests
     [Test]
     public void Add_RefusesAFolderThatMayNeverBeABaseFolder_AndAddsOneThatMay()
     {
-        var other = Directory.CreateDirectory(Path.Combine(_root, "other")).FullName;
-        var trust = Base();
+        string other = Directory.CreateDirectory(Path.Combine(_root, "other")).FullName;
+        BaseFolderTrust trust = Base();
 
         _settings.Settings = _settings.Settings with { BaseFolders = null };
         trust.Reset();
@@ -213,7 +213,7 @@ public class BaseFolderTrustTests
     public void SetDefaultsOnUpgrade_SetsThemOnce_ForAnInstallWithFoldersChosen()
     {
         _settings.Settings = _settings.Settings with { BaseFolders = null };
-        var trust = Base();
+        BaseFolderTrust trust = Base();
 
         Assert.Multiple(() =>
         {
@@ -238,13 +238,13 @@ public class BaseFolderTrustTests
     [Test]
     public void Undo_TakesBackWhatItSet_AndEmptiesTheBaseFolders()
     {
-        var root = (JsonObject)JsonNode.Parse(File.ReadAllText(_config))!;
+        JsonObject root = (JsonObject)JsonNode.Parse(File.ReadAllText(_config))!;
         root["projects"] = new JsonObject { ["E:/owners-own"] = new JsonObject { ["hasTrustDialogAccepted"] = true } };
         File.WriteAllText(_config, root.ToJsonString());
-        var trust = Base();
+        BaseFolderTrust trust = Base();
         trust.Keep();
 
-        var outcome = trust.Undo();
+        FolderTrustOutcome outcome = trust.Undo();
 
         Assert.Multiple(() =>
         {
@@ -259,7 +259,7 @@ public class BaseFolderTrustTests
     [Test]
     public void TheExplanation_SaysWhatItWritesWhere_AndWhatItNeverTrusts()
     {
-        var text = Base().Explanation();
+        string text = Base().Explanation();
 
         Assert.Multiple(() =>
         {
@@ -272,12 +272,12 @@ public class BaseFolderTrustTests
     [Test]
     public void KeepLaunch_AWorktreeUnderABaseFolderWhoseRecordIsFalse_IsLeftTrue_WithItsOtherFields()
     {
-        var worktree = Worktree(Path.Combine(_work, "feature", "repo"));
-        var root = (JsonObject)JsonNode.Parse(File.ReadAllText(_config))!;
+        string worktree = Worktree(Path.Combine(_work, "feature", "repo"));
+        JsonObject root = (JsonObject)JsonNode.Parse(File.ReadAllText(_config))!;
         root["projects"] = new JsonObject { [Spelled(worktree)] = new JsonObject { ["hasTrustDialogAccepted"] = false, ["allowedTools"] = new JsonArray("Bash") } };
         File.WriteAllText(_config, root.ToJsonString());
 
-        var outcome = Base().KeepLaunch([Path.Combine(_work, "feature"), worktree]);
+        BaseTrustOutcome outcome = Base().KeepLaunch([Path.Combine(_work, "feature"), worktree]);
 
         Assert.Multiple(() =>
         {
@@ -290,11 +290,11 @@ public class BaseFolderTrustTests
     [Test]
     public void KeepLaunch_AnAddedRepositoryUnderABaseFolder_IsTrustedByItsOwnRecord_AndAPlainFolderNeedsNone()
     {
-        var plain = Directory.CreateDirectory(Path.Combine(_work, "feature")).FullName;
-        var clone = Directory.CreateDirectory(Path.Combine(_work, "clones", "repo")).FullName;
+        string plain = Directory.CreateDirectory(Path.Combine(_work, "feature")).FullName;
+        string clone = Directory.CreateDirectory(Path.Combine(_work, "clones", "repo")).FullName;
         Directory.CreateDirectory(Path.Combine(clone, ".git"));
 
-        var outcome = Base().KeepLaunch([plain, clone]);
+        BaseTrustOutcome outcome = Base().KeepLaunch([plain, clone]);
 
         Assert.Multiple(() =>
         {
@@ -307,7 +307,7 @@ public class BaseFolderTrustTests
     [Test]
     public void KeepLaunch_NeverTrustsAFolderUnderNoBaseFolder()
     {
-        var elsewhere = Directory.CreateDirectory(Path.Combine(_root, "elsewhere", "repo")).FullName;
+        string elsewhere = Directory.CreateDirectory(Path.Combine(_root, "elsewhere", "repo")).FullName;
         Directory.CreateDirectory(Path.Combine(elsewhere, ".git"));
 
         Base().KeepLaunch([elsewhere]);
@@ -318,8 +318,8 @@ public class BaseFolderTrustTests
     [Test]
     public void KeepLaunch_NeverTrustsAHoldout_EvenUnderABaseFolder()
     {
-        var holdout = Worktree(Path.Combine(_work, "holdouts", "scenarios"));
-        var named = Worktree(Path.Combine(_work, "repo" + Theseus.Model.Links.HomeRepo.HoldoutSuffix));
+        string holdout = Worktree(Path.Combine(_work, "holdouts", "scenarios"));
+        string named = Worktree(Path.Combine(_work, "repo" + Theseus.Model.Links.HomeRepo.HoldoutSuffix));
 
         new BaseFolderTrust(new ClaudeFolderTrust(_config, _undo), _settings, () => [Path.Combine(_work, "holdouts")], Path.Combine(_root, "user"))
             .KeepLaunch([holdout, named]);
@@ -334,16 +334,16 @@ public class BaseFolderTrustTests
     [Test]
     public void Undo_TakesBackTheRecordsSetForLaunches()
     {
-        var turnedOn = Worktree(Path.Combine(_work, "one", "repo"));
-        var created = Worktree(Path.Combine(_work, "two", "repo"));
-        var root = (JsonObject)JsonNode.Parse(File.ReadAllText(_config))!;
+        string turnedOn = Worktree(Path.Combine(_work, "one", "repo"));
+        string created = Worktree(Path.Combine(_work, "two", "repo"));
+        JsonObject root = (JsonObject)JsonNode.Parse(File.ReadAllText(_config))!;
         root["projects"] = new JsonObject { [Spelled(turnedOn)] = new JsonObject { ["hasTrustDialogAccepted"] = false, ["allowedTools"] = new JsonArray() } };
         File.WriteAllText(_config, root.ToJsonString());
-        var trust = Base();
+        BaseFolderTrust trust = Base();
         trust.KeepLaunch([turnedOn, created]);
         Assert.That(IsTrusted(Spelled(turnedOn)) && IsTrusted(Spelled(created)), Is.True, "set by the launch");
 
-        var outcome = trust.Undo();
+        FolderTrustOutcome outcome = trust.Undo();
 
         Assert.Multiple(() =>
         {
@@ -356,7 +356,7 @@ public class BaseFolderTrustTests
     // A linked worktree: its .git is a file, so Claude Code keys and walks it as its own working tree.
     private static string Worktree(string path)
     {
-        var folder = Directory.CreateDirectory(path).FullName;
+        string folder = Directory.CreateDirectory(path).FullName;
         File.WriteAllText(Path.Combine(folder, ".git"), "gitdir: elsewhere");
 
         return folder;
@@ -370,7 +370,7 @@ public class BaseFolderTrustTests
 
     private static string Spelled(string path)
     {
-        var forward = path.Replace('\\', '/').TrimEnd('/');
+        string forward = path.Replace('\\', '/').TrimEnd('/');
 
         return char.ToUpperInvariant(forward[0]) + forward[1..];
     }

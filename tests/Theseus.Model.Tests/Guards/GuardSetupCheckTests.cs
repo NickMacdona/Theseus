@@ -24,7 +24,7 @@ public class GuardSetupCheckTests
     [Test]
     public void OnANewMachine_ItNamesEveryGuardAsNotInstalled()
     {
-        var findings = Check().Findings();
+        IReadOnlyList<GuardFinding> findings = Check().Findings();
 
         Assert.That(findings.Select(finding => finding.Line), Is.EqualTo(new[]
         {
@@ -64,7 +64,7 @@ public class GuardSetupCheckTests
     [Test]
     public void TheBoardsNotice_NamesEachGuard_AndSaysWhereToSetThemUp()
     {
-        var notice = GuardSetupCheck.Notice(Check().Findings(), saidFor: null);
+        string? notice = GuardSetupCheck.Notice(Check().Findings(), saidFor: null);
 
         Assert.That(notice, Does.StartWith("Guards to set up in Tools > Options, Guards:"));
         Assert.That(notice, Does.Contain("the trunk guard is not installed").And.Contain("the tests-lock guard is not installed"));
@@ -73,8 +73,8 @@ public class GuardSetupCheckTests
     [Test]
     public void TheBoardsNotice_IsSaidOnceForTheSameFindings_AndAgainWhenTheyChange()
     {
-        var findings = Check().Findings();
-        var said = GuardSetupCheck.Signature(findings);
+        IReadOnlyList<GuardFinding> findings = Check().Findings();
+        string said = GuardSetupCheck.Signature(findings);
 
         Assert.That(GuardSetupCheck.Notice(findings, said), Is.Null, "already said");
 
@@ -107,13 +107,13 @@ public class GuardSetupCheckTests
     // Writes each guard's files as Theseus ships them, without running Node, and registers each hook.
     private void InstallAllAsTheyShip(bool register = true)
     {
-        var bin = Path.Combine(_config, "bin");
+        string bin = Path.Combine(_config, "bin");
         Directory.CreateDirectory(bin);
-        var entries = new JsonArray();
+        JsonArray entries = new JsonArray();
 
-        foreach (var guard in GuardCatalog.All)
+        foreach (GuardDefinition guard in GuardCatalog.All)
         {
-            foreach (var file in guard.Files)
+            foreach (GuardFile file in guard.Files)
             {
                 File.WriteAllText(Path.Combine(bin, file.FileName), file.Text);
             }

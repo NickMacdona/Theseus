@@ -252,7 +252,7 @@ public sealed partial class ShellViewModel
     /// <summary>The project a New made from a project's tab goes into, taken once by the card it made.</summary>
     private string? TakeNewIntoProject()
     {
-        var project = _newIntoProject;
+        string? project = _newIntoProject;
         _newIntoProject = null;
 
         return project;

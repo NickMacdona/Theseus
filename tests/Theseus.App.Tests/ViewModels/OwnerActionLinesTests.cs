@@ -33,8 +33,8 @@ public class OwnerActionLinesTests
     [TestCase("feature", SessionLifecycle.Running)]
     public void AWaitingSpec_IsALine_WhoseAcceptSpecOpensTheSpec_AndIsCounted(string pipeline, SessionLifecycle lifecycle)
     {
-        var view = _views.One(pipeline, Files("spec.md", "plan.md", "implementation.md"), lifecycle);
-        var line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.AcceptSpec);
+        ProjectViewModel view = _views.One(pipeline, Files("spec.md", "plan.md", "implementation.md"), lifecycle);
+        WaitItemViewModel line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.AcceptSpec);
 
         line.Command!.Execute(null);
 
@@ -49,8 +49,8 @@ public class OwnerActionLinesTests
     [Test]
     public void AWaitingSpecsLine_AsksWhetherThePlanIsWhatHeWants_AndSaysWhatAcceptingDoes()
     {
-        var view = _views.One("feature", Files("spec.md", "plan.md", "implementation.md"), SessionLifecycle.Idle);
-        var line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.AcceptSpec);
+        ProjectViewModel view = _views.One("feature", Files("spec.md", "plan.md", "implementation.md"), SessionLifecycle.Idle);
+        WaitItemViewModel line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.AcceptSpec);
 
         Assert.That(line.Question, Does.StartWith("Is the plan for ").And.EndWith(" what you want built?"));
         Assert.That(line.Answers.Single().Then, Does.Contain("Accepting it lets the work go on to be built"));
@@ -59,7 +59,7 @@ public class OwnerActionLinesTests
     [Test]
     public void APausedCard_OffersLetItRunAgain_AndLeaveItPaused()
     {
-        var view = _views.BuildYourMarket(otherWaits: _ => [ResetLine() with { Since = DateTimeOffset.UnixEpoch }]);
+        ProjectViewModel view = _views.BuildYourMarket(otherWaits: _ => [ResetLine() with { Since = DateTimeOffset.UnixEpoch }]);
 
         Assert.That(view.Waits.Single(wait => wait.Item.Kind == WaitKind.ResetBreaker).Answers.Select(answer => answer.Label),
             Is.EqualTo(new[] { "Let it run again", "Leave it paused" }));
@@ -68,15 +68,15 @@ public class OwnerActionLinesTests
     [Test]
     public void AWritersResetBreakerLine_ResetsAndStartsThatCard()
     {
-        var ran = new List<string>();
-        var actions = _views.Actions with
+        List<string> ran = new List<string>();
+        ProjectViewActions actions = _views.Actions with
         {
             ResetBreaker = key => ran.Add($"Reset:{key}"),
             ResetBreakerAndStart = key => ran.Add($"ResetAndStart:{key}"),
         };
 
-        var view = _views.BuildYourMarket(actions: actions, otherWaits: _ => [ResetLine()]);
-        var shown = view.Waits.Single(wait => wait.Item.Kind == WaitKind.ResetBreaker);
+        ProjectViewModel view = _views.BuildYourMarket(actions: actions, otherWaits: _ => [ResetLine()]);
+        WaitItemViewModel shown = view.Waits.Single(wait => wait.Item.Kind == WaitKind.ResetBreaker);
         shown.Command!.Execute(null);
 
         Assert.Multiple(() =>
@@ -89,15 +89,15 @@ public class OwnerActionLinesTests
     [Test]
     public void ACardTheOwnerMade_HasResetBreakerOnly()
     {
-        var ran = new List<string>();
-        var actions = _views.Actions with
+        List<string> ran = new List<string>();
+        ProjectViewActions actions = _views.Actions with
         {
             ResetBreaker = key => ran.Add($"Reset:{key}"),
             ResetBreakerAndStart = key => ran.Add($"ResetAndStart:{key}"),
         };
 
-        var view = _views.BuildYourMarket(actions: actions, otherWaits: _ => [ResetLine() with { AndStart = false, CardKey = "own" }]);
-        var shown = view.Waits.Single(wait => wait.Item.Kind == WaitKind.ResetBreaker);
+        ProjectViewModel view = _views.BuildYourMarket(actions: actions, otherWaits: _ => [ResetLine() with { AndStart = false, CardKey = "own" }]);
+        WaitItemViewModel shown = view.Waits.Single(wait => wait.Item.Kind == WaitKind.ResetBreaker);
         shown.Command!.Execute(null);
 
         Assert.Multiple(() =>
@@ -110,7 +110,7 @@ public class OwnerActionLinesTests
     [Test]
     public void ASearchFindingACardWithNoBox_LightsItsLineOfWaitsForYou()
     {
-        var view = _views.BuildYourMarket(otherWaits: _ => [ResetLine()]);
+        ProjectViewModel view = _views.BuildYourMarket(otherWaits: _ => [ResetLine()]);
 
         view.ShowSearch(_ => false, key => key == "write-scenarios");
 

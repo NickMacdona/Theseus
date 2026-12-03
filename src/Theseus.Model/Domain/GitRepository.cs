@@ -16,7 +16,7 @@ public static class GitRepository
 
         try
         {
-            for (var current = new DirectoryInfo(Path.GetFullPath(path)); current is not null; current = current.Parent)
+            for (DirectoryInfo? current = new DirectoryInfo(Path.GetFullPath(path)); current is not null; current = current.Parent)
             {
                 if (!current.Exists)
                 {
@@ -41,7 +41,7 @@ public static class GitRepository
     /// <summary>Whether this directory itself holds a <c>.git</c> folder or file.</summary>
     public static bool IsRoot(string directory)
     {
-        var marker = Path.Combine(directory, ".git");
+        string marker = Path.Combine(directory, ".git");
 
         return Directory.Exists(marker) || File.Exists(marker);
     }

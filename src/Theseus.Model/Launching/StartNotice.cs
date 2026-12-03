@@ -12,7 +12,7 @@ public static class StartNotice
     /// <param name="refusals">One line per start the terminal refused, from <see cref="Refusal"/>.</param>
     public static string For(IReadOnlyList<string> started, IReadOnlyList<string> refusals)
     {
-        var outcome = started.Count switch
+        string? outcome = started.Count switch
         {
             0 when refusals.Count > 0 => null,
             0 => "Nothing was started.",
@@ -25,7 +25,7 @@ public static class StartNotice
 
     /// <summary>
     /// The line for sessions started beside an older tab of the same name with nothing running in it, or null for none.
-    /// Said, not asked: asking made every Start two presses (Nigel, 2026-11-23).
+    /// Said, not asked: asking made every Start two presses.
     /// </summary>
     /// <param name="titles">The titles of the started workstreams that already had such a tab.</param>
     public static string? OldTabLine(IReadOnlyList<string> titles) => titles.Count switch
@@ -37,7 +37,7 @@ public static class StartNotice
 
     /// <summary>
     /// The line for the folders Claude Code will ask the owner to trust in the new tabs, or null when it will ask about
-    /// none: said on the board so the question in the tab is expected (project-view-usability item 7, Nigel 2026-11-23).
+    /// none: said on the board so the question in the tab is expected.
     /// </summary>
     /// <param name="keys">The trust records the started sessions lack.</param>
     public static string? TrustLine(IReadOnlyList<string> keys) => keys.Count switch

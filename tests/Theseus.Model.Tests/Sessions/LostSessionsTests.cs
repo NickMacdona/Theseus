@@ -9,10 +9,10 @@ public class LostSessionsTests
     [Test]
     public void Find_SpotsASessionRestartedOutFromUnderItsWorkstream()
     {
-        var workstreams = new[] { Workstream("investigate-harbor-mcp-server", "Investigate Harbor MCP Server", "old-id") };
-        var sessions = new[] { Session("new-id", "Investigate Harbor MCP Server") };
+        Workstream[] workstreams = new[] { Workstream("investigate-harbor-mcp-server", "Investigate Harbor MCP Server", "old-id") };
+        LiveSession[] sessions = new[] { Session("new-id", "Investigate Harbor MCP Server") };
 
-        var lost = LostSessions.Find(workstreams, sessions).Single();
+        LostSession lost = LostSessions.Find(workstreams, sessions).Single();
 
         Assert.That(lost.WorkstreamKey, Is.EqualTo("investigate-harbor-mcp-server"));
         Assert.That(lost.SessionId, Is.EqualTo("new-id"));
@@ -21,8 +21,8 @@ public class LostSessionsTests
     [Test]
     public void Find_MatchesTheNameLooselyBecauseAKeyIsNotATitle()
     {
-        var workstreams = new[] { Workstream("harbor", "Investigate Harbor MCP Server", "old-id") };
-        var sessions = new[] { Session("new-id", "investigate-harbor-mcp-server") };
+        Workstream[] workstreams = new[] { Workstream("harbor", "Investigate Harbor MCP Server", "old-id") };
+        LiveSession[] sessions = new[] { Session("new-id", "investigate-harbor-mcp-server") };
 
         Assert.That(LostSessions.Find(workstreams, sessions), Has.Count.EqualTo(1));
     }
@@ -30,8 +30,8 @@ public class LostSessionsTests
     [Test]
     public void Find_SaysNothingAboutAWorkstreamAlreadyFollowingItsSession()
     {
-        var workstreams = new[] { Workstream("theseus", "Theseus", "live-id") };
-        var sessions = new[] { Session("live-id", "Theseus") };
+        Workstream[] workstreams = new[] { Workstream("theseus", "Theseus", "live-id") };
+        LiveSession[] sessions = new[] { Session("live-id", "Theseus") };
 
         Assert.That(LostSessions.Find(workstreams, sessions), Is.Empty);
     }
@@ -39,8 +39,8 @@ public class LostSessionsTests
     [Test]
     public void Find_LeavesAloneAWorkstreamThatIsRunningSomethingElse()
     {
-        var workstreams = new[] { Workstream("theseus", "Theseus", "live-id") };
-        var sessions = new[] { Session("live-id", "Theseus"), Session("other-id", "Theseus") };
+        Workstream[] workstreams = new[] { Workstream("theseus", "Theseus", "live-id") };
+        LiveSession[] sessions = new[] { Session("live-id", "Theseus"), Session("other-id", "Theseus") };
 
         Assert.That(LostSessions.Find(workstreams, sessions), Is.Empty,
             "a workstream with a session running is not one the board has lost");
@@ -49,7 +49,7 @@ public class LostSessionsTests
     [Test]
     public void Find_RefusesToGuessWhenTwoWorkstreamsShareAName()
     {
-        var workstreams = new[]
+        Workstream[] workstreams = new[]
         {
             Workstream("first", "Harbor work", null),
             Workstream("second", "harbor-work", null),
@@ -62,7 +62,7 @@ public class LostSessionsTests
     [Test]
     public void Find_IgnoresASessionMatchingNoWorkstream()
     {
-        var workstreams = new[] { Workstream("theseus", "Theseus", null) };
+        Workstream[] workstreams = new[] { Workstream("theseus", "Theseus", null) };
 
         Assert.That(LostSessions.Find(workstreams, [Session("new-id", "Something else")]), Is.Empty);
     }
@@ -70,7 +70,7 @@ public class LostSessionsTests
     [Test]
     public void Find_IgnoresASessionWithNoNameToMatchOn()
     {
-        var workstreams = new[] { Workstream("theseus", "Theseus", null) };
+        Workstream[] workstreams = new[] { Workstream("theseus", "Theseus", null) };
 
         Assert.That(LostSessions.Find(workstreams, [Session("new-id", null)]), Is.Empty);
     }
@@ -78,7 +78,7 @@ public class LostSessionsTests
     [Test]
     public void Find_IgnoresAnArchivedWorkstream()
     {
-        var workstream = Workstream("theseus", "Theseus", null) with { IsArchived = true };
+        Workstream workstream = Workstream("theseus", "Theseus", null) with { IsArchived = true };
 
         Assert.That(LostSessions.Find([workstream], [Session("new-id", "Theseus")]), Is.Empty);
     }
@@ -86,8 +86,8 @@ public class LostSessionsTests
     [Test]
     public void Find_IgnoresASessionThatIsNotAnInteractiveOne()
     {
-        var workstreams = new[] { Workstream("theseus", "Theseus", null) };
-        var scripted = Session("new-id", "Theseus") with { Entrypoint = "sdk" };
+        Workstream[] workstreams = new[] { Workstream("theseus", "Theseus", null) };
+        LiveSession scripted = Session("new-id", "Theseus") with { Entrypoint = "sdk" };
 
         Assert.That(LostSessions.Find(workstreams, [scripted]), Is.Empty,
             "a scripted run is not the workstream's tab come back");

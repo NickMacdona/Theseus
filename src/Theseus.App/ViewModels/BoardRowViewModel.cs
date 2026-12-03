@@ -25,7 +25,7 @@ public sealed class BoardRowViewModel : ObservableObject
         Area = area;
         Cells.CollectionChanged += (_, e) =>
         {
-            foreach (var cell in e.NewItems?.OfType<ColumnViewModel>() ?? [])
+            foreach (ColumnViewModel cell in e.NewItems?.OfType<ColumnViewModel>() ?? [])
             {
                 cell.PropertyChanged += OnCellChanged;
             }

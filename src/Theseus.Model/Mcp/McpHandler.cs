@@ -18,7 +18,7 @@ namespace Theseus.Model.Mcp;
 /// Deliberately small tools. A session says what it is working on with <c>start_work</c> and
 /// <c>stop_work</c>, and asks for the total with <c>time_for</c> when it logs time. It never sends a
 /// duration: the time comes from the attention sampler, attended and machine separately, and the
-/// person logging decides which to use (Nigel, 2026-09-17). Theseus still never writes to Jira.
+/// person logging decides which to use. Theseus still never writes to Jira.
 ///
 /// A linked session reads its links with <c>related</c> and files its output with <c>report_back</c>.
 /// A report changes nothing that matters: the link shows Reported until Nigel confirms it on the board.
@@ -228,7 +228,7 @@ public sealed partial class McpHandler
 
     /// <summary>
     /// Told the session and tool of every call from a session Theseus launched, before it is answered: how a headless
-    /// run's progress is seen (Nigel, 2026-11-24). Null for no one.
+    /// run's progress is seen. Null for no one.
     /// </summary>
     public Action<string, string>? ToolCalled { get; set; }
 
@@ -272,14 +272,14 @@ public sealed partial class McpHandler
             return new McpResponse(400, Error(null, -32600, "Expected a single JSON-RPC message"));
         }
 
-        var method = Text(request["method"]);
+        string? method = Text(request["method"]);
 
         if (method is null || request["id"] is not { } requestId)
         {
             return new McpResponse(202, null);
         }
 
-        var id = requestId.DeepClone();
+        JsonNode id = requestId.DeepClone();
 
         return method switch
         {
@@ -293,7 +293,7 @@ public sealed partial class McpHandler
 
     private static JsonObject Initialize(JsonObject? parameters, bool unattended)
     {
-        var requested = Text(parameters?["protocolVersion"]);
+        string? requested = Text(parameters?["protocolVersion"]);
 
         return new JsonObject
         {
@@ -306,7 +306,7 @@ public sealed partial class McpHandler
 
     private JsonObject ToolsFor(string sessionId)
     {
-        var tools = ToolsList();
+        JsonObject tools = ToolsList();
 
         if (IsArbiter(_sessions(sessionId)))
         {
@@ -675,14 +675,14 @@ public sealed partial class McpHandler
 
     private McpResponse CallTool(JsonNode id, string sessionId, JsonObject? parameters)
     {
-        var name = Text(parameters?["name"]);
+        string? name = Text(parameters?["name"]);
 
         if (name is null || !TheseusMcp.ToolNames.Contains(name))
         {
             return new McpResponse(200, Error(id, -32602, $"Unknown tool: {name}"));
         }
 
-        var arguments = parameters?["arguments"] as JsonObject ?? new JsonObject();
+        JsonObject arguments = parameters?["arguments"] as JsonObject ?? new JsonObject();
 
         if (_sessions(sessionId) is not { } session)
         {
@@ -693,7 +693,7 @@ public sealed partial class McpHandler
 
         if (ProjectTools.Names.Contains(name))
         {
-            var outcome = _projectTools?.Call(name, session, arguments)
+            ProjectToolOutcome outcome = _projectTools?.Call(name, session, arguments)
                           ?? ProjectToolOutcome.Refused("This Theseus keeps no project tools.");
 
             return Ok(id, Result(outcome.Text, isError: outcome.IsError));
@@ -745,10 +745,10 @@ public sealed partial class McpHandler
             return Result("This Theseus keeps no duties.", isError: true);
         }
 
-        var board = _board();
-        var (_, controllable) = Controllable(session, board);
+        BoardSnapshot board = _board();
+        (_, IReadOnlyList<BoardSnapshotCard>? controllable) = Controllable(session, board);
         IReadOnlyList<BoardSnapshotCard> allowed = board.Card(session.WorkstreamKey) is { } own ? [own, .. controllable] : controllable;
-        var (text, isError) = _duties.Call(name, session, arguments, board, allowed);
+        (string? text, bool isError) = _duties.Call(name, session, arguments, board, allowed);
 
         return Result(text, isError);
     }
@@ -760,7 +760,7 @@ public sealed partial class McpHandler
             return Result("This Theseus does not show questions on the board.", isError: true);
         }
 
-        var (text, isError) = _askOwner.Call(session, arguments, IsUnattended?.Invoke(session.SessionId) == true);
+        (string? text, bool isError) = _askOwner.Call(session, arguments, IsUnattended?.Invoke(session.SessionId) == true);
 
         return Result(text, isError);
     }
@@ -773,9 +773,9 @@ public sealed partial class McpHandler
             return Result("This Theseus does not take reports of acceptance.", isError: true);
         }
 
-        var slug = Text(arguments["slug"])?.Trim() ?? string.Empty;
-        var version = Text(arguments["version"])?.Trim() ?? string.Empty;
-        var words = Text(arguments["owner_words"])?.Trim() ?? string.Empty;
+        string slug = Text(arguments["slug"])?.Trim() ?? string.Empty;
+        string version = Text(arguments["version"])?.Trim() ?? string.Empty;
+        string words = Text(arguments["owner_words"])?.Trim() ?? string.Empty;
 
         return _gates.ReportAcceptance(session.WorkstreamKey, slug, version, words) is { } refusal
             ? Result(refusal, isError: true)
@@ -793,8 +793,8 @@ public sealed partial class McpHandler
             return Result("This Theseus does not let sessions start or stop workstreams.", isError: true);
         }
 
-        var board = _board();
-        var (project, cards) = Controllable(session, board);
+        BoardSnapshot board = _board();
+        (string? project, IReadOnlyList<BoardSnapshotCard>? cards) = Controllable(session, board);
 
         if (cards.Count == 0)
         {
@@ -803,18 +803,18 @@ public sealed partial class McpHandler
                 : $"{project} has no other card.");
         }
 
-        var all = _proposals.All;
+        IReadOnlyList<WorkstreamProposal> all = _proposals.All;
 
         return Result(string.Join(Environment.NewLine, cards.Select(card =>
         {
-            var parts = new List<string> { StateOf(card) };
+            List<string> parts = new List<string> { StateOf(card) };
 
             if (card.StopLine is { } why)
             {
                 parts.Add(why);
             }
 
-            var made = all.FirstOrDefault(each => string.Equals(each.ResultingKey, card.Key, StringComparison.OrdinalIgnoreCase));
+            WorkstreamProposal? made = all.FirstOrDefault(each => string.Equals(each.ResultingKey, card.Key, StringComparison.OrdinalIgnoreCase));
 
             if (made is not null)
             {
@@ -885,7 +885,7 @@ public sealed partial class McpHandler
 
         // Only the cards workstreams lists are looked in, by key, then by title; two of one title are not guessed between
         // (review of PR 3, finding 8).
-        var board = _board();
+        BoardSnapshot board = _board();
 
         if (string.Equals(named.Trim(), session.WorkstreamKey, StringComparison.OrdinalIgnoreCase)
             || string.Equals(named.Trim(), board.Card(session.WorkstreamKey)?.Title, StringComparison.OrdinalIgnoreCase))
@@ -893,9 +893,9 @@ public sealed partial class McpHandler
             return Result("That is this workstream's own card: to stop, write your handover and end your turn.", isError: true);
         }
 
-        var (project, controllable) = Controllable(session, board);
-        var byKey = controllable.FirstOrDefault(each => string.Equals(each.Key, named.Trim(), StringComparison.OrdinalIgnoreCase));
-        var byTitle = controllable.Where(each => string.Equals(each.Title, named.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        (string? project, IReadOnlyList<BoardSnapshotCard>? controllable) = Controllable(session, board);
+        BoardSnapshotCard? byKey = controllable.FirstOrDefault(each => string.Equals(each.Key, named.Trim(), StringComparison.OrdinalIgnoreCase));
+        List<BoardSnapshotCard> byTitle = controllable.Where(each => string.Equals(each.Title, named.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
         if (byKey is null && byTitle.Count > 1)
         {
@@ -904,7 +904,7 @@ public sealed partial class McpHandler
 
         if ((byKey ?? byTitle.SingleOrDefault()) is not { } card)
         {
-            var known = board.Card(named) is not null || board.Cards.Any(each => string.Equals(each.Title, named.Trim(), StringComparison.OrdinalIgnoreCase));
+            bool known = board.Card(named) is not null || board.Cards.Any(each => string.Equals(each.Title, named.Trim(), StringComparison.OrdinalIgnoreCase));
 
             return Result(!known
                 ? $"No card on the board is called {named}."
@@ -913,16 +913,16 @@ public sealed partial class McpHandler
                     : $"{board.Card(named)?.Title ?? named} is not a card of {project}: another project's cards and ad hoc cards are the user's to start or stop.", isError: true);
         }
 
-        var inProject = project is not null;
+        bool inProject = project is not null;
 
         // The owner's pause is his: in a project a session's start of it becomes his to allow (items 12, 16).
         if (inProject && _startRequests is not null && call is WorkstreamCall.Start or WorkstreamCall.Resume
             && card.Workstream is { IsPaused: true, PausedBy: null, IsArchived: false, IsBlocked: false } && !card.IsLive)
         {
-            var (request, repeat) = _startRequests.Ask(card.Key, session.WorkstreamKey, Text(arguments["instruction"]),
+            (StartRequest? request, bool repeat) = _startRequests.Ask(card.Key, session.WorkstreamKey, Text(arguments["instruction"]),
                 Text(arguments["reason"]));
 
-            var mine = string.Equals(request.RequesterKey, session.WorkstreamKey, StringComparison.OrdinalIgnoreCase);
+            bool mine = string.Equals(request.RequesterKey, session.WorkstreamKey, StringComparison.OrdinalIgnoreCase);
 
             return Result($"{card.Title} is paused by the user, so it is not started: "
                           + (!repeat ? $"your request ({request.Id}) waits for them in the project's Waits for you. "
@@ -932,8 +932,8 @@ public sealed partial class McpHandler
                           + "do not ask them again in the meantime.");
         }
 
-        var instruction = Text(arguments["instruction"]);
-        var refusal = call switch
+        string? instruction = Text(arguments["instruction"]);
+        string? refusal = call switch
         {
             WorkstreamCall.Start or WorkstreamCall.Resume when card.Workstream.IsArchived => $"{card.Title} is archived.",
             WorkstreamCall.Start or WorkstreamCall.Resume
@@ -984,17 +984,17 @@ public sealed partial class McpHandler
             return Result("This Theseus is not holding locks.", isError: true);
         }
 
-        var now = _clock();
-        var tickets = _locks.Snapshot();
-        var holders = tickets.Where(ticket => ticket.IsHolder).ToList();
-        var waiting = tickets.Where(ticket => !ticket.IsHolder).ToList();
-        var table = _locks.Table;
-        var lines = new List<string>();
+        DateTimeOffset now = _clock();
+        IReadOnlyList<LockTicket> tickets = _locks.Snapshot();
+        List<LockTicket> holders = tickets.Where(ticket => ticket.IsHolder).ToList();
+        List<LockTicket> waiting = tickets.Where(ticket => !ticket.IsHolder).ToList();
+        ResourceTable table = _locks.Table;
+        List<string> lines = new List<string>();
 
-        foreach (var name in LockNames.All)
+        foreach (string name in LockNames.All)
         {
-            var scope = PredefinedScopes.Find(name, table)!;
-            var holder = holders.FirstOrDefault(ticket => !table.Fits(scope, [ticket.Claims]));
+            IReadOnlyList<ResourceClaim> scope = PredefinedScopes.Find(name, table)!;
+            LockTicket? holder = holders.FirstOrDefault(ticket => !table.Fits(scope, [ticket.Claims]));
 
             lines.Add(holder is null
                 ? $"{name}: free"
@@ -1028,7 +1028,7 @@ public sealed partial class McpHandler
             return Result("This Theseus is not holding locks.", isError: true);
         }
 
-        var answer = _locks.Request(new LockRequest(
+        LockAnswer answer = _locks.Request(new LockRequest(
             Text(arguments["lock"]) ?? string.Empty,
             session.WorkstreamTitle,
             Text(arguments["purpose"]) ?? string.Empty,
@@ -1053,7 +1053,7 @@ public sealed partial class McpHandler
             return Result("This Theseus is not holding locks.", isError: true);
         }
 
-        var answer = _locks.ReleaseForSession(session.SessionId, Text(arguments["lock"]), ScopeText.Parse(arguments["scope"]));
+        LockAnswer answer = _locks.ReleaseForSession(session.SessionId, Text(arguments["lock"]), ScopeText.Parse(arguments["scope"]));
 
         return Result(answer.Detail, isError: answer.Status != LockStatus.Ended);
     }
@@ -1070,10 +1070,10 @@ public sealed partial class McpHandler
             return Result("Only the arbiter Nigel names in Options may rule on resources. Ask for the resource in your scope; it is granted alone until it is ruled on.", isError: true);
         }
 
-        var name = Text(arguments["name"]);
-        var why = Text(arguments["why"]);
+        string? name = Text(arguments["name"]);
+        string? why = Text(arguments["why"]);
 
-        if (name is null || why is null || arguments["capacity"] is not JsonValue capacityValue || !capacityValue.TryGetValue<int>(out var capacity) || capacity < 1)
+        if (name is null || why is null || arguments["capacity"] is not JsonValue capacityValue || !capacityValue.TryGetValue<int>(out int capacity) || capacity < 1)
         {
             return Result("rule_resource needs the name, a capacity of 1 or more, and why.", isError: true);
         }
@@ -1094,15 +1094,15 @@ public sealed partial class McpHandler
             return Result("This Theseus is not keeping links between workstreams.", isError: true);
         }
 
-        var board = _board();
-        var status = new LinkStatus(_links.Active, board.Cards.Select(card => card.ToLinkCard()));
-        var entries = new JsonArray();
+        BoardSnapshot board = _board();
+        LinkStatus status = new LinkStatus(_links.Active, board.Cards.Select(card => card.ToLinkCard()));
+        JsonArray entries = new JsonArray();
 
-        foreach (var link in status.For(session.WorkstreamKey).OrderBy(link => link.CreatedUtc))
+        foreach (Link? link in status.For(session.WorkstreamKey).OrderBy(link => link.CreatedUtc))
         {
-            var writes = string.Equals(link.From, session.WorkstreamKey, StringComparison.OrdinalIgnoreCase);
-            var otherKey = writes ? link.To : link.From;
-            var other = board.Card(otherKey);
+            bool writes = string.Equals(link.From, session.WorkstreamKey, StringComparison.OrdinalIgnoreCase);
+            string otherKey = writes ? link.To : link.From;
+            BoardSnapshotCard? other = board.Card(otherKey);
 
             entries.Add(new JsonObject
             {
@@ -1162,14 +1162,14 @@ public sealed partial class McpHandler
             return Result("This Theseus is not keeping links between workstreams.", isError: true);
         }
 
-        var document = Text(arguments["document"])?.Trim() ?? string.Empty;
+        string document = Text(arguments["document"])?.Trim() ?? string.Empty;
 
         if (document.Length > 0 && _paths?.Refusal(document, _board()) is { } refusal)
         {
             return Result(refusal, isError: true);
         }
 
-        var outcome = _links.Report(session.WorkstreamKey, session.SessionId, Ids(arguments["links"]), document,
+        ReportOutcome outcome = _links.Report(session.WorkstreamKey, session.SessionId, Ids(arguments["links"]), document,
             Text(arguments["summary"]) ?? string.Empty, Text(arguments["verdict"]));
 
         if (outcome.Refusal is { } refused)
@@ -1177,13 +1177,13 @@ public sealed partial class McpHandler
             return Result(refused, isError: true);
         }
 
-        foreach (var link in outcome.Links)
+        foreach (Link link in outcome.Links)
         {
             PieceEvents?.Reported(session.WorkstreamKey, link);
         }
 
-        var board = _board();
-        var to = string.Join(", ", outcome.Links.Select(link => $"{board.Card(link.To)?.Title ?? link.To} ({link.Id})"));
+        BoardSnapshot board = _board();
+        string to = string.Join(", ", outcome.Links.Select(link => $"{board.Card(link.To)?.Title ?? link.To} ({link.Id})"));
 
         return Result($"Report recorded for {to}. The link shows Reported on the board and is not satisfied until the user "
                       + "confirms it there. Tell the user in this tab that it is waiting for them.");
@@ -1196,7 +1196,7 @@ public sealed partial class McpHandler
             return Result("This Theseus keeps no standup notes.", isError: true);
         }
 
-        var text = Text(arguments["text"])?.Trim() ?? string.Empty;
+        string text = Text(arguments["text"])?.Trim() ?? string.Empty;
 
         if (text.Length == 0 || text.Length > StandupNoteLength || text.Contains('\n') || text.Contains('\r'))
         {
@@ -1215,9 +1215,9 @@ public sealed partial class McpHandler
             return Result("This Theseus is not keeping links between workstreams.", isError: true);
         }
 
-        var board = _board();
-        var named = Text(arguments["other"])?.Trim() ?? string.Empty;
-        var other = board.Card(named)
+        BoardSnapshot board = _board();
+        string named = Text(arguments["other"])?.Trim() ?? string.Empty;
+        BoardSnapshotCard? other = board.Card(named)
                     ?? board.Cards.FirstOrDefault(card => string.Equals(card.Title, named, StringComparison.CurrentCultureIgnoreCase));
 
         if (other is null)
@@ -1242,12 +1242,12 @@ public sealed partial class McpHandler
             return Result("this_is is required: parent or child.", isError: true);
         }
 
-        var parentKey = isParent.Value ? session.WorkstreamKey : other.Key;
-        var childKey = isParent.Value ? other.Key : session.WorkstreamKey;
-        var parentDirectory = board.Card(parentKey)?.Workstream.WorkingDirectory;
-        var document = Text(arguments["document"])?.Trim() is { Length: > 0 } handOver ? handOver : null;
-        var reportBack = arguments["report_back"] is JsonValue value && value.TryGetValue<bool>(out var reports) && reports;
-        var reportPath = Text(arguments["report_path"])?.Trim() is { Length: > 0 } given ? given : null;
+        string parentKey = isParent.Value ? session.WorkstreamKey : other.Key;
+        string childKey = isParent.Value ? other.Key : session.WorkstreamKey;
+        string? parentDirectory = board.Card(parentKey)?.Workstream.WorkingDirectory;
+        string? document = Text(arguments["document"])?.Trim() is { Length: > 0 } handOver ? handOver : null;
+        bool reportBack = arguments["report_back"] is JsonValue value && value.TryGetValue<bool>(out bool reports) && reports;
+        string? reportPath = Text(arguments["report_path"])?.Trim() is { Length: > 0 } given ? given : null;
 
         if (reportBack && reportPath is null)
         {
@@ -1259,7 +1259,7 @@ public sealed partial class McpHandler
             reportPath = BriefFolder.ReportPath(parentDirectory, _briefFolderName(), childKey);
         }
 
-        foreach (var path in new[] { document, reportBack ? reportPath : null }.OfType<string>())
+        foreach (string path in new[] { document, reportBack ? reportPath : null }.OfType<string>())
         {
             if (!Path.IsPathFullyQualified(path))
             {
@@ -1272,15 +1272,15 @@ public sealed partial class McpHandler
             }
         }
 
-        var madeBy = $"session {session.SessionId}";
-        var handed = _links.Add(LinkKind.HandsOver, parentKey, childKey, document, madeBy);
+        string madeBy = $"session {session.SessionId}";
+        LinkChange handed = _links.Add(LinkKind.HandsOver, parentKey, childKey, document, madeBy);
 
         if (handed.Refusal is { } refused)
         {
             return Result(refused, isError: true);
         }
 
-        var lines = new List<string>
+        List<string> lines = new List<string>
         {
             $"Linked: {Title(board, parentKey)} hands over to {Title(board, childKey)} ({handed.Link!.Id})"
             + (document is null ? ", with no document." : $"; {Title(board, childKey)} waits until the user accepts {document}."),
@@ -1288,7 +1288,7 @@ public sealed partial class McpHandler
 
         if (reportBack)
         {
-            var back = _links.Add(LinkKind.ReportsBack, childKey, parentKey, reportPath, madeBy);
+            LinkChange back = _links.Add(LinkKind.ReportsBack, childKey, parentKey, reportPath, madeBy);
 
             lines.Add(back.Refusal is { } notBack
                 ? $"The report back was not made: {notBack}"
@@ -1307,7 +1307,7 @@ public sealed partial class McpHandler
             return Result("This Theseus is not keeping links between workstreams.", isError: true);
         }
 
-        var id = Text(arguments["link_id"])?.Trim() ?? string.Empty;
+        string id = Text(arguments["link_id"])?.Trim() ?? string.Empty;
 
         if (_links.Active.FirstOrDefault(link => string.Equals(link.Id, id, StringComparison.OrdinalIgnoreCase)) is not { } link)
         {
@@ -1319,14 +1319,14 @@ public sealed partial class McpHandler
             return Result($"Link {link.Id} does not touch this workstream, so it is not this session's to remove.", isError: true);
         }
 
-        var removed = _links.Remove(link.Id);
+        LinkChange removed = _links.Remove(link.Id);
 
         if (removed.Refusal is { } refusal)
         {
             return Result(refusal, isError: true);
         }
 
-        var board = _board();
+        BoardSnapshot board = _board();
 
         return Result($"Removed link {link.Id} between {Title(board, link.From)} and {Title(board, link.To)}"
                       + (link.Kind == LinkKind.HandsOver ? ", and any report back that depended on it." : ".")
@@ -1342,12 +1342,12 @@ public sealed partial class McpHandler
             return Result("This Theseus is not taking proposals.", isError: true);
         }
 
-        if (arguments["report_back"] is not JsonValue reportBack || !reportBack.TryGetValue<bool>(out var reports))
+        if (arguments["report_back"] is not JsonValue reportBack || !reportBack.TryGetValue<bool>(out bool reports))
         {
             return Result("report_back is required: true or false.", isError: true);
         }
 
-        var request = new ProposalRequest(
+        ProposalRequest request = new ProposalRequest(
             Text(arguments["title"])?.Trim() ?? string.Empty,
             Text(arguments["brief"])?.Trim() ?? string.Empty,
             reports,
@@ -1362,9 +1362,9 @@ public sealed partial class McpHandler
             Repos = [.. Ids(arguments["repos"]).Select(repo => repo.Trim()).Where(repo => repo.Length > 0)],
         };
 
-        var board = _board();
-        var inProject = board.Card(session.WorkstreamKey)?.Workstream.Project;
-        var check = ProposalCheck.Check(request, session.WorkstreamKey, board, _links.All, _paths, _briefFolderName(),
+        BoardSnapshot board = _board();
+        string? inProject = board.Card(session.WorkstreamKey)?.Workstream.Project;
+        ProposalCheckResult check = ProposalCheck.Check(request, session.WorkstreamKey, board, _links.All, _paths, _briefFolderName(),
             inProject is null ? null : ProposalProjectOf?.Invoke(inProject));
 
         if (inProject is { } project && _create is not null)
@@ -1372,15 +1372,15 @@ public sealed partial class McpHandler
             return CreateInProject(session, request, check, project, arguments);
         }
 
-        var outcome = _proposals.Propose(session.WorkstreamKey, session.SessionId, request, check);
+        ProposalOutcome outcome = _proposals.Propose(session.WorkstreamKey, session.SessionId, request, check);
 
         if (outcome.Refusal is { } refusal)
         {
             return Result(refusal, isError: true);
         }
 
-        var proposal = outcome.Proposal!;
-        var lines = new List<string>
+        WorkstreamProposal proposal = outcome.Proposal!;
+        List<string> lines = new List<string>
         {
             outcome.IsRepeat
                 ? $"Proposal {proposal.Id} was already waiting under that title, so it has been updated rather than filed twice."
@@ -1414,15 +1414,15 @@ public sealed partial class McpHandler
             return Result($"In {project}, name the new workstream's records folder (slug).", isError: true);
         }
 
-        var outcome = _proposals!.Propose(session.WorkstreamKey, session.SessionId, request, check, capped: false);
+        ProposalOutcome outcome = _proposals!.Propose(session.WorkstreamKey, session.SessionId, request, check, capped: false);
 
         if (outcome.Refusal is { } refusal)
         {
             return Result(refusal, isError: true);
         }
 
-        var proposal = outcome.Proposal!;
-        var startNow = arguments["start_now"] is JsonValue value && value.TryGetValue<bool>(out var start) && start;
+        WorkstreamProposal proposal = outcome.Proposal!;
+        bool startNow = arguments["start_now"] is JsonValue value && value.TryGetValue<bool>(out bool start) && start;
         ProposalApproval made;
 
         try
@@ -1446,8 +1446,8 @@ public sealed partial class McpHandler
             return Result($"Nothing was made: {notMade}", isError: true);
         }
 
-        var starting = startNow ? "Its session is starting." : "It does not start until you call start_workstream.";
-        var lines = new List<string>
+        string starting = startNow ? "Its session is starting." : "It does not start until you call start_workstream.";
+        List<string> lines = new List<string>
         {
             made.Shortfall is { } shortfall
                 ? $"Created {request.Title} as {made.Key}, linked from this workstream, but not in {project}: {shortfall}. "
@@ -1471,7 +1471,7 @@ public sealed partial class McpHandler
             return Result("This Theseus is not taking proposals.", isError: true);
         }
 
-        var entries = new JsonArray([.. _proposals.From(session.WorkstreamKey).Select(proposal => (JsonNode?)new JsonObject
+        JsonArray entries = new JsonArray([.. _proposals.From(session.WorkstreamKey).Select(proposal => (JsonNode?)new JsonObject
         {
             ["id"] = proposal.Id,
             ["title"] = proposal.Request.Title,
@@ -1511,7 +1511,7 @@ public sealed partial class McpHandler
             return Result("This Theseus is not taking proposals.", isError: true);
         }
 
-        var outcome = _proposals.Withdraw(session.WorkstreamKey, session.SessionId, Text(arguments["proposal_id"])?.Trim() ?? string.Empty);
+        ProposalOutcome outcome = _proposals.Withdraw(session.WorkstreamKey, session.SessionId, Text(arguments["proposal_id"])?.Trim() ?? string.Empty);
 
         return outcome.Refusal is { } refusal
             ? Result(refusal, isError: true)
@@ -1537,7 +1537,7 @@ public sealed partial class McpHandler
             return Result("kind is required: jira or pr.", isError: true);
         }
 
-        var refusal = _workItems.Record(new WorkItem(session.WorkstreamKey, kind.Value, Text(arguments["id"]) ?? string.Empty,
+        string? refusal = _workItems.Record(new WorkItem(session.WorkstreamKey, kind.Value, Text(arguments["id"]) ?? string.Empty,
             Text(arguments["title"]), Text(arguments["url"]), _clock()));
 
         return refusal is null
@@ -1557,10 +1557,10 @@ public sealed partial class McpHandler
             return Result("items is required: a list of { kind, id, title }.", isError: true);
         }
 
-        var named = 0;
-        var refused = new List<string>();
+        int named = 0;
+        List<string> refused = new List<string>();
 
-        foreach (var entry in items.OfType<JsonObject>())
+        foreach (JsonObject entry in items.OfType<JsonObject>())
         {
             WorkItemKind? kind = Text(entry["kind"])?.Trim().ToLowerInvariant() switch
             {
@@ -1568,7 +1568,7 @@ public sealed partial class McpHandler
                 "pr" or "pull request" or "pullrequest" => WorkItemKind.PullRequest,
                 _ => null,
             };
-            var id = Text(entry["id"]) ?? string.Empty;
+            string id = Text(entry["id"]) ?? string.Empty;
 
             if (kind is null || string.IsNullOrWhiteSpace(Text(entry["title"])))
             {
@@ -1602,8 +1602,8 @@ public sealed partial class McpHandler
             return Result(NotOwnPending(session, arguments), isError: true);
         }
 
-        var startNow = arguments["start_now"] is JsonValue value && value.TryGetValue<bool>(out var start) && start;
-        var approval = _approve(proposal, startNow);
+        bool startNow = arguments["start_now"] is JsonValue value && value.TryGetValue<bool>(out bool start) && start;
+        ProposalApproval approval = _approve(proposal, startNow);
 
         if (approval.Refusal is { } refusal)
         {
@@ -1627,7 +1627,7 @@ public sealed partial class McpHandler
             return Result(NotOwnPending(session, arguments), isError: true);
         }
 
-        var outcome = _proposals.Reject(proposal.Id, Text(arguments["note"]));
+        ProposalOutcome outcome = _proposals.Reject(proposal.Id, Text(arguments["note"]));
 
         return outcome.Refusal is { } refusal
             ? Result(refusal, isError: true)
@@ -1642,7 +1642,7 @@ public sealed partial class McpHandler
 
     private string NotOwnPending(McpSession session, JsonObject arguments)
     {
-        var id = Text(arguments["proposal_id"])?.Trim() ?? string.Empty;
+        string id = Text(arguments["proposal_id"])?.Trim() ?? string.Empty;
 
         return _proposals?.Find(id) switch
         {
@@ -1679,7 +1679,7 @@ public sealed partial class McpHandler
             return Result("issue must be a Jira key, for example ABC-123.", isError: true);
         }
 
-        var now = _clock();
+        DateTimeOffset now = _clock();
 
         _work.Append(new WorkMark(session.SessionId, session.WorkstreamKey, WorkMarkKind.Start, issue,
             Text(arguments["summary"])?.Trim(), now));
@@ -1695,7 +1695,7 @@ public sealed partial class McpHandler
             return Result("This session is not working on an issue, so there was nothing to stop.");
         }
 
-        var now = _clock();
+        DateTimeOffset now = _clock();
 
         _work.Append(new WorkMark(session.SessionId, session.WorkstreamKey, WorkMarkKind.Stop, null, null, now));
 
@@ -1709,10 +1709,10 @@ public sealed partial class McpHandler
             return Result("issue must be a Jira key, for example ABC-123.", isError: true);
         }
 
-        var now = _clock();
+        DateTimeOffset now = _clock();
 
-        if (!TryWhen(Text(arguments["from"]), StartOfDay(now), out var from)
-            || !TryWhen(Text(arguments["to"]), now, out var to))
+        if (!TryWhen(Text(arguments["from"]), StartOfDay(now), out DateTimeOffset from)
+            || !TryWhen(Text(arguments["to"]), now, out DateTimeOffset to))
         {
             return Result("from and to must be ISO 8601 dates or date-times, for example 2026-09-17.", isError: true);
         }
@@ -1722,11 +1722,11 @@ public sealed partial class McpHandler
             return Result("to must be later than from.", isError: true);
         }
 
-        var time = IssueTimeCalculator.For(issue, _work.Read(), _attention(), from, to, now, LockWaits?.Invoke());
-        var breaks = MethodBreaksRecorded?.Invoke() ?? [];
-        var unmeasured = MethodBreaks.AttendedIsUnmeasured(from, to, breaks);
+        IssueTime time = IssueTimeCalculator.For(issue, _work.Read(), _attention(), from, to, now, LockWaits?.Invoke());
+        IReadOnlyList<MethodBreak> breaks = MethodBreaksRecorded?.Invoke() ?? [];
+        bool unmeasured = MethodBreaks.AttendedIsUnmeasured(from, to, breaks);
 
-        var report = new JsonObject
+        JsonObject report = new JsonObject
         {
             ["issue"] = issue,
             ["from"] = Local(from).ToString("o", CultureInfo.InvariantCulture),
@@ -1796,9 +1796,9 @@ public sealed partial class McpHandler
             return true;
         }
 
-        if (DateOnly.TryParseExact(text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        if (DateOnly.TryParseExact(text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
         {
-            var midnight = date.ToDateTime(TimeOnly.MinValue);
+            DateTime midnight = date.ToDateTime(TimeOnly.MinValue);
             when = new DateTimeOffset(midnight, _zone.GetUtcOffset(midnight));
             return true;
         }
@@ -1808,7 +1808,7 @@ public sealed partial class McpHandler
 
     private DateTimeOffset StartOfDay(DateTimeOffset now)
     {
-        var midnight = Local(now).Date;
+        DateTime midnight = Local(now).Date;
 
         return new DateTimeOffset(midnight, _zone.GetUtcOffset(midnight));
     }
@@ -1824,11 +1824,11 @@ public sealed partial class McpHandler
         $"{(int)span.TotalHours}h{span.Minutes.ToString("00", CultureInfo.InvariantCulture)}";
 
     private static string? Text(JsonNode? node) =>
-        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+        node is JsonValue value && value.TryGetValue<string>(out string? text) ? text : null;
 
     private static JsonObject Tool(string name, string description, JsonObject properties, params string[] required)
     {
-        var schema = new JsonObject { ["type"] = "object", ["properties"] = properties };
+        JsonObject schema = new JsonObject { ["type"] = "object", ["properties"] = properties };
 
         if (required.Length > 0)
         {

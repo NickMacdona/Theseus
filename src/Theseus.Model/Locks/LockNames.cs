@@ -1,7 +1,7 @@
 namespace Theseus.Model.Locks;
 
 /// <summary>
-/// The locks Theseus keeps, each guarding one thing sessions on this machine share (Nigel, 2026-10-06).
+/// The locks Theseus keeps, each guarding one thing sessions on this machine share.
 /// A name outside this list is refused rather than created, so a typo cannot open a lock nobody else
 /// waits on.
 /// </summary>

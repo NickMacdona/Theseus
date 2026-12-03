@@ -4,7 +4,7 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// Who an unticked criterion waits on, from its <c>Waiting:</c> line (1.1f G37b): <c>owner: …</c>, <c>work: …</c>, or
-/// <c>on &lt;who&gt;: …</c> for someone else by name (project-view-scale, git-22 for Nigel, 2026-11-24). A line may list
+/// <c>on &lt;who&gt;: …</c> for someone else by name. A line may list
 /// several asks, as <c>Waiting: owner: A; work: B; on the gateway team: C</c>.
 /// </summary>
 /// <param name="IsOwner">Whether its first ask is the owner's.</param>
@@ -37,7 +37,7 @@ public sealed record CriterionWaiting(bool IsOwner, string What)
     {
         ArgumentNullException.ThrowIfNull(asks);
 
-        var parts = asks.Select(ask => $"{(ask.On is not null ? $"on {ask.On}" : ask.IsOwner ? "owner" : "work")}: {ask.What}").ToList();
+        List<string> parts = asks.Select(ask => $"{(ask.On is not null ? $"on {ask.On}" : ask.IsOwner ? "owner" : "work")}: {ask.What}").ToList();
 
         return parts.Count == 0 ? null : string.Join("; ", parts);
     }
@@ -52,14 +52,14 @@ public sealed record CriterionWaiting(bool IsOwner, string What)
             return null;
         }
 
-        var rest = trimmed[Label.Length..].TrimStart();
+        string rest = trimmed[Label.Length..].TrimStart();
 
         if (Someone.Match(rest) is { Success: true } named && named.Groups["what"].Value.Trim() is { Length: > 0 } said)
         {
             return new CriterionWaiting(false, said) { On = named.Groups["who"].Value.Trim() };
         }
 
-        foreach (var (who, isOwner) in new[] { ("owner:", true), ("work:", false) })
+        foreach ((string? who, bool isOwner) in new[] { ("owner:", true), ("work:", false) })
         {
             if (rest.StartsWith(who, StringComparison.OrdinalIgnoreCase) && rest[who.Length..].Trim() is { Length: > 0 } what)
             {
@@ -72,14 +72,14 @@ public sealed record CriterionWaiting(bool IsOwner, string What)
 
     private static WaitingAsk? ParseAsk(string part)
     {
-        var text = part.Trim();
+        string text = part.Trim();
 
         if (Someone.Match(text) is { Success: true } named)
         {
             return new WaitingAsk(false, named.Groups["what"].Value.Trim()) { On = named.Groups["who"].Value.Trim() };
         }
 
-        foreach (var (who, isOwner) in new[] { ("owner:", true), ("work:", false) })
+        foreach ((string? who, bool isOwner) in new[] { ("owner:", true), ("work:", false) })
         {
             if (text.StartsWith(who, StringComparison.OrdinalIgnoreCase))
             {

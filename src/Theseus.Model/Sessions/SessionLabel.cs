@@ -35,7 +35,7 @@ public static class SessionLabel
             return null;
         }
 
-        var trimmed = value.Trim();
+        string trimmed = value.Trim();
 
         return trimmed.Length <= Longest ? trimmed : trimmed[..(Longest - 1)] + "…";
     }

@@ -17,7 +17,7 @@ using Theseus.Tests.ViewModels;
 namespace Theseus.Tests.Performance;
 
 /// <summary>
-/// The operations the speed budgets cover (Nigel, 2026-12-01), built over one data folder with
+/// The operations the speed budgets cover, built over one data folder with
 /// the real stores, so a budget times the code Theseus runs. Each is a step of a refresh or a call a session makes, or
 /// one of the plan's hot spots. The shell itself is not built: it reads the live data folder wherever it is.
 /// </summary>

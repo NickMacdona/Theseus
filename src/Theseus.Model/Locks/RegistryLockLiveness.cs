@@ -35,7 +35,7 @@ public sealed class RegistryLockLiveness : ILockLiveness
     {
         lock (_gate)
         {
-            var now = _clock.UtcNow;
+            DateTimeOffset now = _clock.UtcNow;
 
             if (now - _readUtc > RegistryFreshFor)
             {

@@ -11,7 +11,7 @@ public class ShimProtocolTests
     [Test]
     public void Serialise_ProducesASingleLine()
     {
-        var line = ShimProtocol.Serialise(ShimMessageKind.Hello, new HelloPayload("ticket-1", 4242));
+        string line = ShimProtocol.Serialise(ShimMessageKind.Hello, new HelloPayload("ticket-1", 4242));
 
         Assert.That(line, Does.Not.Contain("\n"));
     }
@@ -19,7 +19,7 @@ public class ShimProtocolTests
     [Test]
     public void RoundTrip_CarriesHello()
     {
-        var payload = RoundTrip<HelloPayload>(ShimMessageKind.Hello, new HelloPayload("ticket-1", 4242));
+        HelloPayload? payload = RoundTrip<HelloPayload>(ShimMessageKind.Hello, new HelloPayload("ticket-1", 4242));
 
         Assert.That(payload!.Ticket, Is.EqualTo("ticket-1"));
         Assert.That(payload.ShimProcessId, Is.EqualTo(4242));
@@ -28,7 +28,7 @@ public class ShimProtocolTests
     [Test]
     public void RoundTrip_CarriesStarted()
     {
-        var payload = RoundTrip<StartedPayload>(ShimMessageKind.Started, new StartedPayload(SessionId, 99));
+        StartedPayload? payload = RoundTrip<StartedPayload>(ShimMessageKind.Started, new StartedPayload(SessionId, 99));
 
         Assert.That(payload!.SessionId, Is.EqualTo(SessionId));
         Assert.That(payload.ClaudeProcessId, Is.EqualTo(99));
@@ -37,7 +37,7 @@ public class ShimProtocolTests
     [Test]
     public void RoundTrip_CarriesReminted()
     {
-        var payload = RoundTrip<RemintedPayload>(ShimMessageKind.Reminted,
+        RemintedPayload? payload = RoundTrip<RemintedPayload>(ShimMessageKind.Reminted,
             new RemintedPayload(SessionId, "new-id", "Resume exited 1."));
 
         Assert.That(payload!.PreviousSessionId, Is.EqualTo(SessionId));
@@ -48,7 +48,7 @@ public class ShimProtocolTests
     [Test]
     public void RoundTrip_CarriesExited()
     {
-        var payload = RoundTrip<ExitedPayload>(ShimMessageKind.Exited, new ExitedPayload(SessionId, 3, 1234));
+        ExitedPayload? payload = RoundTrip<ExitedPayload>(ShimMessageKind.Exited, new ExitedPayload(SessionId, 3, 1234));
 
         Assert.That(payload!.ExitCode, Is.EqualTo(3));
         Assert.That(payload.DurationMs, Is.EqualTo(1234));
@@ -57,7 +57,7 @@ public class ShimProtocolTests
     [Test]
     public void RoundTrip_CarriesError()
     {
-        var payload = RoundTrip<ErrorPayload>(ShimMessageKind.Error, new ErrorPayload("Ticket expired."));
+        ErrorPayload? payload = RoundTrip<ErrorPayload>(ShimMessageKind.Error, new ErrorPayload("Ticket expired."));
 
         Assert.That(payload!.Message, Is.EqualTo("Ticket expired."));
     }
@@ -65,10 +65,10 @@ public class ShimProtocolTests
     [Test]
     public void RoundTrip_CarriesALaunchSpecIncludingItsModeAndDirectories()
     {
-        var spec = new LaunchSpec(SessionId, LaunchMode.Resume, @"C:\claude.cmd", @"C:\work\repo",
+        LaunchSpec spec = new LaunchSpec(SessionId, LaunchMode.Resume, @"C:\claude.cmd", @"C:\work\repo",
             "Contact form validation", "Carry on; then stop.", [@"C:\work\repo\Core"]);
 
-        var payload = RoundTrip<LaunchSpec>(ShimMessageKind.LaunchSpec, spec);
+        LaunchSpec? payload = RoundTrip<LaunchSpec>(ShimMessageKind.LaunchSpec, spec);
 
         Assert.That(payload!.Mode, Is.EqualTo(LaunchMode.Resume));
         Assert.That(payload.Prompt, Is.EqualTo("Carry on; then stop."));
@@ -78,10 +78,10 @@ public class ShimProtocolTests
     [Test]
     public void RoundTrip_CarriesTheOpeningARemintWouldNeed()
     {
-        var spec = new LaunchSpec(SessionId, LaunchMode.Resume, @"C:\claude.cmd", @"C:\work\repo",
+        LaunchSpec spec = new LaunchSpec(SessionId, LaunchMode.Resume, @"C:\claude.cmd", @"C:\work\repo",
             "Contact form validation", "Resumed at 08:02.", []) { PromptIfReminted = "Read the handoff." };
 
-        var payload = RoundTrip<LaunchSpec>(ShimMessageKind.LaunchSpec, spec);
+        LaunchSpec? payload = RoundTrip<LaunchSpec>(ShimMessageKind.LaunchSpec, spec);
 
         Assert.That(payload!.PromptIfReminted, Is.EqualTo("Read the handoff."));
     }
@@ -89,7 +89,7 @@ public class ShimProtocolTests
     [Test]
     public void TryParse_RejectsAKindThisBuildDoesNotKnowRatherThanThrowing()
     {
-        var understood = ShimProtocol.TryParse("""{"kind":"Teleported","payload":{}}""", out _);
+        bool understood = ShimProtocol.TryParse("""{"kind":"Teleported","payload":{}}""", out _);
 
         Assert.That(understood, Is.False);
     }
@@ -111,16 +111,16 @@ public class ShimProtocolTests
     [Test]
     public void PayloadAs_ReturnsNullWhenThePayloadDoesNotFitTheRequestedShape()
     {
-        Assert.That(ShimProtocol.TryParse("""{"kind":"Hello","payload":"not an object"}""", out var envelope), Is.True);
+        Assert.That(ShimProtocol.TryParse("""{"kind":"Hello","payload":"not an object"}""", out ShimEnvelope? envelope), Is.True);
         Assert.That(ShimProtocol.PayloadAs<HelloPayload>(envelope), Is.Null);
     }
 
     private static TPayload? RoundTrip<TPayload>(ShimMessageKind kind, TPayload payload)
         where TPayload : class
     {
-        var line = ShimProtocol.Serialise(kind, payload);
+        string line = ShimProtocol.Serialise(kind, payload);
 
-        Assert.That(ShimProtocol.TryParse(line, out var envelope), Is.True);
+        Assert.That(ShimProtocol.TryParse(line, out ShimEnvelope? envelope), Is.True);
         Assert.That(envelope.Kind, Is.EqualTo(kind));
 
         return ShimProtocol.PayloadAs<TPayload>(envelope);

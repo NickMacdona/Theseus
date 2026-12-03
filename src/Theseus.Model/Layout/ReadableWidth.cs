@@ -45,7 +45,7 @@ public static class ReadableWidth
     /// <summary>What to tell the user about an arrangement whose narrowest window is this wide.</summary>
     public static string Describe(int pixels, double advance = DefaultAdvance, int chrome = DefaultChrome)
     {
-        var columns = Columns(pixels, advance, chrome);
+        int columns = Columns(pixels, advance, chrome);
 
         return Judge(columns) switch
         {

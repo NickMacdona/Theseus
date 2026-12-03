@@ -6,7 +6,7 @@ namespace Theseus.Tests.Repository;
 /// <summary>
 /// The repo is public, and the method kit, the plugin and the method's guides under docs/ are written by
 /// sessions working on the owner's machine. They carry no machine paths and no card ids: placeholders such as
-/// &lt;scratch&gt;, &lt;worktree&gt; and "the workstream log" instead (method rule P19, Nigel, 2026-11-19). Every
+/// &lt;scratch&gt;, &lt;worktree&gt; and "the workstream log" instead. Every
 /// stage 0 record broke this before the rule existed.
 /// </summary>
 [TestFixture]
@@ -46,9 +46,9 @@ public class PublicFilesTests
     [Test]
     public void TheMethodsRecords_CarryNoMachinePathsOrCardIds()
     {
-        var root = new SourceTree().Root;
+        string root = new SourceTree().Root;
 
-        var found = Folders
+        List<string> found = Folders
             .Select(folder => Path.Combine(root, folder))
             .Where(Directory.Exists)
             .SelectMany(folder => Directory.EnumerateFiles(folder, "*.md", SearchOption.AllDirectories))

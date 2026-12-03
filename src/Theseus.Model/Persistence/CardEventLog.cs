@@ -32,9 +32,9 @@ public sealed class CardEventLog
     /// <summary>Each card's latest start or resume given work by another card's session, read once for every card.</summary>
     public IReadOnlyDictionary<string, CardEvent> LatestHandIns()
     {
-        var latest = new Dictionary<string, CardEvent>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, CardEvent> latest = new Dictionary<string, CardEvent>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var read in All().Where(read => read is { By: not null, Instruction: not null }))
+        foreach (CardEvent? read in All().Where(read => read is { By: not null, Instruction: not null }))
         {
             latest[read.CardKey] = read;
         }

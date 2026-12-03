@@ -9,6 +9,7 @@ using Theseus.Model.Links;
 using Theseus.Model.Projects;
 using Theseus.Model.Running;
 using Theseus.Model.Settings;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.ViewModels;
 
@@ -74,7 +75,7 @@ public sealed partial class ShellViewModel
 
     /// <summary>
     /// Why Independent check… on the Workstream menu cannot run for the one ticked card, or null: the item's dimmer second
-    /// line under its fixed label (Nigel, 2026-11-23; W30).
+    /// line under its fixed label.
     /// </summary>
     public string? VerifySelectedOffReason => Chosen() is [WorkstreamCardViewModel only] ? WhyCannotVerify(only) : null;
 
@@ -88,7 +89,7 @@ public sealed partial class ShellViewModel
     private ProjectRunner Runner => _runner ??= new ProjectRunner(Board.Card, _settings,
         workstreams =>
         {
-            var before = Notice;
+            string before = Notice;
             StartMany(workstreams, trigger: "StartProject");
             _projectStartSaid = !string.Equals(before, Notice, StringComparison.Ordinal);
         },
@@ -151,20 +152,20 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void ShowProjectProperties(ProjectCardViewModel card, string? openAt = null)
     {
-        var chosenHoldouts = _settings.Read().ProjectHoldoutFolders;
-        var chosenHoldout = chosenHoldouts.FirstOrDefault(pair => string.Equals(pair.Key, card.Name, StringComparison.OrdinalIgnoreCase)).Value;
-        var others = Board.ProjectCards
+        IReadOnlyDictionary<string, string> chosenHoldouts = _settings.Read().ProjectHoldoutFolders;
+        string chosenHoldout = chosenHoldouts.FirstOrDefault(pair => string.Equals(pair.Key, card.Name, StringComparison.OrdinalIgnoreCase)).Value;
+        Dictionary<string, string> others = Board.ProjectCards
             .Where(other => !string.Equals(other.Name, card.Name, StringComparison.OrdinalIgnoreCase))
             .GroupBy(other => other.Title, StringComparer.CurrentCultureIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First().ColourHex, StringComparer.CurrentCultureIgnoreCase);
-        var primary = PrimaryBranchOf(card.Name);
-        var grant = ProjectBranchRules.GrantOf(card.Name, _settings.Read().ProjectBranchRules);
-        var granted = grant is not null;
-        var file = Readable(card.Name)?.File;
-        var lead = file is null ? null : ProjectLead.KeyOf(file, _settings.Read().ProjectLeads);
-        var tags = new TagEditorViewModel(() => [.. Board.Tags.InUse().Select(use => use.Tag)], () => { });
+        string? primary = PrimaryBranchOf(card.Name);
+        ProjectBranchGrant? grant = ProjectBranchRules.GrantOf(card.Name, _settings.Read().ProjectBranchRules);
+        bool granted = grant is not null;
+        ProjectFile? file = Readable(card.Name)?.File;
+        string? lead = file is null ? null : ProjectLead.KeyOf(file, _settings.Read().ProjectLeads);
+        TagEditorViewModel tags = new TagEditorViewModel(() => [.. Board.Tags.InUse().Select(use => use.Tag)], () => { });
         tags.Load(card.Tags);
-        var properties = new ProjectPropertiesViewModel(card.Name, card.Title, card.ColourHex, card.ProjectFile, others)
+        ProjectPropertiesViewModel properties = new ProjectPropertiesViewModel(card.Name, card.Title, card.ColourHex, card.ProjectFile, others)
         {
             TagEditor = tags,
             Leads = file is null
@@ -178,7 +179,7 @@ public sealed partial class ShellViewModel
             GrantsItemBranches = grant?.Kind == BranchGrantKind.ItemBranches,
             GrantedPrimary = grant?.Primary,
             IsUnattended = UnattendedProjects.IsOn(card.Name, _settings.Read().UnattendedProjects),
-            RunsHeadless = _settings.Read().ProjectRunModes.TryGetValue(card.Name, out var projectMode) && projectMode == RunMode.Headless,
+            RunsHeadless = _settings.Read().ProjectRunModes.TryGetValue(card.Name, out RunMode projectMode) && projectMode == RunMode.Headless,
             ResumesIdleCards = _settings.Read().Duties.QueueIsOn(card.Name),
             OpenAt = openAt,
             Holdout = _holdouts.LocationOfProject(card.Name),
@@ -198,8 +199,8 @@ public sealed partial class ShellViewModel
 
         if (properties.HoldoutChanged)
         {
-            var current = _settings.Read();
-            var holdouts = new Dictionary<string, string>(current.ProjectHoldoutFolders, StringComparer.OrdinalIgnoreCase);
+            TheseusSettings current = _settings.Read();
+            Dictionary<string, string> holdouts = new Dictionary<string, string>(current.ProjectHoldoutFolders, StringComparer.OrdinalIgnoreCase);
             holdouts.Remove(card.Name);
 
             if (properties.HoldoutChoice is { } folder)
@@ -218,7 +219,7 @@ public sealed partial class ShellViewModel
 
         if (properties.ResumesIdleCards != _settings.Read().Duties.QueueIsOn(card.Name))
         {
-            var current = _settings.Read();
+            TheseusSettings current = _settings.Read();
             IReadOnlyList<string> queued = properties.ResumesIdleCards
                 ? [.. current.Duties.QueueProjects, card.Name]
                 : [.. current.Duties.QueueProjects.Where(name => !string.Equals(name, card.Name, StringComparison.OrdinalIgnoreCase))];
@@ -228,7 +229,7 @@ public sealed partial class ShellViewModel
         }
 
         tags.AddPending();
-        var merged = tags.MergeInto(card.Tags);
+        IReadOnlyList<string> merged = tags.MergeInto(card.Tags);
 
         if (!merged.SequenceEqual(card.Tags))
         {
@@ -237,7 +238,7 @@ public sealed partial class ShellViewModel
 
         if (properties.Lead is { } chosen && !string.Equals(chosen, lead, StringComparison.OrdinalIgnoreCase))
         {
-            var current = _settings.Read();
+            TheseusSettings current = _settings.Read();
             _settings.Write(current with
             {
                 ProjectLeads = new Dictionary<string, string>(current.ProjectLeads, StringComparer.OrdinalIgnoreCase) { [card.Name] = chosen },
@@ -246,11 +247,11 @@ public sealed partial class ShellViewModel
             WireProjectChoices();
         }
 
-        var modes = _settings.Read().ProjectRunModes;
+        IReadOnlyDictionary<string, RunMode> modes = _settings.Read().ProjectRunModes;
 
-        if (properties.RunsHeadless != (modes.TryGetValue(card.Name, out var before) && before == RunMode.Headless))
+        if (properties.RunsHeadless != (modes.TryGetValue(card.Name, out RunMode before) && before == RunMode.Headless))
         {
-            var changed = modes.Where(pair => !string.Equals(pair.Key, card.Name, StringComparison.OrdinalIgnoreCase))
+            Dictionary<string, RunMode> changed = modes.Where(pair => !string.Equals(pair.Key, card.Name, StringComparison.OrdinalIgnoreCase))
                 .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
 
             if (properties.RunsHeadless)
@@ -265,7 +266,7 @@ public sealed partial class ShellViewModel
         }
 
         // OK with the box ticked over a grant for another primary branch grants it for the one the file names now.
-        var kind = properties.GrantsItemBranches ? BranchGrantKind.ItemBranches : BranchGrantKind.MergeIntoPrimary;
+        BranchGrantKind kind = properties.GrantsItemBranches ? BranchGrantKind.ItemBranches : BranchGrantKind.MergeIntoPrimary;
 
         if (properties.GrantsBranchRules != granted
             || (granted && properties.GrantsBranchRules && !string.Equals(grant!.Primary, primary?.Trim(), StringComparison.Ordinal))
@@ -276,7 +277,7 @@ public sealed partial class ShellViewModel
 
         if (properties.IsUnattended != UnattendedProjects.IsOn(card.Name, _settings.Read().UnattendedProjects))
         {
-            var current = _settings.Read();
+            TheseusSettings current = _settings.Read();
             _settings.Write(current with { UnattendedProjects = UnattendedProjects.Set(current.UnattendedProjects, card.Name, properties.IsUnattended) });
             TheseusLog.Information("{Project} switched {State} by the owner", card.Name, properties.IsUnattended ? "to unattended" : "back to attended");
             Notice = properties.IsUnattended
@@ -289,8 +290,8 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var settings = _settings.Read();
-        var colours = new Dictionary<string, string>(settings.ProjectColours, StringComparer.OrdinalIgnoreCase)
+        TheseusSettings settings = _settings.Read();
+        Dictionary<string, string> colours = new Dictionary<string, string>(settings.ProjectColours, StringComparer.OrdinalIgnoreCase)
         {
             [card.Name] = properties.ColourHex,
         };
@@ -328,8 +329,8 @@ public sealed partial class ShellViewModel
 
         // A card is the project's when its file has ever named it, which the reads remember after the file stops reading,
         // or when it works in the project's folder (review of PR 4, finding 1).
-        var known = _projectReads.History.CardsOf(name);
-        var cards = Board.Cards
+        IReadOnlySet<string> known = _projectReads.History.CardsOf(name);
+        IEnumerable<(string Title, bool IsLive, string? Member)> cards = Board.Cards
             .Where(card => card.Workstream.Role != ProjectUpdaterCard.Role)
             .Select(card => (card.Title, card.IsLive,
                 Member: ProjectUpdate.IsMember(card.Key, card.Workstream.WorkingDirectory, known, folder) ? name : null));
@@ -341,10 +342,10 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var problem = ProblemOf(reading);
-        var updater = ProjectUpdaterCard.For(name, folder, problem, ProjectStarter.ShapeText());
-        var earlier = UpdaterOf(reading);
-        var key = earlier?.Key ?? WorkstreamKey.Unique(updater.Title, [.. _plans.Keys(), .. Chains?.TakenKeys ?? []]);
+        string problem = ProblemOf(reading);
+        ProjectUpdaterCard updater = ProjectUpdaterCard.For(name, folder, problem, ProjectStarter.ShapeText());
+        WorkstreamCardViewModel? earlier = UpdaterOf(reading);
+        string key = earlier?.Key ?? WorkstreamKey.Unique(updater.Title, [.. _plans.Keys(), .. Chains?.TakenKeys ?? []]);
 
         // Its prompt is written afresh each time, with the problem and shape of now (review of PR 4, finding 4).
         _plans.Write(key, _plans.TryRead(key) is { } plan
@@ -366,7 +367,7 @@ public sealed partial class ShellViewModel
         }
 
         // A start again resumes its conversation, which never sees the rewritten prompt, so it is told the problem of now.
-        var start = card.Workstream with
+        Workstream start = card.Workstream with
         {
             Prompt = updater.Prompt,
             StartInstruction = earlier is null ? null : $"{updater.Prompt.Split(Environment.NewLine)[0]} Bring it into the shape your opening prompt gave, as before.",
@@ -381,7 +382,7 @@ public sealed partial class ShellViewModel
 
         // That it ran, so the card says Still needs updating until the file reads, and the file it started on, so it is asked
         // to stop once the file has changed and its turn has ended; kept in settings, across a restart (review of PR 4).
-        var settings = _settings.Read();
+        TheseusSettings settings = _settings.Read();
         _settings.Write(settings with
         {
             ProjectUpdaterRuns = new Dictionary<string, string>(settings.ProjectUpdaterRuns, StringComparer.OrdinalIgnoreCase)
@@ -400,13 +401,13 @@ public sealed partial class ShellViewModel
     /// </summary>
     private bool ReviewUpdaters(IReadOnlyList<ProjectFileReading> readings)
     {
-        var runs = new Dictionary<string, string>(_settings.Read().ProjectUpdaterRuns, StringComparer.OrdinalIgnoreCase);
-        var changed = false;
+        Dictionary<string, string> runs = new Dictionary<string, string>(_settings.Read().ProjectUpdaterRuns, StringComparer.OrdinalIgnoreCase);
+        bool changed = false;
 
-        foreach (var (name, startedOn) in runs.ToList())
+        foreach ((string? name, string? startedOn) in runs.ToList())
         {
-            var reading = readings.FirstOrDefault(each => string.Equals(each.Name, name, StringComparison.OrdinalIgnoreCase));
-            var updater = reading is null ? null : UpdaterOf(reading);
+            ProjectFileReading? reading = readings.FirstOrDefault(each => string.Equals(each.Name, name, StringComparison.OrdinalIgnoreCase));
+            WorkstreamCardViewModel? updater = reading is null ? null : UpdaterOf(reading);
 
             if (reading is not null && updater is { IsLive: true } && Sessions.Find(updater.Workstream.LastSessionId) is not null
                 && ProjectUpdate.IsDone(startedOn, reading, updater.Lifecycle is SessionLifecycle.Idle or SessionLifecycle.NeedsAttention))
@@ -440,7 +441,7 @@ public sealed partial class ShellViewModel
     /// <summary>Not a project, on a project card whose file does not read (1.1e AC 20): its folder's card is hidden.</summary>
     private void HideProjectFolder(string name)
     {
-        var settings = _settings.Read();
+        TheseusSettings settings = _settings.Read();
         _settings.Write(settings with { HiddenProjectFolders = [.. settings.HiddenProjectFolders.Append(name).Distinct(StringComparer.OrdinalIgnoreCase)] });
         Notice = $"{name} is no longer shown as a project. Tools > Options lists it, to show it again.";
         if (!Settings.HiddenProjectFolders.Contains(name, StringComparer.OrdinalIgnoreCase))
@@ -459,9 +460,9 @@ public sealed partial class ShellViewModel
     /// <param name="kind">Which rules are granted.</param>
     private void GrantBranchRules(ProjectCardViewModel card, string? primary, BranchGrantKind kind = BranchGrantKind.MergeIntoPrimary)
     {
-        var settings = _settings.Read();
-        var rules = new Dictionary<string, ProjectBranchGrant>(settings.ProjectBranchRules, StringComparer.OrdinalIgnoreCase);
-        var grant = primary is not null && ProjectBranchRules.HasPrimary(primary);
+        TheseusSettings settings = _settings.Read();
+        Dictionary<string, ProjectBranchGrant> rules = new Dictionary<string, ProjectBranchGrant>(settings.ProjectBranchRules, StringComparer.OrdinalIgnoreCase);
+        bool grant = primary is not null && ProjectBranchRules.HasPrimary(primary);
 
         if (grant)
         {
@@ -488,8 +489,8 @@ public sealed partial class ShellViewModel
     /// </summary>
     private IReadOnlyDictionary<string, string> ProjectColoursFor(IReadOnlyList<string> names)
     {
-        var saved = _settings.Read().ProjectColours;
-        var assigned = ProjectColours.Assign(saved, names);
+        IReadOnlyDictionary<string, string> saved = _settings.Read().ProjectColours;
+        IReadOnlyDictionary<string, string> assigned = ProjectColours.Assign(saved, names);
 
         if (!ReferenceEquals(assigned, saved))
         {
@@ -520,7 +521,7 @@ public sealed partial class ShellViewModel
             : _holdouts.WhyCannotVerify(card.Workstream, card.Title);
 
     /// <summary>
-    /// The standing verifier cards made for a card, by title: it gets no second (Nigel, 2026-11-23). Read from the map made
+    /// The standing verifier cards made for a card, by title: it gets no second. Read from the map made
     /// at each refresh, since this is asked by CanExecute on every requery (review, finding 3).
     /// </summary>
     private List<string> PendingVerifiersOf(WorkstreamCardViewModel card) =>
@@ -547,7 +548,7 @@ public sealed partial class ShellViewModel
 
     private void SetVerifyTexts(WorkstreamCardViewModel card)
     {
-        var why = WhyCannotVerify(card);
+        string? why = WhyCannotVerify(card);
         card.VerifyToolTip = why ?? VerifyToolTipWhenItCan;
         card.VerifyOffReason = why;
     }
@@ -609,25 +610,25 @@ public sealed partial class ShellViewModel
     /// </summary>
     private HoldoutConvention HoldoutConventionOf(string project)
     {
-        var reading = _projectReads.Current.FirstOrDefault(each => string.Equals(each.Name, project, StringComparison.OrdinalIgnoreCase));
-        var members = _projectReads.History.CardsOf(project);
+        ProjectFileReading? reading = _projectReads.Current.FirstOrDefault(each => string.Equals(each.Name, project, StringComparison.OrdinalIgnoreCase));
+        IReadOnlySet<string> members = _projectReads.History.CardsOf(project);
         // Only cards that build: a verifier, scenario writer or updater works in or beside a holdout (review of PR 7, 4).
-        var folders = Board.Cards
+        IEnumerable<string> folders = Board.Cards
             .Where(card => card.Workstream.Role == WorkstreamRole.None
                            && (members.Contains(card.Key) || string.Equals(card.Workstream.Project, project, StringComparison.OrdinalIgnoreCase)))
             .SelectMany(card => new[] { card.Workstream.WorkingDirectory }.Concat(card.Workstream.AddDirectories));
 
-        if (_homeClones.TryGetValue(project, out var known) && Directory.Exists(known)
+        if (_homeClones.TryGetValue(project, out string? known) && Directory.Exists(known)
             && string.Equals(Path.GetFileName(known), HomeRepo.NameIn(reading?.Text), StringComparison.OrdinalIgnoreCase))
         {
             return new HoldoutConvention(known, HomeRepo.RecordedHoldoutIn(reading?.Text));
         }
 
-        var worktrees = _settings.Read().WorktreesFolder;
-        var convention = HoldoutConvention.For(reading?.Text, folders, worktrees, () => RecordTexts(reading?.Folder), out var foundBy);
-        var line = convention.HomeClone ?? "none";
+        string worktrees = _settings.Read().WorktreesFolder;
+        HoldoutConvention convention = HoldoutConvention.For(reading?.Text, folders, worktrees, () => RecordTexts(reading?.Folder), out string? foundBy);
+        string line = convention.HomeClone ?? "none";
 
-        if (!_homeCloneLines.TryGetValue(project, out var said) || said != line)
+        if (!_homeCloneLines.TryGetValue(project, out string? said) || said != line)
         {
             _homeCloneLines[project] = line;
             TheseusLog.Information("Holdout convention for {Project}: home clone {Clone} found via {FoundBy} (worktrees folder '{Worktrees}', recorded {Recorded})",
@@ -648,14 +649,14 @@ public sealed partial class ShellViewModel
     // The project's records beside project.md: the Markdown files in each piece's folder under work.
     private static IEnumerable<string> RecordTexts(string? projectFolder)
     {
-        var work = projectFolder is null ? null : Path.Combine(projectFolder, "work");
+        string? work = projectFolder is null ? null : Path.Combine(projectFolder, "work");
 
         if (work is null || !Directory.Exists(work))
         {
             yield break;
         }
 
-        foreach (var file in Directory.EnumerateDirectories(work).SelectMany(piece => Directory.EnumerateFiles(piece, "*.md")))
+        foreach (string? file in Directory.EnumerateDirectories(work).SelectMany(piece => Directory.EnumerateFiles(piece, "*.md")))
         {
             string text;
 
@@ -693,15 +694,15 @@ public sealed partial class ShellViewModel
     /// <param name="quietly">Whether Theseus is doing it itself, so a refused start opens no dialog nobody asked for.</param>
     private void WriteScenarios(WorkstreamCardViewModel card, bool quietly = false)
     {
-        var holdout = HoldoutOf(card);
+        HoldoutLocation holdout = HoldoutOf(card);
 
         if (holdout.IsDefault && !holdout.Ensure())
         {
             Warn($"{holdout.Folder} could not be made a git repository (is git installed?); the scenarios there will have no history.");
         }
-        var project = card.Workstream.Project;
-        var writer = WriterFor(project, card.Title, holdout.Folder);
-        var key = WorkstreamKey.Unique(writer.Title, [.. _plans.Keys(), .. Chains?.TakenKeys ?? []]);
+        string? project = card.Workstream.Project;
+        ScenarioWriterCard writer = WriterFor(project, card.Title, holdout.Folder);
+        string key = WorkstreamKey.Unique(writer.Title, [.. _plans.Keys(), .. Chains?.TakenKeys ?? []]);
 
         _plans.Write(key, new SessionPlan(_plans.Keys().Count + 1, writer.Title, card.Workstream.ColorHex,
             writer.WorkingDirectory, writer.AddDirectories, null, _clock.UtcNow.ToLocalTime().ToString("s"), writer.Prompt));
@@ -721,7 +722,7 @@ public sealed partial class ShellViewModel
         Board.Persist(created);
         TheseusLog.Information("Created {Writer} to write holdout scenarios in {Folder}", key, holdout.Folder);
 
-        // Theseus starts what it makes; nothing is left for the owner to start (Nigel, 2026-11-23).
+        // Theseus starts what it makes; nothing is left for the owner to start.
         StartMany([created.Workstream], explain: !quietly);
     }
 
@@ -731,11 +732,11 @@ public sealed partial class ShellViewModel
     /// </summary>
     private ScenarioWriterCard WriterFor(string? project, string fallbackTitle, string folder)
     {
-        var reading = project is null ? null : Readable(project);
+        ProjectFileReading? reading = project is null ? null : Readable(project);
 
         return ScenarioWriterCard.For(reading?.File?.Title ?? fallbackTitle, folder, reading?.Folder,
             reading?.File is { } file ? ScenarioWriterCard.BuildSlugs(file.Workstreams, key => Board.Card(key)?.Workstream.Role) : null,
-            project is not null && _unnamedWork.TryGetValue(project, out var unnamed) ? [.. unnamed.Select(piece => piece.Name)] : null);
+            project is not null && _unnamedWork.TryGetValue(project, out IReadOnlyList<PieceOfWork>? unnamed) ? [.. unnamed.Select(piece => piece.Name)] : null);
     }
 
     /// <summary>
@@ -748,7 +749,7 @@ public sealed partial class ShellViewModel
     /// Aims a scenario writer at its project's holdout folder, its work and the built work waiting for test cases of today,
     /// before it starts, rewriting its plan when any has changed: a folder saved when the card was made sent old writers to
     /// the wrong place (git-22, item 7b), and a prompt saved then named none of the work built since, so the Theseus
-    /// project's writer wrote nothing (checks-run-by-themselves, 2026-11-28).
+    /// project's writer wrote nothing.
     /// </summary>
     private Workstream AimedWriter(Workstream writer)
     {
@@ -757,15 +758,15 @@ public sealed partial class ShellViewModel
             return writer;
         }
 
-        var folder = _holdouts.LocationOf(writer with { Project = project }).Folder;
+        string folder = _holdouts.LocationOf(writer with { Project = project }).Folder;
 
         if (string.IsNullOrWhiteSpace(folder))
         {
             return writer;
         }
 
-        var aimed = WriterFor(project, writer.Title, folder);
-        var moved = !SameFolder(writer.WorkingDirectory, folder);
+        ScenarioWriterCard aimed = WriterFor(project, writer.Title, folder);
+        bool moved = !SameFolder(writer.WorkingDirectory, folder);
 
         if (!moved && string.Equals(writer.Prompt, aimed.Prompt, StringComparison.Ordinal))
         {
@@ -784,7 +785,7 @@ public sealed partial class ShellViewModel
             _plans.Write(writer.Key, plan with { Cwd = aimed.WorkingDirectory, AddDirs = aimed.AddDirectories, Prompt = aimed.Prompt });
         }
 
-        var updated = writer with { WorkingDirectory = aimed.WorkingDirectory, AddDirectories = aimed.AddDirectories, Prompt = aimed.Prompt, Project = project };
+        Workstream updated = writer with { WorkingDirectory = aimed.WorkingDirectory, AddDirectories = aimed.AddDirectories, Prompt = aimed.Prompt, Project = project };
 
         if (Board.Card(writer.Key) is { } card)
         {
@@ -803,7 +804,7 @@ public sealed partial class ShellViewModel
         return updated;
     }
 
-    /// <summary>Independent check…: makes this card's verifier and starts it (Nigel, 2026-11-23).</summary>
+    /// <summary>Independent check…: makes this card's verifier and starts it.</summary>
     private void VerifyWithHoldouts(WorkstreamCardViewModel card)
     {
         if (MakeVerifier(card) is { } made)
@@ -821,7 +822,7 @@ public sealed partial class ShellViewModel
     private WorkstreamCardViewModel? MakeVerifier(WorkstreamCardViewModel card, bool quietly = false)
     {
         // Worked out at the press, not taken from the last refresh, so a second press never makes a second verifier for the
-        // same build (git-22, 2026-11-23).
+        // same build.
         RefreshStandingVerifiers();
 
         if (WhyCannotVerify(card) is { } reason)
@@ -838,10 +839,10 @@ public sealed partial class ShellViewModel
             return null;
         }
 
-        var holdout = HoldoutOf(card).Folder;
+        string holdout = HoldoutOf(card).Folder;
 
-        var verifier = VerifierCard.For(card.Workstream, holdout, _clock.UtcNow.ToLocalTime(), RecordsFolder(card.Workstream));
-        var key = WorkstreamKey.Unique(verifier.Title, [.. _plans.Keys(), .. Chains?.TakenKeys ?? []]);
+        VerifierCard verifier = VerifierCard.For(card.Workstream, holdout, _clock.UtcNow.ToLocalTime(), RecordsFolder(card.Workstream));
+        string key = WorkstreamKey.Unique(verifier.Title, [.. _plans.Keys(), .. Chains?.TakenKeys ?? []]);
 
         _plans.Write(key, new SessionPlan(_plans.Keys().Count + 1, verifier.Title, card.Workstream.ColorHex,
             verifier.WorkingDirectory, verifier.AddDirectories, null, _clock.UtcNow.ToLocalTime().ToString("s"), verifier.Prompt));
@@ -875,7 +876,7 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>
-    /// Starts a verifier Theseus has just made, since the owner no longer presses Start for one (Nigel, 2026-11-23). A start
+    /// Starts a verifier Theseus has just made, since the owner no longer presses Start for one. A start
     /// that fails is remembered with its reason, which the project view shows with Start again.
     /// </summary>
     private void StartVerifier(WorkstreamCardViewModel verifier) => StartVerifiers([verifier]);
@@ -889,25 +890,25 @@ public sealed partial class ShellViewModel
     /// <param name="quietly">Whether Theseus is starting them itself, so a refusal opens no dialog nobody asked for.</param>
     private void StartVerifiers(IReadOnlyList<WorkstreamCardViewModel> verifiers, bool quietly = false)
     {
-        var before = verifiers.ToDictionary(verifier => verifier.Key, verifier => verifier.Workstream.LastSessionId, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string?> before = verifiers.ToDictionary(verifier => verifier.Key, verifier => verifier.Workstream.LastSessionId, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var verifier in verifiers)
+        foreach (WorkstreamCardViewModel verifier in verifiers)
         {
             _verifierStartFailures.Remove(verifier.Key);
         }
 
         StartMany([.. verifiers.Select(verifier => verifier.Workstream)], explain: !quietly);
 
-        var unstarted = verifiers.Where(verifier => Board.Card(verifier.Key) is not { } after || after.Workstream.LastSessionId == before[verifier.Key]).ToList();
+        List<WorkstreamCardViewModel> unstarted = verifiers.Where(verifier => Board.Card(verifier.Key) is not { } after || after.Workstream.LastSessionId == before[verifier.Key]).ToList();
 
         if (unstarted.Count == 0)
         {
             return;
         }
 
-        var why = _launcher.Impediment ?? _launcher.LastRefusal ?? "it could not be started";
+        string why = _launcher.Impediment ?? _launcher.LastRefusal ?? "it could not be started";
 
-        foreach (var verifier in unstarted)
+        foreach (WorkstreamCardViewModel? verifier in unstarted)
         {
             _verifierStartFailures[verifier.Key] = why;
             TheseusLog.Warning("Made {Verifier} but could not start it: {Why}", verifier.Key, why);
@@ -924,7 +925,7 @@ public sealed partial class ShellViewModel
 
     private void VerifyManyWithHoldouts(IReadOnlyList<string> keys, bool quietly)
     {
-        var made = keys.Select(Board.Card).OfType<WorkstreamCardViewModel>()
+        List<WorkstreamCardViewModel> made = keys.Select(Board.Card).OfType<WorkstreamCardViewModel>()
             .Select(card => MakeVerifier(card, quietly)).OfType<WorkstreamCardViewModel>().ToList();
 
         if (made.Count > 0)
@@ -971,11 +972,11 @@ public sealed partial class ShellViewModel
         }
     }
 
-    // Theseus starts what it makes (Nigel, 2026-11-23): a project made empty has no card for its Start to start.
+    // Theseus starts what it makes: a project made empty has no card for its Start to start.
     private void StartLead(string project, string title, string home)
     {
-        var lead = ProjectLeadCard.For(title.Length > 0 ? title : project, home);
-        var key = WorkstreamKey.Unique(lead.Title, [.. _plans.Keys(), .. Chains?.TakenKeys ?? []]);
+        ProjectLeadCard lead = ProjectLeadCard.For(title.Length > 0 ? title : project, home);
+        string key = WorkstreamKey.Unique(lead.Title, [.. _plans.Keys(), .. Chains?.TakenKeys ?? []]);
 
         _plans.Write(key, new SessionPlan(_plans.Keys().Count + 1, lead.Title, ProjectCardViewModel.NoColour, lead.WorkingDirectory, [],
             null, _clock.UtcNow.ToLocalTime().ToString("s"), lead.Prompt));
@@ -1007,17 +1008,17 @@ public sealed partial class ShellViewModel
     /// <summary>Adds a card as the first row of a new project's first objective, and returns its records folder.</summary>
     private string AddFirstRow(string home, string project, WorkstreamCardViewModel card)
     {
-        var text = File.ReadAllText(Path.Combine(home, ProjectCatalog.ProjectFileName));
-        var file = ProjectFileReader.Read(project, text).File
+        string text = File.ReadAllText(Path.Combine(home, ProjectCatalog.ProjectFileName));
+        ProjectFile file = ProjectFileReader.Read(project, text).File
                    ?? throw new ProjectEditRefusedException("the new project.md does not read");
-        var first = file.Objectives.FirstOrDefault()
+        ProjectObjective first = file.Objectives.FirstOrDefault()
                     ?? throw new ProjectEditRefusedException("the new project.md has no objective");
-        var row = new ProjectWorkstreamRow(card.Key, project, BranchFor(file, project), ReposOf(card), 0);
-        var reading = ProjectFileReading.Read(file) with { Folder = home, Text = text };
+        ProjectWorkstreamRow row = new ProjectWorkstreamRow(card.Key, project, BranchFor(file, project), ReposOf(card), 0);
+        ProjectFileReading reading = ProjectFileReading.Read(file) with { Folder = home, Text = text };
 
         ProjectFileWriter.Apply(reading, current => ProjectFileEditor.AddRow(current, first.Number, row));
 
-        var records = Path.Combine(home, WorkstreamArtefactReader.WorkFolder, project);
+        string records = Path.Combine(home, WorkstreamArtefactReader.WorkFolder, project);
         Directory.CreateDirectory(records);
         _projectReads.MarkStale();
         WireProjects();
@@ -1028,7 +1029,7 @@ public sealed partial class ShellViewModel
     /// <summary>Starts a project from the starter and returns its reading-to-be's folder, or null with a notice.</summary>
     private string? StartProject(NewProjectDetails details)
     {
-        var folder = ProjectsFolderPath.Normalize(_settings.Read().ProjectsFolder);
+        string folder = ProjectsFolderPath.Normalize(_settings.Read().ProjectsFolder);
 
         if (ProjectStarter.Refusal(folder, details.Name) is { } refusal)
         {
@@ -1039,7 +1040,7 @@ public sealed partial class ShellViewModel
 
         try
         {
-            var home = ProjectStarter.Start(folder, details);
+            string home = ProjectStarter.Start(folder, details);
             TheseusLog.Information("Started project {Project} in {Folder}", details.Name, home);
             Notice = $"Started project {details.Name} in {home}. Its project card is on the board.";
             _grantSaid = GrantAtStart(details);
@@ -1070,12 +1071,12 @@ public sealed partial class ShellViewModel
             return "Branch rules were not granted: it names no primary branch they can cover. Grant them in Project properties once it does.";
         }
 
-        var primary = details.PrimaryBranch.Trim();
+        string primary = details.PrimaryBranch.Trim();
 
         try
         {
-            var settings = _settings.Read();
-            var rules = new Dictionary<string, ProjectBranchGrant>(settings.ProjectBranchRules, StringComparer.OrdinalIgnoreCase)
+            TheseusSettings settings = _settings.Read();
+            Dictionary<string, ProjectBranchGrant> rules = new Dictionary<string, ProjectBranchGrant>(settings.ProjectBranchRules, StringComparer.OrdinalIgnoreCase)
             {
                 [details.Name] = new ProjectBranchGrant(_clock.UtcNow.ToLocalTime(), primary),
             };
@@ -1119,7 +1120,7 @@ public sealed partial class ShellViewModel
 
     private string Write(ProjectFileReading reading, Func<string, string> edit)
     {
-        var written = ProjectFileWriter.Apply(reading, edit);
+        string written = ProjectFileWriter.Apply(reading, edit);
         _projectReads.MarkStale();
         _projectReads.Replace(ProjectFileReader.Read(reading.Name, written) with
         {
@@ -1176,8 +1177,8 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void AddToProject(WorkstreamCardViewModel card, string? project = null)
     {
-        var addition = AddToProjectFlow.Ask(_projectReads.Current, card.Key, card.Title, ReposOf(card), project, AskAddToProject,
-            out var notice);
+        ProjectRowAddition? addition = AddToProjectFlow.Ask(_projectReads.Current, card.Key, card.Title, ReposOf(card), project, AskAddToProject,
+            out string? notice);
 
         if (notice is not null)
         {
@@ -1234,8 +1235,8 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var row = Theseus.Model.Proposals.ProposalRow.ForVerifier(file, slug, verifier.Key);
-        var name = row.Slug;
+        ProjectWorkstreamRow row = Theseus.Model.Proposals.ProposalRow.ForVerifier(file, slug, verifier.Key);
+        string name = row.Slug;
 
         if (EditProject(project, text => ProjectFileEditor.AddRow(text, objective.Number, row),
                 $"Created {verifier.Title}, in {project} as {name} under objective {objective.Number}. Start it when you are ready."))
@@ -1263,7 +1264,7 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void ConvertToProject(WorkstreamCardViewModel card)
     {
-        var name = ProjectMembership.IsSlug(card.Key) ? card.Key : string.Empty;
+        string name = ProjectMembership.IsSlug(card.Key) ? card.Key : string.Empty;
 
         if (AskNewProject?.Invoke(name, card.Title) is not { } details || StartProject(details) is not { } home)
         {
@@ -1272,8 +1273,8 @@ public sealed partial class ShellViewModel
 
         try
         {
-            var records = AddFirstRow(home, details.Name, card);
-            var copied = string.Empty;
+            string records = AddFirstRow(home, details.Name, card);
+            string copied = string.Empty;
 
             if (card.Workstream.StatusDocumentPath is { } handoff && File.Exists(handoff))
             {
@@ -1319,7 +1320,7 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void WireProjects()
     {
-        var folder = ProjectsFolderPath.Normalize(_settings.Read().ProjectsFolder);
+        string folder = ProjectsFolderPath.Normalize(_settings.Read().ProjectsFolder);
 
         if (_hasProjectsFolder != !string.IsNullOrWhiteSpace(folder))
         {
@@ -1330,7 +1331,7 @@ public sealed partial class ShellViewModel
         // The watcher asks for a read when a file changes. A folder it has only just started watching is read, since
         // nothing told it of changes while unwatched; one it cannot watch (not there, or gone) is read on every refresh,
         // so it shows as unreadable and is found again when it comes back.
-        var watch = _projectWatcher.Watch(folder);
+        ProjectFolderWatch watch = _projectWatcher.Watch(folder);
 
         if (watch == ProjectFolderWatch.Started || (watch == ProjectFolderWatch.NotWatching && !string.IsNullOrWhiteSpace(folder)))
         {
@@ -1348,22 +1349,22 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void WireProjectChoices()
     {
-        var readings = _projectReads.Current;
+        IReadOnlyList<ProjectFileReading> readings = _projectReads.Current;
 
         // Logged when what is read changes, not on every refresh, so an unreadable project is in the log once.
-        var summary = string.Join("; ", readings.Select(reading => reading.Describe));
+        string summary = string.Join("; ", readings.Select(reading => reading.Describe));
 
         if (!string.Equals(summary, _projectSummary, StringComparison.Ordinal))
         {
             _projectSummary = summary;
 
-            foreach (var reading in readings.Where(reading => !reading.IsReadable))
+            foreach (ProjectFileReading? reading in readings.Where(reading => !reading.IsReadable))
             {
                 TheseusLog.Warning("Project {Project} in {Folder} is {Reading}", reading.Name, reading.Folder, reading.Describe);
             }
         }
 
-        var memberOf = ApplyMembership(_projectReads.Members);
+        Func<WorkstreamCardViewModel, ProjectMember?> memberOf = ApplyMembership(_projectReads.Members);
 
         // Before this run's first read lands there is no project card, so nothing may leave the grid: remembered members
         // only choose the window a start opens in (1.1c review, item 2).
@@ -1392,20 +1393,20 @@ public sealed partial class ShellViewModel
     /// </summary>
     private Func<WorkstreamCardViewModel, ProjectMember?> ApplyMembership(ProjectMembers members)
     {
-        var subjects = (Chains?.AllLinks ?? [])
+        Dictionary<string, string> subjects = (Chains?.AllLinks ?? [])
             .Where(link => link.Kind == LinkKind.ReportsBack)
             .GroupBy(link => link.From, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.Last().To, StringComparer.OrdinalIgnoreCase);
 
         ProjectMember? MemberOf(WorkstreamCardViewModel card) =>
             members.Of(card.Key)
-            ?? (card.Workstream.Role == WorkstreamRole.Verifier && subjects.TryGetValue(card.Key, out var subject)
+            ?? (card.Workstream.Role == WorkstreamRole.Verifier && subjects.TryGetValue(card.Key, out string? subject)
                 ? members.Of(subject)
                 : null);
 
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
-            var member = MemberOf(card);
+            ProjectMember? member = MemberOf(card);
 
             if (!string.Equals(card.Workstream.Project, member?.Project, StringComparison.Ordinal)
                 || !string.Equals(card.Workstream.Slug, member?.Slug, StringComparison.Ordinal))
@@ -1425,16 +1426,16 @@ public sealed partial class ShellViewModel
     private void WireProjectBoard(IReadOnlyList<ProjectFileReading> readings, Func<WorkstreamCardViewModel, ProjectMember?> memberOf,
         bool anyMembers)
     {
-        var readable = readings.Where(reading => reading.IsReadable).ToList();
-        var names = readable.Select(reading => reading.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var cards = Board.Cards.ToList();
+        List<ProjectFileReading> readable = readings.Where(reading => reading.IsReadable).ToList();
+        HashSet<string> names = readable.Select(reading => reading.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        List<WorkstreamCardViewModel> cards = Board.Cards.ToList();
 
-        foreach (var card in cards.Where(card => card.Workstream.Project is not { } project || !names.Contains(project)))
+        foreach (WorkstreamCardViewModel? card in cards.Where(card => card.Workstream.Project is not { } project || !names.Contains(project)))
         {
             card.ProjectSource = string.Empty;
         }
 
-        foreach (var card in cards)
+        foreach (WorkstreamCardViewModel? card in cards)
         {
             card.ProjectOfRole = card.Workstream.Role == WorkstreamRole.ScenarioWriter ? WriterProject(card.Workstream) : null;
         }
@@ -1445,15 +1446,15 @@ public sealed partial class ShellViewModel
         RefreshHoldouts([.. cards.Select(card => card.Workstream)]);
         RefreshStandingVerifiers();
 
-        foreach (var card in cards)
+        foreach (WorkstreamCardViewModel? card in cards)
         {
             SetVerifyTexts(card);
             card.BranchRulesSince = BranchRulesSince(card.Workstream);
         }
 
-        var projectCards = new List<ProjectCardViewModel>();
-        var queueCandidates = new List<QueueCandidate>();
-        var queueSettings = _settings.Read();
+        List<ProjectCardViewModel> projectCards = new List<ProjectCardViewModel>();
+        List<QueueCandidate> queueCandidates = new List<QueueCandidate>();
+        TheseusSettings queueSettings = _settings.Read();
         ProjectViewModel? openView = null;
 
         // Read once per wiring, not once per project.
@@ -1465,20 +1466,20 @@ public sealed partial class ShellViewModel
             : _runs.Read().GroupBy(run => run.WorkstreamKey, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.Max(run => run.StartedUtc), StringComparer.OrdinalIgnoreCase);
         IReadOnlyList<PieceCard> pieceCards = readable.Count == 0 ? [] : [.. cards.Select(PieceCardOf)];
-        var links = Chains?.AllLinks ?? [];
-        var dimmed = readings.Where(reading =>
+        IReadOnlyList<Link> links = Chains?.AllLinks ?? [];
+        List<ProjectFileReading> dimmed = readings.Where(reading =>
                 !reading.IsReadable && reading.Folder is { } home && File.Exists(Path.Combine(home, ProjectCatalog.ProjectFileName)))
             .ToList();
-        var colours = ProjectColoursFor([.. readable.Concat(dimmed).Select(reading => reading.Name)]);
+        IReadOnlyDictionary<string, string> colours = ProjectColoursFor([.. readable.Concat(dimmed).Select(reading => reading.Name)]);
         // The tabs carry each project's waits (board-small-changes item 2), so they are made, with the open view, once
         // every project's overview is read.
-        var waitsByProject = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, int> waitsByProject = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         (ProjectFileReading Reading, IReadOnlyList<PieceOfWork> Pieces, ProjectOverview Overview, string? Lead)? open = null;
-        var kanbanReads = new List<KanbanProjectRead>();
+        List<KanbanProjectRead> kanbanReads = new List<KanbanProjectRead>();
 
         ForgetStandupStages();
 
-        foreach (var reading in readable)
+        foreach (ProjectFileReading? reading in readable)
         {
             IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, slug => acceptances.LastOrDefault(acceptance =>
                     string.Equals(acceptance.Project, reading.Name, StringComparison.OrdinalIgnoreCase)
@@ -1486,13 +1487,13 @@ public sealed partial class ShellViewModel
                 pieceCards, links, _projectReads.Members, StageReports);
             pieces = PiecesOfWork.WithReports(pieces, reading, reportedAcceptances);
             RememberStandupStages(pieces);
-            var working = pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null)
+            HashSet<string> working = pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null)
                 .Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
             IReadOnlyList<PieceCard> others = [.. cards
                 .Where(card => string.Equals(card.Workstream.Project, reading.Name, StringComparison.OrdinalIgnoreCase) && !working.Contains(card.Key))
                 .Select(PieceCardOf)];
-            var checkPlan = CheckPlanOf(reading, pieces);
-            var overview = ProjectOverview.For(reading.File!, pieces, links, Chains?.Proposals?.Pending.Select(row => row.Proposal) ?? [],
+            CheckPlan checkPlan = CheckPlanOf(reading, pieces);
+            ProjectOverview overview = ProjectOverview.For(reading.File!, pieces, links, Chains?.Proposals?.Pending.Select(row => row.Proposal) ?? [],
                 acceptances.Count(acceptance => string.Equals(acceptance.Project, reading.Name, StringComparison.OrdinalIgnoreCase)),
                 StartRequests.Pending, key => Board.Card(key)?.Title ?? key, WrongVerifiersOf(reading.Name), ClearUpNoticeOf(reading),
                 checkPlan.Underway, others,
@@ -1503,22 +1504,22 @@ public sealed partial class ShellViewModel
             {
                 TakeCheckSteps(reading, pieces, checkPlan);
             }
-            var file = reading.File!;
+            ProjectFile file = reading.File!;
 
-            foreach (var piece in pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null))
+            foreach (PieceOfWork? piece in pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null))
             {
                 if (Board.Card(piece.CardKey) is { } card && reading.Artefacts.GetValueOrDefault(piece.Name) is { } artefacts)
                 {
                     card.ProjectSource = artefacts.Source.Describe;
                 }
             }
-            var projectCard = Board.ProjectCards.FirstOrDefault(existing =>
+            ProjectCardViewModel projectCard = Board.ProjectCards.FirstOrDefault(existing =>
                                   string.Equals(existing.Name, reading.Name, StringComparison.OrdinalIgnoreCase) && !existing.IsDimmed)
                               ?? new ProjectCardViewModel(reading.Name, file.Title);
 
             // A renamed project keeps its card, its selection and its focus, and shows the new title (1.1e AC 12a).
             projectCard.Title = file.Title;
-            var name = reading.Name;
+            string name = reading.Name;
 
             projectCard.OpenCommand ??= new Command(_ => OpenProject(name));
             projectCard.Warning = _projectReads.Members.Clashes.Contains(name, StringComparer.OrdinalIgnoreCase)
@@ -1530,8 +1531,8 @@ public sealed partial class ShellViewModel
             projectCard.PhaseText = file.CurrentPhase is { } phase ? $"Phase {phase.Number}: {phase.Name}" : "Every objective done";
             projectCard.ObjectivesText = $"{file.ObjectivesDone} of {file.Objectives.Count} objectives met";
             WireProjectCard(projectCard, reading, colours);
-            var lead = ProjectLead.KeyOf(file, _settings.Read().ProjectLeads);
-            var leadCard = lead is null ? null : Board.Card(lead);
+            string? lead = ProjectLead.KeyOf(file, _settings.Read().ProjectLeads);
+            WorkstreamCardViewModel? leadCard = lead is null ? null : Board.Card(lead);
             projectCard.FocusLeadToolTip = leadCard is null
                 ? "This project has no lead card on the board"
                 : FocusCardCommand.CanExecute(leadCard) ? $"Bring {leadCard.Title}'s terminal forward" : $"{leadCard.Title} has no session: start it first";
@@ -1579,7 +1580,7 @@ public sealed partial class ShellViewModel
             .Where(reading => !_settings.Read().HiddenProjectFolders.Contains(reading.Name, StringComparer.OrdinalIgnoreCase))
             .Select(reading => new KanbanProjectRead(reading, null, null, null))]);
 
-        var tabs = ProjectTabViewModel.For(readable.Where(reading => !IsProjectClosed(reading.Name)), _openProjectName,
+        IReadOnlyList<ProjectTabViewModel> tabs = ProjectTabViewModel.For(readable.Where(reading => !IsProjectClosed(reading.Name)), _openProjectName,
             name => new Command(_ => OpenProject(name)),
             name => ProjectColours.Of(colours, name), name => waitsByProject.GetValueOrDefault(name),
             name => new Command(_ => PutProjectAway(name, ProjectClosureKind.Closed)),
@@ -1594,7 +1595,7 @@ public sealed partial class ShellViewModel
         }
 
         _queueCandidates = queueCandidates;
-        var openable = projectCards.Where(card => !card.IsPutAway).ToList();
+        List<ProjectCardViewModel> openable = projectCards.Where(card => !card.IsPutAway).ToList();
 
         // A project whose file does not read still gets its card, dimmed and saying why (1.1c AC 5), with its mark and
         // colour but no Start or Stop (1.1d AC 44).
@@ -1603,26 +1604,26 @@ public sealed partial class ShellViewModel
         // is not a project is not shown (AC 20); once it reads, it is a project again and leaves that list (review of PR
         // 4, finding 7).
         ReviewUpdaters(readings);
-        var hidden = ProjectUpdate.StillHidden(_settings.Read().HiddenProjectFolders, names);
+        IReadOnlyList<string> hidden = ProjectUpdate.StillHidden(_settings.Read().HiddenProjectFolders, names);
 
         if (hidden.Count != _settings.Read().HiddenProjectFolders.Count)
         {
             _settings.Write(_settings.Read() with { HiddenProjectFolders = hidden });
 
-            foreach (var shown in Settings.HiddenProjectFolders.Where(name => !hidden.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList())
+            foreach (string? shown in Settings.HiddenProjectFolders.Where(name => !hidden.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList())
             {
                 Settings.HiddenProjectFolders.Remove(shown);
             }
         }
 
-        foreach (var reading in dimmed.Where(reading => !hidden.Contains(reading.Name, StringComparer.OrdinalIgnoreCase)))
+        foreach (ProjectFileReading? reading in dimmed.Where(reading => !hidden.Contains(reading.Name, StringComparer.OrdinalIgnoreCase)))
         {
-            var projectCard = Board.ProjectCards.FirstOrDefault(existing =>
+            ProjectCardViewModel projectCard = Board.ProjectCards.FirstOrDefault(existing =>
                                   string.Equals(existing.Name, reading.Name, StringComparison.OrdinalIgnoreCase) && existing.IsDimmed)
                               ?? new ProjectCardViewModel(reading.Name, reading.Name) { IsDimmed = true };
-            var updater = UpdaterOf(reading);
-            var name = reading.Name;
-            var problem = ProblemOf(reading);
+            WorkstreamCardViewModel? updater = UpdaterOf(reading);
+            string name = reading.Name;
+            string problem = ProblemOf(reading);
 
             projectCard.OpenCommand ??= new Command(_ => UpdateProjectFile(name));
             projectCard.OpenFileCommand = null;
@@ -1645,7 +1646,7 @@ public sealed partial class ShellViewModel
         ArchiveDueCards(projectCards);
         RefreshStopping(projectCards);
 
-        var openChoices = openable
+        List<ProjectChoice> openChoices = openable
             .Select(card => new ProjectChoice(card.Name.Replace("_", "__", StringComparison.Ordinal), false, card.OpenCommand,
                 [], $"Open {card.Title} in the main area") { ShowsTick = false })
             .ToList();
@@ -1694,7 +1695,7 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void WireProjectWindow(IReadOnlyList<WorkstreamCardViewModel> cards)
     {
-        var target = _openProjectName is { } name
+        ProjectWindowTarget target = _openProjectName is { } name
                      && Theseus.Model.Terminal.WindowGroupName.ForProject(_settings.Read().TerminalWindowName, name) is { } window
             ? Theseus.Model.Terminal.ProjectWindowTarget.For(name, window,
                 [.. cards
@@ -1798,9 +1799,9 @@ public sealed partial class ShellViewModel
             return null;
         }
 
-        var lead = project.LeadKey is { } leadKey && Board.Card(leadKey) is { IsLive: true } live ? live.Title : null;
+        string? lead = project.LeadKey is { } leadKey && Board.Card(leadKey) is { IsLive: true } live ? live.Title : null;
         // A done card is not held: a project's sessions restart done cards (1.1e item 17).
-        var heldByOwner = card.IsBlocked || card.IsPaused || card.StopReason?.Kind is WhyStoppedKind.PausedBy or WhyStoppedKind.StoppedByYou;
+        bool heldByOwner = card.IsBlocked || card.IsPaused || card.StopReason?.Kind is WhyStoppedKind.PausedBy or WhyStoppedKind.StoppedByYou;
         IReadOnlyList<string> waitsOn = Chains?.Waiting([card.Workstream]).Count > 0
             ? [.. Chains.AllLinks.Where(link => link.IsActive && link.Kind == LinkKind.HandsOver
                                                 && string.Equals(link.To, key, StringComparison.OrdinalIgnoreCase) && link.SatisfiedUtc is null)
@@ -1827,7 +1828,7 @@ public sealed partial class ShellViewModel
             IsHeadless = Headless?.Holds(card.Key) == true,
             IsObsolete = IsObsolete(card),
             HandIn = HandInOf(card),
-            LastRunStartedUtc = _runStarts.TryGetValue(card.Key, out var started) ? started : null,
+            LastRunStartedUtc = _runStarts.TryGetValue(card.Key, out DateTimeOffset started) ? started : null,
         };
 
     // Read once per wiring (_handIns, _runStarts). Only work given by another card of the same project is a hand-in.
@@ -1841,10 +1842,10 @@ public sealed partial class ShellViewModel
     /// <summary>View spec and Accept spec on the menu bar, for the open project's waiting specs (R16).</summary>
     private void WireSpecChoices()
     {
-        var specs = ProjectView?.WaitingSpecs ?? [];
-        var open = specs.Select(spec => new ProjectChoice(spec.Slug, false, new Command(_ => OpenSpec(spec)), [],
+        IReadOnlyList<SpecAtGate> specs = ProjectView?.WaitingSpecs ?? [];
+        List<ProjectChoice> open = specs.Select(spec => new ProjectChoice(spec.Slug, false, new Command(_ => OpenSpec(spec)), [],
             $"View the spec of {spec.Slug}, drawn, in its window; Accept spec… or Reject… there decides on the version on screen") { ShowsTick = false }).ToList();
-        var accept = specs.Select(spec => new ProjectChoice(spec.Slug, false, new Command(_ => AcceptSpec(spec)), [],
+        List<ProjectChoice> accept = specs.Select(spec => new ProjectChoice(spec.Slug, false, new Command(_ => AcceptSpec(spec)), [],
             $"Accept the spec of {spec.Slug}, version {spec.ShortVersion}, after a confirmation") { ShowsTick = false }).ToList();
 
         if (!open.SequenceEqual(OpenSpecChoices))
@@ -1861,7 +1862,7 @@ public sealed partial class ShellViewModel
     /// <summary>◀ Back, Alt+Left and the mouse's back button: where the owner was before; from a project's first view, the board.</summary>
     /// <summary>
     /// Focus lead session, on the Workstream menu and Ctrl+L: brings the open project's lead terminal forward, as the
-    /// header's Focus does (git-22, 2026-11-24: it was easy to miss). Disabled with no project open or no lead session.
+    /// header's Focus does. Disabled with no project open or no lead session.
     /// </summary>
     public System.Windows.Input.ICommand FocusLeadCommand => _focusLead ??= _commands.Track(new Command(
         _ => ProjectView?.FocusLeadCommand?.Execute(null), _ => ProjectView?.FocusLeadCommand?.CanExecute(null) == true, this));
@@ -1998,11 +1999,11 @@ public sealed partial class ShellViewModel
 
         // The question names the card it reaches and, when its session reported the owner's words, quotes them; the record
         // says who and how (1.1e AC 27 to 29).
-        var card = CardOfPiece(spec.Project, spec.Slug);
-        var report = _stores.Reported.For(spec.Project, spec.Slug) is { } said && string.Equals(said.ContentHash, spec.ContentHash, StringComparison.Ordinal)
+        WorkstreamCardViewModel? card = CardOfPiece(spec.Project, spec.Slug);
+        ReportedAcceptance? report = _stores.Reported.For(spec.Project, spec.Slug) is { } said && string.Equals(said.ContentHash, spec.ContentHash, StringComparison.Ordinal)
             ? said
             : null;
-        var how = report is null ? SpecAcceptance.OnTheBoard : SpecAcceptance.SaidIn(report.CardTitle);
+        string how = report is null ? SpecAcceptance.OnTheBoard : SpecAcceptance.SaidIn(report.CardTitle);
 
         if (!_stores.Acceptances.AcceptIfConfirmed(spec, ConfirmAcceptSpec, _clock.UtcNow, spec.QuestionFor(card?.Title, report, card?.IsLive ?? true),
                 Environment.UserName, how))
@@ -2013,9 +2014,9 @@ public sealed partial class ShellViewModel
         _stores.Reported.Remove(spec.Project, spec.Slug);
         PieceEvents?.SpecAccepted(spec.Project, spec.Slug);
         TheseusLog.Information("Accepted the spec of {Slug} in {Project}, version {Version}, {How}", spec.Slug, spec.Project, spec.ContentHash, how);
-        var accepted = $"Accepted the {(spec.IsRule ? "rule" : "spec")} of {spec.Slug}, version {spec.ShortVersion}.";
+        string accepted = $"Accepted the {(spec.IsRule ? "rule" : "spec")} of {spec.Slug}, version {spec.ShortVersion}.";
         Notice = accepted;
-        var told = TellAccepted(card, spec);
+        string told = TellAccepted(card, spec);
         Extend(string.Equals(Notice, accepted, StringComparison.Ordinal) ? $"{accepted} {told}" : $"{accepted} {told} {Notice}");
         WireProjectChoices();
 
@@ -2073,7 +2074,7 @@ public sealed partial class ShellViewModel
             return $"{project}'s project.md does not read now, so its gates cannot be read. Ask the owner.";
         }
 
-        var gate = SpecGates.State(SpecGates.SpecOf(reading, slug), _stores.Acceptances.Latest(project, slug), _stores.Reported.For(project, slug));
+        OwnerGate gate = SpecGates.State(SpecGates.SpecOf(reading, slug), _stores.Acceptances.Latest(project, slug), _stores.Reported.For(project, slug));
 
         return SpecGates.Describe(gate, project, slug, TimeZoneInfo.Local);
     }
@@ -2089,9 +2090,9 @@ public sealed partial class ShellViewModel
             return "This workstream is not on the board.";
         }
 
-        var project = card.Workstream.Project;
-        var reading = project is null ? null : Readable(project);
-        var spec = reading is null ? null : SpecGates.SpecOf(reading, slug);
+        string? project = card.Workstream.Project;
+        ProjectFileReading? reading = project is null ? null : Readable(project);
+        SpecAtGate? spec = reading is null ? null : SpecGates.SpecOf(reading, slug);
 
         if (SpecGates.WhoMayReport(project, card.Workstream.Slug, card.Workstream.Role, slug,
                 spec is not null && _stores.Acceptances.WhyNotAccept(spec) is not null, spec?.ShortVersion) is { } cannot)
@@ -2104,7 +2105,7 @@ public sealed partial class ShellViewModel
             return $"{project}'s project.md does not read now, so its spec cannot be checked. Ask the owner.";
         }
 
-        var (report, refusal) = SpecGates.Report(spec, version, card.Key, card.Title, ownerWords, _clock.UtcNow);
+        (ReportedAcceptance? report, string? refusal) = SpecGates.Report(spec, version, card.Key, card.Title, ownerWords, _clock.UtcNow);
 
         if (refusal is not null || report is null)
         {
@@ -2145,8 +2146,8 @@ public sealed partial class ShellViewModel
     /// </summary>
     private string RejectSpec(SpecAtGate spec, string? note)
     {
-        var card = CardOfPiece(spec.Project, spec.Slug);
-        var text = RejectedTell.Text(spec, note);
+        WorkstreamCardViewModel? card = CardOfPiece(spec.Project, spec.Slug);
+        string text = RejectedTell.Text(spec, note);
         TheseusLog.Information("Rejected the {Noun} of {Slug} in {Project}, version {Version}", spec.IsRule ? "rule" : "spec", spec.Slug,
             spec.Project, spec.ContentHash);
         string told;
@@ -2175,7 +2176,7 @@ public sealed partial class ShellViewModel
     private string? WhyNotAcceptSpec(SpecAtGate spec) => _stores.Acceptances.WhyNotAccept(spec);
 
     /// <summary>
-    /// View spec, wherever it appears (view, board, menus): the spec window, not the editor (1.1e AC 24a; Nigel, 2026-11-21).
+    /// View spec, wherever it appears (view, board, menus): the spec window, not the editor.
     /// </summary>
     private void OpenSpec(SpecAtGate spec)
     {

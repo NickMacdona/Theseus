@@ -11,7 +11,7 @@ public class WindowPlacementFitTests
     [Test]
     public void Onto_KeepsAPositionThatIsStillOnAScreen()
     {
-        var saved = Placement(200, 100, 1400, 900);
+        WindowPlacement saved = Placement(200, 100, 1400, 900);
 
         Assert.That(WindowPlacementFit.Onto(saved, [Laptop]), Is.EqualTo(saved));
     }
@@ -19,9 +19,9 @@ public class WindowPlacementFitTests
     [Test]
     public void Onto_RescuesAWindowLeftOnAMonitorThatIsNoLongerThere()
     {
-        var saved = Placement(4000, 200, 1400, 900);
+        WindowPlacement saved = Placement(4000, 200, 1400, 900);
 
-        var fitted = WindowPlacementFit.Onto(saved, [Laptop]);
+        WindowPlacement? fitted = WindowPlacementFit.Onto(saved, [Laptop]);
 
         Assert.That(fitted, Is.Not.Null);
         Assert.That(WindowPlacementFit.IsReachable(fitted!.Bounds, [Laptop]), Is.True,
@@ -31,9 +31,9 @@ public class WindowPlacementFitTests
     [Test]
     public void Onto_RescuesAWindowWindowsParkedAtMinus32000()
     {
-        var parked = Placement(-32000, -32000, 2436, 1278);
+        WindowPlacement parked = Placement(-32000, -32000, 2436, 1278);
 
-        var fitted = WindowPlacementFit.Onto(parked, [Laptop]);
+        WindowPlacement? fitted = WindowPlacementFit.Onto(parked, [Laptop]);
 
         Assert.That(WindowPlacementFit.IsReachable(fitted!.Bounds, [Laptop]), Is.True,
             "a board left at the minimised parking spot looks hung (2026-11-02)");
@@ -42,7 +42,7 @@ public class WindowPlacementFitTests
     [Test]
     public void Onto_KeepsAWindowOnTheSecondScreenWhileItIsStillAttached()
     {
-        var saved = Placement(3600, 100, 1400, 800);
+        WindowPlacement saved = Placement(3600, 100, 1400, 800);
 
         Assert.That(WindowPlacementFit.Onto(saved, [Laptop, Second]), Is.EqualTo(saved));
     }
@@ -50,9 +50,9 @@ public class WindowPlacementFitTests
     [Test]
     public void Onto_ShrinksAWindowTooBigForTheScreenItLandsOn()
     {
-        var saved = Placement(4000, 100, 3000, 1800);
+        WindowPlacement saved = Placement(4000, 100, 3000, 1800);
 
-        var fitted = WindowPlacementFit.Onto(saved, [Second])!;
+        WindowPlacement fitted = WindowPlacementFit.Onto(saved, [Second])!;
 
         Assert.Multiple(() =>
         {
@@ -65,9 +65,9 @@ public class WindowPlacementFitTests
     [Test]
     public void Onto_KeepsTheSideOfTheScreenTheWindowWasOn()
     {
-        var saved = Placement(5000, 100, 800, 600);
+        WindowPlacement saved = Placement(5000, 100, 800, 600);
 
-        var fitted = WindowPlacementFit.Onto(saved, [Laptop])!;
+        WindowPlacement fitted = WindowPlacementFit.Onto(saved, [Laptop])!;
 
         Assert.That(fitted.Bounds.X + fitted.Bounds.Width, Is.EqualTo(Laptop.Width),
             "somebody who put the window on the right still wants it on the right");
@@ -76,7 +76,7 @@ public class WindowPlacementFitTests
     [Test]
     public void Onto_KeepsWhetherItWasMaximised()
     {
-        var saved = new WindowPlacement(new LayoutRect(4000, 200, 1400, 900), IsMaximised: true);
+        WindowPlacement saved = new WindowPlacement(new LayoutRect(4000, 200, 1400, 900), IsMaximised: true);
 
         Assert.That(WindowPlacementFit.Onto(saved, [Laptop])!.IsMaximised, Is.True);
     }
@@ -128,9 +128,9 @@ public class WindowPlacementFitTests
         // What is stored for a maximised window is the size it would return to, so the check runs
         // against that. Storing the maximised rectangle instead would remember nothing: it is
         // whatever screen it was on, and there would be nothing for Restore to go back to.
-        var saved = new WindowPlacement(new LayoutRect(4000, 200, 1200, 800), IsMaximised: true);
+        WindowPlacement saved = new WindowPlacement(new LayoutRect(4000, 200, 1200, 800), IsMaximised: true);
 
-        var fitted = WindowPlacementFit.Onto(saved, [Laptop])!;
+        WindowPlacement fitted = WindowPlacementFit.Onto(saved, [Laptop])!;
 
         Assert.Multiple(() =>
         {

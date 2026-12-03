@@ -10,7 +10,7 @@ using Theseus.Tests.ViewModels;
 namespace Theseus.Tests.Windows;
 
 /// <summary>
-/// The locks panel as the window builds it, over a real lock book (Nigel, 2026-11-26): each lock one named line that
+/// The locks panel as the window builds it, over a real lock book: each lock one named line that
 /// unfolds, its queue a fold of its own, Expand all and Collapse all in the header, and nothing a screen reader cannot name.
 /// </summary>
 [TestFixture]
@@ -23,7 +23,7 @@ public class LocksPanelFoldWindowTests
     public void EveryLock_IsOneNamedFoldLine_AndItsDetailsAreHiddenUntilUnfolded() =>
         WithPanel((pane, locks) =>
         {
-            var lines = LockLines(pane);
+            List<FoldToggle> lines = LockLines(pane);
 
             Assert.That(lines, Has.Count.EqualTo(locks.Rows.Count));
             Assert.That(lines.Select(Name), Does.Contain("llama, held by 1, 1 waiting"));
@@ -34,7 +34,7 @@ public class LocksPanelFoldWindowTests
     public void ExpandAll_ShowsEveryLocksDetails_AndCollapseAll_HidesThem() =>
         WithPanel((pane, locks) =>
         {
-            var window = Window.GetWindow(pane)!;
+            Window window = Window.GetWindow(pane)!;
 
             Click((Button)window.FindName("LocksExpandAll"));
             Relayout(pane);
@@ -49,10 +49,10 @@ public class LocksPanelFoldWindowTests
     public void TheQueue_FoldsOnItsOwn_LeavingTheLockOpen() =>
         WithPanel((pane, locks) =>
         {
-            var llama = locks.Rows.Single(row => row.Name == LockNames.Llama);
+            LockRowViewModel llama = locks.Rows.Single(row => row.Name == LockNames.Llama);
             llama.Fold.IsExpanded = true;
             Relayout(pane);
-            var queue = Shown<FoldToggle>(pane).Single(toggle => Name(toggle) == "Waiting, in order (1)");
+            FoldToggle queue = Shown<FoldToggle>(pane).Single(toggle => Name(toggle) == "Waiting, in order (1)");
 
             queue.IsChecked = false;
             Relayout(pane);
@@ -66,7 +66,7 @@ public class LocksPanelFoldWindowTests
     public void TheHeaderButtons_AreNamed() =>
         WithPanel((pane, _) =>
         {
-            var window = Window.GetWindow(pane)!;
+            Window window = Window.GetWindow(pane)!;
 
             Assert.That(Name((Button)window.FindName("LocksExpandAll")), Is.EqualTo("Expand all"));
             Assert.That(Name((Button)window.FindName("LocksCollapseAll")), Is.EqualTo("Collapse all"));
@@ -87,8 +87,8 @@ public class LocksPanelFoldWindowTests
     private static void WithPanel(Action<FrameworkElement, LocksViewModel> test) =>
         MainWindowFixture.Run((window, _) =>
         {
-            var directory = Path.Combine(Path.GetTempPath(), $"theseus-locks-pane-{Guid.NewGuid():N}");
-            var book = new LockBook(
+            string directory = Path.Combine(Path.GetTempPath(), $"theseus-locks-pane-{Guid.NewGuid():N}");
+            LockBook book = new LockBook(
                 new LockStateStore(Path.Combine(directory, "locks.json")),
                 new LockHistory(Path.Combine(directory, "locks-history.jsonl")),
                 new AlwaysAlive(),
@@ -97,8 +97,8 @@ public class LocksPanelFoldWindowTests
             book.Request(new LockRequest(LockNames.Llama, "first", "model", HoldMode.Session, SessionId: "s1"));
             book.Request(new LockRequest(LockNames.Llama, "second", "model", HoldMode.Session, SessionId: "s2"));
 
-            using var locks = new LocksViewModel(book, () => Nine) { Settings = new MemorySettingsStore(), IsOpen = true };
-            var pane = (FrameworkElement)window.FindName("LocksPane");
+            using LocksViewModel locks = new LocksViewModel(book, () => Nine) { Settings = new MemorySettingsStore(), IsOpen = true };
+            FrameworkElement pane = (FrameworkElement)window.FindName("LocksPane");
             pane.DataContext = new LocksPaneContext(locks);
             Relayout(pane);
 
@@ -119,7 +119,7 @@ public class LocksPanelFoldWindowTests
 
     private static List<FoldToggle> LockLines(FrameworkElement pane)
     {
-        var list = MainWindowFixtureTests.Descendants<ItemsControl>(pane).First(control => Name(control) == "Locks");
+        ItemsControl list = MainWindowFixtureTests.Descendants<ItemsControl>(pane).First(control => Name(control) == "Locks");
 
         return [.. MainWindowFixtureTests.Descendants<FoldToggle>(list).Where(toggle => toggle.Style == pane.FindResource("LockFold")
             && !Name(toggle).StartsWith("Waiting", StringComparison.Ordinal))];
@@ -153,7 +153,7 @@ public class LocksPanelFoldWindowTests
 
     private static void Relayout(FrameworkElement pane)
     {
-        var content = (FrameworkElement)Window.GetWindow(pane)!.Content;
+        FrameworkElement content = (FrameworkElement)Window.GetWindow(pane)!.Content;
         content.Measure(new Size(1400, 760));
         content.Arrange(new Rect(0, 0, 1400, 760));
         content.UpdateLayout();

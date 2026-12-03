@@ -16,8 +16,8 @@ public class HeadlessLimitSettingsTests
     [Test]
     public void ACost_IsShownAndTakenInDollars()
     {
-        var setting = Named("Cost per run");
-        var changed = setting.Apply(TheseusSettings.Default, "$7.50")!;
+        HeadlessLimitSetting setting = Named("Cost per run");
+        TheseusSettings changed = setting.Apply(TheseusSettings.Default, "$7.50")!;
 
         Assert.That(changed.Budgets.RunCostLimitUsd, Is.EqualTo(7.5m));
         Assert.That(setting.Show(changed), Is.EqualTo("$7.50"));
@@ -28,7 +28,7 @@ public class HeadlessLimitSettingsTests
     [TestCase("Minutes per run")]
     public void APerRunLimit_IsOffByDefault_AndSaysSo(string label)
     {
-        var setting = Named(label);
+        HeadlessLimitSetting setting = Named(label);
 
         Assert.That(setting.Show(TheseusSettings.Default), Is.EqualTo("Off"));
         Assert.That(setting.Explanation, Does.Contain("Default off"));
@@ -37,8 +37,8 @@ public class HeadlessLimitSettingsTests
     [Test]
     public void APerRunLimit_CanBeSwitchedOn_AndOffAgain()
     {
-        var setting = Named("Minutes per run");
-        var on = setting.Apply(TheseusSettings.Default, "180")!;
+        HeadlessLimitSetting setting = Named("Minutes per run");
+        TheseusSettings on = setting.Apply(TheseusSettings.Default, "180")!;
 
         Assert.That((on.Budgets.RunTimeLimitMinutes, setting.Show(on)), Is.EqualTo(((int?)180, "180")));
         Assert.That(setting.Apply(on, "Off")!.Budgets.RunTimeLimitMinutes, Is.Null);
@@ -61,7 +61,7 @@ public class HeadlessLimitSettingsTests
     [TestCase("Cost per project per day")]
     public void ADayLimit_IsOffByDefault_AndSaysSo(string label)
     {
-        var setting = Named(label);
+        HeadlessLimitSetting setting = Named(label);
 
         Assert.That(setting.Show(TheseusSettings.Default), Is.EqualTo("Off"));
         Assert.That(setting.Explanation, Does.Contain("Default off"));
@@ -70,8 +70,8 @@ public class HeadlessLimitSettingsTests
     [Test]
     public void ADayLimit_CanBeSwitchedOn_AndOffAgain()
     {
-        var setting = Named("Cost per card per day");
-        var on = setting.Apply(TheseusSettings.Default, "$25")!;
+        HeadlessLimitSetting setting = Named("Cost per card per day");
+        TheseusSettings on = setting.Apply(TheseusSettings.Default, "$25")!;
 
         Assert.That((on.Budgets.CardDayCostLimitUsd, setting.Show(on)), Is.EqualTo(((decimal?)25m, "$25.00")));
         Assert.That(setting.Apply(on, "off")!.Budgets.CardDayCostLimitUsd, Is.Null);

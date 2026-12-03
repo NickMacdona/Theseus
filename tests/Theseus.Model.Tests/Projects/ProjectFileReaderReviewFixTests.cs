@@ -22,7 +22,7 @@ public class ProjectFileReaderReviewFixTests
     [TestCase("Feature | Bug")]
     public void APipelineThatIsNotExactlyADefinedName_IsRefused(string written)
     {
-        var reading = Read("- [ ] One.\n", written);
+        ProjectFileReading reading = Read("- [ ] One.\n", written);
 
         Assert.That(reading.Status, Is.EqualTo(ProjectReadingStatus.Unreadable));
         Assert.That(reading.Reason, Does.EndWith("is not feature, bug or freeform"));
@@ -31,7 +31,7 @@ public class ProjectFileReaderReviewFixTests
     [Test]
     public void AnIndentedTickBox_IsACriterionOfItsOwn()
     {
-        var objective = Read("- [x] The parent,\n  carried on.\n  - [ ] A sub-criterion not met.\n  - [x] One met.\n").File!.Objectives.Single();
+        ProjectObjective objective = Read("- [x] The parent,\n  carried on.\n  - [ ] A sub-criterion not met.\n  - [x] One met.\n").File!.Objectives.Single();
 
         Assert.That(objective.Criteria.Select(criterion => (criterion.Text, criterion.IsTicked)), Is.EqualTo(new[]
         {

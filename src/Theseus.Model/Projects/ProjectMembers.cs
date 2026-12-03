@@ -32,22 +32,22 @@ public sealed class ProjectMembers
     {
         ArgumentNullException.ThrowIfNull(readings);
 
-        var byCard = new Dictionary<string, ProjectMember>(StringComparer.OrdinalIgnoreCase);
-        var clashes = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, ProjectMember> byCard = new Dictionary<string, ProjectMember>(StringComparer.OrdinalIgnoreCase);
+        SortedSet<string> clashes = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var file in readings.Where(reading => reading.IsReadable).Select(reading => reading.File!)
+        foreach (ProjectFile? file in readings.Where(reading => reading.IsReadable).Select(reading => reading.File!)
                      .OrderBy(file => file.Name, StringComparer.OrdinalIgnoreCase))
         {
-            var lastSlug = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, string> lastSlug = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var row in file.Workstreams)
+            foreach (ProjectWorkstreamRow row in file.Workstreams)
             {
                 lastSlug[row.Workstream] = row.Slug;
             }
 
-            foreach (var (card, slug) in lastSlug)
+            foreach ((string? card, string? slug) in lastSlug)
             {
-                if (byCard.TryGetValue(card, out var earlier))
+                if (byCard.TryGetValue(card, out ProjectMember? earlier))
                 {
                     clashes.Add(earlier.Project);
                     clashes.Add(file.Name);

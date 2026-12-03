@@ -13,9 +13,9 @@ public sealed class TabColourAllocator : ITabColourAllocator
             return TabColourPalette.All[0];
         }
 
-        var taken = state.InUse.Select(OkLabConverter.FromHex).ToList();
+        List<OkLabColour> taken = state.InUse.Select(OkLabConverter.FromHex).ToList();
 
-        var free = TabColourPalette.All
+        List<string> free = TabColourPalette.All
             .Where(c => !state.InUse.Any(u => string.Equals(u, c, StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
@@ -24,7 +24,7 @@ public sealed class TabColourAllocator : ITabColourAllocator
             return FarthestFrom(free, taken);
         }
 
-        var oldestFreed = state.RecentlyFreed
+        TabColourRelease? oldestFreed = state.RecentlyFreed
             .Where(r => TabColourPalette.Contains(r.ColourHex))
             .OrderBy(r => r.FreedUtc)
             .ThenBy(r => TabColourPalette.IndexOf(r.ColourHex))
@@ -40,13 +40,13 @@ public sealed class TabColourAllocator : ITabColourAllocator
 
     private static string FarthestFrom(IReadOnlyList<string> candidates, IReadOnlyList<OkLabColour> taken)
     {
-        var best = candidates[0];
-        var bestDistance = double.NegativeInfinity;
+        string best = candidates[0];
+        double bestDistance = double.NegativeInfinity;
 
-        foreach (var candidate in candidates)
+        foreach (string candidate in candidates)
         {
-            var colour = OkLabConverter.FromHex(candidate);
-            var nearest = taken.Min(t => OkLabConverter.Distance(colour, t));
+            OkLabColour colour = OkLabConverter.FromHex(candidate);
+            double nearest = taken.Min(t => OkLabConverter.Distance(colour, t));
 
             if (nearest > bestDistance + Tolerance)
             {
@@ -60,12 +60,12 @@ public sealed class TabColourAllocator : ITabColourAllocator
 
     private static string LeastUsed(IReadOnlyList<string> inUse)
     {
-        var best = TabColourPalette.All[0];
-        var fewest = int.MaxValue;
+        string best = TabColourPalette.All[0];
+        int fewest = int.MaxValue;
 
-        foreach (var colour in TabColourPalette.All)
+        foreach (string colour in TabColourPalette.All)
         {
-            var count = inUse.Count(u => string.Equals(u, colour, StringComparison.OrdinalIgnoreCase));
+            int count = inUse.Count(u => string.Equals(u, colour, StringComparison.OrdinalIgnoreCase));
 
             if (count < fewest)
             {

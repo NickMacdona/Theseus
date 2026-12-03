@@ -14,11 +14,11 @@ public class BoardClosedProjectTests
 
     private static (BoardFixture Fixture, ProjectCardViewModel Open, ProjectCardViewModel Closed) Board()
     {
-        var fixture = new BoardFixture().With("ad-hoc").With("member");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc").With("member");
         fixture.Board.Refresh();
         fixture.Board.KeepOutOfGrid = card => card.Key == "member";
-        var open = new ProjectCardViewModel("open-project", "Open project");
-        var closed = new ProjectCardViewModel("closed-project", "Closed project")
+        ProjectCardViewModel open = new ProjectCardViewModel("open-project", "Open project");
+        ProjectCardViewModel closed = new ProjectCardViewModel("closed-project", "Closed project")
         {
             Closure = new ProjectClosure(ProjectClosureKind.Closed, Nine),
         };
@@ -33,7 +33,7 @@ public class BoardClosedProjectTests
     [Test]
     public void AClosedProject_IsNotOnTheBoard()
     {
-        var (fixture, open, _) = Board();
+        (BoardFixture? fixture, ProjectCardViewModel? open, ProjectCardViewModel _) = Board();
 
         Assert.That(OnScreen(fixture), Is.EqualTo(new[] { open }));
     }
@@ -41,7 +41,7 @@ public class BoardClosedProjectTests
     [Test]
     public void UnderArchived_OnlyThePutAwayProjectsShow()
     {
-        var (fixture, _, closed) = Board();
+        (BoardFixture? fixture, ProjectCardViewModel _, ProjectCardViewModel? closed) = Board();
 
         fixture.Board.ShowArchived = true;
 
@@ -51,8 +51,8 @@ public class BoardClosedProjectTests
     [Test]
     public void APutAwayProject_SaysHowItWasPutAway_AndOffersReopen()
     {
-        var closed = new ProjectCardViewModel("p", "P") { Closure = new ProjectClosure(ProjectClosureKind.Archived, Nine) };
-        var open = new ProjectCardViewModel("q", "Q");
+        ProjectCardViewModel closed = new ProjectCardViewModel("p", "P") { Closure = new ProjectClosure(ProjectClosureKind.Archived, Nine) };
+        ProjectCardViewModel open = new ProjectCardViewModel("q", "Q");
 
         Assert.That((closed.IsPutAway, closed.ClosedText, closed.ShowsRunButtons), Is.EqualTo((true, "Archived", false)),
             "a put-away project starts and stops nothing until it is reopened");

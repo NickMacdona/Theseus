@@ -1,4 +1,5 @@
 using Theseus.Model.Domain;
+using Theseus.Model.Finding;
 using Theseus.Model.Stopping;
 
 namespace Theseus.App.ViewModels;
@@ -11,14 +12,14 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void WireLanes()
     {
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
             card.SelectionChanged = SelectionMoved;
         }
 
-        foreach (var row in Board.Rows)
+        foreach (BoardRowViewModel row in Board.Rows)
         {
-            var captured = row;
+            BoardRowViewModel captured = row;
             captured.ToggleCommand = new Command(_ => Board.ToggleRow(captured));
         }
     }
@@ -76,7 +77,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var filter = Board.Search.Filter;
+        CardFilter filter = Board.Search.Filter;
 
         if (!filter.IsOn)
         {
@@ -201,7 +202,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var shown = handoffs.Keys.Select(card => card.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> shown = handoffs.Keys.Select(card => card.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         Snapshots.Publish(new BoardSnapshot(
             [

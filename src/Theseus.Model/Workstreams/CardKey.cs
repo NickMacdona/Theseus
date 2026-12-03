@@ -4,7 +4,7 @@ namespace Theseus.Model.Workstreams;
 
 /// <summary>
 /// A card's key: the name of its plan file, and the identity that ties a card, its plan and its sidecars together.
-/// Two spellings that differ only in case are one card, as every comparison of keys has treated them (Nigel, 2026-12-01).
+/// Two spellings that differ only in case are one card, as every comparison of keys has treated them.
 /// </summary>
 [JsonConverter(typeof(CardKeyJsonConverter))]
 public sealed class CardKey : IEquatable<CardKey>

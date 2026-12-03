@@ -5,7 +5,7 @@ using Theseus.Model.Attention;
 namespace Theseus.Model.Reporting.Time;
 
 /// <summary>
-/// Copy as worklog text: one line per issue per day, on the clock the owner chooses each time (decision 5, 2026-11-27),
+/// Copy as worklog text: one line per issue per day, on the clock the owner chooses each time,
 /// to paste into a session that logs the worklog. Theseus holds no Jira credential and writes nothing to Jira itself
 /// (decision 3). Time under no issue is said, not dropped.
 /// </summary>
@@ -16,21 +16,21 @@ public static class WorklogText
     {
         ArgumentNullException.ThrowIfNull(facts);
 
-        var clock = kind == AttentionKind.Attended ? "attended" : "machine";
-        var chosen = facts.Where(fact => fact.Kind == kind).ToList();
-        var text = new StringBuilder();
+        string clock = kind == AttentionKind.Attended ? "attended" : "machine";
+        List<TimeFact> chosen = facts.Where(fact => fact.Kind == kind).ToList();
+        StringBuilder text = new StringBuilder();
 
         if (kind == AttentionKind.Attended && attendedNotMeasured)
         {
             text.AppendLine("Attended time is not measured over this range, so these figures are not a full record.");
         }
 
-        foreach (var issue in chosen.Where(fact => fact.Issue is not null)
+        foreach (IGrouping<string, TimeFact>? issue in chosen.Where(fact => fact.Issue is not null)
                      .GroupBy(fact => fact.Issue!, StringComparer.OrdinalIgnoreCase).OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
         {
-            foreach (var day in issue.GroupBy(fact => fact.Day).OrderBy(group => group.Key))
+            foreach (IGrouping<DateOnly, TimeFact>? day in issue.GroupBy(fact => fact.Day).OrderBy(group => group.Key))
             {
-                var cards = string.Join(", ", day.Select(fact => fact.CardTitle).Distinct(StringComparer.OrdinalIgnoreCase));
+                string cards = string.Join(", ", day.Select(fact => fact.CardTitle).Distinct(StringComparer.OrdinalIgnoreCase));
                 text.Append(issue.Key).Append('\t')
                     .Append(day.Key.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Append('\t')
                     .Append(DayReportMarkdown.Length(TimeSpan.FromHours(day.Sum(fact => fact.Hours)))).Append('\t')
@@ -38,7 +38,7 @@ public static class WorklogText
             }
         }
 
-        var untracked = chosen.Where(fact => fact.Issue is null).Sum(fact => fact.Hours);
+        double untracked = chosen.Where(fact => fact.Issue is null).Sum(fact => fact.Hours);
 
         if (untracked > 0)
         {

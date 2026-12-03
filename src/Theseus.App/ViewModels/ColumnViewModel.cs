@@ -81,19 +81,19 @@ public sealed class ColumnViewModel : ObservableObject
 
     private void OnCardsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        foreach (var card in e.OldItems?.OfType<WorkstreamCardViewModel>() ?? [])
+        foreach (WorkstreamCardViewModel card in e.OldItems?.OfType<WorkstreamCardViewModel>() ?? [])
         {
             card.PropertyChanged -= OnCardChanged;
         }
 
-        foreach (var card in e.NewItems?.OfType<WorkstreamCardViewModel>() ?? [])
+        foreach (WorkstreamCardViewModel card in e.NewItems?.OfType<WorkstreamCardViewModel>() ?? [])
         {
             card.PropertyChanged += OnCardChanged;
         }
 
         if (e.Action == NotifyCollectionChangedAction.Reset)
         {
-            foreach (var card in Cards)
+            foreach (WorkstreamCardViewModel card in Cards)
             {
                 card.PropertyChanged -= OnCardChanged;
                 card.PropertyChanged += OnCardChanged;

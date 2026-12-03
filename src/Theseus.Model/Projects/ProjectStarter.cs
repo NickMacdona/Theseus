@@ -20,12 +20,12 @@ public static class ProjectStarter
     /// </summary>
     public static string ShapeText()
     {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(MethodResource)
+        using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(MethodResource)
                            ?? throw new InvalidOperationException($"The method's {MethodResource} is not in this build");
-        using var reader = new StreamReader(stream);
-        var text = reader.ReadToEnd().Replace("\r\n", "\n", StringComparison.Ordinal);
-        var start = text.IndexOf("## Shape", StringComparison.Ordinal);
-        var end = text.IndexOf("## The owner's gates", StringComparison.Ordinal);
+        using StreamReader reader = new StreamReader(stream);
+        string text = reader.ReadToEnd().Replace("\r\n", "\n", StringComparison.Ordinal);
+        int start = text.IndexOf("## Shape", StringComparison.Ordinal);
+        int end = text.IndexOf("## The owner's gates", StringComparison.Ordinal);
 
         return start < 0 ? text : end < start ? text[start..] : text[start..end].TrimEnd();
     }
@@ -35,9 +35,9 @@ public static class ProjectStarter
     /// <summary>The kit's starter project.md, as this build ships it.</summary>
     public static string StarterText()
     {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(StarterResource)
+        using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(StarterResource)
                            ?? throw new InvalidOperationException($"The starter {StarterResource} is not in this build");
-        using var reader = new StreamReader(stream);
+        using StreamReader reader = new StreamReader(stream);
 
         return reader.ReadToEnd();
     }
@@ -71,7 +71,7 @@ public static class ProjectStarter
             return $"{name} is a name Windows keeps for a device, so it cannot name a folder.";
         }
 
-        var home = Path.Combine(projectsFolder!, name!);
+        string home = Path.Combine(projectsFolder!, name!);
 
         return Directory.Exists(home) || File.Exists(home)
             ? $"{name} already exists in the projects folder."
@@ -90,23 +90,23 @@ public static class ProjectStarter
     {
         ArgumentNullException.ThrowIfNull(details);
 
-        var name = details.Name;
+        string name = details.Name;
 
         if (Refusal(projectsFolder, name) is { } refusal)
         {
             throw new InvalidOperationException(refusal);
         }
 
-        var home = Path.Combine(projectsFolder, name);
-        var work = Path.Combine(home, WorkstreamArtefactReader.WorkFolder);
+        string home = Path.Combine(projectsFolder, name);
+        string work = Path.Combine(home, WorkstreamArtefactReader.WorkFolder);
 
         Directory.CreateDirectory(work);
 
         try
         {
             // CreateNew, so a project made by someone else since the check is never overwritten.
-            using var file = new FileStream(Path.Combine(home, ProjectCatalog.ProjectFileName), FileMode.CreateNew, FileAccess.Write);
-            using var writer = new StreamWriter(file);
+            using FileStream file = new FileStream(Path.Combine(home, ProjectCatalog.ProjectFileName), FileMode.CreateNew, FileAccess.Write);
+            using StreamWriter writer = new StreamWriter(file);
             writer.Write(Filled(details));
         }
         catch (IOException)
@@ -131,7 +131,7 @@ public static class ProjectStarter
 
         static string OneLine(string text) => string.Join(' ', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)).Trim();
 
-        var text = StarterText().Replace(TitlePlaceholder, OneLine(details.Title) is { Length: > 0 } title ? title : details.Name, StringComparison.Ordinal);
+        string text = StarterText().Replace(TitlePlaceholder, OneLine(details.Title) is { Length: > 0 } title ? title : details.Name, StringComparison.Ordinal);
 
         if (OneLine(details.Objective) is { Length: > 0 } objective)
         {

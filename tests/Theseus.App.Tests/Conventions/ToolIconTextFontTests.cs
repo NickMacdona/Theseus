@@ -9,7 +9,7 @@ namespace Theseus.Tests.Conventions;
 /// <summary>
 /// The tool icon button's font is the icon font, and everything inside it inherits that. A word in it, as its content or
 /// as a TextBlock, is drawn as empty boxes unless something between it and the button gives it the text font: a collapsed
-/// kanban column's name was (2026-11-27). This reads every XAML file, so a button that is empty in a test is held too.
+/// kanban column's name was. This reads every XAML file, so a button that is empty in a test is held too.
 /// </summary>
 [TestFixture]
 public class ToolIconTextFontTests
@@ -19,12 +19,12 @@ public class ToolIconTextFontTests
     [Test]
     public void NoWordInAToolIconButton_InheritsTheIconFont()
     {
-        var documents = Documents().ToList();
-        var styles = documents.SelectMany(document => document.Document.Descendants(Presentation + "Style")).ToList();
-        var symbolStyles = SymbolStyles(styles);
-        var textStyles = new HashSet<string>(styles.Where(style => SetsTextFont(style)).Select(Key).OfType<string>(), StringComparer.Ordinal);
+        List<(string File, XDocument Document)> documents = Documents().ToList();
+        List<XElement> styles = documents.SelectMany(document => document.Document.Descendants(Presentation + "Style")).ToList();
+        HashSet<string> symbolStyles = SymbolStyles(styles);
+        HashSet<string> textStyles = new HashSet<string>(styles.Where(style => SetsTextFont(style)).Select(Key).OfType<string>(), StringComparer.Ordinal);
 
-        var faults = documents.SelectMany(document => document.Document.Descendants()
+        List<string> faults = documents.SelectMany(document => document.Document.Descendants()
                 .Where(element => IsSymbolButton(element, symbolStyles))
                 .SelectMany(button => Words(button, textStyles).Select(word => $"{document.File}:{Line(word)} {Describe(word)}")))
             .Distinct().ToList();
@@ -35,11 +35,11 @@ public class ToolIconTextFontTests
     [Test]
     public void TheRule_FindsAWordInAToolIconButton_AndPassesOneGivenTheTextFont()
     {
-        var symbolStyles = new HashSet<string>(["ToolIcon"], StringComparer.Ordinal);
-        var faulty = XElement.Parse($$"""
+        HashSet<string> symbolStyles = new HashSet<string>(["ToolIcon"], StringComparer.Ordinal);
+        XElement faulty = XElement.Parse($$"""
             <Button xmlns="{{Presentation}}" Style="{StaticResource ToolIcon}"><StackPanel><TextBlock Text="{Binding Name}" /></StackPanel></Button>
             """, LoadOptions.SetLineInfo);
-        var fixedOne = XElement.Parse($$"""
+        XElement fixedOne = XElement.Parse($$"""
             <Button xmlns="{{Presentation}}" Style="{StaticResource ToolIcon}"><StackPanel><TextBlock Text="{Binding Name}" FontFamily="{DynamicResource UiFont}" /></StackPanel></Button>
             """, LoadOptions.SetLineInfo);
 
@@ -49,14 +49,14 @@ public class ToolIconTextFontTests
     // Styles whose font is the icon font: set so, or based on one that is without setting another.
     private static HashSet<string> SymbolStyles(List<XElement> styles)
     {
-        var symbol = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> symbol = new HashSet<string>(StringComparer.Ordinal);
         bool grew;
 
         do
         {
             grew = false;
 
-            foreach (var style in styles)
+            foreach (XElement style in styles)
             {
                 if (Key(style) is { } key && !symbol.Contains(key) && IsSymbolStyle(style, symbol))
                 {
@@ -109,7 +109,7 @@ public class ToolIconTextFontTests
             yield return button;
         }
 
-        foreach (var block in button.Descendants(Presentation + "TextBlock"))
+        foreach (XElement block in button.Descendants(Presentation + "TextBlock"))
         {
             if ((string?)block.Attribute("Text") is { } text && !text.StartsWith('{') && GlyphTemplateSelector.IsGlyph(text))
             {
@@ -158,7 +158,7 @@ public class ToolIconTextFontTests
 
     private static string? Referenced(string? markup)
     {
-        var match = Regex.Match(markup ?? string.Empty, @"^\{(?:StaticResource|DynamicResource)\s+(?:ResourceKey=)?([\w.]+)\}$");
+        Match match = Regex.Match(markup ?? string.Empty, @"^\{(?:StaticResource|DynamicResource)\s+(?:ResourceKey=)?([\w.]+)\}$");
 
         return match.Success ? match.Groups[1].Value : null;
     }

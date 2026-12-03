@@ -1,7 +1,7 @@
 namespace Theseus.Model.Domain;
 
 /// <summary>
-/// The branch line on a card (card-branches, spec approved by Nigel 2026-11-18). One line however many repos, with
+/// The branch line on a card. One line however many repos, with
 /// the list in the tooltip, so a card does not grow with them (rubric R18). A card that declares no repos says
 /// exactly what it said before.
 /// </summary>
@@ -25,14 +25,14 @@ public static class BranchLines
 
         if (repos.Count == 1)
         {
-            var only = repos[0];
+            CardRepo only = repos[0];
 
             return new BranchLine($"on {Shown(only)}", $"The branch checked out in {only.Name}: {Shown(only)}", false);
         }
 
-        var list = string.Join("\n", [Heading, .. repos.Select(repo => $"{repo.Name}: {Shown(repo)}")]);
-        var first = repos[0].Branch;
-        var same = first is not null
+        string list = string.Join("\n", [Heading, .. repos.Select(repo => $"{repo.Name}: {Shown(repo)}")]);
+        string? first = repos[0].Branch;
+        bool same = first is not null
                    && !first.StartsWith("detached at ", StringComparison.Ordinal)
                    && repos.All(repo => string.Equals(repo.Branch, first, StringComparison.Ordinal));
 

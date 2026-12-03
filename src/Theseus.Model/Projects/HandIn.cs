@@ -1,7 +1,7 @@
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// Work another card of the project gave a card by starting or resuming it with an instruction (git-22, 2026-11-24): a
+/// Work another card of the project gave a card by starting or resuming it with an instruction: a
 /// lead that tested the MCP gave its bugs to their workstream, and the view showed only the card turning busy.
 /// </summary>
 /// <param name="AtUtc">When it was given.</param>

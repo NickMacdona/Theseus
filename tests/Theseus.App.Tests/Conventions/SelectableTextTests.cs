@@ -8,7 +8,7 @@ using System.Windows.Media.Imaging;
 namespace Theseus.Tests.Conventions;
 
 /// <summary>
-/// Banner text can be selected and copied and still looks as it did (Nigel, 2026-11-27, 1.3e): the shared SelectableText
+/// Banner text can be selected and copied and still looks as it did: the shared SelectableText
 /// style draws a read-only text box as the TextBlock it replaces, in the light, dark and contrast
 /// colours, and offers Copy and Select all on its right-click menu.
 /// </summary>

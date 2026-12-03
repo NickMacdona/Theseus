@@ -29,11 +29,11 @@ public class PullRequestResolverRepoTests
     [Test]
     public void ReposWithOneOriginBetweenThem_LinkAsBefore()
     {
-        var api = Clone("api");
-        var ui = Clone("ui");
-        var remotes = new Remotes { [api] = "https://github.com/owner/app.git", [ui] = "https://github.com/owner/app.git" };
+        string api = Clone("api");
+        string ui = Clone("ui");
+        Remotes remotes = new Remotes { [api] = "https://github.com/owner/app.git", [ui] = "https://github.com/owner/app.git" };
 
-        var links = new PullRequestResolver(remotes).Resolve(Card([api, ui], "Review PR 42."));
+        IReadOnlyList<PullRequestLink> links = new PullRequestResolver(remotes).Resolve(Card([api, ui], "Review PR 42."));
 
         Assert.That(links.Single().Url, Is.EqualTo("https://github.com/owner/app/pull/42"));
     }
@@ -41,11 +41,11 @@ public class PullRequestResolverRepoTests
     [Test]
     public void ReposWithSeveralOrigins_GiveNoLink_AndSayWhichReposItCouldBeIn()
     {
-        var api = Clone("api");
-        var ui = Clone("ui");
-        var remotes = new Remotes { [api] = "https://github.com/owner/api.git", [ui] = "https://github.com/owner/ui.git" };
+        string api = Clone("api");
+        string ui = Clone("ui");
+        Remotes remotes = new Remotes { [api] = "https://github.com/owner/api.git", [ui] = "https://github.com/owner/ui.git" };
 
-        var link = new PullRequestResolver(remotes).Resolve(Card([api, ui], "Review PR 42.")).Single();
+        PullRequestLink link = new PullRequestResolver(remotes).Resolve(Card([api, ui], "Review PR 42.")).Single();
 
         Assert.That(link.Url, Is.Null, "a link to the wrong repository is worse than none");
         Assert.That(link.Note, Is.EqualTo("in one of api, ui"));
@@ -54,10 +54,10 @@ public class PullRequestResolverRepoTests
     [Test]
     public void ACardThatDeclaresNoRepos_ResolvesAsBefore()
     {
-        var working = Clone("notes");
-        var remotes = new Remotes { [working] = "https://github.com/owner/notes.git" };
+        string working = Clone("notes");
+        Remotes remotes = new Remotes { [working] = "https://github.com/owner/notes.git" };
 
-        var links = new PullRequestResolver(remotes).Resolve(Card([], "Review PR 42.", working));
+        IReadOnlyList<PullRequestLink> links = new PullRequestResolver(remotes).Resolve(Card([], "Review PR 42.", working));
 
         Assert.That(links.Single().Url, Is.EqualTo("https://github.com/owner/notes/pull/42"));
         Assert.That(links.Single().Note, Is.Null);
@@ -65,7 +65,7 @@ public class PullRequestResolverRepoTests
 
     private string Clone(string name)
     {
-        var path = Directory.CreateDirectory(Path.Combine(_root, name)).FullName;
+        string path = Directory.CreateDirectory(Path.Combine(_root, name)).FullName;
         Directory.CreateDirectory(Path.Combine(path, ".git"));
 
         return path;
@@ -83,6 +83,6 @@ public class PullRequestResolverRepoTests
         }
 
         public string? ReadOriginUrl(string? directory) =>
-            directory is not null && TryGetValue(directory, out var url) ? url : null;
+            directory is not null && TryGetValue(directory, out string? url) ? url : null;
     }
 }

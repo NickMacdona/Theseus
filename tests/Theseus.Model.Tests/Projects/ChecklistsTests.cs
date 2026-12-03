@@ -1,4 +1,5 @@
 using Theseus.Model.Projects;
+using Theseus.Model.Worktrees;
 
 namespace Theseus.Tests.Projects;
 
@@ -20,7 +21,7 @@ public class ChecklistsTests
     [Test]
     public void ClearUp_HasARowPerCard_SayingWhatItChecks_Why_AndWhetherItRuns()
     {
-        var list = Checklists.ClearUp(Wrong(), key => key == "bym-w1" ? "BYM W1" : key);
+        Checklist list = Checklists.ClearUp(Wrong(), key => key == "bym-w1" ? "BYM W1" : key);
 
         Assert.That(list.Title, Is.EqualTo("Clear up cards"));
         Assert.That(list.ConfirmLabel, Is.EqualTo("Clear up"));
@@ -33,7 +34,7 @@ public class ChecklistsTests
     [Test]
     public void ClearUp_SaysAtItsFoot_WhatThePressWillDo_ForTheRowsTicked()
     {
-        var list = Checklists.ClearUp(Wrong(), key => key);
+        Checklist list = Checklists.ClearUp(Wrong(), key => key);
 
         Assert.That(list.Foot(["verify-w1", "verify-w2", "write-bym"]), Is.EqualTo("Stop 1 and archive 3"));
         Assert.That(list.Foot(["verify-w2"]), Is.EqualTo("Archive 1"));
@@ -43,10 +44,10 @@ public class ChecklistsTests
     [Test]
     public void RemoveWorktrees_ListsOnlyCleanOnes_AndNamesTheKeptInItsIntro()
     {
-        var clean = new Theseus.Model.Worktrees.RemovableWorktree(@"C:\work\feature\app", "app", @"C:\src\app", "user/feature");
-        var dirty = new Theseus.Model.Worktrees.RemovableWorktree(@"C:\work\feature\api", "api", @"C:\src\api", "user/feature");
+        RemovableWorktree clean = new Theseus.Model.Worktrees.RemovableWorktree(@"C:\work\feature\app", "app", @"C:\src\app", "user/feature");
+        RemovableWorktree dirty = new Theseus.Model.Worktrees.RemovableWorktree(@"C:\work\feature\api", "api", @"C:\src\api", "user/feature");
 
-        var list = Checklists.RemoveWorktrees([clean], [dirty]);
+        Checklist list = Checklists.RemoveWorktrees([clean], [dirty]);
 
         Assert.That(list.Rows.Select(row => row.Key), Is.EqualTo(new[] { @"C:\work\feature\app" }));
         Assert.That(list.Intro, Does.Contain("branch and every commit on it are kept").And.Contain(@"C:\work\feature\api"));

@@ -18,7 +18,7 @@ public static class HookTurn
         }
 
         // Decided before claiming: claiming makes a request undeliverable to anyone else.
-        foreach (var store in new[] { stops, tells })
+        foreach (StopRequestStore? store in new[] { stops, tells })
         {
             if (StopHookDecision.Deliver(input, store.Waiting(sessionId), now) is not null && store.Claim(sessionId, now) is { } claimed)
             {

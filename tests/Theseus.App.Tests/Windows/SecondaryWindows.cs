@@ -6,6 +6,9 @@ using Theseus.App.ViewModels;
 using Theseus.Model.Layout;
 using Theseus.Model.Projects;
 using Theseus.Model.Proposals;
+using Theseus.Model.Reporting;
+using Theseus.Model.Reporting.Time;
+using Theseus.Model.Waits;
 using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Windows;
@@ -42,8 +45,8 @@ public static class SecondaryWindows
     /// <summary>A standup of one invented project with one item, built at once, nothing written anywhere.</summary>
     public static StandupViewModel Standup()
     {
-        var now = new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero);
-        var report = new Theseus.Model.Reporting.StandupReport(Theseus.Model.Reporting.StandupDay.For(new DateOnly(2026, 11, 27), now, TimeZoneInfo.Utc),
+        DateTimeOffset now = new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero);
+        StandupReport report = new Theseus.Model.Reporting.StandupReport(Theseus.Model.Reporting.StandupDay.For(new DateOnly(2026, 11, 27), now, TimeZoneInfo.Utc),
             TimeZoneInfo.Utc,
             [
                 new Theseus.Model.Reporting.StandupProject("bugs", "Fixing Bugs",
@@ -55,7 +58,7 @@ public static class SecondaryWindows
                         now),
                 ], [], [new Theseus.Model.Reporting.StandupLine("Fixing Bugs: 1 of 2 objectives met.", "project.md")]),
             ], []);
-        var model = new StandupViewModel(_ => () => report, new StandupActions(_ => { }, _ => null, (_, _) => { }, _ => { }, _ => { }), () => now,
+        StandupViewModel model = new StandupViewModel(_ => () => report, new StandupActions(_ => { }, _ => null, (_, _) => { }, _ => { }, _ => { }), () => now,
             TimeZoneInfo.Utc);
         // Loaded away from the window's thread, whose dispatcher would wait on itself, and before the window binds to it.
         Task.Run(() => model.LoadAsync(new DateOnly(2026, 11, 27))).GetAwaiter().GetResult();
@@ -74,7 +77,7 @@ public static class SecondaryWindows
     /// <summary>A criterion's ask with options, a session's question, an ask held for later, and one on another team.</summary>
     public static WaitsViewModel Waits()
     {
-        var ask = new WaitItem(WaitKind.Decide, "Who reviews it? (objective 0.1).", [])
+        WaitItem ask = new WaitItem(WaitKind.Decide, "Who reviews it? (objective 0.1).", [])
         {
             Ask = "Who reviews it?",
             Question = "Who reviews it?",
@@ -82,21 +85,21 @@ public static class SecondaryWindows
             Holds = "objective 0.1, Cache",
             NextPhase = 2,
         };
-        var question = new WaitItem(WaitKind.Answer, "Auth research asks which cache to use.", [])
+        WaitItem question = new WaitItem(WaitKind.Answer, "Auth research asks which cache to use.", [])
         {
             Subject = "Auth research",
             Question = "Which cache should it use?",
             Options = ["Redis", "In memory"],
         };
-        var later = ask with { Question = "When should the port start?", Options = ["Now"], LaterPhase = 5 };
-        var others = new WaitItem(WaitKind.Outside, "x", []) { Who = "the gateway team", Ask = "Do the answers stand?", Question = "Do the answers stand?" };
+        WaitItem later = ask with { Question = "When should the port start?", Options = ["Now"], LaterPhase = 5 };
+        WaitItem others = new WaitItem(WaitKind.Outside, "x", []) { Who = "the gateway team", Ask = "Do the answers stand?", Question = "Do the answers stand?" };
 
         return new WaitsViewModel("Cache spike", [Line(ask), Line(question)], [Line(later)], [Line(others)]);
     }
 
     private static WaitItemViewModel Line(WaitItem item)
     {
-        var question = Theseus.Model.Waits.WaitQuestions.For(item)!;
+        WaitQuestion question = Theseus.Model.Waits.WaitQuestions.For(item)!;
 
         return new WaitItemViewModel(item, question,
             [.. question.Answers.Select(answer => new WaitAnswerViewModel(answer.Label, answer.Then, new Command(_ => { })))]);
@@ -142,7 +145,7 @@ public static class SecondaryWindows
     /// </summary>
     public static TimeViewModel Time()
     {
-        var facts = Reporting.Time.TimeFixtures.Facts(
+        IReadOnlyList<TimeFact> facts = Reporting.Time.TimeFixtures.Facts(
             [
                 Reporting.Time.TimeFixtures.Machine("cache", Reporting.Time.TimeFixtures.At(9), Reporting.Time.TimeFixtures.At(12, 30)),
                 Reporting.Time.TimeFixtures.Machine("auth", Reporting.Time.TimeFixtures.At(10), Reporting.Time.TimeFixtures.At(11, 15), session: "s2"),
@@ -150,7 +153,7 @@ public static class SecondaryWindows
                 Reporting.Time.TimeFixtures.Attended("cache", Reporting.Time.TimeFixtures.At(9), Reporting.Time.TimeFixtures.At(9, 40)),
             ],
             [Reporting.Time.TimeFixtures.Start("cache", "KITE-1", Reporting.Time.TimeFixtures.At(9)), Reporting.Time.TimeFixtures.Stop("cache", Reporting.Time.TimeFixtures.At(12))]);
-        var data = Reporting.Time.TimeFixtures.Data(facts, [Reporting.Time.TimeFixtures.Run("cache", "Cache spike", Reporting.Time.TimeFixtures.At(9), Reporting.Time.TimeFixtures.At(12, 30), 0.42m)]);
+        TimeData data = Reporting.Time.TimeFixtures.Data(facts, [Reporting.Time.TimeFixtures.Run("cache", "Cache spike", Reporting.Time.TimeFixtures.At(9), Reporting.Time.TimeFixtures.At(12, 30), 0.42m)]);
         TimeViewModel model = new(_ => data, () => Reporting.Time.TimeFixtures.Day);
         model.Refresh();
 

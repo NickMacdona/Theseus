@@ -276,8 +276,8 @@ public sealed class StartupState
     /// </summary>
     private static void Focus(string sessionId)
     {
-        var registry = new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe());
-        var session = registry.Read().WithSessionId(sessionId).FirstOrDefault();
+        SessionRegistryReader registry = new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe());
+        LiveSession? session = registry.Read().WithSessionId(sessionId).FirstOrDefault();
 
         if (session is null)
         {
@@ -285,7 +285,7 @@ public sealed class StartupState
             return;
         }
 
-        var outcome = TerminalFocus.FocusSession(session.Pid, new ConsoleTitleReader().Read(session.Pid));
+        FocusOutcome outcome = TerminalFocus.FocusSession(session.Pid, new ConsoleTitleReader().Read(session.Pid));
 
         TheseusLog.Information("The taskbar asked for session {SessionId}: {Outcome}", sessionId, outcome);
     }

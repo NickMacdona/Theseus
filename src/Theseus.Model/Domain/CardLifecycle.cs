@@ -37,19 +37,19 @@ public static class CardLifecycle
 
         if (isLive)
         {
-            var activity = SessionActivity.For(reportedStatus);
+            SessionLifecycle activity = SessionActivity.For(reportedStatus);
 
             return new CardState(hasOpenQuestion && activity == SessionLifecycle.Idle ? SessionLifecycle.NeedsAttention : activity, null);
         }
 
-        var latest = LatestToday(workstreamKey, runs, now);
+        SessionRun? latest = LatestToday(workstreamKey, runs, now);
 
         if (latest is not null)
         {
             return new CardState(SessionLifecycle.Ended, latest.EndedUtc);
         }
 
-        var previous = runs
+        SessionRun? previous = runs
             .Where(run => string.Equals(run.WorkstreamKey, workstreamKey, StringComparison.OrdinalIgnoreCase))
             .MaxBy(run => run.StartedUtc);
 
@@ -58,7 +58,7 @@ public static class CardLifecycle
 
     /// <summary>
     /// The card line for a workstream not started today. "Not started today" alone was correct and told
-    /// Nigel nothing he could use after closing a session that had run for days (2026-10-06), so it says
+    /// Nigel nothing he could use after closing a session that had run for days, so it says
     /// when the last run ended, or, where that ending was never recorded, when it began.
     /// </summary>
     public static string NotStartedLine(DateTimeOffset? lastExitedUtc, DateTimeOffset? lastStartedUtc, DateTimeOffset now)
@@ -75,7 +75,7 @@ public static class CardLifecycle
 
     private static string Ago(DateTimeOffset moment, DateTimeOffset now)
     {
-        var elapsed = now - moment;
+        TimeSpan elapsed = now - moment;
 
         return elapsed switch
         {

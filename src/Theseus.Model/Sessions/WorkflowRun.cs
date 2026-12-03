@@ -34,7 +34,7 @@ public sealed record WorkflowRun(
     {
         get
         {
-            var parts = new List<string> { WorkflowName ?? RunId ?? "workflow" };
+            List<string> parts = new List<string> { WorkflowName ?? RunId ?? "workflow" };
 
             if (AgentCount > 0)
             {

@@ -6,7 +6,7 @@ using Theseus.Model.Settings;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The projects kanban, the All projects tab of the project view (projects-kanban spec, accepted 2026-11-26): a row per
+/// The projects kanban, the All projects tab of the project view: a row per
 /// project and a column per pipeline stage, each card a piece of work in the column of its current stage. Its cards are
 /// the projects' own view boxes; it adds only where each sits and how the board is laid out.
 /// </summary>
@@ -122,12 +122,12 @@ public sealed class KanbanViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(openProject);
         ArgumentNullException.ThrowIfNull(openPiece);
 
-        var stored = settings.Read();
-        var view = new KanbanViewModel(settings, KanbanLayout.From(stored), KanbanFilter.From(stored)) { ShowsClosed = stored.KanbanShowsClosed };
-        var shown = sources.Where(source => source.PutAway is null || view.ShowsClosed)
+        TheseusSettings stored = settings.Read();
+        KanbanViewModel view = new KanbanViewModel(settings, KanbanLayout.From(stored), KanbanFilter.From(stored)) { ShowsClosed = stored.KanbanShowsClosed };
+        List<KanbanProjectSource> shown = sources.Where(source => source.PutAway is null || view.ShowsClosed)
             .OrderBy(source => source.PutAway is null ? 0 : 1).ToList();
 
-        var cards = shown.ToDictionary(source => source, source => source.View is null
+        Dictionary<KanbanProjectSource, List<KanbanCardViewModel>> cards = shown.ToDictionary(source => source, source => source.View is null
             ? []
             : source.View.AllNodes.Select(box => new KanbanCardViewModel(box, KanbanPlacement.ColumnOf(box.Piece), source.Title,
                 linksOf(box.Piece.CardKey) ?? KanbanCardLinks.None, () => openPiece(source.Name, box.Name))).ToList());
@@ -158,7 +158,7 @@ public sealed class KanbanViewModel : ObservableObject
             return false;
         }
 
-        for (var index = 0; index < Rows.Count; index++)
+        for (int index = 0; index < Rows.Count; index++)
         {
             Rows[index].Adopt(next.Rows[index]);
         }
@@ -174,7 +174,7 @@ public sealed class KanbanViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(widestOf);
 
-        foreach (var column in Columns.Where(column => column.IsOpen))
+        foreach (KanbanColumnViewModel? column in Columns.Where(column => column.IsOpen))
         {
             column.Fit(widestOf(column));
         }
@@ -192,23 +192,23 @@ public sealed class KanbanViewModel : ObservableObject
     {
         FilterCards = [.. Cards.Select(card => (card.Kind, card.IsRunning))];
 
-        foreach (var card in Cards)
+        foreach (KanbanCardViewModel card in Cards)
         {
             card.IsShown = _filter.Shows(card.Kind, card.IsRunning);
         }
 
-        foreach (var column in Columns)
+        foreach (KanbanColumnViewModel column in Columns)
         {
-            var cards = Cards.Where(card => card.Column == column.Column).ToList();
+            List<KanbanCardViewModel> cards = Cards.Where(card => card.Column == column.Column).ToList();
             column.SetCounts(cards.Count, cards.Count(card => card.IsShown), !_filter.IsAll);
         }
 
-        foreach (var row in Rows)
+        foreach (KanbanRowViewModel row in Rows)
         {
             row.Refiltered(!_filter.IsAll);
         }
 
-        foreach (var kind in KindFilters)
+        foreach (KanbanKindFilterViewModel kind in KindFilters)
         {
             kind.Refresh();
         }
@@ -223,7 +223,7 @@ public sealed class KanbanViewModel : ObservableObject
 
     private void SetFolds(bool folded)
     {
-        foreach (var row in Rows)
+        foreach (KanbanRowViewModel row in Rows)
         {
             row.IsFolded = folded;
         }

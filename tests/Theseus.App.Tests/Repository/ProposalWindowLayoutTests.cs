@@ -16,14 +16,14 @@ public class ProposalWindowLayoutTests
 {
     private static ProposalWindow Window()
     {
-        var model = new ProposalWindowViewModel(
+        ProposalWindowViewModel model = new ProposalWindowViewModel(
             new WorkstreamProposal("pr-1", ProposalStatus.Pending, "auth-research", "s",
                 new ProposalRequest("Cache spike", "brief.md", true, null, "A verdict.", [], null), [], DateTimeOffset.UnixEpoch),
             "Auth research", "# Brief\n", _ => null, _ => null, (_, _) => null);
-        var window = new ProposalWindow(model);
+        ProposalWindow window = new ProposalWindow(model);
 
         // Under the Fluent theme, as the app runs (ThemeApplier): the default theme draws access keys, Fluent's did not.
-        foreach (var source in new[] { "Fluent.xaml", "Fluent.Light.xaml" })
+        foreach (string? source in new[] { "Fluent.xaml", "Fluent.Light.xaml" })
         {
             window.Resources.MergedDictionaries.Add(new ResourceDictionary
             {
@@ -31,7 +31,7 @@ public class ProposalWindowLayoutTests
             });
         }
 
-        var content = (FrameworkElement)window.Content;
+        FrameworkElement content = (FrameworkElement)window.Content;
 
         content.Measure(new Size(860, 720));
         content.Arrange(new Rect(0, 0, 860, 720));
@@ -43,16 +43,16 @@ public class ProposalWindowLayoutTests
     private static IEnumerable<T> Descendants<T>(DependencyObject parent)
         where T : DependencyObject
     {
-        for (var index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); index++)
+        for (int index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); index++)
         {
-            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, index);
+            DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(parent, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var inner in Descendants<T>(child))
+            foreach (T inner in Descendants<T>(child))
             {
                 yield return inner;
             }
@@ -64,8 +64,8 @@ public class ProposalWindowLayoutTests
     public void AButton_DrawsItsAccessKey_NotAnUnderscore(string name, string label)
     {
         // The Approve button had the CommandButton style, whose template drew "_Approve" as text (walkthrough row 46).
-        var button = (Button)Window().FindName(name);
-        var accessText = Descendants<AccessText>(button).SingleOrDefault();
+        Button button = (Button)Window().FindName(name);
+        AccessText? accessText = Descendants<AccessText>(button).SingleOrDefault();
 
         Assert.That(Descendants<TextBlock>(button).Select(text => text.Text), Has.None.Contains("_"));
         Assert.That(accessText?.Text, Is.EqualTo("_" + label), "the label is an access key, Alt+" + label[0]);
@@ -74,9 +74,9 @@ public class ProposalWindowLayoutTests
     [Test]
     public void CommandButton_DrawsAnAccessKey_NotAnUnderscore()
     {
-        var resources = new ResourceDictionary { Source = new Uri("pack://application:,,,/Theseus;component/Themes/Interactive.xaml") };
-        var button = new Button { Content = "_Go", Style = (Style)resources["CommandButton"] };
-        var host = new Border { Child = button };
+        ResourceDictionary resources = new ResourceDictionary { Source = new Uri("pack://application:,,,/Theseus;component/Themes/Interactive.xaml") };
+        Button button = new Button { Content = "_Go", Style = (Style)resources["CommandButton"] };
+        Border host = new Border { Child = button };
 
         host.Measure(new Size(200, 50));
         host.Arrange(new Rect(0, 0, 200, 50));
@@ -89,11 +89,11 @@ public class ProposalWindowLayoutTests
     [Test]
     public void TheButtons_AreTogetherAtTheRight_DefaultFirst_CloseLast()
     {
-        var window = Window();
-        var content = (FrameworkElement)window.Content;
-        var buttons = new[] { "ApproveButton", "RejectButton", "CloseButton" }.Select(name => (Button)window.FindName(name)).ToList();
-        var lefts = buttons.Select(button => button.TranslatePoint(new Point(0, 0), content).X).ToList();
-        var closeRight = lefts[2] + buttons[2].ActualWidth;
+        ProposalWindow window = Window();
+        FrameworkElement content = (FrameworkElement)window.Content;
+        List<Button> buttons = new[] { "ApproveButton", "RejectButton", "CloseButton" }.Select(name => (Button)window.FindName(name)).ToList();
+        List<double> lefts = buttons.Select(button => button.TranslatePoint(new Point(0, 0), content).X).ToList();
+        double closeRight = lefts[2] + buttons[2].ActualWidth;
 
         Assert.Multiple(() =>
         {

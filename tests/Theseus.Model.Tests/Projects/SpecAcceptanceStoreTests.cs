@@ -40,7 +40,7 @@ public class SpecAcceptanceStoreTests
     [Test]
     public void TheLatestAcceptanceOfASlug_IsTheOneCompared()
     {
-        var store = Store();
+        SpecAcceptanceStore store = Store();
         store.Accept(Acceptance("a-slug", "hash-1"));
         store.Accept(Acceptance("other-slug", "hash-9"));
         store.Accept(Acceptance("a-slug", "hash-2"));
@@ -52,7 +52,7 @@ public class SpecAcceptanceStoreTests
     [Test]
     public void AcceptingTheSameTextAgain_ReplacesItsRecord()
     {
-        var store = Store();
+        SpecAcceptanceStore store = Store();
         store.Accept(Acceptance("a-slug", "hash-1"));
         store.Accept(Acceptance("a-slug", "hash-1"));
 

@@ -27,14 +27,14 @@ public static class UpdateDownloader
             throw new InvalidDataException($"Release {release.Version} carries no {GitHubReleaseFeed.ChecksumsAsset}, so its installer cannot be checked.");
         }
 
-        var sums = System.Text.Encoding.ASCII.GetString(await feed.DownloadAsync(release.Checksums, cancellationToken));
+        string sums = System.Text.Encoding.ASCII.GetString(await feed.DownloadAsync(release.Checksums, cancellationToken));
 
         if (Sha256Sums.HashFor(sums, GitHubReleaseFeed.InstallerAsset) is not { } expected)
         {
             throw new InvalidDataException($"{GitHubReleaseFeed.ChecksumsAsset} for {release.Version} lists no {GitHubReleaseFeed.InstallerAsset}.");
         }
 
-        var installer = await feed.DownloadAsync(release.Installer, progress, cancellationToken);
+        byte[] installer = await feed.DownloadAsync(release.Installer, progress, cancellationToken);
 
         if (!Sha256Sums.Matches(installer, expected))
         {
@@ -42,7 +42,7 @@ public static class UpdateDownloader
         }
 
         Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, $"Theseus-{release.Version}.msi");
+        string path = Path.Combine(directory, $"Theseus-{release.Version}.msi");
         await File.WriteAllBytesAsync(path, installer, cancellationToken);
 
         if (signature.Refusal(path) is { } refusal)

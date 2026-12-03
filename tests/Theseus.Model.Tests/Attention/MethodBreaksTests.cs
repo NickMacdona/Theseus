@@ -23,7 +23,7 @@ public class MethodBreaksTests
         JsonLinesLog<MethodBreak> log = new(_path);
 
         MethodBreaks.Ensure(log, Break);
-        var second = MethodBreaks.Ensure(log, Break.AddDays(1));
+        IReadOnlyList<MethodBreak> second = MethodBreaks.Ensure(log, Break.AddDays(1));
 
         Assert.That(second.Select(each => (each.Id, each.At)), Is.EqualTo(new[] { (MethodBreaks.AllTimeRecorded, Break) }));
         Assert.That(log.Read(), Has.Count.EqualTo(1));

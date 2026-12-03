@@ -36,8 +36,8 @@ public static class AddToProjectFlow
         ArgumentNullException.ThrowIfNull(readings);
 
         notice = null;
-        var readable = readings.Where(reading => reading.IsReadable).ToList();
-        var options = readable
+        List<ProjectFileReading> readable = readings.Where(reading => reading.IsReadable).ToList();
+        List<ProjectOption> options = readable
             .Select(reading => new ProjectOption(reading.Name, $"{reading.File!.Title} ({reading.Name})",
                 [.. reading.File.Objectives.Select(objective => (objective.Number, objective.Title))]))
             .ToList();
@@ -49,7 +49,7 @@ public static class AddToProjectFlow
             return null;
         }
 
-        var name = ProjectMembership.IsSlug(key) ? key : string.Empty;
+        string name = ProjectMembership.IsSlug(key) ? key : string.Empty;
 
         if (ask?.Invoke(options, name, chosen) is not { } choice
             || readable.FirstOrDefault(reading => string.Equals(reading.Name, choice.Project, StringComparison.OrdinalIgnoreCase))?.File is not { } file)

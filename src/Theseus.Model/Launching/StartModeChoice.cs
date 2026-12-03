@@ -6,7 +6,7 @@ namespace Theseus.Model.Launching;
 /// Decides how a session is actually opened, given how it was asked to start.
 ///
 /// Resuming reloads the conversation from its last compaction, and that is not small. Measured over
-/// two weeks of this machine's transcripts on 2026-09-15, a fresh session's first reply came in at
+/// two weeks of this machine's transcripts, a fresh session's first reply came in at
 /// 42k-71k tokens and a resumed one's at 124k-960k, most of them between 300k and 900k - and a
 /// resumed context is carried again on every reply after. A fresh start trades all of that for
 /// whatever the handoff says, which is cheap when the notes are good and a loss when they are not.
@@ -21,7 +21,7 @@ public static class StartModeChoice
     /// What the card's sessions are for. A verifier or a scenario writer is a one-shot run, so it starts fresh with its own
     /// prompt unless the owner chose Resume on its card: resumed, a finished verifier's conversation ended at once and filed
     /// no report, and both projects' scenario writers ended in seconds with nothing written until their breakers tripped
-    /// (Nigel, 2026-11-25).
+    /// .
     /// </param>
     /// <param name="chosenOnTheCard">Whether the owner picked the mode from the card's own ▾ menu.</param>
     public static LaunchMode For(StartMode requested, bool transcriptExists,
@@ -30,7 +30,7 @@ public static class StartModeChoice
             ? LaunchMode.Resume
             : LaunchMode.FirstRun;
 
-    /// <summary>What a verifier's Start again says it will do (Nigel, 2026-11-25).</summary>
+    /// <summary>What a verifier's Start again says it will do.</summary>
     public const string VerifierTooltip =
         "Starts a fresh verification run with the verifier's own prompt. Nothing from an earlier run is reloaded.";
 

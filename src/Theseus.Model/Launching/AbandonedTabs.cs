@@ -7,7 +7,7 @@ namespace Theseus.Model.Launching;
 /// Which workstreams already have a tab open with nothing running in it.
 ///
 /// Starting one of those opens a second tab beside the first, and the board gives no sign which is
-/// which. That happened to Nigel on 2026-09-07: sessions were left in their tabs over a weekend,
+/// which. That happened to Nigel: sessions were left in their tabs over a weekend,
 /// their Claude processes exited at some point without the tabs closing, and Monday's Start resumed
 /// three of them into fresh tabs. Theseus was right that nothing was registered — but wrong to be
 /// silent about the tab that was plainly still there.
@@ -15,7 +15,7 @@ namespace Theseus.Model.Launching;
 /// A title is all there is to go on. Windows Terminal names a tab after the session, and a tab whose
 /// session has gone keeps that name, so a match means "something here is called that". It is not
 /// proof: the tab may hold a shell the user renamed, and an elevated terminal cannot be read at all,
-/// so this finds what it can, and a Start says what it found rather than asking first (Nigel, 2026-11-23).
+/// so this finds what it can, and a Start says what it found rather than asking first.
 /// </summary>
 public static class AbandonedTabs
 {

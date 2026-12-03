@@ -17,12 +17,12 @@ public sealed class LeftPaused
         _store = new JsonDocumentStore<Dictionary<string, DateTimeOffset>>(path, "the pauses you chose to leave", StoreFailureMode.ReadOnly, health, options: JsonSerializerOptions.Default);
 
     /// <summary>Whether the owner left this card's pause, the one that began at this time or a later one.</summary>
-    public bool IsLeft(string cardKey, DateTimeOffset pausedUtc) => Left().TryGetValue(cardKey, out var at) && at >= pausedUtc;
+    public bool IsLeft(string cardKey, DateTimeOffset pausedUtc) => Left().TryGetValue(cardKey, out DateTimeOffset at) && at >= pausedUtc;
 
     /// <summary>Records that the owner left the card's pause that began at this time.</summary>
     public void Leave(string cardKey, DateTimeOffset pausedUtc)
     {
-        var left = Left();
+        Dictionary<string, DateTimeOffset> left = Left();
         left[cardKey] = pausedUtc;
         _store.Save(left);
     }

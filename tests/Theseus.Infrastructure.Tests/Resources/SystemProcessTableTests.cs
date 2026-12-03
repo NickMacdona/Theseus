@@ -10,10 +10,10 @@ public class SystemProcessTableTests
     [Test]
     public void Capture_FindsThisProcess_WithItsParentNameAndCounters()
     {
-        using var self = Process.GetCurrentProcess();
+        using Process self = Process.GetCurrentProcess();
 
-        var table = SystemProcessTable.Capture();
-        var entry = table.Processes.Single(process => process.ProcessId == self.Id);
+        ProcessTable table = SystemProcessTable.Capture();
+        ProcessCounters entry = table.Processes.Single(process => process.ProcessId == self.Id);
 
         Assert.That(entry.Name, Is.EqualTo(self.ProcessName).IgnoreCase);
         Assert.That(entry.CpuTicks, Is.GreaterThan(0));

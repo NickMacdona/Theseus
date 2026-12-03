@@ -2,7 +2,7 @@ using Theseus.Model.Projects;
 
 namespace Theseus.Tests.Projects;
 
-/// <summary>What the owner's answer, done and reassignment write to project.md (git-22 for Nigel, 2026-11-24).</summary>
+/// <summary>What the owner's answer, done and reassignment write to project.md.</summary>
 [TestFixture]
 public class WaitEditsTests
 {
@@ -23,7 +23,7 @@ public class WaitEditsTests
     [Test]
     public void Clear_TakesTheAskOff_AndKeepsTheCriterionsOtherAsks()
     {
-        var criteria = Criteria(WaitEdits.Clear(Text, Both));
+        IReadOnlyList<ProjectCriterion> criteria = Criteria(WaitEdits.Clear(Text, Both));
 
         Assert.That(criteria[0].Waiting!.Line, Is.EqualTo("Waiting: work: the audit store"));
         Assert.That(criteria[1].Waiting, Is.Null);
@@ -33,7 +33,7 @@ public class WaitEditsTests
     [Test]
     public void Clear_TakesOffTheAskItStandsFor_NotAnotherOfTheSameWords()
     {
-        var owners = new WaitCriterion("0.1", "O", 2, "Three.", "approve") { Asked = "approve" };
+        WaitCriterion owners = new WaitCriterion("0.1", "O", 2, "Three.", "approve") { Asked = "approve" };
 
         Assert.That(Criteria(WaitEdits.Clear(Text, [owners]))[2].Waiting!.Line, Is.EqualTo("Waiting: on legal: approve"));
     }
@@ -41,7 +41,7 @@ public class WaitEditsTests
     [Test]
     public void Reassign_MovesTheAskToSomeoneByName_InTheOnForm()
     {
-        var criteria = Criteria(WaitEdits.Reassign(Text, Both, "the gateway team"));
+        IReadOnlyList<ProjectCriterion> criteria = Criteria(WaitEdits.Reassign(Text, Both, "the gateway team"));
 
         Assert.That(criteria[0].Waiting!.Line, Is.EqualTo("Waiting: on the gateway team: name the agent; work: the audit store"));
         Assert.That(criteria[1].Waiting!.Line, Is.EqualTo("Waiting: on the gateway team: name the agent"));
@@ -50,8 +50,8 @@ public class WaitEditsTests
     [Test]
     public void Reassign_ToNoOne_GivesItBackToTheOwner()
     {
-        var moved = WaitEdits.Reassign(Text, Both, "the gateway team");
-        var back = new WaitCriterion("0.1", "O", 1, "Two.", "name the agent") { IsOwnerAsk = false, On = "the gateway team", Asked = "name the agent" };
+        string moved = WaitEdits.Reassign(Text, Both, "the gateway team");
+        WaitCriterion back = new WaitCriterion("0.1", "O", 1, "Two.", "name the agent") { IsOwnerAsk = false, On = "the gateway team", Asked = "name the agent" };
 
         Assert.That(Criteria(WaitEdits.Reassign(moved, [back], null))[1].Waiting!.Line, Is.EqualTo("Waiting: owner: name the agent"));
     }
@@ -72,7 +72,7 @@ public class WaitEditsTests
     [Test]
     public void AnAskNoLongerInTheFile_IsRefused_SoNothingIsWrittenOnAStaleView()
     {
-        var stale = new WaitCriterion("0.1", "O", 1, "Two.", "an ask already answered");
+        WaitCriterion stale = new WaitCriterion("0.1", "O", 1, "Two.", "an ask already answered");
 
         Assert.Throws<ProjectEditRefusedException>(() => WaitEdits.Clear(Text, [stale]));
     }

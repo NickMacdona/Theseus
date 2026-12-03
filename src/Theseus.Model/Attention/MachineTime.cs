@@ -24,16 +24,16 @@ public static class MachineTime
             return intervals;
         }
 
-        var machine = intervals.Where(interval => interval.Kind == AttentionKind.Machine).ToList();
-        var bySession = machine.Where(interval => interval.Session is not null)
+        List<AttentionInterval> machine = intervals.Where(interval => interval.Kind == AttentionKind.Machine).ToList();
+        ILookup<string, AttentionInterval> bySession = machine.Where(interval => interval.Session is not null)
             .ToLookup(interval => interval.Session!, StringComparer.OrdinalIgnoreCase);
-        var byCardUnstamped = machine.Where(interval => interval.Session is null)
+        ILookup<string, AttentionInterval> byCardUnstamped = machine.Where(interval => interval.Session is null)
             .ToLookup(interval => interval.Workstream, StringComparer.OrdinalIgnoreCase);
-        var merged = intervals.ToList();
+        List<AttentionInterval> merged = intervals.ToList();
 
-        foreach (var run in runs.Where(run => run.EndedUtc > run.StartedUtc))
+        foreach (RunRecord? run in runs.Where(run => run.EndedUtc > run.StartedUtc))
         {
-            var covered = bySession[run.SessionId].Concat(byCardUnstamped[run.Workstream])
+            IEnumerable<(DateTimeOffset Start, DateTimeOffset End)> covered = bySession[run.SessionId].Concat(byCardUnstamped[run.Workstream])
                 .Select(interval => (interval.Start, interval.End));
 
             merged.AddRange(Spans.Without((run.StartedUtc, run.EndedUtc), covered)

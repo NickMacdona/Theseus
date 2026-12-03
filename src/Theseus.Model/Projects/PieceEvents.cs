@@ -60,7 +60,7 @@ public sealed class PieceEvents
     /// <param name="byCard">The card of the session that did it, or null when the owner did.</param>
     public void Criterion(string project, string objective, int index, bool ticked, string? byCard)
     {
-        var member = byCard is null ? null : _memberOf(byCard);
+        ProjectMember? member = byCard is null ? null : _memberOf(byCard);
 
         Write(Event(ticked ? PieceEventKind.CriterionTicked : PieceEventKind.CriterionUnticked, project,
                 byCard is null ? null : _pieceOf(byCard), member?.Slug, byCard ?? PieceEvent.Owner)
@@ -82,16 +82,16 @@ public sealed class PieceEvents
     {
         ArgumentNullException.ThrowIfNull(link);
 
-        var pieceId = _pieceOf(link.From);
-        var subject = from?.Role == WorkstreamRole.Verifier ? link.To : link.From;
+        string? pieceId = _pieceOf(link.From);
+        string subject = from?.Role == WorkstreamRole.Verifier ? link.To : link.From;
 
         if ((_memberOf(subject) ?? _memberOf(link.From)) is not { } member)
         {
             return;
         }
 
-        var verdict = link.LatestReport?.Verdict;
-        var finishes = pieceId is not null && ReportVerdicts.ConfirmsInOnePress(verdict)
+        string? verdict = link.LatestReport?.Verdict;
+        bool finishes = pieceId is not null && ReportVerdicts.ConfirmsInOnePress(verdict)
                        && link.Kind == LinkKind.ReportsBack && from?.Role is WorkstreamRole.Verifier or WorkstreamRole.None;
 
         Write(Event(finishes ? PieceEventKind.Finished : PieceEventKind.ReportConfirmed, member.Project, pieceId, member.Slug, PieceEvent.Owner)
@@ -119,7 +119,7 @@ public sealed class PieceEvents
     {
         ArgumentNullException.ThrowIfNull(link);
 
-        var member = _memberOf(card);
+        ProjectMember? member = _memberOf(card);
 
         Write(Event(PieceEventKind.Reported, member?.Project ?? string.Empty, _pieceOf(card), member?.Slug, card)
             with { Link = link.Id, Card = link.To, Verdict = link.LatestReport?.Verdict, Text = link.LatestReport?.Summary });
@@ -128,7 +128,7 @@ public sealed class PieceEvents
     /// <summary>A session's own line for its card in the morning standup.</summary>
     public void Note(string card, string text)
     {
-        var member = _memberOf(card);
+        ProjectMember? member = _memberOf(card);
 
         Write(Event(PieceEventKind.StandupNote, member?.Project ?? string.Empty, _pieceOf(card), member?.Slug, card) with { Text = text });
     }
@@ -145,7 +145,7 @@ public sealed class PieceEvents
 
         lock (_gate)
         {
-            var archived = cards.Where(card => card.IsArchived).Select(card => card.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> archived = cards.Where(card => card.IsArchived).Select(card => card.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             if (_archived is null)
             {
@@ -157,7 +157,7 @@ public sealed class PieceEvents
             _ended ??= [.. _log.Read().Where(each => each.Kind is PieceEventKind.Finished or PieceEventKind.Abandoned && each.PieceId is not null)
                 .Select(each => each.PieceId!)];
 
-            foreach (var card in cards.Where(card => card is { IsArchived: true, Role: WorkstreamRole.None } && !_archived.Contains(card.Key)))
+            foreach (Workstream? card in cards.Where(card => card is { IsArchived: true, Role: WorkstreamRole.None } && !_archived.Contains(card.Key)))
             {
                 if (_memberOf(card.Key) is { } member && _ids.IdFor(member.Project, member.Slug) is { } id && !_ended.Contains(id))
                 {
@@ -168,7 +168,7 @@ public sealed class PieceEvents
             _archived = archived;
         }
 
-        foreach (var each in abandoned)
+        foreach (PieceEvent each in abandoned)
         {
             Write(each);
         }
@@ -176,7 +176,7 @@ public sealed class PieceEvents
 
     private PieceEvent Event(PieceEventKind kind, string project, string? pieceId, string? slug, string by)
     {
-        var now = _clock();
+        DateTimeOffset now = _clock();
 
         return new PieceEvent(now, kind, project, pieceId, slug, by) { Offset = AttentionOffset.Of(now, _zone) };
     }

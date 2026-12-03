@@ -74,7 +74,7 @@ public sealed class LinkBook
         LinkChange change;
 
         // Read outside the lock: it may read the project members, which can touch the disk before the first read lands.
-        var parentPiece = kind == LinkKind.HandsOver ? CurrentPieceOf?.Invoke(from) : null;
+        string? parentPiece = kind == LinkKind.HandsOver ? CurrentPieceOf?.Invoke(from) : null;
 
         lock (_gate)
         {
@@ -101,14 +101,14 @@ public sealed class LinkBook
     /// </summary>
     public LinkChange Remove(string id)
     {
-        var now = _clock.UtcNow;
-        var change = Change(id, link => LinkChange.Made(link with { RemovedUtc = now }));
+        DateTimeOffset now = _clock.UtcNow;
+        LinkChange change = Change(id, link => LinkChange.Made(link with { RemovedUtc = now }));
 
         if (change.Link is { Kind: LinkKind.HandsOver } handOver)
         {
             lock (_gate)
             {
-                var index = _links.FindIndex(link => link.IsActive && link.Kind == LinkKind.ReportsBack
+                int index = _links.FindIndex(link => link.IsActive && link.Kind == LinkKind.ReportsBack
                                                      && SameKey(link.From, handOver.To) && SameKey(link.To, handOver.From));
 
                 if (index >= 0)
@@ -259,12 +259,12 @@ public sealed class LinkBook
     /// <summary>Removes every link touching a card that has been deleted.</summary>
     public void RemoveAllFor(string key)
     {
-        var now = _clock.UtcNow;
-        var removed = 0;
+        DateTimeOffset now = _clock.UtcNow;
+        int removed = 0;
 
         lock (_gate)
         {
-            for (var index = 0; index < _links.Count; index++)
+            for (int index = 0; index < _links.Count; index++)
             {
                 if (_links[index].IsActive && _links[index].Touches(key))
                 {
@@ -320,7 +320,7 @@ public sealed class LinkBook
             return LinkChange.Refused("A card cannot be linked to itself.");
         }
 
-        var active = _links.Where(link => link.IsActive).ToList();
+        List<Link> active = _links.Where(link => link.IsActive).ToList();
 
         if (active.Any(link => link.Kind == kind && SameKey(link.From, from) && SameKey(link.To, to)))
         {
@@ -346,7 +346,7 @@ public sealed class LinkBook
             return LinkChange.Refused($"{to} does not hand over to {from}, so {from} has nothing to report back to it.");
         }
 
-        var link = new Link(NewId(), kind, from, to, _clock.UtcNow, createdBy, Output: Blank(output))
+        Link link = new Link(NewId(), kind, from, to, _clock.UtcNow, createdBy, Output: Blank(output))
         {
             ParentPiece = parentPiece,
         };
@@ -361,14 +361,14 @@ public sealed class LinkBook
     {
         lock (_gate)
         {
-            var index = _links.FindIndex(link => link.Id == id && link.IsActive);
+            int index = _links.FindIndex(link => link.Id == id && link.IsActive);
 
             if (index < 0)
             {
                 return LinkChange.Refused("That link no longer exists.");
             }
 
-            var result = change(_links[index]);
+            LinkChange result = change(_links[index]);
 
             if (result.Link is { } changed)
             {
@@ -399,18 +399,18 @@ public sealed class LinkBook
                 $"summary is {summary.Length} characters; the most is {LinkReport.MaxSummaryLength}. The document is the authority, so keep the summary to a pointer.");
         }
 
-        var word = ReportVerdicts.Parse(verdict);
+        string? word = ReportVerdicts.Parse(verdict);
 
         if (!string.IsNullOrWhiteSpace(verdict) && word is null)
         {
             return ReportOutcome.Refused($"verdict must be one of {string.Join(", ", ReportVerdicts.All)}, or left out.");
         }
 
-        var chosen = new List<Link>();
+        List<Link> chosen = new List<Link>();
 
         if (linkIds.Count == 0)
         {
-            var eligible = _links.Where(link => link.IsActive && link.Output is not null && SameKey(link.From, from)).ToList();
+            List<Link> eligible = _links.Where(link => link.IsActive && link.Output is not null && SameKey(link.From, from)).ToList();
 
             if (eligible.Count == 0)
             {
@@ -428,7 +428,7 @@ public sealed class LinkBook
         }
         else
         {
-            foreach (var id in linkIds.Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (string? id in linkIds.Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 if (_links.FirstOrDefault(link => link.IsActive && string.Equals(link.Id, id, StringComparison.OrdinalIgnoreCase)) is not { } link)
                 {
@@ -444,7 +444,7 @@ public sealed class LinkBook
             }
         }
 
-        foreach (var link in chosen)
+        foreach (Link link in chosen)
         {
             if (link.Output is null)
             {
@@ -458,12 +458,12 @@ public sealed class LinkBook
             }
         }
 
-        var report = new LinkReport(_clock.UtcNow, sessionId, document.Trim(), summary.Trim(), word);
-        var reported = new List<Link>();
+        LinkReport report = new LinkReport(_clock.UtcNow, sessionId, document.Trim(), summary.Trim(), word);
+        List<Link> reported = new List<Link>();
 
-        foreach (var link in chosen)
+        foreach (Link link in chosen)
         {
-            var index = _links.IndexOf(link);
+            int index = _links.IndexOf(link);
 
             _links[index] = link with { LatestReport = report };
             reported.Add(_links[index]);
@@ -476,10 +476,10 @@ public sealed class LinkBook
 
     private static bool Reaches(IReadOnlyList<Link> links, string start, string target)
     {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var pending = new Stack<string>([start]);
+        HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        Stack<string> pending = new Stack<string>([start]);
 
-        while (pending.TryPop(out var key))
+        while (pending.TryPop(out string? key))
         {
             if (SameKey(key, target))
             {
@@ -491,7 +491,7 @@ public sealed class LinkBook
                 continue;
             }
 
-            foreach (var link in links.Where(link => link.Kind == LinkKind.HandsOver && SameKey(link.From, key)))
+            foreach (Link? link in links.Where(link => link.Kind == LinkKind.HandsOver && SameKey(link.From, key)))
             {
                 pending.Push(link.To);
             }

@@ -1,7 +1,7 @@
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// Which verifier cards should not be kept (git-22, 2026-11-23): one that ran a holdout another project owns, which
+/// Which verifier cards should not be kept: one that ran a holdout another project owns, which
 /// happened while one holdout folder covered every project, and every copy of a build's check but the newest correct one,
 /// which repeated presses of Start the checks… made. A copy whose report was confirmed is kept: its verdict is the record.
 /// One of another project's holdout goes even when confirmed, since it checked the wrong scenarios.
@@ -20,22 +20,22 @@ public static class WrongVerifiers
         ArgumentNullException.ThrowIfNull(verifiers);
         ArgumentNullException.ThrowIfNull(ownerOf);
 
-        var wrong = new List<WrongVerifier>();
+        List<WrongVerifier> wrong = new List<WrongVerifier>();
 
-        foreach (var build in verifiers.Where(verifier => !verifier.IsArchived)
+        foreach (IGrouping<string, VerifierRecord> build in verifiers.Where(verifier => !verifier.IsArchived)
                      .GroupBy(verifier => verifier.Subject, StringComparer.OrdinalIgnoreCase))
         {
-            var elsewhere = build.Where(verifier => RanAnotherProjects(verifier, ownerOf)).OrderBy(verifier => verifier.CreatedUtc).ToList();
+            List<VerifierRecord> elsewhere = build.Where(verifier => RanAnotherProjects(verifier, ownerOf)).OrderBy(verifier => verifier.CreatedUtc).ToList();
             // One made before Checks lines is not today's check, even once it has reported, unless he confirmed its report: its
-            // report would otherwise stand as the build's check, and no verifier is ever made (git-22, 2026-11-23 20:01). One
+            // report would otherwise stand as the build's check, and no verifier is ever made. One
             // of today's whose build is only unnamed goes when it has neither reported nor a session, which a rewrite can cause.
-            var stranded = build.Except(elsewhere)
+            List<VerifierRecord> stranded = build.Except(elsewhere)
                 .Where(verifier => !verifier.ReportConfirmed
                                    && ((!verifier.BriefNamesChecks && (!verifier.HasReport || verifier.ReportRead))
                                        || (!verifier.SubjectNamed && !verifier.IsRunning && !verifier.HasReport)))
                 .OrderBy(verifier => verifier.CreatedUtc).ToList();
-            var right = build.Except(elsewhere).Except(stranded).OrderBy(verifier => verifier.CreatedUtc).ToList();
-            var kept = right.LastOrDefault();
+            List<VerifierRecord> right = build.Except(elsewhere).Except(stranded).OrderBy(verifier => verifier.CreatedUtc).ToList();
+            VerifierRecord? kept = right.LastOrDefault();
 
             wrong.AddRange(elsewhere.Select(verifier => new WrongVerifier(verifier.Key, verifier.Title, verifier.Subject,
                 verifier.IsRunning, $"it ran another project's scenarios, in {VerifierRecord.HoldoutOfReport(verifier.ReportPath)}")));

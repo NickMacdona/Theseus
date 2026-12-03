@@ -43,7 +43,7 @@ public sealed class AttentionCheckpoint
     /// <param name="offset">The UTC offset to stamp on the gap.</param>
     public (IReadOnlyList<AttentionInterval> Intervals, AttentionGap? Gap) Recover(DateTimeOffset now, string? offset)
     {
-        var state = Load();
+        AttentionCheckpointState? state = Load();
 
         if (state is null)
         {
@@ -52,7 +52,7 @@ public sealed class AttentionCheckpoint
 
         Save(new AttentionCheckpointState(now, Closed: false, []));
 
-        var gap = now > state.At
+        AttentionGap? gap = now > state.At
             ? new AttentionGap(state.At, now, state.Closed ? AttentionGap.NotRunning : AttentionGap.Crashed) { Offset = offset }
             : null;
 

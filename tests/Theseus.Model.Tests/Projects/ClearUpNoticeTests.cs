@@ -3,7 +3,7 @@ using Theseus.Model.Projects;
 namespace Theseus.Tests.Projects;
 
 /// <summary>
-/// The line a clear-up leaves (Nigel, 2026-11-23: how long does it stay?): a notice, not a wait, saying when Undo ends; it
+/// The line a clear-up leaves: a notice, not a wait, saying when Undo ends; it
 /// lapses after 24 hours, or when the project's next round starts, and with it the means to undo.
 /// </summary>
 [TestFixture]
@@ -28,14 +28,14 @@ public class ClearUpNoticeTests
     [Test]
     public void AClearUpKeptBeforeItWasDated_IsDatedNow_SoItsUndoIsNotLostOnTheUpgrade()
     {
-        var undated = Record() with { AtUtc = default, Round = 0 };
-        var now = At.AddHours(3);
+        VerifierClearUpRecord undated = Record() with { AtUtc = default, Round = 0 };
+        DateTimeOffset now = At.AddHours(3);
 
-        var dated = undated.Dated(now, round: 2);
+        VerifierClearUpRecord dated = undated.Dated(now, round: 2);
 
         Assert.That((dated.AtUtc, dated.Round), Is.EqualTo((now.ToUniversalTime(), 2)),
             "Nigel's 19:24 clear-up was kept by a build that wrote no time, and would otherwise lapse at once");
-        var kept = Record();
+        VerifierClearUpRecord kept = Record();
         Assert.That(kept.Dated(now, round: 3), Is.SameAs(kept), "a dated one is left as it is");
     }
 

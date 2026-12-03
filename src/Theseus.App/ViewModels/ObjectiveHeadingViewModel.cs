@@ -4,7 +4,7 @@ using Theseus.Model.Projects;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// An objective as a heading of the view grouped by objectives (1.1d AC 46, 47, 49; Nigel's decision 5, 2026-11-21): its
+/// An objective as a heading of the view grouped by objectives: its
 /// number and title, how many criteria are ticked, the state counts of its pieces of work, and those pieces as the same
 /// boxes the Flow shows. It folds like a branch; selecting it puts the objective, its criteria and Rename objective… in
 /// Properties. The pieces no project file lists have a heading of their own, with no objective.
@@ -29,7 +29,7 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
         PhaseTitle = phaseTitle;
         Pieces = pieces;
         Summary = ProjectSummary.For(group.Pieces);
-        var belongs = ObjectiveWaits.Belongs(Objective?.Number, group.Pieces);
+        Func<WaitItem, bool> belongs = ObjectiveWaits.Belongs(Objective?.Number, group.Pieces);
         Waits = [.. projectWaits.Where(wait => belongs(wait.Item))];
         Rollup = Objective is { } rolled ? Theseus.Model.Projects.Rollup.Of(rolled, group.Pieces, [.. projectWaits.Select(wait => wait.Item)]) : null;
         _isOpen = isOpen;
@@ -40,7 +40,7 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
             ? new Command(_ => edits.EditObjective(edited))
             : null;
 
-        var menu = new List<PieceActionViewModel>
+        List<PieceActionViewModel> menu = new List<PieceActionViewModel>
         {
             new("Properties", () => select(this), toolTip: "Show this objective's details", isDefault: true),
         };
@@ -76,7 +76,7 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
 
     /// <summary>
     /// "6 of 8 criteria met": what the count counts, said, since "6/8" beside a waiting mark read as six of eight things
-    /// waiting (Nigel, 2026-11-23); empty with no objective.
+    /// waiting; empty with no objective.
     /// </summary>
     public string CriteriaText => Objective is { } objective ? $"{objective.TickedCount} of {objective.Criteria.Count} criteria met" : string.Empty;
 
@@ -105,7 +105,7 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
     /// <summary>Its pieces of work, in file order, as the Flow's boxes.</summary>
     public IReadOnlyList<PieceNodeViewModel> Pieces { get; }
 
-    /// <summary>Its rolled-up mark, shown even when folded (Nigel, 2026-11-22); null for the heading of unlisted pieces.</summary>
+    /// <summary>Its rolled-up mark, shown even when folded; null for the heading of unlisted pieces.</summary>
     public Rollup? Rollup { get; }
 
     /// <summary>"◆ Waiting for you · Theseus 1.1g", or empty.</summary>
@@ -165,7 +165,7 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
 
     /// <summary>
     /// Whether it is shown: always without a filter; with one, only while it holds a piece the filter shows, as a round
-    /// does in Rounds and work (Nigel, 2026-11-24: a chip changed nothing in Objectives only).
+    /// does in Rounds and work.
     /// </summary>
     public bool IsShown
     {

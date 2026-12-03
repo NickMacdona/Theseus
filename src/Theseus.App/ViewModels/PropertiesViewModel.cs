@@ -44,7 +44,7 @@ public sealed class PropertiesViewModel
     /// <summary>The label and value rows.</summary>
     public IReadOnlyList<PropertyRowViewModel> Rows { get; private init; } = [];
 
-    /// <summary>A piece's Records panel: one row per stage, then its other records; empty for anything else (Nigel, 2026-11-22).</summary>
+    /// <summary>A piece's Records panel: one row per stage, then its other records; empty for anything else.</summary>
     public IReadOnlyList<RecordRowViewModel> Records { get; private init; } = [];
 
     /// <summary>What the Records panel says when there are no rows, or null.</summary>
@@ -81,8 +81,8 @@ public sealed class PropertiesViewModel
     internal static PropertiesViewModel ForPiece(PieceNodeViewModel node, ProjectViewActions actions, ProjectViewEdits? edits,
         IReadOnlyCollection<string>? ownerNames = null)
     {
-        var piece = node.Piece;
-        var status = node.Status;
+        PieceOfWork piece = node.Piece;
+        PieceStatus status = node.Status;
 
         // Properties carries what the box leaves out (1.1f H40): never a path or a folder name; Open records opens them.
         return new PropertiesViewModel(node.Title)
@@ -144,9 +144,9 @@ public sealed class PropertiesViewModel
     internal static PropertiesViewModel ForStage(StageNodeViewModel stage, ProjectViewActions actions, ProjectViewEdits? edits,
         IReadOnlyCollection<string>? ownerNames = null)
     {
-        var node = stage.Piece;
-        var piece = node.Piece;
-        var rows = new List<PropertyRowViewModel>
+        PieceNodeViewModel node = stage.Piece;
+        PieceOfWork piece = node.Piece;
+        List<PropertyRowViewModel> rows = new List<PropertyRowViewModel>
         {
             new("Stage", stage.Name),
             new("State", $"{stage.Mark} {stage.Word}"),
@@ -187,8 +187,8 @@ public sealed class PropertiesViewModel
     /// </summary>
     internal static PropertiesViewModel ForObjective(ObjectiveHeadingViewModel heading)
     {
-        var pieces = heading.IsEmpty ? "nothing yet" : string.Join(", ", heading.Pieces.Select(piece => piece.Name));
-        var counts = heading.Counts.Count == 0 ? "nothing yet" : string.Join("  ", heading.Counts.Select(chip => chip.Text));
+        string pieces = heading.IsEmpty ? "nothing yet" : string.Join(", ", heading.Pieces.Select(piece => piece.Name));
+        string counts = heading.Counts.Count == 0 ? "nothing yet" : string.Join("  ", heading.Counts.Select(chip => chip.Text));
 
         if (heading.Objective is not { } objective)
         {
@@ -234,7 +234,7 @@ public sealed class PropertiesViewModel
     // When, by whom and how its spec was accepted, and whether a session reported more since (1.1e AC 29).
     private static string AcceptedText(PieceOfWork piece)
     {
-        var accepted = piece.Acceptance?.Describe(TimeZoneInfo.Local) ?? "not yet";
+        string accepted = piece.Acceptance?.Describe(TimeZoneInfo.Local) ?? "not yet";
 
         // Said when the record is of an earlier version (review of PR 6, finding 15).
         if (piece.Acceptance is not null && piece.Stages.OfType<SpecStageNode>().Any(spec => spec.IsChangedSinceAccepted))
@@ -253,7 +253,7 @@ public sealed class PropertiesViewModel
     private static IEnumerable<PieceActionViewModel> ButtonsOf(PieceNodeViewModel node, StageNodeViewModel? stage,
         ProjectViewActions actions)
     {
-        var waits = stage is null
+        bool waits = stage is null
             ? node.Piece.Stages.OfType<SpecStageNode>().Any(spec => spec.AwaitsAcceptance)
             : stage.Node is SpecStageNode { AwaitsAcceptance: true };
 

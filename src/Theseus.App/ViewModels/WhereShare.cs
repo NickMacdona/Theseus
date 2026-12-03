@@ -2,7 +2,7 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// The most of the project view's height the summary at its top may take before it scrolls, so the work below always has
-/// room (project-view-scale, 2026-11-24: 68 lines of Waits for you left the page with nothing to scroll or press).
+/// room.
 /// </summary>
 public static class WhereShare
 {

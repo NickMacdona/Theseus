@@ -35,7 +35,7 @@ public partial class MainWindow : Window
         // The mouse's back and forward buttons go through the same history as ◀ Back and Forward ▶ (1.1f I46).
         PreviewMouseDown += (_, e) =>
         {
-            var command = e.ChangedButton switch
+            ICommand? command = e.ChangedButton switch
             {
                 System.Windows.Input.MouseButton.XButton1 => (DataContext as ShellViewModel)?.GoBackCommand,
                 System.Windows.Input.MouseButton.XButton2 => (DataContext as ShellViewModel)?.GoForwardCommand,
@@ -166,7 +166,7 @@ public partial class MainWindow : Window
     // Ctrl+F, or / anywhere but a text field, goes to the search box (card-search-and-tags item 1).
     private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        var slash = e.Key is Key.Oem2 or Key.Divide && Keyboard.Modifiers == ModifierKeys.None
+        bool slash = e.Key is Key.Oem2 or Key.Divide && Keyboard.Modifiers == ModifierKeys.None
                     && Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase;
 
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && IsInChainsPane(Keyboard.FocusedElement as DependencyObject))
@@ -201,7 +201,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var command = e.Key switch
+        Command? command = e.Key switch
         {
             Key.Enter when Keyboard.Modifiers == ModifierKeys.Control => shell.OpenMatchCommand,
             Key.Enter => shell.NextMatchCommand,
@@ -346,7 +346,7 @@ public partial class MainWindow : Window
 
     private void OnMatchShown(IBoardCard item)
     {
-        var row = Board?.Rows.FirstOrDefault(candidate =>
+        BoardRowViewModel? row = Board?.Rows.FirstOrDefault(candidate =>
             candidate.Cells.Any(cell => cell.Cards.Contains(item) || cell.Projects.Contains(item)));
         BoardReveal.Show(BoardSurface, item, row);
     }
@@ -538,7 +538,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var setup = new SetupWindow { Owner = this, DataContext = DataContext };
+        SetupWindow setup = new SetupWindow { Owner = this, DataContext = DataContext };
         setup.Closed += (_, _) =>
         {
             _setup = null;
@@ -579,7 +579,7 @@ public partial class MainWindow : Window
         {
             // Cleared here as well as in Closed, so the deferred ShowDialog below sees the window has
             // gone even if it closes before it was ever shown.
-            var open = _composer;
+            NewWorkstreamWindow? open = _composer;
             _composer = null;
             open?.Close();
 
@@ -591,7 +591,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var window = new NewWorkstreamWindow { Owner = this, DataContext = DataContext };
+        NewWorkstreamWindow window = new NewWorkstreamWindow { Owner = this, DataContext = DataContext };
         window.Closed += (_, _) =>
         {
             _composer = null;
@@ -605,7 +605,7 @@ public partial class MainWindow : Window
         _composer = window;
 
         // By the time this runs the composer may already be closed, and showing a closed window throws
-        // (it took the board down on 2026-11-10). Show it only if it is still the open composer.
+        // . Show it only if it is still the open composer.
         Dispatcher.BeginInvoke(() =>
         {
             if (ReferenceEquals(_composer, window) && composer.IsOpen)
@@ -754,7 +754,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void FitToWorkArea()
     {
-        var area = SystemParameters.WorkArea;
+        Rect area = SystemParameters.WorkArea;
 
         Width = Math.Min(Width, area.Width - 40);
         Height = Math.Min(Height, area.Height - 40);
@@ -791,11 +791,11 @@ public partial class MainWindow : Window
     /// <summary>
     /// Brings the running window back onto a screen when it has been left on none. Windows parks a
     /// window at -32000,-32000 while the displays rearrange, and can leave it there once they wake,
-    /// which looks exactly like a hung application (2026-11-02).
+    /// which looks exactly like a hung application.
     /// </summary>
     private void RefitPlacement()
     {
-        var handle = new WindowInteropHelper(this).Handle;
+        nint handle = new WindowInteropHelper(this).Handle;
 
         if (handle == 0
             || OwnWindowPlacement.Capture(handle) is not { } current
@@ -833,7 +833,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var step = _press.Moved(e.GetPosition(this), e.LeftButton == MouseButtonState.Pressed, shell.IsProjectOpen, shell.Board);
+        BoardDragStep step = _press.Moved(e.GetPosition(this), e.LeftButton == MouseButtonState.Pressed, shell.IsProjectOpen, shell.Board);
 
         if (step.Refusal is { } refusal)
         {
@@ -869,7 +869,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var modifiers = Keyboard.Modifiers;
+        ModifierKeys modifiers = Keyboard.Modifiers;
 
         shell.Board.ClickSelect(project, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift));
         face.Focus();
@@ -927,7 +927,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var modifiers = Keyboard.Modifiers;
+        ModifierKeys modifiers = Keyboard.Modifiers;
 
         shell.Board.ClickSelect(card, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift));
         shell.Clicked(card);
@@ -968,7 +968,7 @@ public partial class MainWindow : Window
     /// <summary>Starts a rubber band, when the press is on empty board rather than on a card or a control.</summary>
     private void OnBoardMouseDown(object sender, MouseButtonEventArgs e)
     {
-        var source = e.OriginalSource as DependencyObject;
+        DependencyObject? source = e.OriginalSource as DependencyObject;
 
         if (!BoardGesture.StartsBand(source))
         {
@@ -987,7 +987,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var here = e.GetPosition(BandLayer);
+        Point here = e.GetPosition(BandLayer);
 
         if (!_banding && Math.Abs(here.X - start.X) < SystemParameters.MinimumHorizontalDragDistance
             && Math.Abs(here.Y - start.Y) < SystemParameters.MinimumVerticalDragDistance)
@@ -1002,7 +1002,7 @@ public partial class MainWindow : Window
             Band.Visibility = Visibility.Visible;
         }
 
-        var area = new Rect(start, here);
+        Rect area = new Rect(start, here);
         Canvas.SetLeft(Band, area.X);
         Canvas.SetTop(Band, area.Y);
         Band.Width = area.Width;
@@ -1020,7 +1020,7 @@ public partial class MainWindow : Window
 
         if (_banding)
         {
-            var area = new Rect(start, e.GetPosition(BandLayer));
+            Rect area = new Rect(start, e.GetPosition(BandLayer));
 
             shell.Board.BandSelect([.. CardsWithin(area)], _bandAdds);
             Band.Visibility = Visibility.Collapsed;
@@ -1065,7 +1065,7 @@ public partial class MainWindow : Window
 
     private static void Resize(ShellViewModel shell, StageHeaderViewModel header, Controls.StageColumnsPanel panel, double pixels)
     {
-        var openWidth = panel.ActualWidth - (shell.Board.StageHeaders.Count(other => other.IsCollapsed) * Controls.StageColumnsPanel.FoldedWidth);
+        double openWidth = panel.ActualWidth - (shell.Board.StageHeaders.Count(other => other.IsCollapsed) * Controls.StageColumnsPanel.FoldedWidth);
 
         if (openWidth > 0)
         {
@@ -1094,7 +1094,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var from = double.IsNaN(row.Height) ? cells.ActualHeight : row.Height;
+        double from = double.IsNaN(row.Height) ? cells.ActualHeight : row.Height;
         shell.Board.SetRowHeight(row, from + e.VerticalChange);
     }
 
@@ -1114,16 +1114,16 @@ public partial class MainWindow : Window
     /// <summary>The row's own cells, found below the handle's panel.</summary>
     private static ItemsControl? CellsOf(DependencyObject panel, BoardRowViewModel row)
     {
-        var pending = new Stack<DependencyObject>([panel]);
+        Stack<DependencyObject> pending = new Stack<DependencyObject>([panel]);
 
-        while (pending.TryPop(out var node))
+        while (pending.TryPop(out DependencyObject? node))
         {
             if (node is ItemsControl { ItemsSource: var source } cells && ReferenceEquals(source, row.Cells))
             {
                 return cells;
             }
 
-            for (var index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(node); index++)
+            for (int index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(node); index++)
             {
                 pending.Push(System.Windows.Media.VisualTreeHelper.GetChild(node, index));
             }
@@ -1135,7 +1135,7 @@ public partial class MainWindow : Window
     private static T? FindAncestor<T>(DependencyObject? source)
         where T : DependencyObject
     {
-        for (var node = source is null ? null : ParentOf(source); node is not null; node = ParentOf(node))
+        for (DependencyObject? node = source is null ? null : ParentOf(source); node is not null; node = ParentOf(node))
         {
             if (node is T found)
             {
@@ -1149,15 +1149,15 @@ public partial class MainWindow : Window
     /// <summary>The cards and project cards on show whose outline the rubber band touches.</summary>
     private IEnumerable<IBoardCard> CardsWithin(Rect area)
     {
-        var pending = new Stack<DependencyObject>([BoardSurface]);
+        Stack<DependencyObject> pending = new Stack<DependencyObject>([BoardSurface]);
 
-        while (pending.TryPop(out var element))
+        while (pending.TryPop(out DependencyObject? element))
         {
             if (element is FrameworkElement { Tag: "Card" or "ProjectCard", DataContext: IBoardCard card, IsVisible: true } face)
             {
                 // The band's layer sits beside the board, not above it, so this is a transform between two
                 // visuals of the same window, not one to an ancestor.
-                var bounds = face.TransformToVisual(BandLayer).TransformBounds(new Rect(face.RenderSize));
+                Rect bounds = face.TransformToVisual(BandLayer).TransformBounds(new Rect(face.RenderSize));
 
                 if (bounds.IntersectsWith(area))
                 {
@@ -1167,7 +1167,7 @@ public partial class MainWindow : Window
                 continue;
             }
 
-            for (var index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(element); index++)
+            for (int index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(element); index++)
             {
                 pending.Push(System.Windows.Media.VisualTreeHelper.GetChild(element, index));
             }
@@ -1278,7 +1278,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var canScrollOn = cell.ScrollableHeight > 0
+        bool canScrollOn = cell.ScrollableHeight > 0
                           && ((e.Delta < 0 && cell.VerticalOffset < cell.ScrollableHeight)
                               || (e.Delta > 0 && cell.VerticalOffset > 0));
 
@@ -1305,11 +1305,11 @@ public partial class MainWindow : Window
     /// <summary>
     /// Moves one of the Chains panel's two areas, the tree or what waits above it, by the wheel's own delta, before
     /// anything inside can swallow the event. A precision touchpad's small steps then add up to what a notch would move,
-    /// rather than each moving three lines (Nigel, 2026-11-25).
+    /// rather than each moving three lines.
     /// </summary>
     private void OnChainsPanelMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        var panel = sender as ScrollViewer ?? (sender as DependencyObject is { } host ? FirstScrollViewerIn(host) : null);
+        ScrollViewer? panel = sender as ScrollViewer ?? (sender as DependencyObject is { } host ? FirstScrollViewerIn(host) : null);
 
         if (panel is null)
         {
@@ -1326,9 +1326,9 @@ public partial class MainWindow : Window
 
     private static ScrollViewer? FirstScrollViewerIn(DependencyObject parent)
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
         {
-            var child = VisualTreeHelper.GetChild(parent, index);
+            DependencyObject child = VisualTreeHelper.GetChild(parent, index);
 
             if ((child as ScrollViewer ?? FirstScrollViewerIn(child)) is { } found)
             {
@@ -1341,7 +1341,7 @@ public partial class MainWindow : Window
 
     private bool IsInChainsPane(DependencyObject? element)
     {
-        for (var node = element; node is not null; node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+        for (DependencyObject? node = element; node is not null; node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
         {
             if (ReferenceEquals(node, ChainsPane))
             {
@@ -1380,7 +1380,7 @@ public partial class MainWindow : Window
 
     private void FocusFirstChainRow()
     {
-        var first = ChainsTree.Items.OfType<ChainNodeViewModel>().FirstOrDefault(node => node.IsShown);
+        ChainNodeViewModel? first = ChainsTree.Items.OfType<ChainNodeViewModel>().FirstOrDefault(node => node.IsShown);
 
         // The tree builds only the rows in view, so the first row exists only once the tree is back at its top.
         FirstScrollViewerIn(ChainsTree)?.ScrollToTop();
@@ -1418,7 +1418,7 @@ public partial class MainWindow : Window
     /// <summary>The first ScrollViewer above this one in the visual tree, if there is one.</summary>
     private static ScrollViewer? Ancestor(DependencyObject from)
     {
-        for (var node = VisualTreeHelper.GetParent(from); node is not null;
+        for (DependencyObject? node = VisualTreeHelper.GetParent(from); node is not null;
              node = VisualTreeHelper.GetParent(node))
         {
             if (node is ScrollViewer found)
@@ -1474,14 +1474,14 @@ public partial class MainWindow : Window
     /// </summary>
     private static int DropIndex(ItemsControl lane, ColumnViewModel column, Point position)
     {
-        for (var index = 0; index < column.Cards.Count; index++)
+        for (int index = 0; index < column.Cards.Count; index++)
         {
             if (lane.ItemContainerGenerator.ContainerFromIndex(index) is not FrameworkElement container)
             {
                 continue;
             }
 
-            var top = container.TranslatePoint(new Point(0, 0), lane).Y;
+            double top = container.TranslatePoint(new Point(0, 0), lane).Y;
 
             if (position.Y < top + (container.ActualHeight / 2))
             {

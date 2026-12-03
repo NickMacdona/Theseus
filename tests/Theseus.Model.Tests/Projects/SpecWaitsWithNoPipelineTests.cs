@@ -30,7 +30,7 @@ public class SpecWaitsWithNoPipelineTests
     [TestCase("freeform")]
     public void ASpecWritten_UnderAnObjectiveWithNoGatedPipeline_WaitsForYourAccept(string pipeline)
     {
-        var piece = OnePiece(_folder, pipeline, Files("spec.md"));
+        PieceOfWork piece = OnePiece(_folder, pipeline, Files("spec.md"));
 
         Assert.Multiple(() =>
         {
@@ -44,10 +44,10 @@ public class SpecWaitsWithNoPipelineTests
     [TestCase("freeform")]
     public void ASpecWritten_UnderAnObjectiveWithNoGatedPipeline_IsALineOfWaitsForYou(string pipeline)
     {
-        var reading = WriteOne(_folder, pipeline, Files("spec.md"));
-        var pieces = PiecesOfWork.Build(reading, _ => null, [Card(ACard)], []);
+        ProjectFileReading reading = WriteOne(_folder, pipeline, Files("spec.md"));
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, [Card(ACard)], []);
 
-        var line = WaitsOf(reading, pieces).Single(wait => wait.Pieces.Contains(APiece));
+        WaitItem line = WaitsOf(reading, pieces).Single(wait => wait.Pieces.Contains(APiece));
 
         Assert.Multiple(() =>
         {
@@ -60,7 +60,7 @@ public class SpecWaitsWithNoPipelineTests
     public void TheGateTheBoardDraws_IsTheGateGatesReads()
     {
         // gates() and the box must never disagree on whether a spec waits.
-        var reading = WriteOne(_folder, NoneChosen, Files("spec.md"));
+        ProjectFileReading reading = WriteOne(_folder, NoneChosen, Files("spec.md"));
 
         Assert.Multiple(() =>
         {
@@ -73,7 +73,7 @@ public class SpecWaitsWithNoPipelineTests
     [Test]
     public void NoPipelineChosen_AndNoSpec_StaysFreeform()
     {
-        var piece = OnePiece(_folder, NoneChosen, Files("notes.md"));
+        PieceOfWork piece = OnePiece(_folder, NoneChosen, Files("notes.md"));
 
         Assert.That(piece.IsFreeform, Is.True);
     }
@@ -81,7 +81,7 @@ public class SpecWaitsWithNoPipelineTests
     [Test]
     public void NoPipelineChosen_AndABugsRecords_TakesTheBugPipeline()
     {
-        var piece = OnePiece(_folder, NoneChosen, new Dictionary<string, string>
+        PieceOfWork piece = OnePiece(_folder, NoneChosen, new Dictionary<string, string>
         {
             ["reproduction.md"] = "# Reproduction\n",
             ["fix.md"] = "# Fix\n\n## Spec\nThe rule.\n",
@@ -98,8 +98,8 @@ public class SpecWaitsWithNoPipelineTests
     [TestCase("feature")]
     public void AStoppedCardThatBuiltAhead_StillWaitsForYourAccept_InWaitsForYou(string pipeline)
     {
-        var reading = WriteOne(_folder, pipeline, Files("spec.md", "plan.md", "implementation.md"));
-        var pieces = PiecesOfWork.Build(reading, _ => null, [Card(ACard)], []);
+        ProjectFileReading reading = WriteOne(_folder, pipeline, Files("spec.md", "plan.md", "implementation.md"));
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, [Card(ACard)], []);
 
         Assert.That(WaitsOf(reading, pieces).Select(wait => wait.Kind), Does.Contain(WaitKind.AcceptSpec));
     }
@@ -108,8 +108,8 @@ public class SpecWaitsWithNoPipelineTests
     [TestCase("feature")]
     public void ARunningCardThatBuiltAhead_StillWaitsForYourAccept_InWaitsForYou(string pipeline)
     {
-        var reading = WriteOne(_folder, pipeline, Files("spec.md", "plan.md", "implementation.md"));
-        var pieces = PiecesOfWork.Build(reading, _ => null, [Card(ACard, SessionLifecycle.Running)], []);
+        ProjectFileReading reading = WriteOne(_folder, pipeline, Files("spec.md", "plan.md", "implementation.md"));
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, [Card(ACard, SessionLifecycle.Running)], []);
 
         Assert.That(WaitsOf(reading, pieces).Select(wait => wait.Kind), Does.Contain(WaitKind.AcceptSpec));
     }
@@ -119,10 +119,10 @@ public class SpecWaitsWithNoPipelineTests
     {
         // 2.3 reported version b241816 in its tab; the spec then changed, and the board would have asked him to confirm
         // an acceptance of text no longer on disk.
-        var reading = WriteOne(_folder, "feature", Files("spec.md"));
-        var stale = new ReportedAcceptance(OneProject, APiece, "0000000older", ACard, ACard, "Accept", DateTimeOffset.UnixEpoch);
+        ProjectFileReading reading = WriteOne(_folder, "feature", Files("spec.md"));
+        ReportedAcceptance stale = new ReportedAcceptance(OneProject, APiece, "0000000older", ACard, ACard, "Accept", DateTimeOffset.UnixEpoch);
 
-        var pieces = PiecesOfWork.WithReports(PiecesOfWork.Build(reading, _ => null, [Card(ACard)], []), reading, [stale]);
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.WithReports(PiecesOfWork.Build(reading, _ => null, [Card(ACard)], []), reading, [stale]);
 
         Assert.Multiple(() =>
         {
@@ -134,11 +134,11 @@ public class SpecWaitsWithNoPipelineTests
     [Test]
     public void AnAcceptanceReportedForTheVersionOnDisk_WaitsForYourConfirmation()
     {
-        var reading = WriteOne(_folder, "feature", Files("spec.md"));
-        var current = new ReportedAcceptance(OneProject, APiece, reading.Artefacts[APiece].SpecHash!, ACard, ACard, "Accept",
+        ProjectFileReading reading = WriteOne(_folder, "feature", Files("spec.md"));
+        ReportedAcceptance current = new ReportedAcceptance(OneProject, APiece, reading.Artefacts[APiece].SpecHash!, ACard, ACard, "Accept",
             DateTimeOffset.UnixEpoch);
 
-        var pieces = PiecesOfWork.WithReports(PiecesOfWork.Build(reading, _ => null, [Card(ACard)], []), reading, [current]);
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.WithReports(PiecesOfWork.Build(reading, _ => null, [Card(ACard)], []), reading, [current]);
 
         Assert.That(WaitsOf(reading, pieces).Single().Kind, Is.EqualTo(WaitKind.ConfirmAcceptance));
     }

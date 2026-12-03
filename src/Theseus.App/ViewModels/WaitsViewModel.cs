@@ -1,9 +1,9 @@
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The Waits window (1.6b, spec accepted 2026-11-28): today's questions, each with its answers on its own row; those
+/// The Waits window: today's questions, each with its answers on its own row; those
 /// asked for a later phase under a folded Later; and what others settle under Waiting on others. A list of questions, not
-/// of items, so it has no ticks and no command bar: each question needs its own answer (Nigel, 2026-11-27).
+/// of items, so it has no ticks and no command bar: each question needs its own answer.
 /// </summary>
 /// <param name="ProjectTitle">The project's title.</param>
 /// <param name="Today">What the owner is asked now.</param>

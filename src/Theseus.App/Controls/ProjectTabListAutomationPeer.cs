@@ -2,7 +2,7 @@ using System.Windows.Automation.Peers;
 
 namespace Theseus.App.Controls;
 
-/// <summary>A <see cref="ProjectTabList"/>'s peer: a tab control whose items are tab items, keeping the list box's selection pattern (Nigel, 2026-11-28).</summary>
+/// <summary>A <see cref="ProjectTabList"/>'s peer: a tab control whose items are tab items, keeping the list box's selection pattern.</summary>
 public sealed class ProjectTabListAutomationPeer(ProjectTabList owner) : ListBoxAutomationPeer(owner)
 {
     /// <inheritdoc />

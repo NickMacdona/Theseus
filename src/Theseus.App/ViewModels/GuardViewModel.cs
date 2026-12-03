@@ -5,7 +5,7 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// One guard in Options, Guards: its installed state, Install, Undo, and a missing hook entry added once its exact change
-/// is shown (verifier-runs brief step 3, Nigel 2026-11-22; every shipped guard, guards-ship-with-theseus, 2026-11-26).
+/// is shown.
 /// Each acts at once.
 /// </summary>
 public sealed class GuardViewModel : ObservableObject

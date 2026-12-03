@@ -2,7 +2,7 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// A project the owner closed or archived, kept in Theseus's settings and never in project.md, which sessions write
-/// (archive-a-project, 2026-11-26). It holds what the close changed, so Reopen undoes exactly that and nothing else: the
+/// . It holds what the close changed, so Reopen undoes exactly that and nothing else: the
 /// duties it paused, whether the overnight queue was on, and the cards it archived. Its records are never moved.
 /// </summary>
 /// <param name="Kind">Closed or archived.</param>

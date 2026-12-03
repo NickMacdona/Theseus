@@ -10,15 +10,15 @@ public static class OkLabConverter
     /// <exception cref="FormatException">The value is not a six-digit hex colour.</exception>
     public static OkLabColour FromHex(string hex)
     {
-        var value = Normalise(hex);
+        string value = Normalise(hex);
 
-        var r = ToLinear(Channel(value, 0));
-        var g = ToLinear(Channel(value, 2));
-        var b = ToLinear(Channel(value, 4));
+        double r = ToLinear(Channel(value, 0));
+        double g = ToLinear(Channel(value, 2));
+        double b = ToLinear(Channel(value, 4));
 
-        var longWave = Math.Cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-        var mediumWave = Math.Cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-        var shortWave = Math.Cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+        double longWave = Math.Cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+        double mediumWave = Math.Cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+        double shortWave = Math.Cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
 
         return new OkLabColour(
             0.2104542553 * longWave + 0.7936177850 * mediumWave - 0.0040720468 * shortWave,
@@ -29,9 +29,9 @@ public static class OkLabConverter
     /// <summary>Euclidean distance in OKLab, a perceptually uniform measure of how different two colours look.</summary>
     public static double Distance(OkLabColour first, OkLabColour second)
     {
-        var deltaL = first.L - second.L;
-        var deltaA = first.A - second.A;
-        var deltaB = first.B - second.B;
+        double deltaL = first.L - second.L;
+        double deltaA = first.A - second.A;
+        double deltaB = first.B - second.B;
 
         return Math.Sqrt(deltaL * deltaL + deltaA * deltaA + deltaB * deltaB);
     }
@@ -43,7 +43,7 @@ public static class OkLabConverter
             throw new FormatException("A colour is required.");
         }
 
-        var value = hex.Trim();
+        string value = hex.Trim();
         if (value.StartsWith('#'))
         {
             value = value[1..];

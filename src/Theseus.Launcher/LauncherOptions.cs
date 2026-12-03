@@ -16,7 +16,7 @@ public sealed record LauncherOptions(string PipeName, string Ticket)
         string? pipe = null;
         string? ticket = null;
 
-        for (var i = 0; i + 1 < args.Count; i += 2)
+        for (int i = 0; i + 1 < args.Count; i += 2)
         {
             switch (args[i])
             {

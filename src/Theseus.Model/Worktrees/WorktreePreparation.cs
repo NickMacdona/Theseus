@@ -28,10 +28,10 @@ public sealed record WorktreePreparation(IReadOnlyList<PreparedRepo> Repos, stri
                 return null;
             }
 
-            var parts = new List<string>();
-            var made = Repos.Count(repo => repo.Kind == WorktreeKind.Made);
-            var adopted = Repos.Count(repo => repo.Kind == WorktreeKind.Adopted);
-            var inPlace = Repos.Where(repo => repo.Kind == WorktreeKind.InPlace).ToList();
+            List<string> parts = new List<string>();
+            int made = Repos.Count(repo => repo.Kind == WorktreeKind.Made);
+            int adopted = Repos.Count(repo => repo.Kind == WorktreeKind.Adopted);
+            List<PreparedRepo> inPlace = Repos.Where(repo => repo.Kind == WorktreeKind.InPlace).ToList();
 
             if (made > 0)
             {
@@ -61,7 +61,7 @@ public sealed record WorktreePreparation(IReadOnlyList<PreparedRepo> Repos, stri
                 return null;
             }
 
-            var lines = Repos.Select(repo => repo.Kind switch
+            IEnumerable<string> lines = Repos.Select(repo => repo.Kind switch
             {
                 WorktreeKind.Made => $"- {repo.Repo}: {repo.Folder}, on {repo.Branch} (Theseus made this worktree for this start)",
                 WorktreeKind.Adopted => $"- {repo.Repo}: {repo.Folder}, on {repo.Branch} (already there)",

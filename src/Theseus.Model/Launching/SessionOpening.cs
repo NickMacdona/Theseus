@@ -43,16 +43,16 @@ public static class SessionOpening
     {
         ArgumentNullException.ThrowIfNull(workstream);
 
-        var local = resumedAtUtc.ToLocalTime();
-        var line = $"{ResumedPrefix}{local:HH:mm} on {local:yyyy-MM-dd}. Your context is intact; carry on where you left off.";
-        var own = workstream.EveryStartPrompt?.Replace(HandoffPlaceholder, handoffPath, StringComparison.Ordinal);
+        DateTimeOffset local = resumedAtUtc.ToLocalTime();
+        string line = $"{ResumedPrefix}{local:HH:mm} on {local:yyyy-MM-dd}. Your context is intact; carry on where you left off.";
+        string? own = workstream.EveryStartPrompt?.Replace(HandoffPlaceholder, handoffPath, StringComparison.Ordinal);
 
         return SessionPrompt.Compose(line, SessionPrompt.Compose(related, SessionPrompt.Compose(own, workstream.StartInstruction)));
     }
 
     /// <summary>
     /// Whether this workstream has been worked before. Never for a verifier or a scenario writer: each of its runs is opened
-    /// with its own prompt rather than told to continue (Nigel, 2026-11-25).
+    /// with its own prompt rather than told to continue.
     /// </summary>
     public static bool HasHistory(Workstream workstream, bool handoffExists)
     {
@@ -84,7 +84,7 @@ public static class SessionOpening
     {
         ArgumentNullException.ThrowIfNull(workstream);
 
-        var identity = WorkstreamIdentity.For(workstream, handoffPath, planPath, identityTemplate);
+        string identity = WorkstreamIdentity.For(workstream, handoffPath, planPath, identityTemplate);
 
         if (!hasHistory)
         {
@@ -92,11 +92,11 @@ public static class SessionOpening
                 workstream.StartInstruction);
         }
 
-        var body = string.IsNullOrWhiteSpace(continuePrompt)
+        string body = string.IsNullOrWhiteSpace(continuePrompt)
             ? DefaultContinuePrompt
             : continuePrompt.Trim();
 
-        var continuation = body.Replace(HandoffPlaceholder, handoffPath, StringComparison.Ordinal);
+        string continuation = body.Replace(HandoffPlaceholder, handoffPath, StringComparison.Ordinal);
 
         if (!handoffExists)
         {
@@ -116,7 +116,7 @@ public static class SessionOpening
     private static string Compose(string identity, string? preamble, string? body, string? related,
         string? everyStart, string handoffPath, string? instruction)
     {
-        var own = everyStart?.Replace(HandoffPlaceholder, handoffPath, StringComparison.Ordinal);
+        string? own = everyStart?.Replace(HandoffPlaceholder, handoffPath, StringComparison.Ordinal);
 
         return SessionPrompt.Compose(identity, SessionPrompt.Compose(preamble,
             SessionPrompt.Compose(body, SessionPrompt.Compose(related, SessionPrompt.Compose(own, instruction)))));

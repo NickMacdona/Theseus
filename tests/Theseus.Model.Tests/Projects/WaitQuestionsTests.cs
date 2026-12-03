@@ -13,9 +13,9 @@ public class WaitQuestionsTests
     // One wait of every kind, worded as Theseus raises it, with the internal words the raisers use today.
     private static IEnumerable<WaitItem> EveryKind()
     {
-        var since = new DateTimeOffset(2026, 11, 27, 8, 14, 0, TimeSpan.Zero);
+        DateTimeOffset since = new DateTimeOffset(2026, 11, 27, 8, 14, 0, TimeSpan.Zero);
 
-        foreach (var kind in Enum.GetValues<WaitKind>().Where(kind => kind != WaitKind.Delivering))
+        foreach (WaitKind kind in Enum.GetValues<WaitKind>().Where(kind => kind != WaitKind.Delivering))
         {
             yield return new WaitItem(kind, "Its holdout scenarios are not written, so the verifier cannot run; its breaker tripped.", ["piece"])
             {
@@ -36,7 +36,7 @@ public class WaitQuestionsTests
     [TestCaseSource(nameof(EveryKind))]
     public void EveryKind_IsAQuestion_WithAtLeastOneAnswer_EachSayingWhatHappensNext(WaitItem item)
     {
-        var question = WaitQuestions.For(item)!;
+        WaitQuestion question = WaitQuestions.For(item)!;
 
         Assert.That(question.Question, Does.EndWith("?"), item.Kind.ToString());
         Assert.That(question.Answers, Is.Not.Empty);
@@ -46,7 +46,7 @@ public class WaitQuestionsTests
     [TestCaseSource(nameof(EveryKind))]
     public void NoWait_UsesATheseusWord_WithoutItsPlainMeaning(WaitItem item)
     {
-        var question = WaitQuestions.For(item)!;
+        WaitQuestion question = WaitQuestions.For(item)!;
 
         Assert.That(PlainWords.Unexplained(question.Question), Is.Empty, item.Kind.ToString());
         Assert.That(PlainWords.Unexplained(question.Why), Is.Empty, item.Kind.ToString());
@@ -58,7 +58,7 @@ public class WaitQuestionsTests
     [Test]
     public void NoButton_IsAGenericVerb()
     {
-        var labels = EveryKind().SelectMany(item => WaitQuestions.For(item)!.Answers).Select(answer => answer.Label).ToList();
+        List<string> labels = EveryKind().SelectMany(item => WaitQuestions.For(item)!.Answers).Select(answer => answer.Label).ToList();
 
         Assert.That(labels, Has.None.EqualTo("Respond…").And.None.EqualTo("Mark done").And.None.EqualTo("Focus").And.None.EqualTo("OK")
             .And.None.EqualTo("Independent check…").And.None.EqualTo("Options…"));
@@ -73,7 +73,7 @@ public class WaitQuestionsTests
     [Test]
     public void APause_IsSaidPlainly_AndOffersToRunAgainOrStayPaused()
     {
-        var question = WaitQuestions.For(EveryKind().Single(item => item.Kind == WaitKind.ResetBreaker))!;
+        WaitQuestion question = WaitQuestions.For(EveryKind().Single(item => item.Kind == WaitKind.ResetBreaker))!;
 
         Assert.That(question.Question, Does.Contain("was paused after several runs in a row with no progress, to save time and money"));
         Assert.That(question.Answers.Select(answer => answer.Label), Is.EqualTo(new[] { "Let it run again", "Leave it paused" }));
@@ -83,7 +83,7 @@ public class WaitQuestionsTests
     [Test]
     public void ASessionsQuestion_OffersEachOption_AsAnAnswer_ThenOwnWords()
     {
-        var question = WaitQuestions.For(EveryKind().Single(item => item.Kind == WaitKind.Answer))!;
+        WaitQuestion question = WaitQuestions.For(EveryKind().Single(item => item.Kind == WaitKind.Answer))!;
 
         Assert.That(question.Answers.Select(answer => answer.Label),
             Is.EqualTo(new[] { "Answer: A scratch harness in %TEMP%", "Answer: I sign in", WaitQuestions.OwnWordsLabel }));
@@ -93,7 +93,7 @@ public class WaitQuestionsTests
     [Test]
     public void APromptInATerminal_OffersTheTerminal()
     {
-        var question = WaitQuestions.For(new WaitItem(WaitKind.Answer, "Waits at a prompt", []) { InTerminal = true, Subject = "Auth" })!;
+        WaitQuestion question = WaitQuestions.For(new WaitItem(WaitKind.Answer, "Waits at a prompt", []) { InTerminal = true, Subject = "Auth" })!;
 
         Assert.That((question.Question, question.Answers.Single().Action),
             Is.EqualTo(("Auth is waiting for you in its terminal. Go there?", WaitAnswerAction.GoToTerminal)));
@@ -102,7 +102,7 @@ public class WaitQuestionsTests
     [Test]
     public void AnOlderAskWithNoOptions_IsAnsweredInOwnWords_OrPutOff()
     {
-        var question = WaitQuestions.For(new WaitItem(WaitKind.Decide, "A night to run it (objective 2.4).", [])
+        WaitQuestion question = WaitQuestions.For(new WaitItem(WaitKind.Decide, "A night to run it (objective 2.4).", [])
         {
             Ask = "A night to run it",
             Question = "A night to run it",
@@ -116,7 +116,7 @@ public class WaitQuestionsTests
     [Test]
     public void AnAskAlreadyHeldForLater_IsNotOfferedNotNowAgain_AndSaysWhenItIsAsked()
     {
-        var question = WaitQuestions.For(new WaitItem(WaitKind.Decide, "x", []) { Question = "When should it start?", Options = ["Now"], LaterPhase = 5, NextPhase = 2 })!;
+        WaitQuestion question = WaitQuestions.For(new WaitItem(WaitKind.Decide, "x", []) { Question = "When should it start?", Options = ["Now"], LaterPhase = 5, NextPhase = 2 })!;
 
         Assert.That(question.Answers.Select(answer => answer.Action), Has.No.Member(WaitAnswerAction.NotNow));
         Assert.That(question.Why, Does.Contain("Asked for when phase 5 starts."));
@@ -135,7 +135,7 @@ public class WaitQuestionsTests
     [Test]
     public void AWriterYouPaused_OffersLeaveItPaused_OnceItsPauseHasATime()
     {
-        var question = WaitQuestions.For(new WaitItem(WaitKind.CheckCannotRun, "x", [])
+        WaitQuestion question = WaitQuestions.For(new WaitItem(WaitKind.CheckCannotRun, "x", [])
         {
             CheckBlock = CheckBlock.WriterPaused,
             Subject = "Auth",
@@ -149,7 +149,7 @@ public class WaitQuestionsTests
     [Test]
     public void Explain_PutsTheMeaningAfterTheFirstUse_AndLeavesAnExplainedTextAlone()
     {
-        var explained = PlainWords.Explain("Its breaker tripped; the breaker stays.");
+        string explained = PlainWords.Explain("Its breaker tripped; the breaker stays.");
 
         Assert.That(explained, Is.EqualTo("Its breaker (paused after several runs in a row with no progress, to save time and money) tripped; the breaker stays."));
         Assert.That(PlainWords.Explain(explained), Is.EqualTo(explained));
@@ -159,7 +159,7 @@ public class WaitQuestionsTests
     [Test]
     public void ATerminalWait_SaysWhatHoldsIt_NotTheBoardsStatusLine()
     {
-        var item = new WaitItem(WaitKind.Answer, "Auth needs your permission to use Bash; answer it in its tab.", ["piece"])
+        WaitItem item = new WaitItem(WaitKind.Answer, "Auth needs your permission to use Bash; answer it in its tab.", ["piece"])
         {
             CardKey = "card",
             Subject = "Auth",
@@ -167,7 +167,7 @@ public class WaitQuestionsTests
             Prompt = "It needs your permission to use Bash.",
         };
 
-        var question = WaitQuestions.For(item)!;
+        WaitQuestion question = WaitQuestions.For(item)!;
 
         Assert.That(question.Why, Is.EqualTo("It needs your permission to use Bash. It does nothing until you answer there."));
     }
@@ -175,7 +175,7 @@ public class WaitQuestionsTests
     [Test]
     public void ATerminalWait_WithNoPromptKnown_SaysOnlyThatItWaits()
     {
-        var item = new WaitItem(WaitKind.Answer, "Auth: You; it does nothing until you answer.", ["piece"]) { Subject = "Auth", InTerminal = true };
+        WaitItem item = new WaitItem(WaitKind.Answer, "Auth: You; it does nothing until you answer.", ["piece"]) { Subject = "Auth", InTerminal = true };
 
         Assert.That(WaitQuestions.For(item)!.Why, Is.EqualTo("It does nothing until you answer there."));
     }
@@ -183,13 +183,13 @@ public class WaitQuestionsTests
     [Test]
     public void AReportWait_SaysWhatWaitsOnIt_NotHowToConfirmItOnTheBoard()
     {
-        var item = new WaitItem(WaitKind.ConfirmReport, "Auth reported back: read it and confirm it on the board, which lets its objective's criteria be ticked.", ["piece"])
+        WaitItem item = new WaitItem(WaitKind.ConfirmReport, "Auth reported back: read it and confirm it on the board, which lets its objective's criteria be ticked.", ["piece"])
         {
             CardKey = "card",
             Subject = "Auth",
         };
 
-        var why = WaitQuestions.For(item)!.Why;
+        string why = WaitQuestions.For(item)!.Why;
 
         Assert.That(why, Is.EqualTo("Nothing it reports is ticked off until you accept or reject it."));
         Assert.That(why, Does.Not.Contain("on the board"));

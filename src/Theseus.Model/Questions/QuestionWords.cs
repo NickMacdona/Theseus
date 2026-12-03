@@ -52,7 +52,7 @@ public static class QuestionWords
     {
         ArgumentNullException.ThrowIfNull(question);
 
-        var lines = new List<string> { Card(question) };
+        List<string> lines = new List<string> { Card(question) };
 
         if (question.Options.Count > 0)
         {

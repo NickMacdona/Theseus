@@ -19,8 +19,8 @@ public static class StrayLaunchers
         ArgumentNullException.ThrowIfNull(running);
         ArgumentException.ThrowIfNullOrWhiteSpace(launcherRoot);
 
-        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(launcherRoot)) + Path.DirectorySeparatorChar;
-        var current = Path.TrimEndingDirectorySeparator(Path.GetFullPath(currentKit)) + Path.DirectorySeparatorChar;
+        string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(launcherRoot)) + Path.DirectorySeparatorChar;
+        string current = Path.TrimEndingDirectorySeparator(Path.GetFullPath(currentKit)) + Path.DirectorySeparatorChar;
 
         return
         [

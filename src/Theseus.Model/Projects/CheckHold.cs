@@ -39,14 +39,14 @@ public static class CheckHold
             };
         }
 
-        var unnamed = waiting.Where(piece => !isNamed(piece)).ToList();
+        List<PieceOfWork> unnamed = waiting.Where(piece => !isNamed(piece)).ToList();
 
         if (writer is null || !writerHeld || unnamed.Count == 0)
         {
             return null;
         }
 
-        var them = unnamed.Count == 1 ? "it" : "them";
+        string them = unnamed.Count == 1 ? "it" : "them";
         IReadOnlyList<string> pieces = [.. unnamed.Select(piece => piece.Name)];
 
         return writer.Breaker is { } trip

@@ -6,7 +6,7 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// Finds the current result block in an evidence.md: the last fenced block tagged <c>theseus-evidence</c>, holding JSON
-/// (method/project.md, from the evidence-block proposal as answered on 2026-11-20).
+/// .
 /// </summary>
 public static partial class EvidenceBlockReader
 {
@@ -18,14 +18,14 @@ public static partial class EvidenceBlockReader
             return null;
         }
 
-        var blocks = Block().Matches(evidenceText.Replace("\r\n", "\n", StringComparison.Ordinal));
+        MatchCollection blocks = Block().Matches(evidenceText.Replace("\r\n", "\n", StringComparison.Ordinal));
 
         if (blocks.Count == 0)
         {
             return null;
         }
 
-        var json = blocks[^1].Groups["json"].Value;
+        string json = blocks[^1].Groups["json"].Value;
 
         try
         {
@@ -34,7 +34,7 @@ public static partial class EvidenceBlockReader
                 return new EvidenceBlock(null, "the last theseus-evidence block is not a JSON object", []);
             }
 
-            var gates = block["gates"] is JsonArray claims
+            List<EvidenceGateClaim> gates = block["gates"] is JsonArray claims
                 ? claims.OfType<JsonObject>()
                     .Select(claim => new EvidenceGateClaim(Text(claim["gate"]) ?? string.Empty, Text(claim["accepted"])))
                     .ToList()
@@ -51,7 +51,7 @@ public static partial class EvidenceBlockReader
     }
 
     private static string? Text(JsonNode? node) =>
-        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+        node is JsonValue value && value.TryGetValue<string>(out string? text) ? text : null;
 
     [GeneratedRegex(@"^[ \t]*```[ \t]*theseus-evidence[ \t]*\n(?<json>.*?)^[ \t]*```[ \t]*$", RegexOptions.Multiline | RegexOptions.Singleline)]
     private static partial Regex Block();

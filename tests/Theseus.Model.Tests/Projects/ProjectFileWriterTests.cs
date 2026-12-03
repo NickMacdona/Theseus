@@ -22,7 +22,7 @@ public class ProjectFileWriterTests
     [Test]
     public void AnEdit_IsWritten_WhenTheFileIsAsRead()
     {
-        var path = _projects.Write("a-project/project.md", TestProjectsFolder.ProjectText("A project", body: TestProjectsFolder.OneObjective()));
+        string path = _projects.Write("a-project/project.md", TestProjectsFolder.ProjectText("A project", body: TestProjectsFolder.OneObjective()));
 
         ProjectFileWriter.Apply(ReadOne(), text => ProjectFileEditor.RenameObjective(text, "0.1", "Renamed"));
 
@@ -32,8 +32,8 @@ public class ProjectFileWriterTests
     [Test]
     public void AnEdit_IsRefused_WhenASessionChangedTheFileSinceItWasRead()
     {
-        var path = _projects.Write("a-project/project.md", TestProjectsFolder.ProjectText("A project", body: TestProjectsFolder.OneObjective()));
-        var read = ReadOne();
+        string path = _projects.Write("a-project/project.md", TestProjectsFolder.ProjectText("A project", body: TestProjectsFolder.OneObjective()));
+        ProjectFileReading read = ReadOne();
         File.AppendAllText(path, "A session's line.\n");
 
         Assert.Throws<ProjectEditRefusedException>(() => ProjectFileWriter.Apply(read, text => ProjectFileEditor.RenameObjective(text, "0.1", "Renamed")));
@@ -43,7 +43,7 @@ public class ProjectFileWriterTests
     [Test]
     public void AFileWithAByteOrderMark_KeepsIt()
     {
-        var path = _projects.Write("a-project/project.md", string.Empty);
+        string path = _projects.Write("a-project/project.md", string.Empty);
         File.WriteAllText(path, TestProjectsFolder.ProjectText("A project", body: TestProjectsFolder.OneObjective()), new System.Text.UTF8Encoding(true));
 
         ProjectFileWriter.Apply(ReadOne(), text => ProjectFileEditor.RenameObjective(text, "0.1", "Renamed"));

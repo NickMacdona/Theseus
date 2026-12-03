@@ -11,8 +11,8 @@ public class WorkstreamLaunchPlannerTests
     [Test]
     public void Plan_PutsNothingButThePipeAndTicketOnTheTerminalCommandLine()
     {
-        var argv = Plan().TerminalArguments;
-        var separator = argv.ToList().IndexOf("--");
+        IReadOnlyList<string> argv = Plan().TerminalArguments;
+        int separator = argv.ToList().IndexOf("--");
 
         Assert.That(argv.Skip(separator + 1),
             Is.EqualTo(new[]
@@ -24,7 +24,7 @@ public class WorkstreamLaunchPlannerTests
     [Test]
     public void Plan_CarriesThePromptInTheTicketWhereTheTerminalCannotMangleIt()
     {
-        var plan = Plan(opening: "Resolve the conflicts; then stop.");
+        WorkstreamLaunchPlan plan = Plan(opening: "Resolve the conflicts; then stop.");
 
         Assert.That(plan.Ticket.Spec.Prompt, Is.EqualTo("Resolve the conflicts; then stop."));
         Assert.That(plan.TerminalArguments, Has.None.Contains("Resolve"));
@@ -33,7 +33,7 @@ public class WorkstreamLaunchPlannerTests
     [Test]
     public void Plan_EscapesTheSemicolonInATabTitleSoOneTabOpensRatherThanTwo()
     {
-        var plan = Plan(title: "LEDGER; contact forms");
+        WorkstreamLaunchPlan plan = Plan(title: "LEDGER; contact forms");
 
         Assert.That(plan.TerminalArguments.ToList()[plan.TerminalArguments.ToList().IndexOf("--title") + 1],
             Is.EqualTo(@"LEDGER\; contact forms"));
@@ -42,7 +42,7 @@ public class WorkstreamLaunchPlannerTests
     [Test]
     public void Plan_TargetsTheNamedWindowAndTheWorkstreamColour()
     {
-        var argv = Plan().TerminalArguments.ToList();
+        List<string> argv = Plan().TerminalArguments.ToList();
 
         Assert.That(argv[argv.IndexOf("-w") + 1], Is.EqualTo("theseus"));
         Assert.That(argv[argv.IndexOf("--tabColor") + 1], Is.EqualTo("#C0392B"));
@@ -52,7 +52,7 @@ public class WorkstreamLaunchPlannerTests
     [Test]
     public void Plan_MintsAnIdentityOnAFirstRun()
     {
-        var plan = Plan();
+        WorkstreamLaunchPlan plan = Plan();
 
         Assert.That(plan.Ticket.Spec.Mode, Is.EqualTo(LaunchMode.FirstRun));
         Assert.That(plan.Ticket.Spec.SessionId, Is.EqualTo("session-1"));
@@ -61,7 +61,7 @@ public class WorkstreamLaunchPlannerTests
     [Test]
     public void Plan_ResumesTheSameIdentityWhenAskedTo()
     {
-        var plan = Plan(mode: LaunchMode.Resume);
+        WorkstreamLaunchPlan plan = Plan(mode: LaunchMode.Resume);
 
         Assert.That(plan.Ticket.Spec.Mode, Is.EqualTo(LaunchMode.Resume));
     }
@@ -83,7 +83,7 @@ public class WorkstreamLaunchPlannerTests
     [Test]
     public void Plan_CarriesTheOpeningARemintWouldNeedAlongsideTheResumeLine()
     {
-        var plan = Plan(mode: LaunchMode.Resume, opening: "Resumed at 08:02.", openingIfReminted: "Read the handoff.");
+        WorkstreamLaunchPlan plan = Plan(mode: LaunchMode.Resume, opening: "Resumed at 08:02.", openingIfReminted: "Read the handoff.");
 
         Assert.That(plan.Ticket.Spec.Prompt, Is.EqualTo("Resumed at 08:02."));
         Assert.That(plan.Ticket.Spec.PromptIfReminted, Is.EqualTo("Read the handoff."));
@@ -102,12 +102,12 @@ public class WorkstreamLaunchPlannerTests
         string opening = "Carry on.",
         string? openingIfReminted = null)
     {
-        var workstream = new Workstream("contact-forms", title, "#C0392B", ColorIsManual: true,
+        Workstream workstream = new Workstream("contact-forms", title, "#C0392B", ColorIsManual: true,
             @"C:\work\repo", [@"C:\work\repo\features\contact-forms"], prompt, 1, "Today",
             IsBlocked: false, ReopenTomorrow: true, IsArchived: false, LastSessionId: null,
             [], null, DateTimeOffset.UtcNow);
 
-        var request = new WorkstreamLaunchRequest(workstream, "abc123", "session-1", mode,
+        WorkstreamLaunchRequest request = new WorkstreamLaunchRequest(workstream, "abc123", "session-1", mode,
             @"C:\Users\dev\.local\bin\claude.exe",
             @"C:\Program Files\WindowsApps\WindowsTerminal.exe",
             @"C:\dev\git\Theseus\Theseus.Launcher.exe",
@@ -118,7 +118,7 @@ public class WorkstreamLaunchPlannerTests
     [Test]
     public void Plan_CarriesTheOpeningItWasGivenWithoutRewritingIt()
     {
-        var opening = $"House rules.{Environment.NewLine}{Environment.NewLine}Carry on.";
+        string opening = $"House rules.{Environment.NewLine}{Environment.NewLine}Carry on.";
 
         Assert.That(Plan(opening: opening).Ticket.Spec.Prompt, Is.EqualTo(opening));
     }

@@ -28,7 +28,7 @@ public class StartSelectionTests
     [Test]
     public void ForCards_StartsNothingThatWasNotChosen()
     {
-        var paused = Workstream("harbor", "Paused");
+        Workstream paused = Workstream("harbor", "Paused");
 
         Assert.That(
             StartSelection.ForCards([Workstream("job-queue", "In progress")], Columns,
@@ -53,7 +53,7 @@ public class StartSelectionTests
     [Test]
     public void ForCards_StartsInLaneOrderThenBoardOrderSoTabsOpenInTheOrderYouWorkThem()
     {
-        var workstreams = new[]
+        Workstream[] workstreams = new[]
         {
             Workstream("second", "New", order: 2),
             Workstream("third", "In progress", order: 1),
@@ -68,7 +68,7 @@ public class StartSelectionTests
     [Test]
     public void ForCards_SkipsAWorkstreamWhoseSessionIsAlreadyRunning()
     {
-        var workstreams = new[]
+        Workstream[] workstreams = new[]
         {
             Workstream("contact-forms", "New") with { LastSessionId = SessionId },
             Workstream("job-queue", "New"),
@@ -83,7 +83,7 @@ public class StartSelectionTests
     [Test]
     public void ForCards_StartsAWorkstreamWhoseLastSessionHasSinceEnded()
     {
-        var workstreams = new[] { Workstream("contact-forms", "New") with { LastSessionId = SessionId } };
+        Workstream[] workstreams = new[] { Workstream("contact-forms", "New") with { LastSessionId = SessionId } };
 
         Assert.That(
             StartSelection.ForCards(workstreams, Columns, SessionRegistrySnapshot.Empty),
@@ -93,7 +93,7 @@ public class StartSelectionTests
     [Test]
     public void ForCards_SkipsArchivedWorkstreams()
     {
-        var workstreams = new[] { Workstream("retired", "New") with { IsArchived = true } };
+        Workstream[] workstreams = new[] { Workstream("retired", "New") with { IsArchived = true } };
 
         Assert.That(
             StartSelection.ForCards(workstreams, Columns, SessionRegistrySnapshot.Empty), Is.Empty);
@@ -102,7 +102,7 @@ public class StartSelectionTests
     [Test]
     public void ForCards_SkipsAWorkstreamWithNoPromptBecauseThereIsNothingToOpenWith()
     {
-        var workstreams = new[] { Workstream("empty", "New") with { Prompt = "  " } };
+        Workstream[] workstreams = new[] { Workstream("empty", "New") with { Prompt = "  " } };
 
         Assert.That(
             StartSelection.ForCards(workstreams, Columns, SessionRegistrySnapshot.Empty), Is.Empty);
@@ -127,7 +127,7 @@ public class StartSelectionTests
     [Test]
     public void IsEligible_RefusesAWorkstreamThatIsAlreadyLive()
     {
-        var workstream = Workstream("contact-forms", "New") with { LastSessionId = SessionId };
+        Workstream workstream = Workstream("contact-forms", "New") with { LastSessionId = SessionId };
 
         Assert.That(StartSelection.IsEligible(workstream, Live(SessionId)), Is.False);
     }

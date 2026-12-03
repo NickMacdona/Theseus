@@ -3,7 +3,7 @@ using Theseus.Model.Links;
 namespace Theseus.Tests.Links;
 
 /// <summary>
-/// How a holdout scenario names the work it checks (Nigel, 2026-11-23, A2): a line "Checks: <slug>, <slug>", read by
+/// How a holdout scenario names the work it checks: a line "Checks: <slug>, <slug>", read by
 /// Theseus itself, never by a session. Before this one folder's scenarios judged every build in it, so BYM's verifiers
 /// ran Theseus's scenarios.
 /// </summary>

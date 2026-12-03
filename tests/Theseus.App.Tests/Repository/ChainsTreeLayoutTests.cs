@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Xml.Linq;
@@ -13,7 +14,7 @@ namespace Theseus.Tests.Repository;
 /// <summary>
 /// The Chains panel's tree, laid out as the board lays it out: the tree's own markup from MainWindow.xaml, in the grid
 /// that gives it the panel's height, at the panel's width. A title wider than the panel made the tree's own horizontal
-/// scrollbar appear inside the tree's height and cover its bottom row (Nigel, 2026-11-19). Checked against what is laid
+/// scrollbar appear inside the tree's height and cover its bottom row. Checked against what is laid
 /// out, not against the markup (method rule P11).
 /// </summary>
 [TestFixture]
@@ -26,26 +27,26 @@ public class ChainsTreeLayoutTests
     [Test]
     public void ALongTitle_DoesNotCoverTheTreesBottomRow()
     {
-        var tree = LaidOut(
+        TreeView tree = LaidOut(
             Node("A very long workstream title that is a good deal wider than the chains panel ever is", Node("Its follow-on")),
             Node("Another chain"));
 
-        var lastRow = Descendants<TreeViewItem>(tree).Last();
-        var rowBottom = lastRow.TranslatePoint(new Point(0, lastRow.ActualHeight), tree).Y;
+        TreeViewItem lastRow = Descendants<TreeViewItem>(tree).Last();
+        double rowBottom = lastRow.TranslatePoint(new Point(0, lastRow.ActualHeight), tree).Y;
 
-        var scroller = Descendants<ScrollViewer>(tree).First();
+        ScrollViewer scroller = Descendants<ScrollViewer>(tree).First();
         TestContext.Out.WriteLine(
             $"tree {tree.ActualWidth:0.#}x{tree.ActualHeight:0.#}; viewport {scroller.ViewportWidth:0.#}x{scroller.ViewportHeight:0.#}; "
             + $"extent {scroller.ExtentWidth:0.#}x{scroller.ExtentHeight:0.#}; horizontal bar {scroller.ComputedHorizontalScrollBarVisibility}; "
             + $"style {scroller.Style?.TargetType?.Name ?? "default"}; last row ends at {rowBottom:0.#}");
 
-        foreach (var bar in Descendants<System.Windows.Controls.Primitives.ScrollBar>(tree))
+        foreach (ScrollBar bar in Descendants<System.Windows.Controls.Primitives.ScrollBar>(tree))
         {
             TestContext.Out.WriteLine(
                 $"  bar {bar.Orientation} {bar.Visibility} {bar.ActualWidth:0.#}x{bar.ActualHeight:0.#} at y {bar.TranslatePoint(new Point(0, 0), tree).Y:0.#}");
         }
 
-        var covering = Descendants<System.Windows.Controls.Primitives.ScrollBar>(tree)
+        List<double> covering = Descendants<System.Windows.Controls.Primitives.ScrollBar>(tree)
             .Where(bar => bar.Orientation == Orientation.Horizontal && bar.Visibility == Visibility.Visible && bar.ActualHeight > 0)
             .Select(bar => bar.TranslatePoint(new Point(0, 0), tree).Y)
             .Where(barTop => barTop < rowBottom - 0.5)
@@ -57,7 +58,7 @@ public class ChainsTreeLayoutTests
 
     private static TreeView LaidOut(params ChainNodeViewModel[] roots)
     {
-        var host = (Border)XamlReader.Parse(PanelMarkup());
+        Border host = (Border)XamlReader.Parse(PanelMarkup());
         host.DataContext = new Board(new Chains(new ObservableCollection<ChainNodeViewModel>(roots)));
         host.Width = PanelContentWidth;
         host.Height = 600;
@@ -73,15 +74,15 @@ public class ChainsTreeLayoutTests
     // declared as App.xaml declares them.
     private static string PanelMarkup()
     {
-        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
-        var tree = window.Descendants(Presentation + "TreeView")
+        XDocument window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
+        XElement tree = window.Descendants(Presentation + "TreeView")
             .Single(element => (string?)element.Attribute("ItemsSource") == "{Binding Chains.Roots}");
         tree.Attribute("PreviewMouseWheel")?.Remove(); // a code-behind handler, which a parsed fragment cannot hold
 
         // The board runs under WPF's Fluent theme (ThemeApplier sets ThemeMode), whose scroll viewers lay their bars
         // over the content; the classic template gives the bar its own row, which is why the bug does not show
         // without it.
-        var host = new XElement(Presentation + "Border",
+        XElement host = new XElement(Presentation + "Border",
             new XAttribute(XNamespace.Xmlns + "converters", "clr-namespace:Theseus.App.Converters;assembly=Theseus"),
             new XAttribute(XNamespace.Xmlns + "controls", "clr-namespace:Theseus.App.Controls"),
             new XAttribute(XNamespace.Xmlns + "x", "http://schemas.microsoft.com/winfx/2006/xaml"),
@@ -105,10 +106,10 @@ public class ChainsTreeLayoutTests
 
     private static ChainNodeViewModel Node(string title, params ChainNodeViewModel[] children)
     {
-        var node = new ChainNodeViewModel(title.Replace(' ', '-'), title, "#C0392B", "Ready", IsReady: true,
+        ChainNodeViewModel node = new ChainNodeViewModel(title.Replace(' ', '-'), title, "#C0392B", "Ready", IsReady: true,
             string.Empty, string.Empty, new Command(_ => { }));
 
-        foreach (var child in children)
+        foreach (ChainNodeViewModel child in children)
         {
             node.Children.Add(child);
         }
@@ -119,16 +120,16 @@ public class ChainsTreeLayoutTests
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

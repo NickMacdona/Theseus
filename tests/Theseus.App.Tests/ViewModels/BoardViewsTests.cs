@@ -5,7 +5,7 @@ using Theseus.Model.Settings;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// View > Columns by and Rows by (Option E, Nigel 2026-10-30): the same cards, grouped by stage or by
+/// View > Columns by and Rows by: the same cards, grouped by stage or by
 /// what their sessions are doing, and by area, project, chain or not at all.
 /// </summary>
 [TestFixture]
@@ -14,7 +14,7 @@ public class BoardViewsTests
     [Test]
     public void RowsByProject_GroupsCardsByTheirFolder()
     {
-        var fixture = new BoardFixture()
+        BoardFixture fixture = new BoardFixture()
             .With("theseus-ui", folder: @"C:\dev\git\Theseus")
             .With("theseus-docs", "In progress", "Dev", @"C:\dev\git\Theseus")
             .With("tailhawk", folder: @"C:\dev\git\TailHawk");
@@ -34,7 +34,7 @@ public class BoardViewsTests
     [Test]
     public void ColumnsBySessionState_FollowsTheSessionsOnRegroup()
     {
-        var fixture = new BoardFixture().With("busy").With("quiet").With("finished", "Done");
+        BoardFixture fixture = new BoardFixture().With("busy").With("quiet").With("finished", "Done");
         fixture.Board.Refresh();
         fixture.Board.ColumnsBy = BoardColumnsBy.SessionState;
 
@@ -55,7 +55,7 @@ public class BoardViewsTests
     [Test]
     public void RowsByChain_NamesEachChainAfterItsFirstCard()
     {
-        var fixture = new BoardFixture().With("analysis").With("design").With("loner");
+        BoardFixture fixture = new BoardFixture().With("analysis").With("design").With("loner");
         fixture.Board.ChainOf = key => key is "analysis" or "design" ? "analysis" : null;
         fixture.Board.Refresh();
 
@@ -68,7 +68,7 @@ public class BoardViewsTests
     [Test]
     public void RowsByNone_PutsEverythingInOneRow()
     {
-        var fixture = new BoardFixture().With("one", area: "Research").With("two", area: "Dev");
+        BoardFixture fixture = new BoardFixture().With("one", area: "Research").With("two", area: "Dev");
         fixture.Board.Refresh();
 
         fixture.Board.RowsBy = BoardRowsBy.None;
@@ -79,7 +79,7 @@ public class BoardViewsTests
     [Test]
     public void Folds_AreKeptPerViewAndComeBackWithIt()
     {
-        var fixture = new BoardFixture().With("one", folder: @"C:\dev\git\Theseus");
+        BoardFixture fixture = new BoardFixture().With("one", folder: @"C:\dev\git\Theseus");
         fixture.Board.Refresh();
         fixture.Board.ToggleRow(fixture.Board.Rows.Single(row => row.Area == "Dev"));
 
@@ -98,7 +98,7 @@ public class BoardViewsTests
     [Test]
     public void Dragging_OnlyMovesStagesAndOnlyChangesAreasWhenRowsAreAreas()
     {
-        var fixture = new BoardFixture().With("one", "New", "Research", @"C:\dev\git\Theseus");
+        BoardFixture fixture = new BoardFixture().With("one", "New", "Research", @"C:\dev\git\Theseus");
         fixture.Board.Refresh();
         fixture.Board.RowsBy = BoardRowsBy.Project;
 
@@ -117,7 +117,7 @@ public class BoardViewsTests
     [Test]
     public void TheMenuTicksFollowTheView()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
         fixture.Board.Refresh();
 
         fixture.Board.RowsByChain = true;

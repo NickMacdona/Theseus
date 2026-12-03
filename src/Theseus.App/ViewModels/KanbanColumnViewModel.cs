@@ -128,7 +128,7 @@ public sealed class KanbanColumnViewModel : ObservableObject
 
     private bool Apply(double width)
     {
-        var clamped = KanbanLayout.Clamp(width);
+        double clamped = KanbanLayout.Clamp(width);
 
         if (clamped == _openWidth && !_isCollapsed)
         {

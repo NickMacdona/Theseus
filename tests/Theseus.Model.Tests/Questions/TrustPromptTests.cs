@@ -12,7 +12,7 @@ public class TrustPromptTests
     [Test]
     public void ALaunchIntoAnUntrustedFolder_NotYetRegistered_WaitsForTheOwner()
     {
-        var prompt = TrustPrompt.For(SessionId, isRegistered: false, launchInFlight: true, ["E:/work/new/Repo"], Nine);
+        PermissionPrompt? prompt = TrustPrompt.For(SessionId, isRegistered: false, launchInFlight: true, ["E:/work/new/Repo"], Nine);
 
         Assert.That(prompt, Is.Not.Null);
         Assert.That(QuestionWords.Card(prompt!), Is.EqualTo("Needs you to trust E:/work/new/Repo before it starts"));

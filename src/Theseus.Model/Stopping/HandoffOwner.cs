@@ -18,17 +18,17 @@ public static class HandoffOwner
     {
         ArgumentNullException.ThrowIfNull(sharers);
 
-        var stem = Path.GetFileNameWithoutExtension(file);
-        var prefix = Prefixes.FirstOrDefault(candidate => stem.StartsWith(candidate, StringComparison.OrdinalIgnoreCase));
+        string stem = Path.GetFileNameWithoutExtension(file);
+        string? prefix = Prefixes.FirstOrDefault(candidate => stem.StartsWith(candidate, StringComparison.OrdinalIgnoreCase));
 
         if (prefix is null)
         {
             return null;
         }
 
-        var name = stem[prefix.Length..];
+        string name = stem[prefix.Length..];
 
-        var owners = sharers
+        List<(string Key, string Title)> owners = sharers
             .Where(sharer => string.Equals(sharer.Key, name, StringComparison.OrdinalIgnoreCase)
                              || (!string.IsNullOrWhiteSpace(sharer.Title)
                                  && string.Equals(WorkstreamKey.FromTitle(sharer.Title), name, StringComparison.OrdinalIgnoreCase)))

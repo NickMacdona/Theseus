@@ -11,27 +11,27 @@ public static class ChainRoots
     {
         ArgumentNullException.ThrowIfNull(links);
 
-        var handOvers = links.Where(link => link.IsActive && link.Kind == LinkKind.HandsOver).ToList();
-        var parentOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        List<Link> handOvers = links.Where(link => link.IsActive && link.Kind == LinkKind.HandsOver).ToList();
+        Dictionary<string, string> parentOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var link in handOvers)
+        foreach (Link? link in handOvers)
         {
             parentOf.TryAdd(link.To, link.From);
         }
 
-        var roots = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> roots = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var key in handOvers.SelectMany(link => new[] { link.From, link.To }))
+        foreach (string? key in handOvers.SelectMany(link => new[] { link.From, link.To }))
         {
             if (roots.ContainsKey(key))
             {
                 continue;
             }
 
-            var root = key;
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root };
+            string root = key;
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root };
 
-            while (parentOf.TryGetValue(root, out var parent) && seen.Add(parent))
+            while (parentOf.TryGetValue(root, out string? parent) && seen.Add(parent))
             {
                 root = parent;
             }

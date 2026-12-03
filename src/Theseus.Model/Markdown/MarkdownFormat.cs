@@ -13,8 +13,8 @@ public static partial class MarkdownFormat
     public static MarkdownChange Apply(MarkdownAction action, string text, int selectionStart, int selectionLength)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var start = Math.Clamp(selectionStart, 0, text.Length);
-        var length = Math.Clamp(selectionLength, 0, text.Length - start);
+        int start = Math.Clamp(selectionStart, 0, text.Length);
+        int length = Math.Clamp(selectionLength, 0, text.Length - start);
 
         return action switch
         {
@@ -46,15 +46,15 @@ public static partial class MarkdownFormat
     // Around the selection, or a placeholder selected when there is none; off again when the selection is already wrapped.
     private static MarkdownChange Wrap(string text, int start, int length, string mark, string placeholder)
     {
-        var selected = text.Substring(start, length);
+        string selected = text.Substring(start, length);
 
         // A selected **word** is bold, not italic wrapped in asterisks, so Italic wraps it rather than unwrapping one star.
-        var isBoldForItalic = mark == "*" && selected.StartsWith("**", StringComparison.Ordinal) && !selected.StartsWith("***", StringComparison.Ordinal);
+        bool isBoldForItalic = mark == "*" && selected.StartsWith("**", StringComparison.Ordinal) && !selected.StartsWith("***", StringComparison.Ordinal);
 
         if (!isBoldForItalic && length >= mark.Length * 2 && selected.StartsWith(mark, StringComparison.Ordinal)
             && selected.EndsWith(mark, StringComparison.Ordinal))
         {
-            var inner = selected[mark.Length..^mark.Length];
+            string inner = selected[mark.Length..^mark.Length];
 
             return new MarkdownChange(start, length, inner, start, inner.Length);
         }
@@ -67,7 +67,7 @@ public static partial class MarkdownFormat
             return new MarkdownChange(start - mark.Length, length + (mark.Length * 2), selected, start - mark.Length, length);
         }
 
-        var body = length == 0 ? placeholder : selected;
+        string body = length == 0 ? placeholder : selected;
 
         return new MarkdownChange(start, length, mark + body + mark, start + mark.Length, body.Length);
     }
@@ -75,12 +75,12 @@ public static partial class MarkdownFormat
     private static MarkdownChange Fence(string text, int start, int length)
     {
         // In the text's own line ending; a selection of whole lines keeps its last line ending after the closing fence.
-        var newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var whole = text.Substring(start, length);
-        var selected = whole.TrimEnd('\n', '\r');
-        var after = whole[selected.Length..];
-        var before = start > 0 && text[start - 1] != '\n' ? newline : string.Empty;
-        var replacement = $"{before}```{newline}{selected}{newline}```{after}";
+        string newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        string whole = text.Substring(start, length);
+        string selected = whole.TrimEnd('\n', '\r');
+        string after = whole[selected.Length..];
+        string before = start > 0 && text[start - 1] != '\n' ? newline : string.Empty;
+        string replacement = $"{before}```{newline}{selected}{newline}```{after}";
 
         return new MarkdownChange(start, length, replacement, start + before.Length + 3 + newline.Length, selected.Length);
     }
@@ -96,7 +96,7 @@ public static partial class MarkdownFormat
             return new MarkdownChange(start, 0, $"[{label}]({address})", start + 1, label.Length);
         }
 
-        var selected = text.Substring(start, length);
+        string selected = text.Substring(start, length);
 
         // A selected address becomes the link's address, with its text to type; any other selection is the text.
         if (selected.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || selected.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
@@ -112,21 +112,21 @@ public static partial class MarkdownFormat
     // Every line the selection touches gets the mark at its start, after its indent; if every one has it already, it comes off.
     private static MarkdownChange Lines(string text, int start, int length, Func<int, string> mark, Regex existing)
     {
-        var lineStart = start == 0 ? 0 : text.LastIndexOf('\n', start - 1) + 1;
-        var lastPoint = length > 0 && text[start + length - 1] == '\n' ? start + length - 1 : start + length;
-        var lineEnd = text.IndexOf('\n', lastPoint) is var newline and >= 0 ? newline : text.Length;
+        int lineStart = start == 0 ? 0 : text.LastIndexOf('\n', start - 1) + 1;
+        int lastPoint = length > 0 && text[start + length - 1] == '\n' ? start + length - 1 : start + length;
+        int lineEnd = text.IndexOf('\n', lastPoint) is var newline and >= 0 ? newline : text.Length;
 
         // A text box types \r\n: the line ends before its \r, so the caret stays on the line (review of PR 5, finding 2).
         if (lineEnd > lineStart && text[lineEnd - 1] == '\r')
         {
             lineEnd--;
         }
-        var block = text[lineStart..lineEnd];
-        var lines = block.Split('\n');
-        var marked = lines.All(line => line.Trim().Length == 0 || existing.IsMatch(line)) && lines.Any(line => existing.IsMatch(line));
-        var number = 0;
+        string block = text[lineStart..lineEnd];
+        string[] lines = block.Split('\n');
+        bool marked = lines.All(line => line.Trim().Length == 0 || existing.IsMatch(line)) && lines.Any(line => existing.IsMatch(line));
+        int number = 0;
 
-        var changed = lines.Select(line =>
+        IEnumerable<string> changed = lines.Select(line =>
         {
             if (marked)
             {
@@ -138,12 +138,12 @@ public static partial class MarkdownFormat
                 return line;
             }
 
-            var indent = line.Length - line.TrimStart().Length;
-            var bare = AnyMark().Replace(line[indent..], string.Empty, 1);
+            int indent = line.Length - line.TrimStart().Length;
+            string bare = AnyMark().Replace(line[indent..], string.Empty, 1);
 
             return line[..indent] + mark(number++) + bare;
         });
-        var replacement = string.Join("\n", changed);
+        string replacement = string.Join("\n", changed);
 
         return length == 0 && lines.Length == 1
             ? new MarkdownChange(lineStart, block.Length, replacement, lineStart + replacement.Length, 0)

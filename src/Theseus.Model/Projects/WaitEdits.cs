@@ -1,7 +1,7 @@
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// What the owner's actions on a criterion's ask write to project.md (project-view-scale, git-22 for Nigel, 2026-11-24):
+/// What the owner's actions on a criterion's ask write to project.md:
 /// the ask taken off each criterion it covers, its other asks kept, or the ask moved to someone else. Each criterion is
 /// found again by objective, place and text, and refused when the file no longer reads as shown.
 /// </summary>
@@ -39,14 +39,14 @@ public static class WaitEdits
     {
         ArgumentNullException.ThrowIfNull(criteria);
 
-        foreach (var criterion in criteria)
+        foreach (WaitCriterion criterion in criteria)
         {
-            var file = ProjectFileReader.Read("project", text).File
+            ProjectFile file = ProjectFileReader.Read("project", text).File
                        ?? throw new ProjectEditRefusedException("the project file does not read");
-            var objective = file.Objectives.FirstOrDefault(each => each.Number == criterion.Objective)
+            ProjectObjective objective = file.Objectives.FirstOrDefault(each => each.Number == criterion.Objective)
                             ?? throw new ProjectEditRefusedException($"objective {criterion.Objective} is not in the file");
-            var asks = objective.Criteria.ElementAtOrDefault(criterion.Index)?.Waiting?.Asks.ToList() ?? [];
-            var at = asks.FindIndex(criterion.Is);
+            List<WaitingAsk> asks = objective.Criteria.ElementAtOrDefault(criterion.Index)?.Waiting?.Asks.ToList() ?? [];
+            int at = asks.FindIndex(criterion.Is);
 
             if (at < 0)
             {

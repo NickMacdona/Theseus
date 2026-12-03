@@ -13,7 +13,7 @@ using static Theseus.Tests.Projects.ClarityFixtures;
 namespace Theseus.Tests.Windows;
 
 /// <summary>
-/// Two banners as WPF builds them from the app's own markup (Nigel, 2026-11-27, 1.3e): the project view's change banner and
+/// Two banners as WPF builds them from the app's own markup: the project view's change banner and
 /// the board's filtered line hold their text in selectable boxes, and their Copy takes all of it. Set
 /// THESEUS_BANNER_SCREENSHOTS to a folder to keep pictures of the change banner, for the record of the change.
 /// </summary>

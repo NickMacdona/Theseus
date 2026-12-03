@@ -26,18 +26,18 @@ public class RecordsWindowLayoutTests
     [Test]
     public void TheCommands_AreOneBarAtTheTop_AboveTheDocument()
     {
-        var model = new RecordsViewModel(Named(BymPieces(_folder), "bym-mcp-identity"), "Plan", _ => { });
-        var window = new RecordsWindow(model);
-        var content = (FrameworkElement)window.Content;
+        RecordsViewModel model = new RecordsViewModel(Named(BymPieces(_folder), "bym-mcp-identity"), "Plan", _ => { });
+        RecordsWindow window = new RecordsWindow(model);
+        FrameworkElement content = (FrameworkElement)window.Content;
         content.Measure(new Size(1000, 720));
         content.Arrange(new Rect(0, 0, 1000, 720));
         content.UpdateLayout();
         double Top(string name) => ((FrameworkElement)window.FindName(name)).TranslatePoint(new Point(0, 0), content).Y;
-        var entries = Top("Entries");
+        double entries = Top("Entries");
 
         Assert.Multiple(() =>
         {
-            foreach (var name in new[] { "PreviewTab", "SourceTab", "OpenInEditor", "OpenFolder" })
+            foreach (string? name in new[] { "PreviewTab", "SourceTab", "OpenInEditor", "OpenFolder" })
             {
                 Assert.That(Top(name), Is.LessThan(entries), $"{name} is above the document");
             }

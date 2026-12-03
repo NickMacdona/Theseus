@@ -31,7 +31,7 @@ public class RunLogTests
     [Test]
     public void Append_RoundTripsARunThroughDisk()
     {
-        var run = Run("contact-forms");
+        SessionRun run = Run("contact-forms");
 
         _log.Append(run);
 
@@ -62,7 +62,7 @@ public class RunLogTests
     public void Append_NeverRewritesWhatIsAlreadyOnDisk()
     {
         _log.Append(Run("contact-forms"));
-        var first = File.ReadAllLines(_path)[0];
+        string first = File.ReadAllLines(_path)[0];
 
         _log.Append(Run("job-queue"));
 
@@ -91,7 +91,7 @@ public class RunLogTests
             EndedUtc = new DateTimeOffset(2026, 8, 26, 17, 40, 0, TimeSpan.Zero),
         });
 
-        var run = _log.Read().Single();
+        SessionRun run = _log.Read().Single();
         Assert.That(run.LaunchMode, Is.EqualTo(SessionLaunchMode.RemintedAfterResumeFailure));
         Assert.That(run.ExitReason, Is.EqualTo(SessionExitReason.CrashedOrKilled));
         Assert.That(run.ExitCode, Is.EqualTo(137));
@@ -109,7 +109,7 @@ public class RunLogTests
     [Test]
     public void Append_CreatesTheDirectoryOnFirstUse()
     {
-        var nested = Path.Combine(_directory, "Theseus", "runs.jsonl");
+        string nested = Path.Combine(_directory, "Theseus", "runs.jsonl");
         new RunLog(nested).Append(Run("contact-forms"));
 
         Assert.That(File.Exists(nested), Is.True);
@@ -125,10 +125,10 @@ public class RunLogTests
     [Test]
     public void AppendEnd_LeavesTheStartLineExactlyAsItWasWritten()
     {
-        var run = Run();
+        SessionRun run = Run();
         _log.Append(run);
 
-        var afterStart = File.ReadAllLines(_path)[0];
+        string afterStart = File.ReadAllLines(_path)[0];
 
         _log.AppendEnd(new RunEnd(run.Id, DateTimeOffset.UtcNow, 0, SessionExitReason.ClosedCleanly));
 
@@ -139,13 +139,13 @@ public class RunLogTests
     [Test]
     public void Read_FoldsAnEndingOntoTheRunItBelongsTo()
     {
-        var run = Run();
-        var ended = DateTimeOffset.UtcNow;
+        SessionRun run = Run();
+        DateTimeOffset ended = DateTimeOffset.UtcNow;
 
         _log.Append(run);
         _log.AppendEnd(new RunEnd(run.Id, ended, 0, SessionExitReason.ClosedCleanly));
 
-        var read = _log.Read().Single();
+        SessionRun read = _log.Read().Single();
 
         Assert.That(read.EndedUtc, Is.EqualTo(ended));
         Assert.That(read.ExitCode, Is.Zero);
@@ -156,7 +156,7 @@ public class RunLogTests
     [Test]
     public void Read_KeepsTheFirstEndingWhenARunIsEndedTwice()
     {
-        var run = Run();
+        SessionRun run = Run();
         _log.Append(run);
         _log.AppendEnd(new RunEnd(run.Id, DateTimeOffset.UtcNow, 0, SessionExitReason.ClosedCleanly));
         _log.AppendEnd(new RunEnd(run.Id, DateTimeOffset.UtcNow, null, SessionExitReason.CrashedOrKilled));
@@ -168,7 +168,7 @@ public class RunLogTests
     [Test]
     public void Read_FoldsAnEndingThatWasWrittenBeforeItsStartLine()
     {
-        var run = Run();
+        SessionRun run = Run();
 
         _log.AppendEnd(new RunEnd(run.Id, DateTimeOffset.UtcNow, 0, SessionExitReason.ClosedCleanly));
         _log.Append(run);
@@ -181,7 +181,7 @@ public class RunLogTests
     {
         _log.Append(Run());
 
-        var read = _log.Read().Single();
+        SessionRun read = _log.Read().Single();
 
         Assert.That(read.HasEnded, Is.False);
         Assert.That(read.Duration, Is.Null);
@@ -190,11 +190,11 @@ public class RunLogTests
     [Test]
     public void Read_ReportsARunEndedWhileTheseusWasDownAsFinishedWithNoDuration()
     {
-        var run = Run();
+        SessionRun run = Run();
         _log.Append(run);
         _log.AppendEnd(new RunEnd(run.Id, null, null, SessionExitReason.TheseusWasDown));
 
-        var read = _log.Read().Single();
+        SessionRun read = _log.Read().Single();
 
         Assert.That(read.HasEnded, Is.True, "it must not be mistaken for a run still going");
         Assert.That(read.EndedUtc, Is.Null, "no time was observed, so none is invented");
@@ -234,7 +234,7 @@ public class RunLogTests
     {
         _log.Append(Run());
 
-        using var reader = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using FileStream reader = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 
         Assert.DoesNotThrow(() => _log.Append(Run()),
             "an append that throws on the dispatcher thread takes the window down with it");
@@ -244,7 +244,7 @@ public class RunLogTests
     [Test]
     public void Append_DropsTheLineRatherThanTheWindowWhenTheFileCannotBeWrittenAtAll()
     {
-        using var holder = new FileStream(Path.Combine(_directory, "held"), FileMode.Create,
+        using FileStream holder = new FileStream(Path.Combine(_directory, "held"), FileMode.Create,
             FileAccess.Write, FileShare.None);
 
         Assert.DoesNotThrow(() => new RunLog(Path.Combine(_directory, "held")).Append(Run()));

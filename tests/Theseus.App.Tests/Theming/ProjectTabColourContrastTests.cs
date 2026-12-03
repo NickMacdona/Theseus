@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows.Media;
+using System.Xml.Linq;
 using Theseus.Model.Colour;
 
 namespace Theseus.Tests.Theming;
@@ -19,14 +20,14 @@ public class ProjectTabColourContrastTests
 
     private static IEnumerable<TestCaseData> Fills()
     {
-        foreach (var file in Themes)
+        foreach (string file in Themes)
         {
-            foreach (var colour in ProjectColourPalette.All)
+            foreach (string colour in ProjectColourPalette.All)
             {
                 yield return new TestCaseData(file, colour).SetName($"{file}, {colour}");
             }
 
-            var neutral = ThemeFiles.Colours(file)["ProjectTabNeutralBrush"].ToString(CultureInfo.InvariantCulture);
+            string neutral = ThemeFiles.Colours(file)["ProjectTabNeutralBrush"].ToString(CultureInfo.InvariantCulture);
             yield return new TestCaseData(file, neutral).SetName($"{file}, All projects");
         }
     }
@@ -34,7 +35,7 @@ public class ProjectTabColourContrastTests
     [TestCaseSource(nameof(Fills))]
     public void TheOpenTabsWords_ReachAA_OnItsSolidColour(string file, string colour)
     {
-        var colours = ThemeFiles.Colours(file);
+        Dictionary<string, Color> colours = ThemeFiles.Colours(file);
 
         Assert.That(ThemeFiles.Contrast(colours["ProjectTabOpenTextBrush"], ThemeFiles.Parse(colour)), Is.GreaterThanOrEqualTo(Required));
     }
@@ -42,8 +43,8 @@ public class ProjectTabColourContrastTests
     [TestCaseSource(nameof(Fills))]
     public void AClosedTabsWords_ReachAA_OnItsTint_AndUnderThePointer(string file, string colour)
     {
-        var colours = ThemeFiles.Colours(file);
-        var text = colours["ProjectTabTextBrush"];
+        Dictionary<string, Color> colours = ThemeFiles.Colours(file);
+        Color text = colours["ProjectTabTextBrush"];
 
         Assert.Multiple(() =>
         {
@@ -55,10 +56,10 @@ public class ProjectTabColourContrastTests
     [TestCaseSource(nameof(Fills))]
     public void TheOpenTab_AClosedTab_AndTheBand_AreThreeColours(string file, string colour)
     {
-        var band = ThemeFiles.Colours(file)["ProjectTabRowBrush"];
-        var open = ThemeFiles.Parse(colour);
-        var closed = Tint(file, colour, "ProjectTabTintOpacity");
-        var hover = Tint(file, colour, "ProjectTabHoverOpacity");
+        Color band = ThemeFiles.Colours(file)["ProjectTabRowBrush"];
+        Color open = ThemeFiles.Parse(colour);
+        Color closed = Tint(file, colour, "ProjectTabTintOpacity");
+        Color hover = Tint(file, colour, "ProjectTabHoverOpacity");
 
         Assert.That(new[] { band, open, closed, hover }.Distinct().Count(), Is.EqualTo(4), "band, open, closed and pointer differ");
     }
@@ -66,7 +67,7 @@ public class ProjectTabColourContrastTests
     [Test]
     public void TheTints_FollowTerminal_ThirtyPercentClosed_DeeperUnderThePointer_SolidOpen()
     {
-        foreach (var file in Themes)
+        foreach (string file in Themes)
         {
             Assert.That((Number(file, "ProjectTabTintOpacity"), Number(file, "ProjectTabHoverOpacity"), Number(file, "ProjectTabOpenOpacity")),
                 Is.EqualTo((0.3, 0.45, 1.0)), file);
@@ -77,11 +78,11 @@ public class ProjectTabColourContrastTests
     public void UnderAContrastTheme_NoProjectColourIsDrawn_AndTheOpenTabTakesTheHighlightPair()
     {
         const string file = "StateColours.HighContrast.xaml";
-        var entries = ThemeFiles.Entries(file);
+        Dictionary<string, XElement> entries = ThemeFiles.Entries(file);
 
         Assert.Multiple(() =>
         {
-            foreach (var key in new[] { "ProjectTabTintOpacity", "ProjectTabHoverOpacity", "ProjectTabOpenOpacity" })
+            foreach (string? key in new[] { "ProjectTabTintOpacity", "ProjectTabHoverOpacity", "ProjectTabOpenOpacity" })
             {
                 Assert.That(Number(file, key), Is.Zero, key);
             }
@@ -108,8 +109,8 @@ public class ProjectTabColourContrastTests
     // A tab's fill as drawn: its colour at the theme's opacity, over the tab row's band.
     private static Color Tint(string file, string colour, string opacityKey)
     {
-        var solid = ThemeFiles.Parse(colour);
-        var alpha = (byte)Math.Round(Number(file, opacityKey) * 255);
+        Color solid = ThemeFiles.Parse(colour);
+        byte alpha = (byte)Math.Round(Number(file, opacityKey) * 255);
 
         return ThemeFiles.Over(Color.FromArgb(alpha, solid.R, solid.G, solid.B), ThemeFiles.Colours(file)["ProjectTabRowBrush"]);
     }

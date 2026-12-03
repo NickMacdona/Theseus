@@ -31,7 +31,7 @@ public class ProjectRunnerTests
         _board = new BoardFixture();
         _settings = new MemorySettingsStore();
 
-        foreach (var (card, _) in BuildYourMarketCards)
+        foreach ((string? card, string _) in BuildYourMarketCards)
         {
             _board.With(card);
         }
@@ -70,7 +70,7 @@ public class ProjectRunnerTests
     /// <summary>The project card as the shell fills it on a refresh, with its run state read from the settings.</summary>
     private ProjectCardViewModel Project(params string[] running)
     {
-        var project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
+        ProjectCardViewModel project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
         ProjectCardFace.Fill(project, Pieces(running), _settings.Read().ProjectRunStates.GetValueOrDefault(BuildYourMarket));
 
         return project;
@@ -90,7 +90,7 @@ public class ProjectRunnerTests
     {
         Runner().Stop(Project(Host, Config));
 
-        var reopened = Project();
+        ProjectCardViewModel reopened = Project();
 
         Assert.That(reopened.IsStopped, Is.True);
         Assert.That(reopened.StartPlan!.Keys, Is.EquivalentTo(new[] { Host, Config }));
@@ -106,7 +106,7 @@ public class ProjectRunnerTests
     public void ACardOfTheRunStateThatCannotStart_IsSkipped_AndNamedInTheStatusBar()
     {
         Runner().Stop(Project(Host, Config));
-        var project = Project(Host);
+        ProjectCardViewModel project = Project(Host);
 
         Runner().Start(project);
 
@@ -118,9 +118,9 @@ public class ProjectRunnerTests
     public void StartSelected_ActsOnAProjectAsAWhole_AndOnACardItCoversOnce()
     {
         Runner().Stop(Project(Host));
-        var project = Project();
-        var covered = _board.Card(Host)!.Workstream;
-        var adHoc = _board.With("ad-hoc").Board;
+        ProjectCardViewModel project = Project();
+        Workstream covered = _board.Card(Host)!.Workstream;
+        BoardViewModel adHoc = _board.With("ad-hoc").Board;
         adHoc.Refresh();
 
         Runner().StartSelected([covered, _board.Card("ad-hoc")!.Workstream], [project]);
@@ -131,10 +131,10 @@ public class ProjectRunnerTests
     [Test]
     public void StopSelected_StopsACardInBothOnce_AndRememberRecordsOnlyWhatHasASession()
     {
-        var project = Project(Host);
-        var runner = Runner();
+        ProjectCardViewModel project = Project(Host);
+        ProjectRunner runner = Runner();
 
-        var cards = runner.StopSelected([_board.Card(Host)!], [project]);
+        IReadOnlyList<WorkstreamCardViewModel> cards = runner.StopSelected([_board.Card(Host)!], [project]);
         runner.Remember([project, Project()]);
 
         Assert.That(cards.Select(card => card.Key), Is.EqualTo(new[] { Host }));
@@ -144,7 +144,7 @@ public class ProjectRunnerTests
     [Test]
     public void ANeverStoppedProject_StartsItsFirstCard_WithNothingToForget()
     {
-        var project = Project();
+        ProjectCardViewModel project = Project();
 
         Runner().Start(project);
 
@@ -191,7 +191,7 @@ public class ProjectRunnerTests
     [Test]
     public void AProjectWhoseCardsAreGone_SaysWhyInTheStatusBar()
     {
-        var project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
+        ProjectCardViewModel project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
         ProjectCardFace.Fill(project, BuildYourMarketPieces(_folder, []));
 
         Runner().Start(project);
@@ -203,7 +203,7 @@ public class ProjectRunnerTests
     public void AProjectWithNoWorkstreamRow_MakesItsLead_AndStartsNothingElse()
     {
         List<string> leads = [];
-        var project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
+        ProjectCardViewModel project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
         ProjectCardFace.Fill(project, []);
         ProjectRunner runner = new(_board.Board.Card, _settings, workstreams => _started.AddRange(workstreams.Select(workstream => workstream.Key)),
             _ => { }, _notices.Add, makeLead: made => leads.Add(made.Name));

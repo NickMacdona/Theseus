@@ -5,7 +5,7 @@ namespace Theseus.Tests.Repository;
 
 /// <summary>
 /// A command on a card is in the card's menu as well as on its buttons (rubric R16). Close now was a button only
-/// until the close-step review (S2; Nigel, 2026-11-19).
+/// until the close-step review.
 /// </summary>
 [TestFixture]
 public class CardMenuTests
@@ -15,7 +15,7 @@ public class CardMenuTests
     [Test]
     public void TheCardsMenu_OffersCloseNow_OnlyWhenTheCardOffersIt()
     {
-        var closeNow = CardMenuItems().SingleOrDefault(item => (string?)item.Attribute("Command") == "{Binding CloseNowCommand}");
+        XElement? closeNow = CardMenuItems().SingleOrDefault(item => (string?)item.Attribute("Command") == "{Binding CloseNowCommand}");
 
         Assert.That(closeNow, Is.Not.Null, "the card's context menu has Close now");
         Assert.That((string?)closeNow!.Attribute("Visibility"), Does.Contain("CanCloseNow"),
@@ -24,9 +24,9 @@ public class CardMenuTests
 
     private static IEnumerable<XElement> CardMenuItems()
     {
-        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
+        XDocument window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
 
-        var cardMenu = window.Descendants(Presentation + "ContextMenu")
+        XElement cardMenu = window.Descendants(Presentation + "ContextMenu")
             .Single(menu => menu.Descendants(Presentation + "MenuItem")
                 .Any(item => (string?)item.Attribute("Command") == "{Binding SpawnFollowOnCommand}"));
 

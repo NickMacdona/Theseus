@@ -106,13 +106,13 @@ public sealed class McpHttpServer : IAsyncDisposable
 
     private async Task ServeAsync(HttpListenerContext context)
     {
-        var response = context.Response;
+        HttpListenerResponse response = context.Response;
 
         try
         {
-            var request = context.Request;
-            var path = request.Url?.AbsolutePath ?? string.Empty;
-            var sessionId = path.StartsWith(Path, StringComparison.Ordinal) ? Uri.UnescapeDataString(path[Path.Length..].Trim('/')) : string.Empty;
+            HttpListenerRequest request = context.Request;
+            string path = request.Url?.AbsolutePath ?? string.Empty;
+            string sessionId = path.StartsWith(Path, StringComparison.Ordinal) ? Uri.UnescapeDataString(path[Path.Length..].Trim('/')) : string.Empty;
 
             string? origin = request.Headers["Origin"];
 
@@ -160,7 +160,7 @@ public sealed class McpHttpServer : IAsyncDisposable
                 return;
             }
 
-            var body = await ReadAsync(request).ConfigureAwait(false);
+            string body = await ReadAsync(request).ConfigureAwait(false);
 
             await WriteAsync(response, _handler.Handle(sessionId, body, request.Headers["MCP-Protocol-Version"])).ConfigureAwait(false);
         }
@@ -183,7 +183,7 @@ public sealed class McpHttpServer : IAsyncDisposable
 
     private static async Task<string> ReadAsync(HttpListenerRequest request)
     {
-        using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
+        using StreamReader reader = new StreamReader(request.InputStream, Encoding.UTF8);
 
         return await reader.ReadToEndAsync().ConfigureAwait(false);
     }
@@ -194,7 +194,7 @@ public sealed class McpHttpServer : IAsyncDisposable
 
         if (answer.Body is { } json)
         {
-            var bytes = Encoding.UTF8.GetBytes(json);
+            byte[] bytes = Encoding.UTF8.GetBytes(json);
 
             response.ContentType = "application/json";
             response.ContentLength64 = bytes.Length;

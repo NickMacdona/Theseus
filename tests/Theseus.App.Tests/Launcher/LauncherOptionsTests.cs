@@ -8,7 +8,7 @@ public class LauncherOptionsTests
     [Test]
     public void Parse_ReadsThePipeAndTicket()
     {
-        var options = LauncherOptions.Parse(["--pipe", "Theseus.Launch", "--ticket", "a1b2c3"]);
+        LauncherOptions? options = LauncherOptions.Parse(["--pipe", "Theseus.Launch", "--ticket", "a1b2c3"]);
 
         Assert.That(options!.PipeName, Is.EqualTo("Theseus.Launch"));
         Assert.That(options.Ticket, Is.EqualTo("a1b2c3"));
@@ -17,7 +17,7 @@ public class LauncherOptionsTests
     [Test]
     public void Parse_AcceptsTheArgumentsInEitherOrder()
     {
-        var options = LauncherOptions.Parse(["--ticket", "a1b2c3", "--pipe", "Theseus.Launch"]);
+        LauncherOptions? options = LauncherOptions.Parse(["--ticket", "a1b2c3", "--pipe", "Theseus.Launch"]);
 
         Assert.That(options!.PipeName, Is.EqualTo("Theseus.Launch"));
         Assert.That(options.Ticket, Is.EqualTo("a1b2c3"));

@@ -27,7 +27,7 @@ public class HoldoutGuardInstallationTests
     [Test]
     public void WithNoGuard_ItSaysNotInstalled_AndThatTheHookIsMissing()
     {
-        var state = Installation().State();
+        GuardState state = Installation().State();
 
         Assert.That(state.IsInstalled, Is.False);
         Assert.That(state.HookIsRegistered, Is.False);
@@ -48,11 +48,11 @@ public class HoldoutGuardInstallationTests
     public void Install_CopiesThisTheseussGuard_KeepsTheOldOne_AndChecksItTook()
     {
         RequireNode();
-        var guard = Path.Combine(_config, "bin", "holdout-guard.js");
+        string guard = Path.Combine(_config, "bin", "holdout-guard.js");
         Directory.CreateDirectory(Path.GetDirectoryName(guard)!);
         File.WriteAllText(guard, "// the 18 November guard");
 
-        var outcome = Installation().Install();
+        GuardOutcome outcome = Installation().Install();
 
         Assert.That(outcome.Succeeded, Is.True, outcome.Message);
         Assert.That(File.ReadAllText(guard), Is.EqualTo(GuardCatalog.Holdout.Guard.Text));
@@ -76,11 +76,11 @@ public class HoldoutGuardInstallationTests
     public void TheCheck_FailsAGuardThatRefusesNothing()
     {
         RequireNode();
-        var installation = Installation();
+        GuardInstallation installation = Installation();
         installation.Install();
         File.WriteAllText(installation.State().GuardPath, "process.exit(0);");
 
-        var proof = installation.Prove();
+        GuardOutcome proof = installation.Prove();
 
         Assert.That(proof.Succeeded, Is.False);
         Assert.That(proof.Message, Does.Contain("did not refuse"));
@@ -90,13 +90,13 @@ public class HoldoutGuardInstallationTests
     public void Undo_PutsTheOldCopyBack()
     {
         RequireNode();
-        var guard = Path.Combine(_config, "bin", "holdout-guard.js");
+        string guard = Path.Combine(_config, "bin", "holdout-guard.js");
         Directory.CreateDirectory(Path.GetDirectoryName(guard)!);
         File.WriteAllText(guard, "// the 18 November guard");
-        var installation = Installation();
+        GuardInstallation installation = Installation();
         installation.Install();
 
-        var outcome = installation.Undo();
+        GuardOutcome outcome = installation.Undo();
 
         Assert.That(outcome.Succeeded, Is.True, outcome.Message);
         Assert.That(File.ReadAllText(guard), Is.EqualTo("// the 18 November guard"));
@@ -106,7 +106,7 @@ public class HoldoutGuardInstallationTests
     [Test]
     public void AnOlderGuard_IsOutOfDate_SayingWhenItWasInstalled()
     {
-        var guard = Path.Combine(_config, "bin", "holdout-guard.js");
+        string guard = Path.Combine(_config, "bin", "holdout-guard.js");
         Directory.CreateDirectory(Path.GetDirectoryName(guard)!);
         File.WriteAllText(guard, "// the 18 November guard");
         File.SetLastWriteTime(guard, new DateTime(2026, 11, 18, 12, 58, 0));
@@ -117,7 +117,7 @@ public class HoldoutGuardInstallationTests
     [Test]
     public void TheSameGuardWithOtherLineEndings_IsUpToDate()
     {
-        var guard = Path.Combine(_config, "bin", "holdout-guard.js");
+        string guard = Path.Combine(_config, "bin", "holdout-guard.js");
         Directory.CreateDirectory(Path.GetDirectoryName(guard)!);
         File.WriteAllText(guard, GuardCatalog.Holdout.Guard.Text.Replace("\r\n", "\n", StringComparison.Ordinal));
 
@@ -129,9 +129,9 @@ public class HoldoutGuardInstallationTests
     {
         File.WriteAllText(Path.Combine(_config, "settings.json"),
             """{ "model": "opus", "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "node lock.js" } ] } ] } }""");
-        var installation = Installation();
+        GuardInstallation installation = Installation();
 
-        var change = installation.HookEntryChange();
+        string? change = installation.HookEntryChange();
 
         Assert.That(change, Does.Contain("\"matcher\": \"*\""));
         Assert.That(change, Does.Contain("holdout-guard.js"));
@@ -140,7 +140,7 @@ public class HoldoutGuardInstallationTests
 
         Assert.That(installation.AddHookEntry().Succeeded, Is.True);
 
-        var settings = JsonNode.Parse(File.ReadAllText(Path.Combine(_config, "settings.json")))!;
+        JsonNode settings = JsonNode.Parse(File.ReadAllText(Path.Combine(_config, "settings.json")))!;
         Assert.That(settings["model"]!.GetValue<string>(), Is.EqualTo("opus"));
         Assert.That(settings["hooks"]!["PreToolUse"]!.AsArray(), Has.Count.EqualTo(2));
         Assert.That(File.Exists(Path.Combine(_config, "settings.json.previous")), Is.True);
@@ -161,7 +161,7 @@ public class HoldoutGuardInstallationTests
         const string odd = """{ "hooks": { "PreToolUse": { "matcher": "Bash", "hooks": [ { "type": "command", "command": "node lock.js" } ] } } }""";
         File.WriteAllText(Path.Combine(_config, "settings.json"), odd);
 
-        var outcome = Installation().AddHookEntry();
+        GuardOutcome outcome = Installation().AddHookEntry();
 
         Assert.That(outcome.Succeeded, Is.False, "review of the install, M1: the user's hook was deleted");
         Assert.That(File.ReadAllText(Path.Combine(_config, "settings.json")), Is.EqualTo(odd));
@@ -171,11 +171,11 @@ public class HoldoutGuardInstallationTests
     public void TheSettingsStayReadable_AsTheChangeShownDoes()
     {
         File.WriteAllText(Path.Combine(_config, "settings.json"), """{ "statusLine": "it's café > tea & <cake>" }""");
-        var installation = Installation();
+        GuardInstallation installation = Installation();
 
-        var change = installation.HookEntryChange()!;
+        string change = installation.HookEntryChange()!;
         installation.AddHookEntry();
-        var written = File.ReadAllText(Path.Combine(_config, "settings.json"));
+        string written = File.ReadAllText(Path.Combine(_config, "settings.json"));
 
         Assert.That(change, Does.Contain("2>/dev/null").And.Not.Contain(@"\u00"), "review of the install, M2");
         Assert.That(written, Does.Contain("it's café > tea & <cake>").And.Contain("2>/dev/null").And.Not.Contain(@"\u00"));
@@ -194,10 +194,10 @@ public class HoldoutGuardInstallationTests
     public void InstallingAgainWhenUpToDate_KeepsTheOldCopyForUndo()
     {
         RequireNode();
-        var guard = Path.Combine(_config, "bin", "holdout-guard.js");
+        string guard = Path.Combine(_config, "bin", "holdout-guard.js");
         Directory.CreateDirectory(Path.GetDirectoryName(guard)!);
         File.WriteAllText(guard, "// the 18 November guard");
-        var installation = Installation();
+        GuardInstallation installation = Installation();
 
         installation.Install();
         installation.Install();
@@ -222,7 +222,7 @@ public class HoldoutGuardInstallationTests
     [Test]
     public void AGitBashGuardPath_IsTheWindowsPath()
     {
-        var windows = Path.Combine(_config, "bin", "holdout-guard.js");
+        string windows = Path.Combine(_config, "bin", "holdout-guard.js");
         WriteSettings($"node \"/{char.ToLowerInvariant(windows[0])}{windows[2..].Replace('\\', '/')}\"");
 
         Assert.That(Installation().State().GuardPath, Is.EqualTo(windows), "review of the install, S2");
@@ -239,12 +239,12 @@ public class HoldoutGuardInstallationTests
     [Test]
     public void AGuardRunFromOutsideTheClaudeFolder_IsNotOverwritten()
     {
-        var repoCopy = Path.Combine(_home, "src", "Theseus", "tools", "holdout", "holdout-guard.js");
+        string repoCopy = Path.Combine(_home, "src", "Theseus", "tools", "holdout", "holdout-guard.js");
         Directory.CreateDirectory(Path.GetDirectoryName(repoCopy)!);
         File.WriteAllText(repoCopy, "// tracked in a repo");
         WriteSettings($"node \"{repoCopy.Replace('\\', '/')}\"");
 
-        var outcome = Installation().Install();
+        GuardOutcome outcome = Installation().Install();
 
         Assert.That(outcome.Succeeded, Is.False, "review of the install, S3: it overwrote a file a repo tracks");
         Assert.That(outcome.Message, Does.Contain("outside Claude Code's folder"));
@@ -264,10 +264,10 @@ public class HoldoutGuardInstallationTests
     public void AGuardThatHangs_FailsTheCheck_InsteadOfHangingTheseus()
     {
         RequireNode();
-        var guard = Path.Combine(_home, "hanging.js");
+        string guard = Path.Combine(_home, "hanging.js");
         File.WriteAllText(guard, "setInterval(() => {}, 1000);");
 
-        var proof = HoldoutGuardProof.Run(guard, TimeSpan.FromSeconds(2));
+        GuardOutcome proof = HoldoutGuardProof.Run(guard, TimeSpan.FromSeconds(2));
 
         Assert.That(proof.Succeeded, Is.False, "review of the install, S5");
         Assert.That(proof.Message, Does.Contain("did not answer"));

@@ -1,7 +1,7 @@
 namespace Theseus.Model.Proposals;
 
 /// <summary>
-/// The project a proposing card is in, as <see cref="ProposalCheck"/> needs it (1.4c, Nigel, 2026-11-29): a project card's
+/// The project a proposing card is in, as <see cref="ProposalCheck"/> needs it: a project card's
 /// brief belongs in the project's records folder, and a branch off the project's primary branch is authorised by the
 /// owner's grant, so neither is worth a warning there.
 /// </summary>

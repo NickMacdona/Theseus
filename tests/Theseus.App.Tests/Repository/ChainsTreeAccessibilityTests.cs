@@ -27,13 +27,13 @@ public class ChainsTreeAccessibilityTests
     [Test]
     public void TheSelectedRow_IsHighlighted()
     {
-        var (tree, host) = LaidOut();
-        var row = Descendants<TreeViewItem>(tree).First();
+        (TreeView? tree, Border? host) = LaidOut();
+        TreeViewItem row = Descendants<TreeViewItem>(tree).First();
 
         row.IsSelected = true;
         host.UpdateLayout();
 
-        var highlight = Descendants<Border>(row).First(border => border.Name == "Highlight");
+        Border highlight = Descendants<Border>(row).First(border => border.Name == "Highlight");
         TestContext.Out.WriteLine($"selected {row.IsSelected}; highlight {highlight.Background}");
         Assert.That(highlight.Background, Is.Not.Null.And.Not.EqualTo(Brushes.Transparent),
             "the arrow keys move the selection; without a highlight the keyboard user cannot see where they are");
@@ -42,9 +42,9 @@ public class ChainsTreeAccessibilityTests
     [Test]
     public void TheSelectedRow_CarriesTheAccentSelectionBar()
     {
-        var (tree, host) = LaidOut();
-        var row = Descendants<TreeViewItem>(tree).First();
-        var bar = Descendants<Border>(row).First(border => border.Name == "SelectionBar");
+        (TreeView? tree, Border? host) = LaidOut();
+        TreeViewItem row = Descendants<TreeViewItem>(tree).First();
+        Border bar = Descendants<Border>(row).First(border => border.Name == "SelectionBar");
 
         Assert.That(bar.Visibility, Is.EqualTo(Visibility.Collapsed), "no mark before it is selected");
 
@@ -59,8 +59,8 @@ public class ChainsTreeAccessibilityTests
     [Test]
     public void AnUnselectedRow_IsNotHighlighted()
     {
-        var (tree, _) = LaidOut();
-        var highlight = Descendants<Border>(Descendants<TreeViewItem>(tree).First()).First(border => border.Name == "Highlight");
+        (TreeView? tree, Border _) = LaidOut();
+        Border highlight = Descendants<Border>(Descendants<TreeViewItem>(tree).First()).First(border => border.Name == "Highlight");
 
         Assert.That(highlight.Background is null || highlight.Background == Brushes.Transparent, Is.True);
     }
@@ -68,8 +68,8 @@ public class ChainsTreeAccessibilityTests
     [Test]
     public void TheTitleButton_TellsAScreenReaderWhatItDoes()
     {
-        var (tree, _) = LaidOut();
-        var button = Descendants<Button>(tree).First(each => each.Content is TextBlock);
+        (TreeView? tree, Border _) = LaidOut();
+        Button button = Descendants<Button>(tree).First(each => each.Content is TextBlock);
 
         Assert.That(UIElementAutomationPeer.CreatePeerForElement(button).GetHelpText(), Is.EqualTo("Open this card's details"),
             "a tooltip that is not a string gives a screen reader nothing");
@@ -79,7 +79,7 @@ public class ChainsTreeAccessibilityTests
     public void ARow_IsNamedByItsTitle_NotByItsRecord()
     {
         // A record's ToString read "ChainNodeViewModel { Key = one, ... }" to a screen reader (E11, W50, G170).
-        var (tree, _) = LaidOut();
+        (TreeView? tree, Border _) = LaidOut();
         string name = UIElementAutomationPeer.CreatePeerForElement(Descendants<TreeViewItem>(tree).First()).GetName();
 
         Assert.That(name, Is.EqualTo("One, stopped"), "its title and its state's word (chains-panel-at-scale criterion 12)");
@@ -89,10 +89,10 @@ public class ChainsTreeAccessibilityTests
 
     private static (TreeView Tree, Border Host) LaidOut()
     {
-        var node = new ChainNodeViewModel("one", "One", "#C0392B", "waiting", IsReady: false, string.Empty, string.Empty,
+        ChainNodeViewModel node = new ChainNodeViewModel("one", "One", "#C0392B", "waiting", IsReady: false, string.Empty, string.Empty,
             new Command(_ => { }));
 
-        var host = (Border)XamlReader.Parse(PanelMarkup());
+        Border host = (Border)XamlReader.Parse(PanelMarkup());
         host.DataContext = new Board(new Chains(new ObservableCollection<ChainNodeViewModel>([node])));
         host.Width = PanelContentWidth;
         host.Height = 600;
@@ -105,8 +105,8 @@ public class ChainsTreeAccessibilityTests
 
     private static string PanelMarkup()
     {
-        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
-        var tree = window.Descendants(Presentation + "TreeView")
+        XDocument window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
+        XElement tree = window.Descendants(Presentation + "TreeView")
             .Single(element => (string?)element.Attribute("ItemsSource") == "{Binding Chains.Roots}");
         tree.Attribute("PreviewMouseWheel")?.Remove(); // a code-behind handler, which a parsed fragment cannot hold
         const string converters = "clr-namespace:Theseus.App.Converters;assembly=Theseus";
@@ -135,16 +135,16 @@ public class ChainsTreeAccessibilityTests
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

@@ -76,7 +76,7 @@ public class BoardLanesTests
     [Test]
     public void Sanitise_AllowsAsManyLanesAsAreWanted()
     {
-        var many = Enumerable.Range(1, 9).Select(number => $"Lane {number}").ToList();
+        List<string> many = Enumerable.Range(1, 9).Select(number => $"Lane {number}").ToList();
 
         Assert.That(BoardLanes.Sanitise(many), Is.EqualTo(many));
     }

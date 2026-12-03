@@ -37,9 +37,9 @@ public static class BoardLanes
             return Default;
         }
 
-        var kept = new List<string>();
+        List<string> kept = new List<string>();
 
-        foreach (var lane in lanes.Select(lane => lane?.Trim()).OfType<string>())
+        foreach (string lane in lanes.Select(lane => lane?.Trim()).OfType<string>())
         {
             if (lane.Length > 0 && !kept.Any(existing => Same(existing, lane)))
             {

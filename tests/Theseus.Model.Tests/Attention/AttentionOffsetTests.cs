@@ -21,7 +21,7 @@ public class AttentionOffsetTests
     public void DayOf_FollowsTheStampedOffset_NotTheReadersZone()
     {
         // 23:30 UTC on the 26th is the 27th in SAST, where the line was written; a reader in UTC must still say the 27th.
-        var line = new AttentionInterval(AttentionKind.Machine, "a", new DateTimeOffset(2026, 11, 26, 23, 30, 0, TimeSpan.Zero),
+        AttentionInterval line = new AttentionInterval(AttentionKind.Machine, "a", new DateTimeOffset(2026, 11, 26, 23, 30, 0, TimeSpan.Zero),
             new DateTimeOffset(2026, 11, 26, 23, 45, 0, TimeSpan.Zero)) { Offset = "+02:00" };
 
         Assert.That(AttentionOffset.DayOf(line, TimeZoneInfo.Utc), Is.EqualTo(new DateOnly(2026, 11, 27)));
@@ -30,7 +30,7 @@ public class AttentionOffsetTests
     [Test]
     public void DayOf_ReadsALineFromBefore73InTheFallbackZone()
     {
-        var line = new AttentionInterval(AttentionKind.Machine, "a", new DateTimeOffset(2026, 11, 26, 23, 30, 0, TimeSpan.Zero),
+        AttentionInterval line = new AttentionInterval(AttentionKind.Machine, "a", new DateTimeOffset(2026, 11, 26, 23, 30, 0, TimeSpan.Zero),
             new DateTimeOffset(2026, 11, 26, 23, 45, 0, TimeSpan.Zero));
 
         Assert.That(AttentionOffset.DayOf(line, TimeZoneInfo.Utc), Is.EqualTo(new DateOnly(2026, 11, 26)));

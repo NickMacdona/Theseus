@@ -4,7 +4,7 @@ namespace Theseus.Tests.Settings;
 
 /// <summary>
 /// A settings file written before the daily limits went off holds $20 and $60 only because they were the defaults, so
-/// they stop applying; a figure someone chose is kept, and so is one set after the upgrade (Nigel, 2026-11-25).
+/// they stop applying; a figure someone chose is kept, and so is one set after the upgrade.
 /// </summary>
 [TestFixture]
 public class DayLimitUpgradeTests
@@ -43,7 +43,7 @@ public class DayLimitUpgradeTests
     [Test]
     public void TheOldDefaultDayLimits_StopApplying_InTheAppsAndEachProjectsBudget()
     {
-        var read = ReadAfterWriting(OldDefaults);
+        TheseusSettings read = ReadAfterWriting(OldDefaults);
 
         Assert.That((read.Budgets.CardDayCostLimitUsd, read.Budgets.ProjectDayCostLimitUsd), Is.EqualTo(((decimal?)null, (decimal?)null)));
         Assert.That((read.ProjectBudgets["bug-fixing"].CardDayCostLimitUsd, read.ProjectBudgets["bug-fixing"].ProjectDayCostLimitUsd),
@@ -59,7 +59,7 @@ public class DayLimitUpgradeTests
     [Test]
     public void AnOldDayLimitSomeoneChose_IsKept()
     {
-        var read = ReadAfterWriting("""{ "budgets": { "cardDayCostLimitUsd": 35, "projectDayCostLimitUsd": 90 } }""");
+        TheseusSettings read = ReadAfterWriting("""{ "budgets": { "cardDayCostLimitUsd": 35, "projectDayCostLimitUsd": 90 } }""");
 
         Assert.That((read.Budgets.CardDayCostLimitUsd, read.Budgets.ProjectDayCostLimitUsd), Is.EqualTo(((decimal?)35m, (decimal?)90m)));
     }
@@ -67,13 +67,13 @@ public class DayLimitUpgradeTests
     [Test]
     public void ADayLimitSetToTheOldFigureAfterTheUpgrade_IsKept_ThroughAWriteAndARead()
     {
-        var store = new SettingsStore(_path);
+        SettingsStore store = new SettingsStore(_path);
         store.Write(ReadAfterWriting(OldDefaults) with
         {
             Budgets = TheseusSettings.Default.Budgets with { CardDayCostLimitUsd = 20m, ProjectDayCostLimitUsd = 60m },
         });
 
-        var read = store.Read();
+        TheseusSettings read = store.Read();
 
         Assert.That((read.Budgets.CardDayCostLimitUsd, read.Budgets.ProjectDayCostLimitUsd), Is.EqualTo(((decimal?)20m, (decimal?)60m)));
     }
@@ -81,7 +81,7 @@ public class DayLimitUpgradeTests
     [Test]
     public void KeysInAnyCase_AreUpgraded_AndProjectsWhoseNamesDifferOnlyInCase_DoNotStopTheRead()
     {
-        var read = ReadAfterWriting("""
+        TheseusSettings read = ReadAfterWriting("""
             { "Budgets": { "CardDayCostLimitUsd": 20 },
               "projectBudgets": { "Foo": { "cardDayCostLimitUsd": 20 }, "foo": { "ProjectDayCostLimitUsd": 45 } } }
             """);
@@ -93,7 +93,7 @@ public class DayLimitUpgradeTests
     [Test]
     public void AnUpgradedFile_ReadAgain_StillHasNoDayLimit()
     {
-        var store = new SettingsStore(_path);
+        SettingsStore store = new SettingsStore(_path);
         store.Write(ReadAfterWriting(OldDefaults));
 
         Assert.That(store.Read().Budgets.CardDayCostLimitUsd, Is.Null);

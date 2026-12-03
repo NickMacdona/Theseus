@@ -29,7 +29,7 @@ public static class StandupDesktop
     {
         Directory.CreateDirectory(DayReportFile.Folder);
 
-        var dialog = new SaveFileDialog
+        SaveFileDialog dialog = new SaveFileDialog
         {
             Title = "Export the morning standup",
             InitialDirectory = DayReportFile.Folder,
@@ -64,7 +64,7 @@ public static class StandupDesktop
 
     private static void Open(string url)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var link) || link.Scheme is not ("http" or "https"))
+        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? link) || link.Scheme is not ("http" or "https"))
         {
             return;
         }

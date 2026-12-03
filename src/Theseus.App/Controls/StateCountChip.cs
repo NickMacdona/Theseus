@@ -43,7 +43,7 @@ public sealed class StateCountChip : Border
 
     private void Colour()
     {
-        var state = (DataContext as StateCountViewModel)?.State ?? StageNodeState.ToDo;
+        StageNodeState state = (DataContext as StateCountViewModel)?.State ?? StageNodeState.ToDo;
 
         SetResourceReference(BackgroundProperty, SoftBrushKey(state));
         _label.SetResourceReference(TextBlock.ForegroundProperty, BrushKey(state));

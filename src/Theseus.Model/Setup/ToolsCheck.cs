@@ -50,7 +50,7 @@ public sealed partial class ToolsCheck
             return new ToolFinding("Claude Code", false, "Claude Code was not found");
         }
 
-        if (VersionText().Match(output) is not { Success: true } match || !Version.TryParse(match.Value, out var version))
+        if (VersionText().Match(output) is not { Success: true } match || !Version.TryParse(match.Value, out Version? version))
         {
             return new ToolFinding("Claude Code", false, $"Claude Code's version could not be read; {ClaudeMinimum} or later is needed");
         }

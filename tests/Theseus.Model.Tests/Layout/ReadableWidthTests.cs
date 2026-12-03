@@ -51,7 +51,7 @@ public class ReadableWidthTests
     [Test]
     public void Describe_SaysBothTheNumberAndWhatToMakeOfIt()
     {
-        var said = ReadableWidth.Describe(1728);
+        string said = ReadableWidth.Describe(1728);
 
         Assert.That(said, Does.Contain("columns"));
         Assert.That(said, Does.Contain("comfortable"));

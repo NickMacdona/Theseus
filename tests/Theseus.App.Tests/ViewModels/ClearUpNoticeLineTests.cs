@@ -4,7 +4,7 @@ using Theseus.Tests.Projects;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// The clear-up's notice in the project view (Nigel, 2026-11-23): a quiet line under the heading with Undo and ✕ Dismiss,
+/// The clear-up's notice in the project view: a quiet line under the heading with Undo and ✕ Dismiss,
 /// never one of the things that wait for him.
 /// </summary>
 [TestFixture]
@@ -28,7 +28,7 @@ public class ClearUpNoticeLineTests
     [Test]
     public void TheNotice_IsUnderTheHeading_NotUnderWaitsForYou()
     {
-        var view = _views.BuildYourMarket(clearUpNotice: Notice);
+        ProjectViewModel view = _views.BuildYourMarket(clearUpNotice: Notice);
 
         Assert.That(view.ClearUpNotice, Is.EqualTo(Notice));
         Assert.That(view.Waits.Select(wait => wait.Item.Text), Has.None.EqualTo(Notice));
@@ -44,10 +44,10 @@ public class ClearUpNoticeLineTests
     [Test]
     public void UndoAndDismiss_ActOnThisProject()
     {
-        var undone = new List<string>();
-        var dismissed = new List<string>();
-        var actions = _views.Actions with { UndoClearVerifiers = undone.Add, DismissClearUp = dismissed.Add };
-        var view = _views.BuildYourMarket(actions: actions, clearUpNotice: Notice);
+        List<string> undone = new List<string>();
+        List<string> dismissed = new List<string>();
+        ProjectViewActions actions = _views.Actions with { UndoClearVerifiers = undone.Add, DismissClearUp = dismissed.Add };
+        ProjectViewModel view = _views.BuildYourMarket(actions: actions, clearUpNotice: Notice);
 
         view.UndoClearUpCommand!.Execute(null);
         view.DismissClearUpCommand!.Execute(null);

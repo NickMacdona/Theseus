@@ -1,6 +1,6 @@
 namespace Theseus.Model.Stopping;
 
-/// <summary>What the close step does with one session on one pass (close-step, 2026-11-19).</summary>
+/// <summary>What the close step does with one session on one pass.</summary>
 public enum CloseVerdict
 {
     /// <summary>Nothing to do now. The session is checked again when it changes.</summary>

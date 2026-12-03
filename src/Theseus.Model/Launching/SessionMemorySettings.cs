@@ -16,7 +16,7 @@ public static class SessionMemorySettings
             return settings;
         }
 
-        var json = string.IsNullOrWhiteSpace(settings) ? new JsonObject() : JsonNode.Parse(settings) as JsonObject ?? new JsonObject();
+        JsonObject json = string.IsNullOrWhiteSpace(settings) ? new JsonObject() : JsonNode.Parse(settings) as JsonObject ?? new JsonObject();
         json["autoMemoryDirectory"] = memoryDirectory;
 
         return json.ToJsonString();

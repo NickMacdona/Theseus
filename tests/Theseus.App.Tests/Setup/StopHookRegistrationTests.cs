@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Theseus.Model.Guards;
 using Theseus.Model.Setup;
 using Theseus.Model.Stopping;
 
@@ -29,7 +30,7 @@ public class StopHookRegistrationTests
     [Test]
     public void TheChange_NamesTheFile_AndTheQuotedHookOnBothEvents()
     {
-        var change = new StopHookRegistration(_config, Hook).Change();
+        string? change = new StopHookRegistration(_config, Hook).Change();
 
         Assert.That(change, Does.Contain(SettingsFile).And.Contain("\"Stop\"").And.Contain("\"UserPromptSubmit\""));
         Assert.That(change, Does.Contain("\"\\\"C:\\\\Program Files\\\\Theseus\\\\Theseus.Hook.exe\\\"\""), "quoted, so a shell reads one path");
@@ -38,9 +39,9 @@ public class StopHookRegistrationTests
     [Test]
     public void Adding_WithNoSettingsFile_WritesOneThatRegistersTheHook()
     {
-        var registration = new StopHookRegistration(_config, Hook);
+        StopHookRegistration registration = new StopHookRegistration(_config, Hook);
 
-        var outcome = registration.Add();
+        GuardOutcome outcome = registration.Add();
 
         Assert.That(outcome.Succeeded, Is.True, outcome.Message);
         Assert.That(registration.IsRegistered, Is.True);
@@ -56,9 +57,9 @@ public class StopHookRegistrationTests
             """;
         File.WriteAllText(SettingsFile, before);
 
-        var outcome = new StopHookRegistration(_config, Hook).Add();
+        GuardOutcome outcome = new StopHookRegistration(_config, Hook).Add();
 
-        var settings = JsonNode.Parse(File.ReadAllText(SettingsFile))!;
+        JsonNode settings = JsonNode.Parse(File.ReadAllText(SettingsFile))!;
         Assert.That(outcome.Succeeded, Is.True, outcome.Message);
         Assert.That((string?)settings["model"], Is.EqualTo("opus"));
         Assert.That(settings["hooks"]!["Stop"]!.AsArray(), Has.Count.EqualTo(2));
@@ -72,7 +73,7 @@ public class StopHookRegistrationTests
     {
         const string odd = """{ "hooks": { "Stop": "not a list" } }""";
         File.WriteAllText(SettingsFile, odd);
-        var registration = new StopHookRegistration(_config, Hook);
+        StopHookRegistration registration = new StopHookRegistration(_config, Hook);
 
         Assert.That(registration.Change(), Is.Null);
         Assert.That(registration.Add().Succeeded, Is.False);
@@ -84,7 +85,7 @@ public class StopHookRegistrationTests
     {
         File.WriteAllText(SettingsFile, """{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"D:/x/Theseus.Hook.exe"}]}]}}""");
 
-        var registration = new StopHookRegistration(_config, Hook);
+        StopHookRegistration registration = new StopHookRegistration(_config, Hook);
 
         Assert.That((registration.IsRegistered, registration.Change()), Is.EqualTo((true, (string?)null)));
     }

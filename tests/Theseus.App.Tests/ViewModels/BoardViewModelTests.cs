@@ -19,7 +19,7 @@ public class BoardViewModelTests
     [Test]
     public void Refresh_PutsEachCardInItsOwnStageAndArea()
     {
-        var fixture = new BoardFixture().With("research-one", "New", "Research")
+        BoardFixture fixture = new BoardFixture().With("research-one", "New", "Research")
             .With("dev-one", "In progress", "Dev");
 
         fixture.Board.Refresh();
@@ -36,7 +36,7 @@ public class BoardViewModelTests
     [Test]
     public void Refresh_KeepsTheTicks()
     {
-        var fixture = new BoardFixture().With("one").With("two");
+        BoardFixture fixture = new BoardFixture().With("one").With("two");
 
         fixture.Board.Refresh();
         fixture.Card("one")!.IsSelected = true;
@@ -54,7 +54,7 @@ public class BoardViewModelTests
     [Test]
     public void Refresh_KeepsTheFoldedCardsFolded()
     {
-        var fixture = new BoardFixture().With("one").With("two");
+        BoardFixture fixture = new BoardFixture().With("one").With("two");
 
         fixture.Board.Refresh();
         fixture.Card("one")!.IsCollapsed = true;
@@ -72,7 +72,7 @@ public class BoardViewModelTests
     [Test]
     public void Refresh_CarriesTicksAndFoldsIndependently()
     {
-        var fixture = new BoardFixture().With("one").With("two");
+        BoardFixture fixture = new BoardFixture().With("one").With("two");
 
         fixture.Board.Refresh();
         fixture.Card("one")!.IsSelected = true;
@@ -92,12 +92,12 @@ public class BoardViewModelTests
     [Test]
     public void Refresh_ForgetsACardThatHasGoneRatherThanCarryingItsTickToANewOne()
     {
-        var fixture = new BoardFixture().With("one");
+        BoardFixture fixture = new BoardFixture().With("one");
 
         fixture.Board.Refresh();
         fixture.Card("one")!.IsSelected = true;
 
-        var second = new BoardFixture().With("one");
+        BoardFixture second = new BoardFixture().With("one");
 
         second.Board.Refresh();
 
@@ -108,7 +108,7 @@ public class BoardViewModelTests
     [Test]
     public void Refresh_SendsACardWhoseStageIsNotConfiguredToTheFirstOneRatherThanLosingIt()
     {
-        var fixture = new BoardFixture(lanes: ["New", "Done"]).With("stray", "Nowhere");
+        BoardFixture fixture = new BoardFixture(lanes: ["New", "Done"]).With("stray", "Nowhere");
 
         fixture.Board.Refresh();
 
@@ -119,7 +119,7 @@ public class BoardViewModelTests
     [Test]
     public void Refresh_SendsACardWhoseAreaIsNotConfiguredToTheFirstRow()
     {
-        var fixture = new BoardFixture(areas: ["Research", "Dev"]).With("stray", "New", "Retired");
+        BoardFixture fixture = new BoardFixture(areas: ["Research", "Dev"]).With("stray", "New", "Retired");
 
         fixture.Board.Refresh();
 
@@ -129,7 +129,7 @@ public class BoardViewModelTests
     [Test]
     public void Refresh_SaysHowManyWorkstreamsItRead()
     {
-        var fixture = new BoardFixture().With("one").With("two").With("three");
+        BoardFixture fixture = new BoardFixture().With("one").With("two").With("three");
 
         fixture.Board.Refresh();
 

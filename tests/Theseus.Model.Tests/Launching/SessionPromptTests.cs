@@ -11,7 +11,7 @@ public class SessionPromptTests
     [Test]
     public void Compose_PutsThePreambleFirstBecauseItFramesWhatFollows()
     {
-        var composed = SessionPrompt.Compose(Preamble, Prompt);
+        string composed = SessionPrompt.Compose(Preamble, Prompt);
 
         Assert.That(composed, Does.StartWith(Preamble));
         Assert.That(composed, Does.EndWith(Prompt));
@@ -20,7 +20,7 @@ public class SessionPromptTests
     [Test]
     public void Compose_SeparatesThemSoTheyDoNotReadAsOneParagraph()
     {
-        var composed = SessionPrompt.Compose(Preamble, Prompt);
+        string composed = SessionPrompt.Compose(Preamble, Prompt);
 
         Assert.That(composed, Is.EqualTo($"{Preamble}{Environment.NewLine}{Environment.NewLine}{Prompt}"));
     }
@@ -47,7 +47,7 @@ public class SessionPromptTests
     [Test]
     public void Compose_TrimsBothSoStrayBlankLinesDoNotAccumulate()
     {
-        var composed = SessionPrompt.Compose($"  {Preamble}  ", $"\n\n{Prompt}\n\n");
+        string composed = SessionPrompt.Compose($"  {Preamble}  ", $"\n\n{Prompt}\n\n");
 
         Assert.That(composed, Is.EqualTo($"{Preamble}{Environment.NewLine}{Environment.NewLine}{Prompt}"));
     }
@@ -55,7 +55,7 @@ public class SessionPromptTests
     [Test]
     public void Compose_KeepsTheShapeOfAMultiLinePreamble()
     {
-        var multiLine = $"First line.{Environment.NewLine}Second line.";
+        string multiLine = $"First line.{Environment.NewLine}Second line.";
 
         Assert.That(SessionPrompt.Compose(multiLine, Prompt), Does.Contain(multiLine));
     }

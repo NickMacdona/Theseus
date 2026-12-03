@@ -17,10 +17,10 @@ public static class TimeCsv
     {
         ArgumentNullException.ThrowIfNull(table);
 
-        var text = new StringBuilder();
+        StringBuilder text = new StringBuilder();
         Line(text, TimeColumns.SummaryHeadings(table));
 
-        foreach (var row in TimeColumns.SummaryRows(table))
+        foreach (TimeRow row in TimeColumns.SummaryRows(table))
         {
             Line(text, TimeColumns.SummaryCells(table, row));
         }
@@ -33,10 +33,10 @@ public static class TimeCsv
     {
         ArgumentNullException.ThrowIfNull(facts);
 
-        var text = new StringBuilder();
+        StringBuilder text = new StringBuilder();
         Line(text, TimeColumns.DetailHeadings);
 
-        foreach (var fact in facts)
+        foreach (TimeFact fact in facts)
         {
             Line(text, TimeColumns.DetailCells(fact));
         }

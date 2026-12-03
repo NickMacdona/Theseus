@@ -2,7 +2,7 @@ namespace Theseus.Model.Diagnostics;
 
 /// <summary>
 /// Writes timings to a log: each step at Debug, one Information line per pass, and each UI stall at Information, so a
-/// slow start or a frozen board names its cause (Nigel, 2026-12-01). The log's methods are
+/// slow start or a frozen board names its cause. The log's methods are
 /// given rather than called statically, so it can be tested and moved without the static log.
 /// </summary>
 public sealed class StepLog : IStepLog

@@ -1,4 +1,6 @@
+using System.Collections.ObjectModel;
 using Theseus.Model.Abstractions;
+using Theseus.Model.Domain;
 using Theseus.Model.Finding;
 using Theseus.Model.Settings;
 
@@ -43,8 +45,8 @@ public sealed class BoardTags
     /// <summary>Gives each of these tags a colour of its own if it has none yet (item 11: chosen on first use).</summary>
     public void EnsureColours(IEnumerable<string> tags)
     {
-        var settings = _settings.Read();
-        var assigned = TagPalette.Assign(settings.TagColours, tags);
+        TheseusSettings settings = _settings.Read();
+        IReadOnlyDictionary<string, string> assigned = TagPalette.Assign(settings.TagColours, tags);
 
         if (!ReferenceEquals(assigned, settings.TagColours))
         {
@@ -55,7 +57,7 @@ public sealed class BoardTags
     /// <summary>Changes a tag's colour (Options, Tags; item 11).</summary>
     public void SetColour(string tag, string colour)
     {
-        var settings = _settings.Read();
+        TheseusSettings settings = _settings.Read();
         _settings.Write(settings with { TagColours = new Dictionary<string, string>(settings.TagColours, StringComparer.Ordinal) { [tag] = colour } });
         _board.Regroup();
     }
@@ -67,9 +69,9 @@ public sealed class BoardTags
     /// <summary>Sets a project card's tags, from its Properties (item 10).</summary>
     public void SetProject(string name, IReadOnlyList<string> tags)
     {
-        var clean = TagNames.Clean(tags);
-        var settings = _settings.Read();
-        var all = new Dictionary<string, IReadOnlyList<string>>(settings.ProjectTags, StringComparer.OrdinalIgnoreCase);
+        IReadOnlyList<string> clean = TagNames.Clean(tags);
+        TheseusSettings settings = _settings.Read();
+        Dictionary<string, IReadOnlyList<string>> all = new Dictionary<string, IReadOnlyList<string>>(settings.ProjectTags, StringComparer.OrdinalIgnoreCase);
 
         if (clean.Count == 0)
         {
@@ -97,7 +99,7 @@ public sealed class BoardTags
     /// </summary>
     public IReadOnlyList<IBoardCard> Targets(IBoardCard clicked)
     {
-        var selected = _board.ShownItems.Where(item => item.IsSelected).ToList();
+        List<IBoardCard> selected = _board.ShownItems.Where(item => item.IsSelected).ToList();
 
         return clicked.IsSelected && selected.Count > 1 ? selected : [clicked];
     }
@@ -105,12 +107,12 @@ public sealed class BoardTags
     /// <summary>Adds a tag to the cards, or takes it off them (items 10, 11).</summary>
     public void Set(IReadOnlyList<IBoardCard> items, string tag, bool on)
     {
-        foreach (var item in items)
+        foreach (IBoardCard item in items)
         {
             switch (item)
             {
                 case WorkstreamCardViewModel card:
-                    var tags = on ? TagLists.With(card.Tags, tag) : TagLists.Without(card.Tags, tag);
+                    IReadOnlyList<string> tags = on ? TagLists.With(card.Tags, tag) : TagLists.Without(card.Tags, tag);
 
                     if (!tags.SequenceEqual(card.Tags))
                     {
@@ -140,14 +142,14 @@ public sealed class BoardTags
     /// </summary>
     public IReadOnlyList<TagMenuItemViewModel> MenuFor(IBoardCard clicked)
     {
-        var targets = Targets(clicked);
-        var several = targets.Count > 1;
-        var items = new List<TagMenuItemViewModel>();
+        IReadOnlyList<IBoardCard> targets = Targets(clicked);
+        bool several = targets.Count > 1;
+        List<TagMenuItemViewModel> items = new List<TagMenuItemViewModel>();
 
-        foreach (var use in InUse())
+        foreach (TagCount use in InUse())
         {
-            var all = targets.All(target => TagsOf(target).Contains(use.Tag, StringComparer.Ordinal));
-            var tag = use.Tag;
+            bool all = targets.All(target => TagsOf(target).Contains(use.Tag, StringComparer.Ordinal));
+            string tag = use.Tag;
             items.Add(new TagMenuItemViewModel(Theseus.App.Text.AccessKeyText.Escape(tag), all, ColourOf(tag),
                 new Command(_ => Set(targets, tag, !all)),
                 all
@@ -164,18 +166,18 @@ public sealed class BoardTags
     /// <summary>Renames a tag on every card and project card, and keeps its colour; returns how many carried it (item 13).</summary>
     public int Rename(string from, string to)
     {
-        var count = Change(tags => tags.Contains(from, StringComparer.Ordinal) ? TagLists.Renamed(tags, from, to) : null);
-        var settings = _settings.Read();
+        int count = Change(tags => tags.Contains(from, StringComparer.Ordinal) ? TagLists.Renamed(tags, from, to) : null);
+        TheseusSettings settings = _settings.Read();
 
-        if (settings.TagColours.TryGetValue(from, out var colour))
+        if (settings.TagColours.TryGetValue(from, out string? colour))
         {
-            var colours = new Dictionary<string, string>(settings.TagColours, StringComparer.Ordinal);
+            Dictionary<string, string> colours = new Dictionary<string, string>(settings.TagColours, StringComparer.Ordinal);
             colours.Remove(from);
             colours.TryAdd(to, colour);
             _settings.Write(settings with { TagColours = colours });
         }
 
-        var ticked = _board.Search.TickedTags;
+        ObservableCollection<string> ticked = _board.Search.TickedTags;
 
         if (ticked.Remove(from) && !ticked.Contains(to))
         {
@@ -192,12 +194,12 @@ public sealed class BoardTags
     /// <summary>Deletes a tag from every card and project card, with its colour; returns how many carried it (item 13).</summary>
     public int Delete(string tag)
     {
-        var count = Change(tags => tags.Contains(tag, StringComparer.Ordinal) ? TagLists.Without(tags, tag) : null);
-        var settings = _settings.Read();
+        int count = Change(tags => tags.Contains(tag, StringComparer.Ordinal) ? TagLists.Without(tags, tag) : null);
+        TheseusSettings settings = _settings.Read();
 
         if (settings.TagColours.ContainsKey(tag))
         {
-            var colours = new Dictionary<string, string>(settings.TagColours, StringComparer.Ordinal);
+            Dictionary<string, string> colours = new Dictionary<string, string>(settings.TagColours, StringComparer.Ordinal);
             colours.Remove(tag);
             _settings.Write(settings with { TagColours = colours });
         }
@@ -237,10 +239,10 @@ public sealed class BoardTags
     // Rewrites every card's and project card's tags that the change touches (null leaves them); returns how many it touched.
     private int Change(Func<IReadOnlyList<string>, IReadOnlyList<string>?> change)
     {
-        var count = 0;
-        var sidecars = _store.Read().ToList();
+        int count = 0;
+        List<WorkstreamSidecar> sidecars = _store.Read().ToList();
 
-        for (var index = 0; index < sidecars.Count; index++)
+        for (int index = 0; index < sidecars.Count; index++)
         {
             if (change(sidecars[index].Tags) is { } changed)
             {
@@ -254,11 +256,11 @@ public sealed class BoardTags
             _store.Write(sidecars);
         }
 
-        var settings = _settings.Read();
-        var projects = new Dictionary<string, IReadOnlyList<string>>(settings.ProjectTags, StringComparer.OrdinalIgnoreCase);
-        var projectsChanged = 0;
+        TheseusSettings settings = _settings.Read();
+        Dictionary<string, IReadOnlyList<string>> projects = new Dictionary<string, IReadOnlyList<string>>(settings.ProjectTags, StringComparer.OrdinalIgnoreCase);
+        int projectsChanged = 0;
 
-        foreach (var (name, tags) in settings.ProjectTags)
+        foreach ((string? name, IReadOnlyList<string>? tags) in settings.ProjectTags)
         {
             if (change(tags) is { } changed)
             {
@@ -271,7 +273,7 @@ public sealed class BoardTags
         {
             _settings.Write(settings with { ProjectTags = projects });
 
-            foreach (var card in _board.ProjectCards)
+            foreach (ProjectCardViewModel card in _board.ProjectCards)
             {
                 card.Tags = OfProject(card.Name);
             }

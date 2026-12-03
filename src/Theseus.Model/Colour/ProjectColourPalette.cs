@@ -1,7 +1,7 @@
 namespace Theseus.Model.Colour;
 
 /// <summary>
-/// The colours a project can be given (decision 7, 2026-11-21): a palette of its own, none of them a workstream colour,
+/// The colours a project can be given: a palette of its own, none of them a workstream colour,
 /// so a project card never shares a colour with a card. Deeper than the workstream band, each reads as a stripe and a mark
 /// on the light and the dark board alike, and carries white words as a tab's fill. Sixteen (Nigel, 2026-11-29: "more
 /// colours"), so a board of many projects can still give each its own: the first eight, the widest apart, are given first,

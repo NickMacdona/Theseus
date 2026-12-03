@@ -5,8 +5,8 @@ using Theseus.Model.Budgets;
 namespace Theseus.Model.Settings;
 
 /// <summary>
-/// The headless runs' limits Options lists, each with its stated default (Nigel, 2026-11-24); every cost, token and time
-/// limit is off unless set (Nigel, 2026-11-25). A project's own limits replace the budget ones for its cards, and are set
+/// The headless runs' limits Options lists, each with its stated default; every cost, token and time
+/// limit is off unless set. A project's own limits replace the budget ones for its cards, and are set
 /// in its Project properties.
 /// </summary>
 public static class HeadlessLimitSettings
@@ -42,16 +42,16 @@ public static class HeadlessLimitSettings
 
     private static HeadlessLimitSetting Whole(string label, string explanation, Func<TheseusSettings, long> get, Func<TheseusSettings, int, TheseusSettings> set) =>
         new(label, explanation, settings => get(settings).ToString("N0", CultureInfo.InvariantCulture),
-            (settings, text) => int.TryParse(text.Replace(",", string.Empty, StringComparison.Ordinal).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) && value > 0
+            (settings, text) => int.TryParse(text.Replace(",", string.Empty, StringComparison.Ordinal).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) && value > 0
                 ? set(settings, value)
                 : null);
 
-    // Every cost, token and time limit is off unless set (Nigel, 2026-11-25): Off, or nothing, switches one off again.
+    // Every cost, token and time limit is off unless set: Off, or nothing, switches one off again.
     private static HeadlessLimitSetting OptionalDollars(string label, string explanation, Func<TheseusSettings, decimal?> get, Func<TheseusSettings, decimal?, TheseusSettings> set) =>
         new(label, explanation, settings => get(settings) is { } limit ? Money.Usd(limit) : "Off",
             (settings, text) => text.Trim() is var typed && (typed.Length == 0 || typed.Equals("off", StringComparison.OrdinalIgnoreCase))
                 ? set(settings, null)
-                : decimal.TryParse(typed.TrimStart('$'), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) && value > 0
+                : decimal.TryParse(typed.TrimStart('$'), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal value) && value > 0
                     ? set(settings, value)
                     : null);
 
@@ -59,7 +59,7 @@ public static class HeadlessLimitSettings
         new(label, explanation, settings => get(settings) is { } limit ? limit.ToString("N0", CultureInfo.InvariantCulture) : "Off",
             (settings, text) => text.Trim() is var typed && (typed.Length == 0 || typed.Equals("off", StringComparison.OrdinalIgnoreCase))
                 ? set(settings, null)
-                : long.TryParse(typed.Replace(",", string.Empty, StringComparison.Ordinal), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) && value > 0
+                : long.TryParse(typed.Replace(",", string.Empty, StringComparison.Ordinal), NumberStyles.Integer, CultureInfo.InvariantCulture, out long value) && value > 0
                     ? set(settings, value)
                     : null);
 }

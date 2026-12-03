@@ -58,7 +58,7 @@ public class McpGateToolsTests
     [Test]
     public void AcceptSpec_PassesTheOwnersWordsToTheBoard_AndSaysNothingIsAcceptedYet()
     {
-        var result = Call("accept_spec", new JsonObject { ["slug"] = "w7", ["version"] = "abc1234", ["owner_words"] = "yes, accept it" });
+        JsonNode result = Call("accept_spec", new JsonObject { ["slug"] = "w7", ["version"] = "abc1234", ["owner_words"] = "yes, accept it" });
 
         Assert.That(_gates.Reports.Single(), Is.EqualTo(("w7", "w7", "abc1234", "yes, accept it")));
         Assert.That(Text(result), Does.StartWith("Reported. Nothing is accepted until the owner confirms it on the board"));
@@ -69,7 +69,7 @@ public class McpGateToolsTests
     {
         _gates.Refusal = "Version abc1234 is not the spec's current text";
 
-        var result = Call("accept_spec", new JsonObject { ["slug"] = "w7", ["version"] = "abc1234", ["owner_words"] = "yes" });
+        JsonNode result = Call("accept_spec", new JsonObject { ["slug"] = "w7", ["version"] = "abc1234", ["owner_words"] = "yes" });
 
         Assert.That((result["isError"]?.GetValue<bool>(), Text(result)), Is.EqualTo(((bool?)true, "Version abc1234 is not the spec's current text")));
     }
@@ -83,7 +83,7 @@ public class McpGateToolsTests
 
     private JsonNode Call(string tool, JsonObject arguments)
     {
-        var request = new JsonObject
+        JsonObject request = new JsonObject
         {
             ["jsonrpc"] = "2.0",
             ["id"] = 1,

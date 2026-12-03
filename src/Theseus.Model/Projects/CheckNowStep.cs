@@ -1,7 +1,7 @@
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// Check it now on a built piece (Nigel, 2026-11-28: "how do I force the check to happen"): whatever the next step of its
+/// Check it now on a built piece: whatever the next step of its
 /// independent check is, and the plain sentence that says what was done, or the one reason it cannot be.
 /// </summary>
 /// <param name="Kind">What to do.</param>
@@ -16,7 +16,7 @@ public sealed record CheckNowStep(CheckNowKind Kind, string Sentence)
     {
         ArgumentNullException.ThrowIfNull(facts);
 
-        var writer = $"the session that writes the independent test cases for {project}";
+        string writer = $"the session that writes the independent test cases for {project}";
 
         if (facts.ProjectStopped)
         {

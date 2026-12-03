@@ -14,15 +14,15 @@ public static class LinkLine
     {
         ArgumentNullException.ThrowIfNull(status);
 
-        var links = status.For(key);
+        IReadOnlyList<Link> links = status.For(key);
 
         if (links.Count == 0)
         {
             return LinkLineText.None;
         }
 
-        var parts = new List<string>();
-        var readiness = status.ReadinessOf(key);
+        List<string> parts = new List<string>();
+        CardReadiness readiness = status.ReadinessOf(key);
 
         if (readiness == CardReadiness.Ready)
         {
@@ -33,8 +33,8 @@ public static class LinkLine
             parts.Add($"⧗ waits on {Names(status.WaitingOn(key), status)}");
         }
 
-        var inputStates = links.Where(link => Same(link.To, key)).Select(status.StateOf).ToList();
-        var toConfirm = inputStates.Count(state => state == LinkState.Reported);
+        List<LinkState> inputStates = links.Where(link => Same(link.To, key)).Select(status.StateOf).ToList();
+        int toConfirm = inputStates.Count(state => state == LinkState.Reported);
 
         if (toConfirm > 0)
         {
@@ -46,9 +46,9 @@ public static class LinkLine
             parts.Add("! report lost");
         }
 
-        var parent = status.ParentLink(key);
-        var children = links.Where(link => link.Kind == LinkKind.HandsOver && Same(link.From, key)).ToList();
-        var reportsTo = links.FirstOrDefault(link => link.Kind == LinkKind.ReportsBack && Same(link.From, key));
+        Link? parent = status.ParentLink(key);
+        List<Link> children = links.Where(link => link.Kind == LinkKind.HandsOver && Same(link.From, key)).ToList();
+        Link? reportsTo = links.FirstOrDefault(link => link.Kind == LinkKind.ReportsBack && Same(link.From, key));
 
         if (parent is not null)
         {
@@ -65,7 +65,7 @@ public static class LinkLine
             parts.Add($"↩ reports back to {Title(reportsTo.To, status)}");
         }
 
-        var outputStates = links.Where(link => Same(link.From, key)).Select(status.StateOf).ToList();
+        List<LinkState> outputStates = links.Where(link => Same(link.From, key)).Select(status.StateOf).ToList();
 
         if (outputStates.Contains(LinkState.Reported))
         {
@@ -90,10 +90,10 @@ public static class LinkLine
 
     private static string Describe(string key, Link link, LinkStatus status)
     {
-        var state = status.StateOf(link);
-        var missing = state == LinkState.CardMissing ? " (card missing)" : string.Empty;
+        LinkState state = status.StateOf(link);
+        string missing = state == LinkState.CardMissing ? " (card missing)" : string.Empty;
 
-        var accepted = state switch
+        string accepted = state switch
         {
             LinkState.Lineage => string.Empty,
             LinkState.Satisfied => ": accepted",
@@ -118,7 +118,7 @@ public static class LinkLine
 
     private static string Names(IReadOnlyList<string> keys, LinkStatus status)
     {
-        var shown = string.Join(", ", keys.Take(NamesShown).Select(key => Title(key, status)));
+        string shown = string.Join(", ", keys.Take(NamesShown).Select(key => Title(key, status)));
 
         return keys.Count > NamesShown ? $"{shown} +{keys.Count - NamesShown}" : shown;
     }

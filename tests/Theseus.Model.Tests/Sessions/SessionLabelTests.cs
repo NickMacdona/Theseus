@@ -32,7 +32,7 @@ public class SessionLabelTests
     [Test]
     public void For_ShortensANameTooLongForAMenu()
     {
-        var label = SessionLabel.For(Session(name: new string('x', 60)));
+        string label = SessionLabel.For(Session(name: new string('x', 60)));
 
         Assert.That(label, Has.Length.EqualTo(40));
         Assert.That(label, Does.EndWith("…"));
@@ -41,7 +41,7 @@ public class SessionLabelTests
     [Test]
     public void For_LeavesANameThatFitsAlone()
     {
-        var name = new string('x', 40);
+        string name = new string('x', 40);
 
         Assert.That(SessionLabel.For(Session(name: name)), Is.EqualTo(name));
     }

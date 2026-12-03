@@ -4,7 +4,7 @@ using Theseus.Model.Questions;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// A session's question, answered in Theseus (2.4e, Nigel 2026-11-26: "there is nothing to answer in those sessions"):
+/// A session's question, answered in Theseus:
 /// the question, why it is asked, each option as a button, and an answer in the owner's own words. Go to its tab stays for
 /// a session that has one.
 /// </summary>

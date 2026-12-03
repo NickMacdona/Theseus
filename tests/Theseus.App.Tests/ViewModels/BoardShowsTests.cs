@@ -12,9 +12,9 @@ public class BoardShowsTests
 {
     private static (BoardFixture Fixture, ProjectCardViewModel Project) Board()
     {
-        var fixture = new BoardFixture().With("ad-hoc").With("other");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc").With("other");
         fixture.Board.Refresh();
-        var project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP");
+        ProjectCardViewModel project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP");
         fixture.Board.ShowProjects([project]);
 
         return (fixture, project);
@@ -26,7 +26,7 @@ public class BoardShowsTests
     [Test]
     public void ByDefault_TheBoardShowsProjectsAndWorkstreams()
     {
-        var (fixture, project) = Board();
+        (BoardFixture? fixture, ProjectCardViewModel? project) = Board();
 
         Assert.Multiple(() =>
         {
@@ -39,7 +39,7 @@ public class BoardShowsTests
     [Test]
     public void ShowingProjects_LeavesOnlyTheProjectCards()
     {
-        var (fixture, project) = Board();
+        (BoardFixture? fixture, ProjectCardViewModel? project) = Board();
 
         fixture.Board.ShowsProjects = true;
 
@@ -53,7 +53,7 @@ public class BoardShowsTests
     [Test]
     public void ShowingWorkstreams_LeavesOnlyTheWorkstreams()
     {
-        var (fixture, project) = Board();
+        (BoardFixture? fixture, ProjectCardViewModel? project) = Board();
 
         fixture.Board.ShowsWorkstreams = true;
 
@@ -67,7 +67,7 @@ public class BoardShowsTests
     [Test]
     public void TheChoice_IsRemembered()
     {
-        var (fixture, _) = Board();
+        (BoardFixture? fixture, ProjectCardViewModel _) = Board();
 
         fixture.Board.ShowsProjects = true;
 
@@ -78,7 +78,7 @@ public class BoardShowsTests
     public void ASearch_CountsOnlyWhatTheChoiceShows_AndSaysHowManyItHides()
     {
         // Review: with Projects chosen, "3 of 40 cards match" counted cards the board was not showing.
-        var (fixture, _) = Board();
+        (BoardFixture? fixture, ProjectCardViewModel _) = Board();
         fixture.Board.ShowsProjects = true;
 
         fixture.Board.Search.Text = "ad-hoc";
@@ -89,7 +89,7 @@ public class BoardShowsTests
     [Test]
     public void AHiddenKind_IsSaidInTheStatusBar()
     {
-        var (fixture, _) = Board();
+        (BoardFixture? fixture, ProjectCardViewModel _) = Board();
 
         fixture.Board.ShowsWorkstreams = true;
 
@@ -99,7 +99,7 @@ public class BoardShowsTests
     [Test]
     public void WhileTheArchiveShows_TheChoiceHidesNothing()
     {
-        var (fixture, _) = Board();
+        (BoardFixture? fixture, ProjectCardViewModel _) = Board();
         fixture.Board.ShowsProjects = true;
 
         fixture.Board.ShowArchived = true;
@@ -111,7 +111,7 @@ public class BoardShowsTests
     public void TheStatusBar_AddsNoSeparator_WhileAllShow()
     {
         // Walkthrough row 0: "93 workstreams · · none selected".
-        var (fixture, _) = Board();
+        (BoardFixture? fixture, ProjectCardViewModel _) = Board();
 
         Assert.That(fixture.Board.ShowsNoteInStatus, Is.Empty);
 

@@ -23,7 +23,7 @@ public class AttentionLogStampTests
     [Test]
     public void AStampedLine_ReadsBackWithEveryField()
     {
-        var line = new AttentionInterval(AttentionKind.Attended, "alpha", new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero),
+        AttentionInterval line = new AttentionInterval(AttentionKind.Attended, "alpha", new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero),
             new DateTimeOffset(2026, 11, 27, 9, 5, 0, TimeSpan.Zero))
         {
             Session = "s1",
@@ -33,7 +33,7 @@ public class AttentionLogStampTests
             Offset = "+02:00",
             Source = "theseus",
         };
-        var log = new AttentionLog(_path);
+        AttentionLog log = new AttentionLog(_path);
 
         log.Append([line]);
 
@@ -47,7 +47,7 @@ public class AttentionLogStampTests
         File.WriteAllText(_path,
             "{\"kind\":\"Machine\",\"workstream\":\"git-22\",\"start\":\"2026-11-27T17:16:29+00:00\",\"end\":\"2026-11-27T17:16:44+00:00\"}\n");
 
-        var read = new AttentionLog(_path).Read().Single();
+        AttentionInterval read = new AttentionLog(_path).Read().Single();
 
         Assert.That((read.Workstream, read.Session, read.PieceId, read.Offset), Is.EqualTo(("git-22", (string?)null, (string?)null, (string?)null)));
     }

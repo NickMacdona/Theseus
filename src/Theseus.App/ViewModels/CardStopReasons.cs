@@ -26,11 +26,11 @@ public static class CardStopReasons
         ArgumentNullException.ThrowIfNull(stoppedByOwner);
         ArgumentNullException.ThrowIfNull(links);
 
-        var confirmed = links
+        DateTimeOffset? confirmed = links
             .Where(link => link is { IsActive: true, Kind: LinkKind.ReportsBack, SatisfiedBy: LinkBook.ConfirmedReport, SatisfiedUtc: not null }
                            && string.Equals(link.From, card.Key, StringComparison.OrdinalIgnoreCase))
             .Max(link => link.SatisfiedUtc);
-        var stoppedIn = runStates.FirstOrDefault(state => state.Value.Contains(card.Key, StringComparer.OrdinalIgnoreCase)).Key;
+        string? stoppedIn = runStates.FirstOrDefault(state => state.Value.Contains(card.Key, StringComparer.OrdinalIgnoreCase)).Key;
 
         return WhyStopped.For(card.IsLive, card.IsInLastStage, confirmed, stoppedIn is null ? null : projectTitle(stoppedIn),
             stoppedByOwner.Contains(card.Key, StringComparer.OrdinalIgnoreCase),

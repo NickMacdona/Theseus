@@ -55,8 +55,8 @@ public static class BoardView
             return NoProject;
         }
 
-        var trimmed = workingDirectory.Trim().TrimEnd('\\', '/');
-        var name = trimmed[(trimmed.LastIndexOfAny(['\\', '/']) + 1)..];
+        string trimmed = workingDirectory.Trim().TrimEnd('\\', '/');
+        string name = trimmed[(trimmed.LastIndexOfAny(['\\', '/']) + 1)..];
 
         return string.IsNullOrWhiteSpace(name) ? trimmed : name;
     }

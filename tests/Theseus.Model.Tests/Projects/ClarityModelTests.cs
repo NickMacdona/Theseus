@@ -1,4 +1,5 @@
 using Theseus.Model.Domain;
+using Theseus.Model.Links;
 using Theseus.Model.Projects;
 using static Theseus.Tests.Projects.ClarityFixtures;
 
@@ -21,7 +22,7 @@ public class ClarityModelTests
     [Test]
     public void OnBuildYourMarket_BothSpecsAreSpec_W0AndW8Freeform_AndW1ToW7Build()
     {
-        var pieces = BymPieces(_folder);
+        IReadOnlyList<PieceOfWork> pieces = BymPieces(_folder);
         string KindOf(string name) => Named(pieces, name).Kind.ToString();
 
         Assert.That(new[] { Spec1, Spec2 }.Select(KindOf), Has.All.EqualTo("Spec"));
@@ -36,8 +37,8 @@ public class ClarityModelTests
     [Test]
     public void OnTheseus_TheBugsAreBug_TheKitAndHoldoutsFreeform_TheDesignSpec_AndTheRestBuild()
     {
-        var pieces = TheseusPieces(_folder);
-        var kinds = pieces.ToDictionary(piece => piece.Name, piece => piece.Kind);
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder);
+        Dictionary<string, PieceKind> kinds = pieces.ToDictionary(piece => piece.Name, piece => piece.Kind);
 
         Assert.That(new[] { "readme-runtime", "guard-mentions", "resumed-stop" }.Select(name => kinds[name]), Has.All.EqualTo(PieceKind.Bug));
         Assert.That(new[] { "method-kit", "holdout-scenarios" }.Select(name => kinds[name]), Has.All.EqualTo(PieceKind.Freeform));
@@ -58,7 +59,7 @@ public class ClarityModelTests
     [Test]
     public void TheKind_NeverReadsTheCardsName()
     {
-        var pieces = BymPieces(_folder);
+        IReadOnlyList<PieceOfWork> pieces = BymPieces(_folder);
 
         Assert.That(Named(pieces, Spec1).Kind, Is.EqualTo(Named(pieces, Spec2).Kind), "both on the card named '… - Spec'");
         Assert.That(PieceKinds.Of(WorkstreamRole.None, PipelineKind.Feature, "owner/a-spec-branch"), Is.EqualTo(PieceKind.Build));
@@ -75,7 +76,7 @@ public class ClarityModelTests
     [Test]
     public void TheTitle_IsWhatThePieceAchieves()
     {
-        var pieces = BymPieces(_folder);
+        IReadOnlyList<PieceOfWork> pieces = BymPieces(_folder);
 
         Assert.That(Named(pieces, "bym-mcp-host").Title, Is.EqualTo("MCP host and staff plugin"), "two pieces share 1.4: the card name after ' - '");
         Assert.That(Named(pieces, "bym-mcp-read-api").Title, Is.EqualTo("BuildYourMarket.Api, release 2a"), "alone under 1.3: the objective");
@@ -94,7 +95,7 @@ public class ClarityModelTests
     [Test]
     public void ObjectivesWithARoundLine_AreInThatRound_AndTheRestInRound1()
     {
-        var file = WriteBym(_folder).File!;
+        ProjectFile file = WriteBym(_folder).File!;
 
         Assert.That(file.Objectives.Where(objective => objective.Round == 2).Select(objective => objective.Number),
             Is.EqualTo(new[] { "1.7", "1.8", "1.9", "1.10" }));
@@ -108,7 +109,7 @@ public class ClarityModelTests
     [Test]
     public void Theseus_ReadsAsOneRound_BegunOnTheEarliestDateItNames()
     {
-        var round = WriteTheseus(_folder).File!.Rounds.Single();
+        ProjectRound round = WriteTheseus(_folder).File!.Rounds.Single();
 
         Assert.That((round.Number, round.Name, round.IsImplicit), Is.EqualTo((1, "Round 1", true)));
         Assert.That(round.Began, Is.EqualTo(new DateOnly(2026, 11, 18)));
@@ -117,8 +118,8 @@ public class ClarityModelTests
     [Test]
     public void Round1_HasOneRoot_TheFirstSpec_WithSevenChildren()
     {
-        var round = BymTree(_folder).Rounds[0];
-        var root = round.Roots.Single();
+        PieceRound round = BymTree(_folder).Rounds[0];
+        PieceNode root = round.Roots.Single();
 
         Assert.That(root.Piece.Title, Is.EqualTo("Specify the BuildYourMarket MCP server"));
         Assert.That(root.Children, Has.Count.EqualTo(7));
@@ -127,7 +128,7 @@ public class ClarityModelTests
     [Test]
     public void Round2_HasOneRoot_TheGuiParitySpec_WithW6W7AndW8()
     {
-        var root = BymTree(_folder).Rounds[1].Roots.Single();
+        PieceNode root = BymTree(_folder).Rounds[1].Roots.Single();
 
         Assert.That(root.Piece.Title, Is.EqualTo("Specify the GUI-parity tools"));
         Assert.That(root.Children.Select(child => child.Piece.Name), Is.EqualTo(new[]
@@ -139,10 +140,10 @@ public class ClarityModelTests
     [Test]
     public void OlderHandOversWithNoParentPiece_GoToTheFromCardsPieceInTheChildsRound()
     {
-        var reading = WriteBym(_folder);
-        var links = BymLinks().Select(link => link with { ParentPiece = null }).ToList();
-        var pieces = PiecesOfWork.Build(reading, _ => null, BymBoard(), links);
-        var tree = PieceTree.Build(pieces, ProjectViewFixtures.LinksOn(links, BymBoard()), reading.File!.Rounds);
+        ProjectFileReading reading = WriteBym(_folder);
+        List<Link> links = BymLinks().Select(link => link with { ParentPiece = null }).ToList();
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, BymBoard(), links);
+        PieceTree tree = PieceTree.Build(pieces, ProjectViewFixtures.LinksOn(links, BymBoard()), reading.File!.Rounds);
 
         Assert.That(tree.Rounds[0].Roots.Single().Children, Has.Count.EqualTo(7));
         Assert.That(tree.Rounds[1].Roots.Single().Children, Has.Count.EqualTo(3));
@@ -151,7 +152,7 @@ public class ClarityModelTests
     [Test]
     public void AReportBackMark_NamesThePieceThatHandedTheWorkOn_NotTheCardsCurrentPiece()
     {
-        var w1 = BymTree(_folder).All.Single(node => node.Piece.Name == "bym-mcp-identity");
+        PieceNode w1 = BymTree(_folder).All.Single(node => node.Piece.Name == "bym-mcp-identity");
 
         Assert.That(w1.ReportBack!.ParentPiece, Is.EqualTo("Specify the BuildYourMarket MCP server"), "its title, not its folder (walkthrough row 30)");
     }
@@ -159,7 +160,7 @@ public class ClarityModelTests
     [Test]
     public void W1_HasOneChild_E1()
     {
-        var w1 = BymTree(_folder).All.Single(node => node.Piece.Name == "bym-mcp-identity");
+        PieceNode w1 = BymTree(_folder).All.Single(node => node.Piece.Name == "bym-mcp-identity");
 
         Assert.That(w1.Children.Select(child => child.Piece.Title), Is.EqualTo(new[] { "IdentityServer redirect URI anchoring (E1)" }));
     }
@@ -167,7 +168,7 @@ public class ClarityModelTests
     [Test]
     public void TheRound1Spec_ShowsBuildVerifyAndReviewHandedOn_AndLessonsDone()
     {
-        var spec = Named(BymPieces(_folder), Spec1);
+        PieceOfWork spec = Named(BymPieces(_folder), Spec1);
 
         Assert.That(spec.Stages.Where(stage => stage.Stage is PipelineStage.Implement or PipelineStage.Verify or PipelineStage.Review)
             .Select(stage => stage.State), Has.All.EqualTo(StageNodeState.HandedOn));
@@ -178,7 +179,7 @@ public class ClarityModelTests
     [Test]
     public void ABuildHandedOnByASpec_HasResearchNotNeeded_TheSpecCoveredIt()
     {
-        var w1 = Named(BymPieces(_folder), "bym-mcp-identity");
+        PieceOfWork w1 = Named(BymPieces(_folder), "bym-mcp-identity");
 
         Assert.That((w1.Stages[0].State, w1.Stages[0].Reason), Is.EqualTo((StageNodeState.NotNeeded, "the project's spec covered it")));
     }
@@ -186,7 +187,7 @@ public class ClarityModelTests
     [Test]
     public void APieceWhoseRecordsAreElsewhere_ShowsOneMark()
     {
-        var fixes = Named(BymPieces(_folder), "identityserver-client-api-and-cli-fixes");
+        PieceOfWork fixes = Named(BymPieces(_folder), "identityserver-client-api-and-cli-fixes");
 
         Assert.That(States(fixes), Is.EqualTo(new[] { StageNodeState.RecordsElsewhere }));
         Assert.That(fixes.Status.WhoActs, Is.EqualTo("No action needed. Its records are kept outside the project."));
@@ -195,7 +196,7 @@ public class ClarityModelTests
     [Test]
     public void W0AndW8_AreAnswered_CriteriaNotTicked()
     {
-        var pieces = BymPieces(_folder);
+        IReadOnlyList<PieceOfWork> pieces = BymPieces(_folder);
 
         Assert.That(new[] { "bym-mcp-preconditions", "bym-mcp-search-blob-access" }.Select(name => Named(pieces, name).Status.State),
             Has.All.EqualTo(StageNodeState.Answered));
@@ -206,7 +207,7 @@ public class ClarityModelTests
     [Test]
     public void W4_BusyWithNoReport_KeepsVerifyBuiltNotChecked_AndSaysToCheckAfterItStops()
     {
-        var w4 = Named(BymPieces(_folder), "bym-mcp-host");
+        PieceOfWork w4 = Named(BymPieces(_folder), "bym-mcp-host");
 
         Assert.That(w4.Stages[4].State, Is.EqualTo(StageNodeState.HoldoutsNotRun));
         Assert.That(w4.Status.WhoActs, Is.EqualTo(
@@ -216,7 +217,7 @@ public class ClarityModelTests
     [Test]
     public void W6_BusyAheadOfItsSpec_SaysSo()
     {
-        var w6 = Named(BymPieces(_folder), "bym-mcp-gui-table-reads");
+        PieceOfWork w6 = Named(BymPieces(_folder), "bym-mcp-gui-table-reads");
 
         Assert.That(w6.Status.Text, Is.EqualTo("Busy building, ahead of your acceptance of its spec (at its own risk)."));
         Assert.That(w6.Stages[0].State, Is.EqualTo(StageNodeState.NotNeeded));
@@ -225,7 +226,7 @@ public class ClarityModelTests
     [Test]
     public void W6_WithANowAtReport_IsBusyOnThatStage()
     {
-        var w6 = Named(BymPieces(_folder, reports: ProjectViewFixtures.Said("w6", PipelineStage.Implement, "building tools 4.9 to 4.21")),
+        PieceOfWork w6 = Named(BymPieces(_folder, reports: ProjectViewFixtures.Said("w6", PipelineStage.Implement, "building tools 4.9 to 4.21")),
             "bym-mcp-gui-table-reads");
 
         Assert.That((w6.Stages[3].State, w6.Stages[3].Reason), Is.EqualTo((StageNodeState.Busy, "building tools 4.9 to 4.21")));
@@ -234,7 +235,7 @@ public class ClarityModelTests
     [Test]
     public void TheDesignsResearch_IsDoneWithNoRecord()
     {
-        var clarity = Named(TheseusPieces(_folder), "project-view-clarity");
+        PieceOfWork clarity = Named(TheseusPieces(_folder), "project-view-clarity");
 
         Assert.That(clarity.Stages[0].State, Is.EqualTo(StageNodeState.DoneNoRecord));
         Assert.That(StageNodeStates.Meaning(StageNodeState.DoneNoRecord), Does.Contain("nothing recorded in the records folder"));
@@ -249,9 +250,9 @@ public class ClarityModelTests
     [Test]
     public void OnBothProjects_NoStageBeforeADoneIsToDo()
     {
-        foreach (var piece in BymPieces(_folder).Concat(TheseusPieces(_folder)))
+        foreach (PieceOfWork? piece in BymPieces(_folder).Concat(TheseusPieces(_folder)))
         {
-            var lastDone = piece.Stages.ToList().FindLastIndex(stage => stage.State == StageNodeState.Done);
+            int lastDone = piece.Stages.ToList().FindLastIndex(stage => stage.State == StageNodeState.Done);
 
             Assert.That(piece.Stages.Take(Math.Max(0, lastDone)).Select(stage => stage.State), Has.None.EqualTo(StageNodeState.ToDo),
                 piece.Name);
@@ -261,7 +262,7 @@ public class ClarityModelTests
     [Test]
     public void ASkippedStage_ShowsItsReason_FromSkippedMd()
     {
-        var piece = ProjectViewFixtures.OnePiece(_folder, "feature", new Dictionary<string, string>
+        PieceOfWork piece = ProjectViewFixtures.OnePiece(_folder, "feature", new Dictionary<string, string>
         {
             ["spec.md"] = "# Spec\n",
             ["plan.md"] = "# Plan\n",
@@ -274,11 +275,11 @@ public class ClarityModelTests
     [Test]
     public void ASkippedStage_ShowsItsReason_FromWhatTheSessionSaid()
     {
-        var reports = StageReports.None with
+        StageReports reports = StageReports.None with
         {
             SkipsOf = (_, _) => new Dictionary<PipelineStage, string> { [PipelineStage.Research] = "nothing to research" },
         };
-        var piece = ProjectViewFixtures.OnePiece(_folder, "feature", ProjectViewFixtures.Files("spec.md", "plan.md"), accepted: true,
+        PieceOfWork piece = ProjectViewFixtures.OnePiece(_folder, "feature", ProjectViewFixtures.Files("spec.md", "plan.md"), accepted: true,
             reports: reports);
 
         Assert.That(piece.Stages[0].Reason, Is.EqualTo("nothing to research"));
@@ -287,7 +288,7 @@ public class ClarityModelTests
     [Test]
     public void SkippedMd_ReadsBugWordsAndBullets_AndLeavesProseAlone()
     {
-        var skipped = SkippedStages.Read("# Skipped\n\nRule: the fix needs none\n* Review: one line\nSome prose: here.\n");
+        IReadOnlyDictionary<PipelineStage, string> skipped = SkippedStages.Read("# Skipped\n\nRule: the fix needs none\n* Review: one line\nSome prose: here.\n");
 
         Assert.That(skipped, Is.EquivalentTo(new Dictionary<PipelineStage, string>
         {
@@ -299,7 +300,7 @@ public class ClarityModelTests
     [Test]
     public void ASessionsSkip_NeverPassesTheSpecGateOrTheIndependentCheck()
     {
-        var piece = ProjectViewFixtures.OnePiece(_folder, "feature", new Dictionary<string, string>
+        PieceOfWork piece = ProjectViewFixtures.OnePiece(_folder, "feature", new Dictionary<string, string>
         {
             ["plan.md"] = "# Plan\n",
             ["review.md"] = "# Review\n",
@@ -316,11 +317,11 @@ public class ClarityModelTests
     [Test]
     public void AnUnlistedGrandchild_TakesItsParentsInheritedRound()
     {
-        var reading = WriteBym(_folder);
-        var cards = BymBoard().Append(new PieceCard("e2", "E2 follow-up", "#d4683a", SessionLifecycle.Idle)).ToList();
-        var links = BymLinks().Append(ProjectViewFixtures.NewLink(Theseus.Model.Links.LinkKind.HandsOver, "e1", "e2")).ToList();
+        ProjectFileReading reading = WriteBym(_folder);
+        List<PieceCard> cards = BymBoard().Append(new PieceCard("e2", "E2 follow-up", "#d4683a", SessionLifecycle.Idle)).ToList();
+        List<Link> links = BymLinks().Append(ProjectViewFixtures.NewLink(Theseus.Model.Links.LinkKind.HandsOver, "e1", "e2")).ToList();
 
-        var pieces = PiecesOfWork.Build(reading, _ => null, cards, links);
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, cards, links);
 
         Assert.That(pieces.Single(piece => piece.CardKey == "e2").Round, Is.EqualTo(1), "E1 is in round 1, under W1");
     }
@@ -332,8 +333,8 @@ public class ClarityModelTests
             + "**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n| spec | the-spec | none | r |\n\n"
             + "### Objective 0.2: Build\n- [ ] Built.\n\n**Pipeline:** feature\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n"
             + "| builder | the-build | owner/b | r |\n"));
-        var cards = new[] { new PieceCard("spec", "Spec", "#000000", SessionLifecycle.Idle), new PieceCard("builder", "Builder", "#000000", SessionLifecycle.Idle) };
-        var spec = PiecesOfWork.Build(ProjectViewFixtures.Read(_folder, "s"), _ => null, cards,
+        PieceCard[] cards = new[] { new PieceCard("spec", "Spec", "#000000", SessionLifecycle.Idle), new PieceCard("builder", "Builder", "#000000", SessionLifecycle.Idle) };
+        PieceOfWork spec = PiecesOfWork.Build(ProjectViewFixtures.Read(_folder, "s"), _ => null, cards,
             [ProjectViewFixtures.NewLink(Theseus.Model.Links.LinkKind.HandsOver, "spec", "builder")]).Single(piece => piece.Name == "the-spec");
 
         Assert.That(spec.Stages[0].State, Is.EqualTo(StageNodeState.ToDo));

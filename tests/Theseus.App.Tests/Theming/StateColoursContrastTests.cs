@@ -27,19 +27,19 @@ public class StateColoursContrastTests
 
     private static IEnumerable<TestCaseData> Pairs()
     {
-        foreach (var (file, pages) in Themes)
+        foreach ((string? file, string[]? pages) in Themes)
         {
-            var colours = ThemeFiles.Colours(file);
+            Dictionary<string, Color> colours = ThemeFiles.Colours(file);
 
-            foreach (var page in pages)
+            foreach (string page in pages)
             {
-                foreach (var text in States.Select(state => $"State{state}Brush").Concat(PageText))
+                foreach (string? text in States.Select(state => $"State{state}Brush").Concat(PageText))
                 {
                     yield return Case(file, text, colours[text], page, ThemeFiles.Parse(page));
                 }
             }
 
-            foreach (var state in States)
+            foreach (string state in States)
             {
                 yield return Case(file, $"State{state}Brush", colours[$"State{state}Brush"], $"State{state}SoftBrush",
                     colours[$"State{state}SoftBrush"]);
@@ -50,9 +50,9 @@ public class StateColoursContrastTests
             yield return Case(file, "SearchHighlightTextBrush", colours["SearchHighlightTextBrush"], "SearchHighlightBrush",
                 colours["SearchHighlightBrush"]);
 
-            foreach (var kind in Kinds)
+            foreach (string kind in Kinds)
             {
-                var fill = colours[$"Kind{kind}Brush"];
+                Color fill = colours[$"Kind{kind}Brush"];
 
                 yield return Case(file, "OnKindTextBrush", colours["OnKindTextBrush"], $"Kind{kind}Brush", fill);
                 yield return Case(file, "OnKindTextBrush", colours["OnKindTextBrush"], $"Kind{kind}Brush+KindWordWashBrush",

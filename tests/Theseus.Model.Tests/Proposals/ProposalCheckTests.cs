@@ -43,7 +43,7 @@ public class ProposalCheckTests
     [Test]
     public void Check_PassesAProposalWithAnExistingBriefInTheBriefFolder()
     {
-        var result = Check(Request());
+        ProposalCheckResult result = Check(Request());
 
         Assert.That(result.Refusal, Is.Null);
         Assert.That(result.Warnings, Is.Empty);
@@ -52,7 +52,7 @@ public class ProposalCheckTests
     [Test]
     public void Check_RefusesABriefThatDoesNotExist()
     {
-        var result = Check(Request() with { Brief = Path.Combine(_directory, "missing.md") });
+        ProposalCheckResult result = Check(Request() with { Brief = Path.Combine(_directory, "missing.md") });
 
         Assert.That(result.Refusal, Does.Contain("does not exist"));
     }
@@ -60,7 +60,7 @@ public class ProposalCheckTests
     [Test]
     public void Check_RefusesARelativeBrief()
     {
-        var result = Check(Request() with { Brief = @"proposals\cache-spike\BRIEF.md" });
+        ProposalCheckResult result = Check(Request() with { Brief = @"proposals\cache-spike\BRIEF.md" });
 
         Assert.That(result.Refusal, Does.Contain("absolute path"));
     }
@@ -68,10 +68,10 @@ public class ProposalCheckTests
     [Test]
     public void Check_RefusesAHandoffAsTheBrief()
     {
-        var handoff = Path.Combine(_directory, "HANDOFF-token-spike.md");
+        string handoff = Path.Combine(_directory, "HANDOFF-token-spike.md");
         File.WriteAllText(handoff, "Where I got to.");
 
-        var result = Check(Request() with { Brief = handoff });
+        ProposalCheckResult result = Check(Request() with { Brief = handoff });
 
         Assert.That(result.Refusal, Does.Contain("handoff of Token spike"));
     }
@@ -79,7 +79,7 @@ public class ProposalCheckTests
     [Test]
     public void Check_RefusesAJiraKeyTheProposerDoesNotHold()
     {
-        var result = Check(Request() with { JiraKeys = ["MOTH-1412", "KITE-680"] });
+        ProposalCheckResult result = Check(Request() with { JiraKeys = ["MOTH-1412", "KITE-680"] });
 
         Assert.That(result.Refusal, Does.Contain("KITE-680 is not on Auth research's card"));
     }
@@ -93,7 +93,7 @@ public class ProposalCheckTests
     [Test]
     public void Check_RefusesAnArchivedProposer()
     {
-        var result = ProposalCheck.Check(Request(), "old-work", _board, [], _paths, BriefFolder.DefaultName);
+        ProposalCheckResult result = ProposalCheck.Check(Request(), "old-work", _board, [], _paths, BriefFolder.DefaultName);
 
         Assert.That(result.Refusal, Does.Contain("archived"));
     }
@@ -101,7 +101,7 @@ public class ProposalCheckTests
     [Test]
     public void Check_LetsAChildProposeButNotAGrandchild()
     {
-        var links = new List<Link>
+        List<Link> links = new List<Link>
         {
             Link("root", "auth-research"),
         };
@@ -116,7 +116,7 @@ public class ProposalCheckTests
     [Test]
     public void Check_CountsRemovedHandOversSoRemovingALinkCannotResetTheDepth()
     {
-        var links = new List<Link>
+        List<Link> links = new List<Link>
         {
             Link("root", "auth-research") with { RemovedUtc = Nine },
             Link("grand-root", "root") with { RemovedUtc = Nine },
@@ -128,7 +128,7 @@ public class ProposalCheckTests
     [Test]
     public void Check_WarnsWhenTheTitleMatchesAnExistingCard()
     {
-        var result = Check(Request() with { Title = "token spike" });
+        ProposalCheckResult result = Check(Request() with { Title = "token spike" });
 
         Assert.That(result.Refusal, Is.Null);
         Assert.That(result.Warnings, Has.Some.Contains("Looks like the existing card Token spike (token-spike)"));
@@ -139,7 +139,7 @@ public class ProposalCheckTests
     {
         File.WriteAllText(_brief, "Make a branch for this, then git push it.");
 
-        var result = Check(Request());
+        ProposalCheckResult result = Check(Request());
 
         Assert.That(result.Warnings, Has.Some.Contains("a branch or worktree"));
         Assert.That(result.Warnings, Has.Some.Contains("a push"));
@@ -148,7 +148,7 @@ public class ProposalCheckTests
     [Test]
     public void Check_WarnsWhenTheDoneCriteriaAskForAJiraItemOrAPullRequest()
     {
-        var result = Check(Request() with { DoneCriteria = "Raise a Jira ticket for the fix and open a PR." });
+        ProposalCheckResult result = Check(Request() with { DoneCriteria = "Raise a Jira ticket for the fix and open a PR." });
 
         Assert.That(result.Warnings, Has.Some.Contains("raising a Jira item"));
         Assert.That(result.Warnings, Has.Some.Contains("a pull request"));
@@ -157,11 +157,11 @@ public class ProposalCheckTests
     [Test]
     public void Check_WarnsWhenTheBriefIsOutsideTheBriefFolder()
     {
-        var elsewhere = Path.Combine(_directory, "notes", "BRIEF.md");
+        string elsewhere = Path.Combine(_directory, "notes", "BRIEF.md");
         Directory.CreateDirectory(Path.GetDirectoryName(elsewhere)!);
         File.WriteAllText(elsewhere, "Somewhere else.");
 
-        var result = Check(Request() with { Brief = elsewhere });
+        ProposalCheckResult result = Check(Request() with { Brief = elsewhere });
 
         Assert.That(result.Warnings, Has.Some.Contains("outside the brief folder"));
     }
@@ -169,9 +169,9 @@ public class ProposalCheckTests
     [Test]
     public void Check_DoesNotWarn_ForAProjectCardsBriefInItsRecordsFolder()
     {
-        var brief = ProjectBrief("Fix the warnings.");
+        string brief = ProjectBrief("Fix the warnings.");
 
-        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
+        ProposalCheckResult result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
 
         Assert.That(result.Warnings, Has.None.Contains("outside"));
     }
@@ -179,11 +179,11 @@ public class ProposalCheckTests
     [Test]
     public void Check_StillWarns_ForAProjectCardsBriefOutsideItsRecordsFolderAndTheBriefFolder()
     {
-        var elsewhere = Path.Combine(_directory, "notes", "BRIEF.md");
+        string elsewhere = Path.Combine(_directory, "notes", "BRIEF.md");
         Directory.CreateDirectory(Path.GetDirectoryName(elsewhere)!);
         File.WriteAllText(elsewhere, "Somewhere else.");
 
-        var result = CheckInProject(Request() with { Brief = elsewhere, Slug = "proposal-warnings" });
+        ProposalCheckResult result = CheckInProject(Request() with { Brief = elsewhere, Slug = "proposal-warnings" });
 
         Assert.That(result.Warnings, Has.Some.Contains("outside the project's records folder"));
     }
@@ -191,9 +191,9 @@ public class ProposalCheckTests
     [Test]
     public void Check_DoesNotWarn_ForAProjectCardNamingItsOwnBranchOffTheGrantedPrimary()
     {
-        var brief = ProjectBrief("Branch nigel/proposal-warnings off nigel/theseus, in a fresh worktree.");
+        string brief = ProjectBrief("Branch nigel/proposal-warnings off nigel/theseus, in a fresh worktree.");
 
-        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
+        ProposalCheckResult result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
 
         Assert.That(result.Warnings, Has.None.Contains("branch"));
     }
@@ -201,9 +201,9 @@ public class ProposalCheckTests
     [Test]
     public void Check_DoesNotWarn_ForAProjectCardNamingTheBranchItsRowNames()
     {
-        var brief = ProjectBrief("Work on the branch nigel/warnings-fix.");
+        string brief = ProjectBrief("Work on the branch nigel/warnings-fix.");
 
-        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings", Branch = "nigel/warnings-fix" });
+        ProposalCheckResult result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings", Branch = "nigel/warnings-fix" });
 
         Assert.That(result.Warnings, Has.None.Contains("branch"));
     }
@@ -211,9 +211,9 @@ public class ProposalCheckTests
     [Test]
     public void Check_StillWarns_ForAProjectCardNamingTheTrunk()
     {
-        var brief = ProjectBrief("Make a branch and merge it into `main` when done.");
+        string brief = ProjectBrief("Make a branch and merge it into `main` when done.");
 
-        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
+        ProposalCheckResult result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
 
         Assert.That(result.Warnings, Has.Some.Contains("main"));
     }
@@ -221,9 +221,9 @@ public class ProposalCheckTests
     [Test]
     public void Check_StillWarns_ForAProjectCardNamingAnotherProjectsBranch()
     {
-        var brief = ProjectBrief("Branch off nigel/other-project instead.");
+        string brief = ProjectBrief("Branch off nigel/other-project instead.");
 
-        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
+        ProposalCheckResult result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" });
 
         Assert.That(result.Warnings, Has.Some.Contains("nigel/other-project"));
     }
@@ -231,9 +231,9 @@ public class ProposalCheckTests
     [Test]
     public void Check_StillWarns_ForAProjectCardWhoseProjectHasNoBranchGrant()
     {
-        var brief = ProjectBrief("Branch nigel/proposal-warnings off nigel/theseus.");
+        string brief = ProjectBrief("Branch nigel/proposal-warnings off nigel/theseus.");
 
-        var result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" }, grantedPrimary: null);
+        ProposalCheckResult result = CheckInProject(Request() with { Brief = brief, Slug = "proposal-warnings" }, grantedPrimary: null);
 
         Assert.That(result.Warnings, Has.Some.Contains("a branch or worktree"));
     }
@@ -243,7 +243,7 @@ public class ProposalCheckTests
     {
         File.WriteAllText(_brief, "Branch nigel/proposal-warnings off nigel/theseus.");
 
-        var result = Check(Request() with { Slug = "proposal-warnings" });
+        ProposalCheckResult result = Check(Request() with { Slug = "proposal-warnings" });
 
         Assert.That(result.Warnings, Has.Some.Contains("a branch or worktree"));
     }
@@ -263,7 +263,7 @@ public class ProposalCheckTests
 
     private string ProjectBrief(string text)
     {
-        var brief = Path.Combine(_directory, "projects", "theseus", "work", "proposal-warnings", "BRIEF.md");
+        string brief = Path.Combine(_directory, "projects", "theseus", "work", "proposal-warnings", "BRIEF.md");
         Directory.CreateDirectory(Path.GetDirectoryName(brief)!);
         File.WriteAllText(brief, text);
 
@@ -283,7 +283,7 @@ public class ProposalCheckTests
 
     private static string Title(string key)
     {
-        var words = key.Replace('-', ' ');
+        string words = key.Replace('-', ' ');
 
         return char.ToUpperInvariant(words[0]) + words[1..];
     }

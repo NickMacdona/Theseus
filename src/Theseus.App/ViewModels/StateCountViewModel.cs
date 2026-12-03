@@ -49,7 +49,7 @@ public sealed record StateCountViewModel(StageNodeState State, int Count, string
     /// <param name="waiting">
     /// How many items of Waits for you there are, which "waiting on you" counts in place of the pieces in that state: a
     /// report or a proposal waits on the owner from a box in another state, and the chip, the heading and the sentence
-    /// must agree (git-22, 2026-11-24). Null counts the pieces.
+    /// must agree. Null counts the pieces.
     /// </param>
     public static IReadOnlyList<StateCountViewModel> For(ProjectSummary summary, bool zeros, int? waiting = null)
     {

@@ -10,7 +10,7 @@ public class UnownedContainersTests
     [Test]
     public void WithTheTestsLockFree_EveryContainerIsUnowned()
     {
-        var unowned = UnownedContainers.From([Container("old", Nine.AddDays(-4)), Container("new", Nine)], []);
+        IReadOnlyList<TestContainer> unowned = UnownedContainers.From([Container("old", Nine.AddDays(-4)), Container("new", Nine)], []);
 
         Assert.That(unowned.Select(container => container.Id), Is.EqualTo(new[] { "old", "new" }));
     }
@@ -18,10 +18,10 @@ public class UnownedContainersTests
     [Test]
     public void ContainersCreatedDuringTheCurrentHold_BelongToItsHolder()
     {
-        var holder = new LockTicket("t", LockNames.Tests, "Legacy job migration", "suite", HoldMode.Process, "k",
+        LockTicket holder = new LockTicket("t", LockNames.Tests, "Legacy job migration", "suite", HoldMode.Process, "k",
             Nine.AddMinutes(-10), Nine, GrantedUtc: Nine.AddMinutes(-10), ProcessId: 1, ProcessStart: "s");
 
-        var unowned = UnownedContainers.From([Container("leftover", Nine.AddDays(-4)), Container("its-sql", Nine.AddMinutes(-5))], [holder]);
+        IReadOnlyList<TestContainer> unowned = UnownedContainers.From([Container("leftover", Nine.AddDays(-4)), Container("its-sql", Nine.AddMinutes(-5))], [holder]);
 
         Assert.That(unowned.Select(container => container.Id), Is.EqualTo(new[] { "leftover" }));
     }
@@ -29,7 +29,7 @@ public class UnownedContainersTests
     [Test]
     public void AHoldOnAnotherLock_OwnsNoTestContainers()
     {
-        var llama = new LockTicket("t", LockNames.Llama, "Someone", "classify", HoldMode.Session, "k",
+        LockTicket llama = new LockTicket("t", LockNames.Llama, "Someone", "classify", HoldMode.Session, "k",
             Nine.AddHours(-1), Nine, SessionId: "s", GrantedUtc: Nine.AddHours(-1));
 
         Assert.That(UnownedContainers.From([Container("c", Nine.AddMinutes(-5))], [llama]), Has.Count.EqualTo(1));
@@ -38,12 +38,12 @@ public class UnownedContainersTests
     [Test]
     public void AContainerStartedWhileNoHoldHadSql_IsShownAgainstTheHoldsRunningThen()
     {
-        var build = new LockTicket("b", "cpu-build", "Build card", "sln build", HoldMode.Process, "b",
+        LockTicket build = new LockTicket("b", "cpu-build", "Build card", "sln build", HoldMode.Process, "b",
             Nine.AddMinutes(-20), Nine, GrantedUtc: Nine.AddMinutes(-20), Scope: [new ResourceClaim(ResourceTable.CpuBuild, 1)]);
-        var later = new LockTicket("l", "llama", "Later card", "classify", HoldMode.Session, "l",
+        LockTicket later = new LockTicket("l", "llama", "Later card", "classify", HoldMode.Session, "l",
             Nine.AddMinutes(-1), Nine, SessionId: "s", GrantedUtc: Nine.AddMinutes(-1));
 
-        var during = UnownedContainers.StartedDuring(Container("c", Nine.AddMinutes(-5)), [build, later]);
+        IReadOnlyList<string> during = UnownedContainers.StartedDuring(Container("c", Nine.AddMinutes(-5)), [build, later]);
 
         Assert.That(during, Is.EqualTo(new[] { "Build card" }));
     }
@@ -51,7 +51,7 @@ public class UnownedContainersTests
     [Test]
     public void ALeftoverFromBeforeEveryHold_IsShownAgainstNobody()
     {
-        var build = new LockTicket("b", "cpu-build", "Build card", "sln build", HoldMode.Process, "b",
+        LockTicket build = new LockTicket("b", "cpu-build", "Build card", "sln build", HoldMode.Process, "b",
             Nine, Nine, GrantedUtc: Nine, Scope: [new ResourceClaim(ResourceTable.CpuBuild, 1)]);
 
         Assert.That(UnownedContainers.StartedDuring(Container("c", Nine.AddDays(-1)), [build]), Is.Empty);

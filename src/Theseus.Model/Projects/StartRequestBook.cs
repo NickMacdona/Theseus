@@ -61,7 +61,7 @@ public sealed class StartRequestBook
 
         lock (_gate)
         {
-            var index = _requests.FindIndex(request => request.IsPending && Same(request.CardKey, cardKey));
+            int index = _requests.FindIndex(request => request.IsPending && Same(request.CardKey, cardKey));
 
             if (index >= 0)
             {
@@ -74,7 +74,7 @@ public sealed class StartRequestBook
             }
             else
             {
-                var request = new StartRequest($"sr-{Guid.NewGuid():N}"[..11], cardKey, requesterKey, instruction, reason, _clock.UtcNow);
+                StartRequest request = new StartRequest($"sr-{Guid.NewGuid():N}"[..11], cardKey, requesterKey, instruction, reason, _clock.UtcNow);
                 _requests.Add(request);
                 asked = (request, false);
             }
@@ -100,7 +100,7 @@ public sealed class StartRequestBook
 
         lock (_gate)
         {
-            var index = _requests.FindIndex(request => request.IsPending && Same(request.Id, id));
+            int index = _requests.FindIndex(request => request.IsPending && Same(request.Id, id));
 
             if (index >= 0)
             {

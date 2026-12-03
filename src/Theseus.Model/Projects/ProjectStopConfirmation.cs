@@ -39,8 +39,8 @@ public sealed class ProjectStopConfirmation
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(cards);
 
-        var running = cards.Where(card => card.HasSession).ToList();
-        var lines = new List<string>
+        List<ProjectCloseCard> running = cards.Where(card => card.HasSession).ToList();
+        List<string> lines = new List<string>
         {
             running.Count switch
             {

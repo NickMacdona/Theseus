@@ -23,10 +23,10 @@ public class AttentionLogTests
     [Test]
     public void Append_KeepsWhatWasWrittenBefore()
     {
-        var log = new AttentionLog(_path);
-        var start = new DateTimeOffset(2026, 9, 15, 13, 0, 0, TimeSpan.Zero);
-        var first = new AttentionInterval(AttentionKind.Attended, "alpha", start, start.AddMinutes(3));
-        var second = new AttentionInterval(AttentionKind.Machine, "beta", start, start.AddMinutes(10));
+        AttentionLog log = new AttentionLog(_path);
+        DateTimeOffset start = new DateTimeOffset(2026, 9, 15, 13, 0, 0, TimeSpan.Zero);
+        AttentionInterval first = new AttentionInterval(AttentionKind.Attended, "alpha", start, start.AddMinutes(3));
+        AttentionInterval second = new AttentionInterval(AttentionKind.Machine, "beta", start, start.AddMinutes(10));
 
         log.Append([first]);
         log.Append([second]);
@@ -37,9 +37,9 @@ public class AttentionLogTests
     [Test]
     public void Read_SkipsALineItCannotReadAndKeepsTheRest()
     {
-        var log = new AttentionLog(_path);
-        var start = new DateTimeOffset(2026, 9, 15, 13, 0, 0, TimeSpan.Zero);
-        var interval = new AttentionInterval(AttentionKind.Attended, "alpha", start, start.AddMinutes(1));
+        AttentionLog log = new AttentionLog(_path);
+        DateTimeOffset start = new DateTimeOffset(2026, 9, 15, 13, 0, 0, TimeSpan.Zero);
+        AttentionInterval interval = new AttentionInterval(AttentionKind.Attended, "alpha", start, start.AddMinutes(1));
 
         log.Append([interval]);
         File.AppendAllText(_path, "{ not json\n");

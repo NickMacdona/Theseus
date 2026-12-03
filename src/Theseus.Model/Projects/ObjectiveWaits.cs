@@ -3,7 +3,7 @@ namespace Theseus.Model.Projects;
 /// <summary>
 /// The items of Waits for you that belong to an objective: those naming it, and those concerning a piece of work serving
 /// it. An objective's mark says waiting for you exactly when it has any, so the mark and the list have one source
-/// (project-view-usability item 6, Nigel 2026-11-23: a ◆ with nothing to act on).
+/// .
 /// </summary>
 public static class ObjectiveWaits
 {
@@ -15,7 +15,7 @@ public static class ObjectiveWaits
     {
         ArgumentNullException.ThrowIfNull(waits);
 
-        var belongs = Belongs(number, serving);
+        Func<WaitItem, bool> belongs = Belongs(number, serving);
 
         return [.. waits.Where(belongs)];
     }
@@ -28,8 +28,8 @@ public static class ObjectiveWaits
     {
         ArgumentNullException.ThrowIfNull(serving);
 
-        var names = serving.Select(piece => piece.Name).ToHashSet(StringComparer.Ordinal);
-        var cards = serving.Where(piece => piece.IsCurrentPiece).Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> names = serving.Select(piece => piece.Name).ToHashSet(StringComparer.Ordinal);
+        HashSet<string> cards = serving.Where(piece => piece.IsCurrentPiece).Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return wait => (number is not null && (string.Equals(wait.Objective, number, StringComparison.Ordinal)
                                                || wait.Objectives.Contains(number, StringComparer.Ordinal)))

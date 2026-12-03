@@ -22,7 +22,7 @@ public class SharedHandoffsTests
     [Test]
     public void TheOwnerKeepsTheFile_AndTheOtherCardGetsItsOwn_WithAPointer()
     {
-        var move = Plan([Owner(), Other()]).Single();
+        HandoffMove move = Plan([Owner(), Other()]).Single();
 
         Assert.That(move.Key, Is.EqualTo("widget-service"));
         Assert.That(move.OwnFile, Is.EqualTo(@"C:\notes\HANDOFF-widget-service.md"));
@@ -32,7 +32,7 @@ public class SharedHandoffsTests
     [Test]
     public void AnExistingOwnFile_IsNeverOverwritten()
     {
-        var move = Plan([Owner(), Other()], exists: file => file.EndsWith("HANDOFF-widget-service.md")).Single();
+        HandoffMove move = Plan([Owner(), Other()], exists: file => file.EndsWith("HANDOFF-widget-service.md")).Single();
 
         Assert.That(move.PointerText, Is.Null);
     }
@@ -74,7 +74,7 @@ public class SharedHandoffsTests
     [Test]
     public void AnOwnFileAnotherCardUses_IsNotTaken()
     {
-        var third = new HandoffCard("third", "Third", @"C:\notes\HANDOFF-widget-service.md", true, false);
+        HandoffCard third = new HandoffCard("third", "Third", @"C:\notes\HANDOFF-widget-service.md", true, false);
 
         Assert.That(Plan([Owner(), Other(), third]), Is.Empty);
     }
@@ -82,7 +82,7 @@ public class SharedHandoffsTests
     [Test]
     public void AnOwnFileASearchingCardWouldFind_IsNotCreated()
     {
-        var searching = new HandoffCard("widget", "Widget", @"C:\notes\HANDOFF-widget.md", false, false);
+        HandoffCard searching = new HandoffCard("widget", "Widget", @"C:\notes\HANDOFF-widget.md", false, false);
 
         Assert.That(Plan([Owner(), Other(), searching]), Is.Empty,
             "a card finding its notes by name would find the new file and start a second share");
@@ -91,7 +91,7 @@ public class SharedHandoffsTests
     [Test]
     public void TheNotice_NamesBothCardsAndBothFiles()
     {
-        var notice = Plan([Owner(), Other()]).Single().Notice;
+        string notice = Plan([Owner(), Other()]).Single().Notice;
 
         Assert.That(notice, Does.Contain("Widget service").And.Contain("Configure the widget service")
             .And.Contain(Shared).And.Contain(@"C:\notes\HANDOFF-widget-service.md"));

@@ -21,15 +21,15 @@ public static class UsageResponseParser
 
         try
         {
-            using var document = JsonDocument.Parse(json);
-            var root = document.RootElement;
+            using JsonDocument document = JsonDocument.Parse(json);
+            JsonElement root = document.RootElement;
 
             if (root.ValueKind != JsonValueKind.Object)
             {
                 return AccountUsage.None;
             }
 
-            var limits = FromLimitsArray(root).ToList();
+            List<UsageLimit> limits = FromLimitsArray(root).ToList();
 
             if (limits.Count == 0)
             {
@@ -48,19 +48,19 @@ public static class UsageResponseParser
 
     private static IEnumerable<UsageLimit> FromLimitsArray(JsonElement root)
     {
-        if (!root.TryGetProperty("limits", out var limits) || limits.ValueKind != JsonValueKind.Array)
+        if (!root.TryGetProperty("limits", out JsonElement limits) || limits.ValueKind != JsonValueKind.Array)
         {
             yield break;
         }
 
-        foreach (var entry in limits.EnumerateArray())
+        foreach (JsonElement entry in limits.EnumerateArray())
         {
             if (entry.ValueKind != JsonValueKind.Object)
             {
                 continue;
             }
 
-            var kind = Text(entry, "kind");
+            string? kind = Text(entry, "kind");
             if (string.IsNullOrEmpty(kind))
             {
                 continue;
@@ -73,19 +73,19 @@ public static class UsageResponseParser
                 Text(entry, "severity") ?? "normal",
                 Instant(entry, "resets_at"),
                 ScopeLabel(entry),
-                entry.TryGetProperty("is_active", out var active) && active.ValueKind == JsonValueKind.True);
+                entry.TryGetProperty("is_active", out JsonElement active) && active.ValueKind == JsonValueKind.True);
         }
     }
 
     private static IEnumerable<UsageLimit> FromNamedWindows(JsonElement root)
     {
-        foreach (var (property, kind, group) in new[]
+        foreach ((string? property, string? kind, string? group) in new[]
                  {
                      ("five_hour", "session", "session"),
                      ("seven_day", "weekly_all", "weekly"),
                  })
         {
-            if (!root.TryGetProperty(property, out var window) || window.ValueKind != JsonValueKind.Object)
+            if (!root.TryGetProperty(property, out JsonElement window) || window.ValueKind != JsonValueKind.Object)
             {
                 continue;
             }
@@ -102,12 +102,12 @@ public static class UsageResponseParser
 
     private static string? ScopeLabel(JsonElement entry)
     {
-        if (!entry.TryGetProperty("scope", out var scope) || scope.ValueKind != JsonValueKind.Object)
+        if (!entry.TryGetProperty("scope", out JsonElement scope) || scope.ValueKind != JsonValueKind.Object)
         {
             return null;
         }
 
-        if (scope.TryGetProperty("model", out var model) && model.ValueKind == JsonValueKind.Object)
+        if (scope.TryGetProperty("model", out JsonElement model) && model.ValueKind == JsonValueKind.Object)
         {
             return Text(model, "display_name") ?? Text(model, "id");
         }
@@ -116,21 +116,21 @@ public static class UsageResponseParser
     }
 
     private static string? Text(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+        element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
 
     private static double? Number(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number
+        element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number
             ? value.GetDouble()
             : null;
 
     private static DateTimeOffset? Instant(JsonElement element, string name)
     {
-        var text = Text(element, name);
+        string? text = Text(element, name);
 
         return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture,
-            DateTimeStyles.AdjustToUniversal, out var parsed)
+            DateTimeStyles.AdjustToUniversal, out DateTimeOffset parsed)
             ? parsed
             : null;
     }

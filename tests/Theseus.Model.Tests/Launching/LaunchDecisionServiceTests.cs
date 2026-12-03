@@ -22,9 +22,9 @@ public class LaunchDecisionServiceTests
     [Test]
     public void Decide_RefusesToResumeASessionThatIsStillRunning()
     {
-        var request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: true);
+        LaunchRequest request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: true);
 
-        var decision = _service.Decide(request, Live(ExistingId));
+        LaunchDecision decision = _service.Decide(request, Live(ExistingId));
 
         Assert.That(decision.Allowed, Is.False);
         Assert.That(decision.BlockedReason, Is.EqualTo(LaunchBlockedReason.AlreadyLive));
@@ -34,14 +34,14 @@ public class LaunchDecisionServiceTests
     [Test]
     public void Decide_RefusingALiveSession_ReportsEveryProcessHoldingIt()
     {
-        var snapshot = new SessionRegistrySnapshot(
+        SessionRegistrySnapshot snapshot = new SessionRegistrySnapshot(
         [
             new LiveSession(1, ExistingId, null, null, null, "cli", DateTimeOffset.UtcNow),
             new LiveSession(2, ExistingId, null, null, null, "cli", DateTimeOffset.UtcNow),
         ], 0, 0);
-        var request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: true);
+        LaunchRequest request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: true);
 
-        var decision = _service.Decide(request, snapshot);
+        LaunchDecision decision = _service.Decide(request, snapshot);
 
         Assert.That(decision.Allowed, Is.False);
         Assert.That(decision.LiveSessions.Select(s => s.Pid), Is.EquivalentTo(new[] { 1, 2 }));
@@ -50,9 +50,9 @@ public class LaunchDecisionServiceTests
     [Test]
     public void Decide_IgnoresOtherLiveSessionsWhenTheyAreNotThisWorkstream()
     {
-        var request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: true);
+        LaunchRequest request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: true);
 
-        var decision = _service.Decide(request, Live("a-different-session"));
+        LaunchDecision decision = _service.Decide(request, Live("a-different-session"));
 
         Assert.That(decision.Allowed, Is.True);
         Assert.That(decision.Mode, Is.EqualTo(LaunchMode.Resume));
@@ -61,9 +61,9 @@ public class LaunchDecisionServiceTests
     [Test]
     public void Decide_ResumesWhenTheSessionIsDeadAndItsTranscriptSurvives()
     {
-        var request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: true);
+        LaunchRequest request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: true);
 
-        var decision = _service.Decide(request, NothingLive());
+        LaunchDecision decision = _service.Decide(request, NothingLive());
 
         Assert.That(decision.Allowed, Is.True);
         Assert.That(decision.Mode, Is.EqualTo(LaunchMode.Resume));
@@ -73,9 +73,9 @@ public class LaunchDecisionServiceTests
     [Test]
     public void Decide_MintsANewSessionWhenTheTranscriptIsMissing()
     {
-        var request = new LaunchRequest(ExistingId, TranscriptExists: false, WorkingDirectoryExists: true);
+        LaunchRequest request = new LaunchRequest(ExistingId, TranscriptExists: false, WorkingDirectoryExists: true);
 
-        var decision = _service.Decide(request, NothingLive());
+        LaunchDecision decision = _service.Decide(request, NothingLive());
 
         Assert.That(decision.Allowed, Is.True);
         Assert.That(decision.Mode, Is.EqualTo(LaunchMode.FirstRun));
@@ -85,9 +85,9 @@ public class LaunchDecisionServiceTests
     [Test]
     public void Decide_MintsANewSessionForAWorkstreamThatHasNeverRun()
     {
-        var request = new LaunchRequest(null, TranscriptExists: false, WorkingDirectoryExists: true);
+        LaunchRequest request = new LaunchRequest(null, TranscriptExists: false, WorkingDirectoryExists: true);
 
-        var decision = _service.Decide(request, NothingLive());
+        LaunchDecision decision = _service.Decide(request, NothingLive());
 
         Assert.That(decision.Allowed, Is.True);
         Assert.That(decision.Mode, Is.EqualTo(LaunchMode.FirstRun));
@@ -97,9 +97,9 @@ public class LaunchDecisionServiceTests
     [Test]
     public void Decide_RefusesWhenTheWorkingDirectoryHasGone()
     {
-        var request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: false);
+        LaunchRequest request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: false);
 
-        var decision = _service.Decide(request, NothingLive());
+        LaunchDecision decision = _service.Decide(request, NothingLive());
 
         Assert.That(decision.Allowed, Is.False);
         Assert.That(decision.BlockedReason, Is.EqualTo(LaunchBlockedReason.WorkingDirectoryMissing));
@@ -108,9 +108,9 @@ public class LaunchDecisionServiceTests
     [Test]
     public void Decide_PrefersTheLiveSessionWarningOverAMissingDirectory()
     {
-        var request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: false);
+        LaunchRequest request = new LaunchRequest(ExistingId, TranscriptExists: true, WorkingDirectoryExists: false);
 
-        var decision = _service.Decide(request, Live(ExistingId));
+        LaunchDecision decision = _service.Decide(request, Live(ExistingId));
 
         Assert.That(decision.BlockedReason, Is.EqualTo(LaunchBlockedReason.AlreadyLive));
     }
@@ -118,9 +118,9 @@ public class LaunchDecisionServiceTests
     [Test]
     public void Decide_TreatsAnEmptySessionIdAsNeverHavingRun()
     {
-        var request = new LaunchRequest("   ", TranscriptExists: true, WorkingDirectoryExists: true);
+        LaunchRequest request = new LaunchRequest("   ", TranscriptExists: true, WorkingDirectoryExists: true);
 
-        var decision = _service.Decide(request, NothingLive());
+        LaunchDecision decision = _service.Decide(request, NothingLive());
 
         Assert.That(decision.Mode, Is.EqualTo(LaunchMode.FirstRun));
         Assert.That(decision.SessionId, Is.EqualTo(MintedId));

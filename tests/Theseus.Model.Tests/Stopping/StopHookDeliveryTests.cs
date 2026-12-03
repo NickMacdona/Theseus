@@ -8,7 +8,7 @@ public class StopHookDeliveryTests
     [Test]
     public void For_RefusesTheEndingOfATurnRatherThanTalkingOverIt()
     {
-        var delivery = StopHookDelivery.For("Stop", "write a handoff");
+        StopHookDelivery delivery = StopHookDelivery.For("Stop", "write a handoff");
 
         Assert.Multiple(() =>
         {
@@ -28,7 +28,7 @@ public class StopHookDeliveryTests
     [Test]
     public void For_HandsAPromptItsContextWithoutBlockingAnything()
     {
-        var delivery = StopHookDelivery.For("UserPromptSubmit", "write a handoff");
+        StopHookDelivery delivery = StopHookDelivery.For("UserPromptSubmit", "write a handoff");
 
         Assert.Multiple(() =>
         {
@@ -43,7 +43,7 @@ public class StopHookDeliveryTests
     [Test]
     public void For_FallsBackToContextForAnEventItWasNotToldTheNameOf()
     {
-        var delivery = StopHookDelivery.For(null, "write a handoff");
+        StopHookDelivery delivery = StopHookDelivery.For(null, "write a handoff");
 
         Assert.That(delivery.ExitCode, Is.Zero, "never block a turn on a guess");
         Assert.That(delivery.StandardOutput, Does.Contain("additionalContext"));

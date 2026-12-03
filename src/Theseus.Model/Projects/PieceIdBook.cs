@@ -53,20 +53,20 @@ public sealed class PieceIdBook
 
         lock (_gate)
         {
-            var changed = false;
+            bool changed = false;
 
-            foreach (var file in readings.Where(reading => reading.IsReadable).Select(reading => reading.File!))
+            foreach (ProjectFile? file in readings.Where(reading => reading.IsReadable).Select(reading => reading.File!))
             {
-                var rows = file.Workstreams.Where(row => !string.IsNullOrWhiteSpace(row.Slug)).ToList();
-                var slugs = rows.Select(row => row.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                List<ProjectWorkstreamRow> rows = file.Workstreams.Where(row => !string.IsNullOrWhiteSpace(row.Slug)).ToList();
+                HashSet<string> slugs = rows.Select(row => row.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-                foreach (var card in rows.GroupBy(row => row.Workstream, StringComparer.OrdinalIgnoreCase))
+                foreach (IGrouping<string, ProjectWorkstreamRow> card in rows.GroupBy(row => row.Workstream, StringComparer.OrdinalIgnoreCase))
                 {
                     // Only a piece the card owns can be renamed by it: a verifier or hand-over child is on its subject's piece too.
-                    var gone = _pieces.Where(piece => Same(piece.Project, file.Name) && piece.Cards.Count > 0 && Same(piece.Cards[0], card.Key)
+                    List<PieceIdEntry> gone = _pieces.Where(piece => Same(piece.Project, file.Name) && piece.Cards.Count > 0 && Same(piece.Cards[0], card.Key)
                                                       && !slugs.Contains(piece.Slug)).ToList();
 
-                    foreach (var row in card)
+                    foreach (ProjectWorkstreamRow? row in card)
                     {
                         if (Find(file.Name, row.Slug) is { } known)
                         {
@@ -77,7 +77,7 @@ public sealed class PieceIdBook
 
                         if (gone.Count > 0)
                         {
-                            var renamed = gone[0];
+                            PieceIdEntry renamed = gone[0];
                             gone.RemoveAt(0);
                             Replace(renamed, renamed with { Slug = row.Slug });
                             TheseusLog.Information("Piece {Id} in {Project} renamed from {Old} to {New}", renamed.Id, file.Name, renamed.Slug, row.Slug);
@@ -122,7 +122,7 @@ public sealed class PieceIdBook
         ArgumentNullException.ThrowIfNull(memberOf);
         ArgumentNullException.ThrowIfNull(links);
 
-        var subject = card.Role switch
+        string? subject = card.Role switch
         {
             WorkstreamRole.Verifier => LatestTo(card.Key, LinkKind.ReportsBack, links, from: true),
             WorkstreamRole.ScenarioWriter => null,

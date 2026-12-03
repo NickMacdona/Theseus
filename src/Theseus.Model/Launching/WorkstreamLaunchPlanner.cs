@@ -1,3 +1,4 @@
+using Theseus.Model.Domain;
 using Theseus.Model.Messaging;
 using Theseus.Model.Terminal;
 
@@ -11,9 +12,9 @@ public static class WorkstreamLaunchPlanner
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var workstream = request.Workstream;
+        Workstream workstream = request.Workstream;
 
-        var spec = new LaunchSpec(
+        LaunchSpec spec = new LaunchSpec(
             request.SessionId,
             request.Mode,
             request.ClaudeExecutablePath,
@@ -28,7 +29,7 @@ public static class WorkstreamLaunchPlanner
             Environment = new Dictionary<string, string>(RoleEnvironment.For(workstream.Role)) { [SessionEnvironment.CardVariable] = workstream.Key },
         };
 
-        var tab = new TerminalTabRequest(
+        TerminalTabRequest tab = new TerminalTabRequest(
             request.TerminalWindowName,
             workstream.Title,
             workstream.ColorHex,

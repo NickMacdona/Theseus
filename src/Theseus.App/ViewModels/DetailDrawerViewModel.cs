@@ -14,7 +14,7 @@ namespace Theseus.App.ViewModels;
 /// writes goes back to <c>sessions\&lt;key&gt;.json</c>, which the Claude Code sessions also write,
 /// so edits made here and edits made by a session are the same kind of change.
 ///
-/// It is a slim panel in tabs (Nigel, 2026-10-22). What is going on with the card - its title, Blocked,
+/// It is a slim panel in tabs. What is going on with the card - its title, Blocked,
 /// Reopen tomorrow, Jira issues and links - applies the moment it changes, so the panel has no Save.
 /// How its sessions start is edited in a dialog of its own, with Save and Cancel side by side. One
 /// Save for everything, which also closed the drawer, once lost a half-made link without a word.
@@ -182,7 +182,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
     /// <summary>Whether a session is running, which is what stops either from being possible.</summary>
     public bool IsLive => _card?.IsLive ?? false;
 
-    /// <summary>Beside the More button, why Archive is greyed, so it is not found only inside the menu (git-22, 2026-11-23).</summary>
+    /// <summary>Beside the More button, why Archive is greyed, so it is not found only inside the menu.</summary>
     public string ArchiveWhyNot => IsLive ? "Stop its session first" : string.Empty;
 
     /// <summary>What deleting will destroy, said before it is done.</summary>
@@ -429,7 +429,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
 
     /// <summary>
     /// Whether a card's project is running, and who starts it and when, by key: the box's answer (item 5), given to the
-    /// drawer too (Nigel, 2026-11-23: "Yes, same as the box"). Set by the shell; null keeps the plain Start.
+    /// drawer too. Set by the shell; null keeps the plain Start.
     /// </summary>
     public Func<string, ProjectRunStart?>? WhoStarts { get; set; }
 
@@ -513,7 +513,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
         _card.PropertyChanged += OnCardChanged;
         Raise(nameof(Card));
         RefreshStart();
-        var workstream = card.Workstream;
+        Workstream workstream = card.Workstream;
 
         Title = workstream.Title;
         IsBlocked = workstream.IsBlocked;
@@ -523,7 +523,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
         IsEditingSetup = false;
 
         JiraKeys.Clear();
-        foreach (var key in workstream.JiraKeys)
+        foreach (string key in workstream.JiraKeys)
         {
             JiraKeys.Add(key);
         }
@@ -538,7 +538,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
         Raise(nameof(DeleteConsequence));
 
         Runs.Clear();
-        foreach (var run in _runs.Read()
+        foreach (SessionRun? run in _runs.Read()
                      .Where(run => string.Equals(run.WorkstreamKey, card.Key, StringComparison.OrdinalIgnoreCase))
                      .OrderByDescending(run => run.StartedUtc))
         {
@@ -546,13 +546,13 @@ public sealed class DetailDrawerViewModel : ObservableObject
         }
 
         Events.Clear();
-        foreach (var cardEvent in (EventsOf?.Invoke(card.Key) ?? []).OrderByDescending(each => each.AtUtc))
+        foreach (CardEvent? cardEvent in (EventsOf?.Invoke(card.Key) ?? []).OrderByDescending(each => each.AtUtc))
         {
             Events.Add($"{cardEvent.AtUtc.ToLocalTime():ddd d MMM HH:mm}  {cardEvent.Text}");
         }
 
         Workflows.Clear();
-        foreach (var workflow in _workflows.Read(workstream.LastSessionId))
+        foreach (WorkflowRun workflow in _workflows.Read(workstream.LastSessionId))
         {
             Workflows.Add(new WorkflowRunViewModel(workflow));
         }
@@ -581,7 +581,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
         NewDirectory = string.Empty;
 
         AddDirectories.Clear();
-        foreach (var directory in workstream.AddDirectories)
+        foreach (string directory in workstream.AddDirectories)
         {
             AddDirectories.Add(directory);
         }
@@ -610,7 +610,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
 
     private void RescanPrompt()
     {
-        foreach (var key in UnclaimedKeys)
+        foreach (string key in UnclaimedKeys)
         {
             JiraKeys.Add(key);
         }
@@ -643,7 +643,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
             return;
         }
 
-        var key = _card.Key;
+        string key = _card.Key;
 
         if (_plans.TryRead(key) is { } plan && !string.Equals(plan.Title, Title, StringComparison.Ordinal))
         {
@@ -672,9 +672,9 @@ public sealed class DetailDrawerViewModel : ObservableObject
             return;
         }
 
-        var key = _card.Key;
+        string key = _card.Key;
 
-        var plan = _plans.TryRead(key)
+        SessionPlan plan = _plans.TryRead(key)
                    ?? new SessionPlan(BoardOrder, Title, ColorHex, WorkingDirectory, [],
                        _card.Workstream.LastSessionId, DateTimeOffset.Now.ToString("s"), Prompt);
 
@@ -721,7 +721,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
             return;
         }
 
-        var archived = !IsArchived;
+        bool archived = !IsArchived;
 
         _card = null;
         IsOpen = false;

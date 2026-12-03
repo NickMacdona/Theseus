@@ -12,7 +12,7 @@ public static class WtCommandBuilder
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var argv = new List<string>
+        List<string> argv = new List<string>
         {
             "-w",
             WtArgumentEscaper.Escape(request.WindowName),

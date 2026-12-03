@@ -30,7 +30,7 @@ public class StartModeChoiceTests
     [Test]
     public void Tooltip_GivesTheCostOfResumingAndOffersAFreshStartWhenResumeIsTheDefault()
     {
-        var tooltip = StartModeChoice.Tooltip(StartMode.Resume, transcriptExists: true, ResumeCost);
+        string tooltip = StartModeChoice.Tooltip(StartMode.Resume, transcriptExists: true, ResumeCost);
 
         Assert.That(tooltip, Does.StartWith(ResumeCost));
         Assert.That(tooltip, Does.Contain("start fresh"));
@@ -39,7 +39,7 @@ public class StartModeChoiceTests
     [Test]
     public void Tooltip_SaysAFreshStartReloadsNothingAndOffersResumeWhenFreshIsTheDefault()
     {
-        var tooltip = StartModeChoice.Tooltip(StartMode.Fresh, transcriptExists: true, ResumeCost);
+        string tooltip = StartModeChoice.Tooltip(StartMode.Fresh, transcriptExists: true, ResumeCost);
 
         Assert.That(tooltip, Does.StartWith("Start a fresh session"));
         Assert.That(tooltip, Does.Contain("resume"));
@@ -50,14 +50,14 @@ public class StartModeChoiceTests
     [TestCase(StartMode.Fresh)]
     public void Tooltip_OffersNoChoiceWhenThereIsNoConversationToResume(StartMode preferred)
     {
-        var tooltip = StartModeChoice.Tooltip(preferred, transcriptExists: false, ResumeCost);
+        string tooltip = StartModeChoice.Tooltip(preferred, transcriptExists: false, ResumeCost);
 
         Assert.That(tooltip, Does.Contain("no earlier conversation"));
         Assert.That(tooltip, Does.Not.Contain("▾"));
     }
 
     // Start again on a verifier's Waits line and its build's box asks for the board's default, Resume, and every verifier
-    // that had run had a conversation on disk: each was resumed, ended at once and filed nothing (Nigel, 2026-11-25).
+    // that had run had a conversation on disk: each was resumed, ended at once and filed nothing.
     [Test]
     public void For_AVerifierStartedAgainWithAConversationOnDisk_StartsAFreshRun()
     {
@@ -78,7 +78,7 @@ public class StartModeChoiceTests
     }
 
     // A scenario writer is a one-shot run as a verifier is: resumed, both projects' writers ended in seconds with no
-    // progress, seven runs for $91.96, until their breakers tripped and no build was checked (2026-11-25).
+    // progress, seven runs for $91.96, until their breakers tripped and no build was checked.
     [TestCase(StartMode.Resume)]
     [TestCase(StartMode.Fresh)]
     public void For_AScenarioWriterStartedFromAnyPath_StartsAFreshRun(StartMode requested)
@@ -97,7 +97,7 @@ public class StartModeChoiceTests
     [TestCase(StartMode.Fresh)]
     public void Tooltip_OnAScenarioWritersOwnStart_SaysItStartsAFreshRunWithItsOwnPrompt(StartMode preferred)
     {
-        var tooltip = StartModeChoice.Tooltip(preferred, transcriptExists: true, ResumeCost, WorkstreamRole.ScenarioWriter);
+        string tooltip = StartModeChoice.Tooltip(preferred, transcriptExists: true, ResumeCost, WorkstreamRole.ScenarioWriter);
 
         Assert.That(tooltip, Is.EqualTo(StartModeChoice.ScenarioWriterTooltip));
         Assert.That(tooltip, Does.Contain("fresh").And.Contain("own prompt"));
@@ -120,7 +120,7 @@ public class StartModeChoiceTests
     [TestCase(StartMode.Fresh)]
     public void Tooltip_OnAVerifiersOwnStart_SaysItStartsAFreshVerificationRun_NotAResume(StartMode preferred)
     {
-        var tooltip = StartModeChoice.Tooltip(preferred, transcriptExists: true, ResumeCost, WorkstreamRole.Verifier);
+        string tooltip = StartModeChoice.Tooltip(preferred, transcriptExists: true, ResumeCost, WorkstreamRole.Verifier);
 
         Assert.That(tooltip, Is.EqualTo(StartModeChoice.VerifierTooltip));
     }

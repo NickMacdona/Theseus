@@ -18,7 +18,7 @@ public static class BoardReveal
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(items);
 
-        foreach (var item in items.OfType<object>())
+        foreach (object item in items.OfType<object>())
         {
             if (ContainerOf(root, item) is { } container)
             {
@@ -33,7 +33,7 @@ public static class BoardReveal
 
     private static FrameworkElement? ContainerOf(DependencyObject root, object item)
     {
-        foreach (var list in Descendants<ItemsControl>(root))
+        foreach (ItemsControl list in Descendants<ItemsControl>(root))
         {
             if (list.ItemsSource is not IList source || !source.Contains(item) || !list.IsVisible)
             {
@@ -60,16 +60,16 @@ public static class BoardReveal
     private static IEnumerable<T> Descendants<T>(DependencyObject parent)
         where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
         {
-            var child = VisualTreeHelper.GetChild(parent, index);
+            DependencyObject child = VisualTreeHelper.GetChild(parent, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

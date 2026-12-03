@@ -20,7 +20,7 @@ public sealed class LauncherPipeClient : ILaunchReporter, IDisposable
     private LauncherPipeClient(NamedPipeClientStream pipe)
     {
         _pipe = pipe;
-        var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        UTF8Encoding encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         _reader = new StreamReader(pipe, encoding, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
         _writer = new StreamWriter(pipe, encoding, leaveOpen: true) { AutoFlush = true };
     }
@@ -28,7 +28,7 @@ public sealed class LauncherPipeClient : ILaunchReporter, IDisposable
     /// <summary>Connects to the named launch pipe on this machine.</summary>
     public static LauncherPipeClient Connect(string pipeName, TimeSpan timeout)
     {
-        var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        NamedPipeClientStream pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         pipe.Connect((int)timeout.TotalMilliseconds);
 
         return new LauncherPipeClient(pipe);
@@ -41,13 +41,13 @@ public sealed class LauncherPipeClient : ILaunchReporter, IDisposable
 
         while (true)
         {
-            var line = _reader.ReadLine();
+            string? line = _reader.ReadLine();
             if (line is null)
             {
                 return null;
             }
 
-            if (!ShimProtocol.TryParse(line, out var envelope))
+            if (!ShimProtocol.TryParse(line, out ShimEnvelope? envelope))
             {
                 continue;
             }

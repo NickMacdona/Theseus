@@ -51,7 +51,7 @@ public sealed class ProjectFolderWatcher : IDisposable
     /// </summary>
     public ProjectFolderWatch Watch(string? folder)
     {
-        var key = ProjectsFolderPath.Normalize(folder) is { Length: > 0 } normal ? normal : null;
+        string? key = ProjectsFolderPath.Normalize(folder) is { Length: > 0 } normal ? normal : null;
 
         lock (_gate)
         {
@@ -91,7 +91,7 @@ public sealed class ProjectFolderWatcher : IDisposable
                 watcher.Created += (_, _) => Poke();
                 watcher.Deleted += (_, _) => Poke();
                 watcher.Renamed += (_, _) => Poke();
-                var started = watcher;
+                FileSystemWatcher started = watcher;
                 watcher.Error += (_, args) => Failed(started, key, args.GetException());
                 watcher.EnableRaisingEvents = true;
                 _watcher = watcher;
@@ -152,11 +152,11 @@ public sealed class ProjectFolderWatcher : IDisposable
     {
         lock (_gate)
         {
-            var now = _now();
+            DateTimeOffset now = _now();
             _firstChange ??= now;
 
-            var latest = _firstChange.Value + _longest - now;
-            var wait = latest < _quiet ? latest : _quiet;
+            TimeSpan latest = _firstChange.Value + _longest - now;
+            TimeSpan wait = latest < _quiet ? latest : _quiet;
 
             _timer.Change(wait < TimeSpan.Zero ? TimeSpan.Zero : wait, Timeout.InfiniteTimeSpan);
         }

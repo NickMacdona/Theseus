@@ -16,8 +16,8 @@ public static class RunningAs
     /// <summary>The note for a card, or nothing when the card and its session agree.</summary>
     public static string For(string? cardTitle, string? sessionName)
     {
-        var card = ConsoleTitle.Clean(cardTitle);
-        var session = ConsoleTitle.Clean(sessionName);
+        string card = ConsoleTitle.Clean(cardTitle);
+        string session = ConsoleTitle.Clean(sessionName);
 
         if (card.Length == 0 || session.Length == 0
             || string.Equals(card, session, StringComparison.OrdinalIgnoreCase))

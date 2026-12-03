@@ -18,7 +18,7 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
 
     /// <summary>
     /// The slugs a writer's Checks lines may name: the project's builds, never the verifier and writer cards whose rows the
-    /// project file also lists (git-22, 2026-11-23). A row whose card is not on the board is taken as a build.
+    /// project file also lists. A row whose card is not on the board is taken as a build.
     /// </summary>
     /// <param name="rows">The project file's workstream rows.</param>
     /// <param name="roleOf">A card's role by its key, or null when it is not on the board.</param>
@@ -41,8 +41,8 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
     /// <summary>
     /// Whether a writer's saved prompt is one Theseus wrote: every line of it, but those that change from start to start, is
     /// a line Theseus writes today, so an older prompt, written before Checks lines, counts as its own (the BuildYourMarket
-    /// writer's of 2026-11-22, seen live on 2026-11-29). Only such a prompt is rewritten before a start, so a line the owner
-    /// added is never lost without a word (rubric R17; review of checks-run-by-themselves, 2026-11-29).
+    /// writer's of 2026-11-22, seen live). Only such a prompt is rewritten before a start, so a line the owner
+    /// added is never lost without a word.
     /// </summary>
     /// <param name="saved">The prompt on the card.</param>
     /// <param name="today">The prompt Theseus would write today, for the same folder.</param>
@@ -50,7 +50,7 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
     {
         ArgumentNullException.ThrowIfNull(today);
 
-        var known = Fixed(today).ToHashSet(StringComparer.Ordinal);
+        HashSet<string> known = Fixed(today).ToHashSet(StringComparer.Ordinal);
 
         return saved is not null && Fixed(saved).All(known.Contains);
     }
@@ -66,7 +66,7 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
     /// <param name="slugs">The project's pieces of work by slug, which its Checks lines name; none for a card in no project.</param>
     /// <param name="needed">
     /// The built work no test case names yet, by slug: what this run is for. Without it a writer found test cases already
-    /// there and stopped, having written nothing, so no check could start (checks-run-by-themselves, 2026-11-28).
+    /// there and stopped, having written nothing, so no check could start.
     /// </param>
     public static ScenarioWriterCard For(string projectTitle, string holdout, string? projectHome, IReadOnlyList<string>? slugs = null,
         IReadOnlyList<string>? needed = null)
@@ -74,7 +74,7 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
         ArgumentException.ThrowIfNullOrWhiteSpace(projectTitle);
         ArgumentException.ThrowIfNullOrWhiteSpace(holdout);
 
-        var read = projectHome is null
+        string read = projectHome is null
             ? "Read the specs of the work to be judged in its records."
             : $"Read the project's project.md and the specs under {Path.Combine(projectHome, "work")}.";
 

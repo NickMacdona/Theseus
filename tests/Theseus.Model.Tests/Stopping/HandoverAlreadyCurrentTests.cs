@@ -3,7 +3,7 @@ using Theseus.Model.Stopping;
 namespace Theseus.Tests.Stopping;
 
 /// <summary>
-/// A session told to stop whose handover is already current says so and leaves the file alone. Seen live on 2026-11-24 with
+/// A session told to stop whose handover is already current says so and leaves the file alone. Seen live with
 /// three sessions, each asked to stop, each answering, none ever closed: their handovers were written by the same run,
 /// before the stop.
 /// </summary>
@@ -41,7 +41,7 @@ public class HandoverAlreadyCurrentTests
     [Test]
     public void ATurnEndingLongAfterTheStop_IsSomeoneWorkingWithIt_AndDoesNotClose()
     {
-        var later = Delivered + SessionClosing.AnswerWindow + TimeSpan.FromMinutes(1);
+        DateTimeOffset later = Delivered + SessionClosing.AnswerWindow + TimeSpan.FromMinutes(1);
 
         Assert.That(SessionClosing.Decide(Request(), RunStarted, HandoverWritten, "idle", later, later + TimeSpan.FromMinutes(1),
             alreadyAsked: false).Verdict, Is.Not.EqualTo(CloseVerdict.Close));

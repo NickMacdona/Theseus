@@ -12,7 +12,7 @@ namespace Theseus.Tests.Interop;
 /// keeps it honest; what these fix is the structure itself.
 ///
 /// The dead-handle cases are not hypothetical. Theseus enumerates terminal windows and then acts on
-/// them, and a tab can close in between — as several did on 2026-09-02. Reading a window that is no
+/// them, and a tab can close in between — as several did. Reading a window that is no
 /// longer there must come back as "no answer", not as an exception in the middle of arranging the
 /// rest.
 /// </summary>

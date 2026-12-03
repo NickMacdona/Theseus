@@ -3,7 +3,7 @@ using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Domain;
 
-/// <summary>The one-off tidy of the grid agreed on 2026-10-30, run against the board as it was that day.</summary>
+/// <summary>The one-off tidy of the grid agreed, run against the board as it was that day.</summary>
 [TestFixture]
 public class BoardTidyTests
 {
@@ -19,7 +19,7 @@ public class BoardTidyTests
     [Test]
     public void Apply_DropsPausedRenamesTestingAndMergesTheSparseRows()
     {
-        var (settings, _) = BoardTidy.Apply(Before(), []);
+        (TheseusSettings? settings, IReadOnlyList<WorkstreamSidecar> _) = BoardTidy.Apply(Before(), []);
 
         Assert.Multiple(() =>
         {
@@ -35,7 +35,7 @@ public class BoardTidyTests
     [Test]
     public void Apply_MarksPausedCardsAndPutsThemWhereTheyCanBeStartedFrom()
     {
-        var (_, sidecars) = BoardTidy.Apply(Before(),
+        (TheseusSettings _, IReadOnlyList<WorkstreamSidecar>? sidecars) = BoardTidy.Apply(Before(),
         [
             Sidecar("ran-before", "Paused", "Dev", "session-1"),
             Sidecar("never-ran", "Paused", "Spikes", null),
@@ -62,7 +62,7 @@ public class BoardTidyTests
     [Test]
     public void Apply_KeepsEachRenamedAreaInTheWindowItsSessionsAlreadyHave()
     {
-        var (settings, _) = BoardTidy.Apply(Before(), []);
+        (TheseusSettings? settings, IReadOnlyList<WorkstreamSidecar> _) = BoardTidy.Apply(Before(), []);
 
         Assert.That(settings.AreaWindows, Is.EquivalentTo(new Dictionary<string, string>
         {
@@ -75,11 +75,11 @@ public class BoardTidyTests
     [Test]
     public void Apply_ToABoardAlreadyTidiedOnlyAddsTheWindows_LeavingItsGridAlone()
     {
-        var (tidied, _) = BoardTidy.Apply(Before(), []);
-        var regrown = tidied with { BoardRevision = 2, Lanes = [.. tidied.Lanes, "Paused"], AreaWindows = new Dictionary<string, string>() };
-        var sidecars = new[] { Sidecar("a", "Paused", "Side projects", lastSession: null) };
+        (TheseusSettings? tidied, IReadOnlyList<WorkstreamSidecar> _) = BoardTidy.Apply(Before(), []);
+        TheseusSettings regrown = tidied with { BoardRevision = 2, Lanes = [.. tidied.Lanes, "Paused"], AreaWindows = new Dictionary<string, string>() };
+        WorkstreamSidecar[] sidecars = new[] { Sidecar("a", "Paused", "Side projects", lastSession: null) };
 
-        var (settings, cards) = BoardTidy.Apply(regrown, sidecars);
+        (TheseusSettings? settings, IReadOnlyList<WorkstreamSidecar>? cards) = BoardTidy.Apply(regrown, sidecars);
 
         Assert.Multiple(() =>
         {

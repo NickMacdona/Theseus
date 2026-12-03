@@ -65,14 +65,14 @@ public static partial class ProposalCheck
             return ProposalCheckResult.Refused("brief must be the absolute path of a file you have already written.");
         }
 
-        var brief = request.Brief.Trim();
+        string brief = request.Brief.Trim();
 
         if (!File.Exists(brief))
         {
             return ProposalCheckResult.Refused($"{brief} does not exist. Write the brief first, then propose.");
         }
 
-        foreach (var path in new[] { brief, request.ExpectedOutput?.Trim() }.OfType<string>().Where(path => path.Length > 0))
+        foreach (string? path in new[] { brief, request.ExpectedOutput?.Trim() }.OfType<string>().Where(path => path.Length > 0))
         {
             if (paths?.Refusal(path, board) is { } refusal)
             {
@@ -85,7 +85,7 @@ public static partial class ProposalCheck
             return ProposalCheckResult.Refused("expected_output must be an absolute path, or left out.");
         }
 
-        var held = new HashSet<string>(requester.Workstream.JiraKeys, StringComparer.OrdinalIgnoreCase);
+        HashSet<string> held = new HashSet<string>(requester.Workstream.JiraKeys, StringComparer.OrdinalIgnoreCase);
 
         if (request.JiraKeys.FirstOrDefault(key => !held.Contains(key.Trim())) is { } stranger)
         {
@@ -108,9 +108,9 @@ public static partial class ProposalCheck
     {
         ArgumentNullException.ThrowIfNull(links);
 
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { key };
-        var depth = 0;
-        var current = key;
+        HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { key };
+        int depth = 0;
+        string current = key;
 
         while (links.Where(link => link.Kind == LinkKind.HandsOver && Same(link.To, current))
                    .OrderBy(link => link.IsActive ? 0 : 1)
@@ -127,11 +127,11 @@ public static partial class ProposalCheck
     private static List<string> Warnings(ProposalRequest request, string brief, BoardSnapshotCard requester,
         BoardSnapshot board, string briefFolderName, ProposalProject? project)
     {
-        var warnings = new List<string>();
-        var title = request.Title.Trim();
-        var key = WorkstreamKey.FromTitle(title);
+        List<string> warnings = new List<string>();
+        string title = request.Title.Trim();
+        string key = WorkstreamKey.FromTitle(title);
 
-        foreach (var card in board.Cards.Where(card => !card.Workstream.IsArchived))
+        foreach (BoardSnapshotCard? card in board.Cards.Where(card => !card.Workstream.IsArchived))
         {
             if (string.Equals(card.Title.Trim(), title, StringComparison.OrdinalIgnoreCase) || Same(card.Key, key))
             {
@@ -143,12 +143,12 @@ public static partial class ProposalCheck
             }
         }
 
-        var folder = Path.GetFullPath(Path.Combine(requester.Workstream.WorkingDirectory,
+        string folder = Path.GetFullPath(Path.Combine(requester.Workstream.WorkingDirectory,
             string.IsNullOrWhiteSpace(briefFolderName) ? BriefFolder.DefaultName : briefFolderName.Trim()));
 
-        var records = project is null ? null : Path.GetFullPath(project.RecordsFolder);
+        string? records = project is null ? null : Path.GetFullPath(project.RecordsFolder);
 
-        foreach (var path in new[] { brief, request.ExpectedOutput?.Trim() }.OfType<string>().Where(path => path.Length > 0))
+        foreach (string? path in new[] { brief, request.ExpectedOutput?.Trim() }.OfType<string>().Where(path => path.Length > 0))
         {
             if (Inside(path, folder) || (records is not null && Inside(path, records)))
             {
@@ -160,7 +160,7 @@ public static partial class ProposalCheck
                 : $"{path} is outside the project's records folder, {records}, and the brief folder, {folder}.");
         }
 
-        var text = $"{BriefText(brief)}\n{request.DoneCriteria}";
+        string text = $"{BriefText(brief)}\n{request.DoneCriteria}";
 
         if (Branch().IsMatch(text))
         {
@@ -175,7 +175,7 @@ public static partial class ProposalCheck
             }
         }
 
-        foreach (var (pattern, what) in Flags)
+        foreach ((Regex? pattern, string? what) in Flags)
         {
             if (pattern.IsMatch(text))
             {
@@ -193,8 +193,8 @@ public static partial class ProposalCheck
     /// </summary>
     private static List<string> OtherBranches(string text, string primary, ProposalRequest request)
     {
-        var owner = primary.LastIndexOf('/') is var slash and > 0 ? primary[..(slash + 1)] : string.Empty;
-        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { primary };
+        string owner = primary.LastIndexOf('/') is var slash and > 0 ? primary[..(slash + 1)] : string.Empty;
+        HashSet<string> allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { primary };
 
         if (request.Slug is { } slug)
         {
@@ -206,7 +206,7 @@ public static partial class ProposalCheck
             allowed.Add(branch.Trim());
         }
 
-        var named = Trunk().Matches(text).Select(match => match.Groups["trunk"].Value.ToLowerInvariant()).ToList();
+        List<string> named = Trunk().Matches(text).Select(match => match.Groups["trunk"].Value.ToLowerInvariant()).ToList();
 
         if (owner.Length > 0)
         {

@@ -16,7 +16,7 @@ public class StopHookInputTests
     [Test]
     public void Parsing_ReadsTheFieldsClaudeCodeActuallySends()
     {
-        var input = JsonSerializer.Deserialize<StopHookInput>(Real, TheseusJson.Compact)!;
+        StopHookInput input = JsonSerializer.Deserialize<StopHookInput>(Real, TheseusJson.Compact)!;
 
         Assert.That(input.SessionId, Is.EqualTo("11111111-2222-3333-4444-555555555555"));
         Assert.That(input.HookEventName, Is.EqualTo("Stop"));
@@ -49,7 +49,7 @@ public class StopHookInputTests
     [Test]
     public void Parse_ToleratesAByteOrderMarkOnStandardInput()
     {
-        var input = StopHookInput.Parse("﻿" + Real);
+        StopHookInput? input = StopHookInput.Parse("﻿" + Real);
 
         Assert.That(input?.SessionId, Is.EqualTo("11111111-2222-3333-4444-555555555555"),
             "a hook that silently does nothing when fed a mark gives no clue why; this already cost a session");

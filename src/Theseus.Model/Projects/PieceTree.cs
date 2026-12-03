@@ -4,7 +4,7 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// A project's pieces of work as a tree: time runs down the page, and work handed on sits under the piece that handed
-/// it on (1.1d AC 11 to 14; Nigel, 2026-11-20: "scrolling right is less natural than scrolling down"). Links join
+/// it on. Links join
 /// cards: the child end is the To card's current piece, the parent end the piece <see cref="PieceHandOvers"/> resolves.
 /// </summary>
 public sealed class PieceTree
@@ -43,9 +43,9 @@ public sealed class PieceTree
         ArgumentNullException.ThrowIfNull(pieces);
         ArgumentNullException.ThrowIfNull(links);
 
-        var currentOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, int> currentOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        for (var index = 0; index < pieces.Count; index++)
+        for (int index = 0; index < pieces.Count; index++)
         {
             if (pieces[index].IsCurrentPiece)
             {
@@ -53,10 +53,10 @@ public sealed class PieceTree
             }
         }
 
-        var parentOf = new Dictionary<int, int>();
-        var handedBy = new Dictionary<int, int>();
+        Dictionary<int, int> parentOf = new Dictionary<int, int>();
+        Dictionary<int, int> handedBy = new Dictionary<int, int>();
 
-        foreach (var (parent, child) in PieceHandOvers.Resolve(pieces, piece => piece.CardKey, piece => piece.Name,
+        foreach ((int parent, int child) in PieceHandOvers.Resolve(pieces, piece => piece.CardKey, piece => piece.Name,
                      piece => piece.IsCurrentPiece, piece => piece.IsListed ? piece.Round : null, links.Links))
         {
             handedBy.TryAdd(child, parent);
@@ -69,16 +69,16 @@ public sealed class PieceTree
 
         BreakCycles(pieces.Count, parentOf);
 
-        var childrenOf = parentOf.GroupBy(pair => pair.Value)
+        Dictionary<int, List<int>> childrenOf = parentOf.GroupBy(pair => pair.Value)
             .ToDictionary(group => group.Key, group => group.Select(pair => pair.Key).Order().ToList());
-        var marks = Marks(pieces, currentOf, handedBy, links);
+        Dictionary<string, ReportBackMark> marks = Marks(pieces, currentOf, handedBy, links);
 
         PieceNode Node(int index) => new(pieces[index],
             [.. childrenOf.GetValueOrDefault(index, []).Select(Node)],
             pieces[index].IsCurrentPiece ? marks.GetValueOrDefault(pieces[index].CardKey) : null);
 
-        var roots = Enumerable.Range(0, pieces.Count).Where(index => !parentOf.ContainsKey(index)).Select(Node).ToList();
-        var byRound = (rounds is { Count: > 0 } ? rounds : [ProjectRound.Implicit(null)])
+        List<PieceNode> roots = Enumerable.Range(0, pieces.Count).Where(index => !parentOf.ContainsKey(index)).Select(Node).ToList();
+        List<PieceRound> byRound = (rounds is { Count: > 0 } ? rounds : [ProjectRound.Implicit(null)])
             .Select(round => new PieceRound(round, [.. roots.Where(root => root.Piece.Round == round.Number)]))
             .ToList();
 
@@ -94,12 +94,12 @@ public sealed class PieceTree
 
     private static void BreakCycles(int count, Dictionary<int, int> parentOf)
     {
-        for (var index = 0; index < count; index++)
+        for (int index = 0; index < count; index++)
         {
-            var seen = new HashSet<int> { index };
-            var at = index;
+            HashSet<int> seen = new HashSet<int> { index };
+            int at = index;
 
-            while (parentOf.TryGetValue(at, out var parent))
+            while (parentOf.TryGetValue(at, out int parent))
             {
                 if (parent == index)
                 {
@@ -122,19 +122,19 @@ public sealed class PieceTree
     private static Dictionary<string, ReportBackMark> Marks(IReadOnlyList<PieceOfWork> pieces, Dictionary<string, int> currentOf,
         Dictionary<int, int> handedBy, LinkStatus links)
     {
-        var marks = new Dictionary<string, ReportBackMark>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, ReportBackMark> marks = new Dictionary<string, ReportBackMark>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var link in links.Links.Where(link => link.Kind == LinkKind.ReportsBack))
+        foreach (Link? link in links.Links.Where(link => link.Kind == LinkKind.ReportsBack))
         {
-            var state = links.StateOf(link);
+            LinkState state = links.StateOf(link);
 
-            if (!currentOf.TryGetValue(link.From, out var child) || !currentOf.TryGetValue(link.To, out var parent)
+            if (!currentOf.TryGetValue(link.From, out int child) || !currentOf.TryGetValue(link.To, out int parent)
                 || state == LinkState.CardMissing)
             {
                 continue;
             }
 
-            if (handedBy.TryGetValue(child, out var handing)
+            if (handedBy.TryGetValue(child, out int handing)
                 && string.Equals(pieces[handing].CardKey, link.To, StringComparison.OrdinalIgnoreCase))
             {
                 parent = handing;
@@ -148,12 +148,12 @@ public sealed class PieceTree
 
     private static List<ThenWorkedOnLink> ThenWorkedOnLinks(IReadOnlyList<PieceOfWork> pieces)
     {
-        var last = new Dictionary<string, PieceOfWork>(StringComparer.OrdinalIgnoreCase);
-        var links = new List<ThenWorkedOnLink>();
+        Dictionary<string, PieceOfWork> last = new Dictionary<string, PieceOfWork>(StringComparer.OrdinalIgnoreCase);
+        List<ThenWorkedOnLink> links = new List<ThenWorkedOnLink>();
 
-        foreach (var piece in pieces.Where(piece => piece.IsListed))
+        foreach (PieceOfWork? piece in pieces.Where(piece => piece.IsListed))
         {
-            if (last.TryGetValue(piece.CardKey, out var earlier))
+            if (last.TryGetValue(piece.CardKey, out PieceOfWork? earlier))
             {
                 links.Add(new ThenWorkedOnLink(earlier, piece));
             }

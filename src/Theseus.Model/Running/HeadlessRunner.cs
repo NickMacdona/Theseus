@@ -13,7 +13,7 @@ namespace Theseus.Model.Running;
 /// <summary>
 /// Runs cards headless: checks a card's breaker and budgets before it starts, holds the machine-wide cap and the queue
 /// behind it, keeps every line a run writes, records each ended run in the ledger, and judges the breakers after it
-/// (Nigel, 2026-11-24). It starts only what it is handed; nothing here decides that a card should run.
+/// . It starts only what it is handed; nothing here decides that a card should run.
 /// </summary>
 public sealed class HeadlessRunner
 {
@@ -60,7 +60,7 @@ public sealed class HeadlessRunner
         _zone = zone ?? TimeZoneInfo.Local;
         _queue = new HeadlessQueue(settings().MaxHeadlessRuns);
 
-        foreach (var record in ledger.Read().Where(record => !record.IsHandoffRun))
+        foreach (RunRecord? record in ledger.Read().Where(record => !record.IsHandoffRun))
         {
             _last[record.Workstream] = record;
         }
@@ -97,7 +97,7 @@ public sealed class HeadlessRunner
 
     /// <summary>
     /// The tripped breaker or spent limit that refuses a card's start now, or null: what the board says where Start was
-    /// pressed, with the action that clears it (Nigel, 2026-11-25).
+    /// pressed, with the action that clears it.
     /// </summary>
     public StartBlock? Block(Workstream workstream)
     {
@@ -108,7 +108,7 @@ public sealed class HeadlessRunner
             return new StartBlock(workstream.Key, workstream.Title, RefusalReason.BreakerTripped, trip.Detail);
         }
 
-        var verdict = Budget(workstream);
+        BudgetVerdict verdict = Budget(workstream);
 
         return verdict.Allowed ? null : new StartBlock(workstream.Key, workstream.Title, RefusalReason.BudgetReached, verdict.Detail ?? "its budget is spent");
     }
@@ -119,7 +119,7 @@ public sealed class HeadlessRunner
     {
         ArgumentNullException.ThrowIfNull(submission);
 
-        var key = submission.Workstream.Key;
+        string key = submission.Workstream.Key;
         _queue.Cap = _settings().MaxHeadlessRuns;
 
         int? position;
@@ -169,12 +169,12 @@ public sealed class HeadlessRunner
     {
         lock (_gate)
         {
-            _last.TryGetValue(workstream, out var last);
-            _lastLogs.TryGetValue(workstream, out var lastLog);
+            _last.TryGetValue(workstream, out RunRecord? last);
+            _lastLogs.TryGetValue(workstream, out string? lastLog);
 
-            if (_active.TryGetValue(workstream, out var active))
+            if (_active.TryGetValue(workstream, out Active? active))
             {
-                var run = active.Run;
+                HeadlessRun run = active.Run;
 
                 return new HeadlessCardState(true, null, run.StartedUtc, run.LastLine, run.Tokens, run.CostUsd, last, active.LogPath);
             }
@@ -209,7 +209,7 @@ public sealed class HeadlessRunner
                 return true;
             }
 
-            if (!_active.TryGetValue(workstream, out var active))
+            if (!_active.TryGetValue(workstream, out Active? active))
             {
                 return false;
             }
@@ -241,7 +241,7 @@ public sealed class HeadlessRunner
                 return Task.CompletedTask;
             }
 
-            if (!_active.TryGetValue(workstream, out var active))
+            if (!_active.TryGetValue(workstream, out Active? active))
             {
                 return Task.CompletedTask;
             }
@@ -266,7 +266,7 @@ public sealed class HeadlessRunner
 
         lock (_gate)
         {
-            foreach (var active in _active.Values.Where(active => string.Equals(active.Run.Start.SessionId, sessionId, StringComparison.OrdinalIgnoreCase)))
+            foreach (Active? active in _active.Values.Where(active => string.Equals(active.Run.Start.SessionId, sessionId, StringComparison.OrdinalIgnoreCase)))
             {
                 active.RecordCalls++;
             }
@@ -283,9 +283,9 @@ public sealed class HeadlessRunner
             active = [.. _active.Values];
         }
 
-        var now = _clock.UtcNow;
+        DateTimeOffset now = _clock.UtcNow;
 
-        foreach (var each in active)
+        foreach (Active each in active)
         {
             HeadlessRunAction action;
 
@@ -314,7 +314,7 @@ public sealed class HeadlessRunner
 
     private void Begin(HeadlessSubmission submission, bool isHandoffRun, string? handoffPrompt = null)
     {
-        var key = submission.Workstream.Key;
+        string key = submission.Workstream.Key;
 
         lock (_gate)
         {
@@ -363,7 +363,7 @@ public sealed class HeadlessRunner
 
         try
         {
-            var process = _start(request, line => Line(active, line), code => Exited(active, code));
+            IHeadlessProcess process = _start(request, line => Line(active, line), code => Exited(active, code));
             active.Process = process;
             active.Input.Attach(process);
 
@@ -391,13 +391,13 @@ public sealed class HeadlessRunner
     // board until Begin publishes it, with its run already made.
     private (Active?, ProcessStartRequest?) Prepare(HeadlessSubmission submission, bool isHandoffRun, string? handoffPrompt)
     {
-        var workstream = submission.Workstream;
-        var settings = _settings();
+        Workstream workstream = submission.Workstream;
+        TheseusSettings settings = _settings();
         RunLimits limits;
 
         if (isHandoffRun)
         {
-            var allowance = settings.BudgetsFor(workstream.Project).HandoffAllowanceUsd;
+            decimal allowance = settings.BudgetsFor(workstream.Project).HandoffAllowanceUsd;
             limits = new RunLimits(allowance, null, TimeSpan.FromMinutes(30), BudgetLimit.RunCost, allowance, 100);
         }
         else if (Budget(workstream) is { Limits: { } allowed })
@@ -406,21 +406,21 @@ public sealed class HeadlessRunner
         }
         else
         {
-            var detail = Refusal(workstream) ?? "its budget is spent";
+            string detail = Refusal(workstream) ?? "its budget is spent";
             TheseusLog.Information("Did not start the headless run of {Workstream}: {Detail}", workstream.Key, detail);
             Refused?.Invoke(workstream.Key, detail);
 
             return (null, null);
         }
 
-        var spec = submission.Spec with { Headless = true, MaxBudgetUsd = limits.CostUsd is { } cost ? Math.Max(0.01m, cost) : null };
+        LaunchSpec spec = submission.Spec with { Headless = true, MaxBudgetUsd = limits.CostUsd is { } cost ? Math.Max(0.01m, cost) : null };
 
         if (isHandoffRun)
         {
             spec = spec with { Mode = LaunchMode.Resume, Prompt = handoffPrompt ?? submission.StopText };
         }
 
-        var start = new HeadlessRunStart(Guid.NewGuid(), workstream.Key, workstream.Project, spec.SessionId, submission.Reason,
+        HeadlessRunStart start = new HeadlessRunStart(Guid.NewGuid(), workstream.Key, workstream.Project, spec.SessionId, submission.Reason,
             limits, submission.StopText)
         {
             Piece = submission.Piece,
@@ -430,12 +430,12 @@ public sealed class HeadlessRunner
         };
 
         Directory.CreateDirectory(_logFolder);
-        var folders = new[] { workstream.WorkingDirectory }.Concat(workstream.AddDirectories).ToList();
-        var input = new BufferedInput();
-        var active = new Active(submission, Path.Combine(_logFolder, $"{start.RunId:N}.jsonl"), Heads(folders), folders,
+        List<string> folders = new[] { workstream.WorkingDirectory }.Concat(workstream.AddDirectories).ToList();
+        BufferedInput input = new BufferedInput();
+        Active active = new Active(submission, Path.Combine(_logFolder, $"{start.RunId:N}.jsonl"), Heads(folders), folders,
             new HeadlessRun(start, input, _clock.UtcNow), input, spec.Prompt, spec.Mode);
 
-        var request = new ProcessStartRequest(spec.ClaudeExecutablePath, ClaudeArgumentBuilder.Build(spec), spec.WorkingDirectory)
+        ProcessStartRequest request = new ProcessStartRequest(spec.ClaudeExecutablePath, ClaudeArgumentBuilder.Build(spec), spec.WorkingDirectory)
         {
             Environment = spec.Environment,
         };
@@ -464,16 +464,16 @@ public sealed class HeadlessRunner
 
     private void Exited(Active active, int exitCode)
     {
-        var now = _clock.UtcNow;
-        var key = active.Submission.Workstream.Key;
+        DateTimeOffset now = _clock.UtcNow;
+        string key = active.Submission.Workstream.Key;
         RunRecord? record = null;
-        var handoff = false;
+        bool handoff = false;
 
         // Whatever goes wrong here, the slot is freed and Open in a tab is released: a card left holding a slot would be
         // refused every start until Theseus restarts.
         try
         {
-            var progress = RunProgress.Made(active.HeadsBefore, Heads(active.Folders), active.RecordCalls);
+            bool progress = RunProgress.Made(active.HeadsBefore, Heads(active.Folders), active.RecordCalls);
 
             lock (active)
             {
@@ -551,8 +551,8 @@ public sealed class HeadlessRunner
 
     private void Judge(Workstream workstream, DateTimeOffset now)
     {
-        var since = workstream.BreakerResetUtc ?? DateTimeOffset.MinValue;
-        var runs = _ledger.Read().Where(run => string.Equals(run.Workstream, workstream.Key, StringComparison.OrdinalIgnoreCase) && run.StartedUtc >= since);
+        DateTimeOffset since = workstream.BreakerResetUtc ?? DateTimeOffset.MinValue;
+        IEnumerable<RunRecord> runs = _ledger.Read().Where(run => string.Equals(run.Workstream, workstream.Key, StringComparison.OrdinalIgnoreCase) && run.StartedUtc >= since);
 
         if (BreakerJudge.After(runs, _settings().Breakers, now) is { } trip)
         {
@@ -649,7 +649,7 @@ public sealed class HeadlessRunner
             {
                 _target = target;
 
-                foreach (var line in _held)
+                foreach (string line in _held)
                 {
                     target.WriteLine(line);
                 }

@@ -8,7 +8,7 @@ public class WorkstreamAssemblerTests
     [Test]
     public void Assemble_TakesTitleColourAndPromptFromThePlanBecauseTheSessionJustWroteIt()
     {
-        var workstream = Single(Plan(title: "Contact form validation", color: "#C0392B"), sidecar: null);
+        Workstream workstream = Single(Plan(title: "Contact form validation", color: "#C0392B"), sidecar: null);
 
         Assert.That(workstream.Title, Is.EqualTo("Contact form validation"));
         Assert.That(workstream.ColorHex, Is.EqualTo("#C0392B"));
@@ -24,7 +24,7 @@ public class WorkstreamAssemblerTests
     [Test]
     public void Assemble_StartsAWorkstreamWithNoSidecarInNoLaneAtAllAndOpeningTomorrow()
     {
-        var workstream = Single(Plan(), sidecar: null);
+        Workstream workstream = Single(Plan(), sidecar: null);
 
         Assert.That(workstream.Column, Is.Empty,
             "the lanes are the user's to name, so a card with no lane recorded is placed by the board");
@@ -38,7 +38,7 @@ public class WorkstreamAssemblerTests
     [Test]
     public void Assemble_TakesBoardStateFromTheSidecarBecauseThePlanFormatHasNoRoomForIt()
     {
-        var workstream = Single(Plan(), Sidecar() with
+        Workstream workstream = Single(Plan(), Sidecar() with
         {
             Column = "Parked",
             IsBlocked = true,
@@ -61,7 +61,7 @@ public class WorkstreamAssemblerTests
     [Test]
     public void Assemble_ShowsKeysAddedByHandAlongsideTheOnesTheWorkWasStartedFrom()
     {
-        var workstream = Single(Plan(), Sidecar() with { JiraKeys = ["PROJ-999"] });
+        Workstream workstream = Single(Plan(), Sidecar() with { JiraKeys = ["PROJ-999"] });
 
         Assert.That(workstream.JiraKeys, Is.EquivalentTo(new[] { "PROJ-101", "API-202", "PROJ-999" }));
     }
@@ -69,7 +69,7 @@ public class WorkstreamAssemblerTests
     [Test]
     public void Assemble_ShowsAnIssueTheSessionRecordedInItsOwnPlan()
     {
-        var workstream = Single(Plan() with { JiraKeys = ["KITE-742"] }, Sidecar());
+        Workstream workstream = Single(Plan() with { JiraKeys = ["KITE-742"] }, Sidecar());
 
         Assert.That(workstream.JiraKeys, Does.Contain("KITE-742"),
             "an issue raised mid-session is in neither the prompt nor the board");
@@ -78,7 +78,7 @@ public class WorkstreamAssemblerTests
     [Test]
     public void Assemble_LeavesOffAKeyThatWasTakenOffTheCard()
     {
-        var workstream = Single(
+        Workstream workstream = Single(
             Plan() with { JiraKeys = ["KITE-742"] },
             Sidecar() with { RemovedJiraKeys = ["KITE-742"] });
 
@@ -90,7 +90,7 @@ public class WorkstreamAssemblerTests
     [Test]
     public void Assemble_PrefersThePlansResumeIdBecauseThePlanIsWrittenLast()
     {
-        var workstream = Single(
+        Workstream workstream = Single(
             Plan() with { ResumeSessionId = "from-plan" },
             Sidecar() with { LastSessionId = "from-sidecar" });
 
@@ -100,7 +100,7 @@ public class WorkstreamAssemblerTests
     [Test]
     public void Assemble_FallsBackToTheSidecarsSessionWhenThePlanNamesNone()
     {
-        var workstream = Single(Plan(), Sidecar() with { LastSessionId = "from-sidecar" });
+        Workstream workstream = Single(Plan(), Sidecar() with { LastSessionId = "from-sidecar" });
 
         Assert.That(workstream.LastSessionId, Is.EqualTo("from-sidecar"));
     }
@@ -108,14 +108,14 @@ public class WorkstreamAssemblerTests
     [Test]
     public void Assemble_OrdersByThePlansOwnLaunchOrder()
     {
-        var plans = new Dictionary<string, SessionPlan>
+        Dictionary<string, SessionPlan> plans = new Dictionary<string, SessionPlan>
         {
             ["admin-console"] = Plan() with { Order = 4 },
             ["contact-forms"] = Plan() with { Order = 1 },
             ["job-queue"] = Plan() with { Order = 2 },
         };
 
-        var sidecars = new[] { Sidecar() with { Key = "contact-forms", Column = "Done" } };
+        WorkstreamSidecar[] sidecars = new[] { Sidecar() with { Key = "contact-forms", Column = "Done" } };
 
         Assert.That(WorkstreamAssembler.Assemble(plans, sidecars).Select(w => w.Key),
             Is.EqualTo(new[] { "contact-forms", "job-queue", "admin-console" }),
@@ -125,7 +125,7 @@ public class WorkstreamAssemblerTests
     [Test]
     public void Assemble_MatchesSidecarsToPlansCaseInsensitivelyLikeTheFileSystemDoes()
     {
-        var workstream = Single(Plan(), Sidecar() with { Key = "CONTACT-FORMS", Column = "Done" });
+        Workstream workstream = Single(Plan(), Sidecar() with { Key = "CONTACT-FORMS", Column = "Done" });
 
         Assert.That(workstream.Column, Is.EqualTo("Done"));
     }
@@ -133,7 +133,7 @@ public class WorkstreamAssemblerTests
     [Test]
     public void Assemble_IgnoresASidecarWhosePlanHasBeenDeleted()
     {
-        var workstreams = WorkstreamAssembler.Assemble(
+        IReadOnlyList<Workstream> workstreams = WorkstreamAssembler.Assemble(
             new Dictionary<string, SessionPlan>(),
             [Sidecar() with { Key = "deleted-workstream" }]);
 
@@ -143,7 +143,7 @@ public class WorkstreamAssemblerTests
     [Test]
     public void ParseWrittenAt_ReadsTheFormatTheSessionsActuallyWrite()
     {
-        var written = WorkstreamAssembler.ParseWrittenAt("2026-08-25T21:20:33");
+        DateTimeOffset written = WorkstreamAssembler.ParseWrittenAt("2026-08-25T21:20:33");
 
         Assert.That(written.Year, Is.EqualTo(2026));
         Assert.That(written.Hour, Is.EqualTo(21));

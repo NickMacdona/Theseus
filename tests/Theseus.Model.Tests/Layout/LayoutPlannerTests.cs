@@ -11,7 +11,7 @@ public class LayoutPlannerTests
     [Test]
     public void Tile_PutsTwoWindowsSideBySideRatherThanOneAboveTheOther()
     {
-        var placed = LayoutPlanner.Tile(Area, 2);
+        IReadOnlyList<LayoutRect> placed = LayoutPlanner.Tile(Area, 2);
 
         Assert.Multiple(() =>
         {
@@ -23,7 +23,7 @@ public class LayoutPlannerTests
     [Test]
     public void Tile_PutsThreeWindowsInATwoByTwoRatherThanThreeAcross()
     {
-        var placed = LayoutPlanner.Tile(Area, 3);
+        IReadOnlyList<LayoutRect> placed = LayoutPlanner.Tile(Area, 3);
 
         Assert.That(placed, Has.Count.EqualTo(3));
         Assert.That(placed[0].Width, Is.EqualTo(1728),
@@ -34,7 +34,7 @@ public class LayoutPlannerTests
     [Test]
     public void Tile_LeavesNoStripOfDesktopShowingWhenTheWidthDoesNotDivide()
     {
-        var placed = LayoutPlanner.Tile(new LayoutRect(0, 0, 1001, 1000), 2);
+        IReadOnlyList<LayoutRect> placed = LayoutPlanner.Tile(new LayoutRect(0, 0, 1001, 1000), 2);
 
         Assert.That(placed[0].Width + placed[1].Width, Is.EqualTo(1001),
             "the last window in a row takes the remainder");
@@ -43,7 +43,7 @@ public class LayoutPlannerTests
     [Test]
     public void Tile_StartsFromTheAreaRatherThanTheOrigin()
     {
-        var placed = LayoutPlanner.Tile(new LayoutRect(100, 50, 800, 600), 2);
+        IReadOnlyList<LayoutRect> placed = LayoutPlanner.Tile(new LayoutRect(100, 50, 800, 600), 2);
 
         Assert.That(placed[0].X, Is.EqualTo(100));
         Assert.That(placed[0].Y, Is.EqualTo(50));
@@ -52,7 +52,7 @@ public class LayoutPlannerTests
     [Test]
     public void Tile_LeavesAGapWhenAskedTo()
     {
-        var placed = LayoutPlanner.Tile(Area, 2, gap: 8);
+        IReadOnlyList<LayoutRect> placed = LayoutPlanner.Tile(Area, 2, gap: 8);
 
         Assert.That(placed[0], Is.EqualTo(new LayoutRect(8, 8, 1712, 2072)));
     }
@@ -72,7 +72,7 @@ public class LayoutPlannerTests
     [Test]
     public void Cascade_OffsetsEachWindowAndKeepsTheLastOneInside()
     {
-        var placed = LayoutPlanner.Cascade(Area, 4, step: 50);
+        IReadOnlyList<LayoutRect> placed = LayoutPlanner.Cascade(Area, 4, step: 50);
 
         Assert.Multiple(() =>
         {
@@ -87,9 +87,9 @@ public class LayoutPlannerTests
     [Test]
     public void Cascade_KeepsEveryWindowTheSameSize()
     {
-        var placed = LayoutPlanner.Cascade(Area, 5);
+        IReadOnlyList<LayoutRect> placed = LayoutPlanner.Cascade(Area, 5);
 
-        var sizes = placed.Select(rect => (rect.Width, rect.Height)).Distinct().ToList();
+        List<(int Width, int Height)> sizes = placed.Select(rect => (rect.Width, rect.Height)).Distinct().ToList();
 
         Assert.That(sizes, Has.Count.EqualTo(1));
     }

@@ -62,7 +62,7 @@ public class WriterBreakerWaitsTests
     [Test]
     public void ACardWithNoRole_AndNoProject_AnswersToNone()
     {
-        var adhoc = Card("adhoc", "Ad hoc", WorkstreamRole.None, @"C:\work", [_folder.Home(OneProject)]);
+        Workstream adhoc = Card("adhoc", "Ad hoc", WorkstreamRole.None, @"C:\work", [_folder.Home(OneProject)]);
 
         Assert.That(RoleProject.Of(adhoc, Readings()), Is.Null, "only a writer is placed by the folders in its reach");
     }
@@ -70,9 +70,9 @@ public class WriterBreakerWaitsTests
     [Test]
     public void AWritersTrippedBreaker_IsALineOfItsProjectsWaitsForYou_WithResetBreaker()
     {
-        var writer = Writer();
+        Workstream writer = Writer();
 
-        var line = HeadlessWaits.ForProject(OneProject, [writer], Readings(), _ => null).Single();
+        WaitItem line = HeadlessWaits.ForProject(OneProject, [writer], Readings(), _ => null).Single();
 
         Assert.Multiple(() =>
         {
@@ -87,9 +87,9 @@ public class WriterBreakerWaitsTests
     public void AVerifiersTrippedBreaker_IsALineOfItsProjectsWaitsForYou_WithResetBreaker()
     {
         // A verifier takes its subject's project as the board reads the links.
-        var verifier = Card("verify-a-piece", "Verify: a piece", WorkstreamRole.Verifier, @"C:\scenarios\one", []) with { Project = OneProject };
+        Workstream verifier = Card("verify-a-piece", "Verify: a piece", WorkstreamRole.Verifier, @"C:\scenarios\one", []) with { Project = OneProject };
 
-        var line = HeadlessWaits.ForProject(OneProject, [verifier], Readings(), _ => null).Single();
+        WaitItem line = HeadlessWaits.ForProject(OneProject, [verifier], Readings(), _ => null).Single();
 
         Assert.That((line.Kind, line.Button, line.AndStart), Is.EqualTo((WaitKind.ResetBreaker, "Let it run again", true)));
     }
@@ -97,7 +97,7 @@ public class WriterBreakerWaitsTests
     [Test]
     public void ACardTheOwnerMade_IsResetOnly_HeStartsItHimself()
     {
-        var own = Card("own-card", "Own card", WorkstreamRole.None, @"C:\work", []) with { Project = OneProject };
+        Workstream own = Card("own-card", "Own card", WorkstreamRole.None, @"C:\work", []) with { Project = OneProject };
 
         Assert.That(HeadlessWaits.ForProject(OneProject, [own], Readings(), _ => null).Single().AndStart, Is.False, "he starts his own cards himself");
     }

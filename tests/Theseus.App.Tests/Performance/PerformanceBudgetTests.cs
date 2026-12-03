@@ -1,7 +1,7 @@
 namespace Theseus.Tests.Performance;
 
 /// <summary>
-/// The speed budgets (Nigel, 2026-12-01): each measure on the synthetic fixture fails when it is
+/// The speed budgets: each measure on the synthetic fixture fails when it is
 /// more than 20% over the checked-in baseline, in calibration units or in bytes allocated, so no change makes Theseus
 /// slower unnoticed. Time is compared as a ratio to a calibration run beside it, so a slower or busier machine, such as a
 /// CI runner, is held to the same budget. The ratio still depends on the processor, the disk and the virus scanner, so

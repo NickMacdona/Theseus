@@ -17,7 +17,7 @@ public static class BranchReflog
     {
         ArgumentNullException.ThrowIfNull(git);
 
-        var result = git.Run(repo, "reflog", "show", "--date=iso-strict", Format, $"refs/heads/{branch}", "--");
+        GitResult result = git.Run(repo, "reflog", "show", "--date=iso-strict", Format, $"refs/heads/{branch}", "--");
 
         return result.Succeeded ? Parse(result.Output) : [];
     }
@@ -29,18 +29,18 @@ public static class BranchReflog
 
         List<BranchReflogEntry> entries = [];
 
-        foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            var fields = line.Split('\t', 3);
-            var open = fields.Length == 3 ? fields[1].LastIndexOf("@{", StringComparison.Ordinal) : -1;
+            string[] fields = line.Split('\t', 3);
+            int open = fields.Length == 3 ? fields[1].LastIndexOf("@{", StringComparison.Ordinal) : -1;
 
             if (open < 0 || !DateTimeOffset.TryParse(fields[1][(open + 2)..].TrimEnd('}'), CultureInfo.InvariantCulture,
-                    DateTimeStyles.AssumeUniversal, out var at))
+                    DateTimeStyles.AssumeUniversal, out DateTimeOffset at))
             {
                 continue;
             }
 
-            var (kind, detail) = Read(fields[2]);
+            (BranchReflogKind kind, string? detail) = Read(fields[2]);
             entries.Add(new BranchReflogEntry(at, kind, detail));
         }
 
@@ -49,10 +49,10 @@ public static class BranchReflog
 
     private static (BranchReflogKind Kind, string Detail) Read(string subject)
     {
-        var colon = subject.IndexOf(": ", StringComparison.Ordinal);
-        var action = colon < 0 ? subject : subject[..colon];
-        var message = colon < 0 ? string.Empty : subject[(colon + 2)..];
-        var fastForward = message.StartsWith("Fast-forward", StringComparison.Ordinal);
+        int colon = subject.IndexOf(": ", StringComparison.Ordinal);
+        string action = colon < 0 ? subject : subject[..colon];
+        string message = colon < 0 ? string.Empty : subject[(colon + 2)..];
+        bool fastForward = message.StartsWith("Fast-forward", StringComparison.Ordinal);
 
         if (action == "branch" && message.StartsWith("Created from ", StringComparison.Ordinal))
         {

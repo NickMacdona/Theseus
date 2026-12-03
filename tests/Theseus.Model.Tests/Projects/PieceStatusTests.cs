@@ -1,5 +1,6 @@
 using Theseus.Model.Domain;
 using Theseus.Model.Projects;
+using Theseus.Model.Questions;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
 namespace Theseus.Tests.Projects;
@@ -42,7 +43,7 @@ public class PieceStatusTests
     [Test]
     public void TheStatesFollowTheSentences()
     {
-        var pieces = TheseusPieces(_folder);
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder);
 
         Assert.That(StatusOf(pieces, "project-view").State, Is.EqualTo(StageNodeState.WaitingOnYou));
         Assert.That(StatusOf(pieces, "readme-runtime").State, Is.EqualTo(StageNodeState.ToDo));
@@ -53,7 +54,7 @@ public class PieceStatusTests
     [Test]
     public void EveryStatus_HasItsMeaning_FromItsState()
     {
-        var status = StatusOf(TheseusPieces(_folder), "project-view");
+        PieceStatus status = StatusOf(TheseusPieces(_folder), "project-view");
 
         Assert.That(status.Meaning, Is.EqualTo(StageNodeStates.Meaning(StageNodeState.WaitingOnYou)));
         Assert.That(status.Word, Is.EqualTo("Waiting for you"));
@@ -62,7 +63,7 @@ public class PieceStatusTests
     [Test]
     public void AGate_WaitsForYou_AndOffersAccept()
     {
-        var status = StatusOf(TheseusPieces(_folder), "project-view");
+        PieceStatus status = StatusOf(TheseusPieces(_folder), "project-view");
 
         Assert.That(status.WhoActs, Is.EqualTo("You; nothing moves until you do."));
         Assert.That(status.Action, Is.EqualTo(PieceAction.Accept));
@@ -72,7 +73,7 @@ public class PieceStatusTests
     [Test]
     public void ABugsRule_IsAcceptedAsARule()
     {
-        var piece = OnePiece(_folder, "bug", new Dictionary<string, string>
+        PieceOfWork piece = OnePiece(_folder, "bug", new Dictionary<string, string>
         {
             ["reproduction.md"] = "# Reproduction\n",
             ["fix.md"] = "# Fix\n\n## Spec\nThe rule.\n",
@@ -84,8 +85,8 @@ public class PieceStatusTests
     [Test]
     public void AChangedSpec_IsAcceptedAgain()
     {
-        var reading = WriteOne(_folder, "feature", Files("spec.md"));
-        var stale = new SpecAcceptance(OneProject, APiece, "an-older-hash", DateTimeOffset.UnixEpoch);
+        ProjectFileReading reading = WriteOne(_folder, "feature", Files("spec.md"));
+        SpecAcceptance stale = new SpecAcceptance(OneProject, APiece, "an-older-hash", DateTimeOffset.UnixEpoch);
 
         Assert.That(PiecesOfWork.Build(reading, _ => stale, [Card(ACard)], []).Single().Status.Text,
             Is.EqualTo("Waiting for you: accept the spec again."));
@@ -94,7 +95,7 @@ public class PieceStatusTests
     [Test]
     public void ASessionAsking_WaitsForYou_ToAnswerIt()
     {
-        var piece = OnePiece(_folder, "feature", Files("spec.md"), Card(Git22, SessionLifecycle.NeedsAttention) with { Key = ACard },
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md"), Card(Git22, SessionLifecycle.NeedsAttention) with { Key = ACard },
             accepted: true);
 
         Assert.That(piece.Status.Text, Is.EqualTo("Waiting for you: git-22 has asked you something in its terminal."));
@@ -106,8 +107,8 @@ public class PieceStatusTests
     [Test]
     public void ASessionAskingAQuestionItRecorded_QuotesIt()
     {
-        var question = new Theseus.Model.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
-        var piece = OnePiece(_folder, "feature", Files("spec.md"),
+        OwnerQuestion question = new Theseus.Model.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md"),
             Card(Git22, SessionLifecycle.NeedsAttention) with { Key = ACard, Question = question }, accepted: true);
 
         Assert.That(piece.Status.Text, Is.EqualTo("Waiting for you: git-22 asks: Push the branch now?"));
@@ -119,8 +120,8 @@ public class PieceStatusTests
     [Test]
     public void AStoppedSessionsAskedQuestion_StillWaitsForYou()
     {
-        var question = new Theseus.Model.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
-        var piece = OnePiece(_folder, "feature", Files("spec.md"),
+        OwnerQuestion question = new Theseus.Model.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md"),
             Card(Git22, SessionLifecycle.Ended) with { Key = ACard, Question = question }, accepted: true);
 
         Assert.That((piece.Status.Action, piece.Status.WaitsForYou), Is.EqualTo((PieceAction.Answer, true)));
@@ -129,8 +130,8 @@ public class PieceStatusTests
     [Test]
     public void AStoppedSessionsGuess_DoesNotWaitForYou()
     {
-        var question = new Theseus.Model.Questions.OwnerQuestion("s", "Shall I?", IsGuess: true, DateTimeOffset.UnixEpoch);
-        var piece = OnePiece(_folder, "feature", Files("spec.md"),
+        OwnerQuestion question = new Theseus.Model.Questions.OwnerQuestion("s", "Shall I?", IsGuess: true, DateTimeOffset.UnixEpoch);
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md"),
             Card(Git22, SessionLifecycle.Ended) with { Key = ACard, Question = question }, accepted: true);
 
         Assert.That(piece.Status.Action, Is.Not.EqualTo(PieceAction.Answer));
@@ -139,9 +140,9 @@ public class PieceStatusTests
     [Test]
     public void ASessionStoppedAtAPrompt_SaysWhatItAsks_BeforeAnyQuestion()
     {
-        var question = new Theseus.Model.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
-        var prompt = new Theseus.Model.Questions.PermissionPrompt("s", "Claude needs your permission to use Bash", DateTimeOffset.UnixEpoch.AddMinutes(1));
-        var piece = OnePiece(_folder, "feature", Files("spec.md"),
+        OwnerQuestion question = new Theseus.Model.Questions.OwnerQuestion("s", "Push the branch now?", IsGuess: false, DateTimeOffset.UnixEpoch);
+        PermissionPrompt prompt = new Theseus.Model.Questions.PermissionPrompt("s", "Claude needs your permission to use Bash", DateTimeOffset.UnixEpoch.AddMinutes(1));
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md"),
             Card(Git22, SessionLifecycle.NeedsAttention) with { Key = ACard, Question = question, Prompt = prompt }, accepted: true);
 
         Assert.That(piece.Status.Text, Is.EqualTo("Waiting for you: git-22 needs your permission to use Bash"));
@@ -152,8 +153,8 @@ public class PieceStatusTests
     [Test]
     public void ASessionProbablyAsking_SaysItIsAGuess()
     {
-        var question = new Theseus.Model.Questions.OwnerQuestion("s", "Shall I push?", IsGuess: true, DateTimeOffset.UnixEpoch);
-        var piece = OnePiece(_folder, "feature", Files("spec.md"),
+        OwnerQuestion question = new Theseus.Model.Questions.OwnerQuestion("s", "Shall I push?", IsGuess: true, DateTimeOffset.UnixEpoch);
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md"),
             Card(Git22, SessionLifecycle.NeedsAttention) with { Key = ACard, Question = question }, accepted: true);
 
         Assert.That(piece.Status.Text, Is.EqualTo("Waiting for you: git-22 is probably asking you something: Shall I push?"));
@@ -163,9 +164,9 @@ public class PieceStatusTests
     [Test]
     public void FailedEvidence_IsStuckAtVerify_AndOffersTheEvidence()
     {
-        var records = Files("spec.md");
+        Dictionary<string, string> records = Files("spec.md");
         records["evidence.md"] = FailedEvidence;
-        var status = OnePiece(_folder, "feature", records, accepted: true).Status;
+        PieceStatus status = OnePiece(_folder, "feature", records, accepted: true).Status;
 
         Assert.That(status.Text, Is.EqualTo("Stuck at Verify: its evidence failed."));
         Assert.That(status.WhoActs, Is.EqualTo("a-card; nothing for you unless it asks."));
@@ -176,7 +177,7 @@ public class PieceStatusTests
     [Test]
     public void MissingEvidence_IsSaidAsItIs_NotStuck_NorNext()
     {
-        var status = OnePiece(_folder, "feature", Files("spec.md", "review.md"), accepted: true).Status;
+        PieceStatus status = OnePiece(_folder, "feature", Files("spec.md", "review.md"), accepted: true).Status;
 
         Assert.That((status.State, status.Text, status.WhoActs), Is.EqualTo((StageNodeState.ToDo,
             $"Evidence missing at Verify: {PiecesOfWork.NoEvidenceYet}; nobody is working on it.", "a-card, once you start it.")),
@@ -186,7 +187,7 @@ public class PieceStatusTests
     [Test]
     public void ASpecWaitingForYou_IsSaidBeforeMissingEvidence()
     {
-        var status = OnePiece(_folder, "feature", Files("spec.md", "review.md")).Status;
+        PieceStatus status = OnePiece(_folder, "feature", Files("spec.md", "review.md")).Status;
 
         Assert.That((status.State, status.WaitsForYou), Is.EqualTo((StageNodeState.WaitingOnYou, true)), "review of PR 5, finding 1");
     }
@@ -194,8 +195,8 @@ public class PieceStatusTests
     [Test]
     public void AFeatureWithNoSpecMd_NeverReadsDone_NorSkipsItsGateUnsaid()
     {
-        var finished = OnePiece(_folder, "feature", Files("plan.md", "evidence.md", "review.md", "lessons.md"), accepted: true).Status;
-        var next = OnePiece(_folder, "feature", Files("plan.md", "evidence.md", "review.md"), accepted: true).Status;
+        PieceStatus finished = OnePiece(_folder, "feature", Files("plan.md", "evidence.md", "review.md", "lessons.md"), accepted: true).Status;
+        PieceStatus next = OnePiece(_folder, "feature", Files("plan.md", "evidence.md", "review.md"), accepted: true).Status;
 
         Assert.That(finished.State, Is.Not.EqualTo(StageNodeState.Done));
         Assert.That(finished.Text, Does.Contain("spec gate is not passed here"));
@@ -205,7 +206,7 @@ public class PieceStatusTests
     [Test]
     public void ABlockedCard_IsStuck_AndWaitsForYou()
     {
-        var piece = OnePiece(_folder, "feature", Files("spec.md"), Card(Git22, blocked: true) with { Key = ACard }, accepted: true);
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("spec.md"), Card(Git22, blocked: true) with { Key = ACard }, accepted: true);
 
         Assert.That(piece.Status.Text, Is.EqualTo("Stuck: git-22 is blocked."));
         Assert.That(piece.Status.WhoActs, Is.EqualTo("You: it is marked blocked."));
@@ -215,7 +216,7 @@ public class PieceStatusTests
     [Test]
     public void AWorkingSession_IsBusyOnWhatItSaid()
     {
-        var piece = OnePiece(_folder, "feature", Files("research.md", "spec.md", "plan.md"),
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("research.md", "spec.md", "plan.md"),
             Card(Git22, SessionLifecycle.Running) with { Key = ACard }, accepted: true,
             reports: Said(ACard, PipelineStage.Implement, "writing the reader"));
 
@@ -227,7 +228,7 @@ public class PieceStatusTests
     [Test]
     public void AWorkingSession_ThatHasNotSaid_IsBusyButHasNotSaidOnWhat()
     {
-        var piece = OnePiece(_folder, "feature", Files("research.md", "spec.md", "plan.md"),
+        PieceOfWork piece = OnePiece(_folder, "feature", Files("research.md", "spec.md", "plan.md"),
             Card(Git22, SessionLifecycle.Running) with { Key = ACard }, accepted: true);
 
         Assert.That(piece.Status.Text, Is.EqualTo("Busy, but has not said on what."));
@@ -237,7 +238,7 @@ public class PieceStatusTests
     [Test]
     public void ABuildBusyAheadOfItsSpec_SaysSo_AndWaitsForYourAcceptance()
     {
-        var current = TheseusPieces(_folder, SessionLifecycle.Running).Single(piece => piece.Name == "projects-and-method-ui");
+        PieceOfWork current = TheseusPieces(_folder, SessionLifecycle.Running).Single(piece => piece.Name == "projects-and-method-ui");
 
         Assert.That(current.Status.Text, Is.EqualTo("Busy building, ahead of your acceptance of its spec (at its own risk)."));
         Assert.That(current.Status.Action, Is.EqualTo(PieceAction.Accept));
@@ -247,7 +248,7 @@ public class PieceStatusTests
     [Test]
     public void BuiltNotChecked_IsCheckedByTheseus_WaitsForNobody_AndOffersCheckItNow()
     {
-        var status = StatusOf(BuildYourMarketPieces(_folder), "bym-mcp-identity");
+        PieceStatus status = StatusOf(BuildYourMarketPieces(_folder), "bym-mcp-identity");
 
         Assert.That(status.WhoActs, Is.EqualTo("Theseus checks it once a scenario names it; if it cannot, Waits for you says why."));
         Assert.That(status.Action, Is.EqualTo(PieceAction.CheckNow),
@@ -260,9 +261,9 @@ public class PieceStatusTests
     [Test]
     public void BuiltNotChecked_WithItsSessionBusyAndSilent_SaysToCheckAfterItStops()
     {
-        var cards = BuildYourMarketBoard().Select(card =>
+        List<PieceCard> cards = BuildYourMarketBoard().Select(card =>
             card.Key == "bym-mcp-w4-mcp-host-and-staff-plugin" ? card with { Lifecycle = SessionLifecycle.Running } : card).ToList();
-        var host = BuildYourMarketPieces(_folder, cards).Single(piece => piece.Name == "bym-mcp-host");
+        PieceOfWork host = BuildYourMarketPieces(_folder, cards).Single(piece => piece.Name == "bym-mcp-host");
 
         Assert.That(host.Stages[4].State, Is.EqualTo(StageNodeState.HoldoutsNotRun));
         Assert.That(host.Status.WhoActs, Is.EqualTo(
@@ -272,7 +273,7 @@ public class PieceStatusTests
     [Test]
     public void AnAnsweredPiece_SaysTheParentSessionTicksItsCriteria()
     {
-        var status = StatusOf(BuildYourMarketPieces(_folder), "bym-mcp-preconditions");
+        PieceStatus status = StatusOf(BuildYourMarketPieces(_folder), "bym-mcp-preconditions");
 
         Assert.That(status.State, Is.EqualTo(StageNodeState.Answered));
         Assert.That(status.WhoActs, Is.EqualTo(
@@ -283,7 +284,7 @@ public class PieceStatusTests
     [Test]
     public void APieceNotInTheProject_IsForYouToAddToAnObjective()
     {
-        var status = StatusOf(BuildYourMarketPieces(_folder), RedirectAnchoring);
+        PieceStatus status = StatusOf(BuildYourMarketPieces(_folder), RedirectAnchoring);
 
         Assert.That(status.State, Is.EqualTo(StageNodeState.NotInProject));
         Assert.That(status.WhoActs, Is.EqualTo("Nobody yet. Add it to an objective, or start it."));
@@ -293,7 +294,7 @@ public class PieceStatusTests
     [Test]
     public void EveryStageToDo_IsNotStarted_AndStartable()
     {
-        var status = OnePiece(_folder, "feature").Status;
+        PieceStatus status = OnePiece(_folder, "feature").Status;
 
         Assert.That(status.State, Is.EqualTo(StageNodeState.ToDo));
         Assert.That(status.Text, Is.EqualTo("Not started: no records yet."));
@@ -317,7 +318,7 @@ public class PieceStatusTests
     [Test]
     public void ADonePiece_NeedsNothing_AndOpensItsRecords()
     {
-        var status = StatusOf(TheseusPieces(_folder), "stop-timing");
+        PieceStatus status = StatusOf(TheseusPieces(_folder), "stop-timing");
 
         Assert.That(status.State, Is.EqualTo(StageNodeState.Done));
         Assert.That(status.WhoActs, Is.EqualTo("No action needed."));

@@ -9,7 +9,7 @@ namespace Theseus.Tests.Holdout;
 /// The holdout guard against the routes verify part 1 found past it (verifier-card, fix pass 2): the session's working
 /// directory (M1), Git Bash paths (S2), remotes written with .git or as SSH (S3), writes that leave the results folder
 /// (S4), and the settings it reads (S1). A shell command run inside the holdout is refused for every role but author,
-/// which is why a verifier starts in the code it checks (overnight decision 3, 2026-11-19).
+/// which is why a verifier starts in the code it checks.
 /// </summary>
 [TestFixture]
 public class HoldoutGuardWorkingDirectoryTests
@@ -107,19 +107,19 @@ public class HoldoutGuardWorkingDirectoryTests
 
     private bool Guard(string tool, string field, string value, string cwd, string? role = null, string? settings = null)
     {
-        var node = FindNode();
+        string? node = FindNode();
         if (node is null)
         {
             Assert.Ignore("Node is not installed here.");
         }
 
-        var settingsFile = Path.Combine(_folder, Guid.NewGuid().ToString("N") + ".json");
+        string settingsFile = Path.Combine(_folder, Guid.NewGuid().ToString("N") + ".json");
         File.WriteAllText(settingsFile,
             settings ?? JsonSerializer.Serialize(new { holdoutFolder = Folder, holdoutRemote = "example.com/owner/holdout" }),
             new UTF8Encoding(false));
 
-        var script = Path.Combine(new SourceTree().Root, "tools", "holdout", "holdout-guard.js");
-        var start = new ProcessStartInfo(node!, $"\"{script}\"")
+        string script = Path.Combine(new SourceTree().Root, "tools", "holdout", "holdout-guard.js");
+        ProcessStartInfo start = new ProcessStartInfo(node!, $"\"{script}\"")
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -134,7 +134,7 @@ public class HoldoutGuardWorkingDirectoryTests
             start.Environment["THESEUS_ROLE"] = role;
         }
 
-        using var process = Process.Start(start)!;
+        using Process process = Process.Start(start)!;
         process.StandardInput.Write(JsonSerializer.Serialize(new
         {
             cwd,
@@ -142,7 +142,7 @@ public class HoldoutGuardWorkingDirectoryTests
             tool_input = new Dictionary<string, string> { [field] = value },
         }));
         process.StandardInput.Close();
-        var output = process.StandardOutput.ReadToEnd();
+        string output = process.StandardOutput.ReadToEnd();
         process.WaitForExit(30_000);
 
         return output.Contains("\"deny\"", StringComparison.Ordinal);

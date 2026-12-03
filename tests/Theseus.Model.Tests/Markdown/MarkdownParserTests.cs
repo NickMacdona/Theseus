@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Theseus.Model.Markdown;
 
 namespace Theseus.Tests.Markdown;
@@ -41,7 +42,7 @@ public class MarkdownParserTests
             ---
             """;
 
-        var blocks = MarkdownParser.Blocks(text);
+        IReadOnlyList<MarkdownBlock> blocks = MarkdownParser.Blocks(text);
 
         Assert.That(blocks.Select(block => block.Kind), Is.EqualTo(new[]
         {
@@ -64,7 +65,7 @@ public class MarkdownParserTests
     [Test]
     public void EachInline_IsRead_AsItsKind()
     {
-        var spans = MarkdownParser.Inlines(@"Plain **bold** and *it* and _it_ with `code`, [a link](https://example.com/x) and https://example.org. Not\*em\* nor snake_case_name");
+        IReadOnlyList<MarkdownInline> spans = MarkdownParser.Inlines(@"Plain **bold** and *it* and _it_ with `code`, [a link](https://example.com/x) and https://example.org. Not\*em\* nor snake_case_name");
 
         Assert.That(spans.Select(span => (span.Kind, span.Text, span.Url)), Is.EqualTo(new (MarkdownInlineKind, string, string?)[]
         {
@@ -87,7 +88,7 @@ public class MarkdownParserTests
     [Test]
     public void AFenceIndentedUnderAnItem_IsACodeBlock_NotTheItemsText()
     {
-        var blocks = MarkdownParser.Blocks("1. Run:\n   ```bash\n   dotnet test\n   ```\n2. Then");
+        IReadOnlyList<MarkdownBlock> blocks = MarkdownParser.Blocks("1. Run:\n   ```bash\n   dotnet test\n   ```\n2. Then");
 
         Assert.That(blocks.Select(block => (block.Kind, block.Text)), Is.EqualTo(new[]
         {
@@ -105,8 +106,8 @@ public class MarkdownParserTests
     [Test]
     public void ALongText_IsReadQuickly()
     {
-        var text = string.Concat(Enumerable.Repeat("hello [there and http words ", 5000));
-        var watch = System.Diagnostics.Stopwatch.StartNew();
+        string text = string.Concat(Enumerable.Repeat("hello [there and http words ", 5000));
+        Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
 
         MarkdownParser.Inlines(text);
 

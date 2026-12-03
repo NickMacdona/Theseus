@@ -40,14 +40,14 @@ public static class StopSelection
         ArgumentNullException.ThrowIfNull(live);
         ArgumentNullException.ThrowIfNull(sessionNames);
 
-        var targets = new List<StopTarget>();
-        var addressed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        List<StopTarget> targets = new List<StopTarget>();
+        HashSet<string> addressed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var workstream in workstreams)
+        foreach (Workstream workstream in workstreams)
         {
             if (string.IsNullOrWhiteSpace(workstream.LastSessionId)
                 || live.WithSessionId(workstream.LastSessionId).Count == 0
-                || !sessionNames.TryGetValue(workstream.LastSessionId, out var name)
+                || !sessionNames.TryGetValue(workstream.LastSessionId, out string? name)
                 || string.IsNullOrWhiteSpace(name)
                 || !addressed.Add(name))
             {

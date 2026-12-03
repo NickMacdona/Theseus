@@ -14,7 +14,7 @@ public sealed class RelativeTimeConverter : IValueConverter
             return string.Empty;
         }
 
-        var elapsed = now - instant.Value;
+        TimeSpan elapsed = now - instant.Value;
 
         return elapsed switch
         {

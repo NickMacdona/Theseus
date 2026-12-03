@@ -28,7 +28,7 @@ public class RowReposTests
     [Test]
     public void TheCell_IsSplitOnCommas_WithBackticksAndParenthesesDropped()
     {
-        var repos = RowRepos.For("`host/owner/one`, host/owner/two (changed in phase 2)", null);
+        IReadOnlyList<RowRepo> repos = RowRepos.For("`host/owner/one`, host/owner/two (changed in phase 2)", null);
 
         Assert.That(repos.Select(repo => repo.Entry), Is.EqualTo(new[] { "host/owner/one", "host/owner/two" }));
     }
@@ -36,7 +36,7 @@ public class RowReposTests
     [Test]
     public void APathWithASpace_IsARepo_ThoughAPhraseIsNot()
     {
-        var repos = RowRepos.For("host/Team Name/tools, the holdout repository", null);
+        IReadOnlyList<RowRepo> repos = RowRepos.For("host/Team Name/tools, the holdout repository", null);
 
         Assert.That(repos.Select(repo => repo.Entry), Is.EqualTo(new[] { "host/Team Name/tools" }));
     }
@@ -70,7 +70,7 @@ public class RowReposTests
     [Test]
     public void ACodeRepoSharingTheProjectsName_IsStillARepo()
     {
-        var repo = RowRepos.For("App", Project, "app").Single();
+        RowRepo repo = RowRepos.For("App", Project, "app").Single();
 
         Assert.That(repo.Reference, Is.EqualTo("github.com/owner/app"));
     }
@@ -78,7 +78,7 @@ public class RowReposTests
     [Test]
     public void AShortEntry_IsWidened_ToItsReposTableReference()
     {
-        var repo = RowRepos.For("app", Project).Single();
+        RowRepo repo = RowRepos.For("app", Project).Single();
 
         Assert.That(repo.Reference, Is.EqualTo("github.com/owner/app"));
         Assert.That(repo.IsWorkedInPlace, Is.False);
@@ -87,7 +87,7 @@ public class RowReposTests
     [Test]
     public void WorkedInPlace_AppliesToEveryReferenceInItsReposCell()
     {
-        var repos = RowRepos.For("host/owner/core, core-extras", Project);
+        IReadOnlyList<RowRepo> repos = RowRepos.For("host/owner/core, core-extras", Project);
 
         Assert.That(repos.Select(repo => repo.IsWorkedInPlace), Is.EqualTo(new[] { true, true }));
     }
@@ -95,7 +95,7 @@ public class RowReposTests
     [Test]
     public void AnEntryInNoReposRow_IsKeptAsWritten()
     {
-        var repo = RowRepos.For("host/owner/elsewhere", Project).Single();
+        RowRepo repo = RowRepos.For("host/owner/elsewhere", Project).Single();
 
         Assert.That(repo.Reference, Is.EqualTo("host/owner/elsewhere"));
     }

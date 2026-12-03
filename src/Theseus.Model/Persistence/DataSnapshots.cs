@@ -6,7 +6,7 @@ namespace Theseus.Model.Persistence;
 
 /// <summary>
 /// Zipped copies of the data folder, taken at start-up before anything is written and before every update, the newest
-/// fourteen kept, so any bad write can be undone from Options (Nigel, 2026-12-01). A restore is applied at the next
+/// fourteen kept, so any bad write can be undone from Options. A restore is applied at the next
 /// start-up, before any store opens: a running Theseus would save over the files it restored.
 /// </summary>
 public sealed class DataSnapshots

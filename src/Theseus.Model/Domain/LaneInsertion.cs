@@ -16,7 +16,7 @@ public static class LaneInsertion
     /// <param name="remaining">How many cards are in the lane once it has been taken out.</param>
     public static int At(int chosen, int? cameFrom, int remaining)
     {
-        var wanted = cameFrom is { } origin && origin < chosen ? chosen - 1 : chosen;
+        int wanted = cameFrom is { } origin && origin < chosen ? chosen - 1 : chosen;
 
         return Math.Clamp(wanted, 0, remaining);
     }

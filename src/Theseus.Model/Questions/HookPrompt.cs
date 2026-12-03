@@ -40,7 +40,7 @@ public static class HookPrompt
             return null;
         }
 
-        var line = string.Join(' ', message.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        string line = string.Join(' ', message.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
         return line.Length <= ProseQuestion.MaxLength ? line : $"{line[..(ProseQuestion.MaxLength - 1)]}…";
     }

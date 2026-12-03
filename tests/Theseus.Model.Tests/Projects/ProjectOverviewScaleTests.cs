@@ -22,7 +22,7 @@ public class ProjectOverviewScaleTests
 
     private ProjectOverview Overview(IReadOnlyCollection<string>? names = null)
     {
-        var reading = WriteLarge(_folder);
+        ProjectFileReading reading = WriteLarge(_folder);
         Assert.That(reading.IsReadable, reading.Reason);
 
         return ProjectOverview.For(reading.File!, [], [], [], 0, ownerNames: names ?? Names);
@@ -34,7 +34,7 @@ public class ProjectOverviewScaleTests
     [Test]
     public void AnAskManyCriteriaShare_IsOneLine_NamingHowManyAndWhere()
     {
-        var shared = Line(Overview().Waits, SharedAsk);
+        WaitItem shared = Line(Overview().Waits, SharedAsk);
 
         Assert.That(shared.Text, Is.EqualTo($"{SharedAsk} (ten criteria, in objectives 0.1, 0.2, 0.3 and two more)."));
         Assert.That((shared.Kind, shared.Button), Is.EqualTo((WaitKind.Decide, "Answer in my own words…")), "every wait on the owner has an answer");
@@ -44,7 +44,7 @@ public class ProjectOverviewScaleTests
     [Test]
     public void OnlyThePhaseUnderWay_IsInTheBand_AndLaterPhasesAreHeldUnderTheirOwn()
     {
-        var overview = Overview();
+        ProjectOverview overview = Overview();
 
         Assert.That(overview.Waits, Has.Count.EqualTo(Yours));
         Assert.That(overview.Waits.SelectMany(wait => wait.Objectives), Has.All.StartWith("0."));
@@ -62,8 +62,8 @@ public class ProjectOverviewScaleTests
     [Test]
     public void AnAskOnSomeoneByName_IsTheirs_NotCounted()
     {
-        var overview = Overview();
-        var team = Line(overview.Others, Team);
+        ProjectOverview overview = Overview();
+        WaitItem team = Line(overview.Others, Team);
 
         Assert.That((team.Who, team.Text), Is.EqualTo((Team, $"Waits on {Team}: an answer (objective 0.1, Objective 0.1).")));
         Assert.That(overview.Waits.Select(wait => wait.Text), Has.None.Contains(Team));
@@ -72,7 +72,7 @@ public class ProjectOverviewScaleTests
     [Test]
     public void AnOlderLineNamingAnotherTeam_IsTheirs()
     {
-        var legacy = Line(Overview().Others, LegacyTeam);
+        WaitItem legacy = Line(Overview().Others, LegacyTeam);
 
         Assert.That((legacy.Who, legacy.Ask), Is.EqualTo((LegacyTeam, "the EC answers")));
     }
@@ -97,7 +97,7 @@ public class ProjectOverviewScaleTests
     [Test]
     public void NoLineRepeats_WhatItAsks_OfWhom()
     {
-        var overview = Overview();
+        ProjectOverview overview = Overview();
 
         Assert.That(overview.Waits.Concat(overview.Others).Select(wait => (wait.Kind, wait.Who, wait.Text)), Is.Unique);
     }
@@ -111,7 +111,7 @@ public class ProjectOverviewScaleTests
     [Test]
     public void ObjectivesWithNoWorkstream_WaitOnTheLead_NotInWaitsForYou()
     {
-        var overview = Overview();
+        ProjectOverview overview = Overview();
 
         Assert.That(overview.ForTheLead, Is.EqualTo(new[] { "35 objectives have no workstream yet." }));
         Assert.That(overview.Waits, Has.Count.EqualTo(Yours), "the lead's line is not counted among the owner's");
@@ -127,10 +127,10 @@ public class ProjectOverviewScaleTests
     public void ACardWorkingTwoPieces_AsksItsQuestionOnce()
     {
         _folder.Write("two/project.md", TestProjectsFolder.ProjectText("Two", body: TestProjectsFolder.OneObjective("first-piece", "second-piece")));
-        var reading = ProjectViewFixtures.Read(_folder, "two");
-        var pieces = PiecesOfWork.Build(reading, _ => null, [ProjectViewFixtures.Card("A workstream", Theseus.Model.Domain.SessionLifecycle.NeedsAttention)], []);
+        ProjectFileReading reading = ProjectViewFixtures.Read(_folder, "two");
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, [ProjectViewFixtures.Card("A workstream", Theseus.Model.Domain.SessionLifecycle.NeedsAttention)], []);
 
-        var answers = ProjectOverview.For(reading.File!, pieces, [], [], 0).Waits.Where(wait => wait.Kind == WaitKind.Answer).ToList();
+        List<WaitItem> answers = ProjectOverview.For(reading.File!, pieces, [], [], 0).Waits.Where(wait => wait.Kind == WaitKind.Answer).ToList();
 
         Assert.That(pieces, Has.Count.EqualTo(2));
         Assert.That(answers, Has.Count.EqualTo(1));
@@ -139,7 +139,7 @@ public class ProjectOverviewScaleTests
     [Test]
     public void AnObjectivesWaits_IncludeTheSharedLine_AndItsOwn()
     {
-        var overview = Overview();
+        ProjectOverview overview = Overview();
 
         Assert.That(ObjectiveWaits.For("0.2", [], overview.Waits).Select(wait => wait.Text),
             Is.EqualTo(new[] { Line(overview.Waits, SharedAsk).Text, $"{OwnAsk(1)} (objective 0.2, Objective 0.2)." }));

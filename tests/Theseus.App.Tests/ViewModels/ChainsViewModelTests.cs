@@ -90,7 +90,7 @@ public class ChainsViewModelTests
 
         _chains.Update();
 
-        var spike = _chains.Roots.Single().Children.Single();
+        ChainNodeViewModel spike = _chains.Roots.Single().Children.Single();
         Assert.That(spike.Key, Is.EqualTo("token-spike"));
         Assert.That(spike.Children.Single().Key, Is.EqualTo("auth-implementation"));
     }
@@ -103,7 +103,7 @@ public class ChainsViewModelTests
 
         _chains.Update();
 
-        var spike = _chains.Roots.Single().Children.Single();
+        ChainNodeViewModel spike = _chains.Roots.Single().Children.Single();
         Assert.That(spike.Children, Is.Empty);
         Assert.That(spike.ReportsBack, Is.EqualTo("↩ reports back to auth-research ⧗"));
     }
@@ -111,7 +111,7 @@ public class ChainsViewModelTests
     [Test]
     public void Update_ListsAndCountsReadyCards()
     {
-        var link = _book.Add(LinkKind.HandsOver, "token-spike", "auth-implementation", output: @"C:\work\REPORT.md").Link!;
+        Link link = _book.Add(LinkKind.HandsOver, "token-spike", "auth-implementation", output: @"C:\work\REPORT.md").Link!;
         _book.Satisfy(link.Id, "read it");
 
         _chains.Update();
@@ -298,7 +298,7 @@ public class ChainsViewModelTests
     [Test]
     public void HasNothingThroughWhichItCouldLaunchASession()
     {
-        var dependencies = typeof(ChainsViewModel).GetConstructors()
+        IEnumerable<Type> dependencies = typeof(ChainsViewModel).GetConstructors()
             .SelectMany(constructor => constructor.GetParameters())
             .Select(parameter => parameter.ParameterType)
             .Concat(typeof(ChainsViewModel)
@@ -318,7 +318,7 @@ public class ChainsViewModelTests
 
         _chains.Update();
 
-        var row = _chains.NeedsYou.Single();
+        NeedsYouRowViewModel row = _chains.NeedsYou.Single();
         Assert.That(row.IsReported, Is.True);
         Assert.That(row.Detail, Does.Contain("verdict partial"));
         Assert.That(_chains.ButtonText, Is.EqualTo("Chains · 1 need you"));
@@ -370,7 +370,7 @@ public class ChainsViewModelTests
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: @"C:\work\REPORT.md");
         _book.Report("token-spike", "session-1", [], @"C:\work\REPORT.md", "Half of it.", "partial");
         _chains.Update();
-        var row = _chains.NeedsYou.Single();
+        NeedsYouRowViewModel row = _chains.NeedsYou.Single();
 
         row.ConfirmCommand.Execute(null);
 
@@ -389,7 +389,7 @@ public class ChainsViewModelTests
         _book.Report("token-spike", "session-1", [], @"C:\work\A.md", "A.", null);
         _book.Report("cache-spike", "session-2", [], @"C:\work\B.md", "B.", null);
         _chains.Update();
-        var first = _chains.NeedsYou[0];
+        NeedsYouRowViewModel first = _chains.NeedsYou[0];
 
         first.NotYetCommand.Execute(null);
 
@@ -404,13 +404,13 @@ public class ChainsViewModelTests
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: @"C:\work\REPORT.md");
         _book.Report("token-spike", "session-1", [], @"C:\work\REPORT.md", "Half of it.", "partial");
         _chains.Update();
-        var row = _chains.NeedsYou.Single();
+        NeedsYouRowViewModel row = _chains.NeedsYou.Single();
 
         Assert.That(row.SetAsideText, Is.Empty);
 
         row.NotYetCommand.Execute(null);
 
-        var setAside = _chains.NeedsYou.Single();
+        NeedsYouRowViewModel setAside = _chains.NeedsYou.Single();
         Assert.That(setAside.SetAsideText, Is.EqualTo("Set aside: still unconfirmed"),
             "git-22, 2026-11-23: a greyed Not yet said nothing of what had happened");
         Assert.That(setAside.NotYetCommand.CanExecute(null), Is.False, "the button keeps its label and is greyed (W17, A8)");
@@ -422,7 +422,7 @@ public class ChainsViewModelTests
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: @"C:\work\REPORT.md");
         _book.Report("token-spike", "session-1", [], @"C:\work\REPORT.md", "Wrong scenarios.", "partial");
         _chains.Update();
-        var row = _chains.NeedsYou.Single();
+        NeedsYouRowViewModel row = _chains.NeedsYou.Single();
 
         row.AskRejectCommand.Execute(null);
 
@@ -445,7 +445,7 @@ public class ChainsViewModelTests
         _book.Add(LinkKind.HandsOver, "auth-research", "auth-implementation");
         _book.Add(LinkKind.ReportsBack, "auth-implementation", "auth-research", output: @"C:\work\OTHER.md");
         _book.Report("token-spike", "session-1", [], @"C:\work\REPORT.md", "Old.", null);
-        var told = new List<string>();
+        List<string> told = new List<string>();
         _chains.ReportArrived = told.Add;
         _chains.Update();
 
@@ -479,14 +479,14 @@ public class ChainsViewModelTests
     public void ARowWithASession_HasFocusAndItsMark_OneClickToItsTab()
     {
         // Nigel, 2026-11-23: the tree, the details, Overview, then Focus: four clicks to reach a card's tab.
-        var focused = new List<string>();
+        List<string> focused = new List<string>();
         _chains.FocusCard = focused.Add;
         _cards[0].Lifecycle = SessionLifecycle.NeedsAttention;
         _book.Add(LinkKind.HandsOver, "auth-research", "token-spike");
 
         _chains.Update();
-        var running = _chains.Roots.Single();
-        var stopped = running.Children.Single();
+        ChainNodeViewModel running = _chains.Roots.Single();
+        ChainNodeViewModel stopped = running.Children.Single();
         running.Focus!.Execute(null);
 
         Assert.Multiple(() =>
@@ -506,7 +506,7 @@ public class ChainsViewModelTests
         _book.Add(LinkKind.HandsOver, "search", "verify-search-2");
 
         _chains.Update();
-        var rows = _chains.Roots.SelectMany(root => root.Children.Prepend(root)).ToList();
+        List<ChainNodeViewModel> rows = _chains.Roots.SelectMany(root => root.Children.Prepend(root)).ToList();
 
         Assert.Multiple(() =>
         {
@@ -524,7 +524,7 @@ public class ChainsViewModelTests
         _cards[0].Lifecycle = SessionLifecycle.Running;
         _book.Add(LinkKind.HandsOver, "auth-research", "token-spike");
         _chains.Update();
-        var row = _chains.Roots.Single();
+        ChainNodeViewModel row = _chains.Roots.Single();
 
         _cards[0].Lifecycle = SessionLifecycle.Idle;
         _chains.Update();

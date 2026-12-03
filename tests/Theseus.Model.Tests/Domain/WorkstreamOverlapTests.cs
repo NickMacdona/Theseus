@@ -8,7 +8,7 @@ public class WorkstreamOverlapTests
     [Test]
     public void Find_CatchesTwoWorkstreamsPointedAtOneHandoverDocument()
     {
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
         [
             ("contact-forms", @"C:\dev\HANDOFF.md", null),
             ("job-queue", @"C:\dev\HANDOFF.md", null),
@@ -22,7 +22,7 @@ public class WorkstreamOverlapTests
     [Test]
     public void Find_MatchesAPathTheWayTheFileSystemDoes()
     {
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
         [
             ("contact-forms", @"C:\dev\Handoff.md", null),
             ("job-queue", @"c:\dev\handoff.md", null),
@@ -35,7 +35,7 @@ public class WorkstreamOverlapTests
     [Test]
     public void Find_CatchesAJiraIssueOnTwoCards()
     {
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
         [
             ("contact-forms", @"C:\a.md", ["KITE-742", "MOTH-1"]),
             ("job-queue", @"C:\b.md", ["KITE-742"]),
@@ -49,7 +49,7 @@ public class WorkstreamOverlapTests
     [Test]
     public void Find_TurnsAJiraIssueSharedByLinkedCardsIntoALinkedShare()
     {
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
         [
             ("auth-research", @"C:\a.md", ["MOTH-1412"]),
             ("token-spike", @"C:\b.md", ["MOTH-1412"]),
@@ -64,7 +64,7 @@ public class WorkstreamOverlapTests
     [Test]
     public void Find_CountsCardsLinkedThroughAThirdAsLinked()
     {
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
         [
             ("auth-research", @"C:\a.md", ["MOTH-1412"]),
             ("token-spike", @"C:\b.md", ["MOTH-1412"]),
@@ -77,7 +77,7 @@ public class WorkstreamOverlapTests
     [Test]
     public void Find_StillClashesWhenOneCardSharingTheIssueIsNotLinked()
     {
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
         [
             ("auth-research", @"C:\a.md", ["MOTH-1412"]),
             ("token-spike", @"C:\b.md", ["MOTH-1412"]),
@@ -90,7 +90,7 @@ public class WorkstreamOverlapTests
     [Test]
     public void Find_NeverExemptsAHandoffSharedByLinkedCards()
     {
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
         [
             ("auth-research", @"C:\HANDOFF.md", null),
             ("token-spike", @"C:\HANDOFF.md", null),
@@ -122,7 +122,7 @@ public class WorkstreamOverlapTests
     [Test]
     public void Find_CountsAWorkstreamOnceHoweverManyTimesItNamesTheSameIssue()
     {
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
         [
             ("contact-forms", @"C:\a.md", ["KITE-742", "KITE-742"]),
             ("job-queue", @"C:\b.md", ["KITE-742"]),
@@ -140,13 +140,13 @@ public class WorkstreamOverlapTests
     [Test]
     public void Describe_TellsACardWhoItIsSharingWithAndWhyThatMatters()
     {
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
         [
             ("contact-forms", @"C:\dev\HANDOFF.md", null),
             ("job-queue", @"C:\dev\HANDOFF.md", null),
         ]);
 
-        var said = WorkstreamOverlap.Describe("contact-forms", clashes);
+        string said = WorkstreamOverlap.Describe("contact-forms", clashes);
 
         Assert.Multiple(() =>
         {
@@ -159,7 +159,7 @@ public class WorkstreamOverlapTests
     [Test]
     public void Describe_SaysNothingToACardThatShareNothing()
     {
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
         [
             ("contact-forms", @"C:\dev\HANDOFF.md", null),
             ("job-queue", @"C:\dev\HANDOFF.md", null),
@@ -171,13 +171,13 @@ public class WorkstreamOverlapTests
     [Test]
     public void Describe_RunsSeveralClashesTogetherForOneCard()
     {
-        var clashes = WorkstreamOverlap.Find(
+        IReadOnlyList<WorkstreamClash> clashes = WorkstreamOverlap.Find(
         [
             ("contact-forms", @"C:\dev\HANDOFF.md", ["KITE-742"]),
             ("job-queue", @"C:\dev\HANDOFF.md", ["KITE-742"]),
         ]);
 
-        var said = WorkstreamOverlap.Describe("contact-forms", clashes);
+        string said = WorkstreamOverlap.Describe("contact-forms", clashes);
 
         Assert.That(said, Does.Contain("handover notes"));
         Assert.That(said, Does.Contain("KITE-742"));

@@ -37,7 +37,7 @@ public class CardRunCommandsTests
 
     private CardRunCommands Commands()
     {
-        var runner = new ProjectRunner(_board.Board.Card, _settings,
+        ProjectRunner runner = new ProjectRunner(_board.Board.Card, _settings,
             workstreams => _started.AddRange(workstreams.Select(workstream => (workstream.Key, workstream.StartInstruction, "project"))),
             cards => _stopped.AddRange(cards.Select(card => card.Key)), _ => { });
 
@@ -55,7 +55,7 @@ public class CardRunCommandsTests
 
     private WorkstreamCardViewModel Live(string key)
     {
-        var card = _board.Card(key)!;
+        WorkstreamCardViewModel card = _board.Card(key)!;
         card.Lifecycle = SessionLifecycle.Running;
 
         return card;
@@ -108,8 +108,8 @@ public class CardRunCommandsTests
     [Test]
     public void StopSelected_WithAProjectTicked_StopsTheProject_AndOnlyTheCardsNoTickedProjectCovers()
     {
-        var projects = new List<string>();
-        var commands = Commands();
+        List<string> projects = new List<string>();
+        CardRunCommands commands = Commands();
         commands.StopProject = project =>
         {
             projects.Add(project.Name);
@@ -130,8 +130,8 @@ public class CardRunCommandsTests
     [Test]
     public void StopSelected_WithNoProjectTicked_NeverStopsAProject()
     {
-        var projects = new List<string>();
-        var commands = Commands();
+        List<string> projects = new List<string>();
+        CardRunCommands commands = Commands();
         commands.StopProject = project =>
         {
             projects.Add(project.Name);
@@ -166,7 +166,7 @@ public class CardRunCommandsTests
     [Test]
     public void PlayOnADoneCard_AsksForTheInstruction_AndGivesItToThatStartOnly()
     {
-        var card = _board.Card("ad-hoc")!;
+        WorkstreamCardViewModel card = _board.Card("ad-hoc")!;
         card.StopReason = new WhyStopped(WhyStoppedKind.Done, "✓ Done");
         _instruction = "  add the chips  ";
 
@@ -179,7 +179,7 @@ public class CardRunCommandsTests
     [Test]
     public void PlayOnADoneCardInAProject_StartsIt_AskingNothing()
     {
-        var card = _board.Card("ad-hoc")!;
+        WorkstreamCardViewModel card = _board.Card("ad-hoc")!;
         card.Workstream = card.Workstream with { Project = "elsewhere" };
         card.StopReason = new WhyStopped(WhyStoppedKind.Done, "✓ Done");
         _instruction = "never asked";
@@ -192,7 +192,7 @@ public class CardRunCommandsTests
     [Test]
     public void PlayOnADoneCard_Cancelled_OrBlank_StartsNothing()
     {
-        var card = _board.Card("ad-hoc")!;
+        WorkstreamCardViewModel card = _board.Card("ad-hoc")!;
         card.StopReason = new WhyStopped(WhyStoppedKind.Done, "✓ Done");
         _instruction = "   ";
 
@@ -207,11 +207,11 @@ public class CardRunCommandsTests
         _project.IsLive = false;
         _project.RunState = ["member", "other"];
         _project.StartPlan = ProjectStart.For("Project P", [], ["member", "other"]);
-        var card = _board.Card("member")!;
+        WorkstreamCardViewModel card = _board.Card("member")!;
         card.StopReason = new WhyStopped(WhyStoppedKind.ProjectStopped, "⏸ Project stopped: resumes with Project P");
-        var said = new List<string>();
-        var runner = new ProjectRunner(_board.Board.Card, _settings, _ => { }, _ => { }, said.Add);
-        var commands = new CardRunCommands(_settings, () => [_project], runner, (_, _) => true, null,
+        List<string> said = new List<string>();
+        ProjectRunner runner = new ProjectRunner(_board.Board.Card, _settings, _ => { }, _ => { }, said.Add);
+        CardRunCommands commands = new CardRunCommands(_settings, () => [_project], runner, (_, _) => true, null,
             (workstreams, _) => _started.AddRange(workstreams.Select(workstream => (workstream.Key, (string?)null, "card"))), _ => { });
 
         commands.StartCard(card);

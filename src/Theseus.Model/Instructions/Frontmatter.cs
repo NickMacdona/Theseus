@@ -10,8 +10,8 @@ public static class Frontmatter
     /// <summary>The fields, or none when the text does not open with a complete block.</summary>
     public static IReadOnlyDictionary<string, string> Read(string text)
     {
-        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var lines = (text ?? string.Empty).Split('\n').Select(line => line.TrimEnd('\r')).ToList();
+        Dictionary<string, string> fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        List<string> lines = (text ?? string.Empty).Split('\n').Select(line => line.TrimEnd('\r')).ToList();
 
         if (lines.Count == 0 || lines[0].Trim() != "---")
         {
@@ -20,7 +20,7 @@ public static class Frontmatter
 
         string? key = null;
 
-        foreach (var line in lines.Skip(1))
+        foreach (string? line in lines.Skip(1))
         {
             if (line.Trim() == "---")
             {
@@ -30,7 +30,7 @@ public static class Frontmatter
             if (line.Length > 0 && !char.IsWhiteSpace(line[0]) && line.IndexOf(':') is > 0 and var colon)
             {
                 key = line[..colon].Trim();
-                var value = line[(colon + 1)..].Trim();
+                string value = line[(colon + 1)..].Trim();
                 fields[key] = value is ">" or "|" or ">-" or "|-" ? string.Empty : Unquote(value);
 
                 continue;
@@ -41,9 +41,9 @@ public static class Frontmatter
                 continue;
             }
 
-            var continued = line.Trim();
-            var item = continued.StartsWith('-') ? Unquote(continued[1..].Trim()) : continued;
-            var separator = continued.StartsWith('-') ? ", " : " ";
+            string continued = line.Trim();
+            string item = continued.StartsWith('-') ? Unquote(continued[1..].Trim()) : continued;
+            string separator = continued.StartsWith('-') ? ", " : " ";
 
             fields[key] = fields[key].Length == 0 ? item : fields[key] + separator + item;
         }

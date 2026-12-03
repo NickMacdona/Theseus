@@ -31,7 +31,7 @@ public class OvernightQueueTests
     [Test]
     public void AnIdleCardWithUnfinishedWork_IsResumed_WithAReason()
     {
-        var chosen = OvernightQueue.Choose([Ready()], _ => null, On, Now, TimeZoneInfo.Utc).Single();
+        QueueResume chosen = OvernightQueue.Choose([Ready()], _ => null, On, Now, TimeZoneInfo.Utc).Single();
 
         Assert.Multiple(() =>
         {
@@ -54,7 +54,7 @@ public class OvernightQueueTests
     [Test]
     public void EachConditionHoldsACardBack()
     {
-        var card = Ready().Card;
+        DutyCard card = Ready().Card;
 
         Assert.Multiple(() =>
         {
@@ -80,7 +80,7 @@ public class OvernightQueueTests
     [Test]
     public void ACardTheQueueWoke_IsNotWokenAgain_UntilItsPieceMoves()
     {
-        var woken = new QueueRecord("card", Now.AddHours(-1), "Build: PR 5", Today, 1);
+        QueueRecord woken = new QueueRecord("card", Now.AddHours(-1), "Build: PR 5", Today, 1);
 
         Assert.Multiple(() =>
         {
@@ -92,7 +92,7 @@ public class OvernightQueueTests
     [Test]
     public void TheDailyCapPerCard_Holds()
     {
-        var often = new QueueRecord("card", Now.AddHours(-1), "Build: PR 4", Today, 6);
+        QueueRecord often = new QueueRecord("card", Now.AddHours(-1), "Build: PR 4", Today, 6);
 
         Assert.Multiple(() =>
         {

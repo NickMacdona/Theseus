@@ -10,7 +10,7 @@ namespace Theseus.Tests.Projects;
 /// Project branch rules (1.1e AC 12b; review of PR 2c): given only while the owner's box is ticked, never from the file
 /// alone; pinned to the primary branch he granted, so a file changed since grants nothing; naming the card's own branch by
 /// its records folder; in place of the brief's no-branch line; withdrawn from a resumed session in so many words. And the
-/// warning before a guard upgrade would protect less (git-22, 2026-11-21).
+/// warning before a guard upgrade would protect less.
 /// </summary>
 [TestFixture]
 public class ProjectBranchRulesTests
@@ -57,7 +57,7 @@ public class ProjectBranchRulesTests
     [Test]
     public void TheText_NamesTheCardsOwnBranchByItsRecordsFolder_AndWhatStillNeedsAsking()
     {
-        var text = ProjectBranchRules.Text("nigel/theseus", "projects-in-use");
+        string text = ProjectBranchRules.Text("nigel/theseus", "projects-in-use");
 
         Assert.That(text, Does.Contain("your own branch nigel/projects-in-use off nigel/theseus"),
             "the card theseus-1-1e-projects-in-use's row branch is nigel/projects-in-use (review, finding 1)");
@@ -68,8 +68,8 @@ public class ProjectBranchRulesTests
     [Test]
     public void TheRules_TakeThePlaceOfTheBriefsNoBranchLine_OrFollowAnOpeningWithoutIt_SayingTheyReplaceIt()
     {
-        var rules = ProjectBranchRules.Text("nigel/theseus", "a-card");
-        var approved = $"Read your brief first: brief.md{Environment.NewLine}{ProposalPrompt.NoBranchLine}";
+        string rules = ProjectBranchRules.Text("nigel/theseus", "a-card");
+        string approved = $"Read your brief first: brief.md{Environment.NewLine}{ProposalPrompt.NoBranchLine}";
 
         Assert.That(ProjectBranchRules.Apply(approved, rules), Is.EqualTo($"Read your brief first: brief.md{Environment.NewLine}{rules}"));
         Assert.That(ProjectBranchRules.Apply("Carry on.", rules), Does.EndWith($"{ProjectBranchRules.Replaces} {rules}").And.StartWith("Carry on."));
@@ -79,10 +79,10 @@ public class ProjectBranchRulesTests
     [Test]
     public void AStartsOpenings_CarryTheRules_FreshOrResumed()
     {
-        var rules = ProjectBranchRules.Text("nigel/theseus", "a-card");
+        string rules = ProjectBranchRules.Text("nigel/theseus", "a-card");
 
-        var fresh = ProjectBranchRules.Openings(ProposalPrompt.NoBranchLine, null, rules, toldBefore: false);
-        var resumed = ProjectBranchRules.Openings(ProposalPrompt.NoBranchLine, "Resumed by Theseus at 09:00.", rules, toldBefore: false);
+        (string Full, string Sent) fresh = ProjectBranchRules.Openings(ProposalPrompt.NoBranchLine, null, rules, toldBefore: false);
+        (string Full, string Sent) resumed = ProjectBranchRules.Openings(ProposalPrompt.NoBranchLine, "Resumed by Theseus at 09:00.", rules, toldBefore: false);
 
         Assert.That((fresh.Full, fresh.Sent), Is.EqualTo((rules, rules)));
         Assert.That(resumed.Full, Is.EqualTo(rules), "the full opening, used if the resume is reminted fresh");
@@ -92,8 +92,8 @@ public class ProjectBranchRulesTests
     [Test]
     public void AResumeAfterTheGrantIsWithdrawn_IsToldSo_SinceItsConversationStillHoldsTheRules()
     {
-        var withdrawn = ProjectBranchRules.Openings(ProposalPrompt.NoBranchLine, "Resumed by Theseus at 09:00.", null, toldBefore: true);
-        var never = ProjectBranchRules.Openings(ProposalPrompt.NoBranchLine, "Resumed by Theseus at 09:00.", null, toldBefore: false);
+        (string Full, string Sent) withdrawn = ProjectBranchRules.Openings(ProposalPrompt.NoBranchLine, "Resumed by Theseus at 09:00.", null, toldBefore: true);
+        (string Full, string Sent) never = ProjectBranchRules.Openings(ProposalPrompt.NoBranchLine, "Resumed by Theseus at 09:00.", null, toldBefore: false);
 
         Assert.That(withdrawn.Sent, Does.EndWith(ProjectBranchRules.Withdrawn), "review of PR 2c, finding 3");
         Assert.That(withdrawn.Full, Is.EqualTo(ProposalPrompt.NoBranchLine));
@@ -103,9 +103,9 @@ public class ProjectBranchRulesTests
     [Test]
     public void ProjectProperties_OffersTheBox_NamingThePrimaryBranch_AndLetsAStaleGrantBeWithdrawn()
     {
-        var named = new ProjectPropertiesViewModel("theseus", "Theseus", "#2F7D32", @"<root>\theseus\project.md") { PrimaryBranch = "nigel/theseus" };
-        var none = new ProjectPropertiesViewModel("one", "One", "#2F7D32", @"<root>\one\project.md") { PrimaryBranch = "none" };
-        var stale = new ProjectPropertiesViewModel("two", "Two", "#2F7D32", @"<root>\two\project.md")
+        ProjectPropertiesViewModel named = new ProjectPropertiesViewModel("theseus", "Theseus", "#2F7D32", @"<root>\theseus\project.md") { PrimaryBranch = "nigel/theseus" };
+        ProjectPropertiesViewModel none = new ProjectPropertiesViewModel("one", "One", "#2F7D32", @"<root>\one\project.md") { PrimaryBranch = "none" };
+        ProjectPropertiesViewModel stale = new ProjectPropertiesViewModel("two", "Two", "#2F7D32", @"<root>\two\project.md")
         {
             PrimaryBranch = "main",
             GrantsBranchRules = true,
@@ -129,7 +129,7 @@ public class ProjectBranchRulesTests
                                                        { "command": "node ~/scripts/holdout-guard.js" } ] } ] } }
             """;
 
-        var candidates = HoldoutGuardUpgrade.Candidates(settings, @"C:\Users\someone\.claude");
+        IReadOnlyList<string> candidates = HoldoutGuardUpgrade.Candidates(settings, @"C:\Users\someone\.claude");
 
         Assert.That(candidates, Is.EqualTo(new[]
         {

@@ -32,16 +32,16 @@ public static class InstalledTerminals
 
         try
         {
-            using var packages = Registry.CurrentUser.OpenSubKey(Packages);
+            using RegistryKey? packages = Registry.CurrentUser.OpenSubKey(Packages);
 
             if (packages is null)
             {
                 return [];
             }
 
-            var executables = new List<string>();
+            List<string> executables = new List<string>();
 
-            foreach (var name in packages.GetSubKeyNames())
+            foreach (string name in packages.GetSubKeyNames())
             {
                 if (name.StartsWith(PackagePrefix, StringComparison.OrdinalIgnoreCase)
                     && Executable(packages, name) is { } executable)
@@ -68,14 +68,14 @@ public static class InstalledTerminals
     [SupportedOSPlatform("windows")]
     private static string? Executable(RegistryKey packages, string name)
     {
-        using var package = packages.OpenSubKey(name);
+        using RegistryKey? package = packages.OpenSubKey(name);
 
         if (package?.GetValue("PackageRootFolder") is not string root)
         {
             return null;
         }
 
-        var executable = Path.Combine(root, "WindowsTerminal.exe");
+        string executable = Path.Combine(root, "WindowsTerminal.exe");
 
         return File.Exists(executable) ? executable : null;
     }

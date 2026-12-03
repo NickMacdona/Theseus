@@ -22,7 +22,7 @@ public sealed class GitRemoteReader : IGitRemoteReader
 
         try
         {
-            var configuration = FindConfiguration(directory);
+            string? configuration = FindConfiguration(directory);
 
             return configuration is null ? null : ParseOriginUrl(File.ReadAllLines(configuration));
         }
@@ -40,11 +40,11 @@ public sealed class GitRemoteReader : IGitRemoteReader
     {
         ArgumentNullException.ThrowIfNull(configurationLines);
 
-        var inOrigin = false;
+        bool inOrigin = false;
 
-        foreach (var raw in configurationLines)
+        foreach (string raw in configurationLines)
         {
-            var line = raw.Trim();
+            string line = raw.Trim();
 
             if (line.StartsWith('['))
             {
@@ -59,7 +59,7 @@ public sealed class GitRemoteReader : IGitRemoteReader
                 continue;
             }
 
-            var separator = line.IndexOf('=');
+            int separator = line.IndexOf('=');
             if (separator > 0)
             {
                 return line[(separator + 1)..].Trim();
@@ -71,13 +71,13 @@ public sealed class GitRemoteReader : IGitRemoteReader
 
     private static string? FindConfiguration(string directory)
     {
-        for (var current = new DirectoryInfo(directory); current is not null; current = current.Parent)
+        for (DirectoryInfo? current = new DirectoryInfo(directory); current is not null; current = current.Parent)
         {
-            var marker = Path.Combine(current.FullName, ".git");
+            string marker = Path.Combine(current.FullName, ".git");
 
             if (Directory.Exists(marker))
             {
-                var configuration = Path.Combine(marker, "config");
+                string configuration = Path.Combine(marker, "config");
 
                 return File.Exists(configuration) ? configuration : null;
             }
@@ -93,27 +93,27 @@ public sealed class GitRemoteReader : IGitRemoteReader
 
     private static string? FromWorktree(string marker)
     {
-        var pointer = File.ReadAllText(marker).Trim();
+        string pointer = File.ReadAllText(marker).Trim();
 
         if (!pointer.StartsWith("gitdir:", StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
 
-        var gitDirectory = pointer["gitdir:".Length..].Trim();
+        string gitDirectory = pointer["gitdir:".Length..].Trim();
 
         if (!Path.IsPathRooted(gitDirectory))
         {
             gitDirectory = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(marker)!, gitDirectory));
         }
 
-        var commonMarker = Path.Combine(gitDirectory, "commondir");
+        string commonMarker = Path.Combine(gitDirectory, "commondir");
 
-        var common = File.Exists(commonMarker)
+        string common = File.Exists(commonMarker)
             ? Path.GetFullPath(Path.Combine(gitDirectory, File.ReadAllText(commonMarker).Trim()))
             : gitDirectory;
 
-        var configuration = Path.Combine(common, "config");
+        string configuration = Path.Combine(common, "config");
 
         return File.Exists(configuration) ? configuration : null;
     }

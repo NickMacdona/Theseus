@@ -1,7 +1,7 @@
 namespace Theseus.Model.Kanban;
 
 /// <summary>
-/// The kanban's columns, one order for every pipeline (projects-kanban spec AC 8, Nigel, 2026-11-26): a bug's
+/// The kanban's columns, one order for every pipeline: a bug's
 /// Reproduce, Rule and Fix share Research, Spec and Build, and freeform's Work is Build.
 /// </summary>
 public enum KanbanColumn

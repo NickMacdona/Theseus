@@ -24,15 +24,15 @@ public static class UpdateInstaller
     /// <param name="start">Starts the helper's process; <see cref="Process.Start(ProcessStartInfo)"/> unless a test says otherwise.</param>
     public static string? Start(string msiPath, string relaunchPath, int theseusProcessId, Func<ProcessStartInfo, Process?>? start = null)
     {
-        var script = Script(msiPath, relaunchPath, theseusProcessId);
-        var startInfo = new ProcessStartInfo
+        string script = Script(msiPath, relaunchPath, theseusProcessId);
+        ProcessStartInfo startInfo = new ProcessStartInfo
         {
             FileName = "powershell.exe",
             UseShellExecute = false,
             CreateNoWindow = true,
         };
 
-        foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand",
+        foreach (string? argument in new[] { "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand",
                      Convert.ToBase64String(Encoding.Unicode.GetBytes(script)) })
         {
             startInfo.ArgumentList.Add(argument);
@@ -40,7 +40,7 @@ public static class UpdateInstaller
 
         try
         {
-            using var helper = (start ?? Process.Start)(startInfo);
+            using Process? helper = (start ?? Process.Start)(startInfo);
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
@@ -57,7 +57,7 @@ public static class UpdateInstaller
     /// <summary>The helper script. Paths go in single-quoted literals, so nothing in them is expanded.</summary>
     public static string Script(string msiPath, string relaunchPath, int theseusProcessId)
     {
-        var log = Path.Combine(Path.GetDirectoryName(msiPath) ?? Path.GetTempPath(), "install.log");
+        string log = Path.Combine(Path.GetDirectoryName(msiPath) ?? Path.GetTempPath(), "install.log");
 
         return $$"""
             Wait-Process -Id {{theseusProcessId}} -Timeout 120 -ErrorAction SilentlyContinue

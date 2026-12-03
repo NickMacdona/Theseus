@@ -27,7 +27,7 @@ public class ItemBranchRulesTests
     [Test]
     public void TheText_GivesABranchOffTheTrunk_PushAndAPullRequest_NeverCompletingOne()
     {
-        var text = ProjectBranchRules.Text("nigel/bug-fixing", "fix-item-1", BranchGrantKind.ItemBranches);
+        string text = ProjectBranchRules.Text("nigel/bug-fixing", "fix-item-1", BranchGrantKind.ItemBranches);
 
         Assert.Multiple(() =>
         {
@@ -42,7 +42,7 @@ public class ItemBranchRulesTests
     [Test]
     public void TheText_SendsTheCardToTheTracker_ForTheStatesItMayMoveAnItemTo()
     {
-        var text = ProjectBranchRules.Text("nigel/bug-fixing", "fix-item-1", BranchGrantKind.ItemBranches);
+        string text = ProjectBranchRules.Text("nigel/bug-fixing", "fix-item-1", BranchGrantKind.ItemBranches);
 
         Assert.That(text, Does.Contain("read them from the tracker").And.Contain("never from memory"));
         Assert.That(text, Does.Contain("Decisions table"));
@@ -61,7 +61,7 @@ public class ItemBranchRulesTests
         Assert.That(ProjectBranchRules.GrantedPrimary("bug-fixing", ItemGrant, _ => "nigel/other"), Is.Null);
         Assert.That(ProjectBranchRules.GrantedPrimary("bug-fixing", ItemGrant, _ => "nigel/bug-fixing"), Is.EqualTo("nigel/bug-fixing"));
 
-        var rules = ProjectBranchRules.Text("nigel/bug-fixing", "fix-item-1", BranchGrantKind.ItemBranches);
+        string rules = ProjectBranchRules.Text("nigel/bug-fixing", "fix-item-1", BranchGrantKind.ItemBranches);
 
         Assert.That(ProjectBranchRules.Apply(ProposalPrompt.NoBranchLine, rules), Is.EqualTo(rules));
     }
@@ -69,7 +69,7 @@ public class ItemBranchRulesTests
     [Test]
     public void ProjectProperties_OffersTheItemKind_OnlyWithTheGrant_OffByDefault()
     {
-        var properties = new ProjectPropertiesViewModel("bug-fixing", "Bug Fixing", "#2F7D32", @"<root>\bug-fixing\project.md")
+        ProjectPropertiesViewModel properties = new ProjectPropertiesViewModel("bug-fixing", "Bug Fixing", "#2F7D32", @"<root>\bug-fixing\project.md")
         {
             PrimaryBranch = "nigel/bug-fixing",
         };

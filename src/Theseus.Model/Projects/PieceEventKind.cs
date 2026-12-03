@@ -26,7 +26,7 @@ public enum PieceEventKind
 
     /// <summary>
     /// The piece finished, on an event its implementing session cannot cause: the owner confirmed its verifier's passing
-    /// report, or its own report with a verdict of done or go (decision 10, 2026-11-27).
+    /// report, or its own report with a verdict of done or go.
     /// </summary>
     Finished,
 

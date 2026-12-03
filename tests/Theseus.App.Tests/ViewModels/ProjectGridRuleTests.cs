@@ -25,7 +25,7 @@ public class ProjectGridRuleTests
     [Test]
     public void ACardAProjectNames_LeavesTheGrid_EvenWithNoProjectOnIt_AndAdHocCardsStay()
     {
-        var rule = ProjectGridRule.KeepOutOfGrid(Named, anyMembers: true)!;
+        Func<WorkstreamCardViewModel, bool> rule = ProjectGridRule.KeepOutOfGrid(Named, anyMembers: true)!;
 
         Assert.That(Member.Workstream.Project, Is.Null, "as a refresh rebuilds it");
         Assert.That((rule(Member), rule(AdHoc)), Is.EqualTo((true, false)));

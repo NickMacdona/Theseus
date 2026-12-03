@@ -13,7 +13,7 @@ public class BoardTagsTests
 {
     private static BoardFixture Board()
     {
-        var fixture = new BoardFixture()
+        BoardFixture fixture = new BoardFixture()
             .With("bym-w7").Retitle("bym-w7", "BYM MCP W7 search")
             .With("bym-w6").Retitle("bym-w6", "BYM MCP W6 tables")
             .With("gdpr").Retitle("gdpr", "GDPR whitepaper")
@@ -33,10 +33,10 @@ public class BoardTagsTests
     [Test]
     public void Tags_AreReadFromTheBoardFile_AndSurviveARestart()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Tags.Set([CardOf(fixture, "gdpr")], "legal", on: true);
 
-        var reopened = fixture.Reopen();
+        BoardViewModel reopened = fixture.Reopen();
         reopened.Refresh();
 
         Assert.That(reopened.Cards.Single(card => card.Key == "gdpr").Tags, Is.EqualTo(new[] { "security", "waiting-on-dpo", "legal" }));
@@ -45,11 +45,11 @@ public class BoardTagsTests
     [Test]
     public void SettingATag_OnSeveralSelectedCards_FromOneCardsMenu_SetsItOnAll()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.ClickSelect(CardOf(fixture, "bym-w6"), toggle: false, extend: false);
         fixture.Board.ClickSelect(CardOf(fixture, "gdpr"), toggle: true, extend: false);
 
-        var menu = fixture.Board.Tags.MenuFor(CardOf(fixture, "gdpr"));
+        IReadOnlyList<TagMenuItemViewModel> menu = fixture.Board.Tags.MenuFor(CardOf(fixture, "gdpr"));
         menu.Single(item => item.Header == "bym").Command.Execute(null);
 
         Assert.Multiple(() =>
@@ -64,10 +64,10 @@ public class BoardTagsTests
     public void TheMenu_EscapesATagsUnderscores_SoTheyAreDrawn_NotTakenAsAnAccessKey()
     {
         // The item's header is access text (C9), so "on_hold" would show as "onhold" with h underlined (B12).
-        var fixture = Board().Tag("gdpr", "on_hold");
+        BoardFixture fixture = Board().Tag("gdpr", "on_hold");
         fixture.Board.Refresh();
 
-        var menu = fixture.Board.Tags.MenuFor(CardOf(fixture, "gdpr"));
+        IReadOnlyList<TagMenuItemViewModel> menu = fixture.Board.Tags.MenuFor(CardOf(fixture, "gdpr"));
 
         Assert.That(menu.Select(item => item.Header), Does.Contain("on__hold"));
     }
@@ -75,11 +75,11 @@ public class BoardTagsTests
     [Test]
     public void TheMenu_TicksATagEveryTargetHas_AndChoosingItTakesItOff()
     {
-        var fixture = Board();
-        var card = CardOf(fixture, "bym-w7");
+        BoardFixture fixture = Board();
+        WorkstreamCardViewModel card = CardOf(fixture, "bym-w7");
 
-        var menu = fixture.Board.Tags.MenuFor(card);
-        var bym = menu.Single(item => item.Header == "bym");
+        IReadOnlyList<TagMenuItemViewModel> menu = fixture.Board.Tags.MenuFor(card);
+        TagMenuItemViewModel bym = menu.Single(item => item.Header == "bym");
         bym.Command.Execute(null);
 
         Assert.Multiple(() =>
@@ -94,12 +94,12 @@ public class BoardTagsTests
     [Test]
     public void NewTag_AsksForAName_AndRefusesAnInvalidOne_SayingWhy()
     {
-        var fixture = Board();
-        var said = new List<string>();
+        BoardFixture fixture = Board();
+        List<string> said = new List<string>();
         fixture.Board.Tags.Say = said.Add;
-        var answers = new Queue<string?>(["Needs Review", "bad/tag"]);
+        Queue<string?> answers = new Queue<string?>(["Needs Review", "bad/tag"]);
         fixture.Board.Tags.AskNewTag = () => answers.Dequeue();
-        var card = CardOf(fixture, "gdpr");
+        WorkstreamCardViewModel card = CardOf(fixture, "gdpr");
 
         fixture.Board.Tags.MenuFor(card).Last().Command.Execute(null);
         fixture.Board.Tags.MenuFor(card).Last().Command.Execute(null);
@@ -114,9 +114,9 @@ public class BoardTagsTests
     [Test]
     public void ACard_ShowsAtMostThreeTags_InTheirColours_ThenPlusTheRest()
     {
-        var fixture = Board().Tag("gdpr", "a", "b", "c", "d", "e");
+        BoardFixture fixture = Board().Tag("gdpr", "a", "b", "c", "d", "e");
         fixture.Board.Refresh();
-        var card = CardOf(fixture, "gdpr");
+        WorkstreamCardViewModel card = CardOf(fixture, "gdpr");
 
         Assert.Multiple(() =>
         {
@@ -129,9 +129,9 @@ public class BoardTagsTests
     [Test]
     public void ATagFirstUsed_TakesAColourOfItsOwn_WhichOptionsCanChange()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Tags.Set([CardOf(fixture, "gdpr")], "legal", on: true);
-        var first = fixture.Board.Tags.ColourOf("legal");
+        string first = fixture.Board.Tags.ColourOf("legal");
 
         fixture.Board.Tags.SetColour("legal", TagPalette.Colours[^1]);
 
@@ -146,7 +146,7 @@ public class BoardTagsTests
     [Test]
     public void ClickingATagOnACard_FiltersByIt()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         CardOf(fixture, "gdpr").TagChips.Single(chip => chip.Tag == "waiting-on-dpo").FilterCommand.Execute("waiting-on-dpo");
 
@@ -160,15 +160,15 @@ public class BoardTagsTests
     [Test]
     public void TheTagsList_CountsEachTag_AndTickingFilters_InAnyOrAll()
     {
-        var fixture = Board();
-        var search = fixture.Board.Search;
+        BoardFixture fixture = Board();
+        BoardSearchViewModel search = fixture.Board.Search;
         search.LoadTagRows(fixture.Board.Tags.InUse(), fixture.Board.Tags.ColourOf);
 
         search.TagRows.Single(row => row.Tag == "bym").IsTicked = true;
         search.TagRows.Single(row => row.Tag == "security").IsTicked = true;
-        var any = Shown(fixture);
+        string[] any = Shown(fixture);
         search.IsAll = true;
-        var all = Shown(fixture);
+        string[] all = Shown(fixture);
 
         Assert.Multiple(() =>
         {
@@ -183,7 +183,7 @@ public class BoardTagsTests
     [Test]
     public void AHashTagInTheBox_IsTheSameAsTickingIt()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         fixture.Board.Search.Text = "#waiting-on-dpo";
 
@@ -193,7 +193,7 @@ public class BoardTagsTests
     [Test]
     public void WordsAndTags_Combine()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         fixture.Board.Search.Text = "#bym w7";
 
@@ -207,7 +207,7 @@ public class BoardTagsTests
     [Test]
     public void ACardHoldingTheWords_ButNotTheTag_IsDimmed_AndNotHighlighted()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
 
         fixture.Board.Search.Text = "#bym gdpr";
 
@@ -221,13 +221,13 @@ public class BoardTagsTests
     [Test]
     public void AHashTagTyped_IsTickedInTheList_AndCountedOnTheButton_AndUntickingItTakesItOutOfTheBox()
     {
-        var fixture = Board();
-        var search = fixture.Board.Search;
+        BoardFixture fixture = Board();
+        BoardSearchViewModel search = fixture.Board.Search;
         search.LoadTagRows(fixture.Board.Tags.InUse(), fixture.Board.Tags.ColourOf);
 
         search.Text = "#bym w7";
-        var ticked = search.TagRows.Single(row => row.Tag == "bym").IsTicked;
-        var button = search.TagsButtonText;
+        bool ticked = search.TagRows.Single(row => row.Tag == "bym").IsTicked;
+        string button = search.TagsButtonText;
         search.TagRows.Single(row => row.Tag == "bym").IsTicked = false;
 
         Assert.Multiple(() =>
@@ -241,13 +241,13 @@ public class BoardTagsTests
     [Test]
     public void ATickedTagNoCardHasAnyMore_KeepsItsRow_SoItCanBeUnticked()
     {
-        var fixture = Board();
-        var search = fixture.Board.Search;
+        BoardFixture fixture = Board();
+        BoardSearchViewModel search = fixture.Board.Search;
         search.TickedTags.Add("waiting-on-dpo");
         fixture.Board.Tags.Set([CardOf(fixture, "gdpr")], "waiting-on-dpo", on: false);
 
         search.LoadTagRows(fixture.Board.Tags.InUse(), fixture.Board.Tags.ColourOf);
-        var row = search.TagRows.Single(candidate => candidate.Tag == "waiting-on-dpo");
+        TagFilterRowViewModel row = search.TagRows.Single(candidate => candidate.Tag == "waiting-on-dpo");
         row.IsTicked = false;
 
         Assert.Multiple(() =>
@@ -260,11 +260,11 @@ public class BoardTagsTests
     [Test]
     public void RenamingOrDeletingATag_FollowsItIntoTheBox()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Search.Text = "#bym w7";
 
         fixture.Board.Tags.Rename("bym", "build");
-        var renamed = fixture.Board.Search.Text;
+        string renamed = fixture.Board.Search.Text;
         fixture.Board.Tags.Delete("build");
 
         Assert.Multiple(() =>
@@ -277,7 +277,7 @@ public class BoardTagsTests
     [Test]
     public void HideTheRest_WithATag_HidesTheCardsWithoutIt()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Search.TickedTags.Add("waiting-on-dpo");
 
         fixture.Board.Search.HideRest = true;
@@ -288,8 +288,8 @@ public class BoardTagsTests
     [Test]
     public void OptionsTags_MarksTheTagsColour_AndMovesTheMarkWhenItChanges()
     {
-        var fixture = Board();
-        var row = new TagsViewModel(fixture.Board.Tags).Rows.Single(candidate => candidate.Tag == "bym");
+        BoardFixture fixture = Board();
+        TagRowViewModel row = new TagsViewModel(fixture.Board.Tags).Rows.Single(candidate => candidate.Tag == "bym");
 
         row.Swatches[^1].Command.Execute(null);
 
@@ -303,7 +303,7 @@ public class BoardTagsTests
     [Test]
     public void Clear_UnticksTheTags_AndEmptiesTheBox()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Search.TickedTags.Add("bym");
         fixture.Board.Search.Text = "search";
 
@@ -319,12 +319,12 @@ public class BoardTagsTests
     [Test]
     public void Rename_ChangesTheTagOnEveryCard_KeepsItsColour_AndItsTick()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Tags.SetColour("bym", TagPalette.Colours[^1]);
-        var colour = fixture.Board.Tags.ColourOf("bym");
+        string colour = fixture.Board.Tags.ColourOf("bym");
         fixture.Board.Search.TickedTags.Add("bym");
 
-        var count = fixture.Board.Tags.Rename("bym", "build");
+        int count = fixture.Board.Tags.Rename("bym", "build");
 
         Assert.Multiple(() =>
         {
@@ -339,10 +339,10 @@ public class BoardTagsTests
     [Test]
     public void Delete_TakesTheTagOffEveryCard_AndUnticksIt()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.Search.TickedTags.Add("security");
 
-        var count = fixture.Board.Tags.Delete("security");
+        int count = fixture.Board.Tags.Delete("security");
 
         Assert.Multiple(() =>
         {
@@ -355,8 +355,8 @@ public class BoardTagsTests
     [Test]
     public void AProjectCard_CarriesTags_InSettings_AndIsFoundByThem()
     {
-        var fixture = Board();
-        var project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP");
+        BoardFixture fixture = Board();
+        ProjectCardViewModel project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP");
         fixture.Board.ShowProjects([project]);
 
         fixture.Board.Tags.Set([project], "client", on: true);
@@ -373,13 +373,13 @@ public class BoardTagsTests
     [Test]
     public void AProjectCardsTags_AreRenamedAndDeleted_WithEveryCardsTags()
     {
-        var fixture = Board();
-        var project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP");
+        BoardFixture fixture = Board();
+        ProjectCardViewModel project = new ProjectCardViewModel("bym-mcp", "BuildYourMarket MCP");
         fixture.Board.ShowProjects([project]);
         fixture.Board.Tags.SetProject("bym-mcp", ["bym"]);
 
         fixture.Board.Tags.Rename("bym", "build");
-        var renamed = project.Tags;
+        IReadOnlyList<string> renamed = project.Tags;
         fixture.Board.Tags.Delete("build");
 
         Assert.Multiple(() =>
@@ -392,13 +392,13 @@ public class BoardTagsTests
     [Test]
     public void OptionsTags_ListsEachTag_AndDeleteAsksFirst_NamingTheCount()
     {
-        var fixture = Board();
-        var options = new TagsViewModel(fixture.Board.Tags);
-        var security = options.Rows.Single(row => row.Tag == "security");
+        BoardFixture fixture = Board();
+        TagsViewModel options = new TagsViewModel(fixture.Board.Tags);
+        TagRowViewModel security = options.Rows.Single(row => row.Tag == "security");
 
         security.DeleteCommand.Execute(null);
-        var stillThere = fixture.Board.Tags.InUse().Any(use => use.Tag == "security");
-        var question = security.DeleteQuestion;
+        bool stillThere = fixture.Board.Tags.InUse().Any(use => use.Tag == "security");
+        string question = security.DeleteQuestion;
         security.ConfirmDeleteCommand.Execute(null);
 
         Assert.Multiple(() =>
@@ -412,12 +412,12 @@ public class BoardTagsTests
     [Test]
     public void OptionsTags_Rename_IsRefusedWithAReason_UntilANewValidNameIsTyped()
     {
-        var fixture = Board();
-        var row = new TagsViewModel(fixture.Board.Tags).Rows.Single(candidate => candidate.Tag == "bym");
+        BoardFixture fixture = Board();
+        TagRowViewModel row = new TagsViewModel(fixture.Board.Tags).Rows.Single(candidate => candidate.Tag == "bym");
 
-        var unchanged = row.WhyNotRename;
+        string? unchanged = row.WhyNotRename;
         row.NewName = "a/b";
-        var invalid = row.WhyNotRename;
+        string? invalid = row.WhyNotRename;
         row.NewName = "Build";
 
         Assert.Multiple(() =>
@@ -432,14 +432,14 @@ public class BoardTagsTests
     [Test]
     public void TheTagsField_Adds_OffersTagsInUse_AndRefusesARepeat()
     {
-        var changes = 0;
-        var editor = new TagEditorViewModel(() => ["bym", "security", "legal"], () => changes++);
+        int changes = 0;
+        TagEditorViewModel editor = new TagEditorViewModel(() => ["bym", "security", "legal"], () => changes++);
         editor.Load(["bym"]);
 
         editor.NewTag = "se";
-        var offered = editor.Suggestions;
+        IReadOnlyList<string> offered = editor.Suggestions;
         editor.NewTag = "BYM";
-        var repeat = editor.WhyNotAdd;
+        string? repeat = editor.WhyNotAdd;
         editor.NewTag = "Waiting on DPO";
         editor.AddCommand.Execute(null);
         editor.RemoveCommand.Execute("bym");
@@ -456,7 +456,7 @@ public class BoardTagsTests
     [Test]
     public void Enter_WithARefusedTag_AddsNothing_AndSaysWhyUnderTheBox()
     {
-        var editor = new TagEditorViewModel(() => [], () => { });
+        TagEditorViewModel editor = new TagEditorViewModel(() => [], () => { });
         editor.Load([]);
 
         editor.NewTag = "a/b";
@@ -473,7 +473,7 @@ public class BoardTagsTests
     [Test]
     public void ATagTypedButNotAdded_IsAddedAtOK()
     {
-        var editor = new TagEditorViewModel(() => [], () => { });
+        TagEditorViewModel editor = new TagEditorViewModel(() => [], () => { });
         editor.Load(["bym"]);
         editor.NewTag = "security";
 

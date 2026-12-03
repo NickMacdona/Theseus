@@ -29,9 +29,9 @@ public class ProjectBoardStandingTests
     [Test]
     public void TheMostUrgentRunningCard_DecidesTheColumn()
     {
-        var idle = OnePiece(_folder, "freeform", card: Card(ACard, SessionLifecycle.Idle)) with { IsCurrentPiece = true };
-        var asking = idle with { Name = "other", Card = Card("other", SessionLifecycle.NeedsAttention) };
-        var working = idle with { Name = "third", Card = Card("third", SessionLifecycle.Running) };
+        PieceOfWork idle = OnePiece(_folder, "freeform", card: Card(ACard, SessionLifecycle.Idle)) with { IsCurrentPiece = true };
+        PieceOfWork asking = idle with { Name = "other", Card = Card("other", SessionLifecycle.NeedsAttention) };
+        PieceOfWork working = idle with { Name = "third", Card = Card("third", SessionLifecycle.Running) };
 
         Assert.That(ProjectBoardStanding.StateColumn([idle, working, asking]), Is.EqualTo(BoardView.NeedsYou));
         Assert.That(ProjectBoardStanding.StateColumn([idle, working]), Is.EqualTo(BoardView.Working));
@@ -40,8 +40,8 @@ public class ProjectBoardStandingTests
     [Test]
     public void AVerifierWaitingOnTheOwner_PutsItsProjectInNeedsYou_ThoughItWorksNoPiece()
     {
-        var idle = OnePiece(_folder, "freeform", card: Card(ACard, SessionLifecycle.Idle)) with { IsCurrentPiece = true };
-        var verifier = Card("verify-a", SessionLifecycle.NeedsAttention) with { Role = WorkstreamRole.Verifier };
+        PieceOfWork idle = OnePiece(_folder, "freeform", card: Card(ACard, SessionLifecycle.Idle)) with { IsCurrentPiece = true };
+        PieceCard verifier = Card("verify-a", SessionLifecycle.NeedsAttention) with { Role = WorkstreamRole.Verifier };
 
         Assert.That(ProjectBoardStanding.StateColumn([idle], [verifier]), Is.EqualTo(BoardView.NeedsYou));
         Assert.That(ProjectBoardStanding.StateColumn([idle], [verifier with { Lifecycle = SessionLifecycle.Running }]), Is.EqualTo(BoardView.Idle),
@@ -51,7 +51,7 @@ public class ProjectBoardStandingTests
     [Test]
     public void AProjectWithEveryPieceDone_AndNothingRunning_IsDone()
     {
-        var done = OnePiece(_folder, "freeform", objectiveDone: true);
+        PieceOfWork done = OnePiece(_folder, "freeform", objectiveDone: true);
 
         Assert.That(done.Status.State, Is.EqualTo(StageNodeState.Done), "the fixture's piece is done");
         Assert.That(ProjectBoardStanding.StateColumn([done]), Is.EqualTo(BoardView.Done));
@@ -61,7 +61,7 @@ public class ProjectBoardStandingTests
     [Test]
     public void ItsFirstCard_IsTheFirstPieceInFileOrderWithACard()
     {
-        var pieces = TheseusPieces(_folder);
+        IReadOnlyList<PieceOfWork> pieces = TheseusPieces(_folder);
 
         Assert.That(ProjectBoardStanding.FirstCardKey(pieces), Is.EqualTo(pieces.First(piece => piece.Card is not null).CardKey));
         Assert.That(ProjectBoardStanding.FirstCardKey([pieces[0] with { Card = null }]), Is.Null);

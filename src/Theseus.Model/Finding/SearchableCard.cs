@@ -2,7 +2,7 @@ namespace Theseus.Model.Finding;
 
 /// <summary>
 /// The fields of a card the search reads (item 2): its title, key, project, area, Jira keys, tags, branches and repos.
-/// Branches and repos are included so a card can be found by the code it works on (decision 2, Nigel 2026-11-21).
+/// Branches and repos are included so a card can be found by the code it works on.
 /// </summary>
 /// <param name="Key">The card's key.</param>
 /// <param name="Title">Its title.</param>

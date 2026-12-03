@@ -49,7 +49,7 @@ public class OwnerAnsweringTests
     [Test]
     public void AnswerText_QuotesTheQuestionAndTheAnswer()
     {
-        var text = OwnerAnswerText.For(_questions.Read(Session)!, "B: I sign in");
+        string text = OwnerAnswerText.For(_questions.Read(Session)!, "B: I sign in");
 
         Assert.That(text, Does.Contain("Which route?").And.Contain("B: I sign in").And.Contain("on the Theseus board"));
     }
@@ -57,9 +57,9 @@ public class OwnerAnsweringTests
     [Test]
     public void ATabSession_IsGivenTheAnswer_AndWokenToTakeIt()
     {
-        var woken = 0;
+        int woken = 0;
 
-        var outcome = _answering.Answer(Target(AnswerReach.Tab), "B: I sign in", Nine, wake: () => { woken++; return true; }, resume: Never);
+        OwnerAnswerOutcome outcome = _answering.Answer(Target(AnswerReach.Tab), "B: I sign in", Nine, wake: () => { woken++; return true; }, resume: Never);
 
         Assert.That((outcome.Route, outcome.IsError, woken), Is.EqualTo((AnswerRoute.TypedIntoTab, false, 1)));
         Assert.That(_tells.Waiting(Session)!.Text, Does.Contain("B: I sign in"));
@@ -68,7 +68,7 @@ public class OwnerAnsweringTests
     [Test]
     public void ATabThatCannotBeWoken_StillHasTheAnswerWaitingForItsNextTurn()
     {
-        var outcome = _answering.Answer(Target(AnswerReach.Tab), "B", Nine, wake: () => false, resume: Never);
+        OwnerAnswerOutcome outcome = _answering.Answer(Target(AnswerReach.Tab), "B", Nine, wake: () => false, resume: Never);
 
         Assert.That(outcome.Route, Is.EqualTo(AnswerRoute.NextTurn));
         Assert.That(_tells.Waiting(Session), Is.Not.Null);
@@ -77,7 +77,7 @@ public class OwnerAnsweringTests
     [Test]
     public void AHeadlessSession_TakesTheAnswerWithItsNextTurn_AndIsNotTypedInto()
     {
-        var outcome = _answering.Answer(Target(AnswerReach.Headless), "A: stub harness", Nine, wake: Fail, resume: Never);
+        OwnerAnswerOutcome outcome = _answering.Answer(Target(AnswerReach.Headless), "A: stub harness", Nine, wake: Fail, resume: Never);
 
         Assert.That(outcome.Route, Is.EqualTo(AnswerRoute.NextTurn));
         Assert.That(_tells.Waiting(Session)!.Text, Does.Contain("A: stub harness"));
@@ -87,9 +87,9 @@ public class OwnerAnsweringTests
     public void AnEndedSession_IsResumed_AndItsStartTakesTheAnswer()
     {
         string? started = null;
-        var tells = new SessionTells(_tells, _log);
+        SessionTells tells = new SessionTells(_tells, _log);
 
-        var outcome = _answering.Answer(Target(AnswerReach.Ended), "B", Nine, wake: Fail,
+        OwnerAnswerOutcome outcome = _answering.Answer(Target(AnswerReach.Ended), "B", Nine, wake: Fail,
             resume: () => { started = tells.TakeForStart(Session, Nine); return null; });
 
         Assert.That(outcome.Route, Is.EqualTo(AnswerRoute.Resumed));
@@ -99,7 +99,7 @@ public class OwnerAnsweringTests
     [Test]
     public void AnEndedSessionThatCannotStart_KeepsTheAnswerForItsNextRun()
     {
-        var outcome = _answering.Answer(Target(AnswerReach.Ended), "B", Nine, wake: Fail, resume: () => "the headless queue is full");
+        OwnerAnswerOutcome outcome = _answering.Answer(Target(AnswerReach.Ended), "B", Nine, wake: Fail, resume: () => "the headless queue is full");
 
         Assert.That((outcome.Route, outcome.IsError), Is.EqualTo((AnswerRoute.Kept, false)));
         Assert.That(outcome.Said, Does.Contain("the headless queue is full"));
@@ -109,7 +109,7 @@ public class OwnerAnsweringTests
     [Test]
     public void ASessionTheOwnerStopped_IsNotStarted_AndKeepsTheAnswerForItsNextRun()
     {
-        var outcome = _answering.Answer(Target(AnswerReach.HeldBack), "B", Nine, wake: Fail, resume: () => throw new AssertionException("started"));
+        OwnerAnswerOutcome outcome = _answering.Answer(Target(AnswerReach.HeldBack), "B", Nine, wake: Fail, resume: () => throw new AssertionException("started"));
 
         Assert.That(outcome.Route, Is.EqualTo(AnswerRoute.Kept));
         Assert.That(QuestionWords.Card(_questions.Read(Session)!), Does.Contain("answered, waiting to be delivered"));
@@ -122,8 +122,8 @@ public class OwnerAnsweringTests
 
         Assert.That(_questions.Read(Session)!.AnsweredUtc, Is.EqualTo(Nine), "answered, not yet delivered");
 
-        var input = new StopHookInput(Session, "Stop");
-        var delivered = HookTurn.Deliver(input, _stops, _tells, Nine.AddMinutes(1));
+        StopHookInput input = new StopHookInput(Session, "Stop");
+        PendingStopRequest? delivered = HookTurn.Deliver(input, _stops, _tells, Nine.AddMinutes(1));
         HookQuestion.OnEvent(input, _questions, _ => null, Nine.AddMinutes(1), delivered: delivered is not null,
             tellWaiting: id => _tells.Waiting(id) is not null);
 
@@ -137,8 +137,8 @@ public class OwnerAnsweringTests
         _answering.Answer(Target(AnswerReach.Headless), "B", Nine, wake: Fail, resume: Never);
         _stops.Write(new PendingStopRequest(Session, "w7", "W7", "Please stop", Nine, Nine.AddDays(1)));
 
-        var input = new StopHookInput(Session, "Stop");
-        var delivered = HookTurn.Deliver(input, _stops, _tells, Nine.AddMinutes(1));
+        StopHookInput input = new StopHookInput(Session, "Stop");
+        PendingStopRequest? delivered = HookTurn.Deliver(input, _stops, _tells, Nine.AddMinutes(1));
         HookQuestion.OnEvent(input, _questions, _ => null, Nine.AddMinutes(1), delivered: delivered is not null,
             tellWaiting: id => _tells.Waiting(id) is not null);
 

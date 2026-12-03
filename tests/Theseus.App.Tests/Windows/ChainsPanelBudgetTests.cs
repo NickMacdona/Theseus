@@ -9,7 +9,7 @@ using Theseus.ViewModels.Primitives;
 namespace Theseus.Tests.Windows;
 
 /// <summary>
-/// The tree is virtualised (chains-panel-at-scale criterion 19, as Nigel decided on 2026-11-25 when 300 rows measured over
+/// The tree is virtualised (chains-panel-at-scale criterion 19, as Nigel decided when 300 rows measured over
 /// two seconds laid out whole): however many rows there are, only those in view are built. Proved by counting what is
 /// built, not by a time alone, since a shared machine's timings vary threefold from run to run; the time limit is a
 /// generous guard. A search keystroke over 300 rows refilters in under 50 ms. Times are the best of three.
@@ -24,18 +24,18 @@ public class ChainsPanelBudgetTests
     public void AThousandRows_BuildOnlyThoseInView() =>
         MainWindowFixture.Run((window, shell) =>
         {
-            var pane = (FrameworkElement)window.FindName("ChainsPane");
+            FrameworkElement pane = (FrameworkElement)window.FindName("ChainsPane");
             pane.Visibility = Visibility.Visible;
-            var content = (FrameworkElement)window.Content;
-            var best = double.MaxValue;
+            FrameworkElement content = (FrameworkElement)window.Content;
+            double best = double.MaxValue;
 
-            for (var pass = 0; pass < 3; pass++)
+            for (int pass = 0; pass < 3; pass++)
             {
                 shell.Chains.Roots.Clear();
                 content.UpdateLayout();
-                var clock = Stopwatch.StartNew();
+                Stopwatch clock = Stopwatch.StartNew();
 
-                foreach (var chain in Chains(1000))
+                foreach (ChainNodeViewModel chain in Chains(1000))
                 {
                     shell.Chains.Roots.Add(chain);
                 }
@@ -46,7 +46,7 @@ public class ChainsPanelBudgetTests
                 best = Math.Min(best, clock.Elapsed.TotalMilliseconds);
             }
 
-            var built = MainWindowFixtureTests.Descendants<System.Windows.Controls.TreeViewItem>(pane).Count();
+            int built = MainWindowFixtureTests.Descendants<System.Windows.Controls.TreeViewItem>(pane).Count();
             TestContext.Out.WriteLine($"best layout of 1000 rows: {best:0} ms; rows built {built}");
 
             Assert.That(built, Is.LessThan(60), "a 760-pixel window shows a few dozen rows at most; the rest are not built");
@@ -56,14 +56,14 @@ public class ChainsPanelBudgetTests
     [Test]
     public void ASearchKeystrokeOverThreeHundredRows_RefiltersInUnder50Milliseconds()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"theseus-chains-budget-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"theseus-chains-budget-{Guid.NewGuid():N}");
 
         try
         {
-            var book = new LinkBook(new LinkStateStore(Path.Combine(directory, "links.json")), new FixedClock());
+            LinkBook book = new LinkBook(new LinkStateStore(Path.Combine(directory, "links.json")), new FixedClock());
             List<WorkstreamCardViewModel> cards = [];
 
-            for (var index = 0; index < Rows; index++)
+            for (int index = 0; index < Rows; index++)
             {
                 cards.Add(new WorkstreamCardViewModel(new Workstream($"card-{index}", $"Card {index} of the long chain", "#208DD7", false,
                     @"C:\work", [], "Carry on.", 0, "New", false, false, false, null, [], null, DateTimeOffset.UnixEpoch)));
@@ -78,14 +78,14 @@ public class ChainsPanelBudgetTests
                 }
             }
 
-            var chains = new ChainsViewModel(book, () => cards, () => BriefFolder.DefaultName, () => { }, _ => { });
+            ChainsViewModel chains = new ChainsViewModel(book, () => cards, () => BriefFolder.DefaultName, () => { }, _ => { });
             chains.Update();
-            var best = double.MaxValue;
+            double best = double.MaxValue;
 
-            for (var pass = 0; pass < 3; pass++)
+            for (int pass = 0; pass < 3; pass++)
             {
                 chains.SearchText = string.Empty;
-                var clock = Stopwatch.StartNew();
+                Stopwatch clock = Stopwatch.StartNew();
                 chains.SearchText = $"card 2{pass}";
                 best = Math.Min(best, clock.Elapsed.TotalMilliseconds);
             }
@@ -105,11 +105,11 @@ public class ChainsPanelBudgetTests
     // Chains of ten: a lead and the nine cards it handed over to, as a project's lead holds its workstreams.
     private static IEnumerable<ChainNodeViewModel> Chains(int rows)
     {
-        for (var chain = 0; chain < rows / 10; chain++)
+        for (int chain = 0; chain < rows / 10; chain++)
         {
-            var root = Node($"Chain {chain} lead");
+            ChainNodeViewModel root = Node($"Chain {chain} lead");
 
-            for (var step = 1; step < 10; step++)
+            for (int step = 1; step < 10; step++)
             {
                 root.Children.Add(Node($"Chain {chain} step {step}"));
             }

@@ -7,7 +7,7 @@ using Theseus.Model.Projects;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// Clear up verifiers… (git-22, 2026-11-23): one press stops, retires and archives the verifier cards that should not be
+/// Clear up verifiers…: one press stops, retires and archives the verifier cards that should not be
 /// kept, which by hand was open, Stop, wait, ⋯ › Archive for every card; and Undo. Its record is kept in Theseus's
 /// settings, so a stop that lands after a restart is still followed by its archive, and Undo is not lost.
 /// </summary>
@@ -21,8 +21,8 @@ public sealed partial class ShellViewModel
     /// </summary>
     private IReadOnlyList<WrongVerifier> WrongVerifiersOf(string project)
     {
-        var pending = ClearUp;
-        var writers = Board.Cards
+        VerifierClearUp? pending = ClearUp;
+        IEnumerable<WriterRecord> writers = Board.Cards
             .Where(card => card.Workstream.Role == WorkstreamRole.ScenarioWriter && pending?.Covers(card.Key) != true)
             .Select(card => new WriterRecord(card.Key, card.Title, WriterProject(card.Workstream), card.Workstream.WorkingDirectory, card.IsLive,
                 card.Workstream.IsArchived))
@@ -33,11 +33,11 @@ public sealed partial class ShellViewModel
 
     private IReadOnlyList<WrongVerifier> WrongBuildVerifiersOf(string project)
     {
-        var links = Chains?.AllLinks ?? [];
-        var pending = ClearUp;
-        var records = new List<VerifierRecord>();
+        IReadOnlyList<Link> links = Chains?.AllLinks ?? [];
+        VerifierClearUp? pending = ClearUp;
+        List<VerifierRecord> records = new List<VerifierRecord>();
 
-        foreach (var card in Board.Cards.Where(card => card.Workstream.Role == WorkstreamRole.Verifier && pending?.Covers(card.Key) != true))
+        foreach (WorkstreamCardViewModel? card in Board.Cards.Where(card => card.Workstream.Role == WorkstreamRole.Verifier && pending?.Covers(card.Key) != true))
         {
             if (links.Where(link => link.IsActive && link.Kind == LinkKind.ReportsBack
                                     && string.Equals(link.From, card.Key, StringComparison.OrdinalIgnoreCase))
@@ -68,7 +68,7 @@ public sealed partial class ShellViewModel
     /// </summary>
     private string? HoldoutOwner(string folder)
     {
-        var projects = Board.Cards.Select(card => card.Workstream.Project).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        List<string> projects = Board.Cards.Select(card => card.Workstream.Project).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         // By name as well as by clone: a project's cards often start in a notes folder and list no clone to find (live read).
         if (projects.FirstOrDefault(project => HoldoutConventionOf(project) is var convention
@@ -80,7 +80,7 @@ public sealed partial class ShellViewModel
             return beside;
         }
 
-        var chosen = _settings.Read().ProjectHoldoutFolders;
+        IReadOnlyDictionary<string, string> chosen = _settings.Read().ProjectHoldoutFolders;
 
         return projects.Where(project => SameFolder(chosen.GetValueOrDefault(project), folder)).ToList() is [var only] ? only : null;
     }
@@ -112,8 +112,8 @@ public sealed partial class ShellViewModel
             _settings.Write(_settings.Read() with { VerifierClearUp = record });
         }
 
-        var done = VerifierClearUp.From(record).IsDone;
-        var notice = ClearUpNotice.For(record, Now(), RoundOf(reading));
+        bool done = VerifierClearUp.From(record).IsDone;
+        string? notice = ClearUpNotice.For(record, Now(), RoundOf(reading));
 
         // Said only once every card is archived: until then "archived" is not yet true, and Dismiss would refuse (S3).
         if (notice is not null && !done)
@@ -147,7 +147,7 @@ public sealed partial class ShellViewModel
     /// <summary>Shows the exact list, then on the owner's yes retires their links, stops the running ones, and archives each.</summary>
     private void ClearUpVerifiers(string project)
     {
-        var listed = WrongVerifiersOf(project);
+        IReadOnlyList<WrongVerifier> listed = WrongVerifiersOf(project);
 
         if (listed.Count == 0)
         {
@@ -156,8 +156,8 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        // A checklist, one row per card, each ticked to begin with (Nigel, 2026-11-23: "a very dense message box").
-        var ticked = AskChecklist is { } ask
+        // A checklist, one row per card, each ticked to begin with.
+        IReadOnlyList<string>? ticked = AskChecklist is { } ask
             ? ask(new ChecklistViewModel(Checklists.ClearUp(listed, key => Board.Card(key)?.Title ?? key)))
             : [.. listed.Select(verifier => verifier.Key)];
 
@@ -168,19 +168,19 @@ public sealed partial class ShellViewModel
 
         // Worked out again after the question, so a card that started while it was open is stopped too (review of item 5, S8);
         // only the cards he ticked are taken.
-        var seen = ticked.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var wrong = WrongVerifiersOf(project).Where(verifier => seen.Contains(verifier.Key)).ToList();
-        var earlier = ClearUp is { } kept && string.Equals(kept.Project, project, StringComparison.OrdinalIgnoreCase) ? kept.Record : null;
-        var clearUp = VerifierClearUp.Plan(project, wrong, Chains?.AllLinks ?? [], Now().ToUniversalTime(), RoundOf(ProjectReadingOf(project)));
-        var why = wrong.ToDictionary(verifier => verifier.Key, verifier => verifier.Why, StringComparer.OrdinalIgnoreCase);
+        HashSet<string> seen = ticked.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        List<WrongVerifier> wrong = WrongVerifiersOf(project).Where(verifier => seen.Contains(verifier.Key)).ToList();
+        VerifierClearUpRecord? earlier = ClearUp is { } kept && string.Equals(kept.Project, project, StringComparison.OrdinalIgnoreCase) ? kept.Record : null;
+        VerifierClearUp clearUp = VerifierClearUp.Plan(project, wrong, Chains?.AllLinks ?? [], Now().ToUniversalTime(), RoundOf(ProjectReadingOf(project)));
+        Dictionary<string, string> why = wrong.ToDictionary(verifier => verifier.Key, verifier => verifier.Why, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var link in clearUp.Before)
+        foreach (Link link in clearUp.Before)
         {
             Chains?.Retire(link.Id, $"Cleared up: {why.GetValueOrDefault(link.From, "a verifier that should not be kept")}");
         }
 
         // A second press of the same project's line adds to the first, so the first's Undo is kept (review of item 5, M3).
-        var record = earlier is null
+        VerifierClearUpRecord record = earlier is null
             ? clearUp.Record
             : new VerifierClearUpRecord(project, [.. earlier.Cards, .. clearUp.Record.Cards], earlier.Archived, [.. earlier.Before, .. clearUp.Before])
             {
@@ -190,7 +190,7 @@ public sealed partial class ShellViewModel
             };
         _settings.Write(_settings.Read() with { VerifierClearUp = record });
 
-        var running = clearUp.ToStop.Select(Board.Card).OfType<WorkstreamCardViewModel>().ToList();
+        List<WorkstreamCardViewModel> running = clearUp.ToStop.Select(Board.Card).OfType<WorkstreamCardViewModel>().ToList();
 
         if (running.Count > 0)
         {
@@ -214,14 +214,14 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var due = clearUp.Due(key => Board.Card(key)?.IsLive ?? false);
+        IReadOnlyList<string> due = clearUp.Due(key => Board.Card(key)?.IsLive ?? false);
 
         if (due.Count == 0)
         {
             return;
         }
 
-        foreach (var key in due)
+        foreach (string key in due)
         {
             if (Board.Card(key) is { IsArchived: false } card)
             {
@@ -241,7 +241,7 @@ public sealed partial class ShellViewModel
 
     /// <summary>
     /// Takes the rows of the kept clear-up's archived cards out of project.md, through the project-file writer, so the view
-    /// no longer draws them as not started (git-22, 2026-11-23). A refused write, such as a session having written the file
+    /// no longer draws them as not started. A refused write, such as a session having written the file
     /// since it was read, is tried again on the next refresh.
     /// </summary>
     private void TakeClearedRows()
@@ -251,7 +251,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var due = clearUp.Archived
+        List<string> due = clearUp.Archived
             .Where(key => file.Workstreams.Any(row => string.Equals(row.Workstream, key, StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
@@ -265,7 +265,7 @@ public sealed partial class ShellViewModel
             IReadOnlyList<ClearedRow> taken = [];
             Write(reading, text =>
             {
-                (var edited, taken) = ProjectFileEditor.TakeRows(text, due);
+                (string? edited, taken) = ProjectFileEditor.TakeRows(text, due);
 
                 return edited;
             });
@@ -298,12 +298,12 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        foreach (var card in clearUp.Archived.Select(Board.Card).OfType<WorkstreamCardViewModel>().Where(card => card.IsArchived))
+        foreach (WorkstreamCardViewModel? card in clearUp.Archived.Select(Board.Card).OfType<WorkstreamCardViewModel>().Where(card => card.IsArchived))
         {
             Board.SetArchived(card, false);
         }
 
-        foreach (var link in clearUp.Before)
+        foreach (Link link in clearUp.Before)
         {
             Chains?.Restore(link);
         }

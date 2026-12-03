@@ -17,7 +17,7 @@ public class GitHubStatusLineTests
     [Test]
     public void BeforeAnyAnswer_ItSaysNotReadYet_AndThatTheBudgetIsNotKnown()
     {
-        var line = GitHubStatusLine.For(new GitHubStatusBook(), 1, Now, TimeZoneInfo.Utc);
+        GitHubStatusLine line = GitHubStatusLine.For(new GitHubStatusBook(), 1, Now, TimeZoneInfo.Utc);
 
         Assert.That(line.Text, Is.EqualTo("GitHub not read yet"));
         Assert.That(line.Tooltip, Does.Contain("not known until GitHub next answers"));
@@ -26,10 +26,10 @@ public class GitHubStatusLineTests
     [Test]
     public void AfterARead_ItSaysWhen_AndTheTooltipGivesTheCallsLeftAndTheSchedule()
     {
-        var book = new GitHubStatusBook();
+        GitHubStatusBook book = new GitHubStatusBook();
         book.Record(Repo, new GitHubRead(new RepoReading(RepoReadingKind.Read, Now, [], []), new GitHubBudget(60, 46, Now.AddMinutes(13))), Now);
 
-        var line = GitHubStatusLine.For(book, 1, Now, TimeZoneInfo.Utc);
+        GitHubStatusLine line = GitHubStatusLine.For(book, 1, Now, TimeZoneInfo.Utc);
 
         Assert.That(line.Text, Is.EqualTo("GitHub read 22:00"));
         Assert.That(line.IsCaution, Is.False);
@@ -40,12 +40,12 @@ public class GitHubStatusLineTests
     [Test]
     public void WhileTheLimitIsUsedUp_ItSaysUntilWhen_InTheCautionColour()
     {
-        var book = new GitHubStatusBook();
-        var reset = Now.AddMinutes(13);
+        GitHubStatusBook book = new GitHubStatusBook();
+        DateTimeOffset reset = Now.AddMinutes(13);
         book.Record(Repo, new GitHubRead(RepoReading.Unknown(RepoReadingKind.Limited, Now) with { LimitResetsAt = reset },
             new GitHubBudget(60, 0, reset)), Now);
 
-        var line = GitHubStatusLine.For(book, 1, Now, TimeZoneInfo.Utc);
+        GitHubStatusLine line = GitHubStatusLine.For(book, 1, Now, TimeZoneInfo.Utc);
 
         Assert.That(line.Text, Is.EqualTo("⚠ GitHub limit until 22:13"));
         Assert.That(line.IsCaution, Is.True);

@@ -57,14 +57,14 @@ public class LockGuardTests
 
     private static string Guard(string command, string tool = "Bash")
     {
-        var node = FindNode();
+        string? node = FindNode();
         if (node is null)
         {
             Assert.Ignore("Node is not installed here.");
         }
 
-        var script = Path.Combine(new SourceTree().Root, "tools", "locks", "ndc-test-lock-guard.js");
-        var start = new ProcessStartInfo(node!, $"\"{script}\"")
+        string script = Path.Combine(new SourceTree().Root, "tools", "locks", "ndc-test-lock-guard.js");
+        ProcessStartInfo start = new ProcessStartInfo(node!, $"\"{script}\"")
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -72,10 +72,10 @@ public class LockGuardTests
         };
         start.Environment["THESEUS_LOCKS_URL"] = "http://localhost:1/locks";
 
-        using var process = Process.Start(start)!;
+        using Process process = Process.Start(start)!;
         process.StandardInput.Write(JsonSerializer.Serialize(new { tool_name = tool, tool_input = new { command } }));
         process.StandardInput.Close();
-        var output = process.StandardOutput.ReadToEnd();
+        string output = process.StandardOutput.ReadToEnd();
         process.WaitForExit(30_000);
 
         return output;

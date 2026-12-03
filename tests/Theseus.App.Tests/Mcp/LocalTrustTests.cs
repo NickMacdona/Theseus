@@ -11,7 +11,7 @@ using Theseus.Model.Mcp;
 namespace Theseus.Tests.Mcp;
 
 /// <summary>
-/// The local server's trust boundary (Nigel, 2026-12-02): any process on this machine is answered, with no secret, for
+/// The local server's trust boundary: any process on this machine is answered, with no secret, for
 /// the tools and the locks alike; nothing is answered for a request from a web page.
 /// </summary>
 [TestFixture]

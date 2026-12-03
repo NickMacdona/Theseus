@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
 using Theseus.Model.Launching;
 using Theseus.Model.Links;
+using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Links;
 
@@ -26,7 +28,7 @@ public class HoldoutLocationTests
     public void TearDown()
     {
         // Git writes its objects read-only, so a folder made a repository is cleared of that first.
-        foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
+        foreach (string file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
         {
             File.SetAttributes(file, FileAttributes.Normal);
         }
@@ -37,7 +39,7 @@ public class HoldoutLocationTests
     [Test]
     public void WithNoFolderChosen_EachProjectHasItsOwnDefault_AndAdHocCardsOneTogether()
     {
-        var theseus = HoldoutLocation.Find("theseus", null, null, _root);
+        HoldoutLocation theseus = HoldoutLocation.Find("theseus", null, null, _root);
 
         Assert.That(theseus, Is.EqualTo(new HoldoutLocation(Path.Combine(_root, "Theseus", "holdouts", "theseus"), true)));
         Assert.That(HoldoutLocation.Find(null, null, null, _root).Folder, Is.EqualTo(Path.Combine(_root, "Theseus", "holdouts", "ad-hoc")));
@@ -47,7 +49,7 @@ public class HoldoutLocationTests
     [Test]
     public void AFolderTheOwnerChose_IsKept_AndIsMissingWhenItIsNotThere()
     {
-        var chosen = HoldoutLocation.Find("theseus", @"  C:\no\such\holdout ", null, _root);
+        HoldoutLocation chosen = HoldoutLocation.Find("theseus", @"  C:\no\such\holdout ", null, _root);
 
         Assert.That((chosen.Folder, chosen.IsDefault, chosen.IsMissing), Is.EqualTo((@"C:\no\such\holdout", false, true)));
     }
@@ -55,8 +57,8 @@ public class HoldoutLocationTests
     [Test]
     public void Ensure_MakesTheDefault_ButNeverAChosenFolder()
     {
-        var theseus = HoldoutLocation.Find("theseus", null, null, _root);
-        var chosen = new HoldoutLocation(Path.Combine(_root, "chosen"), false);
+        HoldoutLocation theseus = HoldoutLocation.Find("theseus", null, null, _root);
+        HoldoutLocation chosen = new HoldoutLocation(Path.Combine(_root, "chosen"), false);
 
         theseus.Ensure();
         chosen.Ensure();
@@ -67,7 +69,7 @@ public class HoldoutLocationTests
     [Test]
     public void Scenarios_AreFilesOutsideTheResultsFolderAndGit()
     {
-        var holdout = new HoldoutLocation(Path.Combine(_root, "h"), true);
+        HoldoutLocation holdout = new HoldoutLocation(Path.Combine(_root, "h"), true);
 
         Assert.That(holdout.HasScenarios, Is.False, "no folder yet");
 
@@ -88,7 +90,7 @@ public class HoldoutLocationTests
     [Test]
     public void AScenarioWriter_RunsAsTheHoldoutsAuthor_AndWritesScenariosOnly()
     {
-        var writer = ScenarioWriterCard.For("Theseus", @"<root>\holdouts\theseus", @"<projects>\theseus");
+        ScenarioWriterCard writer = ScenarioWriterCard.For("Theseus", @"<root>\holdouts\theseus", @"<projects>\theseus");
 
         Assert.That(RoleEnvironment.For(WorkstreamRole.ScenarioWriter)[RoleEnvironment.HoldoutAuthorVariable], Is.EqualTo("1"));
         Assert.That(RoleEnvironment.For(WorkstreamRole.None), Is.Empty, "a building session never has it");
@@ -102,7 +104,7 @@ public class HoldoutLocationTests
     [Test]
     public void AScenarioWriter_AddsChecksLinesToScenariosAlreadyThere_GivenTheProjectsSlugs()
     {
-        var writer = ScenarioWriterCard.For("Theseus", @"<root>\Theseus-holdout", @"<projects>\theseus", ["close-step", "verifier-runs"]);
+        ScenarioWriterCard writer = ScenarioWriterCard.For("Theseus", @"<root>\Theseus-holdout", @"<projects>\theseus", ["close-step", "verifier-runs"]);
 
         Assert.That(writer.Prompt, Does.Contain(
             "A scenario already there without a Checks line gets one: add it, naming the work it checks, and change nothing else in it."),
@@ -139,7 +141,7 @@ public class HoldoutLocationTests
     [Test]
     public void TheWorkAHoldoutsScenariosCheck_IsReadFromTheirChecksLines_NeverFromResults()
     {
-        var holdout = Path.Combine(_root, "holdout");
+        string holdout = Path.Combine(_root, "holdout");
         Directory.CreateDirectory(Path.Combine(holdout, "scenarios"));
         Directory.CreateDirectory(Path.Combine(holdout, VerifierCard.ResultsFolder));
         File.WriteAllText(Path.Combine(holdout, "scenarios", "stop.md"), "# Stop\nChecks: close-step, resumed-stop\n");
@@ -153,13 +155,13 @@ public class HoldoutLocationTests
     [Test]
     public void TheOrder_ChosenForTheProject_ThenRecorded_ThenBesideTheRepo_ThenTheseussOwn()
     {
-        var home = Path.Combine(_root, "src", "Theseus");
-        var beside = Path.Combine(_root, "src", "Theseus-holdout");
-        var named = Path.Combine(_root, "src", "Scenarios");
+        string home = Path.Combine(_root, "src", "Theseus");
+        string beside = Path.Combine(_root, "src", "Theseus-holdout");
+        string named = Path.Combine(_root, "src", "Scenarios");
         Directory.CreateDirectory(home);
         Directory.CreateDirectory(beside);
         Directory.CreateDirectory(named);
-        var recorded = new HoldoutConvention(home, new RecordedHoldout("Scenarios"));
+        HoldoutConvention recorded = new HoldoutConvention(home, new RecordedHoldout("Scenarios"));
 
         Assert.That(HoldoutLocation.Find("theseus", @"C:\mine", recorded, _root),
             Is.EqualTo(new HoldoutLocation(@"C:\mine", false) { Source = HoldoutSource.Chosen }));
@@ -177,16 +179,16 @@ public class HoldoutLocationTests
     [Test]
     public void ARecordThatNamesNoRepository_MeansTheRepoHoldoutBesideTheHomeClone_AndSaysItWasRecorded()
     {
-        var home = Path.Combine(_root, "src", "Theseus");
-        var beside = Path.Combine(_root, "src", "Theseus-holdout");
+        string home = Path.Combine(_root, "src", "Theseus");
+        string beside = Path.Combine(_root, "src", "Theseus-holdout");
         Directory.CreateDirectory(home);
-        var convention = new HoldoutConvention(home, new RecordedHoldout(null));
+        HoldoutConvention convention = new HoldoutConvention(home, new RecordedHoldout(null));
 
         Assert.That(HoldoutLocation.Find("theseus", null, convention, _root).IsMissing, Is.True,
             "recorded but not cloned: missing, never Theseus's own");
 
         Directory.CreateDirectory(beside);
-        var found = HoldoutLocation.Find("theseus", null, convention, _root);
+        HoldoutLocation found = HoldoutLocation.Find("theseus", null, convention, _root);
 
         Assert.That((found.Folder, found.Source, found.IsMissing), Is.EqualTo((beside, HoldoutSource.Recorded, false)));
         Assert.That(HoldoutFolderEntry.HowFoundOf(found.Source), Is.EqualTo("recorded in project.md, beside the repo"));
@@ -217,28 +219,28 @@ public class HoldoutLocationTests
     [Test]
     public void TheseussRecordedHoldout_IsFoundBesideTheClone_WhenItsCardsWorkInANotesFolder_ThroughAWorktree()
     {
-        // Theseus's own project.md, its Repos table and row 66, as they read on 2026-11-23 (git-22: the row showed no folder).
+        // Theseus's own project.md, its Repos table and row 66, as they read (git-22: the row showed no folder).
         const string theseus = "# Theseus\n\n## Repos\n\n| Repo | Role | Autonomy |\n|---|---|---|\n"
                                + "| github.com/nigelbasel/Theseus | code and the method kit (with its starter files) | L0 |\n"
                                + "| A private holdout repository | holdout scenarios; never changed by implementing workstreams | owner only |\n\n"
                                + "## Phase 0: Foundations\n\n### Objective 0.2: Holdout scenarios\n\n**Pipeline:** freeform\n"
                                + "| Workstream | Slug | Branch | Repos | What |\n|---|---|---|---|---|\n"
                                + "| git-22 | holdout-scenarios | [not recorded] | the holdout repository | The three holdout scenarios |\n";
-        var clone = Path.Combine(_root, "src", "Theseus");
-        var gitDir = Path.Combine(clone, ".git", "worktrees", "options-made-clear");
+        string clone = Path.Combine(_root, "src", "Theseus");
+        string gitDir = Path.Combine(clone, ".git", "worktrees", "options-made-clear");
         Directory.CreateDirectory(gitDir);
         File.WriteAllText(Path.Combine(gitDir, "commondir"), "../..");
-        var worktrees = Path.Combine(_root, "work");
-        var worktree = Path.Combine(worktrees, "options-made-clear", "Theseus");
+        string worktrees = Path.Combine(_root, "work");
+        string worktree = Path.Combine(worktrees, "options-made-clear", "Theseus");
         Directory.CreateDirectory(worktree);
         File.WriteAllText(Path.Combine(worktree, ".git"), $"gitdir: {gitDir}\n");
-        var notes = Path.Combine(_root, "notes");
+        string notes = Path.Combine(_root, "notes");
         Directory.CreateDirectory(Path.Combine(notes, ".git"));
-        var holdout = Path.Combine(_root, "src", "Theseus" + HomeRepo.HoldoutSuffix);
+        string holdout = Path.Combine(_root, "src", "Theseus" + HomeRepo.HoldoutSuffix);
         Directory.CreateDirectory(holdout);
 
-        var convention = HoldoutConvention.For(theseus, [notes], worktrees);
-        var found = HoldoutLocation.Find("theseus", null, convention, _root);
+        HoldoutConvention convention = HoldoutConvention.For(theseus, [notes], worktrees);
+        HoldoutLocation found = HoldoutLocation.Find("theseus", null, convention, _root);
 
         Assert.That(convention, Is.EqualTo(new HoldoutConvention(clone, new RecordedHoldout(null))), "the clone, through the worktree");
         Assert.That((found.Folder, found.Source, found.IsMissing), Is.EqualTo((holdout, HoldoutSource.Recorded, false)));
@@ -246,8 +248,8 @@ public class HoldoutLocationTests
             "without the worktrees or the records, the clone is not found: what the live board showed");
 
         // The live inputs (git-22, 15:54): no worktrees folder set, the cards in a notes folder; a piece's brief names its worktree.
-        var brief = $"- Branch `nigel/options-made-clear` off `nigel/theseus`, worktree `{worktree}` (the branch rules are granted).";
-        var live = HoldoutConvention.For(theseus, [notes], string.Empty, () => [brief], out var foundBy);
+        string brief = $"- Branch `nigel/options-made-clear` off `nigel/theseus`, worktree `{worktree}` (the branch rules are granted).";
+        HoldoutConvention live = HoldoutConvention.For(theseus, [notes], string.Empty, () => [brief], out string? foundBy);
 
         Assert.That((live.HomeClone, foundBy), Is.EqualTo((clone, "records")));
         Assert.That(HoldoutLocation.Find("theseus", null, live, _root).Folder, Is.EqualTo(holdout));
@@ -268,11 +270,11 @@ public class HoldoutLocationTests
     [Test]
     public void TheGuard_StillCoversTheFolderBesideTheRepo_WhenARecordedRepositoryTakesPrecedence()
     {
-        var home = Path.Combine(_root, "src", "Foo");
-        var beside = Path.Combine(_root, "src", "Foo" + HomeRepo.HoldoutSuffix);
+        string home = Path.Combine(_root, "src", "Foo");
+        string beside = Path.Combine(_root, "src", "Foo" + HomeRepo.HoldoutSuffix);
         Directory.CreateDirectory(home);
         Directory.CreateDirectory(beside);
-        var checks = new HoldoutChecks(_root);
+        HoldoutChecks checks = new HoldoutChecks(_root);
         checks.Refresh(new Dictionary<string, string>(), _ => new HoldoutConvention(home, new RecordedHoldout("Foo-scenarios")), [Card("a", "foo")]);
 
         Assert.That(checks.GuardedEntries.Select(entry => entry.Folder),
@@ -315,8 +317,8 @@ public class HoldoutLocationTests
     [Test]
     public void AFolderBesideTheHomeReposClone_IsFound_ForAFixtureRepo()
     {
-        var clone = Path.Combine(_root, "src", "Theseus");
-        var worktree = Path.Combine(clone, "src", "Theseus.App");
+        string clone = Path.Combine(_root, "src", "Theseus");
+        string worktree = Path.Combine(clone, "src", "Theseus.App");
         Directory.CreateDirectory(worktree);
         Directory.CreateDirectory(Path.Combine(clone, ".git"));
         const string project = "# Theseus\n\n## Repos\n| Repo | Role | Autonomy |\n|---|---|---|\n| github/owner/Theseus | home | L0 |\n| github/owner/Other | changed | L0 |\n";
@@ -347,11 +349,11 @@ public class HoldoutLocationTests
     [Test]
     public void AWorktree_LeadsToItsPrimaryClone_BesideWhichTheHoldoutSits()
     {
-        var clone = Path.Combine(_root, "src", "Theseus");
-        var gitDir = Path.Combine(clone, ".git", "worktrees", "feature");
+        string clone = Path.Combine(_root, "src", "Theseus");
+        string gitDir = Path.Combine(clone, ".git", "worktrees", "feature");
         Directory.CreateDirectory(gitDir);
         File.WriteAllText(Path.Combine(gitDir, "commondir"), "../..");
-        var worktree = Path.Combine(_root, "work", "feature", "Theseus");
+        string worktree = Path.Combine(_root, "work", "feature", "Theseus");
         Directory.CreateDirectory(worktree);
         File.WriteAllText(Path.Combine(worktree, ".git"), $"gitdir: {gitDir}\n");
         Directory.CreateDirectory(Path.Combine(_root, "src", "Theseus-holdout"));
@@ -363,7 +365,7 @@ public class HoldoutLocationTests
     [Test]
     public void AFolderMerelyNamedLikeTheRepo_IsNotItsClone()
     {
-        var feature = Path.Combine(_root, "work", "theseus", "notes");
+        string feature = Path.Combine(_root, "work", "theseus", "notes");
         Directory.CreateDirectory(feature);
 
         Assert.That(HomeRepo.Clone("Theseus", [feature]), Is.Null, "no .git, so no clone");
@@ -372,7 +374,7 @@ public class HoldoutLocationTests
     [Test]
     public void WithNoRepoNamed_TheCloneIsTheRepositoryTheCardsWorkIn()
     {
-        var clone = Path.Combine(_root, "work", "repo");
+        string clone = Path.Combine(_root, "work", "repo");
         Directory.CreateDirectory(Path.Combine(clone, ".git"));
         Directory.CreateDirectory(Path.Combine(clone, "src"));
 
@@ -382,11 +384,11 @@ public class HoldoutLocationTests
     [Test]
     public void TheseussOwnFolder_IsMadeALocalGitRepository_OnFirstUse()
     {
-        var own = HoldoutLocation.Find("theseus", null, null, _root);
+        HoldoutLocation own = HoldoutLocation.Find("theseus", null, null, _root);
 
         Assert.That(own.Ensure(), Is.True);
         Assert.That(Directory.Exists(Path.Combine(own.Folder, ".git")), Is.True);
-        var head = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", "rev-parse --verify HEAD")
+        Process head = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", "rev-parse --verify HEAD")
         {
             WorkingDirectory = own.Folder,
             UseShellExecute = false,
@@ -404,7 +406,7 @@ public class HoldoutLocationTests
     [Test]
     public void TheFoldersInForce_AreWritten_OnlyWhenTheyChange()
     {
-        var path = HoldoutFolderFile.PathIn(_root);
+        string path = HoldoutFolderFile.PathIn(_root);
         IReadOnlyList<HoldoutFolderEntry> folders = [new("theseus", @"C:\src\Theseus-holdout", HoldoutSource.BesideRepo)];
 
         Assert.That((HoldoutFolderFile.Write(path, folders), HoldoutFolderFile.Write(path, folders)), Is.EqualTo((true, false)));
@@ -420,8 +422,8 @@ public class HoldoutLocationTests
     [Test]
     public void TheChecks_ListEachProjectsFolder_FoundInOrder()
     {
-        var checks = new HoldoutChecks(_root);
-        var home = Path.Combine(_root, "src", "Theseus");
+        HoldoutChecks checks = new HoldoutChecks(_root);
+        string home = Path.Combine(_root, "src", "Theseus");
         Directory.CreateDirectory(home);
         Directory.CreateDirectory(Path.Combine(_root, "src", "Theseus-holdout"));
         checks.Refresh(new Dictionary<string, string> { ["bym"] = @"C:\mine" },
@@ -437,14 +439,14 @@ public class HoldoutLocationTests
     [Test]
     public void Options_ListsEachProjectsFolderReadOnly_AndChangingARowChangesNoProjectsFolder()
     {
-        var store = new Theseus.Model.Settings.SettingsStore(Path.Combine(_root, "settings.json"));
+        SettingsStore store = new Theseus.Model.Settings.SettingsStore(Path.Combine(_root, "settings.json"));
         store.Write(store.Read() with
         {
             HoldoutFolder = @"C:\old\for-every-project",
             ProjectHoldoutFolders = new Dictionary<string, string> { ["bym"] = @"C:\mine" },
         });
-        var opened = new List<string>();
-        var settings = new SettingsViewModel(store, () => { }) { OpenProjectHoldouts = opened.Add, HasProjectCard = project => project != "gone" };
+        List<string> opened = new List<string>();
+        SettingsViewModel settings = new SettingsViewModel(store, () => { }) { OpenProjectHoldouts = opened.Add, HasProjectCard = project => project != "gone" };
         settings.OpenCommand.Execute(null);
         settings.HoldoutEntries = [new("ad-hoc", @"C:\h\ad-hoc", HoldoutSource.TheseusOwn), new("bym", @"C:\mine", HoldoutSource.Chosen),
             new("theseus", _root, HoldoutSource.Recorded), new("gone", _root, HoldoutSource.BesideRepo)];
@@ -471,8 +473,8 @@ public class HoldoutLocationTests
     [Test]
     public void ProjectProperties_ChangeRefusesADriveOrARelativePath_AndResetSaysWhatComes()
     {
-        var own = HoldoutLocation.Find("bym", null, null, _root);
-        var properties = new ProjectPropertiesViewModel("bym", "BYM", "#5E4BB0", @"C:\p\bym\project.md")
+        HoldoutLocation own = HoldoutLocation.Find("bym", null, null, _root);
+        ProjectPropertiesViewModel properties = new ProjectPropertiesViewModel("bym", "BYM", "#5E4BB0", @"C:\p\bym\project.md")
         {
             Holdout = new HoldoutLocation(@"C:\mine", false) { Source = HoldoutSource.Chosen },
             HoldoutByConvention = own,
@@ -496,7 +498,7 @@ public class HoldoutLocationTests
     [Test]
     public void ProjectProperties_ARecordedRepositoryNotCloned_SaysSoOnce()
     {
-        var properties = new ProjectPropertiesViewModel("theseus", "Theseus", "#5E4BB0", "project.md")
+        ProjectPropertiesViewModel properties = new ProjectPropertiesViewModel("theseus", "Theseus", "#5E4BB0", "project.md")
         {
             Holdout = new HoldoutLocation(Path.Combine(_root, "Theseus-holdout"), false) { Source = HoldoutSource.Recorded },
         };

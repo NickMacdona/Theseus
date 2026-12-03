@@ -4,7 +4,7 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// A project's name: the name of its folder under the projects folder, and of its project file's heading.
-/// Two spellings that differ only in case are one project, as Windows folder names are (Nigel, 2026-12-01).
+/// Two spellings that differ only in case are one project, as Windows folder names are.
 /// </summary>
 [JsonConverter(typeof(ProjectNameJsonConverter))]
 public sealed class ProjectName : IEquatable<ProjectName>

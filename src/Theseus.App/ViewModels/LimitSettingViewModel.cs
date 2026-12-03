@@ -45,7 +45,7 @@ public sealed class LimitSettingViewModel : ObservableObject
 
     private void Change(Func<string, string, string, string?> ask)
     {
-        var current = _store.Read();
+        TheseusSettings current = _store.Read();
 
         while (ask(_setting.Label, _setting.Explanation, _setting.Show(current)) is { } typed)
         {

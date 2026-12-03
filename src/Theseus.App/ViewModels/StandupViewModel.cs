@@ -170,16 +170,16 @@ public sealed class StandupViewModel : ObservableObject
 
         try
         {
-            var build = _prepare(day);
-            var report = await Task.Run(build);
-            var shown = Tabs.FirstOrDefault(tab => tab.IsSelected);
+            Func<StandupReport> build = _prepare(day);
+            StandupReport report = await Task.Run(build);
+            StandupTab? shown = Tabs.FirstOrDefault(tab => tab.IsSelected);
 
             _day = day;
             _report = report;
             Tabs.Clear();
             Tabs.Add(new StandupTab(AllLabel, null, isSummary: false));
 
-            foreach (var project in report.Projects.Where(project => project.Name is not null && project.Moved))
+            foreach (StandupProject? project in report.Projects.Where(project => project.Name is not null && project.Moved))
             {
                 Tabs.Add(new StandupTab(project.Title, project.Name, isSummary: false));
             }
@@ -205,7 +205,7 @@ public sealed class StandupViewModel : ObservableObject
 
     private void Select(StandupTab chosen)
     {
-        foreach (var tab in Tabs)
+        foreach (StandupTab tab in Tabs)
         {
             tab.IsSelected = ReferenceEquals(tab, chosen);
         }
@@ -220,7 +220,7 @@ public sealed class StandupViewModel : ObservableObject
             return;
         }
 
-        var tab = Tabs.FirstOrDefault(each => each.IsSelected);
+        StandupTab? tab = Tabs.FirstOrDefault(each => each.IsSelected);
         _actions.Copy(tab switch
         {
             { IsSummary: true } => StandupText.OfSummary(_report),
@@ -237,7 +237,7 @@ public sealed class StandupViewModel : ObservableObject
             return;
         }
 
-        var asText = string.Equals(Path.GetExtension(path), ".txt", StringComparison.OrdinalIgnoreCase);
+        bool asText = string.Equals(Path.GetExtension(path), ".txt", StringComparison.OrdinalIgnoreCase);
 
         try
         {

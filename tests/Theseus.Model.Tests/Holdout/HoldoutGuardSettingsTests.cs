@@ -39,7 +39,7 @@ public class HoldoutGuardSettingsTests
     [TestCase("board.json")]
     public void TheseusOwnSettingsAndBoard_CannotBeWrittenByASession(string file)
     {
-        var target = Path.Combine(_folder, "Theseus", file);
+        string target = Path.Combine(_folder, "Theseus", file);
 
         Assert.That(Guard("Write", "file_path", target, @"C:\holdout", localAppData: _folder), Is.True);
         Assert.That(Guard("Edit", "file_path", target, @"C:\holdout", localAppData: _folder), Is.True);
@@ -69,7 +69,7 @@ public class HoldoutGuardSettingsTests
     [Test]
     public void WithNoFolderChosen_TheDefaultHoldoutIsGuarded_AsAChosenOneIs()
     {
-        var scenario = Path.Combine(_folder, "Theseus", "holdouts", "theseus", "stop.md");
+        string scenario = Path.Combine(_folder, "Theseus", "holdouts", "theseus", "stop.md");
 
         Assert.That(Guard("Read", "file_path", scenario, string.Empty, localAppData: _folder), Is.True, "a building session may not read it");
         Assert.That(Guard("Grep", "path", Path.Combine(_folder, "Theseus", "holdouts"), string.Empty, localAppData: _folder), Is.True);
@@ -83,8 +83,8 @@ public class HoldoutGuardSettingsTests
     // A holdout-folders.json as Theseus writes it, with one folder found beside a fixture repo (1.1e AC 6e).
     private string ListBesideRepo()
     {
-        var beside = Path.Combine(_folder, "src", "Theseus-holdout");
-        var theseus = Path.Combine(_folder, "Theseus");
+        string beside = Path.Combine(_folder, "src", "Theseus-holdout");
+        string theseus = Path.Combine(_folder, "Theseus");
         Directory.CreateDirectory(theseus);
         HoldoutFolderFile.Write(Path.Combine(theseus, HoldoutFolderFile.FileName),
             [new HoldoutFolderEntry("theseus", beside, HoldoutSource.BesideRepo)]);
@@ -95,7 +95,7 @@ public class HoldoutGuardSettingsTests
     [Test]
     public void AFolderListedByTheseus_IsGuarded_AsTheDefaultIs()
     {
-        var beside = ListBesideRepo();
+        string beside = ListBesideRepo();
 
         Assert.That(Guard("Read", "file_path", Path.Combine(beside, "scenario.md"), string.Empty, localAppData: _folder), Is.True);
         Assert.That(Guard("Grep", "path", beside, string.Empty, localAppData: _folder), Is.True);
@@ -107,7 +107,7 @@ public class HoldoutGuardSettingsTests
     [Test]
     public void AVerifierWithAListedFolder_WritesOnlyInItsResults()
     {
-        var beside = ListBesideRepo();
+        string beside = ListBesideRepo();
 
         Assert.That(Guard("Write", "file_path", Path.Combine(beside, "results", "verify.md"), string.Empty, localAppData: _folder,
             role: "verifier"), Is.False);
@@ -131,7 +131,7 @@ public class HoldoutGuardSettingsTests
     [Test]
     public void TheHoldoutFoldersFile_CannotBeRemovedByAShellCommand_AndOneBadEntryDropsNothing()
     {
-        var beside = ListBesideRepo();
+        string beside = ListBesideRepo();
         File.WriteAllText(Path.Combine(_folder, "Theseus", HoldoutFolderFile.FileName),
             $$"""{"folders":[{"folder":{{System.Text.Json.JsonSerializer.Serialize(Path.Combine(_folder, "elsewhere"))}}},null]}""");
 
@@ -155,7 +155,7 @@ public class HoldoutGuardSettingsTests
     [Test]
     public void AVerifierWithTheDefaultHoldout_WritesItsReportInItsProjectsResults_AndNowhereElse()
     {
-        var project = Path.Combine(_folder, "Theseus", "holdouts", "theseus");
+        string project = Path.Combine(_folder, "Theseus", "holdouts", "theseus");
 
         Assert.That(Guard("Write", "file_path", Path.Combine(project, "results", "2026-11-21-verify.md"), string.Empty,
             localAppData: _folder, role: "verifier"), Is.False, "review of 1.1e PR 2b, finding 1");
@@ -188,17 +188,17 @@ public class HoldoutGuardSettingsTests
     private bool Guard(string tool, string field, string value, string holdoutFolder, string cwd = @"C:\work\repo",
         string? localAppData = null, string? workingDirectory = null, bool author = false, string? role = null)
     {
-        var node = FindNode();
+        string? node = FindNode();
         if (node is null)
         {
             Assert.Ignore("Node is not installed here.");
         }
 
-        var settingsFile = Path.Combine(_folder, Guid.NewGuid().ToString("N") + ".json");
+        string settingsFile = Path.Combine(_folder, Guid.NewGuid().ToString("N") + ".json");
         File.WriteAllText(settingsFile, JsonSerializer.Serialize(new { holdoutFolder }), new UTF8Encoding(false));
 
-        var script = Path.Combine(new SourceTree().Root, "tools", "holdout", "holdout-guard.js");
-        var start = new ProcessStartInfo(node!, $"\"{script}\"")
+        string script = Path.Combine(new SourceTree().Root, "tools", "holdout", "holdout-guard.js");
+        ProcessStartInfo start = new ProcessStartInfo(node!, $"\"{script}\"")
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -224,7 +224,7 @@ public class HoldoutGuardSettingsTests
             start.Environment["LOCALAPPDATA"] = localAppData;
         }
 
-        using var process = Process.Start(start)!;
+        using Process process = Process.Start(start)!;
         process.StandardInput.Write(JsonSerializer.Serialize(new
         {
             cwd,
@@ -232,7 +232,7 @@ public class HoldoutGuardSettingsTests
             tool_input = new Dictionary<string, string> { [field] = value },
         }));
         process.StandardInput.Close();
-        var output = process.StandardOutput.ReadToEnd();
+        string output = process.StandardOutput.ReadToEnd();
         process.WaitForExit(30_000);
 
         return output.Contains("\"deny\"", StringComparison.Ordinal);

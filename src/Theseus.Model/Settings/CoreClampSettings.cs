@@ -1,7 +1,7 @@
 namespace Theseus.Model.Settings;
 
 /// <summary>
-/// The figures behind the cores-held-back warning (parked-cores, spec approved by Nigel 2026-11-19). Provisional: they
+/// The figures behind the cores-held-back warning. Provisional: they
 /// come from one machine's recorded samples (`work/parked-cores/research.md`) and are kept in the settings file, not
 /// the settings window, so they can be revisited as more is seen.
 /// </summary>

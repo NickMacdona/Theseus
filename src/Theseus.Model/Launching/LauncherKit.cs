@@ -40,9 +40,9 @@ public static class LauncherKit
 
         try
         {
-            var source = Path.GetDirectoryName(installedLauncherPath)!;
-            var destination = Path.Combine(root, Build(installedLauncherPath));
-            var copied = Path.Combine(destination, Path.GetFileName(installedLauncherPath));
+            string source = Path.GetDirectoryName(installedLauncherPath)!;
+            string destination = Path.Combine(root, Build(installedLauncherPath));
+            string copied = Path.Combine(destination, Path.GetFileName(installedLauncherPath));
 
             if (File.Exists(Path.Combine(destination, CompletionMarker)) && File.Exists(copied))
             {
@@ -70,7 +70,7 @@ public static class LauncherKit
 
     private static void Remove(string kit)
     {
-        var aside = $"{kit}.{Guid.NewGuid():N}.discarding";
+        string aside = $"{kit}.{Guid.NewGuid():N}.discarding";
 
         try
         {
@@ -95,7 +95,7 @@ public static class LauncherKit
 
     private static bool IsInside(string path, string directory)
     {
-        var full = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar);
+        string full = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar);
 
         return Path.GetFullPath(path)
             .StartsWith(full + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
@@ -104,9 +104,9 @@ public static class LauncherKit
     /// <summary>Where every running launcher is running from.</summary>
     private static IReadOnlyCollection<string> RunningLaunchers()
     {
-        var paths = new List<string>();
+        List<string> paths = new List<string>();
 
-        foreach (var process in Process.GetProcessesByName("Theseus.Launcher"))
+        foreach (Process process in Process.GetProcessesByName("Theseus.Launcher"))
         {
             using (process)
             {
@@ -122,7 +122,7 @@ public static class LauncherKit
 
     private static string Build(string launcherPath)
     {
-        var version = FileVersionInfo.GetVersionInfo(launcherPath).FileVersion;
+        string? version = FileVersionInfo.GetVersionInfo(launcherPath).FileVersion;
 
         return string.IsNullOrWhiteSpace(version)
             ? File.GetLastWriteTimeUtc(launcherPath).Ticks.ToString()
@@ -133,12 +133,12 @@ public static class LauncherKit
     {
         Directory.CreateDirectory(destination);
 
-        foreach (var directory in Directory.EnumerateDirectories(source, "*", SearchOption.AllDirectories))
+        foreach (string directory in Directory.EnumerateDirectories(source, "*", SearchOption.AllDirectories))
         {
             Directory.CreateDirectory(Path.Combine(destination, Path.GetRelativePath(source, directory)));
         }
 
-        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
             File.Copy(file, Path.Combine(destination, Path.GetRelativePath(source, file)), overwrite: true);
         }
@@ -159,7 +159,7 @@ public static class LauncherKit
     /// </summary>
     private static void Discard(string root, string current, IReadOnlyCollection<string> inUse)
     {
-        foreach (var stale in Directory.EnumerateDirectories(root)
+        foreach (string? stale in Directory.EnumerateDirectories(root)
                      .Where(directory => !string.Equals(directory, current, StringComparison.OrdinalIgnoreCase)))
         {
             if (inUse.Any(path => IsInside(path, stale)))

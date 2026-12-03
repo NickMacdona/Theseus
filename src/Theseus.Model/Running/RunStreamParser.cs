@@ -20,13 +20,13 @@ public static class RunStreamParser
 
         try
         {
-            using var document = JsonDocument.Parse(line);
-            var root = document.RootElement;
+            using JsonDocument document = JsonDocument.Parse(line);
+            JsonElement root = document.RootElement;
 
             return Text(root, "type") switch
             {
                 "system" when Text(root, "subtype") == "init" && Text(root, "session_id") is { } session => new RunInitEvent(session),
-                "assistant" when root.TryGetProperty("message", out var message) => Assistant(message),
+                "assistant" when root.TryGetProperty("message", out JsonElement message) => Assistant(message),
                 "result" => Result(root),
                 _ => null,
             };
@@ -49,9 +49,9 @@ public static class RunStreamParser
     {
         string? line = null;
 
-        if (message.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array)
+        if (message.TryGetProperty("content", out JsonElement content) && content.ValueKind == JsonValueKind.Array)
         {
-            foreach (var block in content.EnumerateArray())
+            foreach (JsonElement block in content.EnumerateArray())
             {
                 line = Text(block, "type") switch
                 {
@@ -72,14 +72,14 @@ public static class RunStreamParser
 
     private static RunResultEvent Result(JsonElement root)
     {
-        decimal? cost = root.TryGetProperty("total_cost_usd", out var value) && value.ValueKind == JsonValueKind.Number
+        decimal? cost = root.TryGetProperty("total_cost_usd", out JsonElement value) && value.ValueKind == JsonValueKind.Number
             ? value.GetDecimal()
             : null;
 
-        var isError = root.TryGetProperty("is_error", out var error) && error.ValueKind == JsonValueKind.True;
-        var text = Text(root, "result");
+        bool isError = root.TryGetProperty("is_error", out JsonElement error) && error.ValueKind == JsonValueKind.True;
+        string? text = Text(root, "result");
 
-        if (text is null && root.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Array)
+        if (text is null && root.TryGetProperty("errors", out JsonElement errors) && errors.ValueKind == JsonValueKind.Array)
         {
             text = errors.EnumerateArray().Select(item => item.ValueKind == JsonValueKind.String ? item.GetString() : item.ToString()).FirstOrDefault();
         }
@@ -89,21 +89,21 @@ public static class RunStreamParser
 
     private static string Tool(JsonElement block)
     {
-        var name = Text(block, "name") ?? "tool";
+        string name = Text(block, "name") ?? "tool";
 
-        if (!block.TryGetProperty("input", out var input) || input.ValueKind != JsonValueKind.Object)
+        if (!block.TryGetProperty("input", out JsonElement input) || input.ValueKind != JsonValueKind.Object)
         {
             return name;
         }
 
-        var detail = Text(input, "command") ?? Text(input, "file_path") ?? Text(input, "pattern") ?? Text(input, "description");
+        string? detail = Text(input, "command") ?? Text(input, "file_path") ?? Text(input, "pattern") ?? Text(input, "description");
 
         return detail is null ? name : $"{name}: {detail}";
     }
 
     private static RunTokens Usage(JsonElement owner)
     {
-        if (!owner.TryGetProperty("usage", out var usage) || usage.ValueKind != JsonValueKind.Object)
+        if (!owner.TryGetProperty("usage", out JsonElement usage) || usage.ValueKind != JsonValueKind.Object)
         {
             return RunTokens.None;
         }
@@ -116,12 +116,12 @@ public static class RunStreamParser
     }
 
     private static long Number(JsonElement owner, string name) =>
-        owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number)
+        owner.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long number)
             ? number
             : 0;
 
     private static string? Text(JsonElement owner, string name) =>
-        owner.ValueKind == JsonValueKind.Object && owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+        owner.ValueKind == JsonValueKind.Object && owner.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
 
@@ -132,7 +132,7 @@ public static class RunStreamParser
             return null;
         }
 
-        var first = text.Trim().Split('\n')[0].Trim();
+        string first = text.Trim().Split('\n')[0].Trim();
 
         return first.Length <= LineLength ? first : first[..(LineLength - 1)] + "…";
     }

@@ -21,11 +21,11 @@ internal sealed class ProjectViews
     /// <summary>Where folds and the pane's width are kept; a view built again over it is Theseus restarted.</summary>
     public MemorySettingsStore Settings { get; } = Flow();
 
-    // The 1.1d and 1.1f view tests read the rounds-and-work lens; the objectives lens is the default (Nigel, 2026-11-22),
+    // The 1.1d and 1.1f view tests read the rounds-and-work lens; the objectives lens is the default,
     // which ObjectivesLensTests checks on a store of its own.
     private static MemorySettingsStore Flow()
     {
-        var store = new MemorySettingsStore();
+        MemorySettingsStore store = new MemorySettingsStore();
         store.Write(store.Read() with
         {
             ProjectGrouping = new Dictionary<string, Grouping>(StringComparer.OrdinalIgnoreCase)
@@ -80,7 +80,7 @@ internal sealed class ProjectViews
     {
         EditFile = (edit, done) =>
         {
-            var path = Path.Combine(_folder.Home(ScaleFixtures.Large), "project.md");
+            string path = Path.Combine(_folder.Home(ScaleFixtures.Large), "project.md");
             File.WriteAllText(path, edit(File.ReadAllText(path)));
             Notices.Add(done);
         },
@@ -107,8 +107,8 @@ internal sealed class ProjectViews
     /// </summary>
     public ProjectViewModel Large(string? lead = "large-lead", ProjectViewModel? previous = null, bool write = true)
     {
-        var reading = write ? ScaleFixtures.WriteLarge(_folder) : Read(_folder, ScaleFixtures.Large);
-        var overview = ProjectOverview.For(reading.File!, [], [], [], 0, ownerNames: ScaleFixtures.Names);
+        ProjectFileReading reading = write ? ScaleFixtures.WriteLarge(_folder) : Read(_folder, ScaleFixtures.Large);
+        ProjectOverview overview = ProjectOverview.For(reading.File!, [], [], [], 0, ownerNames: ScaleFixtures.Names);
 
         return ProjectViewModel.Build(reading, [], LinksOn([], []), Tabs(ScaleFixtures.Large), Settings,
             Actions with { TellCard = (key, text) => Told.Add($"{key}: {text}") }, null, Edits, previous, overview, lead);
@@ -118,9 +118,9 @@ internal sealed class ProjectViews
     public ProjectViewModel Theseus(SessionLifecycle git22 = SessionLifecycle.Idle, ProjectViewModel? previous = null,
         bool canStart = true, ProjectViewActions? actions = null, Func<string, System.Windows.Input.ICommand?>? tabCommands = null)
     {
-        var reading = WriteTheseus(_folder);
+        ProjectFileReading reading = WriteTheseus(_folder);
         IReadOnlyList<PieceCard> cards = [Card(Git22, git22) with { CanStart = canStart }];
-        var pieces = PiecesOfWork.Build(reading, _ => null, cards, []);
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, cards, []);
 
         return ProjectViewModel.Build(reading, pieces, LinksOn([], cards), Tabs(TheseusProject, tabCommands), Settings, actions ?? Actions, null,
             Edits, previous);
@@ -133,9 +133,9 @@ internal sealed class ProjectViews
     {
         links ??= BuildYourMarketLinks();
         cards ??= BuildYourMarketBoard();
-        var pieces = BuildYourMarketPieces(_folder, cards, links);
-        var reading = Read(_folder, ProjectViewFixtures.BuildYourMarket);
-        var overview = clearUpNotice is null && otherWaits is null && underway is null
+        IReadOnlyList<PieceOfWork> pieces = BuildYourMarketPieces(_folder, cards, links);
+        ProjectFileReading reading = Read(_folder, ProjectViewFixtures.BuildYourMarket);
+        ProjectOverview? overview = clearUpNotice is null && otherWaits is null && underway is null
             ? null
             : ProjectOverview.For(reading.File!, pieces, links, [], 0, clearUpNotice: clearUpNotice, underway: underway,
                 otherWaits: otherWaits?.Invoke(pieces));
@@ -148,9 +148,9 @@ internal sealed class ProjectViews
     public ProjectViewModel One(string pipeline, IReadOnlyDictionary<string, string>? records = null,
         SessionLifecycle lifecycle = SessionLifecycle.NotStarted, ProjectViewModel? previous = null, ProjectViewActions? actions = null)
     {
-        var reading = WriteOne(_folder, pipeline, records);
+        ProjectFileReading reading = WriteOne(_folder, pipeline, records);
         IReadOnlyList<PieceCard> cards = [Card(ACard, lifecycle)];
-        var pieces = PiecesOfWork.Build(reading, _ => null, cards, []);
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, cards, []);
 
         return ProjectViewModel.Build(reading, pieces, LinksOn([], cards), Tabs(OneProject), Settings, actions ?? Actions, null, Edits, previous);
     }
@@ -159,7 +159,7 @@ internal sealed class ProjectViews
     public ProjectViewModel Of(ProjectFileReading reading, IReadOnlyList<PieceCard> cards, IReadOnlyList<Link>? links = null,
         ProjectViewModel? previous = null)
     {
-        var pieces = PiecesOfWork.Build(reading, _ => null, cards, links ?? []);
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, cards, links ?? []);
 
         return ProjectViewModel.Build(reading, pieces, LinksOn(links ?? [], cards), Tabs(reading.Name), Settings, Actions, null,
             Edits, previous);
@@ -169,10 +169,10 @@ internal sealed class ProjectViews
     public ProjectViewModel OneWith(IReadOnlyList<Theseus.Model.Proposals.WorkstreamProposal> proposals,
         IReadOnlyList<StartRequest>? startRequests = null)
     {
-        var reading = WriteOne(_folder, "feature", null);
+        ProjectFileReading reading = WriteOne(_folder, "feature", null);
         IReadOnlyList<PieceCard> cards = [Card(ACard, SessionLifecycle.Idle)];
-        var pieces = PiecesOfWork.Build(reading, _ => null, cards, []);
-        var overview = ProjectOverview.For(reading.File!, pieces, [], proposals, 0, startRequests, key => $"title of {key}");
+        IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, _ => null, cards, []);
+        ProjectOverview overview = ProjectOverview.For(reading.File!, pieces, [], proposals, 0, startRequests, key => $"title of {key}");
 
         return ProjectViewModel.Build(reading, pieces, LinksOn([], cards), Tabs(OneProject), Settings, Actions, null, Edits, null,
             overview);

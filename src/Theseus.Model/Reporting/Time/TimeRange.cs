@@ -4,7 +4,7 @@ namespace Theseus.Model.Reporting.Time;
 
 /// <summary>
 /// A run of whole local days. Days, not instants, because each fact carries the day of its own stamped offset, so a
-/// day's totals never move after the owner travels (decision 17, 2026-11-27). Weeks are ISO weeks from Monday.
+/// day's totals never move after the owner travels. Weeks are ISO weeks from Monday.
 /// </summary>
 /// <param name="Kind">Which range it is.</param>
 /// <param name="First">Its first day.</param>
@@ -43,7 +43,7 @@ public sealed record TimeRange(TimeRangeKind Kind, DateOnly First, DateOnly Last
     {
         get
         {
-            var name = Kind switch
+            string name = Kind switch
             {
                 TimeRangeKind.Today => "Today",
                 TimeRangeKind.Yesterday => "Yesterday",
@@ -64,7 +64,7 @@ public sealed record TimeRange(TimeRangeKind Kind, DateOnly First, DateOnly Last
     {
         if (Kind == TimeRangeKind.ThisMonth || (Kind == TimeRangeKind.Custom && First.Day == 1 && Last == First.AddMonths(1).AddDays(-1)))
         {
-            var first = First.AddMonths(direction);
+            DateOnly first = First.AddMonths(direction);
 
             return new(TimeRangeKind.Custom, first, first.AddMonths(1).AddDays(-1));
         }
@@ -74,7 +74,7 @@ public sealed record TimeRange(TimeRangeKind Kind, DateOnly First, DateOnly Last
 
     private static TimeRange Week(TimeRangeKind kind, DateOnly day)
     {
-        var monday = day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+        DateOnly monday = day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
         return new(kind, monday, monday.AddDays(6));
     }

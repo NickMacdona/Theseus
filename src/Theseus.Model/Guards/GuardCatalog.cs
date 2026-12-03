@@ -4,7 +4,7 @@ namespace Theseus.Model.Guards;
 
 /// <summary>
 /// The guards Theseus ships, so a new machine gets every one from Options without copying anything by hand
-/// (guards-ship-with-theseus brief, Nigel 2026-11-26: a lesson lives in Theseus, never only on one machine).
+/// .
 /// </summary>
 public static class GuardCatalog
 {

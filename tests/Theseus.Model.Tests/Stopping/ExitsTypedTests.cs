@@ -21,8 +21,8 @@ public class ExitsTypedTests
     [Test]
     public void AStopAlreadyClosed_IsNotTypedIntoAgain()
     {
-        var exits = new ExitsTyped();
-        var stop = Request(FirstStop);
+        ExitsTyped exits = new ExitsTyped();
+        PendingStopRequest stop = Request(FirstStop);
 
         exits.Typed(stop);
 
@@ -36,14 +36,14 @@ public class ExitsTypedTests
     }
 
     /// <summary>
-    /// The defect seen live on 2026-11-18: a session closed by one stop, resumed under the same id, and stopped
+    /// The defect seen live: a session closed by one stop, resumed under the same id, and stopped
     /// again handed over and was then never closed, because the first stop's /exit was remembered against the
     /// session rather than the stop.
     /// </summary>
     [Test]
     public void ALaterStopOfTheSameResumedSession_CanStillBeClosed()
     {
-        var exits = new ExitsTyped();
+        ExitsTyped exits = new ExitsTyped();
 
         exits.Typed(Request(FirstStop));
 
@@ -54,7 +54,7 @@ public class ExitsTypedTests
     [Test]
     public void AStopOfAnotherSessionAtTheSameMoment_IsAStopOfItsOwn()
     {
-        var exits = new ExitsTyped();
+        ExitsTyped exits = new ExitsTyped();
 
         exits.Typed(Request(FirstStop));
 

@@ -37,7 +37,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
         ToggleCommand = new Command(_ => toggle(this));
         SelectCommand = new Command(_ => select(this));
 
-        foreach (var stage in stages)
+        foreach (StageNodeViewModel stage in stages)
         {
             stage.Piece = this;
         }
@@ -130,7 +130,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     /// <summary>Whether that line shows.</summary>
     public bool HasReportedAgain => ReportedAgain is not null;
 
-    /// <summary>The later report while the owner has not opened it; null once he has (Nigel, 2026-11-23). Set by the view.</summary>
+    /// <summary>The later report while the owner has not opened it; null once he has. Set by the view.</summary>
     public Theseus.Model.Links.LinkReport? LaterReport { get; init; }
 
     /// <summary>Opens the later report; null with none. Set by the view.</summary>
@@ -237,7 +237,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     /// <summary>"08:41" today, else "23 Nov 08:41", in local time.</summary>
     internal static string When(DateTimeOffset atUtc)
     {
-        var local = atUtc.ToLocalTime();
+        DateTimeOffset local = atUtc.ToLocalTime();
 
         return local.Date == DateTime.Today
             ? local.ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)
@@ -270,7 +270,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     {
         get
         {
-            var items = new List<object>(Stages);
+            List<object> items = new List<object>(Stages);
 
             if (Gate is { } gate && Stages.ToList().FindIndex(stage => stage.Node is SpecStageNode) is var at and >= 0)
             {

@@ -69,7 +69,7 @@ public class CardSearchTests
     [Test]
     public void SeveralWords_MustAllMatch_EachInAnyField()
     {
-        var card = Card(title: "BYM MCP W7 - GUI parity, search-backed reads");
+        SearchableCard card = Card(title: "BYM MCP W7 - GUI parity, search-backed reads");
 
         Assert.Multiple(() =>
         {
@@ -88,7 +88,7 @@ public class CardSearchTests
     [Test]
     public void Highlights_CoverEachOccurrence_AndJoinOverlaps()
     {
-        var spans = CardSearch.Highlights("search research", ["sea", "earch"]);
+        IReadOnlyList<TextSpan> spans = CardSearch.Highlights("search research", ["sea", "earch"]);
 
         Assert.That(spans, Is.EqualTo(new[] { new TextSpan(0, 6), new TextSpan(9, 6) }));
     }

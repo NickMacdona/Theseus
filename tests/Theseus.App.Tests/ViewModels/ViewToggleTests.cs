@@ -25,7 +25,7 @@ public class ViewToggleTests
     [Test]
     public void Target_OnFirstUse_IsAllProjects_WhenThatTabExists()
     {
-        var target = ViewToggle.Target(["theseus", "bug-fixing"], lastProject: null, lastWasAllProjects: false, hasAllProjects: true);
+        ViewTarget? target = ViewToggle.Target(["theseus", "bug-fixing"], lastProject: null, lastWasAllProjects: false, hasAllProjects: true);
 
         Assert.That(target, Is.EqualTo(new ViewTarget(AllProjects: true, Project: null)));
     }
@@ -33,7 +33,7 @@ public class ViewToggleTests
     [Test]
     public void Target_IsTheProjectLastOpen()
     {
-        var target = ViewToggle.Target(["theseus", "bug-fixing"], "bug-fixing", lastWasAllProjects: false, hasAllProjects: true);
+        ViewTarget? target = ViewToggle.Target(["theseus", "bug-fixing"], "bug-fixing", lastWasAllProjects: false, hasAllProjects: true);
 
         Assert.That(target, Is.EqualTo(new ViewTarget(false, "bug-fixing")));
     }
@@ -41,7 +41,7 @@ public class ViewToggleTests
     [Test]
     public void Target_IsAllProjects_WhenThatWasWhereTheViewWasLeft()
     {
-        var target = ViewToggle.Target(["theseus"], "theseus", lastWasAllProjects: true, hasAllProjects: true);
+        ViewTarget? target = ViewToggle.Target(["theseus"], "theseus", lastWasAllProjects: true, hasAllProjects: true);
 
         Assert.That(target, Is.EqualTo(new ViewTarget(true, null)));
     }

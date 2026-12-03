@@ -33,16 +33,16 @@ public sealed class TerminalResolver : ITerminalResolver
             return new TerminalResolution(_configuredPath, TerminalSource.RunningInstance, 0);
         }
 
-        var alias = File.Exists(AliasPath) ? AliasPath : null;
+        string? alias = File.Exists(AliasPath) ? AliasPath : null;
 
         return TerminalSelector.Choose(RunningTerminalPaths(), alias, InstalledTerminals.Paths(), _refused);
     }
 
     private static List<string> RunningTerminalPaths()
     {
-        var paths = new List<string>();
+        List<string> paths = new List<string>();
 
-        foreach (var process in Process.GetProcessesByName(ProcessName))
+        foreach (Process process in Process.GetProcessesByName(ProcessName))
         {
             using (process)
             {

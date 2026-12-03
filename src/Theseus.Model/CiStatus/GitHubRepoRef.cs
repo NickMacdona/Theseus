@@ -20,14 +20,14 @@ public sealed record GitHubRepoRef(string Owner, string Name)
             return null;
         }
 
-        var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        string[] parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
 
         if (parts.Length != 2)
         {
             return null;
         }
 
-        var name = parts[1].EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? parts[1][..^4] : parts[1];
+        string name = parts[1].EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? parts[1][..^4] : parts[1];
 
         return name.Length == 0 ? null : new GitHubRepoRef(parts[0], name);
     }

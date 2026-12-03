@@ -34,7 +34,7 @@ public static partial class JiraKeyExtractor
             return null;
         }
 
-        var candidate = text.Trim().ToUpperInvariant();
+        string candidate = text.Trim().ToUpperInvariant();
 
         return Extract(candidate) is [var only] && string.Equals(only, candidate, StringComparison.Ordinal)
             ? only

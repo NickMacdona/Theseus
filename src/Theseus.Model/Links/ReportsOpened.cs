@@ -18,14 +18,14 @@ public sealed class ReportsOpened
 
     /// <summary>Whether the owner has opened this report, or one filed after it, on this link.</summary>
     public bool HasOpened(string linkId, DateTimeOffset reportAtUtc) =>
-        Opened().TryGetValue(linkId, out var at) && at >= reportAtUtc;
+        Opened().TryGetValue(linkId, out DateTimeOffset at) && at >= reportAtUtc;
 
     /// <summary>Records that the owner opened the report filed at this time on this link.</summary>
     public void Open(string linkId, DateTimeOffset reportAtUtc)
     {
-        var opened = Opened();
+        Dictionary<string, DateTimeOffset> opened = Opened();
 
-        if (opened.TryGetValue(linkId, out var at) && at >= reportAtUtc)
+        if (opened.TryGetValue(linkId, out DateTimeOffset at) && at >= reportAtUtc)
         {
             return;
         }

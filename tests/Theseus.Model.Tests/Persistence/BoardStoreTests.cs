@@ -31,11 +31,11 @@ public class BoardStoreTests
     [Test]
     public void Write_RoundTripsEverySidecarFieldIncludingSeveralJiraKeys()
     {
-        var sidecar = Sidecar("contact-forms") with { JiraKeys = ["PROJ-101", "API-202"], Tags = ["security", "waiting-on-dpo"] };
+        WorkstreamSidecar sidecar = Sidecar("contact-forms") with { JiraKeys = ["PROJ-101", "API-202"], Tags = ["security", "waiting-on-dpo"] };
 
         _store.Write([sidecar]);
 
-        var read = _store.Read().Single();
+        WorkstreamSidecar read = _store.Read().Single();
         Assert.That(read with { JiraKeys = [], RemovedJiraKeys = [], Tags = [] },
             Is.EqualTo(sidecar with { JiraKeys = [], RemovedJiraKeys = [], Tags = [] }));
         Assert.That(read.JiraKeys, Is.EqualTo(new[] { "PROJ-101", "API-202" }));
@@ -80,7 +80,7 @@ public class BoardStoreTests
     [Test]
     public void Write_CreatesTheDirectoryOnFirstUse()
     {
-        var nested = Path.Combine(_directory, "Theseus", "board.json");
+        string nested = Path.Combine(_directory, "Theseus", "board.json");
         new BoardStore(nested).Write([Sidecar("contact-forms")]);
 
         Assert.That(File.Exists(nested), Is.True);

@@ -5,7 +5,7 @@ namespace Theseus.Model.Projects;
 /// <summary>
 /// The project a card answers to: the one its project file gives it, else, for a scenario writer, which no project file
 /// names, the project whose home it has in reach (git-22, item 7a). What waits on the owner for a writer, and what finds
-/// it, goes by this (Nigel, 2026-11-26: "no sign of notifications to restart the breakers").
+/// it, goes by this.
 /// </summary>
 public static class RoleProject
 {

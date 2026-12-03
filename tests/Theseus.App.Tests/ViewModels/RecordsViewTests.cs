@@ -6,7 +6,7 @@ using static Theseus.Tests.Projects.ClarityFixtures;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// The Records view (brief, Records view, 2026-11-22): a row per stage with its document's purpose and state, the chosen
+/// The Records view: a row per stage with its document's purpose and state, the chosen
 /// document shown, the folder one click further, and a piece with no records saying so in words.
 /// </summary>
 [TestFixture]
@@ -23,8 +23,8 @@ public class RecordsViewTests
     [Test]
     public void AFeaturesRecords_AreOneRowPerStage_WithItsPurposeAndState()
     {
-        var w1 = Named(BymPieces(_folder), "bym-mcp-identity");
-        var rows = PieceRecords.For(w1);
+        PieceOfWork w1 = Named(BymPieces(_folder), "bym-mcp-identity");
+        IReadOnlyList<RecordEntry> rows = PieceRecords.For(w1);
 
         Assert.That(rows.Select(row => row.Stage), Is.EqualTo(new[] { "Research", "Spec", "Plan", "Implement", "Verify", "Review", "Compound" }));
         Assert.That(rows[1].Purpose, Is.EqualTo("What will be built, for you to accept"));
@@ -38,7 +38,7 @@ public class RecordsViewTests
     [Test]
     public void ABugsRecords_SayWhatReproduceRuleAndFixAreFor()
     {
-        var readme = Named(TheseusPieces(_folder), "readme-runtime");
+        PieceOfWork readme = Named(TheseusPieces(_folder), "readme-runtime");
 
         Assert.That(PieceRecords.For(readme).Take(3).Select(row => (row.Stage, row.Purpose)), Is.EqualTo(new[]
         {
@@ -51,7 +51,7 @@ public class RecordsViewTests
     [Test]
     public void APieceWithNoRecordsInTheProject_SaysSoInWords()
     {
-        var pieces = BymPieces(_folder);
+        IReadOnlyList<PieceOfWork> pieces = BymPieces(_folder);
 
         Assert.That(PieceRecords.NoneText(Named(pieces, "identityserver-client-api-and-cli-fixes")),
             Is.EqualTo("Records are kept outside the project, so Theseus has none to show."));
@@ -62,9 +62,9 @@ public class RecordsViewTests
     [Test]
     public void TheWindow_ShowsTheChosenStagesDocument_AndTheFolderIsALinkFurtherOn()
     {
-        var opened = new List<string>();
-        var w1 = Named(BymPieces(_folder), "bym-mcp-identity");
-        var model = new RecordsViewModel(w1, "Plan", opened.Add);
+        List<string> opened = new List<string>();
+        PieceOfWork w1 = Named(BymPieces(_folder), "bym-mcp-identity");
+        RecordsViewModel model = new RecordsViewModel(w1, "Plan", opened.Add);
 
         Assert.That(model.Title, Is.EqualTo("Records of IdentityServer resources and staff client"));
         Assert.That((model.Selected!.Stage, model.Text), Is.EqualTo(("Plan", "# plan.md\n")));
@@ -79,10 +79,10 @@ public class RecordsViewTests
     [Test]
     public void OpenRecords_OpensTheRecordsWindow_WhenTheAppGivesOne()
     {
-        var views = new ProjectViews(_folder);
-        var shown = new List<string>();
-        var actions = views.Actions with { ShowRecords = (piece, stage) => shown.Add($"{piece.Name}:{stage}") };
-        var view = views.Theseus(actions: actions);
+        ProjectViews views = new ProjectViews(_folder);
+        List<string> shown = new List<string>();
+        ProjectViewActions actions = views.Actions with { ShowRecords = (piece, stage) => shown.Add($"{piece.Name}:{stage}") };
+        ProjectViewModel view = views.Theseus(actions: actions);
 
         view.AllNodes.Single(node => node.Name == "project-view").Actions.Single(action => action.Label == "Open records").Command.Execute(null);
 

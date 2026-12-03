@@ -57,7 +57,7 @@ public static class ProjectViewCommands
                 return;
             }
 
-            var parameter = passCard ? card : null;
+            WorkstreamCardViewModel? parameter = passCard ? card : null;
 
             if (command(card) is { } run && run.CanExecute(parameter))
             {
@@ -66,13 +66,13 @@ public static class ProjectViewCommands
             else
             {
                 // The view is drawn from the last refresh; if the card changed since, say why it cannot run now (1.1e AC 6a),
-                // in a dialog: the status line alone read as "nothing happens" (Nigel, 2026-11-23).
+                // in a dialog: the status line alone read as "nothing happens".
                 Explain(Title(action, card.Title),
                     whyNot?.Invoke(card, action) is { } why ? $"{why}." : $"That cannot be done for {card.Title} just now.");
             }
         }
 
-        var actions = new ProjectViewActions(openSpec, acceptSpec,
+        ProjectViewActions actions = new ProjectViewActions(openSpec, acceptSpec,
             key => OnCard(key, StageAction.VerifyWithHoldouts, card => card.VerifyWithHoldoutsCommand, passCard: false),
             key => OnCard(key, StageAction.Focus, _ => focus, passCard: true),
             key => OnCard(key, StageAction.Start, _ => start, passCard: true),

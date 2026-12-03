@@ -5,7 +5,7 @@ namespace Theseus.Model.Reporting.Time;
 
 /// <summary>
 /// A filter, up to three levels of grouping and the measures to show: the one query the screen, the CSV, the workbook and
-/// Copy all run (SUGGESTIONS.md section 2, accepted 2026-11-27). Attended and machine time are never added together.
+/// Copy all run. Attended and machine time are never added together.
 /// </summary>
 /// <param name="Filter">What to keep.</param>
 /// <param name="GroupBy">The grouping, outermost first; at most three levels, no level twice.</param>
@@ -20,13 +20,13 @@ public sealed record TimeQuery(TimeFilter Filter, IReadOnlyList<TimeDimension> G
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        var levels = GroupBy.Distinct().Take(MaxLevels).ToList();
-        var facts = data.Facts.Where(Filter.Passes).OrderBy(fact => fact.Start).ToList();
-        var runs = data.Runs.Where(Filter.Passes).ToList();
-        var open = data.Open.Where(Filter.Passes).ToList();
-        var notMeasured = MethodBreaks.AttendedIsUnmeasured(Start(Filter.Range.First), Start(Filter.Range.Last.AddDays(1)), data.Breaks);
-        var context = new Context(levels, notMeasured);
-        var rows = new List<TimeRow>();
+        List<TimeDimension> levels = GroupBy.Distinct().Take(MaxLevels).ToList();
+        List<TimeFact> facts = data.Facts.Where(Filter.Passes).OrderBy(fact => fact.Start).ToList();
+        List<RunFact> runs = data.Runs.Where(Filter.Passes).ToList();
+        List<OpenTime> open = data.Open.Where(Filter.Passes).ToList();
+        bool notMeasured = MethodBreaks.AttendedIsUnmeasured(Start(Filter.Range.First), Start(Filter.Range.Last.AddDays(1)), data.Breaks);
+        Context context = new Context(levels, notMeasured);
+        List<TimeRow> rows = new List<TimeRow>();
 
         Group(context, facts, runs, open, 0, [], rows);
 
@@ -99,23 +99,23 @@ public sealed record TimeQuery(TimeFilter Filter, IReadOnlyList<TimeDimension> G
 
         // A card is grouped by its key, not its title: a card no longer on the board is titled by its key in the attention
         // lines but by its tab title in the run log, and two cards may share a title.
-        var dimension = context.Levels[level];
-        var byCard = dimension == TimeDimension.Card;
-        var factsBy = facts.ToLookup(fact => byCard ? fact.Card : KeyOf(dimension, fact), StringComparer.OrdinalIgnoreCase);
-        var runsBy = runs.Where(run => RunKeyOf(dimension, run) is not null)
+        TimeDimension dimension = context.Levels[level];
+        bool byCard = dimension == TimeDimension.Card;
+        ILookup<string, TimeFact> factsBy = facts.ToLookup(fact => byCard ? fact.Card : KeyOf(dimension, fact), StringComparer.OrdinalIgnoreCase);
+        ILookup<string, RunFact> runsBy = runs.Where(run => RunKeyOf(dimension, run) is not null)
             .ToLookup(run => byCard ? run.Card : RunKeyOf(dimension, run)!, StringComparer.OrdinalIgnoreCase);
-        var openBy = open.Where(each => OpenKeyOf(dimension, each) is not null)
+        ILookup<string, OpenTime> openBy = open.Where(each => OpenKeyOf(dimension, each) is not null)
             .ToLookup(each => byCard ? each.Card : OpenKeyOf(dimension, each)!, StringComparer.OrdinalIgnoreCase);
-        var groups = factsBy.Select(group => group.Key).Concat(runsBy.Select(group => group.Key)).Concat(openBy.Select(group => group.Key))
+        List<(string Key, List<TimeFact> Facts, List<RunFact> Runs, List<OpenTime> Open)> groups = factsBy.Select(group => group.Key).Concat(runsBy.Select(group => group.Key)).Concat(openBy.Select(group => group.Key))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(id => (Key: byCard ? CardTitle(id, factsBy[id], runsBy[id], openBy[id]) : id, Facts: factsBy[id].ToList(),
                 Runs: runsBy[id].ToList(), Open: openBy[id].ToList()))
             .ToList();
 
-        foreach (var group in Ordered(dimension, groups))
+        foreach ((string Key, List<TimeFact> Facts, List<RunFact> Runs, List<OpenTime> Open) group in Ordered(dimension, groups))
         {
             List<string> childPath = [.. path, group.Key];
-            var childRows = new List<TimeRow>();
+            List<TimeRow> childRows = new List<TimeRow>();
             Group(context, group.Facts, group.Runs, group.Open, level + 1, childPath, childRows);
 
             rows.Add(Row(context, level, childPath, group.Facts, group.Runs, group.Open, hasChildren: childRows.Count > 0));
@@ -141,18 +141,18 @@ public sealed record TimeQuery(TimeFilter Filter, IReadOnlyList<TimeDimension> G
     private TimeRow Row(
         Context context, int level, IReadOnlyList<string> path, List<TimeFact> facts, List<RunFact> runs, List<OpenTime> open, bool hasChildren)
     {
-        var cells = new Dictionary<TimeMeasure, TimeCell>();
+        Dictionary<TimeMeasure, TimeCell> cells = new Dictionary<TimeMeasure, TimeCell>();
         // A row is split by its own level and those above it only, so a project row keeps its cost under issue rows.
-        var levels = context.Levels.Take(level + 1).ToList();
-        var runsSplit = levels.All(TimeMeasures.RunDimensions.Contains);
-        var openSplit = levels.All(TimeMeasures.OpenDimensions.Contains);
-        var attended = facts.Where(fact => fact.Kind == AttentionKind.Attended).ToList();
-        var machine = facts.Where(fact => fact.Kind == AttentionKind.Machine).ToList();
-        var basis = Filter.Kind == AttentionKind.Attended ? attended : machine;
-        var basisHours = basis.Sum(fact => fact.Hours);
-        var untracked = basis.Where(fact => fact.Issue is null).Sum(fact => fact.Hours);
+        List<TimeDimension> levels = context.Levels.Take(level + 1).ToList();
+        bool runsSplit = levels.All(TimeMeasures.RunDimensions.Contains);
+        bool openSplit = levels.All(TimeMeasures.OpenDimensions.Contains);
+        List<TimeFact> attended = facts.Where(fact => fact.Kind == AttentionKind.Attended).ToList();
+        List<TimeFact> machine = facts.Where(fact => fact.Kind == AttentionKind.Machine).ToList();
+        List<TimeFact> basis = Filter.Kind == AttentionKind.Attended ? attended : machine;
+        double basisHours = basis.Sum(fact => fact.Hours);
+        double untracked = basis.Where(fact => fact.Issue is null).Sum(fact => fact.Hours);
 
-        foreach (var measure in Measures)
+        foreach (TimeMeasure measure in Measures)
         {
             cells[measure] = measure switch
             {
@@ -182,11 +182,11 @@ public sealed record TimeQuery(TimeFilter Filter, IReadOnlyList<TimeDimension> G
     // The wall clock of a set of busy stretches: their union, so two sessions busy at once count once.
     private static double Union(List<TimeFact> machine)
     {
-        var total = TimeSpan.Zero;
+        TimeSpan total = TimeSpan.Zero;
         DateTimeOffset? from = null;
         DateTimeOffset to = default;
 
-        foreach (var fact in machine.OrderBy(fact => fact.Start))
+        foreach (TimeFact? fact in machine.OrderBy(fact => fact.Start))
         {
             if (from is null || fact.Start > to)
             {

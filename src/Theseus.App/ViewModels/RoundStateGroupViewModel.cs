@@ -6,7 +6,7 @@ namespace Theseus.App.ViewModels;
 /// <summary>
 /// A round's pieces in one state, under a heading that folds, worded as that state's count chip: "✓ 8 done". Each
 /// state has its own, so built pieces not yet checked no longer follow the finished ones as if they were finished, and
-/// no piece sits under the chain of the session that handed it work (git-22, 2026-11-24; G126, G135).
+/// no piece sits under the chain of the session that handed it work.
 /// </summary>
 public sealed class RoundStateGroupViewModel : ObservableObject, IFoldable
 {
@@ -28,7 +28,7 @@ public sealed class RoundStateGroupViewModel : ObservableObject, IFoldable
 
     /// <summary>
     /// What asks nothing of him starts folded: done, handed on, records kept elsewhere. Every other state starts open,
-    /// answered too, since its criteria wait for his ticks (git-22, 2026-11-24).
+    /// answered too, since its criteria wait for his ticks.
     /// </summary>
     public static bool OpensAtFirst(StageNodeState state) =>
         state is not (StageNodeState.Done or StageNodeState.HandedOn or StageNodeState.RecordsElsewhere);

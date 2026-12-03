@@ -12,7 +12,7 @@ public class DayReportTests
     [Test]
     public void For_CountsASessionThatRanWithinTheDay()
     {
-        var entries = Report(Run("research", At(9), At(11, 30)));
+        IReadOnlyList<DayReportEntry> entries = Report(Run("research", At(9), At(11, 30)));
 
         Assert.That(entries, Has.Count.EqualTo(1));
         Assert.That(entries[0].Worked, Is.EqualTo(TimeSpan.FromHours(2.5)));
@@ -21,7 +21,7 @@ public class DayReportTests
     [Test]
     public void For_ClipsASessionThatStartedYesterdayToWhatItSpentToday()
     {
-        var entries = Report(Run("research", At(9).AddDays(-1), At(2)));
+        IReadOnlyList<DayReportEntry> entries = Report(Run("research", At(9).AddDays(-1), At(2)));
 
         Assert.That(entries[0].Worked, Is.EqualTo(TimeSpan.FromHours(2)),
             "an overnight session belongs to both days, and neither should be given all of it");
@@ -30,7 +30,7 @@ public class DayReportTests
     [Test]
     public void For_ClipsASessionStillRunningToTheMomentAsked()
     {
-        var entries = Report(Run("research", At(12), ended: null, live: true));
+        IReadOnlyList<DayReportEntry> entries = Report(Run("research", At(12), ended: null, live: true));
 
         Assert.That(entries[0].Worked, Is.EqualTo(TimeSpan.FromHours(2)));
         Assert.That(entries[0].StillRunning, Is.True, "so the figure is not read as final");
@@ -45,7 +45,7 @@ public class DayReportTests
     [Test]
     public void For_AddsUpSeveralSessionsOfOneWorkstream()
     {
-        var entries = Report(
+        IReadOnlyList<DayReportEntry> entries = Report(
             Run("research", At(9), At(10)),
             Run("research", At(13), At(14)));
 
@@ -56,7 +56,7 @@ public class DayReportTests
     [Test]
     public void For_PutsTheLongestFirst()
     {
-        var entries = Report(
+        IReadOnlyList<DayReportEntry> entries = Report(
             Run("research", At(9), At(10)),
             Run("dev", At(9), At(13)));
 
@@ -66,7 +66,7 @@ public class DayReportTests
     [Test]
     public void For_CarriesTheIssuesWithoutDividingTimeBetweenThem()
     {
-        var entries = Report(Run("dev", At(9), At(12)));
+        IReadOnlyList<DayReportEntry> entries = Report(Run("dev", At(9), At(12)));
 
         Assert.That(entries[0].JiraKeys, Is.EqualTo(new[] { "KITE-1", "KITE-2" }),
             "nothing knows how to split a session between issues, so the split is not invented");
@@ -76,7 +76,7 @@ public class DayReportTests
     [Test]
     public void For_StillNamesAWorkstreamWhoseCardHasGone()
     {
-        var entries = Report(Run("deleted-since", At(9), At(10)));
+        IReadOnlyList<DayReportEntry> entries = Report(Run("deleted-since", At(9), At(10)));
 
         Assert.That(entries[0].Title, Is.EqualTo("deleted-since"),
             "a day's record must not lose work because its card was archived afterwards");
@@ -85,7 +85,7 @@ public class DayReportTests
     [Test]
     public void SafeToClose_NamesOnlyWhatIsNoLongerRunning()
     {
-        var entries = Report(
+        IReadOnlyList<DayReportEntry> entries = Report(
             Run("research", At(9), At(10)),
             Run("dev", At(9), ended: null, live: true));
 
@@ -96,7 +96,7 @@ public class DayReportTests
     [Test]
     public void Total_AddsUpTheWholeDay()
     {
-        var entries = Report(
+        IReadOnlyList<DayReportEntry> entries = Report(
             Run("research", At(9), At(10)),
             Run("dev", At(9), At(12)));
 
@@ -139,7 +139,7 @@ public class DayReportTests
     {
         // The real run log holds 112 of these, some three weeks old. Bounding them at the present
         // moment credited one real day with 287 hours of work.
-        var entries = Report(Run("research", At(9), ended: null));
+        IReadOnlyList<DayReportEntry> entries = Report(Run("research", At(9), ended: null));
 
         Assert.Multiple(() =>
         {
@@ -169,15 +169,15 @@ public class DayReportTests
     [Test]
     public void For_DoesNotCreditADeadSessionWithTheDaysBeforeItWasResumed()
     {
-        var resumedOn = At(17, 59);
-        var lastWeek = At(20, 43).AddDays(-7);
-        var runs = new[]
+        DateTimeOffset resumedOn = At(17, 59);
+        DateTimeOffset lastWeek = At(20, 43).AddDays(-7);
+        SessionRun[] runs = new[]
         {
             Run("research", lastWeek, ended: null) with { ClaudeSessionId = "same-id" },
             Run("research", resumedOn, ended: null, live: true) with { ClaudeSessionId = "same-id" },
         };
 
-        var entries = DayReport.For(Day, runs, Workstreams(), _ => false,
+        IReadOnlyList<DayReportEntry> entries = DayReport.For(Day, runs, Workstreams(), _ => false,
             id => id == "same-id", new DateTimeOffset(2026, 9, 2, 18, 30, 0, TimeSpan.Zero));
 
         Assert.Multiple(() =>
@@ -191,13 +191,13 @@ public class DayReportTests
     [Test]
     public void For_StillClosesAnUnendedRunAtTheNextOneWhenBothAreOnTheSameDay()
     {
-        var runs = new[]
+        SessionRun[] runs = new[]
         {
             Run("research", At(9), ended: null) with { ClaudeSessionId = "same-id" },
             Run("research", At(13), At(14)) with { ClaudeSessionId = "same-id" },
         };
 
-        var entries = Report(runs);
+        IReadOnlyList<DayReportEntry> entries = Report(runs);
 
         Assert.That(entries[0].Worked, Is.EqualTo(TimeSpan.FromHours(5)),
             "a same-day resume still bounds the earlier run at the later one's start: 9-13 plus 13-14");
@@ -206,7 +206,7 @@ public class DayReportTests
     [Test]
     public void For_StillMeasuresTheSessionsItCanAlongsideOneItCannot()
     {
-        var entries = Report(
+        IReadOnlyList<DayReportEntry> entries = Report(
             Run("research", At(9), At(11)),
             Run("research", At(13), ended: null));
 

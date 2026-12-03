@@ -1,5 +1,7 @@
 using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
@@ -39,7 +41,7 @@ public class ProjectViewPropertiesTests
     [Test]
     public void WithNothingSelected_ItSaysWhatToClick()
     {
-        var pane = _views.Theseus().Properties;
+        PropertiesViewModel pane = _views.Theseus().Properties;
 
         Assert.That((pane.Heading, pane.IsEmpty, pane.HasStatus), Is.EqualTo(("Properties", true, false)));
         Assert.That(pane.Hint, Is.EqualTo("Click a piece of work, or one of its stages, to see its details here: its state in words, "
@@ -49,8 +51,8 @@ public class ProjectViewPropertiesTests
     [Test]
     public void APiece_ShowsItsStatusAndRows()
     {
-        var view = _views.Theseus();
-        var pane = Selected(view, Box(view, "project-view"));
+        ProjectViewModel view = _views.Theseus();
+        PropertiesViewModel pane = Selected(view, Box(view, "project-view"));
 
         Assert.That((pane.Heading, pane.StatusText, pane.State), Is.EqualTo(
             ("Checks shown on cards", "Waiting for you: accept the spec.", Theseus.Model.Projects.StageNodeState.WaitingOnYou)));
@@ -81,7 +83,7 @@ public class ProjectViewPropertiesTests
     [Test]
     public void TheEvidenceRow_SaysNoBlock_OrNoneWritten()
     {
-        var view = _views.BuildYourMarket();
+        ProjectViewModel view = _views.BuildYourMarket();
 
         Assert.That(Selected(view, Box(view, "bym-mcp-identity")).Rows.Single(row => row.Label == "Evidence").Value, Is.EqualTo("no block"));
         Assert.That(Selected(view, Box(view, ServerSpec)).Rows.Single(row => row.Label == "Evidence").Value, Is.EqualTo("none written"));
@@ -90,8 +92,8 @@ public class ProjectViewPropertiesTests
     [Test]
     public void AnUnlistedPiece_HasNoRecordsFolder_NoObjective_AndNoObjectiveSection()
     {
-        var view = _views.BuildYourMarket();
-        var pane = Selected(view, Box(view, ClientFixes));
+        ProjectViewModel view = _views.BuildYourMarket();
+        PropertiesViewModel pane = Selected(view, Box(view, ClientFixes));
 
         Assert.That(pane.Rows.Single(row => row.Label == "Records").Value, Is.EqualTo("none in the project"));
         Assert.That(pane.Rows.Single(row => row.Label == "Objective").Value, Is.EqualTo("not in project.md"));
@@ -101,10 +103,10 @@ public class ProjectViewPropertiesTests
     [Test]
     public void AStage_ShowsItsWordRowsAndReason_AndOpensItsRecord()
     {
-        var view = _views.Theseus();
-        var spec = Box(view, "project-view").Stages.Single(stage => stage.Name == "Spec");
-        var pane = Selected(view, spec);
-        var record = Path.Combine(Records(TheseusProject, "project-view"), "spec.md");
+        ProjectViewModel view = _views.Theseus();
+        StageNodeViewModel spec = Box(view, "project-view").Stages.Single(stage => stage.Name == "Spec");
+        PropertiesViewModel pane = Selected(view, spec);
+        string record = Path.Combine(Records(TheseusProject, "project-view"), "spec.md");
 
         Assert.That((pane.Heading, pane.StatusText), Is.EqualTo(("Spec of Checks shown on cards", "Waiting for you")));
         Assert.That(pane.Rows.Select(row => (row.Label, row.Value)), Is.EqualTo(new[]
@@ -128,8 +130,8 @@ public class ProjectViewPropertiesTests
     [Test]
     public void AStageNotWritten_SaysSo_AndOffersOpenRecords()
     {
-        var view = _views.Theseus();
-        var pane = Selected(view, Box(view, "project-view").Stages.Single(stage => stage.Name == "Compound"));
+        ProjectViewModel view = _views.Theseus();
+        PropertiesViewModel pane = Selected(view, Box(view, "project-view").Stages.Single(stage => stage.Name == "Compound"));
 
         Assert.That(pane.Rows.Single(row => row.Label == "Record").Value, Is.EqualTo("not written yet"));
         Assert.That(pane.Buttons.Select(button => button.Label), Is.EqualTo(new[] { "Open records" }));
@@ -138,10 +140,10 @@ public class ProjectViewPropertiesTests
     [Test]
     public void AVerifyStage_NamesTheVerifierCheckingIt()
     {
-        var links = new[] { NewLink(Theseus.Model.Links.LinkKind.ReportsBack, "checker", Git22) };
-        var view = _views.Of(WriteTheseus(_folder),
+        Link[] links = new[] { NewLink(Theseus.Model.Links.LinkKind.ReportsBack, "checker", Git22) };
+        ProjectViewModel view = _views.Of(WriteTheseus(_folder),
             [Card(Git22, SessionLifecycle.Idle), Card("checker", role: WorkstreamRole.Verifier)], links);
-        var verify = Box(view, "projects-and-method-ui").Stages.Single(stage => stage.Name == "Verify");
+        StageNodeViewModel verify = Box(view, "projects-and-method-ui").Stages.Single(stage => stage.Name == "Verify");
 
         Assert.That(Selected(view, verify).Rows.Single(row => row.Label == "Verifier").Value, Is.EqualTo("checker"));
     }
@@ -149,7 +151,7 @@ public class ProjectViewPropertiesTests
     [Test]
     public void TheLinks_SayWhichWayAndTheirState()
     {
-        var view = _views.BuildYourMarket();
+        ProjectViewModel view = _views.BuildYourMarket();
 
         Assert.That(Selected(view, Box(view, "bym-mcp-identity")).Links, Is.EqualTo(new[]
         {
@@ -166,7 +168,7 @@ public class ProjectViewPropertiesTests
     [Test]
     public void ThenWorkedOn_IsALinkOfTheEarlierPiece()
     {
-        var view = _views.Theseus();
+        ProjectViewModel view = _views.Theseus();
 
         Assert.That(Selected(view, Box(view, "method-kit")).Links, Is.EqualTo(new[] { "Then worked on holdout-scenarios" }));
     }
@@ -174,10 +176,10 @@ public class ProjectViewPropertiesTests
     [Test]
     public void TheObjectiveSection_TicksCriteriaInTheFile_AndEditsTheObjective()
     {
-        var view = _views.Theseus();
-        var box = Box(view, "project-view");
-        var pane = Selected(view, box);
-        var line = box.Objective!.Criteria.Single().Line;
+        ProjectViewModel view = _views.Theseus();
+        PieceNodeViewModel box = Box(view, "project-view");
+        PropertiesViewModel pane = Selected(view, box);
+        int line = box.Objective!.Criteria.Single().Line;
 
         Assert.That(pane.ObjectiveHeading, Is.EqualTo("Objective 1.1: Checks shown on cards"));
         Assert.That(pane.Criteria.Select(criterion => (criterion.Text, criterion.TickGlyph)), Is.EqualTo(new[] { ("A criterion.", "\uE739") }));
@@ -191,10 +193,10 @@ public class ProjectViewPropertiesTests
     [Test]
     public void ATickedCriterion_ShowsItsTickAsAGlyph_AndUnticks()
     {
-        var path = WriteTheseus(_folder).Folder + "\\project.md";
+        string path = WriteTheseus(_folder).Folder + "\\project.md";
         File.WriteAllText(path, File.ReadAllText(path).Replace("- [ ] A criterion.", "- [x] A criterion.", StringComparison.Ordinal));
-        var view = _views.Of(Read(_folder, TheseusProject), [Card(Git22, SessionLifecycle.Idle)]);
-        var criterion = Selected(view, Box(view, "stop-timing")).Criteria.Single();
+        ProjectViewModel view = _views.Of(Read(_folder, TheseusProject), [Card(Git22, SessionLifecycle.Idle)]);
+        CriterionViewModel criterion = Selected(view, Box(view, "stop-timing")).Criteria.Single();
 
         criterion.ToggleCommand!.Execute(null);
 
@@ -206,11 +208,11 @@ public class ProjectViewPropertiesTests
     public void AHandIn_IsSaidOnTheBox_AndInFullInProperties()
     {
         // git-22, 2026-11-24: a lead gave an existing card work, and the view showed only the card turning busy.
-        var at = new DateTimeOffset(2026, 11, 24, 8, 41, 0, TimeSpan.Zero);
-        var handIn = new Theseus.Model.Projects.HandIn(at, "lead", "The lead", "Fix the search bugs\nget_contact returns 500 on an unknown id.");
-        var view = _views.Of(WriteOne(_folder, "feature", Files("spec.md")), [Card(ACard, SessionLifecycle.Running) with { HandIn = handIn }]);
-        var box = Box(view, APiece);
-        var time = at.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+        DateTimeOffset at = new DateTimeOffset(2026, 11, 24, 8, 41, 0, TimeSpan.Zero);
+        HandIn handIn = new Theseus.Model.Projects.HandIn(at, "lead", "The lead", "Fix the search bugs\nget_contact returns 500 on an unknown id.");
+        ProjectViewModel view = _views.Of(WriteOne(_folder, "feature", Files("spec.md")), [Card(ACard, SessionLifecycle.Running) with { HandIn = handIn }]);
+        PieceNodeViewModel box = Box(view, APiece);
+        string time = at.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
 
         Assert.That(box.HandInText, Does.StartWith("← The lead: Fix the search bugs, ").And.EndWith(time));
         Assert.That(Selected(view, box).Rows.Single(row => row.Label == "Handed in").Value,

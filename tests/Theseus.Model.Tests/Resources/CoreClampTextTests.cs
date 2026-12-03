@@ -17,7 +17,7 @@ public class CoreClampTextTests
     [Test]
     public void TheTooltip_SaysWhatItMeansWhatToCheckAndTheFigures()
     {
-        var tooltip = CoreClampText.Tooltip(Clamp);
+        string tooltip = CoreClampText.Tooltip(Clamp);
 
         Assert.That(tooltip, Does.StartWith("The machine is keeping most of its cores parked while the rest are saturated, so work waits."));
         Assert.That(tooltip, Does.Contain("Usually heat: blocked vents, dusty fans, or a laptop on a soft surface."));

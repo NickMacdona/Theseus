@@ -21,9 +21,9 @@ public static class TagNames
             return null;
         }
 
-        var characters = new List<char>();
+        List<char> characters = new List<char>();
 
-        foreach (var ch in typed.Trim().ToLowerInvariant())
+        foreach (char ch in typed.Trim().ToLowerInvariant())
         {
             if (char.IsLetterOrDigit(ch))
             {
@@ -42,7 +42,7 @@ public static class TagNames
             }
         }
 
-        var tag = new string([.. characters]).Trim('-');
+        string tag = new string([.. characters]).Trim('-');
 
         return tag.Length is 0 or > MaximumLength ? null : tag;
     }

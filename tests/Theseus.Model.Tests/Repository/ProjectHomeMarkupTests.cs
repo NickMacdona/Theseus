@@ -18,17 +18,17 @@ public class ProjectHomeMarkupTests
     [Test]
     public void NewProject_SitsBesideNewWorkstream_AndIsNeverGreyedOut_SinceWithNoFolderItOpensTheSetup()
     {
-        var window = Load("MainWindow.xaml");
-        var file = window.Descendants(Presentation + "MenuItem").Single(item => (string?)item.Attribute("Header") == "_File");
-        var newProject = window.Descendants().Where(element => (string?)element.Attribute("Command") == "{Binding NewProjectCommand}").ToList();
+        XDocument window = Load("MainWindow.xaml");
+        XElement file = window.Descendants(Presentation + "MenuItem").Single(item => (string?)item.Attribute("Header") == "_File");
+        List<XElement> newProject = window.Descendants().Where(element => (string?)element.Attribute("Command") == "{Binding NewProjectCommand}").ToList();
 
         Assert.That(newProject.Select(element => element.Name.LocalName), Is.EquivalentTo(new[] { "MenuItem", "Button" }), "the File menu and the toolbar");
         Assert.That(newProject.Select(element => (string?)element.Attribute("Visibility")), Is.All.Null);
-        // Clicking it with no projects folder opens the setup's folder step (first-run-setup brief step 2, Nigel 2026-11-25).
+        // Clicking it with no projects folder opens the setup's folder step.
         Assert.That(newProject.Select(element => (string?)element.Attribute("IsEnabled")), Is.All.Null);
         Assert.That(file.Elements(Presentation + "MenuItem").Select(item => (string?)item.Attribute("Command")),
             Does.Contain("{Binding NewProjectCommand}"));
-        // The Project menu is back, for the open project's commands (project-view-as-tabs AC 9, Nigel 2026-11-26); New
+        // The Project menu is back, for the open project's commands; New
         // project stays in File, not there.
         Assert.That(window.Descendants(Presentation + "MenuItem").Single(item => (string?)item.Attribute("Header") == "_Project")
             .Elements(Presentation + "MenuItem").Select(item => (string?)item.Attribute("Command")), Has.None.EqualTo("{Binding NewProjectCommand}"));
@@ -37,7 +37,7 @@ public class ProjectHomeMarkupTests
     [Test]
     public void TheToolsMenu_OpensTheSetup()
     {
-        var tools = Load("MainWindow.xaml").Descendants(Presentation + "MenuItem").Single(item => (string?)item.Attribute("Header") == "_Tools");
+        XElement tools = Load("MainWindow.xaml").Descendants(Presentation + "MenuItem").Single(item => (string?)item.Attribute("Header") == "_Tools");
 
         Assert.That(tools.Elements(Presentation + "MenuItem").Select(item => (string?)item.Attribute("Command")),
             Does.Contain("{Binding FirstRun.OpenCommand}"));
@@ -46,7 +46,7 @@ public class ProjectHomeMarkupTests
     [Test]
     public void SettingsExplainsTheModel_UntilAProjectsFolderIsSaved_WithBothChoosersAndTheHelpLink()
     {
-        var panel = Load("SettingsWindow.xaml").Descendants(Presentation + "Border")
+        XElement panel = Load("SettingsWindow.xaml").Descendants(Presentation + "Border")
             .Single(border => (string?)border.Attribute("Visibility") == "{Binding ShowsProjectsIntro, Converter={StaticResource BoolToVisibility}}");
 
         Assert.That(panel.Descendants(Presentation + "Button").Select(button => (string?)button.Attribute("Click")),
@@ -58,7 +58,7 @@ public class ProjectHomeMarkupTests
     [Test]
     public void TheHelpPage_ThePanelAndTheHelpMenuName_IsInTheDocs_AndListedInTheContents()
     {
-        var help = Load("MainWindow.xaml").Descendants(Presentation + "MenuItem")
+        XElement help = Load("MainWindow.xaml").Descendants(Presentation + "MenuItem")
             .Single(item => (string?)item.Attribute("Header") == "How your work is _laid out");
 
         Assert.That((string?)help.Attribute("CommandParameter"), Is.EqualTo("project-layout"));

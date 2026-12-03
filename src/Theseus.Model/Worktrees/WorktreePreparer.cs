@@ -35,20 +35,20 @@ public sealed class WorktreePreparer
             return WorktreePreparation.Nothing;
         }
 
-        var repos = RowRepos.For(request.ReposCell, request.ProjectText, request.ProjectName);
+        IReadOnlyList<RowRepo> repos = RowRepos.For(request.ReposCell, request.ProjectText, request.ProjectName);
 
         if (repos.Count == 0)
         {
             return WorktreePreparation.Nothing;
         }
 
-        var branch = request.Branch!.Trim();
-        var locator = new CloneLocator(request.ClonesFolder, _remotes);
-        var steps = new List<Step>();
+        string branch = request.Branch!.Trim();
+        CloneLocator locator = new CloneLocator(request.ClonesFolder, _remotes);
+        List<Step> steps = new List<Step>();
 
-        foreach (var repo in repos)
+        foreach (RowRepo repo in repos)
         {
-            var (refusal, step) = Check(repo, branch, locator, request);
+            (string? refusal, Step? step) = Check(repo, branch, locator, request);
 
             if (refusal is not null)
             {
@@ -65,13 +65,13 @@ public sealed class WorktreePreparer
                 $"Two repos would share the worktree {clash.Key}: {string.Join(" and ", clash.Select(step => step.ClonePath))}.");
         }
 
-        var ready = new List<PreparedRepo>();
+        List<PreparedRepo> ready = new List<PreparedRepo>();
 
-        foreach (var step in steps)
+        foreach (Step step in steps)
         {
             if (step.Add is { } arguments)
             {
-                var added = _git.Run(step.ClonePath, arguments);
+                GitResult added = _git.Run(step.ClonePath, arguments);
 
                 if (!added.Succeeded)
                 {
@@ -98,7 +98,7 @@ public sealed class WorktreePreparer
 
     private (string? Refusal, Step? Step) Check(RowRepo repo, string branch, CloneLocator locator, WorktreeRequest request)
     {
-        var match = locator.Find(repo.Reference);
+        CloneMatch match = locator.Find(repo.Reference);
 
         if (match.ClonePath is not { } clone)
         {
@@ -107,22 +107,22 @@ public sealed class WorktreePreparer
                 : $"{repo.Entry} matches {match.Candidates.Count} clones, so Theseus cannot tell which to use: {string.Join(", ", match.Candidates)}. Write the row's repo in full, as <host>/<owner>/<repo>.", null);
         }
 
-        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(clone));
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(clone));
 
         if (repo.IsWorkedInPlace)
         {
             return (null, new Step(name, clone, clone, WorktreeKind.InPlace, null));
         }
 
-        var folder = ListedWorktree.Normal(Path.Combine(request.WorktreesFolder!, request.Slug, name));
-        var listing = _git.Run(clone, "worktree", "list", "--porcelain");
+        string folder = ListedWorktree.Normal(Path.Combine(request.WorktreesFolder!, request.Slug, name));
+        GitResult listing = _git.Run(clone, "worktree", "list", "--porcelain");
 
         if (!listing.Succeeded)
         {
             return ($"The worktrees of {clone} could not be listed: {listing.FirstErrorLine}", null);
         }
 
-        var listed = ListedWorktree.Parse(listing.Output);
+        IReadOnlyList<ListedWorktree> listed = ListedWorktree.Parse(listing.Output);
 
         if (listed.FirstOrDefault(each => each.Is(folder)) is { } there)
         {
@@ -171,7 +171,7 @@ public sealed class WorktreePreparer
     {
         if (ProjectBranchRules.HasPrimary(primary))
         {
-            var name = primary!.Trim();
+            string name = primary!.Trim();
 
             if (Exists(clone, $"refs/remotes/origin/{name}"))
             {
@@ -184,7 +184,7 @@ public sealed class WorktreePreparer
             }
         }
 
-        var head = _git.Run(clone, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD");
+        GitResult head = _git.Run(clone, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD");
 
         if (head.Succeeded && head.Output.Trim() is { Length: > 0 } trunk)
         {

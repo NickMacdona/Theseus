@@ -14,7 +14,7 @@ public static class PiecesOfWork
 
     /// <summary>
     /// What a Verify stage says when later records are written but no evidence.md: to do, not Stuck, since nothing blocks it
-    /// (Nigel, 2026-11-22: "saying stuck and not being stuck are unacceptable").
+    /// .
     /// </summary>
     public const string NoEvidenceYet = "evidence.md not written, though later records are";
 
@@ -33,7 +33,7 @@ public static class PiecesOfWork
 
     /// <summary>
     /// The pieces with what their sessions reported the owner accepted in their tabs: a report counts only for the version
-    /// on disk, so one of text since changed leaves the spec waiting for his Accept again (git-22, 2026-11-26).
+    /// on disk, so one of text since changed leaves the spec waiting for his Accept again.
     /// </summary>
     /// <param name="pieces">The pieces.</param>
     /// <param name="reading">The project as read, whose records hold each spec's version.</param>
@@ -44,7 +44,7 @@ public static class PiecesOfWork
         ArgumentNullException.ThrowIfNull(pieces);
         ArgumentNullException.ThrowIfNull(reading);
         ArgumentNullException.ThrowIfNull(reported);
-        var reports = reported.ToList();
+        List<ReportedAcceptance> reports = reported.ToList();
 
         return [.. pieces.Select(piece => reports.LastOrDefault(report =>
                 string.Equals(report.Project, reading.Name, StringComparison.OrdinalIgnoreCase)
@@ -82,31 +82,31 @@ public static class PiecesOfWork
             return [];
         }
 
-        var file = reading.File!;
-        var said = reports ?? StageReports.None;
-        var byKey = cards.GroupBy(card => card.Key, StringComparer.OrdinalIgnoreCase)
+        ProjectFile file = reading.File!;
+        StageReports said = reports ?? StageReports.None;
+        Dictionary<string, PieceCard> byKey = cards.GroupBy(card => card.Key, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-        var owners = members ?? ProjectMembers.From([reading]);
-        var linkList = links.Where(link => link.IsActive).ToList();
-        var verifiers = VerifiersBySubject(byKey, linkList);
-        var drafts = new List<PieceDraft>();
+        ProjectMembers owners = members ?? ProjectMembers.From([reading]);
+        List<Link> linkList = links.Where(link => link.IsActive).ToList();
+        Dictionary<string, List<string>> verifiers = VerifiersBySubject(byKey, linkList);
+        List<PieceDraft> drafts = new List<PieceDraft>();
 
-        foreach (var objective in file.Objectives)
+        foreach (ProjectObjective objective in file.Objectives)
         {
-            foreach (var row in objective.Workstreams)
+            foreach (ProjectWorkstreamRow row in objective.Workstreams)
             {
-                var card = byKey.GetValueOrDefault(row.Workstream);
+                PieceCard? card = byKey.GetValueOrDefault(row.Workstream);
 
                 // A verifier's row (written since 1.1e PR 6) is not a piece of work: it checks one. Its card may be gone (cleared
                 // up and archived), so its row is known by the shape ProposalRow.ForVerifier writes, too: drawn as a piece, it
-                // showed as "Spec · <objective title> · not started" (walkthrough, 2026-11-23).
+                // showed as "Spec · <objective title> · not started".
                 if (card?.Role == WorkstreamRole.Verifier || (card is null && Theseus.Model.Proposals.ProposalRow.IsVerifierRow(row)))
                 {
                     continue;
                 }
 
-                var member = owners.Of(row.Workstream);
-                var isCurrent = card is not null && member is not null
+                ProjectMember? member = owners.Of(row.Workstream);
+                bool isCurrent = card is not null && member is not null
                                 && string.Equals(member.Project, file.Name, StringComparison.OrdinalIgnoreCase)
                                 && string.Equals(member.Slug, row.Slug, StringComparison.OrdinalIgnoreCase);
 
@@ -117,16 +117,16 @@ public static class PiecesOfWork
 
         drafts.AddRange(Unlisted(drafts, byKey, linkList, owners, verifiers));
 
-        var handOvers = PieceHandOvers.Resolve(drafts, draft => draft.CardKey, draft => draft.Name, draft => draft.IsCurrent,
+        List<(int Parent, int Child)> handOvers = PieceHandOvers.Resolve(drafts, draft => draft.CardKey, draft => draft.Name, draft => draft.IsCurrent,
             draft => draft.Objective?.Round, linkList);
-        var parentOf = handOvers.ToDictionary(pair => pair.Child, pair => pair.Parent);
-        var latestRound = file.Rounds[^1].Number;
-        var rounds = new Dictionary<int, int>();
+        Dictionary<int, int> parentOf = handOvers.ToDictionary(pair => pair.Child, pair => pair.Parent);
+        int latestRound = file.Rounds[^1].Number;
+        Dictionary<int, int> rounds = new Dictionary<int, int>();
 
         // A piece no project file lists takes its parent's round, which may itself be inherited (1.1f C14).
         int RoundOf(int index)
         {
-            if (rounds.TryGetValue(index, out var known))
+            if (rounds.TryGetValue(index, out int known))
             {
                 return known;
             }
@@ -135,13 +135,13 @@ public static class PiecesOfWork
             rounds[index] = latestRound;
 
             return rounds[index] = drafts[index].Objective?.Round
-                                   ?? (parentOf.TryGetValue(index, out var parent) ? RoundOf(parent) : latestRound);
+                                   ?? (parentOf.TryGetValue(index, out int parent) ? RoundOf(parent) : latestRound);
         }
 
-        var pending = VerifierCards.BySubject(byKey.Values, linkList);
-        var reported = new Dictionary<string, PieceCard>(StringComparer.OrdinalIgnoreCase);
+        IReadOnlyDictionary<string, IReadOnlyList<PieceCard>> pending = VerifierCards.BySubject(byKey.Values, linkList);
+        Dictionary<string, PieceCard> reported = new Dictionary<string, PieceCard>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var link in linkList.Where(link => link is { IsActive: true, Kind: LinkKind.ReportsBack, LatestReport: not null, SatisfiedUtc: null, ReportIsRejected: false }))
+        foreach (Link? link in linkList.Where(link => link is { IsActive: true, Kind: LinkKind.ReportsBack, LatestReport: not null, SatisfiedUtc: null, ReportIsRejected: false }))
         {
             if (byKey.GetValueOrDefault(link.From) is { Role: WorkstreamRole.Verifier, IsArchived: false } verifier)
             {
@@ -150,10 +150,10 @@ public static class PiecesOfWork
         }
 
         return [.. drafts.Select((draft, index) => Finish(draft, index, drafts, handOvers, parentOf, linkList, said, RoundOf(index)))
-            .Select(piece => piece.IsCurrentPiece && pending.TryGetValue(piece.CardKey, out var verifiers)
+            .Select(piece => piece.IsCurrentPiece && pending.TryGetValue(piece.CardKey, out IReadOnlyList<PieceCard>? verifiers)
                 ? piece with { PendingVerifiers = verifiers }
                 : piece)
-            .Select(piece => piece.IsCurrentPiece && reported.TryGetValue(piece.CardKey, out var verifier)
+            .Select(piece => piece.IsCurrentPiece && reported.TryGetValue(piece.CardKey, out PieceCard? verifier)
                 ? piece with { CheckReported = verifier }
                 : piece)];
     }
@@ -161,15 +161,15 @@ public static class PiecesOfWork
     // A verifier's subject is the card it reports back to, as ShellViewModel.ApplyMembership finds it.
     private static Dictionary<string, List<string>> VerifiersBySubject(Dictionary<string, PieceCard> byKey, List<Link> links)
     {
-        var subjects = links
+        IEnumerable<(string Verifier, string Subject)> subjects = links
             .Where(link => link.Kind == LinkKind.ReportsBack && byKey.GetValueOrDefault(link.From)?.Role == WorkstreamRole.Verifier)
             .GroupBy(link => link.From, StringComparer.OrdinalIgnoreCase)
             .Select(group => (Verifier: byKey[group.Key].Title, Subject: group.Last().To));
-        var bySubject = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, List<string>> bySubject = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (verifier, subject) in subjects)
+        foreach ((string? verifier, string? subject) in subjects)
         {
-            if (!bySubject.TryGetValue(subject, out var names))
+            if (!bySubject.TryGetValue(subject, out List<string>? names))
             {
                 bySubject[subject] = names = [];
             }
@@ -184,19 +184,19 @@ public static class PiecesOfWork
         ProjectWorkstreamRow row, PieceCard? card, bool isCurrent, string? currentPiece, IReadOnlyList<string> verifiers,
         Func<string, SpecAcceptance?> acceptanceOf, StageReports said)
     {
-        var isBeforeKit = file.BeforeKit.Contains(row.Slug);
-        var artefacts = (reading.Artefacts.GetValueOrDefault(row.Slug) ?? WorkstreamArtefacts.NotStarted(row.Slug))
+        bool isBeforeKit = file.BeforeKit.Contains(row.Slug);
+        WorkstreamArtefacts artefacts = (reading.Artefacts.GetValueOrDefault(row.Slug) ?? WorkstreamArtefacts.NotStarted(row.Slug))
             with { IsBeforeKit = isBeforeKit };
-        var stage = StageCalculator.Calculate(objective.Pipelines, artefacts, acceptanceOf(row.Slug));
-        var workstream = card?.Title ?? row.Workstream;
-        var context = new StageNodeContext(workstream, artefacts.Source.Folder, card is not null, isCurrent,
+        WorkstreamStage stage = StageCalculator.Calculate(objective.Pipelines, artefacts, acceptanceOf(row.Slug));
+        string workstream = card?.Title ?? row.Workstream;
+        StageNodeContext context = new StageNodeContext(workstream, artefacts.Source.Folder, card is not null, isCurrent,
             card?.HasSession == true, card is null ? null : currentPiece, card?.CanStart == true);
-        var stages = stage.Pipeline is null or PipelineKind.Freeform
+        List<StageDraft> stages = stage.Pipeline is null or PipelineKind.Freeform
             ? [FreeformDraft(isBeforeKit || objective.IsDone)]
             : RecordDrafts(stage.Pipeline.Value, stage, artefacts, isBeforeKit);
-        var skips = new Dictionary<PipelineStage, string>(artefacts.Skipped);
+        Dictionary<PipelineStage, string> skips = new Dictionary<PipelineStage, string>(artefacts.Skipped);
 
-        foreach (var (skipped, reason) in said.SkipsOf(file.Name, row.Slug))
+        foreach ((PipelineStage skipped, string? reason) in said.SkipsOf(file.Name, row.Slug))
         {
             skips[skipped] = reason;
         }
@@ -216,20 +216,20 @@ public static class PiecesOfWork
     }
 
     // A card handed work by a piece here but listed in no project file is shown under its parent (Question 1, followed
-    // provisionally overnight on 2026-11-20), so a hand-over never vanishes from the tree.
+    // provisionally overnight), so a hand-over never vanishes from the tree.
     private static List<PieceDraft> Unlisted(List<PieceDraft> listed, Dictionary<string, PieceCard> byKey, List<Link> links,
         ProjectMembers owners, Dictionary<string, List<string>> verifiers)
     {
-        var inProject = new HashSet<string>(listed.Select(piece => piece.CardKey), StringComparer.OrdinalIgnoreCase);
-        var added = new List<PieceDraft>();
+        HashSet<string> inProject = new HashSet<string>(listed.Select(piece => piece.CardKey), StringComparer.OrdinalIgnoreCase);
+        List<PieceDraft> added = new List<PieceDraft>();
         bool grew;
 
         do
         {
             grew = false;
-            var all = listed.Concat(added).ToList();
+            List<PieceDraft> all = listed.Concat(added).ToList();
 
-            foreach (var link in PieceTree.HandOvers(links))
+            foreach (Link link in PieceTree.HandOvers(links))
             {
                 if (inProject.Contains(link.To)
                     || byKey.GetValueOrDefault(link.To) is not { Role: not WorkstreamRole.Verifier } card
@@ -256,8 +256,8 @@ public static class PiecesOfWork
 
     private static PieceDraft UnlistedPiece(PieceCard card, IReadOnlyList<string> verifiers)
     {
-        var context = new StageNodeContext(card.Title, null, true, true, card.HasSession, card.Title, card.CanStart);
-        var stages = StageCalculator.StagesOf(PipelineKind.Feature)
+        StageNodeContext context = new StageNodeContext(card.Title, null, true, true, card.HasSession, card.Title, card.CanStart);
+        List<StageDraft> stages = StageCalculator.StagesOf(PipelineKind.Feature)
             .Select(stage => Draft(PipelineKind.Feature, stage, StageNodeState.ToDo, null, false))
             .ToList();
 
@@ -272,20 +272,20 @@ public static class PiecesOfWork
     private static PieceOfWork Finish(PieceDraft draft, int index, List<PieceDraft> all, List<(int Parent, int Child)> handOvers,
         Dictionary<int, int> parentOf, List<Link> links, StageReports said, int round)
     {
-        var parent = parentOf.TryGetValue(index, out var parentIndex) ? all[parentIndex] : null;
-        var children = handOvers.Where(pair => pair.Parent == index).Select(pair => all[pair.Child]).ToList();
-        var backLink = parent is null
+        PieceDraft? parent = parentOf.TryGetValue(index, out int parentIndex) ? all[parentIndex] : null;
+        List<PieceDraft> children = handOvers.Where(pair => pair.Parent == index).Select(pair => all[pair.Child]).ToList();
+        Link? backLink = parent is null
             ? null
             : links.LastOrDefault(link => link.Kind == LinkKind.ReportsBack && Same(link.From, draft.CardKey) && Same(link.To, parent.CardKey));
-        var reported = draft.IsCurrent && backLink is not null && !backLink.ReportIsRejected && (backLink.LatestReport is not null || backLink.SatisfiedUtc is not null);
-        var confirmed = draft.IsCurrent && backLink?.SatisfiedUtc is not null;
+        bool reported = draft.IsCurrent && backLink is not null && !backLink.ReportIsRejected && (backLink.LatestReport is not null || backLink.SatisfiedUtc is not null);
+        bool confirmed = draft.IsCurrent && backLink?.SatisfiedUtc is not null;
         // The document is the link's own, set by the owner, not the one the session named (review of the later report).
-        var later = draft.IsCurrent && backLink is { SatisfiedUtc: { } satisfiedAt, LatestReport: { } latest } && latest.AtUtc > satisfiedAt
+        LinkReport? later = draft.IsCurrent && backLink is { SatisfiedUtc: { } satisfiedAt, LatestReport: { } latest } && latest.AtUtc > satisfiedAt
             ? latest with { Document = backLink.Output ?? latest.Document }
             : null;
-        var nowAt = draft.IsCurrent && draft.Card is { IsWorking: true } ? said.NowAtOf(draft.CardKey) : null;
-        var isObjectiveDone = draft.Objective?.IsDone == true;
-        var stages = draft.Stages;
+        SessionStageReport? nowAt = draft.IsCurrent && draft.Card is { IsWorking: true } ? said.NowAtOf(draft.CardKey) : null;
+        bool isObjectiveDone = draft.Objective?.IsDone == true;
+        List<StageDraft> stages = draft.Stages;
 
         if (draft.IsListed && draft.RecordsFolder is null && !draft.IsBeforeKit && reported)
         {
@@ -302,7 +302,7 @@ public static class PiecesOfWork
             stages = [stages[0] with { State = StageNodeState.Answered }];
         }
 
-        var handIn = draft.IsCurrent && draft.Card is { HandIn: { } given } giver && IsOfLatestRun(given, giver) ? given : null;
+        HandIn? handIn = draft.IsCurrent && draft.Card is { HandIn: { } given } giver && IsOfLatestRun(given, giver) ? given : null;
 
         if (handIn is not null && IsHandInOpen(handIn, draft.Card!, draft.CardKey, links))
         {
@@ -351,12 +351,12 @@ public static class PiecesOfWork
         && !links.Any(link => link.Kind == LinkKind.ReportsBack && Same(link.From, cardKey) && !link.ReportIsRejected
                               && link.LatestReport is { } report && report.AtUtc > handIn.AtUtc);
 
-    // A hand-in reopens the piece at its build or fix stage, and every stage after it (git-22, 2026-11-24); a piece of one
+    // A hand-in reopens the piece at its build or fix stage, and every stage after it; a piece of one
     // stage reopens that one. A spec piece that handed its build on reopens at its own last stage before what it handed on,
     // which stays its children's. Busy goes on the reopened stage when the session works and has not said where it is.
     private static List<StageDraft> Reopen(List<StageDraft> stages, HandIn handIn, bool busy)
     {
-        var at = stages.FindIndex(stage => stage.Stage == PipelineStage.Implement);
+        int at = stages.FindIndex(stage => stage.Stage == PipelineStage.Implement);
 
         if (at >= 0 && stages[at].State == StageNodeState.HandedOn)
         {
@@ -372,7 +372,7 @@ public static class PiecesOfWork
             return stages;
         }
 
-        var why = $"work handed in by {handIn.FromTitle}";
+        string why = $"work handed in by {handIn.FromTitle}";
 
         return [.. stages.Select((stage, index) => index < at || stage.State == StageNodeState.HandedOn
             ? stage
@@ -390,17 +390,17 @@ public static class PiecesOfWork
             return stages;
         }
 
-        var lessons = stages.FindIndex(stage => stage.Stage == PipelineStage.Compound);
-        var end = lessons < 0 ? stages.Count : lessons;
+        int lessons = stages.FindIndex(stage => stage.Stage == PipelineStage.Compound);
+        int end = lessons < 0 ? stages.Count : lessons;
 
         if (end == 0)
         {
             return stages;
         }
 
-        var spec = stages.FindIndex(stage => stage.Stage == PipelineStage.Spec);
-        var lastOwn = Math.Max(spec, stages.FindLastIndex(end - 1, end, stage => stage.IsWritten));
-        var names = string.Join(", ", children.Select(child => child.Title));
+        int spec = stages.FindIndex(stage => stage.Stage == PipelineStage.Spec);
+        int lastOwn = Math.Max(spec, stages.FindLastIndex(end - 1, end, stage => stage.IsWritten));
+        string names = string.Join(", ", children.Select(child => child.Title));
 
         return [.. stages.Select((stage, index) => index > lastOwn && index < end && !stage.IsWritten
             ? stage with { State = StageNodeState.HandedOn, Reason = $"done by {names}" }
@@ -414,8 +414,8 @@ public static class PiecesOfWork
     // the owner passes the spec gate, and only the independent check passes Verify (review of PR 1, finding 1).
     private static List<StageDraft> BeforeFurthest(List<StageDraft> stages, PieceDraft draft, PieceDraft? parent)
     {
-        var furthest = stages.FindLastIndex(stage => stage.IsWritten);
-        var specStandsIn = draft.Kind == PieceKind.Build && parent is { Kind: PieceKind.Spec }
+        int furthest = stages.FindLastIndex(stage => stage.IsWritten);
+        bool specStandsIn = draft.Kind == PieceKind.Build && parent is { Kind: PieceKind.Spec }
                            && !string.Equals(parent.Objective?.Number, draft.Objective?.Number, StringComparison.Ordinal);
 
         return [.. stages.Select((stage, index) =>
@@ -425,7 +425,7 @@ public static class PiecesOfWork
                 return stage;
             }
 
-            if (stage.Stage is { } named and not (PipelineStage.Spec or PipelineStage.Verify) && draft.Skips.TryGetValue(named, out var reason))
+            if (stage.Stage is { } named and not (PipelineStage.Spec or PipelineStage.Verify) && draft.Skips.TryGetValue(named, out string? reason))
             {
                 return stage with { State = StageNodeState.NotNeeded, Reason = reason };
             }
@@ -454,12 +454,12 @@ public static class PiecesOfWork
     private static List<StageDraft> RecordDrafts(PipelineKind pipeline, WorkstreamStage stage, WorkstreamArtefacts artefacts,
         bool isBeforeKit)
     {
-        var drafts = new List<StageDraft>();
+        List<StageDraft> drafts = new List<StageDraft>();
 
-        foreach (var pipelineStage in StageCalculator.StagesOf(pipeline))
+        foreach (PipelineStage pipelineStage in StageCalculator.StagesOf(pipeline))
         {
-            var isWritten = stage.Reached.Contains(pipelineStage);
-            var byRecord = isWritten ? StageNodeState.Done : StageNodeState.ToDo;
+            bool isWritten = stage.Reached.Contains(pipelineStage);
+            StageNodeState byRecord = isWritten ? StageNodeState.Done : StageNodeState.ToDo;
 
             if (isBeforeKit)
             {
@@ -483,7 +483,7 @@ public static class PiecesOfWork
 
     private static StageDraft SpecDraft(PipelineKind pipeline, StageGate? gate, bool isWritten)
     {
-        var noun = pipeline == PipelineKind.Bug ? "rule" : "spec";
+        string noun = pipeline == PipelineKind.Bug ? "rule" : "spec";
 
         return gate?.State switch
         {
@@ -531,7 +531,7 @@ public static class PiecesOfWork
     private static StageDraft Draft(PipelineKind pipeline, PipelineStage stage, StageNodeState state, string? reason,
         bool isWritten, string? recordFile = null)
     {
-        var kind = stage switch
+        DraftKind kind = stage switch
         {
             PipelineStage.Spec => DraftKind.Spec,
             PipelineStage.Implement => DraftKind.Work,
@@ -561,7 +561,7 @@ public static class PiecesOfWork
                 return drafts;
             }
 
-            var at = drafts.FindIndex(draft => draft.Stage == nowAt.Stage);
+            int at = drafts.FindIndex(draft => draft.Stage == nowAt.Stage);
 
             if (at < 0)
             {
@@ -586,8 +586,8 @@ public static class PiecesOfWork
             return drafts;
         }
 
-        var next = StageOrder.NextToDo(drafts, draft => draft.State);
-        var on = next >= 0 ? next : drafts.Count - 1;
+        int next = StageOrder.NextToDo(drafts, draft => draft.State);
+        int on = next >= 0 ? next : drafts.Count - 1;
 
         if (drafts[on].State is StageNodeState.WaitingOnYou or StageNodeState.Stuck)
         {

@@ -25,18 +25,18 @@ public sealed record GitHubStatusLine(string Text, string Tooltip, bool IsCautio
             return Hidden;
         }
 
-        var limited = book.LimitedUntil(now);
-        var text = limited is { } until
+        DateTimeOffset? limited = book.LimitedUntil(now);
+        string text = limited is { } until
             ? $"⚠ GitHub limit until {CardStatuses.Time(until, now, zone)}"
             : book.LastReadAt is { } read ? $"GitHub read {CardStatuses.Time(read, now, zone)}" : "GitHub not read yet";
 
-        var budget = book.Budget is { } known && known.ResetsAt > now
+        string budget = book.Budget is { } known && known.ResetsAt > now
             ? $"{known.Remaining} of {known.Limit} calls left this hour; they reset at {CardStatuses.Time(known.ResetsAt, now, zone)}."
             : "Calls left: not known until GitHub next answers.";
-        var minutes = GitHubStatusBook.Interval(repositories).TotalMinutes.ToString("0.#", CultureInfo.InvariantCulture);
-        var polled = repositories == 1 ? "1 repository" : $"{repositories} repositories";
+        string minutes = GitHubStatusBook.Interval(repositories).TotalMinutes.ToString("0.#", CultureInfo.InvariantCulture);
+        string polled = repositories == 1 ? "1 repository" : $"{repositories} repositories";
 
-        var tooltip = string.Join("\n",
+        string tooltip = string.Join("\n",
             "Pull request and CI status, read from GitHub without a token. GitHub allows 60 calls an hour without one, shared with everything on this network.",
             budget,
             $"{polled} polled every {minutes} minutes, two calls each.",

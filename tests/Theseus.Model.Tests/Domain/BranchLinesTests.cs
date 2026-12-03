@@ -30,11 +30,11 @@ public class BranchLinesTests
     [Test]
     public void NoReposDeclared_ReadsTheWorkingDirectoryAsBefore()
     {
-        var working = Directory.CreateDirectory(Path.Combine(_root, "notes")).FullName;
-        var git = Directory.CreateDirectory(Path.Combine(working, ".git")).FullName;
+        string working = Directory.CreateDirectory(Path.Combine(_root, "notes")).FullName;
+        string git = Directory.CreateDirectory(Path.Combine(working, ".git")).FullName;
         File.WriteAllText(Path.Combine(git, "HEAD"), "ref: refs/heads/main\n");
 
-        var line = BranchLines.For(working, []);
+        BranchLine line = BranchLines.For(working, []);
 
         Assert.That(line.Text, Is.EqualTo("on main"));
         Assert.That(line.Tooltip, Is.EqualTo("main"), "what the board showed: WPF ignores StringFormat on a ToolTip");
@@ -44,7 +44,7 @@ public class BranchLinesTests
     [Test]
     public void NoReposDeclared_AndNoRepoAtTheWorkingDirectory_ShowsNothing()
     {
-        var line = BranchLines.For(_root, []);
+        BranchLine line = BranchLines.For(_root, []);
 
         Assert.That(line.Text, Is.Empty);
         Assert.That(line.Tooltip, Is.Empty);
@@ -53,7 +53,7 @@ public class BranchLinesTests
     [Test]
     public void OneRepo_SaysItsBranch_AndNamesItInTheTooltip()
     {
-        var line = BranchLines.For(_root, [Repo("api", "user/feature")]);
+        BranchLine line = BranchLines.For(_root, [Repo("api", "user/feature")]);
 
         Assert.That(line.Text, Is.EqualTo("on user/feature"));
         Assert.That(line.Tooltip, Is.EqualTo("The branch checked out in api: user/feature"));
@@ -63,7 +63,7 @@ public class BranchLinesTests
     [Test]
     public void SeveralReposOnOneBranch_SayTheBranchAndHowMany()
     {
-        var line = BranchLines.For(_root, [Repo("api", "user/feature"), Repo("ui", "user/feature"), Repo("db", "user/feature")]);
+        BranchLine line = BranchLines.For(_root, [Repo("api", "user/feature"), Repo("ui", "user/feature"), Repo("db", "user/feature")]);
 
         Assert.That(line.Text, Is.EqualTo("on user/feature · 3 repos"));
         Assert.That(line.Tooltip, Is.EqualTo("Branches of this card's repos:\napi: user/feature\nui: user/feature\ndb: user/feature"));
@@ -73,7 +73,7 @@ public class BranchLinesTests
     [Test]
     public void ReposOnDifferentBranches_AreMarked_AndListedSoTheOddOneOutShows()
     {
-        var line = BranchLines.For(_root, [Repo("api", "user/feature"), Repo("ui", "main")]);
+        BranchLine line = BranchLines.For(_root, [Repo("api", "user/feature"), Repo("ui", "main")]);
 
         Assert.That(line.Text, Is.EqualTo("branches differ"));
         Assert.That(line.Tooltip, Is.EqualTo("Branches of this card's repos:\napi: user/feature\nui: main"));
@@ -83,7 +83,7 @@ public class BranchLinesTests
     [Test]
     public void ADetachedRepoAmongOthers_CountsAsDiffering()
     {
-        var line = BranchLines.For(_root, [Repo("api", "user/feature"), Repo("ui", "detached at 1a2b3c4")]);
+        BranchLine line = BranchLines.For(_root, [Repo("api", "user/feature"), Repo("ui", "detached at 1a2b3c4")]);
 
         Assert.That(line.Differs, Is.True);
         Assert.That(line.Tooltip, Does.Contain("ui: detached at 1a2b3c4"));
@@ -92,7 +92,7 @@ public class BranchLinesTests
     [Test]
     public void ARepoWhoseBranchCannotBeRead_CountsAsDiffering_AndSaysSo()
     {
-        var line = BranchLines.For(_root, [Repo("api", "user/feature"), Repo("ui", null)]);
+        BranchLine line = BranchLines.For(_root, [Repo("api", "user/feature"), Repo("ui", null)]);
 
         Assert.That(line.Differs, Is.True);
         Assert.That(line.Tooltip, Does.Contain("ui: branch not readable"));

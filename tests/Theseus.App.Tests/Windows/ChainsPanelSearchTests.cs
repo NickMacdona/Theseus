@@ -21,8 +21,8 @@ public class ChainsPanelSearchTests
     public void TheSearchBox_AndTheFilterButton_AreNamed() =>
         MainWindowFixture.Run((window, _) =>
         {
-            var box = (TextBox)window.FindName("ChainsSearchBox");
-            var filter = (Button)window.FindName("ChainsFilterButton");
+            TextBox box = (TextBox)window.FindName("ChainsSearchBox");
+            Button filter = (Button)window.FindName("ChainsFilterButton");
 
             Assert.That(AutomationName(box), Is.EqualTo("Find in chains"));
             Assert.That(box.GetValue(System.Windows.Automation.AutomationProperties.AcceleratorKeyProperty), Is.EqualTo("Ctrl+F"));
@@ -33,8 +33,8 @@ public class ChainsPanelSearchTests
     public void TheFilterMenu_HoldsTheThreeFilters_AsCheckableItems_AndClearFilters() =>
         MainWindowFixture.Run((window, _) =>
         {
-            var menu = ((Button)window.FindName("ChainsFilterButton")).ContextMenu!;
-            var items = menu.Items.OfType<MenuItem>().ToList();
+            ContextMenu menu = ((Button)window.FindName("ChainsFilterButton")).ContextMenu!;
+            List<MenuItem> items = menu.Items.OfType<MenuItem>().ToList();
 
             Assert.That(items.Take(3).Select(item => item.IsCheckable), Is.All.True);
             Assert.That(items.Take(3).Select(item => System.Windows.Data.BindingOperations.GetBinding(item, MenuItem.IsCheckedProperty)!.Path.Path),
@@ -46,8 +46,8 @@ public class ChainsPanelSearchTests
     public void Tab_ReachesTheSearchBox_BeforeTheFilterButton() =>
         MainWindowFixture.Run((window, _) =>
         {
-            var finder = (DependencyObject)window.FindName("ChainsFinder");
-            var inOrder = MainWindowFixtureTests.Descendants<Control>(finder).Where(control => control.IsTabStop && control.Focusable).ToList();
+            DependencyObject finder = (DependencyObject)window.FindName("ChainsFinder");
+            List<Control> inOrder = MainWindowFixtureTests.Descendants<Control>(finder).Where(control => control.IsTabStop && control.Focusable).ToList();
 
             Assert.That(inOrder.IndexOf((TextBox)window.FindName("ChainsSearchBox")),
                 Is.LessThan(inOrder.IndexOf((Button)window.FindName("ChainsFilterButton"))));
@@ -57,7 +57,7 @@ public class ChainsPanelSearchTests
     public void TheFilterButton_SaysHowManyFiltersAreOn_ToAScreenReader() =>
         MainWindowFixture.Run((window, _) =>
         {
-            var filter = (Button)window.FindName("ChainsFilterButton");
+            Button filter = (Button)window.FindName("ChainsFilterButton");
 
             Assert.That(System.Windows.Data.BindingOperations.GetBinding(filter, System.Windows.Automation.AutomationProperties.HelpTextProperty)!.Path.Path,
                 Is.EqualTo("Chains.FilterHelpText"));
@@ -67,10 +67,10 @@ public class ChainsPanelSearchTests
     public void Esc_ClearsTheSearchBox_AndIsHandledThere() =>
         MainWindowFixture.Run((window, _) =>
         {
-            var box = (TextBox)window.FindName("ChainsSearchBox");
+            TextBox box = (TextBox)window.FindName("ChainsSearchBox");
             box.Text = "theseus";
 
-            var escape = Key(box, System.Windows.Input.Key.Escape);
+            KeyEventArgs escape = Key(box, System.Windows.Input.Key.Escape);
 
             Assert.That(escape.Handled, Is.True);
             Assert.That(box.Text, Is.Empty);
@@ -81,12 +81,12 @@ public class ChainsPanelSearchTests
     public void ThePanel_WithItsNewControls_HasNoUnnamedControl() =>
         MainWindowFixture.Run((window, shell) =>
         {
-            var root = new ChainNodeViewModel("lead", "Lead", "#C0392B", string.Empty, false, string.Empty, string.Empty, new Command(_ => { }));
+            ChainNodeViewModel root = new ChainNodeViewModel("lead", "Lead", "#C0392B", string.Empty, false, string.Empty, string.Empty, new Command(_ => { }));
             root.Children.Add(new ChainNodeViewModel("child", "Child", "#C0392B", string.Empty, false, string.Empty, string.Empty, new Command(_ => { })));
             shell.Chains.Roots.Add(root);
-            var pane = (FrameworkElement)window.FindName("ChainsPane");
+            FrameworkElement pane = (FrameworkElement)window.FindName("ChainsPane");
             pane.Visibility = Visibility.Visible;
-            var content = (FrameworkElement)window.Content;
+            FrameworkElement content = (FrameworkElement)window.Content;
             content.Measure(new Size(1400, 760));
             content.Arrange(new Rect(0, 0, 1400, 760));
             content.UpdateLayout();

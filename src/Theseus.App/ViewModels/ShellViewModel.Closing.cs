@@ -4,7 +4,7 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// Close, Archive and Reopen of a project, on its board card's menu, its tab's menu and the project view's More menu
-/// (archive-a-project, Nigel 2026-11-26: "there is no way to archive or close a project"). The owner's alone: no session
+/// . The owner's alone: no session
 /// tool reaches them, and a session starts none of a closed project's cards.
 /// </summary>
 public sealed partial class ShellViewModel
@@ -37,7 +37,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var wasOpen = string.Equals(_openProjectName, name, StringComparison.OrdinalIgnoreCase);
+        bool wasOpen = string.Equals(_openProjectName, name, StringComparison.OrdinalIgnoreCase);
 
         if (Closer.Close(project, kind) && wasOpen)
         {
@@ -72,7 +72,7 @@ public sealed partial class ShellViewModel
     /// <summary>Archives the cards of each archived project whose sessions have ended since the last refresh.</summary>
     private void ArchiveDueCards(IReadOnlyList<ProjectCardViewModel> projects)
     {
-        foreach (var project in projects.Where(project => project.Closure is { Kind: ProjectClosureKind.Archived }))
+        foreach (ProjectCardViewModel? project in projects.Where(project => project.Closure is { Kind: ProjectClosureKind.Archived }))
         {
             Closer.ArchiveDue(project.Name, project.MemberKeys);
         }

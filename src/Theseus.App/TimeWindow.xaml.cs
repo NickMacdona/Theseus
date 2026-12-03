@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
+using Microsoft.Win32;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
 using Theseus.Model.Reporting.Time;
@@ -11,7 +12,7 @@ using Theseus.Model.Reporting.Time;
 namespace Theseus.App;
 
 /// <summary>
-/// The Time window (SUGGESTIONS.md section 2, first increment, 2026-11-27). The Summary's figure columns are built here
+/// The Time window. The Summary's figure columns are built here
 /// from the model's chosen measures, because a list view's columns are not in its visual tree and cannot be bound; the
 /// column chooser is the column headings' right-click menu, and the Columns button opens the same menu from the keyboard.
 /// </summary>
@@ -39,11 +40,11 @@ public partial class TimeWindow : Window
     // The column headers' resize grips come from the list view's own template, unnamed; a screen reader says "thumb".
     private void NameGrippers()
     {
-        foreach (var list in new[] { SummaryList, DetailList })
+        foreach (ListView? list in new[] { SummaryList, DetailList })
         {
-            foreach (var gripper in Descendants(list).OfType<Thumb>().Where(thumb => thumb.Name == "PART_HeaderGripper"))
+            foreach (Thumb? gripper in Descendants(list).OfType<Thumb>().Where(thumb => thumb.Name == "PART_HeaderGripper"))
             {
-                var heading = (gripper.TemplatedParent as GridViewColumnHeader)?.Column?.Header switch
+                string? heading = (gripper.TemplatedParent as GridViewColumnHeader)?.Column?.Header switch
                 {
                     string text => text,
                     TextBlock block => block.Text,
@@ -57,12 +58,12 @@ public partial class TimeWindow : Window
 
     private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
     {
-        for (var index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); index++)
+        for (int index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); index++)
         {
-            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, index);
+            DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(parent, index);
             yield return child;
 
-            foreach (var below in Descendants(child))
+            foreach (DependencyObject below in Descendants(child))
             {
                 yield return below;
             }
@@ -91,7 +92,7 @@ public partial class TimeWindow : Window
 
     private string? AskSavePath(string name, string filter)
     {
-        var dialog = new Microsoft.Win32.SaveFileDialog
+        SaveFileDialog dialog = new Microsoft.Win32.SaveFileDialog
         {
             FileName = name,
             Filter = filter,
@@ -118,9 +119,9 @@ public partial class TimeWindow : Window
             SummaryGrid.Columns.RemoveAt(FixedColumns);
         }
 
-        foreach (var measure in _model.Measures)
+        foreach (TimeMeasure measure in _model.Measures)
         {
-            var text = new FrameworkElementFactory(typeof(TextBlock));
+            FrameworkElementFactory text = new FrameworkElementFactory(typeof(TextBlock));
             text.SetBinding(TextBlock.TextProperty, new Binding($"[{measure}]"));
             text.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Right);
 
@@ -142,9 +143,9 @@ public partial class TimeWindow : Window
 
     private ContextMenu ChooserMenu()
     {
-        var menu = new ContextMenu();
+        ContextMenu menu = new ContextMenu();
 
-        foreach (var measure in TimeMeasures.All)
+        foreach (TimeMeasure measure in TimeMeasures.All)
         {
             menu.Items.Add(new MenuItem
             {
@@ -173,7 +174,7 @@ public partial class TimeWindow : Window
 
     private void OnOpenColumns(object sender, RoutedEventArgs e)
     {
-        var menu = ChooserMenu();
+        ContextMenu menu = ChooserMenu();
         menu.PlacementTarget = (UIElement)sender;
         menu.Placement = PlacementMode.Bottom;
         menu.IsOpen = true;
@@ -225,7 +226,7 @@ public partial class TimeWindow : Window
 
         _sortDirection = _sortedBy == property && _sortDirection == ListSortDirection.Ascending ? ListSortDirection.Descending : ListSortDirection.Ascending;
         _sortedBy = property;
-        var view = CollectionViewSource.GetDefaultView(DetailList.ItemsSource);
+        ICollectionView view = CollectionViewSource.GetDefaultView(DetailList.ItemsSource);
         view.SortDescriptions.Clear();
         view.SortDescriptions.Add(new SortDescription(property, _sortDirection));
     }

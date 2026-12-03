@@ -24,7 +24,7 @@ public class SubagentActivityReaderTests
     [Test]
     public void Running_CountsTranscriptsWrittenInTheLastTwoMinutes_AndNotWorkflowAgents()
     {
-        var now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = DateTimeOffset.UtcNow;
         Transcript("agent-a.jsonl", now.AddSeconds(-10));
         Transcript("agent-b.jsonl", now.AddSeconds(-90));
         Transcript("agent-c.jsonl", now.AddMinutes(-10));
@@ -36,7 +36,7 @@ public class SubagentActivityReaderTests
     [Test]
     public void Running_IsNothing_ForASessionWithNoSubagents()
     {
-        var reader = new SubagentActivityReader(_root);
+        SubagentActivityReader reader = new SubagentActivityReader(_root);
 
         Assert.That(reader.Running("someone-else", DateTimeOffset.UtcNow), Is.Zero);
         Assert.That(reader.Running(null, DateTimeOffset.UtcNow), Is.Zero);
@@ -44,7 +44,7 @@ public class SubagentActivityReaderTests
 
     private void Transcript(string name, DateTimeOffset written)
     {
-        var path = Path.Combine(_subagents, name);
+        string path = Path.Combine(_subagents, name);
         File.WriteAllText(path, "{}\n");
         File.SetLastWriteTimeUtc(path, written.UtcDateTime);
     }

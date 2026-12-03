@@ -11,10 +11,10 @@ public class StaleStartsTests
     [Test]
     public void Due_StopsAStartWhoseCardHasBeenIdleForEightHours_AtItsLastActivity()
     {
-        var marks = new[] { Start("s1", "alpha", 0) };
-        var intervals = new[] { Machine("alpha", 10, 70) };
+        WorkMark[] marks = new[] { Start("s1", "alpha", 0) };
+        AttentionInterval[] intervals = new[] { Machine("alpha", 10, 70) };
 
-        var due = StaleStarts.Due(marks, intervals, Nine.AddMinutes(70).AddHours(8));
+        IReadOnlyList<WorkMark> due = StaleStarts.Due(marks, intervals, Nine.AddMinutes(70).AddHours(8));
 
         Assert.That(due, Is.EqualTo(new[] { new WorkMark("s1", "alpha", WorkMarkKind.Stop, null, StaleStarts.Summary, Nine.AddMinutes(70)) }));
     }
@@ -22,7 +22,7 @@ public class StaleStartsTests
     [Test]
     public void Due_LeavesAStartAlone_BeforeEightHours()
     {
-        var due = StaleStarts.Due([Start("s1", "alpha", 0)], [Machine("alpha", 10, 70)], Nine.AddMinutes(70).AddHours(7));
+        IReadOnlyList<WorkMark> due = StaleStarts.Due([Start("s1", "alpha", 0)], [Machine("alpha", 10, 70)], Nine.AddMinutes(70).AddHours(7));
 
         Assert.That(due, Is.Empty);
     }
@@ -30,7 +30,7 @@ public class StaleStartsTests
     [Test]
     public void Due_DatesAStartWithNoTimeAfterIt_AtTheStart()
     {
-        var due = StaleStarts.Due([Start("s1", "alpha", 0)], [Machine("alpha", -60, -30)], Nine.AddHours(9));
+        IReadOnlyList<WorkMark> due = StaleStarts.Due([Start("s1", "alpha", 0)], [Machine("alpha", -60, -30)], Nine.AddHours(9));
 
         Assert.That(due.Single().At, Is.EqualTo(Nine));
     }
@@ -38,7 +38,7 @@ public class StaleStartsTests
     [Test]
     public void Due_StopsNothingAlreadyStopped()
     {
-        var marks = new[] { Start("s1", "alpha", 0), new WorkMark("s1", "alpha", WorkMarkKind.Stop, null, StaleStarts.Summary, Nine) };
+        WorkMark[] marks = new[] { Start("s1", "alpha", 0), new WorkMark("s1", "alpha", WorkMarkKind.Stop, null, StaleStarts.Summary, Nine) };
 
         Assert.That(StaleStarts.Due(marks, [], Nine.AddDays(2)), Is.Empty, "a second sweep does not stop it again");
     }
@@ -46,9 +46,9 @@ public class StaleStartsTests
     [Test]
     public void Due_GoesBySession_SoAnotherSessionsNewerStartIsKept()
     {
-        var marks = new[] { Start("s1", "alpha", 0), Start("s2", "alpha", 9 * 60) };
+        WorkMark[] marks = new[] { Start("s1", "alpha", 0), Start("s2", "alpha", 9 * 60) };
 
-        var due = StaleStarts.Due(marks, [], Nine.AddHours(10));
+        IReadOnlyList<WorkMark> due = StaleStarts.Due(marks, [], Nine.AddHours(10));
 
         Assert.That(due.Select(stop => stop.SessionId), Is.EqualTo(new[] { "s1" }));
     }

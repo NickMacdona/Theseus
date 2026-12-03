@@ -12,7 +12,7 @@ public class ProcessLauncherEnvironmentTests
     [Test]
     public void AVariableInTheRequest_IsSetOnTheChild()
     {
-        var request = new ProcessStartRequest(
+        ProcessStartRequest request = new ProcessStartRequest(
             Path.Combine(Environment.SystemDirectory, "cmd.exe"),
             ["/c", "exit %THESEUS_LAUNCH_PROBE%"],
             Path.GetTempPath())
@@ -20,7 +20,7 @@ public class ProcessLauncherEnvironmentTests
             Environment = new Dictionary<string, string> { ["THESEUS_LAUNCH_PROBE"] = "7" },
         };
 
-        using var handle = new ProcessLauncher().Start(request);
+        using IProcessHandle handle = new ProcessLauncher().Start(request);
 
         Assert.That(handle.WaitForExit(), Is.EqualTo(7), "the child read the variable and exited with it");
     }

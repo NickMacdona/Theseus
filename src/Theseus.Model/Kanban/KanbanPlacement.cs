@@ -33,14 +33,14 @@ public static class KanbanPlacement
             return KanbanColumn.Done;
         }
 
-        var named = saidNowAt ? IndexOf(stages, stage => stage.Stage == nowAt) : -1;
+        int named = saidNowAt ? IndexOf(stages, stage => stage.Stage == nowAt) : -1;
 
         if (named >= 0 && !StageNodeStates.IsFinished(stages[named].State))
         {
             return KanbanColumns.Of(stages[named].Stage);
         }
 
-        var first = IndexOf(stages, stage => !StageNodeStates.IsFinished(stage.State));
+        int first = IndexOf(stages, stage => !StageNodeStates.IsFinished(stage.State));
 
         return first >= 0 ? KanbanColumns.Of(stages[first].Stage) : KanbanColumn.Done;
     }
@@ -48,7 +48,7 @@ public static class KanbanPlacement
     private static int IndexOf(IReadOnlyList<(PipelineStage? Stage, StageNodeState State)> stages,
         Func<(PipelineStage? Stage, StageNodeState State), bool> matches)
     {
-        for (var index = 0; index < stages.Count; index++)
+        for (int index = 0; index < stages.Count; index++)
         {
             if (matches(stages[index]))
             {

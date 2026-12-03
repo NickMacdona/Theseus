@@ -33,17 +33,17 @@ public static class TranscriptModel
 
         try
         {
-            var length = new FileInfo(path).Length;
+            long length = new FileInfo(path).Length;
 
             lock (Gate)
             {
-                if (Known.TryGetValue(path, out var cached) && cached.Length == length)
+                if (Known.TryGetValue(path, out (long Length, string Model) cached) && cached.Length == length)
                 {
                     return cached.Model;
                 }
             }
 
-            var model = ModelName.Friendly(LastModel(path, length));
+            string model = ModelName.Friendly(LastModel(path, length));
 
             lock (Gate)
             {
@@ -63,7 +63,7 @@ public static class TranscriptModel
     /// <summary>The raw model id on the last real turn. Internal so the tail-then-fallback logic can be tested on a file of any shape.</summary>
     internal static string? LastModel(string path, long length)
     {
-        using var file = new FileStream(path, FileMode.Open, FileAccess.Read,
+        using FileStream file = new FileStream(path, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete);
 
         if (FromTail(file, length) is { } found)
@@ -79,17 +79,17 @@ public static class TranscriptModel
     /// <summary>The last real turn within the final half-megabyte, scanning lines from the end.</summary>
     private static string? FromTail(FileStream file, long length)
     {
-        var start = Math.Max(0, length - TailBytes);
-        var buffer = new byte[length - start];
+        long start = Math.Max(0, length - TailBytes);
+        byte[] buffer = new byte[length - start];
 
         file.Position = start;
         file.ReadExactly(buffer);
 
-        var text = Encoding.UTF8.GetString(buffer);
-        var lines = text.Split('\n');
+        string text = Encoding.UTF8.GetString(buffer);
+        string[] lines = text.Split('\n');
 
         // The first piece is a fragment when the window did not start on a line boundary.
-        for (var index = lines.Length - 1; index >= (start == 0 ? 0 : 1); index--)
+        for (int index = lines.Length - 1; index >= (start == 0 ? 0 : 1); index--)
         {
             if (ModelName.FromTranscriptLine(lines[index]) is { } model)
             {
@@ -102,7 +102,7 @@ public static class TranscriptModel
 
     private static string? FromWholeFile(FileStream file)
     {
-        using var reader = new StreamReader(file, Encoding.UTF8, leaveOpen: true);
+        using StreamReader reader = new StreamReader(file, Encoding.UTF8, leaveOpen: true);
         string? last = null;
 
         while (reader.ReadLine() is { } line)

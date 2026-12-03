@@ -35,10 +35,10 @@ public class ProjectTabWaitsDotLayoutTests
 
     private ListBoxItem LaidOutTab(int waits)
     {
-        var reading = WriteTheseus(_folder);
-        var view = ProjectViewModel.Build(reading, TheseusPieces(_folder), LinksOn([], []),
+        ProjectFileReading reading = WriteTheseus(_folder);
+        ProjectViewModel view = ProjectViewModel.Build(reading, TheseusPieces(_folder), LinksOn([], []),
             ProjectTabViewModel.For([reading], TheseusProject, _ => null, waitsOf: _ => waits), _views.Settings, _views.Actions);
-        var strip = new ProjectTabStrip { DataContext = new TabStripContext(view.Tabs), Width = 1400 };
+        ProjectTabStrip strip = new ProjectTabStrip { DataContext = new TabStripContext(view.Tabs), Width = 1400 };
 
         strip.Measure(new Size(1400, 60));
         strip.Arrange(new Rect(0, 0, 1400, 60));
@@ -50,8 +50,8 @@ public class ProjectTabWaitsDotLayoutTests
     [Test]
     public void ATabWithWaits_ShowsItsDot_AndIsNamedWithTheCount()
     {
-        var tab = LaidOutTab(3);
-        var dot = Descendants<Ellipse>(tab).Single(ellipse => ellipse.Name == "WaitsDot");
+        ListBoxItem tab = LaidOutTab(3);
+        Ellipse dot = Descendants<Ellipse>(tab).Single(ellipse => ellipse.Name == "WaitsDot");
 
         Assert.That(dot.Visibility, Is.EqualTo(Visibility.Visible));
         Assert.That(AutomationProperties.GetName(tab), Is.EqualTo("Theseus bootstrap, 3 waiting for you"));
@@ -60,23 +60,23 @@ public class ProjectTabWaitsDotLayoutTests
     [Test]
     public void ATabWithNoWaits_HidesItsDot()
     {
-        var tab = LaidOutTab(0);
+        ListBoxItem tab = LaidOutTab(0);
 
         Assert.That(Descendants<Ellipse>(tab).Single(ellipse => ellipse.Name == "WaitsDot").Visibility, Is.EqualTo(Visibility.Collapsed));
     }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

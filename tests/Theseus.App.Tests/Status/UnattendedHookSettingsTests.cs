@@ -16,8 +16,8 @@ public class UnattendedHookSettingsTests
     [Test]
     public void AnUnattendedCard_HasTheHookOnTheQuestionTool_AndOnStop_WithTheArgument()
     {
-        var hooks = JsonDocument.Parse(TheseusHookSettings.Json(Hook, unattended: true)).RootElement.GetProperty("hooks");
-        var command = $"\"{Hook}\" {UnattendedHook.Argument}";
+        JsonElement hooks = JsonDocument.Parse(TheseusHookSettings.Json(Hook, unattended: true)).RootElement.GetProperty("hooks");
+        string command = $"\"{Hook}\" {UnattendedHook.Argument}";
 
         Assert.Multiple(() =>
         {
@@ -34,7 +34,7 @@ public class UnattendedHookSettingsTests
     [Test]
     public void AnAttendedCard_HasNeither()
     {
-        var json = TheseusHookSettings.Json(Hook, unattended: false);
+        string json = TheseusHookSettings.Json(Hook, unattended: false);
 
         Assert.Multiple(() =>
         {

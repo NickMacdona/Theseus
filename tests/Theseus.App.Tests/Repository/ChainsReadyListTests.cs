@@ -13,7 +13,7 @@ namespace Theseus.Tests.Repository;
 
 /// <summary>
 /// The Chains panel's "Ready" list treats a long title as the tree does: it ends in "…" inside the panel, and the
-/// button still tells a screen reader what it does (links-tree-scrollbar question 3, Nigel 2026-11-19: option A).
+/// button still tells a screen reader what it does.
 /// Laid out under the Fluent theme, as the board does (P11).
 /// </summary>
 [TestFixture]
@@ -27,8 +27,8 @@ public class ChainsReadyListTests
     [Test]
     public void ALongTitle_EndsInAnEllipsisInsideThePanel()
     {
-        var list = LaidOut();
-        var title = Descendants<TextBlock>(list).First(text => text.Text == LongTitle);
+        ItemsControl list = LaidOut();
+        TextBlock title = Descendants<TextBlock>(list).First(text => text.Text == LongTitle);
 
         Assert.That(title.TextTrimming, Is.EqualTo(TextTrimming.CharacterEllipsis));
         Assert.That(title.TranslatePoint(new Point(title.ActualWidth, 0), list).X,
@@ -38,17 +38,17 @@ public class ChainsReadyListTests
     [Test]
     public void TheTitleButton_TellsAScreenReaderWhatItDoes()
     {
-        var button = Descendants<Button>(LaidOut()).First();
+        Button button = Descendants<Button>(LaidOut()).First();
 
         Assert.That(UIElementAutomationPeer.CreatePeerForElement(button).GetHelpText(), Is.EqualTo("Open this card's details"));
     }
 
     private static ItemsControl LaidOut()
     {
-        var node = new ChainNodeViewModel("long", LongTitle, "#C0392B", "Ready", IsReady: true, "waits on nothing",
+        ChainNodeViewModel node = new ChainNodeViewModel("long", LongTitle, "#C0392B", "Ready", IsReady: true, "waits on nothing",
             string.Empty, new Command(_ => { }));
 
-        var host = (Border)XamlReader.Parse(PanelMarkup());
+        Border host = (Border)XamlReader.Parse(PanelMarkup());
         host.DataContext = new Board(new Chains(new ObservableCollection<ChainNodeViewModel>([node])));
         host.Width = PanelContentWidth;
         host.Height = 600;
@@ -62,10 +62,10 @@ public class ChainsReadyListTests
     // The Ready list exactly as MainWindow.xaml has it, inside a scroll viewer with the panel's attributes.
     private static string PanelMarkup()
     {
-        var window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
-        var list = window.Descendants(Presentation + "ItemsControl")
+        XDocument window = XDocument.Load(Path.Combine(new SourceTree().App, "MainWindow.xaml"));
+        XElement list = window.Descendants(Presentation + "ItemsControl")
             .Single(element => (string?)element.Attribute("ItemsSource") == "{Binding Chains.ShownReady}");
-        var panelScroller = list.Ancestors(Presentation + "ScrollViewer").First();
+        XElement panelScroller = list.Ancestors(Presentation + "ScrollViewer").First();
         const string converters = "clr-namespace:Theseus.App.Converters;assembly=Theseus";
 
         return new XElement(Presentation + "Border",
@@ -94,16 +94,16 @@ public class ChainsReadyListTests
     private static IEnumerable<T> Descendants<T>(DependencyObject root)
         where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var deeper in Descendants<T>(child))
+            foreach (T deeper in Descendants<T>(child))
             {
                 yield return deeper;
             }

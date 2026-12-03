@@ -4,7 +4,7 @@ namespace Theseus.Tests.Resources;
 
 /// <summary>
 /// Which PDH statuses cost one sample and which stop the reader. A warning-level status (0x8xxxxxxx) is about one
-/// calculation: PDH_CALC_NEGATIVE_DENOMINATOR was seen in 4 of 300 back-to-back reads on 2026-11-19.
+/// calculation: PDH_CALC_NEGATIVE_DENOMINATOR was seen in 4 of 300 back-to-back reads.
 /// </summary>
 [TestFixture]
 public class PdhStatusTests

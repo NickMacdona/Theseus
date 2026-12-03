@@ -30,8 +30,8 @@ public class SpecWindowTests
     [Test]
     public void ItIsTitledWithThePieceOfWorkAndItsVersion_AndDrawsTheSpec()
     {
-        var spec = Write("# Spec\n\nIt reads.");
-        var window = new SpecWindow(Model(spec, out _));
+        SpecAtGate spec = Write("# Spec\n\nIt reads.");
+        SpecWindow window = new SpecWindow(Model(spec, out _));
 
         Assert.That(window.Title, Is.EqualTo($"Spec of pr5 in theseus, version {spec.ShortVersion}"));
         Assert.That(new TextRange(window.PreviewView.Document.ContentStart, window.PreviewView.Document.ContentEnd).Text, Does.Contain("It reads."));
@@ -46,8 +46,8 @@ public class SpecWindowTests
     [Test]
     public void Accept_AcceptsTheVersionOnScreen()
     {
-        var spec = Write("v1");
-        var model = Model(spec, out var accepted);
+        SpecAtGate spec = Write("v1");
+        SpecWindowViewModel model = Model(spec, out List<SpecAtGate>? accepted);
 
         model.AcceptCommand.Execute(null);
 
@@ -58,9 +58,9 @@ public class SpecWindowTests
     [Test]
     public void ASpecChangedSinceItWasDrawn_SaysSo_IsDrawnAgain_AndIsNotAccepted()
     {
-        var spec = Write("v1");
-        var model = Model(spec, out var accepted);
-        var redrawn = 0;
+        SpecAtGate spec = Write("v1");
+        SpecWindowViewModel model = Model(spec, out List<SpecAtGate>? accepted);
+        int redrawn = 0;
         model.Redrawn += (_, _) => redrawn++;
         File.WriteAllText(spec.FilePath!, "v2");
 
@@ -78,8 +78,8 @@ public class SpecWindowTests
     [Test]
     public void TheFileChanging_RedrawsIt_AndSaysSo()
     {
-        var spec = Write("v1");
-        var model = Model(spec, out _);
+        SpecAtGate spec = Write("v1");
+        SpecWindowViewModel model = Model(spec, out _);
         File.WriteAllText(spec.FilePath!, "v2");
 
         model.Refresh();
@@ -91,8 +91,8 @@ public class SpecWindowTests
     [Test]
     public void AlreadyAcceptedAtThisVersion_AcceptIsDisabled_WithTheReason()
     {
-        var spec = Write("v1");
-        var model = Model(spec, out _, whyNot: shown => shown.ContentHash == spec.ContentHash ? "Version accepted already" : null);
+        SpecAtGate spec = Write("v1");
+        SpecWindowViewModel model = Model(spec, out _, whyNot: shown => shown.ContentHash == spec.ContentHash ? "Version accepted already" : null);
 
         Assert.That((model.CanAccept, model.AcceptCommand.CanExecute(null), model.AcceptToolTip), Is.EqualTo((false, false, "Version accepted already")));
 
@@ -105,9 +105,9 @@ public class SpecWindowTests
     [Test]
     public void AlreadyAccepted_ByTheRealStore_SaysWhenAndIsDisabled()
     {
-        var spec = Write("v1");
-        var store = new SpecAcceptanceStore(Path.Combine(_folder, "acceptances.json"));
-        var model = new SpecWindowViewModel(spec, shown => shown.ReadAgain(), store.WhyNotAccept,
+        SpecAtGate spec = Write("v1");
+        SpecAcceptanceStore store = new SpecAcceptanceStore(Path.Combine(_folder, "acceptances.json"));
+        SpecWindowViewModel model = new SpecWindowViewModel(spec, shown => shown.ReadAgain(), store.WhyNotAccept,
             shown => store.AcceptIfConfirmed(shown, _ => true, DateTimeOffset.UtcNow), _ => { });
 
         model.AcceptCommand.Execute(null);
@@ -119,8 +119,8 @@ public class SpecWindowTests
     [Test]
     public void ASpecGoneFromDisk_CannotBeAccepted()
     {
-        var spec = Write("v1");
-        var model = Model(spec, out var accepted);
+        SpecAtGate spec = Write("v1");
+        SpecWindowViewModel model = Model(spec, out List<SpecAtGate>? accepted);
         File.Delete(spec.FilePath!);
 
         model.Refresh();
@@ -133,7 +133,7 @@ public class SpecWindowTests
     [Test]
     public void EnterAndF3_FindTheNextMatch_AndCtrlFComesBackToTheSearch_FromTheKeys()
     {
-        var window = new SpecWindow(Model(Write("alpha **beta** alpha"), out _)) { Left = -20000, Top = -20000, ShowActivated = false, ShowInTaskbar = false };
+        SpecWindow window = new SpecWindow(Model(Write("alpha **beta** alpha"), out _)) { Left = -20000, Top = -20000, ShowActivated = false, ShowInTaskbar = false };
         window.Show();
 
         try
@@ -142,9 +142,9 @@ public class SpecWindowTests
             window.Model.Search = "ALPHA";
 
             Press(window.SearchBox, Key.Enter);
-            var first = window.SourceView.SelectionStart;
+            int first = window.SourceView.SelectionStart;
             Press(window.SearchBox, Key.Enter);
-            var second = window.SourceView.SelectionStart;
+            int second = window.SourceView.SelectionStart;
             Press(window.SearchBox, Key.F3);
 
             Assert.That((first, second, window.SourceView.SelectionStart, window.FindResult.Text), Is.EqualTo((0, 15, 0, "2 matches")));
@@ -169,8 +169,8 @@ public class SpecWindowTests
     // A key pressed on an element of a shown window, through the window's preview and the element's own handlers.
     private static void Press(UIElement target, Key key, ModifierKeys modifiers = ModifierKeys.None)
     {
-        var source = PresentationSource.FromVisual(target)!;
-        var preview = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, key)
+        PresentationSource source = PresentationSource.FromVisual(target)!;
+        KeyEventArgs preview = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, key)
         {
             RoutedEvent = UIElement.PreviewKeyDownEvent,
         };
@@ -203,7 +203,7 @@ public class SpecWindowTests
 
     private static SpecWindowViewModel Model(SpecAtGate spec, out List<SpecAtGate> accepted, Func<SpecAtGate, string?>? whyNot = null)
     {
-        var taken = new List<SpecAtGate>();
+        List<SpecAtGate> taken = new List<SpecAtGate>();
         accepted = taken;
 
         return new SpecWindowViewModel(spec, shown => shown.ReadAgain(), whyNot ?? (_ => null), shown =>

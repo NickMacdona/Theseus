@@ -9,7 +9,7 @@ namespace Theseus.Tests.Windows;
 
 /// <summary>
 /// The mouse wheel and a touchpad's two-finger scroll move the Chains panel wherever the pointer is over it
-/// (Nigel, 2026-11-25: two-finger scrolling on his laptop did not scroll the panel). The tree first sat in the panel's
+/// . The tree first sat in the panel's
 /// scroll viewer with a scroll viewer of its own that had nowhere to scroll and still marked every wheel event handled.
 /// Since the tree was virtualised it scrolls itself, and what waits above it scrolls apart. A precision touchpad sends
 /// its scroll as many small wheel steps, so a step smaller than a mouse notch has to move each of them too.
@@ -24,8 +24,8 @@ public class ChainsPanelWheelTests
     public void TheWheelOverATreeRow_ScrollsThePanel() =>
         MainWindowFixture.Run((window, shell) =>
         {
-            var panel = OpenWithLongChains(window, shell);
-            var row = MainWindowFixtureTests.Descendants<TreeViewItem>((DependencyObject)window.FindName("ChainsTree")).First();
+            ScrollViewer panel = OpenWithLongChains(window, shell);
+            TreeViewItem row = MainWindowFixtureTests.Descendants<TreeViewItem>((DependencyObject)window.FindName("ChainsTree")).First();
 
             Turn(row, -Notch);
             panel.UpdateLayout();
@@ -38,11 +38,11 @@ public class ChainsPanelWheelTests
         MainWindowFixture.Run((window, shell) =>
         {
             OpenWithLongChains(window, shell);
-            var top = (ScrollViewer)window.FindName("ChainsTop");
+            ScrollViewer top = (ScrollViewer)window.FindName("ChainsTop");
             top.MaxHeight = 12;
             top.UpdateLayout();
             Assume.That(top.ScrollableHeight, Is.GreaterThan(0), "the area above the tree overflows");
-            var heading = MainWindowFixtureTests.Descendants<TextBlock>(top).First(text => text.Text == "Chains");
+            TextBlock heading = MainWindowFixtureTests.Descendants<TextBlock>(top).First(text => text.Text == "Chains");
 
             Turn(heading, -12);
             top.UpdateLayout();
@@ -54,16 +54,16 @@ public class ChainsPanelWheelTests
     public void ATouchpadsSmallSteps_ScrollThePanelByWhatTheyAddUpTo() =>
         MainWindowFixture.Run((window, shell) =>
         {
-            var panel = OpenWithLongChains(window, shell);
-            var row = MainWindowFixtureTests.Descendants<TreeViewItem>((DependencyObject)window.FindName("ChainsTree")).First();
+            ScrollViewer panel = OpenWithLongChains(window, shell);
+            TreeViewItem row = MainWindowFixtureTests.Descendants<TreeViewItem>((DependencyObject)window.FindName("ChainsTree")).First();
 
-            for (var step = 0; step < 10; step++)
+            for (int step = 0; step < 10; step++)
             {
                 Turn(row, -12);
             }
 
             panel.UpdateLayout();
-            var afterSmallSteps = panel.VerticalOffset;
+            double afterSmallSteps = panel.VerticalOffset;
 
             panel.ScrollToTop();
             panel.UpdateLayout();
@@ -79,13 +79,13 @@ public class ChainsPanelWheelTests
     public void TheWheelBackUp_ScrollsThePanelBackUp() =>
         MainWindowFixture.Run((window, shell) =>
         {
-            var panel = OpenWithLongChains(window, shell);
-            var row = MainWindowFixtureTests.Descendants<TreeViewItem>((DependencyObject)window.FindName("ChainsTree")).First();
+            ScrollViewer panel = OpenWithLongChains(window, shell);
+            TreeViewItem row = MainWindowFixtureTests.Descendants<TreeViewItem>((DependencyObject)window.FindName("ChainsTree")).First();
 
             Turn(row, -Notch);
             Turn(row, -Notch);
             panel.UpdateLayout();
-            var down = panel.VerticalOffset;
+            double down = panel.VerticalOffset;
             Turn(row, Notch);
             panel.UpdateLayout();
 
@@ -95,22 +95,22 @@ public class ChainsPanelWheelTests
     // The panel, shown with more chains than fit, and its scroll viewer, laid out at the window's default size.
     private static ScrollViewer OpenWithLongChains(MainWindow window, FakeShell shell)
     {
-        for (var chain = 0; chain < 40; chain++)
+        for (int chain = 0; chain < 40; chain++)
         {
-            var root = Node($"Chain {chain}");
+            ChainNodeViewModel root = Node($"Chain {chain}");
             root.Children.Add(Node($"Chain {chain} follow-on"));
             shell.Chains.Roots.Add(root);
         }
 
-        var pane = (FrameworkElement)window.FindName("ChainsPane");
+        FrameworkElement pane = (FrameworkElement)window.FindName("ChainsPane");
         pane.Visibility = Visibility.Visible;
 
-        var content = (FrameworkElement)window.Content;
+        FrameworkElement content = (FrameworkElement)window.Content;
         content.Measure(new Size(1400, 760));
         content.Arrange(new Rect(0, 0, 1400, 760));
         content.UpdateLayout();
 
-        var panel = MainWindowFixtureTests.Descendants<ScrollViewer>((DependencyObject)window.FindName("ChainsTree")).First();
+        ScrollViewer panel = MainWindowFixtureTests.Descendants<ScrollViewer>((DependencyObject)window.FindName("ChainsTree")).First();
         Assert.That(panel.ScrollableHeight, Is.GreaterThan(Notch * 2), "the chains do not overflow the tree, so nothing can scroll");
 
         return panel;
@@ -120,7 +120,7 @@ public class ChainsPanelWheelTests
     // bubbling event, both from the element under the pointer.
     private static void Turn(UIElement under, int delta)
     {
-        var preview = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
+        MouseWheelEventArgs preview = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
         under.RaiseEvent(preview);
 
         if (preview.Handled)

@@ -27,7 +27,7 @@ public class CoreClampSettingsTests
     [Test]
     public void TheDefaults_AreTheProvisionalOnesFromTheSpec()
     {
-        var settings = new CoreClampSettings();
+        CoreClampSettings settings = new CoreClampSettings();
 
         Assert.That(settings.ParkedShare, Is.EqualTo(0.5));
         Assert.That(settings.RunningBusyPercent, Is.EqualTo(90));
@@ -37,9 +37,9 @@ public class CoreClampSettingsTests
     [Test]
     public void ASettingsFileWritten_BeforeTheWarningExisted_ReadsTheDefaults()
     {
-        var store = new SettingsStore(Path.Combine(_directory, "settings.json"));
+        SettingsStore store = new SettingsStore(Path.Combine(_directory, "settings.json"));
         store.Write(TheseusSettings.Default);
-        var text = File.ReadAllText(Path.Combine(_directory, "settings.json"));
+        string text = File.ReadAllText(Path.Combine(_directory, "settings.json"));
         File.WriteAllText(Path.Combine(_directory, "settings.json"),
             System.Text.RegularExpressions.Regex.Replace(text, @",\s*""coreClamp""\s*:\s*\{[^}]*\}", string.Empty));
 
@@ -49,8 +49,8 @@ public class CoreClampSettingsTests
     [Test]
     public void FiguresWrittenToTheSettingsFile_AreRead()
     {
-        var store = new SettingsStore(Path.Combine(_directory, "settings.json"));
-        var tuned = new CoreClampSettings { ParkedShare = 0.75, RunningBusyPercent = 95, HeldSamples = 6 };
+        SettingsStore store = new SettingsStore(Path.Combine(_directory, "settings.json"));
+        CoreClampSettings tuned = new CoreClampSettings { ParkedShare = 0.75, RunningBusyPercent = 95, HeldSamples = 6 };
 
         store.Write(TheseusSettings.Default with { CoreClamp = tuned });
 

@@ -1,7 +1,7 @@
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// Which projects the owner set unattended (2.4 W2; Nigel, 2026-11-26): a project is unattended only while Theseus's
+/// Which projects the owner set unattended: a project is unattended only while Theseus's
 /// settings name it, which only the owner's Project properties write. Folder names compare as Windows compares them.
 /// </summary>
 public static class UnattendedProjects
@@ -20,7 +20,7 @@ public static class UnattendedProjects
         ArgumentNullException.ThrowIfNull(unattended);
         ArgumentException.ThrowIfNullOrWhiteSpace(project);
 
-        var others = unattended.Where(name => !string.Equals(name, project, StringComparison.OrdinalIgnoreCase));
+        IEnumerable<string> others = unattended.Where(name => !string.Equals(name, project, StringComparison.OrdinalIgnoreCase));
 
         return on ? [.. others, project] : [.. others];
     }

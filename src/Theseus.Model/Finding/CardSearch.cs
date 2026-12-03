@@ -12,7 +12,7 @@ public static class CardSearch
         ArgumentNullException.ThrowIfNull(words);
         ArgumentNullException.ThrowIfNull(card);
 
-        var fields = card.Fields.ToList();
+        List<string> fields = card.Fields.ToList();
 
         return words.All(word => fields.Any(text => text.Contains(word, StringComparison.OrdinalIgnoreCase)));
     }
@@ -27,19 +27,19 @@ public static class CardSearch
             return [];
         }
 
-        var covered = new bool[text.Length];
+        bool[] covered = new bool[text.Length];
 
-        foreach (var word in words.Where(word => word.Length > 0))
+        foreach (string? word in words.Where(word => word.Length > 0))
         {
-            for (var at = text.IndexOf(word, StringComparison.OrdinalIgnoreCase); at >= 0;
+            for (int at = text.IndexOf(word, StringComparison.OrdinalIgnoreCase); at >= 0;
                  at = at + 1 < text.Length ? text.IndexOf(word, at + 1, StringComparison.OrdinalIgnoreCase) : -1)
             {
                 Array.Fill(covered, true, at, word.Length);
             }
         }
 
-        var spans = new List<TextSpan>();
-        var index = 0;
+        List<TextSpan> spans = new List<TextSpan>();
+        int index = 0;
 
         while (index < text.Length)
         {
@@ -49,7 +49,7 @@ public static class CardSearch
                 continue;
             }
 
-            var start = index;
+            int start = index;
 
             while (index < text.Length && covered[index])
             {

@@ -13,10 +13,10 @@ public class GitHubStatusClientTests
     [Test]
     public async Task Read_AsksForTheOpenPullRequestsThenTheNewestRuns_WithNoCredential()
     {
-        var handler = new ScriptedHandler(_ => Ok(GitHubJson.Pulls()), _ => Ok(GitHubJson.Runs()));
-        using var client = Client(handler);
+        ScriptedHandler handler = new ScriptedHandler(_ => Ok(GitHubJson.Pulls()), _ => Ok(GitHubJson.Runs()));
+        using GitHubStatusClient client = Client(handler);
 
-        var read = await client.ReadAsync(Repo, CancellationToken.None);
+        GitHubRead read = await client.ReadAsync(Repo, CancellationToken.None);
 
         Assert.That(read.Reading.Kind, Is.EqualTo(RepoReadingKind.Read));
         Assert.That(handler.Sent.Select(request => request.RequestUri!.AbsoluteUri), Is.EqualTo(new[]
@@ -32,15 +32,15 @@ public class GitHubStatusClientTests
     [Test]
     public async Task ASecondRead_IsConditional_AndA304ReusesTheListAlreadyRead()
     {
-        var handler = new ScriptedHandler(
+        ScriptedHandler handler = new ScriptedHandler(
             _ => Ok(GitHubJson.Pulls(GitHubJson.Pull(41, "feature")), "\"p1\""),
             _ => Ok(GitHubJson.Runs(GitHubJson.Run(1, "feature", "completed", "success", "2026-11-24T21:00:00Z")), "\"r1\""),
             _ => new HttpResponseMessage(HttpStatusCode.NotModified),
             _ => new HttpResponseMessage(HttpStatusCode.NotModified));
-        using var client = Client(handler);
+        using GitHubStatusClient client = Client(handler);
 
         await client.ReadAsync(Repo, CancellationToken.None);
-        var again = await client.ReadAsync(Repo, CancellationToken.None);
+        GitHubRead again = await client.ReadAsync(Repo, CancellationToken.None);
 
         Assert.That(handler.Sent[2].Headers.IfNoneMatch.Single().Tag, Is.EqualTo("\"p1\""));
         Assert.That(handler.Sent[3].Headers.IfNoneMatch.Single().Tag, Is.EqualTo("\"r1\""));
@@ -52,10 +52,10 @@ public class GitHubStatusClientTests
     [Test]
     public async Task TheBudget_IsTakenFromTheHeaders()
     {
-        var handler = new ScriptedHandler(_ => Ok(GitHubJson.Pulls(), remaining: 41), _ => Ok(GitHubJson.Runs(), remaining: 40));
-        using var client = Client(handler);
+        ScriptedHandler handler = new ScriptedHandler(_ => Ok(GitHubJson.Pulls(), remaining: 41), _ => Ok(GitHubJson.Runs(), remaining: 40));
+        using GitHubStatusClient client = Client(handler);
 
-        var read = await client.ReadAsync(Repo, CancellationToken.None);
+        GitHubRead read = await client.ReadAsync(Repo, CancellationToken.None);
 
         Assert.That(read.Budget, Is.EqualTo(new GitHubBudget(60, 40, DateTimeOffset.FromUnixTimeSeconds(1795561990))));
     }
@@ -64,10 +64,10 @@ public class GitHubStatusClientTests
     [TestCase(HttpStatusCode.TooManyRequests)]
     public async Task ALimitUsedUp_IsLimited_WithItsReset_AndMakesNoSecondCall(HttpStatusCode status)
     {
-        var handler = new ScriptedHandler(_ => WithBudget(new HttpResponseMessage(status), 0));
-        using var client = Client(handler);
+        ScriptedHandler handler = new ScriptedHandler(_ => WithBudget(new HttpResponseMessage(status), 0));
+        using GitHubStatusClient client = Client(handler);
 
-        var read = await client.ReadAsync(Repo, CancellationToken.None);
+        GitHubRead read = await client.ReadAsync(Repo, CancellationToken.None);
 
         Assert.That(read.Reading.Kind, Is.EqualTo(RepoReadingKind.Limited));
         Assert.That(read.Reading.LimitResetsAt, Is.EqualTo(DateTimeOffset.FromUnixTimeSeconds(1795561990)));
@@ -77,10 +77,10 @@ public class GitHubStatusClientTests
     [Test]
     public async Task ATooManyRequestsWithoutHeaders_WaitsAMinute()
     {
-        var handler = new ScriptedHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
-        using var client = Client(handler);
+        ScriptedHandler handler = new ScriptedHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
+        using GitHubStatusClient client = Client(handler);
 
-        var read = await client.ReadAsync(Repo, CancellationToken.None);
+        GitHubRead read = await client.ReadAsync(Repo, CancellationToken.None);
 
         Assert.That(read.Reading.Kind, Is.EqualTo(RepoReadingKind.Limited));
         Assert.That(read.Reading.LimitResetsAt, Is.EqualTo(Now.AddMinutes(1)));
@@ -89,16 +89,16 @@ public class GitHubStatusClientTests
     [Test]
     public async Task ASecondaryLimit_WaitsAsLongAsRetryAfterSays()
     {
-        var handler = new ScriptedHandler(_ =>
+        ScriptedHandler handler = new ScriptedHandler(_ =>
         {
-            var response = WithBudget(new HttpResponseMessage(HttpStatusCode.Forbidden), 30);
+            HttpResponseMessage response = WithBudget(new HttpResponseMessage(HttpStatusCode.Forbidden), 30);
             response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(90));
 
             return response;
         });
-        using var client = Client(handler);
+        using GitHubStatusClient client = Client(handler);
 
-        var read = await client.ReadAsync(Repo, CancellationToken.None);
+        GitHubRead read = await client.ReadAsync(Repo, CancellationToken.None);
 
         Assert.That(read.Reading.Kind, Is.EqualTo(RepoReadingKind.Limited));
         Assert.That(read.Reading.LimitResetsAt, Is.EqualTo(Now.AddSeconds(90)));
@@ -107,10 +107,10 @@ public class GitHubStatusClientTests
     [Test]
     public async Task AForbiddenWithCallsLeft_IsAFailure_NotTheLimit()
     {
-        var handler = new ScriptedHandler(_ => WithBudget(new HttpResponseMessage(HttpStatusCode.Forbidden), 30));
-        using var client = Client(handler);
+        ScriptedHandler handler = new ScriptedHandler(_ => WithBudget(new HttpResponseMessage(HttpStatusCode.Forbidden), 30));
+        using GitHubStatusClient client = Client(handler);
 
-        var read = await client.ReadAsync(Repo, CancellationToken.None);
+        GitHubRead read = await client.ReadAsync(Repo, CancellationToken.None);
 
         Assert.That(read.Reading.Kind, Is.EqualTo(RepoReadingKind.Failed));
     }
@@ -118,10 +118,10 @@ public class GitHubStatusClientTests
     [Test]
     public async Task NotFound_IsNotShown()
     {
-        var handler = new ScriptedHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-        using var client = Client(handler);
+        ScriptedHandler handler = new ScriptedHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+        using GitHubStatusClient client = Client(handler);
 
-        var read = await client.ReadAsync(Repo, CancellationToken.None);
+        GitHubRead read = await client.ReadAsync(Repo, CancellationToken.None);
 
         Assert.That(read.Reading.Kind, Is.EqualTo(RepoReadingKind.NotShown));
     }
@@ -129,10 +129,10 @@ public class GitHubStatusClientTests
     [Test]
     public async Task AFailureOnTheRunList_IsAFailure_NotAHalfReading()
     {
-        var handler = new ScriptedHandler(_ => Ok(GitHubJson.Pulls()), _ => new HttpResponseMessage(HttpStatusCode.BadGateway));
-        using var client = Client(handler);
+        ScriptedHandler handler = new ScriptedHandler(_ => Ok(GitHubJson.Pulls()), _ => new HttpResponseMessage(HttpStatusCode.BadGateway));
+        using GitHubStatusClient client = Client(handler);
 
-        var read = await client.ReadAsync(Repo, CancellationToken.None);
+        GitHubRead read = await client.ReadAsync(Repo, CancellationToken.None);
 
         Assert.That(read.Reading.Kind, Is.EqualTo(RepoReadingKind.Failed));
         Assert.That(read.Reading.PullRequests, Is.Empty);
@@ -141,10 +141,10 @@ public class GitHubStatusClientTests
     [Test]
     public async Task AnUnreachableGitHub_IsAFailure()
     {
-        var handler = new ScriptedHandler(_ => throw new HttpRequestException("no route"));
-        using var client = Client(handler);
+        ScriptedHandler handler = new ScriptedHandler(_ => throw new HttpRequestException("no route"));
+        using GitHubStatusClient client = Client(handler);
 
-        var read = await client.ReadAsync(Repo, CancellationToken.None);
+        GitHubRead read = await client.ReadAsync(Repo, CancellationToken.None);
 
         Assert.That(read.Reading.Kind, Is.EqualTo(RepoReadingKind.Failed));
         Assert.That(read.Reading.At, Is.EqualTo(Now));
@@ -154,7 +154,7 @@ public class GitHubStatusClientTests
 
     private static HttpResponseMessage Ok(string body, string? etag = null, int remaining = 50)
     {
-        var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
+        HttpResponseMessage response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
 
         if (etag is not null)
         {

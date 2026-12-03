@@ -8,7 +8,7 @@ public class HeadlessQueueTests
     [Test]
     public void RunsUpToTheCap_StartAtOnce_AndTheRestQueueInOrder()
     {
-        var queue = new HeadlessQueue(2);
+        HeadlessQueue queue = new HeadlessQueue(2);
 
         Assert.That(queue.Enter("a"), Is.Null);
         Assert.That(queue.Enter("b"), Is.Null);
@@ -20,7 +20,7 @@ public class HeadlessQueueTests
     [Test]
     public void WhenARunEnds_TheFirstQueuedTakesItsSlot()
     {
-        var queue = new HeadlessQueue(1);
+        HeadlessQueue queue = new HeadlessQueue(1);
         queue.Enter("a");
         queue.Enter("b");
         queue.Enter("c");
@@ -34,7 +34,7 @@ public class HeadlessQueueTests
     [Test]
     public void ACardIsNeverQueuedTwice()
     {
-        var queue = new HeadlessQueue(1);
+        HeadlessQueue queue = new HeadlessQueue(1);
         queue.Enter("a");
         queue.Enter("b");
         queue.Enter("b");
@@ -45,7 +45,7 @@ public class HeadlessQueueTests
     [Test]
     public void ANewcomer_DoesNotJumpTheQueue_WhenASlotHasJustFreed()
     {
-        var queue = new HeadlessQueue(1);
+        HeadlessQueue queue = new HeadlessQueue(1);
         queue.Enter("a");
         queue.Enter("b");
         queue.Leave("a");

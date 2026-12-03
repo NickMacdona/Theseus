@@ -30,9 +30,9 @@ public static class RestartCost
             return string.Empty;
         }
 
-        var share = (double)tailBytes / totalBytes;
+        double share = (double)tailBytes / totalBytes;
 
-        var how = share switch
+        string how = share switch
         {
             >= 0.9 => "nearly all",
             >= 0.6 => "most",
@@ -47,7 +47,7 @@ public static class RestartCost
     /// <summary>What the button says about itself before it is pressed.</summary>
     public static string Tooltip(long tailBytes, long totalBytes)
     {
-        var cost = Describe(tailBytes, totalBytes);
+        string cost = Describe(tailBytes, totalBytes);
 
         return cost.Length == 0
             ? "Resume this session where it left off."

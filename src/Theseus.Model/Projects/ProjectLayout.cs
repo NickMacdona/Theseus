@@ -35,10 +35,10 @@ public sealed record ProjectLayout(
         ArgumentNullException.ThrowIfNull(stageOf);
         ArgumentNullException.ThrowIfNull(hasEnded);
 
-        var members = cards
+        List<Workstream> members = cards
             .Where(card => !card.IsArchived && string.Equals(card.Project, file.Name, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        var listed = file.Workstreams.Select(row => row.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> listed = file.Workstreams.Select(row => row.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         List<string> Holders(string slug, bool verifiers) =>
         [
@@ -49,23 +49,23 @@ public sealed record ProjectLayout(
                 .Select(card => card.Key),
         ];
 
-        var withCards = file.Workstreams
+        HashSet<string> withCards = file.Workstreams
             .Where(row => Holders(row.Slug, verifiers: false).Count > 0)
             .Select(row => row.Workstream)
             .ToHashSet(StringComparer.Ordinal);
 
-        var objectives = file.Objectives.Select(objective => new ObjectiveLayout(objective, [
+        List<ObjectiveLayout> objectives = file.Objectives.Select(objective => new ObjectiveLayout(objective, [
             .. objective.Workstreams.Select(row =>
             {
-                var holders = Holders(row.Slug, verifiers: false);
+                List<string> holders = Holders(row.Slug, verifiers: false);
 
                 return new SlugEntry(row, stageOf(objective, row), holders, Holders(row.Slug, verifiers: true),
                     holders.Count == 0 && withCards.Contains(row.Workstream));
             }),
         ])).ToList();
 
-        var noSlug = members.Where(card => string.IsNullOrWhiteSpace(card.Slug)).Select(card => card.Key).ToList();
-        var unlisted = members
+        List<string> noSlug = members.Where(card => string.IsNullOrWhiteSpace(card.Slug)).Select(card => card.Key).ToList();
+        List<string> unlisted = members
             .Where(card => !string.IsNullOrWhiteSpace(card.Slug) && !listed.Contains(card.Slug!))
             .Where(card => !(card.Role == WorkstreamRole.Verifier && hasEnded(card)))
             .Select(card => card.Key)

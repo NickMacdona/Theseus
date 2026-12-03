@@ -12,7 +12,7 @@ public class DutyCadenceTests
     [Test]
     public void Every_CountsFromWhenItWasSet()
     {
-        var cadence = DutyCadence.Every(TimeSpan.FromHours(2));
+        DutyCadence cadence = DutyCadence.Every(TimeSpan.FromHours(2));
 
         Assert.Multiple(() =>
         {
@@ -25,9 +25,9 @@ public class DutyCadenceTests
     [Test]
     public void At_GivesTheNextSetTime_OnAChosenDay()
     {
-        var cadence = DutyCadence.At([new TimeOnly(7, 0), new TimeOnly(13, 0)], [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday]);
-        var tuesdayEvening = new DateTimeOffset(2026, 11, 24, 21, 30, 0, TimeSpan.Zero);
-        var fridayAfternoon = new DateTimeOffset(2026, 11, 27, 14, 0, 0, TimeSpan.Zero);
+        DutyCadence cadence = DutyCadence.At([new TimeOnly(7, 0), new TimeOnly(13, 0)], [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday]);
+        DateTimeOffset tuesdayEvening = new DateTimeOffset(2026, 11, 24, 21, 30, 0, TimeSpan.Zero);
+        DateTimeOffset fridayAfternoon = new DateTimeOffset(2026, 11, 27, 14, 0, 0, TimeSpan.Zero);
 
         Assert.Multiple(() =>
         {
@@ -40,7 +40,7 @@ public class DutyCadenceTests
     [Test]
     public void CountBetween_CountsTheDueTimesMissed()
     {
-        var cadence = DutyCadence.Every(TimeSpan.FromMinutes(20));
+        DutyCadence cadence = DutyCadence.Every(TimeSpan.FromMinutes(20));
 
         Assert.That(cadence.CountBetween(SetAt, SetAt.AddMinutes(20), SetAt.AddMinutes(100), Utc), Is.EqualTo(4));
     }
@@ -59,8 +59,8 @@ public class DutyCadenceTests
     [Test]
     public void Equality_IsByValue_ListsIncluded()
     {
-        var first = DutyCadence.At([new TimeOnly(7, 0)], [DayOfWeek.Monday]);
-        var second = DutyCadence.At([new TimeOnly(7, 0)], [DayOfWeek.Monday]);
+        DutyCadence first = DutyCadence.At([new TimeOnly(7, 0)], [DayOfWeek.Monday]);
+        DutyCadence second = DutyCadence.At([new TimeOnly(7, 0)], [DayOfWeek.Monday]);
 
         Assert.That(first, Is.EqualTo(second));
     }

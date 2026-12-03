@@ -23,7 +23,7 @@ public static class StaleStarts
         ArgumentNullException.ThrowIfNull(marks);
         ArgumentNullException.ThrowIfNull(intervals);
 
-        var open = marks
+        List<WorkMark> open = marks
             .GroupBy(mark => mark.SessionId, StringComparer.OrdinalIgnoreCase)
             .Select(session => session.Last())
             .Where(mark => mark is { Kind: WorkMarkKind.Start })
@@ -34,15 +34,15 @@ public static class StaleStarts
             return [];
         }
 
-        var lastSeen = intervals
+        Dictionary<string, DateTimeOffset> lastSeen = intervals
             .GroupBy(interval => interval.Workstream, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(card => card.Key, card => card.Max(interval => interval.End), StringComparer.OrdinalIgnoreCase);
 
-        var due = new List<WorkMark>();
+        List<WorkMark> due = new List<WorkMark>();
 
-        foreach (var start in open)
+        foreach (WorkMark? start in open)
         {
-            var last = lastSeen.TryGetValue(start.Workstream, out var seen) && seen > start.At ? seen : start.At;
+            DateTimeOffset last = lastSeen.TryGetValue(start.Workstream, out DateTimeOffset seen) && seen > start.At ? seen : start.At;
 
             if (now - last >= IdleFor)
             {

@@ -17,7 +17,7 @@ public static class ToolVersions
     /// <param name="claudePath">Claude Code chosen by hand in Options, or empty.</param>
     public static string? Of(string program, string? claudePath = null)
     {
-        var executable = program == ToolsCheck.Claude ? new ClaudeLocator(claudePath).Locate() : OnPath(program + ".exe");
+        string? executable = program == ToolsCheck.Claude ? new ClaudeLocator(claudePath).Locate() : OnPath(program + ".exe");
 
         if (executable is null)
         {
@@ -26,7 +26,7 @@ public static class ToolVersions
 
         try
         {
-            using var process = Process.Start(new ProcessStartInfo(executable, "--version")
+            using Process? process = Process.Start(new ProcessStartInfo(executable, "--version")
             {
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
@@ -39,7 +39,7 @@ public static class ToolVersions
                 return null;
             }
 
-            var output = process.StandardOutput.ReadToEndAsync();
+            Task<string> output = process.StandardOutput.ReadToEndAsync();
 
             if (!process.WaitForExit(Patience))
             {
@@ -60,12 +60,12 @@ public static class ToolVersions
 
     private static string? OnPath(string name)
     {
-        foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+        foreach (string directory in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
                      .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
             try
             {
-                var candidate = Path.Combine(directory.Trim(), name);
+                string candidate = Path.Combine(directory.Trim(), name);
 
                 if (File.Exists(candidate))
                 {

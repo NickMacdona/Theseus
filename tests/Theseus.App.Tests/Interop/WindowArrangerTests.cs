@@ -15,7 +15,7 @@ namespace Theseus.Tests.Interop;
 /// must count that as refused and carry on rather than abandon the rest.
 ///
 /// Nothing in this fixture may be given a real window handle. Moving one of Nigel's windows from a
-/// test run is exactly the kind of thing that went wrong on 2026-09-02.
+/// test run is exactly the kind of thing that went wrong.
 /// </summary>
 [TestFixture]
 public class WindowArrangerTests
@@ -35,9 +35,9 @@ public class WindowArrangerTests
     [Test]
     public void Apply_CountsAWindowThatHasGoneAsRefusedRatherThanFailing()
     {
-        var arranger = new WindowArranger();
+        WindowArranger arranger = new WindowArranger();
 
-        var (moved, refused) = arranger.Apply([(Gone(), new LayoutRect(0, 0, 800, 600))]);
+        (int moved, int refused) = arranger.Apply([(Gone(), new LayoutRect(0, 0, 800, 600))]);
 
         Assert.Multiple(() =>
         {
@@ -49,9 +49,9 @@ public class WindowArrangerTests
     [Test]
     public void Apply_KeepsArrangingAfterOneWindowRefuses()
     {
-        var arranger = new WindowArranger();
+        WindowArranger arranger = new WindowArranger();
 
-        var (_, refused) = arranger.Apply(
+        (int _, int refused) = arranger.Apply(
         [
             (Gone(1), new LayoutRect(0, 0, 800, 600)),
             (Gone(2), new LayoutRect(800, 0, 800, 600)),
@@ -64,7 +64,7 @@ public class WindowArrangerTests
     [Test]
     public void Apply_RemembersWhereAWindowWasEvenWhenTheMoveIsRefused()
     {
-        var arranger = new WindowArranger();
+        WindowArranger arranger = new WindowArranger();
 
         arranger.Apply([(Gone(), new LayoutRect(0, 0, 800, 600))]);
 
@@ -81,7 +81,7 @@ public class WindowArrangerTests
     [Test]
     public void Forget_DropsTheUndoWithoutMovingAnything()
     {
-        var arranger = new WindowArranger();
+        WindowArranger arranger = new WindowArranger();
 
         arranger.Apply([(Gone(), new LayoutRect(0, 0, 800, 600))]);
         arranger.Forget();
@@ -92,7 +92,7 @@ public class WindowArrangerTests
     [Test]
     public void RestoreAll_ForgetsEvenWhenNothingCouldBePutBack()
     {
-        var arranger = new WindowArranger();
+        WindowArranger arranger = new WindowArranger();
 
         arranger.Apply([(Gone(), new LayoutRect(0, 0, 800, 600))]);
 

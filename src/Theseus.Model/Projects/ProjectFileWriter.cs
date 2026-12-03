@@ -37,19 +37,19 @@ public static class ProjectFileWriter
             throw new ProjectEditRefusedException($"{reading.Name} was not read from a project folder");
         }
 
-        var path = Path.Combine(home, ProjectCatalog.ProjectFileName);
-        var now = File.ReadAllText(path);
+        string path = Path.Combine(home, ProjectCatalog.ProjectFileName);
+        string now = File.ReadAllText(path);
 
         if (!string.Equals(now, read, StringComparison.Ordinal))
         {
             throw new ProjectEditRefusedException($"{path} changed since Theseus read it; try again once the board has caught up");
         }
 
-        var edited = edit(now);
+        string edited = edit(now);
 
         // ReadAllText drops a byte order mark and the atomic write adds none; a file that had one keeps it.
-        var bytes = File.ReadAllBytes(path);
-        var hadMark = bytes is [0xEF, 0xBB, 0xBF, ..];
+        byte[] bytes = File.ReadAllBytes(path);
+        bool hadMark = bytes is [0xEF, 0xBB, 0xBF, ..];
         AtomicFile.WriteAllText(path, hadMark ? "﻿" + edited : edited);
 
         return edited;

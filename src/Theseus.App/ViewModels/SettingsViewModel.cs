@@ -10,7 +10,7 @@ namespace Theseus.App.ViewModels;
 /// <summary>
 /// The settings panel. Each path shows what it resolves to right now, because "blank means find it
 /// automatically" is only reassuring if you can see what was found. Every row writes the settings file the moment its
-/// value changes, and there is no Save: a settings page applies what it shows (W6, checklist G138, 2026-11-24). The board
+/// value changes, and there is no Save: a settings page applies what it shows. The board
 /// is told once, when Options closes, so it re-reads stages and areas a single time however many rows changed.
 /// </summary>
 public sealed class SettingsViewModel : ObservableObject
@@ -207,7 +207,7 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get
         {
-            var resolved = new TerminalResolver(_terminalExecutablePath).Resolve();
+            TerminalResolution resolved = new TerminalResolver(_terminalExecutablePath).Resolve();
 
             return resolved.Source switch
             {
@@ -536,7 +536,7 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get
         {
-            var lanes = Lanes;
+            IReadOnlyList<string> lanes = Lanes;
 
             return $"{lanes.Count} lanes. Cards in a lane you remove move to the first lane. "
                    + "No lane is treated as special: what a bulk Start or Stop acts on is what you "
@@ -568,7 +568,7 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get
         {
-            var areas = Areas;
+            IReadOnlyList<string> areas = Areas;
 
             return $"{areas.Count} areas. Sessions in \"{areas[0]}\" start in a window called "
                    + $"\"{WindowGroupName.Sanitise(TerminalWindowName)}-{WindowGroupName.Sanitise(areas[0])}\". "
@@ -610,8 +610,8 @@ public sealed class SettingsViewModel : ObservableObject
             return whenEmpty;
         }
 
-        var lines = text.Trim().Split('\n');
-        var first = lines[0].Trim();
+        string[] lines = text.Trim().Split('\n');
+        string first = lines[0].Trim();
 
         return $"Your own wording, {lines.Length} {(lines.Length == 1 ? "line" : "lines")}: \"{(first.Length > 60 ? first[..60] + "…" : first)}\"";
     }
@@ -642,7 +642,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// </summary>
     public Func<string, string, string, string?>? AskValue { get; set; }
 
-    /// <summary>Options, Headless: the limits headless runs work inside, and the thresholds of the breakers (Nigel, 2026-11-24).</summary>
+    /// <summary>Options, Headless: the limits headless runs work inside, and the thresholds of the breakers.</summary>
     public IReadOnlyList<LimitSettingViewModel> HeadlessLimits => _headlessLimits ??= [.. HeadlessLimitSettings.All.Select(setting =>
         new LimitSettingViewModel(setting, _store, (title, label, current) => AskValue?.Invoke(title, label, current)))];
 
@@ -650,13 +650,13 @@ public sealed class SettingsViewModel : ObservableObject
     {
         Load(_store.Read());
 
-        foreach (var limit in HeadlessLimits)
+        foreach (LimitSettingViewModel limit in HeadlessLimits)
         {
             limit.Reload();
         }
 
         Tags?.Load();
-        foreach (var guard in Guards)
+        foreach (GuardViewModel guard in Guards)
         {
             guard.Load();
         }
@@ -702,7 +702,7 @@ public sealed class SettingsViewModel : ObservableObject
             JiraBaseUrl = settings.JiraBaseUrl;
             HiddenProjectFolders.Clear();
 
-            foreach (var folder in settings.HiddenProjectFolders)
+            foreach (string folder in settings.HiddenProjectFolders)
             {
                 HiddenProjectFolders.Add(folder);
             }

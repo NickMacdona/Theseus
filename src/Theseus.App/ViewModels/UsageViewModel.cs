@@ -55,7 +55,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
     {
         get
         {
-            var binding = _usage.Binding;
+            UsageLimit? binding = _usage.Binding;
 
             if (binding is null || binding.Kind is "session" or "weekly_all")
             {
@@ -89,7 +89,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
                 return string.Empty;
             }
 
-            var elapsed = _clock.UtcNow - _usage.RetrievedUtc;
+            TimeSpan elapsed = _clock.UtcNow - _usage.RetrievedUtc;
 
             return elapsed < TimeSpan.FromMinutes(1) ? "just now" : $"{(int)elapsed.TotalMinutes}m ago";
         }
@@ -117,7 +117,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
 
         try
         {
-            var result = await _client.FetchAsync(_stopping.Token);
+            UsageFetchResult result = await _client.FetchAsync(_stopping.Token);
 
             if (result.WasThrottled)
             {

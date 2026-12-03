@@ -21,7 +21,7 @@ public class WorktreeClearUpTests
         _scratch.Repo("alpha");
         _scratch.Repo("beta");
 
-        var prepared = new WorktreePreparer(_scratch.Git).Prepare(
+        WorktreePreparation prepared = new WorktreePreparer(_scratch.Git).Prepare(
             new WorktreeRequest("feature", Branch, "alpha, beta", null, null, null, _scratch.Clones, _scratch.Worktrees));
 
         Assert.That(prepared.Refusal, Is.Null);
@@ -35,7 +35,7 @@ public class WorktreeClearUpTests
     {
         File.WriteAllText(Path.Combine(Folder("beta"), "draft.txt"), "not committed");
 
-        var found = Find();
+        WorktreeClearUpList found = Find();
 
         Assert.That(found.Clean.Select(each => each.Repo), Is.EqualTo(new[] { "alpha" }));
         Assert.That(found.Kept.Select(each => each.Repo), Is.EqualTo(new[] { "beta" }));
@@ -44,7 +44,7 @@ public class WorktreeClearUpTests
     [Test]
     public void Removing_TakesTheWorktree_AndKeepsItsBranch()
     {
-        foreach (var worktree in Find().Clean)
+        foreach (RemovableWorktree worktree in Find().Clean)
         {
             Assert.That(new WorktreeClearUp(_scratch.Git).Remove(worktree), Is.Null);
         }
@@ -57,10 +57,10 @@ public class WorktreeClearUpTests
     [Test]
     public void AWorktreeDirtiedSinceItWasListed_SurvivesTheRemoval()
     {
-        var alpha = Find().Clean.Single(each => each.Repo == "alpha");
+        RemovableWorktree alpha = Find().Clean.Single(each => each.Repo == "alpha");
         File.WriteAllText(Path.Combine(Folder("alpha"), "late.txt"), "written after the dialog opened");
 
-        var refusal = new WorktreeClearUp(_scratch.Git).Remove(alpha);
+        string? refusal = new WorktreeClearUp(_scratch.Git).Remove(alpha);
 
         Assert.That(refusal, Does.Contain("uncommitted changes"));
         Assert.That(File.Exists(Path.Combine(Folder("alpha"), "late.txt")), Is.True);
@@ -86,7 +86,7 @@ public class WorktreeClearUpTests
     [Test]
     public void AWorktreeAnotherCardUses_IsNotListed()
     {
-        var found = new WorktreeClearUp(_scratch.Git).Find(_scratch.Worktrees, "feature", Branch,
+        WorktreeClearUpList found = new WorktreeClearUp(_scratch.Git).Find(_scratch.Worktrees, "feature", Branch,
             folder => folder.EndsWith("alpha", StringComparison.OrdinalIgnoreCase));
 
         Assert.That(found.Clean.Select(each => each.Repo), Is.EqualTo(new[] { "beta" }));

@@ -12,7 +12,7 @@ public class VerifyMenuTests
     [Test]
     public void TheCardsMenu_OffersVerifyWithHoldouts()
     {
-        var cardMenu = Window().Descendants(Presentation + "ContextMenu")
+        XElement cardMenu = Window().Descendants(Presentation + "ContextMenu")
             .Single(menu => menu.Descendants(Presentation + "MenuItem")
                 .Any(item => (string?)item.Attribute("Command") == "{Binding SpawnFollowOnCommand}"));
 
@@ -23,7 +23,7 @@ public class VerifyMenuTests
     [Test]
     public void TheWorkstreamMenu_OffersVerifyWithHoldouts()
     {
-        var workstreamMenu = Window().Descendants(Presentation + "MenuItem")
+        XElement workstreamMenu = Window().Descendants(Presentation + "MenuItem")
             .Single(item => (string?)item.Attribute("Header") == "_Workstream");
 
         Assert.That(workstreamMenu.Descendants(Presentation + "MenuItem")

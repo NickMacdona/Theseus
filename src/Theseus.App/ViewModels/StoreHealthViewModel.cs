@@ -6,7 +6,7 @@ namespace Theseus.App.ViewModels;
 /// <summary>
 /// The board's notice for a store whose file could not be read or saved, with the owner's ways out: read it again,
 /// restore the last good version, or start it empty keeping the bad file. Each takes effect when Theseus restarts, before
-/// any store opens (Nigel, 2026-12-01). A lock state that could not be read is cleared from Locks instead.
+/// any store opens. A lock state that could not be read is cleared from Locks instead.
 /// </summary>
 public sealed class StoreHealthViewModel : ObservableObject
 {

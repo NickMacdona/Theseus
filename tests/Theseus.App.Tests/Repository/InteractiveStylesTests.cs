@@ -32,7 +32,7 @@ public class InteractiveStylesTests
     [Test]
     public void TheSharedStyles_AreDefinedInInteractive_AndInNoWindow()
     {
-        var definitions = Directory.EnumerateFiles(SourceFile(), "*.xaml", SearchOption.AllDirectories)
+        List<(string, string)> definitions = Directory.EnumerateFiles(SourceFile(), "*.xaml", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .SelectMany(file => XDocument.Load(file).Descendants().Select(element => (file, key: (string?)element.Attribute(Xaml + "Key"))))
@@ -46,9 +46,9 @@ public class InteractiveStylesTests
     [Test]
     public void TheCommandButton_AnswersHoverPressAndFocus_AndWhenDisabled_LosesItsFillAndGreysItsLabel()
     {
-        var style = StyleOf("CommandButton");
-        var triggers = Triggers(style);
-        var disabled = PropertyTrigger(triggers, "IsEnabled", false);
+        Style style = StyleOf("CommandButton");
+        List<TriggerBase> triggers = Triggers(style);
+        Trigger? disabled = PropertyTrigger(triggers, "IsEnabled", false);
 
         Assert.That(FocusVisual(style), Is.Not.Null, "a keyboard-focus ring");
         Assert.That(Sets(PropertyTrigger(triggers, "IsMouseOver", true), "Glow", "Opacity"), Is.EqualTo(1.0));
@@ -65,8 +65,8 @@ public class InteractiveStylesTests
     [TestCase("ToolIconToggle")]
     public void AToolbarButton_AnswersHoverPressAndFocus_AndGreysItsGlyphWhenDisabled(string key)
     {
-        var style = StyleOf(key);
-        var triggers = Triggers(style);
+        Style style = StyleOf(key);
+        List<TriggerBase> triggers = Triggers(style);
 
         Assert.That(FocusVisual(style), Is.Not.Null, "a keyboard-focus ring");
         Assert.That(PropertyTrigger(triggers, "IsMouseOver", true), Is.Not.Null);
@@ -79,9 +79,9 @@ public class InteractiveStylesTests
     [Test]
     public void AChip_HasTheHandCursor_IsUnderlinedOnHover_AnswersPressAndFocus_AndLooksDisabled()
     {
-        var style = StyleOf("ChipButton");
-        var triggers = Triggers(style);
-        var disabled = PropertyTrigger(triggers, "IsEnabled", false);
+        Style style = StyleOf("ChipButton");
+        List<TriggerBase> triggers = Triggers(style);
+        Trigger? disabled = PropertyTrigger(triggers, "IsEnabled", false);
 
         Assert.That(Setter(style, "Cursor")?.Value?.ToString(), Is.EqualTo("Hand"));
         Assert.That(FocusVisual(style), Is.Not.Null, "a keyboard-focus ring");
@@ -95,8 +95,8 @@ public class InteractiveStylesTests
     [Test]
     public void ALink_HasTheHandCursor_IsUnderlinedAndThickerOnHover_AnswersPressAndFocus_AndLooksDisabled()
     {
-        var style = StyleOf("LinkButton");
-        var triggers = Triggers(style);
+        Style style = StyleOf("LinkButton");
+        List<TriggerBase> triggers = Triggers(style);
 
         Assert.That(Setter(style, "Cursor")?.Value?.ToString(), Is.EqualTo("Hand"));
         Assert.That(FocusVisual(style), Is.Not.Null, "a keyboard-focus ring");
@@ -109,9 +109,9 @@ public class InteractiveStylesTests
     [Test]
     public void ATabAndAStageOfAChain_TakeTheSharedSurface_ItsRing_AndItsWashForHoverPressAndDisabled()
     {
-        var surface = StyleOf("ClickableSurface");
-        var wash = StyleOf("SurfaceWash").Triggers.OfType<DataTrigger>().ToList();
-        var view = XDocument.Load(SourceFile("Views", "ProjectView.xaml"));
+        Style surface = StyleOf("ClickableSurface");
+        List<DataTrigger> wash = StyleOf("SurfaceWash").Triggers.OfType<DataTrigger>().ToList();
+        XDocument view = XDocument.Load(SourceFile("Views", "ProjectView.xaml"));
 
         Assert.That(FocusVisual(surface), Is.Not.Null, "a keyboard-focus ring");
         Assert.That(ResourceKey(PropertyTrigger(surface.Triggers.ToList(), "IsEnabled", false)!.Setters.OfType<Setter>().Single().Value),
@@ -140,18 +140,18 @@ public class InteractiveStylesTests
     [Test]
     public void AClickableCard_StrengthensItsBorderOnHover_AndTakesARingOfItsShape_OnBothKindsOfCard()
     {
-        var shared = Shared();
-        var card = (Style)shared["ClickableCard"];
-        var window = XDocument.Load(SourceFile("MainWindow.xaml"));
+        ResourceDictionary shared = Shared();
+        Style card = (Style)shared["ClickableCard"];
+        XDocument window = XDocument.Load(SourceFile("MainWindow.xaml"));
 
         Assert.That(FocusVisual(card), Is.SameAs(shared["CardFocusRing"]), "a ring of the card's own corners");
         Assert.That(ResourceKey(PropertyTrigger(card.Triggers.ToList(), "IsMouseOver", true)!.Setters.OfType<Setter>().Single().Value),
             Is.EqualTo("ControlStrongStrokeColorDefaultBrush"));
         Assert.That(PropertyTrigger(card.Triggers.ToList(), "IsEnabled", false), Is.Not.Null);
 
-        foreach (var name in new[] { "CardFace", "ProjectFace" })
+        foreach (string? name in new[] { "CardFace", "ProjectFace" })
         {
-            var face = window.Descendants(Presentation + "Border").Single(border => (string?)border.Attribute(Xaml + "Name") == name);
+            XElement face = window.Descendants(Presentation + "Border").Single(border => (string?)border.Attribute(Xaml + "Name") == name);
 
             Assert.That((string?)face.Element(Presentation + "Border.Style")?.Element(Presentation + "Style")?.Attribute("BasedOn"),
                 Is.EqualTo("{StaticResource ClickableCard}"), name);
@@ -161,9 +161,9 @@ public class InteractiveStylesTests
 
     private static List<TriggerBase> Triggers(Style style)
     {
-        var all = new List<TriggerBase>();
+        List<TriggerBase> all = new List<TriggerBase>();
 
-        for (var each = style; each is not null; each = each.BasedOn)
+        for (Style? each = style; each is not null; each = each.BasedOn)
         {
             all.InsertRange(0, each.Triggers);
 
@@ -184,7 +184,7 @@ public class InteractiveStylesTests
 
     private static Setter? Setter(Style style, string property)
     {
-        for (var each = style; each is not null; each = each.BasedOn)
+        for (Style? each = style; each is not null; each = each.BasedOn)
         {
             if (each.Setters.OfType<Setter>().FirstOrDefault(setter => setter.Property.Name == property) is { } found)
             {

@@ -107,7 +107,7 @@ public sealed class KanbanCardViewModel : ObservableObject
     {
         get
         {
-            var piece = Box.Piece;
+            PieceOfWork piece = Box.Piece;
 
             if (piece.PendingVerifiers.Count > 0)
             {

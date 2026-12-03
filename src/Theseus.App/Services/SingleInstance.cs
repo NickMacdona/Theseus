@@ -27,7 +27,7 @@ public static class SingleInstance
     {
         try
         {
-            held = new Mutex(initiallyOwned: true, Name, out var first);
+            held = new Mutex(initiallyOwned: true, Name, out bool first);
 
             if (first)
             {
@@ -53,9 +53,9 @@ public static class SingleInstance
     /// <summary>Brings the window of the copy that is already running to the front.</summary>
     private static void Raise()
     {
-        var self = Environment.ProcessId;
+        int self = Environment.ProcessId;
 
-        foreach (var process in Process.GetProcessesByName("Theseus"))
+        foreach (Process process in Process.GetProcessesByName("Theseus"))
         {
             using (process)
             {

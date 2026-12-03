@@ -1,4 +1,5 @@
 using Theseus.App.Services;
+using Theseus.Model.Layout;
 
 namespace Theseus.Tests.Interop;
 
@@ -43,7 +44,7 @@ public class TerminalWindowsTests
     [Test]
     public void All_DescribesEveryWindowItReturns()
     {
-        foreach (var window in _windows)
+        foreach (TerminalWindow window in _windows)
         {
             Assert.Multiple(() =>
             {
@@ -58,7 +59,7 @@ public class TerminalWindowsTests
     [Test]
     public void WorkAreaFor_NeverReportsAnAreaWithNegativeSize()
     {
-        var area = TerminalWindows.WorkAreaFor(nint.Zero);
+        LayoutRect area = TerminalWindows.WorkAreaFor(nint.Zero);
 
         Assert.Multiple(() =>
         {

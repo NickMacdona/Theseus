@@ -21,8 +21,8 @@ public class StandupWindowTests
     public void TheWindow_DrawsEveryRow_WithItsSourceAsTooltip_AndTheKeyAsALink()
     {
         using OpenedWindow opened = OpenedWindow.Of("Standup");
-        var model = (StandupViewModel)opened.Window.DataContext;
-        var drawn = Descendants<TextBlock>(opened.Named<ScrollViewer>("ReportView"))
+        StandupViewModel model = (StandupViewModel)opened.Window.DataContext;
+        List<TextBlock> drawn = Descendants<TextBlock>(opened.Named<ScrollViewer>("ReportView"))
             .Where(block => block.IsVisible && block.ToolTip is string).ToList();
 
         Assert.Multiple(() =>
@@ -56,16 +56,16 @@ public class StandupWindowTests
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
-            var child = VisualTreeHelper.GetChild(root, index);
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
             if (child is T match)
             {
                 yield return match;
             }
 
-            foreach (var below in Descendants<T>(child))
+            foreach (T below in Descendants<T>(child))
             {
                 yield return below;
             }

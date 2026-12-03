@@ -12,7 +12,7 @@ public class LockRowViewModelTests
     [Test]
     public void Update_ShowsTheHolderAndHowLong()
     {
-        var row = Row();
+        LockRowViewModel row = Row();
 
         row.Update([Holder("Legacy job migration", "PersistenceTests.Jobs", Nine.AddMinutes(-42))], Nine);
 
@@ -26,7 +26,7 @@ public class LockRowViewModelTests
     [Test]
     public void Update_FlagsAHoldLongerThanTheThreshold()
     {
-        var row = Row();
+        LockRowViewModel row = Row();
 
         row.Update([Holder("Legacy job migration", "PersistenceTests.Jobs", Nine - LocksViewModel.LongHold - TimeSpan.FromMinutes(1))], Nine);
 
@@ -36,7 +36,7 @@ public class LockRowViewModelTests
     [Test]
     public void Update_ListsTheQueueInOrderWithPositions()
     {
-        var row = Row();
+        LockRowViewModel row = Row();
 
         row.Update(
         [
@@ -56,10 +56,10 @@ public class LockRowViewModelTests
     [Test]
     public void Update_WithNothingChanged_RaisesNoCollectionChanges()
     {
-        var row = Row();
-        var tickets = new[] { Holder("Legacy job migration", "PersistenceTests.Jobs", Nine), Waiter("a", "KITE-1190", Nine), Waiter("b", "LEDGER", Nine) };
+        LockRowViewModel row = Row();
+        LockTicket[] tickets = new[] { Holder("Legacy job migration", "PersistenceTests.Jobs", Nine), Waiter("a", "KITE-1190", Nine), Waiter("b", "LEDGER", Nine) };
         row.Update(tickets, Nine);
-        var changes = 0;
+        int changes = 0;
         ((INotifyCollectionChanged)row.Waiting).CollectionChanged += (_, _) => changes++;
 
         row.Update(tickets, Nine.AddMinutes(1));
@@ -70,9 +70,9 @@ public class LockRowViewModelTests
     [Test]
     public void Update_FollowsAReorderByMovingTheSameEntry()
     {
-        var row = Row();
+        LockRowViewModel row = Row();
         row.Update([Holder("H", "x", Nine), Waiter("a", "KITE-1190", Nine), Waiter("b", "LEDGER", Nine)], Nine);
-        var ledger = row.Waiting[1];
+        LockWaiterViewModel ledger = row.Waiting[1];
 
         row.Update([Holder("H", "x", Nine), Waiter("b", "LEDGER", Nine), Waiter("a", "KITE-1190", Nine)], Nine);
 
@@ -83,7 +83,7 @@ public class LockRowViewModelTests
     [Test]
     public void AFreeLockWithNobodyWaiting_IsNotShown()
     {
-        var row = Row();
+        LockRowViewModel row = Row();
 
         row.Update([], Nine);
 
@@ -94,8 +94,8 @@ public class LockRowViewModelTests
     [Test]
     public void Release_AsksBeforeItActs()
     {
-        var released = new List<string>();
-        var row = new LockRowViewModel(LockNames.Tests, released.Add, _ => { }, _ => { }, _ => { });
+        List<string> released = new List<string>();
+        LockRowViewModel row = new LockRowViewModel(LockNames.Tests, released.Add, _ => { }, _ => { }, _ => { });
         row.Update([Holder("H", "x", Nine)], Nine);
 
         row.AskReleaseCommand.Execute(null);
@@ -109,8 +109,8 @@ public class LockRowViewModelTests
     [Test]
     public void ASlottedResource_ShowsEveryHolderAndHowMuchEachTakes()
     {
-        var table = ResourceTable.Seeded().With(new ResourceRule(ResourceTable.CpuBuild, 3, [], "measured"));
-        var row = new LockRowViewModel(ResourceTable.CpuBuild, _ => { }, _ => { }, _ => { }, _ => { });
+        ResourceTable table = ResourceTable.Seeded().With(new ResourceRule(ResourceTable.CpuBuild, 3, [], "measured"));
+        LockRowViewModel row = new LockRowViewModel(ResourceTable.CpuBuild, _ => { }, _ => { }, _ => { }, _ => { });
 
         row.Update([Build("a", 1), Build("b", 2)], Nine, table: table);
 
@@ -121,8 +121,8 @@ public class LockRowViewModelTests
     [Test]
     public void AHoldTakenAsTests_ShowsOnEachOfItsResources()
     {
-        var sql = new LockRowViewModel(ResourceTable.SqlContainers, _ => { }, _ => { }, _ => { }, _ => { });
-        var stack = new LockRowViewModel(LockNames.DevStack, _ => { }, _ => { }, _ => { }, _ => { });
+        LockRowViewModel sql = new LockRowViewModel(ResourceTable.SqlContainers, _ => { }, _ => { }, _ => { }, _ => { });
+        LockRowViewModel stack = new LockRowViewModel(LockNames.DevStack, _ => { }, _ => { }, _ => { }, _ => { });
 
         sql.Update([Holder("H", "x", Nine)], Nine, table: ResourceTable.Seeded());
         stack.Update([Holder("H", "x", Nine)], Nine, table: ResourceTable.Seeded());
@@ -134,8 +134,8 @@ public class LockRowViewModelTests
     [Test]
     public void AnIdleSessionHold_IsAmber_AndCountsAsUrgent()
     {
-        var row = new LockRowViewModel(LockNames.DevStack, _ => { }, _ => { }, _ => { }, _ => { });
-        var stack = new LockTicket("s", LockNames.DevStack, "LeadPro", "synthetic data", HoldMode.Session, "k", Nine, Nine,
+        LockRowViewModel row = new LockRowViewModel(LockNames.DevStack, _ => { }, _ => { }, _ => { }, _ => { });
+        LockTicket stack = new LockTicket("s", LockNames.DevStack, "LeadPro", "synthetic data", HoldMode.Session, "k", Nine, Nine,
             SessionId: "session-1", GrantedUtc: Nine);
 
         row.Update([stack], Nine, idleOf: _ => "session idle 42m");

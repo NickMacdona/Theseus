@@ -13,7 +13,7 @@ public class ViewHistoryTests
     [Test]
     public void BoardToProjectToObjectiveToW6_ThenBackThrice_ThenForwardThrice()
     {
-        var history = new ViewHistory();
+        ViewHistory history = new ViewHistory();
         history.Jump(Project);
         history.Jump(Objective);
         history.Jump(W6);
@@ -29,7 +29,7 @@ public class ViewHistoryTests
     [Test]
     public void AJumpAfterBack_DropsWhatForwardWouldHaveReached()
     {
-        var history = new ViewHistory();
+        ViewHistory history = new ViewHistory();
         history.Jump(Project);
         history.Jump(W6);
         history.Back();
@@ -43,7 +43,7 @@ public class ViewHistoryTests
     [Test]
     public void EscIsNotAJump_ItReplacesWhereTheOwnerIs()
     {
-        var history = new ViewHistory();
+        ViewHistory history = new ViewHistory();
         history.Jump(W6);
 
         history.Replace(Project);
@@ -55,7 +55,7 @@ public class ViewHistoryTests
     [Test]
     public void AJumpToWhereTheOwnerIs_RecordsNothing()
     {
-        var history = new ViewHistory();
+        ViewHistory history = new ViewHistory();
         history.Jump(Project);
         history.Jump(Project);
 

@@ -13,7 +13,7 @@ public class ReReviewFixTests
 {
     private static BoardFixture Board()
     {
-        var fixture = new BoardFixture().With("ad-hoc").With("member");
+        BoardFixture fixture = new BoardFixture().With("ad-hoc").With("member");
         fixture.Board.Refresh();
 
         return fixture;
@@ -22,8 +22,8 @@ public class ReReviewFixTests
     [Test]
     public void ATickedCard_WhoseProjectBeginsToRead_IsUnticked()
     {
-        var fixture = Board();
-        var member = fixture.Card("member")!;
+        BoardFixture fixture = Board();
+        WorkstreamCardViewModel member = fixture.Card("member")!;
         member.IsSelected = true;
 
         fixture.Board.KeepOutOfGrid = card => card.Key == "member";
@@ -36,11 +36,11 @@ public class ReReviewFixTests
     [Test]
     public void ATickedCard_ThatJoinsAReadableProject_IsUnticked()
     {
-        var fixture = Board();
-        var named = false;
+        BoardFixture fixture = Board();
+        bool named = false;
         fixture.Board.KeepOutOfGrid = card => named && card.Key == "member";
         fixture.Board.Refresh();
-        var member = fixture.Card("member")!;
+        WorkstreamCardViewModel member = fixture.Card("member")!;
         member.IsSelected = true;
 
         named = true;
@@ -52,7 +52,7 @@ public class ReReviewFixTests
     [Test]
     public void TheSelectedCardCommands_TakeOnlyShownCards_EvenIfAHiddenOneIsTicked()
     {
-        var fixture = Board();
+        BoardFixture fixture = Board();
         fixture.Board.KeepOutOfGrid = card => card.Key == "member";
         fixture.Board.Refresh();
         fixture.Card("ad-hoc")!.IsSelected = true;

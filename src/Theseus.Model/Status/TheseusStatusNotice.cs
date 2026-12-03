@@ -46,7 +46,7 @@ public static class TheseusStatusNotice
             return "none";
         }
 
-        var state = status.StoppedUtc is not null ? "stopped" : isRunning(status.ProcessId) ? "running" : "crashed";
+        string state = status.StoppedUtc is not null ? "stopped" : isRunning(status.ProcessId) ? "running" : "crashed";
 
         return $"{status.StartedUtc:O}|{state}";
     }

@@ -4,7 +4,7 @@ namespace Theseus.Model.Stopping;
 /// Whether a folder lies inside a git working tree whose repository can be pushed somewhere. Theseus does not create
 /// files there on its own: a later <c>git add -A</c> and push would publish a file holding a machine path
 /// (handoff-names review S5). A repository with no remote, such as a local notes repository, publishes nothing, so
-/// handover files there are moved like any other (Nigel, 2026-11-20).
+/// handover files there are moved like any other.
 /// </summary>
 public static class GitWorkingTree
 {
@@ -19,9 +19,9 @@ public static class GitWorkingTree
             return false;
         }
 
-        for (var directory = new DirectoryInfo(folder); directory is not null; directory = directory.Parent)
+        for (DirectoryInfo? directory = new DirectoryInfo(folder); directory is not null; directory = directory.Parent)
         {
-            var marker = Path.Combine(directory.FullName, ".git");
+            string marker = Path.Combine(directory.FullName, ".git");
 
             if (Directory.Exists(marker))
             {
@@ -42,16 +42,16 @@ public static class GitWorkingTree
     {
         try
         {
-            var line = File.ReadLines(marker).FirstOrDefault(l => l.StartsWith("gitdir:", StringComparison.Ordinal));
+            string? line = File.ReadLines(marker).FirstOrDefault(l => l.StartsWith("gitdir:", StringComparison.Ordinal));
 
             if (line is null)
             {
                 return null;
             }
 
-            var gitDirectory = Path.GetFullPath(line["gitdir:".Length..].Trim(), workingTree);
-            var commonFile = Path.Combine(gitDirectory, "commondir");
-            var common = File.Exists(commonFile)
+            string gitDirectory = Path.GetFullPath(line["gitdir:".Length..].Trim(), workingTree);
+            string commonFile = Path.Combine(gitDirectory, "commondir");
+            string common = File.Exists(commonFile)
                 ? Path.GetFullPath(File.ReadAllText(commonFile).Trim(), gitDirectory)
                 : gitDirectory;
 

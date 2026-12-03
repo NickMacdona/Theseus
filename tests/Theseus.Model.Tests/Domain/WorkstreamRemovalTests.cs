@@ -33,7 +33,7 @@ public class WorkstreamRemovalTests
     [Test]
     public void Consequence_SaysWhatGoesAndWhatStays()
     {
-        var said = WorkstreamRemoval.Consequence("contact-forms");
+        string said = WorkstreamRemoval.Consequence("contact-forms");
 
         Assert.Multiple(() =>
         {

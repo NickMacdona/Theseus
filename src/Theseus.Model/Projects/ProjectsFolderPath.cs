@@ -10,7 +10,7 @@ public static class ProjectsFolderPath
     /// <summary>The folder, trimmed of spaces and trailing dots and made full; empty for no folder.</summary>
     public static string Normalize(string? typed)
     {
-        var trimmed = (typed ?? string.Empty).Trim().TrimEnd('.', ' ');
+        string trimmed = (typed ?? string.Empty).Trim().TrimEnd('.', ' ');
 
         if (trimmed.Length == 0)
         {

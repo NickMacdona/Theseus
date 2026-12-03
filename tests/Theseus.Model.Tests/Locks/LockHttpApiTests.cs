@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Locks;
+using Theseus.Model.Mcp;
 
 namespace Theseus.Tests.Locks;
 
@@ -19,7 +20,7 @@ public class LockHttpApiTests
         _directory = Path.Combine(Path.GetTempPath(), $"theseus-lock-api-{Guid.NewGuid():N}");
         _liveness = new FakeLiveness();
 
-        var book = new LockBook(
+        LockBook book = new LockBook(
             new LockStateStore(Path.Combine(_directory, "locks.json")),
             new LockHistory(Path.Combine(_directory, "locks-history.jsonl")),
             _liveness,
@@ -40,7 +41,7 @@ public class LockHttpApiTests
     [Test]
     public void Request_ReturnsTheTokenAndStanding()
     {
-        var answer = Post("request", """{"lock":"tests","who":"Legacy job migration","purpose":"PersistenceTests.Jobs","cwd":"C:\\dev\\work"}""");
+        JsonNode answer = Post("request", """{"lock":"tests","who":"Legacy job migration","purpose":"PersistenceTests.Jobs","cwd":"C:\\dev\\work"}""");
 
         Assert.That(answer["status"]!.GetValue<string>(), Is.EqualTo("granted"));
         Assert.That(answer["token"]!.GetValue<string>(), Has.Length.EqualTo(32));
@@ -49,7 +50,7 @@ public class LockHttpApiTests
     [Test]
     public void Request_ForAnUnknownLock_IsA400()
     {
-        var response = _api.Handle("POST", "request", """{"lock":"sql","who":"a","purpose":"b"}""");
+        McpResponse response = _api.Handle("POST", "request", """{"lock":"sql","who":"a","purpose":"b"}""");
 
         Assert.That(response.StatusCode, Is.EqualTo(400));
     }
@@ -57,7 +58,7 @@ public class LockHttpApiTests
     [Test]
     public void AttachCheckAndRelease_WorkWithTheToken()
     {
-        var token = Post("request", """{"lock":"tests","who":"a","purpose":"b"}""")["token"]!.GetValue<string>();
+        string token = Post("request", """{"lock":"tests","who":"a","purpose":"b"}""")["token"]!.GetValue<string>();
         _liveness.Processes[4242] = "start";
 
         Assert.That(Post("attach", $$"""{"token":"{{token}}","pid":4242}""")["status"]!.GetValue<string>(), Is.EqualTo("granted"));
@@ -68,11 +69,11 @@ public class LockHttpApiTests
     [Test]
     public void Listing_ShowsHolderAndQueueButNeverATokenInIt()
     {
-        var token = Post("request", """{"lock":"tests","who":"Legacy job migration","purpose":"PersistenceTests.Jobs"}""")["token"]!.GetValue<string>();
+        string token = Post("request", """{"lock":"tests","who":"Legacy job migration","purpose":"PersistenceTests.Jobs"}""")["token"]!.GetValue<string>();
         Post("request", """{"lock":"tests","who":"KITE-1190","purpose":"Api.Contacts.Tests","reason":"blocking a release"}""");
 
-        var response = _api.Handle("GET", string.Empty, string.Empty);
-        var tests = JsonNode.Parse(response.Body!)!["locks"]!.AsArray().First(node => node!["name"]!.GetValue<string>() == "tests")!;
+        McpResponse response = _api.Handle("GET", string.Empty, string.Empty);
+        JsonNode tests = JsonNode.Parse(response.Body!)!["locks"]!.AsArray().First(node => node!["name"]!.GetValue<string>() == "tests")!;
 
         Assert.That(tests["holder"]!["who"]!.GetValue<string>(), Is.EqualTo("Legacy job migration"));
         Assert.That(tests["waiting"]!.AsArray()[0]!["reason"]!.GetValue<string>(), Is.EqualTo("blocking a release"));
@@ -82,7 +83,7 @@ public class LockHttpApiTests
     [Test]
     public void ThereIsNoCallToReorderOrCancelOrForceRelease()
     {
-        foreach (var verb in new[] { "reorder", "cancel", "force-release" })
+        foreach (string? verb in new[] { "reorder", "cancel", "force-release" })
         {
             Assert.That(_api.Handle("POST", verb, "{}").StatusCode, Is.EqualTo(404), verb);
         }

@@ -27,7 +27,7 @@ public class StopStageTextTests
     [Test]
     public void ADeliveredRequest_IsHandedOverAndWritingItsHandoff()
     {
-        var delivered = Request() with { DeliveredUtc = Asked.AddMinutes(2) };
+        PendingStopRequest delivered = Request() with { DeliveredUtc = Asked.AddMinutes(2) };
 
         Assert.That(Text(StopState.Of(null, delivered, null, null)), Is.EqualTo("Handed over at 13:06. Writing its handoff."));
     }
@@ -41,7 +41,7 @@ public class StopStageTextTests
     [Test]
     public void AHandoffWrittenSinceTheRequest_ClosesOnceQuiet()
     {
-        var delivered = Request() with { DeliveredUtc = Asked.AddMinutes(2) };
+        PendingStopRequest delivered = Request() with { DeliveredUtc = Asked.AddMinutes(2) };
 
         Assert.That(Text(StopState.Of(null, delivered, Asked.AddMinutes(3), null)),
             Is.EqualTo("Handoff written at 13:07. Closes once it has been quiet for 20 s."));
@@ -50,7 +50,7 @@ public class StopStageTextTests
     [Test]
     public void AHandoffFromBeforeTheRequest_DoesNotCount()
     {
-        var delivered = Request() with { DeliveredUtc = Asked.AddMinutes(2) };
+        PendingStopRequest delivered = Request() with { DeliveredUtc = Asked.AddMinutes(2) };
 
         Assert.That(StopState.Of(null, delivered, Asked.AddDays(-1), null)!.Stage, Is.EqualTo(StopStage.HandedOver));
     }
@@ -58,7 +58,7 @@ public class StopStageTextTests
     [Test]
     public void ASentExit_IsClosing()
     {
-        var state = StopState.Of(null, Request(), Asked.AddMinutes(3), new ExitAttempt(ExitResult.Sent, Asked.AddMinutes(4)));
+        StopState? state = StopState.Of(null, Request(), Asked.AddMinutes(3), new ExitAttempt(ExitResult.Sent, Asked.AddMinutes(4)));
 
         Assert.That(Text(state), Is.EqualTo("Typed /exit at 13:08. Closing."));
     }
@@ -69,7 +69,7 @@ public class StopStageTextTests
     [TestCase(ExitResult.Elevated, "Could not type /exit: the terminal runs as administrator and Theseus does not. Close it yourself.")]
     public void AFailedExit_SaysWhyAndWhatToDo(ExitResult result, string expected)
     {
-        var state = StopState.Of(null, Request(), Asked.AddMinutes(3), new ExitAttempt(result, Asked.AddMinutes(4)));
+        StopState? state = StopState.Of(null, Request(), Asked.AddMinutes(3), new ExitAttempt(result, Asked.AddMinutes(4)));
 
         Assert.That(state!.Stage, Is.EqualTo(StopStage.ExitFailed));
         Assert.That(Text(state), Is.EqualTo(expected));
@@ -78,7 +78,7 @@ public class StopStageTextTests
     [Test]
     public void Times_AreShownInTheMachinesOwnZone()
     {
-        var twoHoursAhead = TimeZoneInfo.CreateCustomTimeZone("plus-two", TimeSpan.FromHours(2), "plus-two", "plus-two");
+        TimeZoneInfo twoHoursAhead = TimeZoneInfo.CreateCustomTimeZone("plus-two", TimeSpan.FromHours(2), "plus-two", "plus-two");
 
         Assert.That(StopStageText.For(StopState.Of(Request(), null, null, null)!, twoHoursAhead),
             Is.EqualTo("Asked at 15:04. Waiting for its turn to end."));

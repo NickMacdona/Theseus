@@ -46,10 +46,10 @@ public static class CardLocks
     {
         ArgumentNullException.ThrowIfNull(book);
 
-        var alive = isAlive ?? (_ => false);
-        var released = 0;
+        Func<string, bool> alive = isAlive ?? (_ => false);
+        int released = 0;
 
-        foreach (var ticket in Of(book.Snapshot(), card, sessionId).Where(Releasable)
+        foreach (LockTicket? ticket in Of(book.Snapshot(), card, sessionId).Where(Releasable)
                      .Where(ticket => !(ticket.SessionId is { } session && alive(session)) && !(ticket.Owner is { } owner && alive(owner))))
         {
             if (ticket.IsHolder ? book.ForceReleaseTicket(ticket.Token) : book.Cancel(ticket.Token))

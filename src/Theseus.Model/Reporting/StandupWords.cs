@@ -23,8 +23,8 @@ internal sealed class StandupWords(StandupDay span, TimeZoneInfo zone)
 
     private string OnDay(DateTimeOffset moment)
     {
-        var local = TimeZoneInfo.ConvertTime(moment, zone);
-        var date = DateOnly.FromDateTime(local.DateTime);
+        DateTimeOffset local = TimeZoneInfo.ConvertTime(moment, zone);
+        DateOnly date = DateOnly.FromDateTime(local.DateTime);
 
         if (moment < span.From)
         {
@@ -48,7 +48,7 @@ internal sealed class StandupWords(StandupDay span, TimeZoneInfo zone)
     /// <summary>The text with a full stop, unless it ends a sentence already.</summary>
     public static string Sentence(string text)
     {
-        var trimmed = text.Trim();
+        string trimmed = text.Trim();
 
         return trimmed.Length == 0 || trimmed[^1] is '.' or '!' or '?' ? trimmed : $"{trimmed}.";
     }
@@ -56,7 +56,7 @@ internal sealed class StandupWords(StandupDay span, TimeZoneInfo zone)
     /// <summary>The first clause of a recorded event, before its colon or semicolon, which is where its long detail starts.</summary>
     public static string Lead(string text)
     {
-        var cut = text.IndexOfAny([':', ';']);
+        int cut = text.IndexOfAny([':', ';']);
 
         return (cut < 0 ? text : text[..cut]).Trim().TrimEnd('.');
     }

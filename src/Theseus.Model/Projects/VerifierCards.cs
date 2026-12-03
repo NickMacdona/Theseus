@@ -30,9 +30,9 @@ public static class VerifierCards
         ArgumentNullException.ThrowIfNull(cards);
         ArgumentNullException.ThrowIfNull(links);
 
-        var latest = new Dictionary<string, Link>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, Link> latest = new Dictionary<string, Link>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var link in links.Where(link => link.IsActive && link.Kind == LinkKind.ReportsBack))
+        foreach (Link? link in links.Where(link => link.IsActive && link.Kind == LinkKind.ReportsBack))
         {
             latest[link.From] = link;
         }
@@ -70,7 +70,7 @@ public static class VerifierCards
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        var why = card.StartFailure?.Trim().TrimEnd('.');
+        string? why = card.StartFailure?.Trim().TrimEnd('.');
 
         // A launcher's refusal names the card itself; said once.
         if (why is not null && why.StartsWith(card.Title, StringComparison.OrdinalIgnoreCase))

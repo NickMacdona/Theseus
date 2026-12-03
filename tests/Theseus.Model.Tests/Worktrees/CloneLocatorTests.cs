@@ -31,7 +31,7 @@ public class CloneLocatorTests
     [Test]
     public void APathReference_FindsTheCloneItSpells()
     {
-        var clone = Clone("ado", "Team", "Service");
+        string clone = Clone("ado", "Team", "Service");
 
         Assert.That(new CloneLocator(_root, new Remotes()).Find("ado/Team/Service").ClonePath, Is.EqualTo(clone));
     }
@@ -39,7 +39,7 @@ public class CloneLocatorTests
     [Test]
     public void AReferenceWithAnotherHostSpelling_IsFoundByItsTail()
     {
-        var clone = Clone("github", "owner", "app");
+        string clone = Clone("github", "owner", "app");
 
         Assert.That(new CloneLocator(_root, new Remotes()).Find("github.com/owner/app").ClonePath, Is.EqualTo(clone));
     }
@@ -47,7 +47,7 @@ public class CloneLocatorTests
     [Test]
     public void AShortName_FindsTheOneCloneOfThatName()
     {
-        var clone = Clone("github", "owner", "app");
+        string clone = Clone("github", "owner", "app");
         Clone("github", "owner", "app-holdout");
 
         Assert.That(new CloneLocator(_root, new Remotes()).Find("app").ClonePath, Is.EqualTo(clone));
@@ -56,8 +56,8 @@ public class CloneLocatorTests
     [Test]
     public void AClone_IsFoundByItsOriginUrl_WhereverItSits()
     {
-        var clone = Clone("other", "renamed-locally");
-        var remotes = new Remotes { [clone] = "https://host.example/Team/_git/My%20Repo" };
+        string clone = Clone("other", "renamed-locally");
+        Remotes remotes = new Remotes { [clone] = "https://host.example/Team/_git/My%20Repo" };
 
         Assert.That(new CloneLocator(_root, remotes).Find("ado/Team/My Repo").ClonePath, Is.EqualTo(clone));
     }
@@ -67,7 +67,7 @@ public class CloneLocatorTests
     {
         Clone("github", "owner", "app");
 
-        var match = new CloneLocator(_root, new Remotes()).Find("github/owner/missing");
+        CloneMatch match = new CloneLocator(_root, new Remotes()).Find("github/owner/missing");
 
         Assert.That(match.ClonePath, Is.Null);
         Assert.That(match.Candidates, Is.Empty);
@@ -76,10 +76,10 @@ public class CloneLocatorTests
     [Test]
     public void SeveralMatches_GiveNoClone_ButNameEachCandidate()
     {
-        var one = Clone("github", "first", "app");
-        var two = Clone("ado", "second", "app");
+        string one = Clone("github", "first", "app");
+        string two = Clone("ado", "second", "app");
 
-        var match = new CloneLocator(_root, new Remotes()).Find("app");
+        CloneMatch match = new CloneLocator(_root, new Remotes()).Find("app");
 
         Assert.That(match.ClonePath, Is.Null);
         Assert.That(match.Candidates, Is.EquivalentTo(new[] { one, two }));
@@ -88,7 +88,7 @@ public class CloneLocatorTests
     [Test]
     public void AWorktree_IsNeverTakenForAClone()
     {
-        var worktree = Path.Combine(_root, "work", "feature", "app");
+        string worktree = Path.Combine(_root, "work", "feature", "app");
         Directory.CreateDirectory(worktree);
         File.WriteAllText(Path.Combine(worktree, ".git"), "gitdir: elsewhere");
 
@@ -97,7 +97,7 @@ public class CloneLocatorTests
 
     private string Clone(params string[] segments)
     {
-        var folder = Path.Combine([_root, .. segments]);
+        string folder = Path.Combine([_root, .. segments]);
         Directory.CreateDirectory(Path.Combine(folder, ".git"));
 
         return Path.GetFullPath(folder);
@@ -110,6 +110,6 @@ public class CloneLocatorTests
         {
         }
 
-        public string? ReadOriginUrl(string? directory) => directory is not null && TryGetValue(directory, out var url) ? url : null;
+        public string? ReadOriginUrl(string? directory) => directory is not null && TryGetValue(directory, out string? url) ? url : null;
     }
 }

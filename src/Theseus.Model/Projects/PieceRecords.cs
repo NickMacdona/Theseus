@@ -2,7 +2,7 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// A piece's records as Theseus shows them: one row per stage with its document's purpose and state, then the folder's
-/// other files, so the owner reads Theseus's screen first and the raw folder is one click further (Nigel, 2026-11-22).
+/// other files, so the owner reads Theseus's screen first and the raw folder is one click further.
 /// </summary>
 public static class PieceRecords
 {
@@ -23,8 +23,8 @@ public static class PieceRecords
             return stages;
         }
 
-        var stageFiles = piece.Stages.Select(stage => stage.RecordName).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var others = Directory.EnumerateFiles(folder)
+        HashSet<string> stageFiles = piece.Stages.Select(stage => stage.RecordName).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        IEnumerable<RecordEntry> others = Directory.EnumerateFiles(folder)
             .Where(file => !stageFiles.Contains(Path.GetFileName(file)))
             .Order(StringComparer.OrdinalIgnoreCase)
             .Select(file => new RecordEntry(Path.GetFileName(file), "Other records", StageNodeState.Done, file)

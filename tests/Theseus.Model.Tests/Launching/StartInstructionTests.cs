@@ -1,3 +1,4 @@
+using Theseus.Model.Domain;
 using Theseus.Model.Launching;
 using Theseus.Tests.Projects;
 
@@ -15,9 +16,9 @@ public class StartInstructionTests
     [Test]
     public void AFreshOpening_EndsWithTheInstruction_AfterTheEveryStartPrompt()
     {
-        var workstream = ProjectCards.Card("a") with { EveryStartPrompt = "Every start.", StartInstruction = "More work: add the chips." };
+        Workstream workstream = ProjectCards.Card("a") with { EveryStartPrompt = "Every start.", StartInstruction = "More work: add the chips." };
 
-        var opening = SessionOpening.For("Standing.", null, workstream, hasHistory: true, Handoff, handoffExists: true);
+        string opening = SessionOpening.For("Standing.", null, workstream, hasHistory: true, Handoff, handoffExists: true);
 
         Assert.That(opening, Does.EndWith("Every start." + Environment.NewLine + Environment.NewLine + "More work: add the chips."));
         Assert.That(opening.IndexOf("Standing.", StringComparison.Ordinal), Is.LessThan(opening.IndexOf("Every start.", StringComparison.Ordinal)));
@@ -26,7 +27,7 @@ public class StartInstructionTests
     [Test]
     public void AResumedOpening_EndsWithTheInstructionToo()
     {
-        var workstream = ProjectCards.Card("a") with { StartInstruction = "More work: add the chips." };
+        Workstream workstream = ProjectCards.Card("a") with { StartInstruction = "More work: add the chips." };
 
         Assert.That(SessionOpening.ForResume(workstream, DateTimeOffset.UtcNow, Handoff), Does.EndWith("More work: add the chips."));
     }
@@ -34,7 +35,7 @@ public class StartInstructionTests
     [Test]
     public void WithoutAnInstruction_TheOpeningIsAsBefore()
     {
-        var plain = ProjectCards.Card("a") with { EveryStartPrompt = "Every start." };
+        Workstream plain = ProjectCards.Card("a") with { EveryStartPrompt = "Every start." };
 
         Assert.That(SessionOpening.For(null, null, plain, true, Handoff, true), Does.EndWith("Every start."));
         Assert.That(plain.StartInstruction, Is.Null, "nothing stored carries one: a later start opens without it");

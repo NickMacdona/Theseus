@@ -70,7 +70,7 @@ public sealed class SettingRow : DockPanel
         base.OnInitialized(e);
 
         // The actions given in markup sit on the right, top-aligned and spaced; the text fills what is left.
-        foreach (var action in Children.OfType<FrameworkElement>().ToList())
+        foreach (FrameworkElement? action in Children.OfType<FrameworkElement>().ToList())
         {
             SetDock(action, Dock.Right);
             action.VerticalAlignment = VerticalAlignment.Top;
@@ -82,7 +82,7 @@ public sealed class SettingRow : DockPanel
 
     private TextBlock Line(DependencyProperty property, double size, string brush, bool semiBold, string part)
     {
-        var line = new TextBlock
+        TextBlock line = new TextBlock
         {
             FontSize = size,
             TextWrapping = TextWrapping.Wrap,

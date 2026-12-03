@@ -50,7 +50,7 @@ public sealed class SessionsViewModel : ObservableObject
     /// <summary>Reads the registry and rebuilds the list.</summary>
     public void Refresh()
     {
-        var snapshot = _registry.Read();
+        SessionRegistrySnapshot snapshot = _registry.Read();
 
         // Entries whose process has gone. Counted on every read and, until 2026-09-07, thrown away —
         // which is why "three sessions were resumed into second tabs" took an hour to explain rather
@@ -69,16 +69,16 @@ public sealed class SessionsViewModel : ObservableObject
         // Rows are kept and brought up to date, not cleared and rebuilt. Clearing and refilling the
         // list on every refresh raised a change for every row each time, and something was listening
         // to each one: the taskbar jump list was committed on every change, a blocking call into the
-        // shell that froze the board on 2026-09-15. A row is matched on its process as well as its
+        // shell that froze the board. A row is matched on its process as well as its
         // session, because a forked transcript puts two live processes on one session id.
-        var rows = new List<LiveSessionViewModel>();
+        List<LiveSessionViewModel> rows = new List<LiveSessionViewModel>();
 
-        foreach (var session in snapshot.Live
+        foreach (LiveSession? session in snapshot.Live
                      .Where(session => session.IsAdoptable)
                      .OrderByDescending(session => session.StartedUtc))
         {
-            var watch = Stopwatch.StartNew();
-            var title = _titles.Read(session.Pid);
+            Stopwatch watch = Stopwatch.StartNew();
+            string? title = _titles.Read(session.Pid);
 
             if (watch.Elapsed > SlowTitle)
             {
@@ -86,7 +86,7 @@ public sealed class SessionsViewModel : ObservableObject
                     session.Pid, watch.Elapsed.TotalSeconds);
             }
 
-            var row = Sessions.FirstOrDefault(existing => existing.Pid == session.Pid
+            LiveSessionViewModel? row = Sessions.FirstOrDefault(existing => existing.Pid == session.Pid
                 && string.Equals(existing.SessionId, session.SessionId, StringComparison.OrdinalIgnoreCase));
 
             if (row is null)
@@ -101,7 +101,7 @@ public sealed class SessionsViewModel : ObservableObject
             rows.Add(row);
         }
 
-        for (var index = Sessions.Count - 1; index >= 0; index--)
+        for (int index = Sessions.Count - 1; index >= 0; index--)
         {
             if (!rows.Contains(Sessions[index]))
             {
@@ -109,9 +109,9 @@ public sealed class SessionsViewModel : ObservableObject
             }
         }
 
-        for (var index = 0; index < rows.Count; index++)
+        for (int index = 0; index < rows.Count; index++)
         {
-            var current = Sessions.IndexOf(rows[index]);
+            int current = Sessions.IndexOf(rows[index]);
 
             if (current == index)
             {
@@ -154,7 +154,7 @@ public sealed class SessionsViewModel : ObservableObject
             return;
         }
 
-        var outcome = TerminalFocus.FocusSession(session.Pid, session.Name);
+        FocusOutcome outcome = TerminalFocus.FocusSession(session.Pid, session.Name);
 
         Status = outcome == FocusOutcome.TabSelected
             ? $"Focused {session.Name}."

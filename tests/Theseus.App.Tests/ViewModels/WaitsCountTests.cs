@@ -7,7 +7,7 @@ namespace Theseus.Tests.ViewModels;
 /// <summary>
 /// The sentence, the "waiting on you" chip and the Waits for you heading count the same things: what asks something of
 /// the owner. Nigel saw "Nothing waits for you", "◆ 0 waiting on you" and "◆ Waits for you (1)" over "Checking one
-/// build…" at once (git-22, 2026-11-24).
+/// build…" at once.
 /// </summary>
 [TestFixture]
 public class WaitsCountTests
@@ -28,8 +28,8 @@ public class WaitsCountTests
     [Test]
     public void WhatTheseusIsDoing_IsNotAWait_AndIsSaidApart()
     {
-        var without = _views.BuildYourMarket(underway: []);
-        var view = _views.BuildYourMarket(underway: ["Checking one build…"]);
+        ProjectViewModel without = _views.BuildYourMarket(underway: []);
+        ProjectViewModel view = _views.BuildYourMarket(underway: ["Checking one build…"]);
 
         Assert.That(view.Waits.Select(wait => wait.Text), Has.None.EqualTo("Checking one build…"));
         Assert.That(view.WaitsHeading, Is.EqualTo(without.WaitsHeading));
@@ -41,12 +41,12 @@ public class WaitsCountTests
     [Test]
     public void TheChip_TheHeading_AndTheSentence_CountTheSameWaits()
     {
-        var view = _views.BuildYourMarket(underway: ["Checking one build…"], otherWaits: pieces =>
+        ProjectViewModel view = _views.BuildYourMarket(underway: ["Checking one build…"], otherWaits: pieces =>
         [
             new WaitItem(WaitKind.ConfirmReport, "A check reported: read it and confirm or reject it on the board.",
                 [pieces.First(piece => piece.Status.State == StageNodeState.Done).Name]) { CardKey = "a-check" },
         ]);
-        var count = view.Waits.Count;
+        int count = view.Waits.Count;
 
         Assert.That(count, Is.GreaterThan(0));
         Assert.That(view.WaitsHeading, Is.EqualTo($"◆ Waits for you ({count})"));
@@ -59,7 +59,7 @@ public class WaitsCountTests
     public void TheWaitingChip_ShowsTheBoxesAWaitNames_WhateverTheirState()
     {
         string? named = null;
-        var view = _views.BuildYourMarket(otherWaits: pieces =>
+        ProjectViewModel view = _views.BuildYourMarket(otherWaits: pieces =>
         {
             named = pieces.First(piece => piece.Status.State == StageNodeState.Done).Name;
 
@@ -78,9 +78,9 @@ public class WaitsCountTests
         // Review of the waits count: a proposal or a criterion waiting outside Theseus names no piece, so "◆ 2 waiting on
         // you" showed "(0 of 15)" and an empty view.
         string? card = null;
-        var view = _views.BuildYourMarket(otherWaits: pieces =>
+        ProjectViewModel view = _views.BuildYourMarket(otherWaits: pieces =>
         {
-            var asker = pieces.First(piece => piece.IsCurrentPiece && piece.Status.State == StageNodeState.Done);
+            PieceOfWork asker = pieces.First(piece => piece.IsCurrentPiece && piece.Status.State == StageNodeState.Done);
             card = asker.Name;
 
             return

@@ -13,7 +13,7 @@ public class ProjectViewBoardSelectionTests
 {
     private static BoardFixture Board()
     {
-        var fixture = new BoardFixture().With("git-22").With("ad-hoc");
+        BoardFixture fixture = new BoardFixture().With("git-22").With("ad-hoc");
         fixture.Board.Refresh();
 
         return fixture;
@@ -22,8 +22,8 @@ public class ProjectViewBoardSelectionTests
     [Test]
     public void ACardSelected_ThenAProjectOpened_ThenBack_LeavesNothingSelected()
     {
-        var fixture = Board();
-        var host = new ProjectViewHost(fixture.Board);
+        BoardFixture fixture = Board();
+        ProjectViewHost host = new ProjectViewHost(fixture.Board);
         fixture.Card("git-22")!.IsSelected = true;
 
         host.Opened();
@@ -38,8 +38,8 @@ public class ProjectViewBoardSelectionTests
     [Test]
     public void WhileAProjectIsOpen_SelectAll_ChoosesNothing_SoStartSelectedHasNothingToStart()
     {
-        var fixture = Board();
-        var host = new ProjectViewHost(fixture.Board);
+        BoardFixture fixture = Board();
+        ProjectViewHost host = new ProjectViewHost(fixture.Board);
 
         host.Opened();
         fixture.Board.ChooseShown(true);
@@ -51,10 +51,10 @@ public class ProjectViewBoardSelectionTests
     [Test]
     public void Esc_ClearsTheViewsSelectionFirst_WhereverFocusIs()
     {
-        using var folder = TestProjectsFolder.Create();
-        var view = new ProjectViews(folder).Theseus();
-        var fixture = Board();
-        var host = new ProjectViewHost(fixture.Board);
+        using TestProjectsFolder folder = TestProjectsFolder.Create();
+        ProjectViewModel view = new ProjectViews(folder).Theseus();
+        BoardFixture fixture = Board();
+        ProjectViewHost host = new ProjectViewHost(fixture.Board);
         host.Opened();
 
         Assert.That(host.CanClearSelection(view), Is.False);
@@ -70,8 +70,8 @@ public class ProjectViewBoardSelectionTests
     [Test]
     public void Esc_OnTheBoard_StillHasTheBoardsSelectionToClear()
     {
-        var fixture = Board();
-        var host = new ProjectViewHost(fixture.Board);
+        BoardFixture fixture = Board();
+        ProjectViewHost host = new ProjectViewHost(fixture.Board);
         fixture.Card("ad-hoc")!.IsSelected = true;
 
         Assert.That(host.CanClearSelection(null), Is.True);

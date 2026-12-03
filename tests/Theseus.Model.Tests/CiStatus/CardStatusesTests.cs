@@ -11,7 +11,7 @@ public class CardStatusesTests
     [Test]
     public void ACardWhoseReposHaveNoRemote_ShowsNoStatus()
     {
-        var status = For([new CardStatusRepo("notes", "main", null)]);
+        CardStatus status = For([new CardStatusRepo("notes", "main", null)]);
 
         Assert.That(status.IsShown, Is.False);
     }
@@ -19,7 +19,7 @@ public class CardStatusesTests
     [Test]
     public void ARepoOnAnotherHost_SaysPlainlyItIsNotRead_AndIsNeverPassing()
     {
-        var status = For([new CardStatusRepo("Core", "main", "https://dev.example.com/org/Core/_git/Core")]);
+        CardStatus status = For([new CardStatusRepo("Core", "main", "https://dev.example.com/org/Core/_git/Core")]);
 
         Assert.That(status.State, Is.EqualTo(CiState.NotRead));
         Assert.That(status.ButtonText, Is.EqualTo("CI not read"));
@@ -30,7 +30,7 @@ public class CardStatusesTests
     [Test]
     public void BeforeTheFirstRead_TheStatusIsUnknown()
     {
-        var status = For([Repo("feature")]);
+        CardStatus status = For([Repo("feature")]);
 
         Assert.That(status.State, Is.EqualTo(CiState.Unknown));
         Assert.That(status.ButtonText, Is.EqualTo("CI unknown"));
@@ -40,10 +40,10 @@ public class CardStatusesTests
     [Test]
     public void WithTheLimitUsedUp_TheCardSaysSo_WithTheTimeItResets()
     {
-        var reset = new DateTimeOffset(2026, 11, 24, 22, 13, 0, TimeSpan.Zero);
-        var limited = RepoReading.Unknown(RepoReadingKind.Limited, Now) with { LimitResetsAt = reset };
+        DateTimeOffset reset = new DateTimeOffset(2026, 11, 24, 22, 13, 0, TimeSpan.Zero);
+        RepoReading limited = RepoReading.Unknown(RepoReadingKind.Limited, Now) with { LimitResetsAt = reset };
 
-        var status = For([Repo("feature")], limited);
+        CardStatus status = For([Repo("feature")], limited);
 
         Assert.That(status.State, Is.EqualTo(CiState.Unknown));
         Assert.That(status.Rows.Single().Text, Is.EqualTo("GitHub's limit for calls without a token is used up until 22:13"));
@@ -52,7 +52,7 @@ public class CardStatusesTests
     [Test]
     public void ARepoNotYetRead_WhileTheLimitIsUsedUp_SaysTheLimit()
     {
-        var status = CardStatuses.For([Repo("feature")], _ => null, Now.AddMinutes(13), Now, TimeZoneInfo.Utc);
+        CardStatus status = CardStatuses.For([Repo("feature")], _ => null, Now.AddMinutes(13), Now, TimeZoneInfo.Utc);
 
         Assert.That(status.Rows.Single().Text, Is.EqualTo("GitHub's limit for calls without a token is used up until 22:13"));
     }
@@ -60,7 +60,7 @@ public class CardStatusesTests
     [Test]
     public void AnEarlierPass_IsNotShownAsCurrent_WhileTheLimitIsUsedUp()
     {
-        var status = CardStatuses.For([Repo("feature")], _ => Reading([], [Run("feature", "completed", "success")]),
+        CardStatus status = CardStatuses.For([Repo("feature")], _ => Reading([], [Run("feature", "completed", "success")]),
             Now.AddMinutes(13), Now, TimeZoneInfo.Utc);
 
         Assert.That(status.State, Is.EqualTo(CiState.Unknown));
@@ -70,9 +70,9 @@ public class CardStatusesTests
     [Test]
     public void APullRequestWhoseHeadRepositoryIsGone_IsNotTheCards()
     {
-        var gone = new OpenPullRequest(9, "A change", "feature", null, false, "https://github.com/owner/repo/pull/9");
+        OpenPullRequest gone = new OpenPullRequest(9, "A change", "feature", null, false, "https://github.com/owner/repo/pull/9");
 
-        var status = For([Repo("feature")], Reading([gone], []));
+        CardStatus status = For([Repo("feature")], Reading([gone], []));
 
         Assert.That(status.Rows[0].Text, Is.EqualTo("No open pull request from feature"));
     }
@@ -80,7 +80,7 @@ public class CardStatusesTests
     [Test]
     public void ARepoGitHubDoesNotShow_SaysSo()
     {
-        var status = For([Repo("feature")], RepoReading.Unknown(RepoReadingKind.NotShown, Now));
+        CardStatus status = For([Repo("feature")], RepoReading.Unknown(RepoReadingKind.NotShown, Now));
 
         Assert.That(status.State, Is.EqualTo(CiState.Unknown));
         Assert.That(status.Rows.Single().Text, Is.EqualTo("GitHub does not show owner/repo without a token"));
@@ -89,7 +89,7 @@ public class CardStatusesTests
     [Test]
     public void AFailedRead_IsUnknown_WithItsTime()
     {
-        var status = For([Repo("feature")], RepoReading.Unknown(RepoReadingKind.Failed, Now));
+        CardStatus status = For([Repo("feature")], RepoReading.Unknown(RepoReadingKind.Failed, Now));
 
         Assert.That(status.State, Is.EqualTo(CiState.Unknown));
         Assert.That(status.Rows.Single().Text, Is.EqualTo("GitHub could not be read at 22:00"));
@@ -99,7 +99,7 @@ public class CardStatusesTests
     [TestCase(null)]
     public void ADetachedOrUnreadableBranch_IsUnknown(string? branch)
     {
-        var status = For([new CardStatusRepo("repo", branch, GitHub)], Reading([Pull(41, "feature")], [Run("feature", "completed", "success")]));
+        CardStatus status = For([new CardStatusRepo("repo", branch, GitHub)], Reading([Pull(41, "feature")], [Run("feature", "completed", "success")]));
 
         Assert.That(status.State, Is.EqualTo(CiState.Unknown));
         Assert.That(status.Rows.Single().Url, Is.Null);
@@ -108,7 +108,7 @@ public class CardStatusesTests
     [Test]
     public void AnOpenDraftPullRequest_AndARunningRun_AreShownWithLinks()
     {
-        var status = For([Repo("feature")], Reading([Pull(41, "feature", draft: true)], [Run("feature", "in_progress", null)]));
+        CardStatus status = For([Repo("feature")], Reading([Pull(41, "feature", draft: true)], [Run("feature", "in_progress", null)]));
 
         Assert.That(status.ButtonText, Is.EqualTo("PR 41 draft · CI running"));
         Assert.That(status.State, Is.EqualTo(CiState.Running));
@@ -121,7 +121,7 @@ public class CardStatusesTests
     [Test]
     public void APassedRun_ShowsATick_AndItsFinishingTime()
     {
-        var status = For([Repo("feature")], Reading([Pull(41, "feature")], [Run("feature", "completed", "success")]));
+        CardStatus status = For([Repo("feature")], Reading([Pull(41, "feature")], [Run("feature", "completed", "success")]));
 
         Assert.That(status.ButtonText, Is.EqualTo("PR 41 · ✓ CI passed"));
         Assert.That(status.Rows[0].Text, Is.EqualTo("PR 41 open, ready"));
@@ -134,7 +134,7 @@ public class CardStatusesTests
     [TestCase("skipped", "CI skipped", CiState.Ended)]
     public void ARunThatDidNotPass_IsNeverShownAsPassing(string conclusion, string button, CiState state)
     {
-        var status = For([Repo("feature")], Reading([], [Run("feature", "completed", conclusion)]));
+        CardStatus status = For([Repo("feature")], Reading([], [Run("feature", "completed", conclusion)]));
 
         Assert.That(status.ButtonText, Is.EqualTo(button));
         Assert.That(status.State, Is.EqualTo(state));
@@ -143,14 +143,14 @@ public class CardStatusesTests
     [Test]
     public void TheNewestRunOnTheBranchCounts_NotAnOlderOne_NorAnotherBranchs()
     {
-        var runs = new[]
+        CiRun[] runs = new[]
         {
             Run("feature", "completed", "success", "2026-11-24T20:00:00Z", id: 1),
             Run("feature", "completed", "failure", "2026-11-24T21:00:00Z", id: 2),
             Run("main", "completed", "success", "2026-11-24T21:50:00Z", id: 3),
         };
 
-        var status = For([Repo("feature")], Reading([], runs));
+        CardStatus status = For([Repo("feature")], Reading([], runs));
 
         Assert.That(status.State, Is.EqualTo(CiState.Failed));
         Assert.That(status.Rows[1].Url, Does.EndWith("/runs/2"));
@@ -159,7 +159,7 @@ public class CardStatusesTests
     [Test]
     public void NoRunOnTheBranch_SaysNoneWasFound_AndIsNotPassing()
     {
-        var status = For([Repo("feature")], Reading([], [Run("main", "completed", "success")]));
+        CardStatus status = For([Repo("feature")], Reading([], [Run("main", "completed", "success")]));
 
         Assert.That(status.State, Is.EqualTo(CiState.NoneFound));
         Assert.That(status.ButtonText, Is.EqualTo("No CI run"));
@@ -172,7 +172,7 @@ public class CardStatusesTests
     [Test]
     public void APullRequestFromAFork_IsNotTheCards()
     {
-        var status = For([Repo("feature")], Reading([Pull(9, "feature", headRepo: "someone/repo")], []));
+        CardStatus status = For([Repo("feature")], Reading([Pull(9, "feature", headRepo: "someone/repo")], []));
 
         Assert.That(status.Rows[0].Text, Is.EqualTo("No open pull request from feature"));
     }
@@ -180,19 +180,19 @@ public class CardStatusesTests
     [Test]
     public void SeveralRepos_NameEachRow_AndTheButtonShowsTheWorst_WithoutGrowing()
     {
-        var repos = new[]
+        CardStatusRepo[] repos = new[]
         {
             new CardStatusRepo("one", "feature", "https://github.com/owner/one"),
             new CardStatusRepo("two", "feature", "https://github.com/owner/two"),
             new CardStatusRepo("three", "feature", "https://dev.example.com/org/_git/three"),
         };
-        var readings = new Dictionary<string, RepoReading>
+        Dictionary<string, RepoReading> readings = new Dictionary<string, RepoReading>
         {
             ["owner/one"] = Reading([Pull(1, "feature", headRepo: "owner/one")],[Run("feature", "completed", "success")]),
             ["owner/two"] = Reading([], [Run("feature", "completed", "failure")]),
         };
 
-        var status = CardStatuses.For(repos, repo => readings.GetValueOrDefault(repo.Key), null, Now, TimeZoneInfo.Utc);
+        CardStatus status = CardStatuses.For(repos, repo => readings.GetValueOrDefault(repo.Key), null, Now, TimeZoneInfo.Utc);
 
         Assert.That(status.ButtonText, Is.EqualTo("3 repos · ✗ CI failed"));
         Assert.That(status.Rows.Select(row => row.Text), Has.Some.EqualTo("one: PR 1 open, ready"));
@@ -202,13 +202,13 @@ public class CardStatusesTests
     [Test]
     public void AnUnknownRepo_OutranksPassedOnes()
     {
-        var repos = new[]
+        CardStatusRepo[] repos = new[]
         {
             new CardStatusRepo("one", "feature", "https://github.com/owner/one"),
             new CardStatusRepo("two", "feature", "https://github.com/owner/two"),
         };
 
-        var status = CardStatuses.For(repos,
+        CardStatus status = CardStatuses.For(repos,
             repo => repo.Name == "one" ? Reading([], [Run("feature", "completed", "success")]) : null, null, Now, TimeZoneInfo.Utc);
 
         Assert.That(status.State, Is.EqualTo(CiState.Unknown));
@@ -235,7 +235,7 @@ public class CardStatusesTests
 
     private static CiRun Run(string branch, string status, string? conclusion, string created = "2026-11-24T21:30:00Z", long id = 1)
     {
-        var at = DateTimeOffset.Parse(created, System.Globalization.CultureInfo.InvariantCulture);
+        DateTimeOffset at = DateTimeOffset.Parse(created, System.Globalization.CultureInfo.InvariantCulture);
 
         return new CiRun(branch, status, conclusion, $"https://github.com/owner/repo/actions/runs/{id}", at, at, at.AddMinutes(10));
     }

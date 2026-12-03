@@ -25,9 +25,9 @@ public sealed record Rollup(RollupState State, string Text, IReadOnlyList<string
         ArgumentNullException.ThrowIfNull(serving);
         ArgumentNullException.ThrowIfNull(waits);
 
-        var working = Names(serving.Where(piece => piece.IsCurrentPiece && piece.Card is { IsWorking: true }));
-        var asking = Names(serving.Where(piece => piece.IsCurrentPiece && piece.Card is { Lifecycle: SessionLifecycle.NeedsAttention }));
-        var actors = Actors(working);
+        IReadOnlyList<string> working = Names(serving.Where(piece => piece.IsCurrentPiece && piece.Card is { IsWorking: true }));
+        IReadOnlyList<string> asking = Names(serving.Where(piece => piece.IsCurrentPiece && piece.Card is { Lifecycle: SessionLifecycle.NeedsAttention }));
+        string actors = Actors(working);
 
         // Waiting for you wins over met: a ticked objective can still have a check to start or a report to confirm, and the
         // items under it must never sit beside a mark that says nothing is wanted (review of item 6, finding 1).
@@ -69,8 +69,8 @@ public sealed record Rollup(RollupState State, string Text, IReadOnlyList<string
         ArgumentNullException.ThrowIfNull(objectives);
 
         IReadOnlyList<string> workers = [.. objectives.SelectMany(rollup => rollup.Workers).Distinct(StringComparer.Ordinal)];
-        var met = objectives.Count(rollup => rollup.State == RollupState.Met);
-        var actors = Actors(workers);
+        int met = objectives.Count(rollup => rollup.State == RollupState.Met);
+        string actors = Actors(workers);
 
         if (objectives.Count > 0 && met == objectives.Count)
         {

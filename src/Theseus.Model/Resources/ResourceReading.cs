@@ -49,8 +49,8 @@ public sealed class ResourceReading
             return null;
         }
 
-        var tree = Tree(root);
-        var busiest = tree
+        List<ProcessCounters> tree = Tree(root);
+        List<ProcessShare> busiest = tree
             .GroupBy(process => process.Name, StringComparer.OrdinalIgnoreCase)
             .Select(group => new ProcessShare(
                 group.Count() == 1 ? group.Key : $"{group.Key} ×{group.Count()}",
@@ -76,13 +76,13 @@ public sealed class ResourceReading
     /// </summary>
     internal List<ProcessCounters> Tree(int root)
     {
-        var tree = new List<ProcessCounters>();
-        var seen = new HashSet<int>();
-        var pending = new Stack<ProcessCounters>();
+        List<ProcessCounters> tree = new List<ProcessCounters>();
+        HashSet<int> seen = new HashSet<int>();
+        Stack<ProcessCounters> pending = new Stack<ProcessCounters>();
 
         pending.Push(_processes[root]);
 
-        while (pending.TryPop(out var process))
+        while (pending.TryPop(out ProcessCounters? process))
         {
             if (!seen.Add(process.ProcessId))
             {
@@ -91,12 +91,12 @@ public sealed class ResourceReading
 
             tree.Add(process);
 
-            if (!_children.TryGetValue(process.ProcessId, out var children))
+            if (!_children.TryGetValue(process.ProcessId, out List<ProcessCounters>? children))
             {
                 continue;
             }
 
-            foreach (var child in children.Where(child => child.CreateTime >= process.CreateTime))
+            foreach (ProcessCounters? child in children.Where(child => child.CreateTime >= process.CreateTime))
             {
                 pending.Push(child);
             }
@@ -106,5 +106,5 @@ public sealed class ResourceReading
     }
 
     private (double Cpu, double Io) Rate(ProcessCounters process) =>
-        _rates.TryGetValue(process.ProcessId, out var rate) ? rate : (0, 0);
+        _rates.TryGetValue(process.ProcessId, out (double Cpu, double Io) rate) ? rate : (0, 0);
 }

@@ -19,7 +19,7 @@ public static class ProcessImagePath
     /// <summary>The full path of a running process's executable, or null when it cannot be read.</summary>
     public static string? For(int processId)
     {
-        var handle = OpenProcess(QueryLimitedInformation, false, processId);
+        nint handle = OpenProcess(QueryLimitedInformation, false, processId);
 
         if (handle == IntPtr.Zero)
         {
@@ -28,8 +28,8 @@ public static class ProcessImagePath
 
         try
         {
-            var buffer = new StringBuilder(1024);
-            var size = buffer.Capacity;
+            StringBuilder buffer = new StringBuilder(1024);
+            int size = buffer.Capacity;
 
             return QueryFullProcessImageName(handle, 0, buffer, ref size)
                 ? buffer.ToString(0, size)

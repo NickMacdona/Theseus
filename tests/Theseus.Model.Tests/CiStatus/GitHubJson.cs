@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Theseus.Tests.CiStatus;
 
-/// <summary>Answers shaped like GitHub's, as measured on 2026-11-24 (pr-ci-status research).</summary>
+/// <summary>Answers shaped like GitHub's, as measured (pr-ci-status research).</summary>
 public static class GitHubJson
 {
     public static string Pull(int number, string branch, bool draft = false, string headRepo = "owner/repo", string title = "A change") =>

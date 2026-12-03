@@ -24,27 +24,27 @@ public class KanbanThemePictureTests
     [Test]
     public void AllProjects_WithAFilterOn_InEachTheme()
     {
-        var folder = Environment.GetEnvironmentVariable("THESEUS_KANBAN_THEME_SHOTS");
+        string? folder = Environment.GetEnvironmentVariable("THESEUS_KANBAN_THEME_SHOTS");
 
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
         {
             Assert.Ignore("Set THESEUS_KANBAN_THEME_SHOTS to a folder.");
         }
 
-        using var projects = TestProjectsFolder.Create();
-        var views = new ProjectViews(projects);
-        var original = ThemeApplier.IsHighContrast;
+        using TestProjectsFolder projects = TestProjectsFolder.Create();
+        ProjectViews views = new ProjectViews(projects);
+        Func<bool> original = ThemeApplier.IsHighContrast;
 
         MainWindowFixture.Run((window, shell) =>
         {
             try
             {
-                foreach (var (name, theme, contrast) in new[] { ("light", AppTheme.Light, false), ("dark", AppTheme.Dark, false), ("high-contrast", AppTheme.Light, true) })
+                foreach ((string? name, AppTheme theme, bool contrast) in new[] { ("light", AppTheme.Light, false), ("dark", AppTheme.Dark, false), ("high-contrast", AppTheme.Light, true) })
                 {
                     ThemeApplier.IsHighContrast = () => contrast;
                     ThemeApplier.Apply(theme);
 
-                    var kanban = KanbanViewModel.Build(
+                    KanbanViewModel kanban = KanbanViewModel.Build(
                         [
                             new KanbanProjectSource(TheseusProject, "Theseus", views.Theseus(SessionLifecycle.Running)) { WaitingCount = 2 },
                             new KanbanProjectSource(BuildYourMarket, "BuildYourMarket MCP", views.BuildYourMarket()),
@@ -55,17 +55,17 @@ public class KanbanThemePictureTests
                     kanban.Columns.Single(column => column.Name == "Plan").IsCollapsed = true;
 
                     shell.ShowAllProjects(kanban, [new ProjectTabViewModel(TheseusProject, "Theseus", false, null)]);
-                    var content = (FrameworkElement)window.Content;
+                    FrameworkElement content = (FrameworkElement)window.Content;
                     content.Measure(new Size(1600, 820));
                     content.Arrange(new Rect(0, 0, 1600, 820));
                     content.UpdateLayout();
 
-                    var bitmap = new RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                    RenderTargetBitmap bitmap = new RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
                     bitmap.Render(content);
-                    var png = new PngBitmapEncoder();
+                    PngBitmapEncoder png = new PngBitmapEncoder();
                     png.Frames.Add(BitmapFrame.Create(bitmap));
 
-                    using var file = File.Create(Path.Combine(folder, $"kanban-filter-{name}.png"));
+                    using FileStream file = File.Create(Path.Combine(folder, $"kanban-filter-{name}.png"));
                     png.Save(file);
                 }
             }

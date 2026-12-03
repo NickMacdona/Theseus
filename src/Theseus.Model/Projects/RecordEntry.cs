@@ -2,7 +2,7 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// One row of a piece's Records view: a stage, what its document is for in plain words, the stage's state, and the
-/// document when it is written (Nigel, 2026-11-22).
+/// document when it is written.
 /// </summary>
 /// <param name="Stage">The stage's name, such as "Spec" or "Fix"; for another file in the folder, its name.</param>
 /// <param name="Purpose">What its document is for, such as "What will be built, for you to accept".</param>

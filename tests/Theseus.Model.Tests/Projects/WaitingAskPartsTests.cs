@@ -12,7 +12,7 @@ public class WaitingAskPartsTests
     [Test]
     public void AnAskWithOptions_HasItsQuestionAndEachOption()
     {
-        var ask = CriterionWaiting.Parse("Waiting: owner: Which night can it run? [Tonight | Tomorrow night]")!.Asks.Single();
+        WaitingAsk ask = CriterionWaiting.Parse("Waiting: owner: Which night can it run? [Tonight | Tomorrow night]")!.Asks.Single();
 
         Assert.That((ask.Question, ask.Options, ask.FromPhase), Is.EqualTo(("Which night can it run?", new[] { "Tonight", "Tomorrow night" }, (int?)null)));
     }
@@ -20,7 +20,7 @@ public class WaitingAskPartsTests
     [Test]
     public void AnAskForALaterPhase_SaysWhich_AndKeepsItsOptions()
     {
-        var ask = CriterionWaiting.Parse("Waiting: owner: When should it start? [Now | Later] (from phase 5)")!.Asks.Single();
+        WaitingAsk ask = CriterionWaiting.Parse("Waiting: owner: When should it start? [Now | Later] (from phase 5)")!.Asks.Single();
 
         Assert.That((ask.Question, ask.Options.Count, ask.FromPhase), Is.EqualTo(("When should it start?", 2, (int?)5)));
     }
@@ -28,7 +28,7 @@ public class WaitingAskPartsTests
     [Test]
     public void AnOlderAsk_IsItsOwnQuestion_WithNoOptions()
     {
-        var ask = CriterionWaiting.Parse("Waiting: owner: a night to run it")!.Asks.Single();
+        WaitingAsk ask = CriterionWaiting.Parse("Waiting: owner: a night to run it")!.Asks.Single();
 
         Assert.That((ask.Question, ask.Options, ask.FromPhase), Is.EqualTo(("a night to run it", Array.Empty<string>(), (int?)null)));
     }
@@ -36,7 +36,7 @@ public class WaitingAskPartsTests
     [Test]
     public void ASemicolonInAQuestionWithOptions_DoesNotSplitTheNote()
     {
-        var waiting = CriterionWaiting.Parse("Waiting: owner: Which; and why? [A | B]; work: the store")!;
+        CriterionWaiting waiting = CriterionWaiting.Parse("Waiting: owner: Which; and why? [A | B]; work: the store")!;
 
         Assert.That(waiting.Asks.Select(ask => ask.Question), Is.EqualTo(new[] { "Which; and why?", "the store" }));
     }
@@ -51,7 +51,7 @@ public class WaitingAskPartsTests
     [Test]
     public void AskingLater_KeepsTheQuestionAndOptions_AndMarksThePhase()
     {
-        var ask = new WaitingAsk(true, "Which? [A | B]");
+        WaitingAsk ask = new WaitingAsk(true, "Which? [A | B]");
 
         Assert.That(ask.Later(4).What, Is.EqualTo("Which? [A | B] (from phase 4)"));
         Assert.That(ask.Later(4).Later(5).What, Is.EqualTo("Which? [A | B] (from phase 5)"), "one mark, the latest");
@@ -60,7 +60,7 @@ public class WaitingAskPartsTests
     [Test]
     public void AQuestionWithAColon_StaysTheOwners_SinceItCarriesItsOptions()
     {
-        var ask = CriterionWaiting.Parse("Waiting: owner: Merge strategy: squash or rebase? [Squash | Rebase]")!.Asks.Single();
+        WaitingAsk ask = CriterionWaiting.Parse("Waiting: owner: Merge strategy: squash or rebase? [Squash | Rebase]")!.Asks.Single();
 
         Assert.That(ask.Who([]), Is.Null, "review of 1.6b, finding 1: it was read as waiting on \"Merge strategy\"");
         Assert.That(ask.Question, Is.EqualTo("Merge strategy: squash or rebase?"));

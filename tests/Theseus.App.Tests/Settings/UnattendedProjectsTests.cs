@@ -53,7 +53,7 @@ public class UnattendedProjectsTests
     [Test]
     public void TheSetting_SurvivesARestart()
     {
-        var store = new SettingsStore(Path.Combine(_directory, "settings.json"));
+        SettingsStore store = new SettingsStore(Path.Combine(_directory, "settings.json"));
 
         store.Write(store.Read() with { UnattendedProjects = ["bug-fixing"] });
 

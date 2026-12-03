@@ -48,9 +48,9 @@ public class ProjectViewCommandsTests
 
     private void RunEveryAction(SessionLifecycle lifecycle)
     {
-        var view = _views.Theseus(lifecycle, actions: Actions());
+        ProjectViewModel view = _views.Theseus(lifecycle, actions: Actions());
 
-        foreach (var action in view.AllNodes.Single(node => node.Name == "projects-and-method-ui").Actions)
+        foreach (PieceActionViewModel action in view.AllNodes.Single(node => node.Name == "projects-and-method-ui").Actions)
         {
             action.Command.Execute(null);
         }

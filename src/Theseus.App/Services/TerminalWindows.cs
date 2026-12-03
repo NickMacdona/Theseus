@@ -28,7 +28,7 @@ public static class TerminalWindows
     /// </param>
     public static IReadOnlyList<TerminalWindow> All(bool withTabs = true)
     {
-        var found = new List<TerminalWindow>();
+        List<TerminalWindow> found = new List<TerminalWindow>();
 
         EnumWindows((handle, _) =>
         {
@@ -37,7 +37,7 @@ public static class TerminalWindows
                 return true;
             }
 
-            GetWindowRect(handle, out var rect);
+            GetWindowRect(handle, out Rect rect);
 
             found.Add(new TerminalWindow(
                 handle,
@@ -57,8 +57,8 @@ public static class TerminalWindows
     /// </summary>
     public static LayoutRect WorkAreaFor(nint window)
     {
-        var monitor = MonitorFromWindow(window, MonitorDefaultToNearest);
-        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        nint monitor = MonitorFromWindow(window, MonitorDefaultToNearest);
+        MonitorInfo info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
 
         if (monitor == nint.Zero || !GetMonitorInfo(monitor, ref info))
         {
@@ -87,7 +87,7 @@ public static class TerminalWindows
                 return [];
             }
 
-            var tabs = root.FindAll(
+            AutomationElementCollection tabs = root.FindAll(
                 TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem));
 
@@ -117,13 +117,13 @@ public static class TerminalWindows
                 return null;
             }
 
-            var tabs = root.FindAll(
+            AutomationElementCollection tabs = root.FindAll(
                 TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem));
 
             foreach (AutomationElement tab in tabs)
             {
-                if (tab.TryGetCurrentPattern(SelectionItemPattern.Pattern, out var pattern)
+                if (tab.TryGetCurrentPattern(SelectionItemPattern.Pattern, out object? pattern)
                     && pattern is SelectionItemPattern { Current.IsSelected: true })
                 {
                     return tab.Current.Name;
@@ -147,7 +147,7 @@ public static class TerminalWindows
 
     private static string ClassNameOf(nint window)
     {
-        var name = new StringBuilder(64);
+        StringBuilder name = new StringBuilder(64);
 
         return GetClassName(window, name, name.Capacity) > 0 ? name.ToString() : string.Empty;
     }

@@ -52,7 +52,7 @@ public class McpHandlerTests
     [Test]
     public void Initialize_AgreesTheVersionTheClientAsksForWhenItIsSupported()
     {
-        var result = Request("initialize", new JsonObject { ["protocolVersion"] = "2025-03-26" })["result"]!;
+        JsonNode result = Request("initialize", new JsonObject { ["protocolVersion"] = "2025-03-26" })["result"]!;
 
         Assert.That(result["protocolVersion"]!.GetValue<string>(), Is.EqualTo("2025-03-26"));
         Assert.That(result["capabilities"]!["tools"], Is.Not.Null);
@@ -61,7 +61,7 @@ public class McpHandlerTests
     [Test]
     public void Initialize_OffersItsNewestVersionWhenTheClientsIsNotOneItKnows()
     {
-        var result = Request("initialize", new JsonObject { ["protocolVersion"] = "1999-01-01" })["result"]!;
+        JsonNode result = Request("initialize", new JsonObject { ["protocolVersion"] = "1999-01-01" })["result"]!;
 
         Assert.That(result["protocolVersion"]!.GetValue<string>(), Is.EqualTo(McpHandler.SupportedVersions[0]));
     }
@@ -69,7 +69,7 @@ public class McpHandlerTests
     [Test]
     public void Initialize_TellsSessionsToSayWhatNotHowLong()
     {
-        var instructions = Request("initialize", new JsonObject())["result"]!["instructions"]!.GetValue<string>();
+        string instructions = Request("initialize", new JsonObject())["result"]!["instructions"]!.GetValue<string>();
 
         Assert.That(instructions, Does.Contain("start_work").And.Contain("Never estimate"));
         Assert.That(instructions, Does.Contain("approval"), "Theseus never writes to Jira and sessions must ask first");
@@ -80,8 +80,8 @@ public class McpHandlerTests
     {
         _handler.IsUnattended = sessionId => sessionId == "session-1";
 
-        var unattended = Request("initialize", new JsonObject())["result"]!["instructions"]!.GetValue<string>();
-        var attended = Request("initialize", new JsonObject(), "session-2")["result"]!["instructions"]!.GetValue<string>();
+        string unattended = Request("initialize", new JsonObject())["result"]!["instructions"]!.GetValue<string>();
+        string attended = Request("initialize", new JsonObject(), "session-2")["result"]!["instructions"]!.GetValue<string>();
 
         Assert.Multiple(() =>
         {
@@ -95,7 +95,7 @@ public class McpHandlerTests
     [Test]
     public void NoTool_CanSwitchAProjectToUnattended()
     {
-        var tools = Request("tools/list", new JsonObject())["result"]!["tools"]!.AsArray();
+        JsonArray tools = Request("tools/list", new JsonObject())["result"]!["tools"]!.AsArray();
 
         Assert.That(tools.Select(tool => tool!.ToJsonString()), Has.None.Contains("nattended"),
             "the owner sets it in Project properties; no session can");
@@ -104,7 +104,7 @@ public class McpHandlerTests
     [Test]
     public void ANotification_IsAcceptedWithNoBody()
     {
-        var response = _handler.Handle("session-1", """{"jsonrpc":"2.0","method":"notifications/initialized"}""", null);
+        McpResponse response = _handler.Handle("session-1", """{"jsonrpc":"2.0","method":"notifications/initialized"}""", null);
 
         Assert.That(response, Is.EqualTo(new McpResponse(202, null)));
     }
@@ -131,7 +131,7 @@ public class McpHandlerTests
     [Test]
     public void ToolsList_OffersTheTimeLockLinkAndProposalTools()
     {
-        var tools = Request("tools/list", null)["result"]!["tools"]!.AsArray();
+        JsonArray tools = Request("tools/list", null)["result"]!["tools"]!.AsArray();
 
         Assert.That(tools.Select(tool => tool!["name"]!.GetValue<string>()),
             Is.EquivalentTo(new[] { "start_work", "stop_work", "time_for", "whoami", "locks", "lock_acquire", "lock_release", "related", "report_back", "standup_note",
@@ -146,7 +146,7 @@ public class McpHandlerTests
     [Test]
     public void StartWork_RefusesSomethingThatIsNotAJiraKey()
     {
-        var result = Call("start_work", new JsonObject { ["issue"] = "the export bug" });
+        JsonNode result = Call("start_work", new JsonObject { ["issue"] = "the export bug" });
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
     }
@@ -154,7 +154,7 @@ public class McpHandlerTests
     [Test]
     public void AToolCall_FromASessionTheseusDidNotLaunch_IsRefused()
     {
-        var result = Call("start_work", new JsonObject { ["issue"] = "KITE-680" }, session: "stranger");
+        JsonNode result = Call("start_work", new JsonObject { ["issue"] = "KITE-680" }, session: "stranger");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(Text(result), Does.Contain("not launched by Theseus"));
@@ -171,7 +171,7 @@ public class McpHandlerTests
             new AttentionInterval(AttentionKind.Machine, "ledger-mcp", Nine, Nine.AddHours(1)),
         ];
 
-        var report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "kite-680", ["from"] = "2026-09-17" })))!;
+        JsonNode report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "kite-680", ["from"] = "2026-09-17" })))!;
 
         Assert.Multiple(() =>
         {
@@ -193,7 +193,7 @@ public class McpHandlerTests
             new AttentionInterval(AttentionKind.Machine, "harbor-admin", Nine, Nine.AddHours(1)),
         ];
 
-        var report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "KITE-680" })))!;
+        JsonNode report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "KITE-680" })))!;
 
         Assert.That(report["shared"]!.GetValue<string>(),
             Does.Contain("ledger-mcp").And.Contain("harbor-admin").And.Contain("log this once"));
@@ -206,7 +206,7 @@ public class McpHandlerTests
         _now = Nine.AddHours(1);
         _intervals = [new AttentionInterval(AttentionKind.Machine, "ledger-mcp", Nine, Nine.AddHours(1))];
 
-        var report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "KITE-680" })))!;
+        JsonNode report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "KITE-680" })))!;
 
         Assert.That(report["shared"], Is.Null);
     }
@@ -220,7 +220,7 @@ public class McpHandlerTests
         _now = Nine.AddHours(1);
         _intervals = [new AttentionInterval(AttentionKind.Machine, "ledger-mcp", Nine, Nine.AddHours(1))];
 
-        var report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "KITE-680" })))!;
+        JsonNode report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "KITE-680" })))!;
 
         Assert.That(report["machineMinutes"]!.GetValue<int>(), Is.EqualTo(30));
     }
@@ -230,7 +230,7 @@ public class McpHandlerTests
     {
         Call("start_work", new JsonObject { ["issue"] = "KITE-680" });
 
-        var identity = JsonNode.Parse(Text(Call("whoami", new JsonObject())))!;
+        JsonNode identity = JsonNode.Parse(Text(Call("whoami", new JsonObject())))!;
 
         Assert.That(identity["workstream"]!.GetValue<string>(), Is.EqualTo("ledger-mcp"));
         Assert.That(identity["workingOn"]!.GetValue<string>(), Is.EqualTo("KITE-680"));
@@ -239,7 +239,7 @@ public class McpHandlerTests
     [Test]
     public void LockAcquire_GrantsAFreeLockToTheSession()
     {
-        var result = Call("lock_acquire", new JsonObject { ["lock"] = "dev-stack", ["purpose"] = "WREN editor" });
+        JsonNode result = Call("lock_acquire", new JsonObject { ["lock"] = "dev-stack", ["purpose"] = "WREN editor" });
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.False);
         Assert.That(Text(result), Does.Contain("You hold the dev-stack lock"));
@@ -250,7 +250,7 @@ public class McpHandlerTests
     {
         Call("lock_acquire", new JsonObject { ["lock"] = "dev-stack", ["purpose"] = "WREN editor" });
 
-        var result = Call("lock_acquire", new JsonObject { ["lock"] = "dev-stack", ["purpose"] = "Harbor check" }, "session-2");
+        JsonNode result = Call("lock_acquire", new JsonObject { ["lock"] = "dev-stack", ["purpose"] = "Harbor check" }, "session-2");
 
         Assert.That(Text(result), Does.Contain("first in the queue"));
         Assert.That(Text(result), Does.Contain("LEDGER MCP"));
@@ -281,7 +281,7 @@ public class McpHandlerTests
         Call("lock_acquire", new JsonObject { ["lock"] = "dev-stack", ["purpose"] = "WREN editor" });
         Call("lock_acquire", new JsonObject { ["lock"] = "dev-stack", ["purpose"] = "Harbor check", ["reason"] = "demo at 3" }, "session-2");
 
-        var text = Text(Call("locks", new JsonObject()));
+        string text = Text(Call("locks", new JsonObject()));
 
         Assert.That(text, Does.Contain("dev-stack: held by LEDGER MCP for WREN editor"));
         Assert.That(text, Does.Contain("1. Harbor Admin for Harbor check"));
@@ -291,14 +291,14 @@ public class McpHandlerTests
 
     private JsonNode Request(string method, JsonObject? parameters, string session = "session-1")
     {
-        var message = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = 7, ["method"] = method };
+        JsonObject message = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = 7, ["method"] = method };
 
         if (parameters is not null)
         {
             message["params"] = parameters;
         }
 
-        var response = _handler.Handle(session, message.ToJsonString(), null);
+        McpResponse response = _handler.Handle(session, message.ToJsonString(), null);
 
         Assert.That(response.StatusCode, Is.EqualTo(200));
 

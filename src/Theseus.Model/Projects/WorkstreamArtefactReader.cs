@@ -16,23 +16,23 @@ public static class WorkstreamArtefactReader
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(slug);
 
-        var folder = Path.Combine(projectFolder, WorkFolder, slug);
+        string folder = Path.Combine(projectFolder, WorkFolder, slug);
 
         if (!Directory.Exists(folder))
         {
             return WorkstreamArtefacts.NotStarted(slug);
         }
 
-        var files = Directory.EnumerateFiles(folder)
+        HashSet<string> files = Directory.EnumerateFiles(folder)
             .Select(Path.GetFileName)
             .OfType<string>()
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         string? Text(string name) => files.Contains(name) ? File.ReadAllText(Path.Combine(folder, name)) : null;
 
-        var spec = Text("spec.md");
-        var fix = Text("fix.md");
-        var rule = BugArtefacts.RuleText(fix);
+        string? spec = Text("spec.md");
+        string? fix = Text("fix.md");
+        string? rule = BugArtefacts.RuleText(fix);
 
         return new WorkstreamArtefacts(slug, new WorkstreamSource(folder), files)
         {

@@ -31,16 +31,16 @@ public class ReportedAcceptanceWaitTests
     [TestCase("feature")]
     public void AReportedAcceptance_HasAConfirmButtonThatAcceptsTheSpec(string pipeline)
     {
-        var reading = WriteOne(_folder, pipeline, new Dictionary<string, string> { ["spec.md"] = "# Spec\n\nThe spec.\n" });
-        var hash = reading.Artefacts[APiece].SpecHash!;
+        ProjectFileReading reading = WriteOne(_folder, pipeline, new Dictionary<string, string> { ["spec.md"] = "# Spec\n\nThe spec.\n" });
+        string hash = reading.Artefacts[APiece].SpecHash!;
         IReadOnlyList<PieceCard> cards = [Card(ACard, SessionLifecycle.Idle)];
-        var report = new ReportedAcceptance(OneProject, APiece, hash, ACard, "A card", "Accept", DateTimeOffset.UnixEpoch);
+        ReportedAcceptance report = new ReportedAcceptance(OneProject, APiece, hash, ACard, "A card", "Accept", DateTimeOffset.UnixEpoch);
         IReadOnlyList<PieceOfWork> pieces =
             [.. PiecesOfWork.Build(reading, _ => null, cards, []).Select(piece => piece with { Reported = report })];
 
-        var view = ProjectViewModel.Build(reading, pieces, LinksOn([], cards), _views.Tabs(OneProject), _views.Settings,
+        ProjectViewModel view = ProjectViewModel.Build(reading, pieces, LinksOn([], cards), _views.Tabs(OneProject), _views.Settings,
             _views.Actions, null, _views.Edits);
-        var confirm = view.Waits.Single(wait => wait.Item.Kind == WaitKind.ConfirmAcceptance);
+        WaitItemViewModel confirm = view.Waits.Single(wait => wait.Item.Kind == WaitKind.ConfirmAcceptance);
 
         Assert.That(confirm.HasButton, Is.True, "the wait asks him to confirm, so it offers Confirm…");
         confirm.Command!.Execute(null);

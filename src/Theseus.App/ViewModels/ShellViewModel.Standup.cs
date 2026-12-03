@@ -30,9 +30,9 @@ public sealed partial class ShellViewModel
     private void MakeStandup() =>
         Standup = new StandupViewModel(day =>
         {
-            var snapshot = StandupSnapshotNow();
-            var reader = _standupReader;
-            var now = _clock.UtcNow.ToLocalTime();
+            StandupSnapshot snapshot = StandupSnapshotNow();
+            StandupRecordsReader? reader = _standupReader;
+            DateTimeOffset now = _clock.UtcNow.ToLocalTime();
 
             return () => reader is null
                 ? new StandupReport(StandupDay.For(day, now, TimeZoneInfo.Local), TimeZoneInfo.Local, [],
@@ -46,9 +46,9 @@ public sealed partial class ShellViewModel
     /// <summary>Remembers the stage each current piece's card is at, as the project view shows it.</summary>
     private void RememberStandupStages(IReadOnlyList<PieceOfWork> pieces)
     {
-        foreach (var piece in pieces.Where(piece => piece.IsCurrentPiece))
+        foreach (PieceOfWork? piece in pieces.Where(piece => piece.IsCurrentPiece))
         {
-            var stage = piece.Stages.FirstOrDefault(each => each.State is StageNodeState.WaitingOnYou or StageNodeState.Busy
+            StageNode? stage = piece.Stages.FirstOrDefault(each => each.State is StageNodeState.WaitingOnYou or StageNodeState.Busy
                             or StageNodeState.Stuck or StageNodeState.HoldoutsNotRun or StageNodeState.ToDo)
                         ?? piece.Stages.LastOrDefault();
 
@@ -64,7 +64,7 @@ public sealed partial class ShellViewModel
         List<StandupCardSource> cards = [.. Board.Cards.Select(card => new StandupCardSource(card.Workstream, card.Repos,
             [.. card.StatusItems.Select(row => (row.Id, row.Url, row.Display))],
             StandupState(card), _standupStages.GetValueOrDefault(card.Key), card.Question?.Text))];
-        var shown = cards.Select(card => card.Workstream.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> shown = cards.Select(card => card.Workstream.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         cards.AddRange(Board.ArchivedWorkstreams.Where(workstream => !shown.Contains(workstream.Key))
             .Select(workstream => new StandupCardSource(workstream, null, [], "archived",

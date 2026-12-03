@@ -48,11 +48,11 @@ public static class PlainWords
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        foreach (var term in Unexplained(text))
+        foreach (string term in Unexplained(text))
         {
-            var meaning = Glossary.First(entry => entry.Term == term).Meaning;
-            var first = Term(term).Match(text);
-            var end = first.Index + first.Length;
+            string meaning = Glossary.First(entry => entry.Term == term).Meaning;
+            Match first = Term(term).Match(text);
+            int end = first.Index + first.Length;
 
             text = $"{text[..end]} ({meaning}){text[end..]}";
         }

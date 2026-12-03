@@ -25,7 +25,7 @@ public class ProposalWindowViewModelTests
     [Test]
     public void ItShowsWhatTheSessionProposed()
     {
-        var model = Model();
+        ProposalWindowViewModel model = Model();
 
         Assert.Multiple(() =>
         {
@@ -45,7 +45,7 @@ public class ProposalWindowViewModelTests
     [Test]
     public void AnAdHocProposalNamingNothing_SaysSo()
     {
-        var model = Model(new ProposalRequest("Cache spike", "brief.md", false, null, "A verdict.", [], null));
+        ProposalWindowViewModel model = Model(new ProposalRequest("Cache spike", "brief.md", false, null, "A verdict.", [], null));
 
         Assert.Multiple(() =>
         {
@@ -59,8 +59,8 @@ public class ProposalWindowViewModelTests
     [Test]
     public void Approve_MakesTheCard_AndCloses()
     {
-        var model = Model();
-        var closed = false;
+        ProposalWindowViewModel model = Model();
+        bool closed = false;
         model.Closing += (_, _) => closed = true;
 
         model.ApproveCommand.Execute(null);
@@ -76,8 +76,8 @@ public class ProposalWindowViewModelTests
     public void ARefusedApproval_StaysOpen_AndSaysWhy()
     {
         _approveRefusal = "It cannot be approved yet: the file changed.";
-        var model = Model();
-        var closed = false;
+        ProposalWindowViewModel model = Model();
+        bool closed = false;
         model.Closing += (_, _) => closed = true;
 
         model.ApproveCommand.Execute(null);
@@ -92,7 +92,7 @@ public class ProposalWindowViewModelTests
     [Test]
     public void ARefusalTheBlockAlreadyGives_IsSaidOnce_AndTheBlockIsWorkedOutAgain()
     {
-        var model = Model();
+        ProposalWindowViewModel model = Model();
         _block = "the file changed";
         _approveRefusal = "It cannot be approved yet: the file changed";
 
@@ -110,8 +110,8 @@ public class ProposalWindowViewModelTests
     [Test]
     public void TheBlock_IsReadOnOpenAndRefresh_NotOnEveryRequery()
     {
-        var asked = 0;
-        var model = new ProposalWindowViewModel(Model().Proposal, "Auth research", null, _ =>
+        int asked = 0;
+        ProposalWindowViewModel model = new ProposalWindowViewModel(Model().Proposal, "Auth research", null, _ =>
         {
             asked++;
 
@@ -136,7 +136,7 @@ public class ProposalWindowViewModelTests
     public void AProposalThatCannotBeApproved_HasApproveDisabled_WithTheReason()
     {
         _block = "it names no objective of theseus";
-        var model = Model();
+        ProposalWindowViewModel model = Model();
 
         Assert.Multiple(() =>
         {
@@ -148,8 +148,8 @@ public class ProposalWindowViewModelTests
     [Test]
     public void Reject_AsksForANote_ThenRejectsWithIt_AndCloses()
     {
-        var model = Model();
-        var closed = false;
+        ProposalWindowViewModel model = Model();
+        bool closed = false;
         model.Closing += (_, _) => closed = true;
 
         Assert.That(model.RejectCommand.CanExecute(null), Is.False, "Reject… opens the note first");
@@ -171,7 +171,7 @@ public class ProposalWindowViewModelTests
     [Test]
     public void ABlankNote_RejectsWithNone()
     {
-        var model = Model();
+        ProposalWindowViewModel model = Model();
         model.AskRejectCommand.Execute(null);
 
         model.RejectCommand.Execute(null);
@@ -182,8 +182,8 @@ public class ProposalWindowViewModelTests
     [Test]
     public void Cancel_InARejection_HidesTheNote_AndOtherwiseClosesWithNothingDecided()
     {
-        var model = Model();
-        var closed = 0;
+        ProposalWindowViewModel model = Model();
+        int closed = 0;
         model.Closing += (_, _) => closed++;
         model.AskRejectCommand.Execute(null);
         model.Note = "Not now.";

@@ -50,8 +50,8 @@ public sealed class TagEditorViewModel : ObservableObject
     public IReadOnlyList<string> MergeInto(IReadOnlyList<string> current)
     {
         ArgumentNullException.ThrowIfNull(current);
-        var removed = _loaded.Where(tag => !Tags.Contains(tag, StringComparer.Ordinal)).ToHashSet(StringComparer.Ordinal);
-        var added = Tags.Where(tag => !_loaded.Contains(tag, StringComparer.Ordinal));
+        HashSet<string> removed = _loaded.Where(tag => !Tags.Contains(tag, StringComparer.Ordinal)).ToHashSet(StringComparer.Ordinal);
+        IEnumerable<string> added = Tags.Where(tag => !_loaded.Contains(tag, StringComparer.Ordinal));
         IReadOnlyList<string> merged = [.. current.Where(tag => !removed.Contains(tag)).Concat(added).Distinct(StringComparer.Ordinal)];
         Load(merged, keepTyped: true);
 
@@ -93,7 +93,7 @@ public sealed class TagEditorViewModel : ObservableObject
     {
         get
         {
-            var typed = _newTag.Trim().TrimStart('#').ToLowerInvariant();
+            string typed = _newTag.Trim().TrimStart('#').ToLowerInvariant();
 
             return [.. _inUse()
                 .Where(tag => !Tags.Contains(tag, StringComparer.Ordinal) && (typed.Length == 0 || tag.Contains(typed, StringComparison.Ordinal)))
@@ -118,7 +118,7 @@ public sealed class TagEditorViewModel : ObservableObject
         _loaded = [.. tags];
         Tags.Clear();
 
-        foreach (var tag in _loaded)
+        foreach (string tag in _loaded)
         {
             Tags.Add(tag);
         }

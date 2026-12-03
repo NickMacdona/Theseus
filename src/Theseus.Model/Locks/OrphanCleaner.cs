@@ -5,7 +5,7 @@ using Theseus.Model.Sessions;
 namespace Theseus.Model.Locks;
 
 /// <summary>
-/// Clears up after a test run whose wrapper died without releasing (Nigel, 2026-10-06): its test hosts,
+/// Clears up after a test run whose wrapper died without releasing: its test hosts,
 /// and the Testcontainers containers started while it held the lock. Only what can be proved to be that
 /// run's is touched: a test host must still have the start time recorded for it, and a container must
 /// carry the Testcontainers label and have been created inside the hold, when the lock kept every other
@@ -41,9 +41,9 @@ public sealed class OrphanCleaner : IOrphanCleaner
     /// <inheritdoc />
     public string? Clean(IReadOnlyList<HeldProcess> testHosts, DateTimeOffset fromUtc, DateTimeOffset toUtc)
     {
-        var ended = new List<string>();
+        List<string> ended = new List<string>();
 
-        foreach (var host in testHosts.Where(host => _startOf(host.ProcessId) == host.Start))
+        foreach (HeldProcess? host in testHosts.Where(host => _startOf(host.ProcessId) == host.Start))
         {
             try
             {
@@ -57,7 +57,7 @@ public sealed class OrphanCleaner : IOrphanCleaner
             }
         }
 
-        var removed = new List<string>();
+        List<string> removed = new List<string>();
         IReadOnlyList<(string Id, DateTimeOffset CreatedUtc)> containers;
 
         try
@@ -70,7 +70,7 @@ public sealed class OrphanCleaner : IOrphanCleaner
             containers = [];
         }
 
-        foreach (var (id, created) in containers.Where(container => container.CreatedUtc >= fromUtc && container.CreatedUtc <= toUtc))
+        foreach ((string? id, DateTimeOffset created) in containers.Where(container => container.CreatedUtc >= fromUtc && container.CreatedUtc <= toUtc))
         {
             try
             {
@@ -95,7 +95,7 @@ public sealed class OrphanCleaner : IOrphanCleaner
 
     private static void KillTree(int processId)
     {
-        using var process = Process.GetProcessById(processId);
+        using Process process = Process.GetProcessById(processId);
         process.Kill(entireProcessTree: true);
     }
 }

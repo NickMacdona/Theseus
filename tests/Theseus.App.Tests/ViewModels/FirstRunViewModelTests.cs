@@ -7,7 +7,7 @@ namespace Theseus.Tests.ViewModels;
 
 /// <summary>
 /// The first-run setup's steps as the owner walks them: Back, Next, Skip and Finish, what is remembered, the hook written only
-/// with consent, and New project opening the folder step when there is no projects folder (first-run-setup, Nigel 2026-11-25).
+/// with consent, and New project opening the folder step when there is no projects folder.
 /// </summary>
 [TestFixture]
 public class FirstRunViewModelTests
@@ -40,7 +40,7 @@ public class FirstRunViewModelTests
     public void Opening_ShowsOnlyWhatIsMissing_FromTheFirstStep()
     {
         _tools = [new ToolFinding("Claude Code", true, "ok")];
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
 
         setup.Open();
 
@@ -53,7 +53,7 @@ public class FirstRunViewModelTests
     [Test]
     public void NextAndBack_MoveThroughTheSteps_AndTheLastOffersFinish()
     {
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
         setup.Open();
 
         Assert.That(setup.BackCommand.CanExecute(null), Is.False, "nothing before the first step");
@@ -73,7 +73,7 @@ public class FirstRunViewModelTests
     [Test]
     public void Finish_ClosesIt_AndIsRemembered()
     {
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
         setup.Open();
 
         setup.FinishCommand.Execute(null);
@@ -85,7 +85,7 @@ public class FirstRunViewModelTests
     [Test]
     public void Skip_ClosesIt_FromAnyStep_AndIsRemembered()
     {
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
         setup.Open();
         setup.NextCommand.Execute(null);
 
@@ -98,7 +98,7 @@ public class FirstRunViewModelTests
     [Test]
     public void ClosingTheWindow_CountsAsSkip()
     {
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
         setup.Open();
 
         setup.Closed();
@@ -109,7 +109,7 @@ public class FirstRunViewModelTests
     [Test]
     public void ChoosingTheFolders_SavesThem_AndTellsTheBoard()
     {
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
         setup.Open();
 
         setup.ProjectsFolder = @"C:\projects ";
@@ -125,7 +125,7 @@ public class FirstRunViewModelTests
     [Test]
     public void TheHookStep_ShowsTheExactEntry_AndWritesNothingWithoutConsent()
     {
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
         string? shown = null;
         setup.ConfirmChange = change =>
         {
@@ -146,7 +146,7 @@ public class FirstRunViewModelTests
     [Test]
     public void TheHookStep_WithConsent_RegistersTheHook()
     {
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
         setup.ConfirmChange = _ => true;
         setup.Open();
 
@@ -159,7 +159,7 @@ public class FirstRunViewModelTests
     [Test]
     public void TheHookStep_WithNobodyToAsk_WritesNothing()
     {
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
         setup.Open();
 
         setup.AddHookCommand.Execute(null);
@@ -171,7 +171,7 @@ public class FirstRunViewModelTests
     public void NewProject_WithNoProjectsFolder_OpensTheFolderStep()
     {
         _store.Settings = TheseusSettings.Default with { FirstRunSetupDone = true };
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
 
         Assert.That(setup.OpenForNewProject(), Is.True);
         Assert.That((setup.IsOpen, setup.Current), Is.EqualTo((true, SetupStep.Folders)));
@@ -181,7 +181,7 @@ public class FirstRunViewModelTests
     public void NewProject_WithAProjectsFolder_IsLeftToGoAhead()
     {
         _store.Settings = TheseusSettings.Default with { ProjectsFolder = @"C:\projects" };
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
 
         Assert.That((setup.OpenForNewProject(), setup.IsOpen), Is.EqualTo((false, false)));
     }
@@ -191,7 +191,7 @@ public class FirstRunViewModelTests
     {
         _store.Settings = TheseusSettings.Default with { ProjectsFolder = @"C:\projects" };
         File.WriteAllText(SettingsFile, """{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"C:/x/Theseus.Hook.exe"}]}]}}""");
-        var setup = Setup();
+        FirstRunViewModel setup = Setup();
         setup.IsGuardReady = () => true;
 
         setup.Open();

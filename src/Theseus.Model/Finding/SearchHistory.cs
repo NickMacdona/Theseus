@@ -17,7 +17,7 @@ public sealed class SearchHistory
     /// <summary>Puts a search at the top, moving it there if it is already kept; blank text is not kept.</summary>
     public bool Add(string? text)
     {
-        var trimmed = text?.Trim() ?? string.Empty;
+        string trimmed = text?.Trim() ?? string.Empty;
 
         if (trimmed.Length == 0 || (_items.Count > 0 && _items[0] == trimmed))
         {

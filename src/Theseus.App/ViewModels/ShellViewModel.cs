@@ -25,7 +25,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly ISettingsStore _settings;
     private readonly HoldoutChecks _holdouts = new();
 
-    // Why a verifier Theseus started failed to start, by card, until it starts (Nigel, 2026-11-23).
+    // Why a verifier Theseus started failed to start, by card, until it starts.
     private readonly Dictionary<string, string> _verifierStartFailures = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyDictionary<string, ProjectBranchGrant> _branchGrants = new Dictionary<string, ProjectBranchGrant>();
     private readonly BackgroundProjectReads _projectReads;
@@ -221,8 +221,8 @@ public sealed partial class ShellViewModel : ObservableObject
             },
             card =>
             {
-                var title = card.Title;
-                var key = card.Key;
+                string title = card.Title;
+                string key = card.Key;
 
                 Board.Remove(card);
                 Chains?.Deleted(key);
@@ -280,7 +280,7 @@ public sealed partial class ShellViewModel : ObservableObject
             () => [.. Board.Areas],
             created =>
             {
-                var into = TakeNewIntoProject();
+                string? into = TakeNewIntoProject();
                 Refresh();
                 Board.Place(created.Key, created.Stage, created.Area);
 
@@ -304,7 +304,7 @@ public sealed partial class ShellViewModel : ObservableObject
                     return;
                 }
 
-                var joined = approved is null ? null : JoinProposersProject(card, approved);
+                string? joined = approved is null ? null : JoinProposersProject(card, approved);
 
                 if (into is not null && approved is null)
                 {
@@ -314,8 +314,8 @@ public sealed partial class ShellViewModel : ObservableObject
                 if (approved is not null && created.BySession)
                 {
                     // Made by its own session, not by the owner, so nothing is told: the session has the answer already.
-                    var by = Board.Card(approved.RequesterKey)?.Title ?? approved.RequesterKey;
-                    var what = approved.Warnings.Count == 0
+                    string by = Board.Card(approved.RequesterKey)?.Title ?? approved.RequesterKey;
+                    string what = approved.Warnings.Count == 0
                         ? $"Created by {by}"
                         : $"Created by {by}; warnings: {string.Join(" ", approved.Warnings)}";
                     _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, what));
@@ -363,7 +363,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
         // Anything already delivered when the board opens is a stop nobody finished. Held back until
         // agreed to; anything asked for from now on runs its course as normal.
-        foreach (var request in _stores.StopRequests.Handed())
+        foreach (PendingStopRequest request in _stores.StopRequests.Handed())
         {
             _unconfirmed.Add(request.SessionId);
         }
@@ -373,9 +373,9 @@ public sealed partial class ShellViewModel : ObservableObject
 
         StartWithoutInputsCommand = new Command(_ =>
         {
-            var held = _heldForInputs;
-            var mode = _heldForInputsMode;
-            var chosenOnTheCard = _heldForInputsChosenOnTheCard;
+            IReadOnlyList<Workstream> held = _heldForInputs;
+            StartMode? mode = _heldForInputsMode;
+            bool chosenOnTheCard = _heldForInputsChosenOnTheCard;
 
             _heldForInputs = [];
             InputsChanged();
@@ -384,7 +384,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
         SkipWaitingCommand = new Command(_ =>
         {
-            var count = _heldForInputs.Count;
+            int count = _heldForInputs.Count;
 
             _heldForInputs = [];
             InputsChanged();

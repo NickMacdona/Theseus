@@ -3,7 +3,7 @@ using Theseus.Model.Settings;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// The closed and archived projects in the settings (archive-a-project, 2026-11-26). Only the owner closes, archives or
+/// The closed and archived projects in the settings. Only the owner closes, archives or
 /// reopens a project: no tool a session can call reaches these (brief item 4).
 /// </summary>
 public static class ProjectClosures
@@ -23,7 +23,7 @@ public static class ProjectClosures
 
     /// <summary>
     /// Whether a workstream is held from starting because its project is closed or archived: every start, the owner's,
-    /// a duty's, a check's or a session's, passes this (review of archive-a-project, 2026-11-26), so a closed project starts
+    /// a duty's, a check's or a session's, passes this, so a closed project starts
     /// nothing until it is reopened.
     /// </summary>
     public static bool Holds(TheseusSettings settings, Domain.Workstream workstream)
@@ -40,7 +40,7 @@ public static class ProjectClosures
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(closure);
 
-        var queueOn = settings.Duties.QueueIsOn(project);
+        bool queueOn = settings.Duties.QueueIsOn(project);
 
         return With(settings, project, closure with { QueueWasOn = queueOn }) with
         {
@@ -104,7 +104,7 @@ public static class ProjectClosures
 
     private static TheseusSettings With(TheseusSettings settings, string project, ProjectClosure closure)
     {
-        var closed = settings.ClosedProjects
+        Dictionary<string, ProjectClosure> closed = settings.ClosedProjects
             .Where(entry => !string.Equals(entry.Key, project, StringComparison.OrdinalIgnoreCase))
             .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.OrdinalIgnoreCase);
         closed[project] = closure;

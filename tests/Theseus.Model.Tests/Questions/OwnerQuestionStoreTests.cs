@@ -33,7 +33,7 @@ public class OwnerQuestionStoreTests
     {
         _store.Ask(new OwnerQuestion(SessionId, "Push now?", IsGuess: false, Nine) { Options = ["Yes", "Later"], Why = "CI is idle" });
 
-        var read = _store.Read(SessionId)!;
+        OwnerQuestion read = _store.Read(SessionId)!;
 
         Assert.That((read.Text, read.IsGuess, read.Why), Is.EqualTo(("Push now?", false, "CI is idle")));
         Assert.That(read.Options, Is.EqualTo(new[] { "Yes", "Later" }));
@@ -54,7 +54,7 @@ public class OwnerQuestionStoreTests
         _store.Guess(new OwnerQuestion(SessionId, "Shall I?", IsGuess: true, Nine));
         _store.Ask(new OwnerQuestion(SessionId, "Push now?", IsGuess: true, Nine));
 
-        var read = _store.Read(SessionId)!;
+        OwnerQuestion read = _store.Read(SessionId)!;
 
         Assert.That((read.Text, read.IsGuess), Is.EqualTo(("Push now?", false)), "Ask records an asked question, whatever it is given");
     }
@@ -85,7 +85,7 @@ public class OwnerQuestionStoreTests
     [Test]
     public void AnIdentifierThatIsNotASessionId_NeverBecomesAPath()
     {
-        var written = _store.Ask(new OwnerQuestion(@"..\..\escape", "Push now?", IsGuess: false, Nine));
+        bool written = _store.Ask(new OwnerQuestion(@"..\..\escape", "Push now?", IsGuess: false, Nine));
 
         Assert.That(written, Is.False, "the session must not be told the owner can see a question that was never written");
         Assert.That(Directory.Exists(_root), Is.False, "the identifier arrives from outside, so it must never become a path unchecked");
@@ -97,7 +97,7 @@ public class OwnerQuestionStoreTests
     {
         _store.Ask(new OwnerQuestion(SessionId, "Push now?", IsGuess: false, Nine));
         _store.Guess(new OwnerQuestion(Other, "Shall I?", IsGuess: true, Nine));
-        var later = DateTimeOffset.UtcNow.AddMinutes(1);
+        DateTimeOffset later = DateTimeOffset.UtcNow.AddMinutes(1);
 
         _store.RemoveExcept([SessionId.ToUpperInvariant()], later);
         _store.RemoveExcept([SessionId], later);
@@ -114,7 +114,7 @@ public class OwnerQuestionStoreTests
     public void RemoveExcept_KeepsAQuestionWhoseSessionCameBackBetweenSweeps()
     {
         _store.Ask(new OwnerQuestion(SessionId, "Push now?", IsGuess: false, Nine));
-        var later = DateTimeOffset.UtcNow.AddMinutes(1);
+        DateTimeOffset later = DateTimeOffset.UtcNow.AddMinutes(1);
 
         _store.RemoveExcept([], later);
         _store.RemoveExcept([], later);
@@ -130,7 +130,7 @@ public class OwnerQuestionStoreTests
     {
         _store.Ask(new OwnerQuestion(SessionId, "Push now?", IsGuess: false, Nine));
 
-        for (var sweep = 0; sweep < OwnerQuestionStore.SweepsMissing + 1; sweep++)
+        for (int sweep = 0; sweep < OwnerQuestionStore.SweepsMissing + 1; sweep++)
         {
             _store.RemoveExcept([], DateTimeOffset.UtcNow.AddMinutes(-10));
         }
@@ -144,7 +144,7 @@ public class OwnerQuestionStoreTests
         _store.Ask(new OwnerQuestion(SessionId, "Push now?", IsGuess: false, Nine));
         _store.Guess(new OwnerQuestion(Other, "Shall I?", IsGuess: true, Nine));
 
-        for (var sweep = 0; sweep < OwnerQuestionStore.SweepsMissing; sweep++)
+        for (int sweep = 0; sweep < OwnerQuestionStore.SweepsMissing; sweep++)
         {
             _store.RemoveExcept([], DateTimeOffset.UtcNow.AddMinutes(1), keepAsked: [SessionId, Other]);
         }
@@ -157,11 +157,11 @@ public class OwnerQuestionStoreTests
     public void RemoveExcept_KeepsAnAnswerWaitingToBeDelivered()
     {
         // Answered now, not on the fixed date the others use: an answer is kept only for AnswerKept, and the sweep runs at now.
-        var answered = DateTimeOffset.UtcNow;
+        DateTimeOffset answered = DateTimeOffset.UtcNow;
         _store.Ask(new OwnerQuestion(SessionId, "Push now?", IsGuess: false, answered));
         _store.RecordAnswer(SessionId, "Yes", answered);
 
-        for (var sweep = 0; sweep < OwnerQuestionStore.SweepsMissing; sweep++)
+        for (int sweep = 0; sweep < OwnerQuestionStore.SweepsMissing; sweep++)
         {
             _store.RemoveExcept([], answered.AddMinutes(1));
         }

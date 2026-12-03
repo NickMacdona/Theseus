@@ -17,9 +17,9 @@ public sealed record StandupDay(DateOnly Day, DateOnly Since, DateTimeOffset Fro
     {
         ArgumentNullException.ThrowIfNull(zone);
 
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
-        var since = Previous(day);
-        var isToday = day >= today;
+        DateOnly today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        DateOnly since = Previous(day);
+        bool isToday = day >= today;
 
         return new StandupDay(day, since, Midnight(since, zone), isToday ? now : Midnight(day.AddDays(1), zone), isToday);
     }
@@ -27,7 +27,7 @@ public sealed record StandupDay(DateOnly Day, DateOnly Since, DateTimeOffset Fro
     /// <summary>The last working day before a day.</summary>
     public static DateOnly Previous(DateOnly day)
     {
-        var previous = day.AddDays(-1);
+        DateOnly previous = day.AddDays(-1);
 
         while (previous.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
         {
@@ -45,7 +45,7 @@ public sealed record StandupDay(DateOnly Day, DateOnly Since, DateTimeOffset Fro
             return null;
         }
 
-        var next = day.AddDays(1);
+        DateOnly next = day.AddDays(1);
 
         while (next.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday && next < today)
         {
@@ -57,7 +57,7 @@ public sealed record StandupDay(DateOnly Day, DateOnly Since, DateTimeOffset Fro
 
     private static DateTimeOffset Midnight(DateOnly day, TimeZoneInfo zone)
     {
-        var local = day.ToDateTime(TimeOnly.MinValue);
+        DateTime local = day.ToDateTime(TimeOnly.MinValue);
 
         return new DateTimeOffset(local, zone.GetUtcOffset(local));
     }

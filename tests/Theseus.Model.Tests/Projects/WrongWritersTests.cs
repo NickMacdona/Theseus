@@ -3,7 +3,7 @@ using Theseus.Model.Projects;
 namespace Theseus.Tests.Projects;
 
 /// <summary>
-/// Scenario writers Clear up… takes away (git-22, 2026-11-23): three made by old code write to a folder fixed in their
+/// Scenario writers Clear up… takes away: three made by old code write to a folder fixed in their
 /// plan when they were made, not their project's holdout folder of today, so what they write would judge nothing.
 /// </summary>
 [TestFixture]
@@ -15,7 +15,7 @@ public class WrongWritersTests
     [Test]
     public void AWriterAimedAtAnotherFolderThanItsProjectsHoldout_Goes()
     {
-        var wrong = WrongWriters.Among([Writer("write-theseus", "theseus", Own, running: true)], FolderOf);
+        IReadOnlyList<WrongVerifier> wrong = WrongWriters.Among([Writer("write-theseus", "theseus", Own, running: true)], FolderOf);
 
         Assert.That(wrong.Single().Key, Is.EqualTo("write-theseus"));
         Assert.That(wrong.Single().IsRunning, Is.True);

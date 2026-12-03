@@ -13,7 +13,7 @@ public static class DutyFace
     {
         ArgumentNullException.ThrowIfNull(duties);
 
-        var lines = duties.Take(MostLines).Select(duty => Line(duty, zone)).ToList();
+        List<string> lines = duties.Take(MostLines).Select(duty => Line(duty, zone)).ToList();
 
         if (duties.Count > MostLines)
         {
@@ -28,17 +28,17 @@ public static class DutyFace
     {
         ArgumentNullException.ThrowIfNull(duty);
 
-        var state = duty.State;
+        DutyRunState state = duty.State;
 
         if (duty.IsPaused)
         {
             return $"⏸ {duty.Name} · paused: {duty.PauseReason ?? (duty.PausedBy == Duty.Owner ? "by you" : "by a session")}";
         }
 
-        var now = state.DeliveredUtc is not null ? "running now"
+        string now = state.DeliveredUtc is not null ? "running now"
             : state.Waiting is { } waiting ? $"waiting: {waiting}"
             : $"next {Time(state.NextDueUtc, zone)}";
-        var last = state.LastRunUtc is { } at ? $" · last {Time(at, zone)} {Mark(state.LastOutcome)}" : string.Empty;
+        string last = state.LastRunUtc is { } at ? $" · last {Time(at, zone)} {Mark(state.LastOutcome)}" : string.Empty;
 
         return $"↻ {duty.Name} · {duty.Cadence.Describe()} · {now}{last}".TrimEnd();
     }
@@ -65,8 +65,8 @@ public static class DutyFace
 
     private static string Time(DateTimeOffset utc, TimeZoneInfo zone)
     {
-        var local = TimeZoneInfo.ConvertTime(utc, zone);
-        var today = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).Date;
+        DateTimeOffset local = TimeZoneInfo.ConvertTime(utc, zone);
+        DateTime today = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).Date;
 
         return local.Date == today
             ? local.ToString("HH:mm", CultureInfo.InvariantCulture)

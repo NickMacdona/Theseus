@@ -44,13 +44,13 @@ public sealed class StandupRecordsReader
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        var span = StandupDay.For(day, now, zone);
-        var readable = snapshot.Readings.Where(reading => reading.File is not null).ToList();
-        var cards = new StandupCard[snapshot.Cards.Count];
+        StandupDay span = StandupDay.For(day, now, zone);
+        List<ProjectFileReading> readable = snapshot.Readings.Where(reading => reading.File is not null).ToList();
+        StandupCard[] cards = new StandupCard[snapshot.Cards.Count];
 
         Parallel.For(0, snapshot.Cards.Count, index => cards[index] = Card(snapshot.Cards[index], snapshot, readable, span));
 
-        var records = new StandupRecords(span, zone, cards,
+        StandupRecords records = new StandupRecords(span, zone, cards,
             [.. readable.Select(reading => new StandupProjectFacts(reading.Name, reading.File!.Title,
                 [.. reading.File.Phases.SelectMany(phase => phase.Objectives).Select(Objective)]))])
         {
@@ -63,7 +63,7 @@ public sealed class StandupRecordsReader
             JiraSite = snapshot.JiraSite,
         };
 
-        var report = new StandupBuilder().Build(records);
+        StandupReport report = new StandupBuilder().Build(records);
         TheseusLog.Information("Built the standup for {Day}: {Projects} projects, {Items} items", day, report.Projects.Count,
             report.Projects.Sum(project => project.Items.Count + project.Untracked.Count));
 
@@ -72,11 +72,11 @@ public sealed class StandupRecordsReader
 
     private StandupCard Card(StandupCardSource source, StandupSnapshot snapshot, List<ProjectFileReading> readings, StandupDay span)
     {
-        var card = source.Workstream;
-        var member = snapshot.MemberOf(card.Key);
-        var reading = member is null ? null : readings.FirstOrDefault(each => string.Equals(each.Name, member.Project, StringComparison.OrdinalIgnoreCase));
-        var objective = member is null ? null : reading?.File?.ObjectiveOf(member.Slug);
-        var workFolder = member is null || reading?.Folder is null ? null : Path.Combine(reading.Folder, "work", member.Slug);
+        Workstream card = source.Workstream;
+        ProjectMember? member = snapshot.MemberOf(card.Key);
+        ProjectFileReading? reading = member is null ? null : readings.FirstOrDefault(each => string.Equals(each.Name, member.Project, StringComparison.OrdinalIgnoreCase));
+        ProjectObjective? objective = member is null ? null : reading?.File?.ObjectiveOf(member.Slug);
+        string? workFolder = member is null || reading?.Folder is null ? null : Path.Combine(reading.Folder, "work", member.Slug);
 
         return new StandupCard(card.Key, card.Title, member?.Project, card.JiraKeys)
         {
@@ -97,16 +97,16 @@ public sealed class StandupRecordsReader
     // Each pull request's row as the card shows it, with the newest CI run's row from the same repo when there is one.
     private static Dictionary<string, string> PullRequestStates(StandupCardSource source)
     {
-        var runs = source.StatusRows.Where(row => row.Url is { } url && url.Contains("/actions/runs/", StringComparison.Ordinal)).ToList();
+        List<(string Text, string? Url, string Detail)> runs = source.StatusRows.Where(row => row.Url is { } url && url.Contains("/actions/runs/", StringComparison.Ordinal)).ToList();
 
         return source.StatusRows
             .Where(row => row.Url is { } url && url.Contains("/pull/", StringComparison.Ordinal))
             .GroupBy(row => row.Url![(row.Url!.LastIndexOf('/') + 1)..])
             .ToDictionary(group => group.Key, group =>
             {
-                var pr = group.First();
-                var repo = pr.Url![..pr.Url!.IndexOf("/pull/", StringComparison.Ordinal)];
-                var run = runs.Where(each => each.Url!.StartsWith(repo + "/", StringComparison.OrdinalIgnoreCase)).Select(each => each.Text).FirstOrDefault();
+                (string Text, string? Url, string Detail) pr = group.First();
+                string repo = pr.Url![..pr.Url!.IndexOf("/pull/", StringComparison.Ordinal)];
+                string? run = runs.Where(each => each.Url!.StartsWith(repo + "/", StringComparison.OrdinalIgnoreCase)).Select(each => each.Text).FirstOrDefault();
 
                 return run is null || pr.Text.Contains(run, StringComparison.Ordinal) ? pr.Text : $"{pr.Text}; newest CI run: {run}";
             });
@@ -133,7 +133,7 @@ public sealed class StandupRecordsReader
     {
         List<BranchMovement> moved = [];
 
-        foreach (var repo in repos.Where(repo => repo.Branch is { } branch && !branch.StartsWith("detached", StringComparison.Ordinal)))
+        foreach (CardRepo? repo in repos.Where(repo => repo.Branch is { } branch && !branch.StartsWith("detached", StringComparison.Ordinal)))
         {
             if (Trunks.Contains(repo.Branch, StringComparer.OrdinalIgnoreCase))
             {

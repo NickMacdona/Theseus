@@ -13,11 +13,11 @@ public class HighlightedTextTests
     [Test]
     public void TheMatchedRuns_AreHighlighted_AndTheRestIsPlain()
     {
-        var block = new TextBlock();
+        TextBlock block = new TextBlock();
 
         HighlightedText.SetText(block, "BYM MCP W7");
         HighlightedText.SetSpans(block, [new TextSpan(4, 3)]);
-        var runs = block.Inlines.OfType<Run>().ToList();
+        List<Run> runs = block.Inlines.OfType<Run>().ToList();
 
         Assert.Multiple(() =>
         {
@@ -32,7 +32,7 @@ public class HighlightedTextTests
     [Test]
     public void NoMatches_IsThePlainText()
     {
-        var block = new TextBlock();
+        TextBlock block = new TextBlock();
 
         HighlightedText.SetText(block, "A title");
         HighlightedText.SetSpans(block, []);

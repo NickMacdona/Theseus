@@ -6,7 +6,7 @@ using Theseus.Model.Sessions;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// The details are a slim panel in tabs (Nigel, 2026-10-22). What is going on with a card applies the
+/// The details are a slim panel in tabs. What is going on with a card applies the
 /// moment it is changed; how its sessions start is edited in a dialog with its own Save and Cancel. One
 /// Save for everything lost a half-made link without a word, because it also closed the drawer.
 /// </summary>
@@ -45,7 +45,7 @@ public class DetailDrawerViewModelTests
         _drawer.WhoStarts = key => key == "one" ? new ProjectRunStart("Lead starts it, when the project's plan reaches it.") : null;
 
         _drawer.Show(Card("one"));
-        var running = (_drawer.StartLabel, _drawer.StartedBy);
+        (string StartLabel, string? StartedBy) running = (_drawer.StartLabel, _drawer.StartedBy);
         _drawer.Show(Card("two"));
 
         Assert.Multiple(() =>
@@ -59,10 +59,10 @@ public class DetailDrawerViewModelTests
     public void StartsWords_FollowTheCard_WhenItsSessionEndsWithoutARefresh()
     {
         // Review of the drawer's Start: its words came only from a board refresh, so an ended session still read "Start".
-        var card = Card("one");
+        WorkstreamCardViewModel card = Card("one");
         card.Lifecycle = SessionLifecycle.Running;
         _drawer.Show(card);
-        var raised = new List<string?>();
+        List<string?> raised = new List<string?>();
         _drawer.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         card.Lifecycle = SessionLifecycle.Ended;
@@ -163,10 +163,10 @@ public class DetailDrawerViewModelTests
     [Test]
     public void TheBoardSavingTheSameSetupUnderneath_TellsSaveItHasNothingToSave()
     {
-        var card = Card("one");
+        WorkstreamCardViewModel card = Card("one");
         _drawer.Show(card);
         _drawer.WorkingDirectory = @"C:\elsewhere";
-        var raised = 0;
+        int raised = 0;
         _drawer.SaveCommand.CanExecuteChanged += (_, _) => raised++;
 
         card.Workstream = card.Workstream with { WorkingDirectory = @"C:\elsewhere" };

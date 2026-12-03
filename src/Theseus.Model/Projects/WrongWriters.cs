@@ -1,7 +1,7 @@
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// Scenario writers that should not be kept (git-22, 2026-11-23): one whose folder is not its project's holdout folder of
+/// Scenario writers that should not be kept: one whose folder is not its project's holdout folder of
 /// today. A writer's folder was fixed in its plan when it was made, so old ones write where nothing is judged.
 /// </summary>
 public static class WrongWriters
