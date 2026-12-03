@@ -194,4 +194,28 @@ public class ProjectViewRefreshTests
 
         Assert.That(view.IsGroupedByFlow, Is.True);
     }
+
+    [Test]
+    public void AWaitLineKept_ActsOnTheNewReading()
+    {
+        ProjectViewModel view = _views.OneAlsoInAlpha();
+        WaitItemViewModel line = view.Waits.Single(each => each.Item.Kind == WaitKind.KeepInOneProject);
+
+        _views.OneAlsoInAlpha(_views.Actions with { KeepInProject = (key, project) => _views.Ran.Add($"Again:{key}:{project}") }, view);
+        line.Answers[1].Command.Execute(null);
+
+        Assert.That(view.Waits, Does.Contain(line));
+        Assert.That(_views.Ran, Is.EqualTo(new[] { $"Again:{ACard}:{OneProject}" }));
+    }
+
+    [Test]
+    public void ALeadGone_TakesTheLeadLineOff_AsANewViewWouldShowIt()
+    {
+        ProjectViewModel view = _views.Large();
+        ProjectViewModel fresh = _views.Large(lead: null, write: false);
+
+        _views.Large(lead: null, previous: view, write: false);
+
+        Assert.That((view.LeadText, view.FocusLeadToolTip), Is.EqualTo((fresh.LeadText, fresh.FocusLeadToolTip)));
+    }
 }

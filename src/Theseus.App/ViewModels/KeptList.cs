@@ -27,4 +27,23 @@ internal sealed class KeptList
 
         return old;
     }
+
+    /// <summary>
+    /// The old lines of waits when they ask the same things with the same answers, each taking what the new one's answers
+    /// act on, else the new lines.
+    /// </summary>
+    public IReadOnlyList<WaitItemViewModel> Of(IReadOnlyList<WaitItemViewModel> old, IReadOnlyList<WaitItemViewModel> fresh)
+    {
+        if (!old.Select(line => line.Face).SequenceEqual(fresh.Select(line => line.Face)))
+        {
+            return fresh;
+        }
+
+        foreach ((WaitItemViewModel kept, WaitItemViewModel next) in old.Zip(fresh))
+        {
+            kept.TakeOver(next);
+        }
+
+        return old;
+    }
 }

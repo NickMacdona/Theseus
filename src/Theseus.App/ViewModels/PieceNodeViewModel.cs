@@ -391,7 +391,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
         StatusText, WhoActs, Title, ColourHex, SessionMark, ReportBackText, IsReportLost, HandInText, ReportedAgain, Gate?.ToolTip,
         MetaText, KindLabel, BranchRulesToolTip, Evidence, Spec?.ContentHash, Piece.Card?.StopLine, Piece.RecordsFolder, Piece.Round,
         Objective is { } objective ? string.Join(",", objective.Criteria.Select(criterion => $"{criterion.Text}={criterion.IsTicked}")) : null,
-        string.Join(";", LinkLines), string.Join(";", CrossMarks), Proposals.Count, AddToProject?.Label, Piece.Branch, Piece.CheckReported?.Title,
+        string.Join(";", LinkLines), string.Join(";", CrossMarks), string.Join(",", Proposals.Select(row => $"{row.Proposal.Id}:{row.Proposal.Status}")), StartedBy, AddToProject?.Label, Piece.Branch, Piece.CheckReported?.Title,
         string.Join(",", Piece.PendingVerifiers.Select(verifier => $"{verifier.Title}:{verifier.Lifecycle}:{verifier.HasSession}")),
     ];
 }

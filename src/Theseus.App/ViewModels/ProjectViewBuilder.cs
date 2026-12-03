@@ -72,6 +72,12 @@ internal sealed class ProjectViewBuilder
     {
         if ((source.Lead ?? ProjectLead.KeyOf(file, new Dictionary<string, string>())) is not { } leadKey)
         {
+            _view.LeadName = null;
+            _view.LeadKey = null;
+            _view.LeadText = string.Empty;
+            _view.FocusLeadCommand = null;
+            _view.FocusLeadToolTip = string.Empty;
+
             return;
         }
 
@@ -161,7 +167,7 @@ internal sealed class ProjectViewBuilder
                 ? later
                 : null,
             OpenLaterReport = piece.LaterReport is { } shown && piece.LaterReportLink is { } on
-                ? new Command(_ => _actions.OpenReport(on, shown.AtUtc, shown.Document), _ => System.IO.File.Exists(shown.Document))
+                ? new Command(_ => _actions.OpenReport(on, shown.AtUtc, shown.Document), _ => System.IO.File.Exists(shown.Document), _view)
                 : null,
             // Only where starting it is the box's next step: a built piece waiting for its check keeps its own answer.
             StartedBy = piece.Status.Action == PieceAction.Start && boxActions.Any(action => action.Label == WhoStarts.StartAnywayLabel)
@@ -283,19 +289,13 @@ internal sealed class ProjectViewBuilder
         return kept;
     }
 
-    // A line of Waits for you is kept while it asks the same thing, so its buttons keep their focus.
+    // A line of Waits for you is kept while it asks the same thing with the same answers, so its buttons keep their focus.
     private IReadOnlyList<WaitItemViewModel> Lines(IReadOnlyList<WaitItemViewModel> shown, IReadOnlyList<WaitItemViewModel> fresh)
     {
-        static (WaitKind, string, string?, string) Key(WaitItemViewModel line) => (line.Item.Kind, line.Item.Text, line.Item.CardKey, line.Text);
+        IReadOnlyList<WaitItemViewModel> kept = _kept.Of(shown, fresh);
+        _changed |= !ReferenceEquals(kept, shown);
 
-        if (shown.Select(Key).SequenceEqual(fresh.Select(Key)))
-        {
-            return shown;
-        }
-
-        _changed = true;
-
-        return fresh;
+        return kept;
     }
 
     private static bool SameTabs(IReadOnlyList<ProjectTabViewModel> shown, IReadOnlyList<ProjectTabViewModel> fresh) =>

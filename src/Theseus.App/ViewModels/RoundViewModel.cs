@@ -170,6 +170,13 @@ public sealed class RoundViewModel : ObservableObject, IFoldable
     {
         KeptList kept = new KeptList();
         Round = fresh.Round;
+
+        // A round that stops or starts being the latest takes its fold afresh, as the remembered folds and its new place say.
+        if (IsLatest != fresh.IsLatest)
+        {
+            IsOpen = fresh.IsOpen;
+        }
+
         IsLatest = fresh.IsLatest;
         Dates = fresh.Dates;
         State = fresh.State;

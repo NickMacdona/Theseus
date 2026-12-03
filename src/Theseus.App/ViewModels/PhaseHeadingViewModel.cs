@@ -170,12 +170,19 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
     internal void Refresh(PhaseHeadingViewModel fresh)
     {
         KeptList kept = new KeptList();
+
+        // A phase that becomes done, or done no longer, takes its fold afresh, as the remembered folds and its state say.
+        if (IsDone != fresh.IsDone)
+        {
+            IsOpen = fresh.IsOpen;
+        }
+
         Group = fresh.Group;
         Objectives = kept.Of(Objectives, fresh.Objectives);
         Rollup = fresh.Rollup;
         AddObjective = fresh.AddObjective;
         MenuItems = kept.Of(MenuItems, fresh.MenuItems);
-        Held = fresh.Held;
+        Held = kept.Of(Held, fresh.Held);
         RespondCommand = fresh.RespondCommand;
         Raise(string.Empty);
     }

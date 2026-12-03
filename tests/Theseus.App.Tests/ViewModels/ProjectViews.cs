@@ -181,7 +181,7 @@ internal sealed class ProjectViews
     }
 
     /// <summary>One's view, its card named by a second project, alpha, too: read as the shell reads it, through the projects.</summary>
-    public ProjectViewModel OneAlsoInAlpha(ProjectCommands? actions = null)
+    public ProjectViewModel OneAlsoInAlpha(ProjectCommands? actions = null, ProjectViewModel? previous = null)
     {
         WriteOne(_folder, "feature", null);
         _folder.Write("alpha/project.md", TestProjectsFolder.ProjectText("Alpha", body: "## Phase 0: Start\n\n### Objective 0.1: X\n"
@@ -194,7 +194,7 @@ internal sealed class ProjectViews
         ProjectOverview overview = one.Overview(new ProjectOverviewFacts([], [], key => $"title of {key}"));
 
         return ProjectViewModel.Build(one.Reading, one.Pieces, LinksOn([], cards), Tabs(OneProject), Settings, actions ?? Actions, null, Edits,
-            null, overview);
+            previous, overview);
     }
 
     /// <summary>One tab per project in the folder that reads, this one open.</summary>

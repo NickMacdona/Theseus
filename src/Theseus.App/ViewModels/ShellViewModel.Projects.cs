@@ -1656,6 +1656,7 @@ public sealed partial class ShellViewModel
         else
         {
             CarrySearch(openView);
+            Raise(nameof(FocusLeadToolTip));
         }
 
         WireSpecChoices();
