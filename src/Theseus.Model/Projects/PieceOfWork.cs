@@ -119,6 +119,8 @@ public sealed record PieceOfWork(
     /// <summary>"objective 1.1", or "not in project.md" for a linked card listed nowhere.</summary>
     public string ObjectiveLabel => ObjectiveNumber is null ? "not in project.md" : $"objective {ObjectiveNumber}";
 
-    /// <summary>Its status sentence (AC 7).</summary>
-    public PieceStatus Status => PieceStatus.For(this);
+    private readonly PieceStatusOnce _status = new();
+
+    /// <summary>Its status, worked out once from what it holds.</summary>
+    public PieceStatus Status => _status.For(this);
 }
