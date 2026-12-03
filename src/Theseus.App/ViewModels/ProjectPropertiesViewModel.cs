@@ -1,4 +1,4 @@
-using Theseus.Model.Colour;
+using Theseus.Model.Board;
 
 namespace Theseus.App.ViewModels;
 

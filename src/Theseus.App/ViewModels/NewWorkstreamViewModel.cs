@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
-using Theseus.Model.Colour;
 using Theseus.Model.Abstractions;
+using Theseus.Model.Board;
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using Theseus.Model.Proposals;

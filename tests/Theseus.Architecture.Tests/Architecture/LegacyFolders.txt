@@ -6,10 +6,8 @@ Model | Attention
 Model | Breakers
 Model | Budgets
 Model | CiStatus
-Model | Colour
 Model | Diagnostics
 Model | Domain
-Model | Finding
 Model | Instructions
 Model | Kanban
 Model | Launching

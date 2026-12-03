@@ -33,7 +33,7 @@ Launching -> Trust
 Links -> Abstractions
 Links -> Diagnostics
 Links -> Domain
-Links -> Finding
+Links -> Board
 Links -> Guards
 Links -> Persistence
 Links -> Projects

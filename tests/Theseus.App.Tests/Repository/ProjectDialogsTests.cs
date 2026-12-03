@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Theseus.App;
 using Theseus.App.ViewModels;
-using Theseus.Model.Colour;
+using Theseus.Model.Board;
 using Theseus.Model.Domain;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;

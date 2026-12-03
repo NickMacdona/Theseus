@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Windows.Media;
 using System.Xml.Linq;
-using Theseus.Model.Colour;
+using Theseus.Model.Board;
 
 namespace Theseus.Tests.Theming;
 

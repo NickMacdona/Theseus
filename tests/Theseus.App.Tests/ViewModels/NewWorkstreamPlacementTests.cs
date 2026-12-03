@@ -1,6 +1,6 @@
 using Theseus.App.ViewModels;
 using Theseus.Model.Abstractions;
-using Theseus.Model.Colour;
+using Theseus.Model.Board;
 using Theseus.Model.Domain;
 
 namespace Theseus.Tests.ViewModels;

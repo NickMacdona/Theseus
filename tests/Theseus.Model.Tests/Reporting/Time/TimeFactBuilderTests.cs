@@ -24,7 +24,7 @@ public class TimeFactBuilderTests
         AttentionInterval line = new AttentionInterval(AttentionKind.Machine, "cache", At(23), At(23, 30));
         TimeZoneInfo plusTwo = TimeZoneInfo.CreateCustomTimeZone("plus-two", TimeSpan.FromHours(2), "plus-two", "plus-two");
 
-        IReadOnlyList<TimeFact> facts = TimeFactBuilder.Build([line], [], [], Board(), _ => null, plusTwo, At(23));
+        IReadOnlyList<TimeFact> facts = TimeFactBuilder.Build([line], [], [], BoardCards(), _ => null, plusTwo, At(23));
 
         Assert.That(facts.Single().Day, Is.EqualTo(Day.AddDays(1)));
     }
@@ -60,7 +60,7 @@ public class TimeFactBuilderTests
     {
         AttentionInterval line = Machine("cache", At(9), At(10), project: "old-project") with { PieceId = "p-7" };
 
-        TimeFact fact = TimeFactBuilder.Build([line], [], [], Board(), Members("cache", "atlas", "cache-spike", "p-1"), TimeZoneInfo.Utc, At(23)).Single();
+        TimeFact fact = TimeFactBuilder.Build([line], [], [], BoardCards(), Members("cache", "atlas", "cache-spike", "p-1"), TimeZoneInfo.Utc, At(23)).Single();
 
         Assert.That((fact.Project, fact.PieceId, fact.Attribution), Is.EqualTo(("old-project", "p-7", TimeAttribution.Recorded)));
     }
@@ -70,7 +70,7 @@ public class TimeFactBuilderTests
     {
         AttentionInterval line = new AttentionInterval(AttentionKind.Machine, "tidy", At(9), At(10));
 
-        TimeFact fact = TimeFactBuilder.Build([line], [], [], Board(), Members("tidy", "atlas", "tidy-up", "p-3"), TimeZoneInfo.Utc, At(23)).Single();
+        TimeFact fact = TimeFactBuilder.Build([line], [], [], BoardCards(), Members("tidy", "atlas", "tidy-up", "p-3"), TimeZoneInfo.Utc, At(23)).Single();
 
         Assert.That((fact.Project, fact.WorkItem, fact.Attribution), Is.EqualTo(("atlas", "tidy-up", TimeAttribution.Inferred)));
     }

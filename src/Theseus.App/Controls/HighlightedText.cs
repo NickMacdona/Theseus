@@ -1,7 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
-using Theseus.Model.Finding;
+using Theseus.Model.Board;
+using Theseus.Model.Primitives;
 
 namespace Theseus.App.Controls;
 

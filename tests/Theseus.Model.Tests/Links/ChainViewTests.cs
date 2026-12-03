@@ -1,5 +1,5 @@
+using Theseus.Model.Board;
 using Theseus.Model.Domain;
-using Theseus.Model.Finding;
 using Theseus.Model.Links;
 
 namespace Theseus.Tests.Links;

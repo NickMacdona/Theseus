@@ -1,4 +1,4 @@
-using Theseus.Model.Finding;
+using Theseus.Model.Board;
 
 namespace Theseus.Model.Links;
 

@@ -1,7 +1,8 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using Theseus.Model.Finding;
+using Theseus.Model.Board;
 using Theseus.Model.Links;
+using Theseus.Model.Primitives;
 using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;

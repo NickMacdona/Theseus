@@ -25,7 +25,7 @@ public static class TimeFixtures
         };
 
     /// <summary>Two cards in one project and one ad hoc.</summary>
-    public static IReadOnlyList<Workstream> Board() =>
+    public static IReadOnlyList<Workstream> BoardCards() =>
     [
         Card("cache", "Cache spike", "atlas"),
         Card("auth", "Auth research", "atlas"),
@@ -51,7 +51,7 @@ public static class TimeFixtures
     /// <summary>Facts over the board, no membership, read in UTC.</summary>
     public static IReadOnlyList<TimeFact> Facts(
         IReadOnlyList<AttentionInterval> intervals, IReadOnlyList<WorkMark>? marks = null, IReadOnlyList<LockWait>? waits = null) =>
-        TimeFactBuilder.Build(intervals, marks ?? [], waits ?? [], Board(), _ => null, TimeZoneInfo.Utc, At(23));
+        TimeFactBuilder.Build(intervals, marks ?? [], waits ?? [], BoardCards(), _ => null, TimeZoneInfo.Utc, At(23));
 
     /// <summary>A ledger run.</summary>
     public static RunFact Run(string card, string title, DateTimeOffset start, DateTimeOffset end, decimal? cost, long tokens = 1000, string? project = "atlas") =>

@@ -98,7 +98,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
     public TagEditorViewModel TagEditor { get; }
 
     /// <summary>The tags in use on the board, offered as a tag is typed. Set by the shell.</summary>
-    public Func<IReadOnlyList<Theseus.Model.Finding.TagCount>>? TagsInUse { get; set; }
+    public Func<IReadOnlyList<Theseus.Model.Board.TagCount>>? TagsInUse { get; set; }
 
     /// <summary>Puts this workstream away, or brings it back when it is already away.</summary>
     public Command ArchiveCommand { get; }

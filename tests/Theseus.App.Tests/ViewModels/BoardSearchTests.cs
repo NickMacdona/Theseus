@@ -61,7 +61,7 @@ public class BoardSearchTests
 
         fixture.Board.Search.Text = "gdpr";
 
-        Assert.That(CardOf(fixture, "gdpr").TitleHighlights, Is.EqualTo(new[] { new Theseus.Model.Finding.TextSpan(0, 4) }));
+        Assert.That(CardOf(fixture, "gdpr").TitleHighlights, Is.EqualTo(new[] { new Theseus.Model.Primitives.TextSpan(0, 4) }));
     }
 
     [Test]

@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using Theseus.Model.Abstractions;
+using Theseus.Model.Board;
 using Theseus.Model.Domain;
-using Theseus.Model.Finding;
 using Theseus.Model.Settings;
 using Theseus.Model.Stopping;
 

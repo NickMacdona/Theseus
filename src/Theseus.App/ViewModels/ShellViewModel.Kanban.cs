@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Windows.Threading;
-using Theseus.Model.Colour;
+using Theseus.Model.Board;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Projects;
 using Theseus.Model.Settings;

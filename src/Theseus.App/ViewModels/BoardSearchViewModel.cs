@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using Theseus.Model.Finding;
+using Theseus.Model.Board;
 
 namespace Theseus.App.ViewModels;
 

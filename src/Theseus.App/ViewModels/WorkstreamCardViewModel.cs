@@ -60,7 +60,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     private string _statusButtonText = string.Empty;
     private Theseus.Model.CiStatus.CiState _statusState = Theseus.Model.CiStatus.CiState.NotRead;
     private bool _isSearchDimmed;
-    private IReadOnlyList<Theseus.Model.Finding.TextSpan> _titleHighlights = [];
+    private IReadOnlyList<Theseus.Model.Primitives.TextSpan> _titleHighlights = [];
     private IReadOnlyList<TagChipViewModel> _tagChips = [];
     private string _moreTags = string.Empty;
     private string _moreTagsToolTip = string.Empty;
@@ -154,7 +154,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>What the search reads of the card (item 2): title, key, project, area, Jira keys, tags, branches, repos.</summary>
-    public Theseus.Model.Finding.SearchableCard Searchable => new(
+    public Theseus.Model.Board.SearchableCard Searchable => new(
         Key, Title, _workstream.Project ?? string.Empty, Area, JiraKeys, Tags,
         [.. _repos.Select(repo => repo.Branch).OfType<string>()], [.. _repos.Select(repo => repo.Name)]);
 
@@ -166,7 +166,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Where the search's words fall in the title, to be highlighted (item 3); empty with no search.</summary>
-    public IReadOnlyList<Theseus.Model.Finding.TextSpan> TitleHighlights
+    public IReadOnlyList<Theseus.Model.Primitives.TextSpan> TitleHighlights
     {
         get => _titleHighlights;
         private set
@@ -231,7 +231,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Shows what the board's search makes of the card.</summary>
-    internal void ShowSearch(bool dimmed, IReadOnlyList<Theseus.Model.Finding.TextSpan> highlights)
+    internal void ShowSearch(bool dimmed, IReadOnlyList<Theseus.Model.Primitives.TextSpan> highlights)
     {
         IsSearchDimmed = dimmed;
 

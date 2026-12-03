@@ -53,7 +53,7 @@ they merge. The project's primary branch integrates the others, so it is not che
 | nigel/carve-the-shell | Shell, Board, Workstreams, Sessions, Runs, Projects, Links, Questions, Proposals, Locks, Duties, Time, Settings, Frame |
 | nigel/the-layers-exist | Shell, Board, Workstreams, Sessions, Runs, Projects, Links, Questions, Proposals, Locks, Duties, Time, Settings, Frame |
 | nigel/explicit-types-and-program-classes | Shell, Board, Workstreams, Sessions, Runs, Projects, Links, Questions, Proposals, Locks, Duties, Time, Settings, Frame |
-| nigel/board-and-workstreams | Shell, Frame, Board, Workstreams, Sessions, Links, Runs, Questions, Duties |
+| nigel/board-and-workstreams | Shell, Frame, Board, Workstreams, Sessions, Links, Runs, Questions, Duties, Projects |
 <!-- /branches -->
 
 ## The shared fields, and who may delete each

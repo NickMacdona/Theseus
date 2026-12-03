@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
 using Theseus.Model.Abstractions;
-using Theseus.Model.Colour;
+using Theseus.Model.Board;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
 using Theseus.Model.Messaging;

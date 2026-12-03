@@ -31,7 +31,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     private ProjectStop? _stopPlan;
     private IReadOnlyList<string> _tags = [];
     private bool _isSearchDimmed;
-    private IReadOnlyList<Theseus.Model.Finding.TextSpan> _titleHighlights = [];
+    private IReadOnlyList<Theseus.Model.Primitives.TextSpan> _titleHighlights = [];
     private int _matchesInside;
     private IReadOnlyList<TagChipViewModel> _tagChips = [];
     private string _moreTags = string.Empty;
@@ -108,7 +108,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Where the search's words fall in the title (item 3).</summary>
-    public IReadOnlyList<Theseus.Model.Finding.TextSpan> TitleHighlights
+    public IReadOnlyList<Theseus.Model.Primitives.TextSpan> TitleHighlights
     {
         get => _titleHighlights;
         private set => Set(ref _titleHighlights, value);
@@ -183,7 +183,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Shows what the board's search makes of the project card.</summary>
-    internal void ShowSearch(bool dimmed, IReadOnlyList<Theseus.Model.Finding.TextSpan> highlights, IReadOnlyList<string> matchingKeys)
+    internal void ShowSearch(bool dimmed, IReadOnlyList<Theseus.Model.Primitives.TextSpan> highlights, IReadOnlyList<string> matchingKeys)
     {
         IsSearchDimmed = dimmed;
         MatchingKeys = matchingKeys;

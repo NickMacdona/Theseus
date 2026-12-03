@@ -119,9 +119,9 @@ public class TimeExportTests
                 "#336699", At(9), At(11, 30), null, null, null, Theseus.Model.Domain.SessionExitReason.ClosedCleanly),
         };
         DateTimeOffset now = At(18);
-        IReadOnlyList<DayReportEntry> old = Theseus.Model.Reporting.DayReport.For(Day, runs, Board(), _ => false, _ => false, now);
+        IReadOnlyList<DayReportEntry> old = Theseus.Model.Reporting.DayReport.For(Day, runs, BoardCards(), _ => false, _ => false, now);
 
-        IReadOnlyList<OpenTime> open = OpenTimeBuilder.For(Day, Day, runs, Board(), _ => false, now);
+        IReadOnlyList<OpenTime> open = OpenTimeBuilder.For(Day, Day, runs, BoardCards(), _ => false, now);
         TimeTable table = Today([TimeDimension.Card]).Run(Data([], open: open));
 
         Assert.That(table.Rows.Single()[TimeMeasure.Open].Value, Is.EqualTo(old.Single().Worked.TotalHours).Within(1e-9));

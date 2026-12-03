@@ -1,10 +1,10 @@
+using Theseus.Model.Board;
 using Theseus.Model.Persistence;
 using System.IO;
 using System.Windows.Threading;
 using Theseus.App.Services;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Domain;
-using Theseus.Model.Colour;
 using Theseus.Model.Launching;
 using Theseus.Model.Links;
 using Theseus.Model.Projects;

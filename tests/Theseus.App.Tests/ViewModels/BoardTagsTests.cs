@@ -1,5 +1,5 @@
 using Theseus.App.ViewModels;
-using Theseus.Model.Finding;
+using Theseus.Model.Board;
 
 namespace Theseus.Tests.ViewModels;
 

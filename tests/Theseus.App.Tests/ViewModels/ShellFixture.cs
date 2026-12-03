@@ -1,7 +1,7 @@
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
 using Theseus.Model.Abstractions;
-using Theseus.Model.Colour;
+using Theseus.Model.Board;
 using Theseus.Model.Domain;
 using Theseus.Model.Launching;
 using Theseus.Model.Messaging;
