@@ -1,3 +1,5 @@
+using Theseus.Contracts;
+
 namespace Theseus.Model.Stopping;
 
 /// <summary>
@@ -21,6 +23,9 @@ public sealed record PendingStopRequest(
     DateTimeOffset RequestedUtc,
     DateTimeOffset ExpiresUtc)
 {
+    /// <summary>The exchange format it was written in.</summary>
+    public int FormatVersion { get; init; } = ExchangeFormat.Current;
+
     /// <summary>
     /// The handover document the session was told to write, kept as a field rather than left inside
     /// the request text. Whether the session did as it was asked is decided by looking at that file,

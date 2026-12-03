@@ -116,7 +116,7 @@ public sealed class HookRun
         // Registered only for the sessions Theseus launches, on the prompts that stop one: what is asked, for the board.
         if (input.HookEventName == "Notification")
         {
-            HookPrompt.OnEvent(input, new PermissionPromptStore(_folders.PermissionPrompts), _now());
+            HookPrompt.OnEvent(input, new HookPromptView(Sink()), _now());
 
             return 0;
         }
@@ -131,7 +131,7 @@ public sealed class HookRun
         // for the board. Kept apart so nothing it does can stop a delivery.
         try
         {
-            HookQuestion.OnEvent(input, new OwnerQuestionStore(_folders.OwnerQuestions), TranscriptTail.Read,
+            HookQuestion.OnEvent(input, new HookQuestionView(new OwnerQuestionStore(_folders.OwnerQuestions), Sink()), TranscriptTail.Read,
                 _now(), delivered: request is not null, tellWaiting: id => tells.Waiting(id) is not null);
         }
         catch (Exception exception)
@@ -141,7 +141,7 @@ public sealed class HookRun
 
         try
         {
-            HookPrompt.OnEvent(input, new PermissionPromptStore(_folders.PermissionPrompts), _now());
+            HookPrompt.OnEvent(input, new HookPromptView(Sink()), _now());
         }
         catch (Exception exception)
         {
@@ -169,4 +169,6 @@ public sealed class HookRun
 
         return delivery.ExitCode;
     }
+
+    private HookFactSink Sink() => new(new HookInbox(_folders.OwnerQuestions), _now());
 }

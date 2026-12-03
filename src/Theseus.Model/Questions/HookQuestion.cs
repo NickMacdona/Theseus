@@ -23,7 +23,7 @@ public static class HookQuestion
     /// Whether a tell still waits for a session. An answer given on the board travels as a tell, so once this hook has
     /// delivered and none waits, the answer has gone and its wait clears (2.4e); a stop delivered instead leaves it.
     /// </param>
-    public static void OnEvent(StopHookInput input, OwnerQuestionStore store, Func<string?, string?> readTail, DateTimeOffset now,
+    public static void OnEvent(StopHookInput input, IOwnerQuestionBook store, Func<string?, string?> readTail, DateTimeOffset now,
         bool delivered, Func<string, bool>? tellWaiting = null)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -37,7 +37,7 @@ public static class HookQuestion
 
         if (delivered && tellWaiting is not null && store.Read(sessionId) is { IsOpen: false } && !tellWaiting(sessionId))
         {
-            store.Clear(sessionId);
+            store.ClearAnswered(sessionId);
 
             return;
         }

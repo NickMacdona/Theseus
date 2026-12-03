@@ -1,3 +1,5 @@
+using Theseus.Contracts;
+
 namespace Theseus.Model.Questions;
 
 /// <summary>
@@ -9,6 +11,9 @@ namespace Theseus.Model.Questions;
 /// <param name="AskedUtc">When the hook recorded it.</param>
 public sealed record PermissionPrompt(string SessionId, string Text, DateTimeOffset AskedUtc)
 {
+    /// <summary>The exchange format it was written in.</summary>
+    public int FormatVersion { get; init; } = ExchangeFormat.Current;
+
     /// <summary>
     /// The prompt to show for a session, or null. Approving a prompt fires no hook event, so a recorded prompt is only
     /// believed while the registry says the session waits, and not once the session has asked something since.

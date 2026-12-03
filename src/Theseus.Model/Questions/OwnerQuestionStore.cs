@@ -9,7 +9,7 @@ namespace Theseus.Model.Questions;
 /// the owner next types in that tab. The hook runs inside every session on the machine, so a failure here is logged
 /// and swallowed: a session must never learn from its own hooks that Theseus is installed badly.
 /// </summary>
-public sealed class OwnerQuestionStore
+public sealed class OwnerQuestionStore : IOwnerQuestionBook
 {
     /// <summary>How many sweeps in a row a session must be missing from before its question goes.</summary>
     public const int SweepsMissing = 3;
@@ -18,10 +18,18 @@ public sealed class OwnerQuestionStore
     public static readonly TimeSpan AnswerKept = TimeSpan.FromDays(7);
 
     private readonly string _root;
+    private readonly HookInbox? _inbox;
+    private readonly Lock _gate = new();
     private readonly Dictionary<string, int> _missing = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Creates the store over the folder that holds the questions.</summary>
-    public OwnerQuestionStore(string root) => _root = root;
+    /// <param name="root">The folder.</param>
+    /// <param name="inbox">The hook's inbox, applied before every read and write; null where only the record is read.</param>
+    public OwnerQuestionStore(string root, HookInbox? inbox = null)
+    {
+        _root = root;
+        _inbox = inbox;
+    }
 
     /// <summary>
     /// Records a question the session asked outright, replacing any question or guess it had open. False when it could
@@ -49,6 +57,13 @@ public sealed class OwnerQuestionStore
 
     /// <summary>The session's open question, or null.</summary>
     public OwnerQuestion? Read(string? sessionId)
+    {
+        Apply(sessionId);
+
+        return ReadRecord(sessionId);
+    }
+
+    private OwnerQuestion? ReadRecord(string? sessionId)
     {
         if (PathFor(sessionId) is not { } path || !File.Exists(path))
         {
@@ -95,7 +110,14 @@ public sealed class OwnerQuestionStore
     }
 
     /// <summary>Clears whatever the session had open: the owner answered.</summary>
-    public void Clear(string? sessionId) => Delete(PathFor(sessionId));
+    public void Clear(string? sessionId)
+    {
+        lock (_gate)
+        {
+            Apply(sessionId);
+            Delete(PathFor(sessionId));
+        }
+    }
 
     /// <summary>Clears a guess and leaves an asked question: a turn ended without asking, but the question stands.</summary>
     public void ClearGuess(string? sessionId)
@@ -118,6 +140,11 @@ public sealed class OwnerQuestionStore
     public void RemoveExcept(IEnumerable<string> runningSessionIds, DateTimeOffset writtenBeforeUtc, IEnumerable<string>? keepAsked = null)
     {
         ArgumentNullException.ThrowIfNull(runningSessionIds);
+
+        foreach (string session in _inbox?.Sessions() ?? [])
+        {
+            Apply(session);
+        }
 
         if (!Directory.Exists(_root))
         {
@@ -168,7 +195,52 @@ public sealed class OwnerQuestionStore
     private string? PathFor(string? sessionId) =>
         Guid.TryParseExact(sessionId, "D", out var id) ? Path.Combine(_root, $"{id:D}.json") : null;
 
+    // The hook's facts are applied in the order posted, under the lock every write takes, so a question asked after the
+    // owner typed is never cleared by that earlier typing.
+    private void Apply(string? sessionId)
+    {
+        if (_inbox is null)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            foreach ((HookFact fact, Action remove) in _inbox.Waiting(sessionId))
+            {
+                if (!fact.IsAboutQuestion)
+                {
+                    continue;
+                }
+
+                OwnerQuestion? before = ReadRecord(sessionId);
+                OwnerQuestion? after = fact.AppliedTo(before);
+
+                if (after is null)
+                {
+                    Delete(PathFor(sessionId));
+                }
+                else if (!ReferenceEquals(after, before) && !WriteRecord(after))
+                {
+                    return;
+                }
+
+                remove();
+            }
+        }
+    }
+
     private bool Write(OwnerQuestion question)
+    {
+        lock (_gate)
+        {
+            Apply(question.SessionId);
+
+            return WriteRecord(question);
+        }
+    }
+
+    private bool WriteRecord(OwnerQuestion question)
     {
         if (PathFor(question.SessionId) is not { } path)
         {

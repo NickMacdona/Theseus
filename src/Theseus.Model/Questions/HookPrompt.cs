@@ -12,7 +12,7 @@ public static class HookPrompt
     public static IReadOnlyList<string> Stopping { get; } = ["permission_prompt", "elicitation_dialog"];
 
     /// <summary>Acts on one hook event.</summary>
-    public static void OnEvent(StopHookInput input, PermissionPromptStore store, DateTimeOffset now)
+    public static void OnEvent(StopHookInput input, IPermissionPromptBook store, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(store);

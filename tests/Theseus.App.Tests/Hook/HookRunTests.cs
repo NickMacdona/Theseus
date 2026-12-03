@@ -55,7 +55,7 @@ public sealed class HookRunTests
     [Test]
     public void AThrownStoreError_WritesOneLogLine_AndTheHookStillAnswers()
     {
-        HookFolders folders = Folders() with { PermissionPrompts = Broken() };
+        HookFolders folders = Folders() with { OwnerQuestions = Broken() };
 
         Request(folders);
 

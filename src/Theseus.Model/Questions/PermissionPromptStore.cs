@@ -10,15 +10,23 @@ namespace Theseus.Model.Questions;
 /// stopped is the registry's "waiting", read beside it. Failures are logged and swallowed, as in
 /// <see cref="OwnerQuestionStore"/>.
 /// </summary>
-public sealed class PermissionPromptStore
+public sealed class PermissionPromptStore : IPermissionPromptBook
 {
     /// <summary>How long a prompt is kept while its session is not waiting, for a registry that has not caught up.</summary>
     public static readonly TimeSpan Grace = TimeSpan.FromSeconds(30);
 
     private readonly string _root;
+    private readonly HookInbox? _inbox;
+    private readonly Lock _gate = new();
 
     /// <summary>Creates the store over the folder that holds the prompts.</summary>
-    public PermissionPromptStore(string root) => _root = root;
+    /// <param name="root">The folder.</param>
+    /// <param name="inbox">The hook's inbox, applied before every read and write; null where only the record is read.</param>
+    public PermissionPromptStore(string root, HookInbox? inbox = null)
+    {
+        _root = root;
+        _inbox = inbox;
+    }
 
     /// <summary>The folder both the board and the hook use, beside the questions.</summary>
     public static string DefaultRoot { get; } = Path.Combine(
@@ -29,24 +37,44 @@ public sealed class PermissionPromptStore
     {
         ArgumentNullException.ThrowIfNull(prompt);
 
+        lock (_gate)
+        {
+            Apply(prompt.SessionId);
+            WriteRecord(prompt);
+        }
+    }
+
+    private bool WriteRecord(PermissionPrompt prompt)
+    {
         if (PathFor(prompt.SessionId) is not { } path)
         {
-            return;
+            return false;
         }
 
         try
         {
             Directory.CreateDirectory(_root);
             File.WriteAllText(path, JsonSerializer.Serialize(prompt, TheseusJson.Compact));
+
+            return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             TheseusLog.Warning("A prompt could not be written to {Path}: {Reason}", path, exception.Message);
+
+            return false;
         }
     }
 
     /// <summary>The session's prompt, or null.</summary>
     public PermissionPrompt? Read(string? sessionId)
+    {
+        Apply(sessionId);
+
+        return ReadRecord(sessionId);
+    }
+
+    private PermissionPrompt? ReadRecord(string? sessionId)
     {
         if (PathFor(sessionId) is not { } path || !File.Exists(path))
         {
@@ -66,7 +94,14 @@ public sealed class PermissionPromptStore
     }
 
     /// <summary>Clears the session's prompt: it was answered.</summary>
-    public void Clear(string? sessionId) => Delete(PathFor(sessionId));
+    public void Clear(string? sessionId)
+    {
+        lock (_gate)
+        {
+            Apply(sessionId);
+            Delete(PathFor(sessionId));
+        }
+    }
 
     /// <summary>
     /// Removes the prompt of every session not waiting now, once older than <see cref="Grace"/>: the hook writes it a moment
@@ -75,6 +110,11 @@ public sealed class PermissionPromptStore
     public void RemoveExcept(IEnumerable<string> waitingSessionIds, DateTimeOffset nowUtc)
     {
         ArgumentNullException.ThrowIfNull(waitingSessionIds);
+
+        foreach (string session in _inbox?.Sessions() ?? [])
+        {
+            Apply(session);
+        }
 
         if (!Directory.Exists(_root))
         {
@@ -103,6 +143,39 @@ public sealed class PermissionPromptStore
     // As in OwnerQuestionStore: the identifier comes from a hook's standard input, so it becomes a path only as a session id.
     private string? PathFor(string? sessionId) =>
         Guid.TryParseExact(sessionId, "D", out var id) ? Path.Combine(_root, $"{id:D}.json") : null;
+
+    private void Apply(string? sessionId)
+    {
+        if (_inbox is null)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            foreach ((HookFact fact, Action remove) in _inbox.Waiting(sessionId))
+            {
+                if (fact.IsAboutQuestion)
+                {
+                    continue;
+                }
+
+                if (fact.AppliedTo(ReadRecord(sessionId)) is { } prompt)
+                {
+                    if (!WriteRecord(prompt))
+                    {
+                        return;
+                    }
+                }
+                else
+                {
+                    Delete(PathFor(sessionId));
+                }
+
+                remove();
+            }
+        }
+    }
 
     private static void Delete(string? path)
     {

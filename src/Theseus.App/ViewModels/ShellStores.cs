@@ -24,8 +24,9 @@ public sealed class ShellStores
         StartRequests = new StartRequestBook(new StartRequestStore(files.Claim("start-requests.json"), health), clock);
         StopRequests = new StopRequestStore(folders.StopRequests);
         Tells = new StopRequestStore(folders.Tells);
-        Questions = new OwnerQuestionStore(folders.OwnerQuestions);
-        Prompts = new PermissionPromptStore(folders.PermissionPrompts);
+        HookInbox inbox = new(folders.OwnerQuestions);
+        Questions = new OwnerQuestionStore(folders.OwnerQuestions, inbox);
+        Prompts = new PermissionPromptStore(folders.PermissionPrompts, inbox);
         ReportsOpened = new ReportsOpened(files.Claim("reports-opened.json"), health);
         RememberedProjects = new RememberedProjects(files.Claim("project-members.json"), health);
         Acceptances = new SpecAcceptanceStore(files.Claim("spec-acceptances.json"), health);

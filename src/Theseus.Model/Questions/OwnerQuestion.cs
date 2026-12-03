@@ -1,3 +1,5 @@
+using Theseus.Contracts;
+
 namespace Theseus.Model.Questions;
 
 /// <summary>
@@ -10,6 +12,9 @@ namespace Theseus.Model.Questions;
 /// <param name="AskedUtc">When it was recorded.</param>
 public sealed record OwnerQuestion(string SessionId, string Text, bool IsGuess, DateTimeOffset AskedUtc)
 {
+    /// <summary>The exchange format it was written in.</summary>
+    public int FormatVersion { get; init; } = ExchangeFormat.Current;
+
     /// <summary>The answers the session offers, at most four; empty for an open question.</summary>
     public IReadOnlyList<string> Options { get; init; } = [];
 
