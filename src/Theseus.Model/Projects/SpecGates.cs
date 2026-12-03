@@ -31,22 +31,22 @@ public static class SpecGates
     {
         if (spec is null)
         {
-            return new OwnerGate("spec", null, OwnerGateStatus.NotWritten);
+            return new OwnerGate("spec", null, GateState.NotReached);
         }
 
         string gate = spec.IsRule ? "rule" : "spec";
 
-        if (accepted is not null && string.Equals(accepted.ContentHash, spec.ContentHash, StringComparison.Ordinal))
+        if (accepted is not null && accepted.IsOf(spec.ContentHash))
         {
-            return new OwnerGate(gate, spec.ShortVersion, OwnerGateStatus.Accepted) { Acceptance = accepted };
+            return new OwnerGate(gate, spec.ShortVersion, GateState.Passed) { Acceptance = accepted };
         }
 
         if (reported is not null && string.Equals(reported.ContentHash, spec.ContentHash, StringComparison.Ordinal))
         {
-            return new OwnerGate(gate, spec.ShortVersion, OwnerGateStatus.ReportedWaitingForConfirmation) { Report = reported };
+            return new OwnerGate(gate, spec.ShortVersion, GateState.ReportedWaitingForConfirmation) { Report = reported };
         }
 
-        return new OwnerGate(gate, spec.ShortVersion, accepted is null ? OwnerGateStatus.WaitingForOwner : OwnerGateStatus.ChangedSinceAccepted)
+        return new OwnerGate(gate, spec.ShortVersion, accepted is null ? GateState.Waiting : GateState.ChangedSinceAccepted)
         {
             Acceptance = accepted,
         };
@@ -91,11 +91,11 @@ public static class SpecGates
 
         return gate.Status switch
         {
-            OwnerGateStatus.NotWritten => $"{slug} in {project} has no spec written yet. Write it, then stop and ask the owner to accept it.",
-            OwnerGateStatus.Accepted => $"{what}, version {gate.Version}: accepted ({gate.Acceptance!.Describe(zone)}). You may plan.",
-            OwnerGateStatus.ReportedWaitingForConfirmation =>
+            GateState.NotReached => $"{slug} in {project} has no spec written yet. Write it, then stop and ask the owner to accept it.",
+            GateState.Passed => $"{what}, version {gate.Version}: accepted ({gate.Acceptance!.Describe(zone)}). You may plan.",
+            GateState.ReportedWaitingForConfirmation =>
                 $"{what}, version {gate.Version}: you reported the owner accepted it in your tab (\"{gate.Report!.OwnerWords}\"); it waits for him to confirm on the board. Do not plan yet.",
-            OwnerGateStatus.ChangedSinceAccepted =>
+            GateState.ChangedSinceAccepted =>
                 $"{what}, version {gate.Version}: changed since he accepted {gate.Acceptance!.Describe(zone)}. It waits for him again. Do not plan yet.",
             _ => $"{what}, version {gate.Version}: waiting for the owner. Do not plan yet: he accepts it on the board, or tells you in this tab and you report it with accept_spec.",
         };

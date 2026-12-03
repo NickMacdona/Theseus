@@ -232,7 +232,7 @@ public static class StageCalculator
         GateState state = acceptance switch
         {
             null => GateState.Waiting,
-            _ when string.Equals(acceptance.ContentHash, current, StringComparison.OrdinalIgnoreCase) => GateState.Passed,
+            _ when acceptance.IsOf(current) => GateState.Passed,
             _ => GateState.ChangedSinceAccepted,
         };
 

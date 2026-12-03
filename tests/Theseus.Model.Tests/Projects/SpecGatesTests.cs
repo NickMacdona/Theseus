@@ -22,12 +22,32 @@ public class SpecGatesTests
         SpecAcceptance older = Spec("v1").Accept(Nine);
         ReportedAcceptance reported = new ReportedAcceptance("bym", "w7", spec.ContentHash, "w7", "W7", "yes, accept it", Nine);
 
-        Assert.That(SpecGates.State(null, null, null).Status, Is.EqualTo(OwnerGateStatus.NotWritten));
-        Assert.That(SpecGates.State(spec, null, null).Status, Is.EqualTo(OwnerGateStatus.WaitingForOwner));
-        Assert.That(SpecGates.State(spec, older, reported).Status, Is.EqualTo(OwnerGateStatus.ReportedWaitingForConfirmation));
-        Assert.That(SpecGates.State(spec, older, null).Status, Is.EqualTo(OwnerGateStatus.ChangedSinceAccepted));
-        Assert.That(SpecGates.State(spec, accepted, reported), Is.EqualTo(new OwnerGate("spec", spec.ShortVersion, OwnerGateStatus.Accepted) { Acceptance = accepted }));
+        Assert.That(SpecGates.State(null, null, null).Status, Is.EqualTo(GateState.NotReached));
+        Assert.That(SpecGates.State(spec, null, null).Status, Is.EqualTo(GateState.Waiting));
+        Assert.That(SpecGates.State(spec, older, reported).Status, Is.EqualTo(GateState.ReportedWaitingForConfirmation));
+        Assert.That(SpecGates.State(spec, older, null).Status, Is.EqualTo(GateState.ChangedSinceAccepted));
+        Assert.That(SpecGates.State(spec, accepted, reported), Is.EqualTo(new OwnerGate("spec", spec.ShortVersion, GateState.Passed) { Acceptance = accepted }));
         Assert.That(SpecGates.State(spec, accepted, null).IsPassed, Is.True);
+    }
+
+    [Test]
+    public void TheOwnersGate_AndTheStageView_AgreeOnAnAcceptanceWhoseHashDiffersOnlyInCase()
+    {
+        const string text = "# Spec\n\nv2\n";
+        SpecAtGate spec = Spec(text);
+        SpecAcceptance shouted = spec.Accept(Nine) with { ContentHash = spec.ContentHash.ToUpperInvariant() };
+        WorkstreamArtefacts artefacts = WorkstreamArtefacts.NotStarted("w7") with
+        {
+            Files = new HashSet<string>(["spec.md"], StringComparer.OrdinalIgnoreCase),
+            SpecHash = spec.ContentHash,
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SpecGates.State(spec, shouted, null).Status, Is.EqualTo(GateState.Passed));
+            Assert.That(StageCalculator.Calculate([PipelineKind.Feature], artefacts, shouted).GateAfter(PipelineStage.Spec)!.State,
+                Is.EqualTo(GateState.Passed));
+        });
     }
 
     [Test]

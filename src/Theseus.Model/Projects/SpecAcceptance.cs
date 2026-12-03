@@ -22,6 +22,9 @@ public sealed record SpecAcceptance(string Project, string Slug, string ContentH
     /// </summary>
     public string? How { get; init; }
 
+    /// <summary>Whether this acceptance is of the text with this content hash.</summary>
+    public bool IsOf(string? contentHash) => string.Equals(ContentHash, contentHash, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Said in a card's tab, reported by its session and confirmed on the board.</summary>
     public static string SaidIn(string cardTitle) => $"said in {cardTitle}'s tab, confirmed on the board";
 
