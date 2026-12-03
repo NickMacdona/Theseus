@@ -37,6 +37,16 @@ public class SettingsDocumentTests
     }
 
     [Test]
+    public void AFieldClearedByAnUpdate_ReadsAsItsDefault_AtOnce()
+    {
+        SettingsDocument document = new(_path);
+
+        document.Update(settings => settings with { TerminalWindowName = "" });
+
+        Assert.That(document.Current.TerminalWindowName, Is.EqualTo(TheseusSettings.Default.TerminalWindowName));
+    }
+
+    [Test]
     public void TwentyThreads_Updating_LoseNoChange()
     {
         SettingsDocument document = new(_path);
