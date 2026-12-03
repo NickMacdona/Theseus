@@ -19,6 +19,8 @@ public sealed class JsonLinesLog<T>
     private static readonly UTF8Encoding Encoding = new(encoderShouldEmitUTF8Identifier: false);
 
     private readonly Lock _gate = new();
+    private (FileStamp Stamp, IReadOnlyList<string> Lines)? _lines;
+    private (FileStamp Stamp, IReadOnlyList<T> Records)? _records;
 
     /// <summary>Creates a log over a path.</summary>
     public JsonLinesLog(string filePath) => FilePath = filePath;
@@ -42,9 +44,31 @@ public sealed class JsonLinesLog<T>
     /// <summary>Every record in the file that can be read, in the order written.</summary>
     public IReadOnlyList<T> Read()
     {
+        FileStamp stamp = AtomicFile.Stamp(FilePath);
+
+        lock (_gate)
+        {
+            if (_records is { } cached && cached.Stamp == stamp)
+            {
+                return cached.Records;
+            }
+        }
+
+        IReadOnlyList<T> records = Parse(Lines());
+
+        lock (_gate)
+        {
+            _records = (stamp, records);
+        }
+
+        return records;
+    }
+
+    private List<T> Parse(IReadOnlyList<string> lines)
+    {
         List<T> records = [];
 
-        foreach (string line in Lines())
+        foreach (string line in lines)
         {
             try
             {
@@ -65,16 +89,23 @@ public sealed class JsonLinesLog<T>
     /// <summary>Every non-empty line of the file, trimmed, in the order written, for a log that holds more than one shape.</summary>
     public IReadOnlyList<string> Lines()
     {
-        string? text;
-
         lock (_gate)
         {
-            text = AtomicFile.TryReadAllText(FilePath);
-        }
+            FileStamp stamp = AtomicFile.Stamp(FilePath);
 
-        return string.IsNullOrWhiteSpace(text)
-            ? []
-            : [.. text.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0)];
+            if (_lines is { } cached && cached.Stamp == stamp)
+            {
+                return cached.Lines;
+            }
+
+            string? text = AtomicFile.TryReadAllText(FilePath);
+            IReadOnlyList<string> lines = string.IsNullOrWhiteSpace(text)
+                ? []
+                : [.. text.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0)];
+            _lines = (stamp, lines);
+
+            return lines;
+        }
     }
 
     private bool AppendText(string text, int count)

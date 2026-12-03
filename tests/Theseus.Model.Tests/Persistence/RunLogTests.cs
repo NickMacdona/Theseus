@@ -123,6 +123,18 @@ public class RunLogTests
             SessionExitReason.Unknown);
 
     [Test]
+    public void Read_FoldsInAnEndingAppendedAfterAnEarlierRead()
+    {
+        SessionRun run = Run();
+        _log.Append(run);
+        _ = _log.Read();
+
+        new RunLog(_path).AppendEnd(new RunEnd(run.Id, DateTimeOffset.UtcNow, 0, SessionExitReason.ClosedCleanly));
+
+        Assert.That(_log.Read().Single().ExitReason, Is.EqualTo(SessionExitReason.ClosedCleanly));
+    }
+
+    [Test]
     public void AppendEnd_LeavesTheStartLineExactlyAsItWasWritten()
     {
         SessionRun run = Run();

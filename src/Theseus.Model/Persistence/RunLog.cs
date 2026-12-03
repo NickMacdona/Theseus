@@ -14,6 +14,8 @@ namespace Theseus.Model.Persistence;
 public sealed class RunLog : IRunLog
 {
     private readonly JsonLinesLog<SessionRun> _log;
+    private readonly Lock _gate = new();
+    private (IReadOnlyList<string> Lines, IReadOnlyList<SessionRun> Runs)? _read;
 
     /// <summary>Creates a log over a <c>runs.jsonl</c> file.</summary>
     public RunLog(string path) => _log = new JsonLinesLog<SessionRun>(path);
@@ -40,15 +42,32 @@ public sealed class RunLog : IRunLog
     /// <inheritdoc />
     public IReadOnlyList<SessionRun> Read()
     {
+        IReadOnlyList<string> lines = _log.Lines();
+
+        lock (_gate)
+        {
+            if (_read is { } read && ReferenceEquals(read.Lines, lines))
+            {
+                return read.Runs;
+            }
+        }
+
         List<SessionRun> runs = new List<SessionRun>();
         Dictionary<Guid, RunEnd> endings = new Dictionary<Guid, RunEnd>();
 
-        foreach (string line in _log.Lines())
+        foreach (string line in lines)
         {
             Take(line, runs, endings);
         }
 
-        return [.. runs.Select(run => Apply(run, endings))];
+        IReadOnlyList<SessionRun> applied = [.. runs.Select(run => Apply(run, endings))];
+
+        lock (_gate)
+        {
+            _read = (lines, applied);
+        }
+
+        return applied;
     }
 
     /// <summary>
