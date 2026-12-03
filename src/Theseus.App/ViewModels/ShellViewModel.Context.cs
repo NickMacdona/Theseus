@@ -10,7 +10,7 @@ namespace Theseus.App.ViewModels;
 /// </summary>
 public sealed partial class ShellViewModel
 {
-    private object? _allProjectsView;
+    private KanbanViewModel? _allProjectsView;
     private bool _isAllProjectsOpen;
     private bool _lastWasAllProjects;
     private IReadOnlyList<ProjectTabViewModel> _projectTabs = [];
@@ -33,7 +33,7 @@ public sealed partial class ShellViewModel
     /// 1.5b's kanban, set by its code: while it is null there is no All projects tab. The main window shows it, through an
     /// implicit data template of 1.5b's, while <see cref="IsAllProjectsOpen"/>.
     /// </summary>
-    public object? AllProjectsView
+    public KanbanViewModel? AllProjectsView
     {
         get => _allProjectsView;
         set

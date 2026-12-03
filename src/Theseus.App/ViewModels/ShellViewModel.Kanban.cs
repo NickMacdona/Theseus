@@ -22,7 +22,7 @@ public sealed partial class ShellViewModel
     /// <summary>View › Show closed projects: closed and archived projects get rows of their own on All projects.</summary>
     public Command KanbanShowsClosedCommand => _kanbanShowsClosed ??= _commands.Track(new Command(_ =>
         {
-            if (AllProjectsView is KanbanViewModel kanban)
+            if (AllProjectsView is { } kanban)
             {
                 kanban.SetShowsClosed(!kanban.ShowsClosed);
                 Raise(nameof(KanbanShowsClosed));
@@ -35,11 +35,11 @@ public sealed partial class ShellViewModel
 
     /// <summary>View › Fold all rows, on All projects.</summary>
     public Command KanbanFoldAllCommand => _kanbanFoldAll ??= _commands.Track(new Command(
-        _ => (AllProjectsView as KanbanViewModel)?.FoldAllCommand.Execute(null), _ => IsAllProjectsOpen, this));
+        _ => AllProjectsView?.FoldAllCommand.Execute(null), _ => IsAllProjectsOpen, this));
 
     /// <summary>View › Unfold all rows, on All projects.</summary>
     public Command KanbanUnfoldAllCommand => _kanbanUnfoldAll ??= _commands.Track(new Command(
-        _ => (AllProjectsView as KanbanViewModel)?.UnfoldAllCommand.Execute(null), _ => IsAllProjectsOpen, this));
+        _ => AllProjectsView?.UnfoldAllCommand.Execute(null), _ => IsAllProjectsOpen, this));
 
     /// <summary>Keeps this refresh's reading of every project, and redraws the kanban if its tab is open.</summary>
     private void RefreshKanban(IReadOnlyList<KanbanProjectRead> reads)
@@ -78,7 +78,7 @@ public sealed partial class ShellViewModel
                 }
             });
 
-        KanbanViewModel? shown = _allProjectsView as KanbanViewModel;
+        KanbanViewModel? shown = _allProjectsView;
 
         if (!force && shown is not null && shown.Signature == kanban.Signature)
         {

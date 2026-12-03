@@ -163,7 +163,7 @@ internal sealed class FakeShell : System.ComponentModel.INotifyPropertyChanged
     public RecordingCommand PreviousProjectTabCommand { get; } = new();
 
     /// <summary>The All projects tab's kanban, or null while there is none.</summary>
-    public object? AllProjectsView { get; private set; }
+    public KanbanViewModel? AllProjectsView { get; private set; }
 
     /// <summary>Whether All projects fills the main area.</summary>
     public bool IsAllProjectsOpen { get; private set; }
@@ -182,7 +182,7 @@ internal sealed class FakeShell : System.ComponentModel.INotifyPropertyChanged
     public RecordingCommand KanbanFoldAllCommand { get; } = new();
 
     /// <summary>Opens All projects on a kanban, as Ctrl+0 does, and tells the window.</summary>
-    public void ShowAllProjects(object kanban, IReadOnlyList<ProjectTabViewModel> projects)
+    public void ShowAllProjects(KanbanViewModel kanban, IReadOnlyList<ProjectTabViewModel> projects)
     {
         AllProjectsView = kanban;
         IsAllProjectsOpen = true;
