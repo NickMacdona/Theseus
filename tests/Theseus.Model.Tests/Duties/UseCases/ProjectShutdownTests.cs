@@ -1,13 +1,14 @@
-using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
 using Theseus.Model.Duties;
+using Theseus.Model.Duties.UseCases;
 using Theseus.Model.Locks;
 using Theseus.Model.Projects;
-using Theseus.Tests.Duties;
+using Theseus.Model.Projects.UseCases;
 using Theseus.Tests.Projects;
+using Theseus.Tests.ViewModels;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
-namespace Theseus.Tests.ViewModels;
+namespace Theseus.Tests.Duties;
 
 /// <summary>
 /// Stop the project (project-view-as-tabs AC 10, 11; Nigel 2026-11-26: "tell the project to stop and tell all its
@@ -16,21 +17,21 @@ namespace Theseus.Tests.ViewModels;
 /// process hold; Start resumes what the stop paused and nothing else. The project stays open.
 /// </summary>
 [TestFixture]
-public class ProjectStopperTests
+public class ProjectShutdownTests
 {
     private const string Host = "bym-mcp-w4-mcp-host-and-staff-plugin";
     private const string Config = "bym-mcp-w2-config-p5-refusal";
     private static readonly DateTimeOffset Nine = new(2026, 11, 26, 21, 0, 0, TimeSpan.Zero);
 
     private TestProjectsFolder _folder = null!;
-    private BoardFixture _board = null!;
+    private FakeBoardCards _board = null!;
     private MemorySettingsStore _settings = null!;
     private DutyBook _duties = null!;
     private string _dutyPath = string.Empty;
     private readonly List<string> _stopped = [];
     private readonly List<string> _released = [];
     private readonly List<(string Caption, string Question, string Action)> _asked = [];
-    private readonly HashSet<string> _live = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _live => _board.Live;
     private readonly List<LockTicket> _tickets = [];
     private bool _answer = true;
 
@@ -38,7 +39,7 @@ public class ProjectStopperTests
     public void SetUp()
     {
         _folder = TestProjectsFolder.Create();
-        _board = new BoardFixture();
+        _board = new FakeBoardCards();
         _settings = new MemorySettingsStore();
         _dutyPath = Path.Combine(Path.GetTempPath(), $"theseus-stop-duties-{Guid.NewGuid():N}.json");
         _duties = new DutyBook(new DutyStore(_dutyPath), new DutyTestClock(Nine), TimeZoneInfo.Utc);
@@ -48,7 +49,6 @@ public class ProjectStopperTests
             _board.With(card);
         }
 
-        _board.Board.Refresh();
         _stopped.Clear();
         _released.Clear();
         _asked.Clear();
@@ -130,7 +130,7 @@ public class ProjectStopperTests
         _live.Add(Host);
         Hold(Host, HoldMode.Session, granted: true);
 
-        ProjectStopper stopper = Stopper();
+        ProjectShutdown stopper = Stopper();
         stopper.Stop(Project());
         stopper.ReleaseDue(BuildYourMarket);
 
@@ -146,7 +146,7 @@ public class ProjectStopperTests
     {
         _live.Add(Host);
         Hold(Host, HoldMode.Session, granted: true);
-        ProjectStopper stopper = Stopper();
+        ProjectShutdown stopper = Stopper();
         stopper.Stop(Project());
 
         _live.Remove(Host);
@@ -178,7 +178,7 @@ public class ProjectStopperTests
         _duties.Pause(ownersPause.Id, "owner", "his own pause");
         Duty watched = SetDuty(Host, "Watch");
         _settings.Settings = _settings.Settings with { Duties = _settings.Settings.Duties with { QueueProjects = [BuildYourMarket] } };
-        ProjectStopper stopper = Stopper();
+        ProjectShutdown stopper = Stopper();
         stopper.Stop(Project());
 
         stopper.Resume(BuildYourMarket);
@@ -195,7 +195,7 @@ public class ProjectStopperTests
     [Test]
     public void CanStop_IsTrueWhileACardRunsOrADutyIsLive_FalseOnceAllIsQuiet()
     {
-        ProjectStopper stopper = Stopper();
+        ProjectShutdown stopper = Stopper();
 
         Assert.That(stopper.CanStop(Project()), Is.False);
 
@@ -208,10 +208,10 @@ public class ProjectStopperTests
     public void Start_OfAProjectStoppedWithNothingRunning_ResumesItsDuties_AndStartsNoCard()
     {
         Duty duty = SetDuty(Host, "Watch");
-        ProjectStopper stopper = Stopper();
+        ProjectShutdown stopper = Stopper();
         stopper.Stop(Project());
         List<string> started = new List<string>();
-        ProjectRunner runner = new ProjectRunner(_board.Board.Card, _settings, workstreams => started.AddRange(workstreams.Select(each => each.Key)),
+        ProjectRun runner = new ProjectRun(_board.Card, _settings, workstreams => started.AddRange(workstreams.Select(each => each.Key)),
             _ => { }, _ => { }) { Resuming = stopper.Resume };
 
         runner.Start(Project());
@@ -228,11 +228,10 @@ public class ProjectStopperTests
     public void Stop_PutsTheCardsItStopsOutsideTheFile_InTheRunState_SoStartBringsThemBack()
     {
         _live.Add("verifier-of-host");
-        ProjectStopper stopper = new ProjectStopper(_settings, _board.Board.Card, project => Runner().Stop(project), _duties, (_, _, _) => true, _ => { }, () => Nine)
+        ProjectShutdown stopper = new ProjectShutdown(_settings, _board.Card, project => Runner().Stop(project), _duties, (_, _, _) => true, _ => { }, () => Nine)
         {
-            HasSession = card => _live.Contains(card.Key),
             OthersOf = _ => [Host],
-            StopCards = cards => _stopped.AddRange(cards.Select(card => card.Key)),
+            StopCards = keys => _stopped.AddRange(keys),
         };
         _live.Add(Host);
 
@@ -241,10 +240,10 @@ public class ProjectStopperTests
         Assert.That(_settings.Read().ProjectRunStates[BuildYourMarket], Does.Contain(Host));
     }
 
-    private ProjectRunner Runner() => new(_board.Board.Card, _settings, _ => { },
-        cards => _stopped.AddRange(cards.Select(card => card.Key)), _ => { });
+    private ProjectRun Runner() => new(_board.Card, _settings, _ => { },
+        keys => _stopped.AddRange(keys), _ => { });
 
-    private ProjectStopper Stopper() => new(_settings, _board.Board.Card, project => Runner().Stop(project), _duties,
+    private ProjectShutdown Stopper() => new(_settings, _board.Card, project => Runner().Stop(project), _duties,
         (caption, question, action) =>
         {
             _asked.Add((caption, question, action));
@@ -253,7 +252,6 @@ public class ProjectStopperTests
         },
         _ => { }, () => Nine)
     {
-        HasSession = card => _live.Contains(card.Key),
         Tickets = () => _tickets,
         Release = (card, _) =>
         {
@@ -264,12 +262,11 @@ public class ProjectStopperTests
         },
     };
 
-    private ProjectCardViewModel Project()
+    private ProjectOnBoard Project()
     {
-        ProjectCardViewModel project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
         IReadOnlyList<PieceOfWork> pieces = BuildYourMarketPieces(_folder, [.. BuildYourMarketBoard().Select(card =>
             _live.Contains(card.Key) ? card with { Lifecycle = SessionLifecycle.Running } : card)]);
-        ProjectCardFace.Fill(project, pieces, _settings.Read().ProjectRunStates.GetValueOrDefault(BuildYourMarket));
+        ProjectOnBoard project = ProjectsOnBoard.Of(BuildYourMarket, "BuildYourMarket MCP server", pieces, _settings.Read().ProjectRunStates.GetValueOrDefault(BuildYourMarket));
 
         return project;
     }

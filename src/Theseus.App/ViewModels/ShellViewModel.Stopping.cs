@@ -1,3 +1,4 @@
+using Theseus.Model.Duties.UseCases;
 using Theseus.Model.Locks;
 using Theseus.Model.Projects;
 using Theseus.Model.Settings;
@@ -16,14 +17,14 @@ public sealed partial class ShellViewModel
     /// <summary>The machine's lock book, so Stop the project can release a stopped card's holds; null releases none.</summary>
     public LockBook? LockBook { get; set; }
 
-    private ProjectStopper Stopper => new(_settings, Board.Card, project => Runner.Stop(project), Duties,
+    private ProjectShutdown Stopper => new(_settings, Board.OnBoard, project => Runner.Stop(project), Duties,
         (caption, question, action) => ConfirmProjectClose?.Invoke(caption, question, action) == true,
         text => Notice = text, () => _clock.UtcNow)
     {
         Changed = Refresh,
         OthersOf = name => [.. Board.Cards.Where(card => string.Equals(card.Workstream.Project, name, StringComparison.OrdinalIgnoreCase))
             .Select(card => card.Key)],
-        StopCards = cards => BeginStop(StepsFor(cards)),
+        StopCards = keys => BeginStop(StepsFor(Board.CardsOf(keys))),
         Tickets = () => LockBook?.Snapshot() ?? [],
         Release = (card, session) => LockBook is { } book ? CardLocks.Release(book, card, session, id => Sessions.Find(id) is not null) : 0,
     };
@@ -36,8 +37,8 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void WireStopping(ProjectCardViewModel card, Func<bool> canLaunch)
     {
-        card.StopCommand ??= _commands.Track(new Command(_ => Stopper.Stop(card), _ => _canStop.Contains(card.Name), card));
-        card.StartCommand ??= _commands.Track(new Command(_ => Runner.Start(card),
+        card.StopCommand ??= _commands.Track(new Command(_ => Stopper.Stop(card.OnBoard), _ => _canStop.Contains(card.Name), card));
+        card.StartCommand ??= _commands.Track(new Command(_ => Runner.Start(card.OnBoard),
             _ => (card.StartPlan is { CanStart: true } && canLaunch()) || _stopped.Contains(card.Name), card));
     }
 
@@ -47,7 +48,7 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void RefreshStopping(IReadOnlyList<ProjectCardViewModel> projects)
     {
-        ProjectStopper stopper = Stopper;
+        ProjectShutdown stopper = Stopper;
         TheseusSettings settings = _settings.Read();
 
         if (settings.StoppedProjects.Count > 0)
@@ -61,7 +62,7 @@ public sealed partial class ShellViewModel
         }
 
         _stopped = [.. projects.Where(project => ProjectStops.IsStopped(settings, project.Name)).Select(project => project.Name)];
-        _canStop = [.. projects.Where(stopper.CanStop).Select(project => project.Name)];
+        _canStop = [.. projects.Where(project => stopper.CanStop(project.OnBoard)).Select(project => project.Name)];
         _commands.RaiseAll();
     }
 }

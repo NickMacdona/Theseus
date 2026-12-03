@@ -7,6 +7,7 @@ using Theseus.Model.Domain;
 using Theseus.Model.Launching;
 using Theseus.Model.Links;
 using Theseus.Model.Projects;
+using Theseus.Model.Projects.UseCases;
 using Theseus.Model.Running;
 using Theseus.Model.Settings;
 using Theseus.Model.Terminal;
@@ -24,7 +25,7 @@ public sealed partial class ShellViewModel
     // though its Signature, which holds no line numbers, has not changed (1.1d PR 4 review, finding 1).
     private bool _redrawProjectView;
     private ProjectViewActions? _projectActions;
-    private ProjectRunner? _runner;
+    private ProjectRun? _runner;
     private bool _projectStartSaid;
     private string _grantSaid = string.Empty;
     private readonly ProjectViewHost _viewHost;
@@ -85,14 +86,14 @@ public sealed partial class ShellViewModel
     /// Starts and stops whole projects with the board's own Start and Stop (1.1e AC 8, 9). What a project's Start skipped
     /// is added to what the start itself said, or said alone (review of PR 2, finding 7).
     /// </summary>
-    private ProjectRunner Runner => _runner ??= new ProjectRunner(Board.Card, _settings,
+    private ProjectRun Runner => _runner ??= new ProjectRun(Board.OnBoard, _settings,
         workstreams =>
         {
             string before = Notice;
             StartMany(workstreams, trigger: "StartProject");
             _projectStartSaid = !string.Equals(before, Notice, StringComparison.Ordinal);
         },
-        cards => BeginStop(StepsFor(cards)),
+        keys => BeginStop(StepsFor(Board.CardsOf(keys))),
         text =>
         {
             Extend(_projectStartSaid && !string.IsNullOrWhiteSpace(Notice) ? $"{Notice} {text}" : text);
@@ -1544,7 +1545,6 @@ public sealed partial class ShellViewModel
             }
 
             WireStopping(projectCard, () => _launcher.CanLaunch);
-            Runner.Wire(projectCard, () => _launcher.CanLaunch);
 
             kanbanReads.Add(new KanbanProjectRead(reading, pieces, overview, lead));
 

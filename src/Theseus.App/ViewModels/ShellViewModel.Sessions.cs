@@ -198,9 +198,9 @@ public sealed partial class ShellViewModel
         (question, verb) => ConfirmProjectCard?.Invoke(question, verb) == true,
         (title, label, initial) => AskText?.Invoke(title, label, initial),
         (workstreams, trigger) => StartMany(workstreams, trigger: trigger),
-        cards => BeginStop(StepsFor(cards)))
+        keys => BeginStop(StepsFor(Board.CardsOf(keys))))
     {
-        StopProject = project => Stopper.Stop(project),
+        StopProject = project => Stopper.Stop(project.OnBoard),
     };
 
     /// <summary>Start selected (1.1e AC 10, 11).</summary>
@@ -273,7 +273,7 @@ public sealed partial class ShellViewModel
 
     // A selected project stops as its own ■ does: each of its cards with a session open (1.1d AC 43).
     private IReadOnlyList<StopStep> ChosenSteps() =>
-        StepsFor(Runner.StopSelected(Chosen(), Board.ChosenProjects));
+        StepsFor(Board.CardsOf(Runner.StopSelected([.. Chosen().Select(card => card.Key)], [.. Board.ChosenProjects.Select(project => project.OnBoard)])));
 
     /// <summary>A start that never reached its tab: said on the board, and remembered for a verifier, which waits for nobody else.</summary>
     public void StartLost(string key, string text)

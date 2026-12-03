@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Theseus.Model.Projects;
+using Theseus.Model.Projects.UseCases;
 
 namespace Theseus.App.ViewModels;
 
@@ -427,6 +428,9 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
 
     /// <summary>Whether it is stopped, which its card shows as ⏸ Project stopped (1.1e AC 8).</summary>
     public bool IsStopped => _runState is not null;
+
+    /// <summary>The project as its start, stop and close see it.</summary>
+    public ProjectOnBoard OnBoard => new(Name, Title, StartPlan, StopPlan, MemberKeys, IsStopped);
 
     /// <summary>The keys of the cards its pieces of work name, so a selection acts on each card once (1.1e AC 11).</summary>
     public IReadOnlyList<string> MemberKeys { get; set; } = [];

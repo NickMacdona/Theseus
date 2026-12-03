@@ -1,12 +1,13 @@
-using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
 using Theseus.Model.Duties;
+using Theseus.Model.Duties.UseCases;
 using Theseus.Model.Projects;
-using Theseus.Tests.Duties;
+using Theseus.Model.Projects.UseCases;
 using Theseus.Tests.Projects;
+using Theseus.Tests.ViewModels;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
-namespace Theseus.Tests.ViewModels;
+namespace Theseus.Tests.Duties;
 
 /// <summary>
 /// Closing and archiving a project (archive-a-project, Nigel 2026-11-26: "there is no way to archive or close a
@@ -15,28 +16,28 @@ namespace Theseus.Tests.ViewModels;
 /// their sessions end, and never touches a record file.
 /// </summary>
 [TestFixture]
-public class ProjectCloserTests
+public class ProjectClosingTests
 {
     private const string Host = "bym-mcp-w4-mcp-host-and-staff-plugin";
     private const string Config = "bym-mcp-w2-config-p5-refusal";
     private static readonly DateTimeOffset Nine = new(2026, 11, 26, 9, 0, 0, TimeSpan.Zero);
 
     private TestProjectsFolder _folder = null!;
-    private BoardFixture _board = null!;
+    private FakeBoardCards _board = null!;
     private MemorySettingsStore _settings = null!;
     private DutyBook _duties = null!;
     private string _dutyPath = string.Empty;
     private readonly List<string> _stopped = [];
     private readonly List<string> _notices = [];
     private readonly List<(string Caption, string Question, string Action)> _asked = [];
-    private readonly HashSet<string> _live = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _live => _board.Live;
     private bool _answer = true;
 
     [SetUp]
     public void SetUp()
     {
         _folder = TestProjectsFolder.Create();
-        _board = new BoardFixture();
+        _board = new FakeBoardCards();
         _settings = new MemorySettingsStore();
         _dutyPath = Path.Combine(Path.GetTempPath(), $"theseus-close-duties-{Guid.NewGuid():N}.json");
         _duties = new DutyBook(new DutyStore(_dutyPath), new DutyTestClock(Nine), TimeZoneInfo.Utc);
@@ -46,7 +47,6 @@ public class ProjectCloserTests
             _board.With(card);
         }
 
-        _board.Board.Refresh();
         _stopped.Clear();
         _notices.Clear();
         _asked.Clear();
@@ -61,11 +61,11 @@ public class ProjectCloserTests
         File.Delete(_dutyPath);
     }
 
-    private ProjectRunner Runner() => new(_board.Board.Card, _settings, _ => { },
-        cards => _stopped.AddRange(cards.Select(card => card.Key)), _notices.Add);
+    private ProjectRun Runner() => new(_board.Card, _settings, _ => { },
+        keys => _stopped.AddRange(keys), _notices.Add);
 
-    private ProjectCloser Closer() => new(_settings, _board.Board.Card, project => Runner().Stop(project), _duties,
-        card => _board.Board.SetArchived(card, true), keys => _board.Board.Restore(keys),
+    private ProjectClosing Closer() => new(_settings, _board.Card, project => Runner().Stop(project), _duties,
+        _board.Archive, _board.Restore,
         (caption, question, action) =>
         {
             _asked.Add((caption, question, action));
@@ -74,15 +74,13 @@ public class ProjectCloserTests
         },
         _notices.Add, () => Nine)
     {
-        HasSession = card => _live.Contains(card.Key),
     };
 
-    private ProjectCardViewModel Project()
+    private ProjectOnBoard Project()
     {
-        ProjectCardViewModel project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
         IReadOnlyList<PieceOfWork> pieces = BuildYourMarketPieces(_folder, [.. BuildYourMarketBoard().Select(card =>
             _live.Contains(card.Key) ? card with { Lifecycle = SessionLifecycle.Running } : card)]);
-        ProjectCardFace.Fill(project, pieces, _settings.Read().ProjectRunStates.GetValueOrDefault(BuildYourMarket));
+        ProjectOnBoard project = ProjectsOnBoard.Of(BuildYourMarket, "BuildYourMarket MCP server", pieces, _settings.Read().ProjectRunStates.GetValueOrDefault(BuildYourMarket));
 
         return project;
     }
@@ -91,7 +89,7 @@ public class ProjectCloserTests
         _duties.Set(card, name, "check", DutyCadence.Every(TimeSpan.FromHours(1)), DutyEnd.Never, null).Duty!;
 
     private IReadOnlyList<string> Archived() =>
-        [.. _board.Sidecars.Where(sidecar => sidecar.IsArchived).Select(sidecar => sidecar.Key).Order()];
+        _board.Archived;
 
     [Test]
     public void Close_AsksOnce_NamingHowManyCardsRunAndWhatStops()
@@ -179,8 +177,8 @@ public class ProjectCloserTests
     public void Archive_ArchivesItsQuietCardsAtOnce_AndARunningOneOnceItsSessionEnds()
     {
         _live.Add(Host);
-        ProjectCloser closer = Closer();
-        ProjectCardViewModel project = Project();
+        ProjectClosing closer = Closer();
+        ProjectOnBoard project = Project();
 
         closer.Close(project, ProjectClosureKind.Archived);
 
@@ -198,7 +196,6 @@ public class ProjectCloserTests
     public void ReopeningAnArchive_RestoresTheCardsItArchived_ButNotOneArchivedBefore()
     {
         _board.Archive(Config);
-        _board.Board.Refresh();
 
         Closer().Close(Project(), ProjectClosureKind.Archived);
         Closer().Reopen(BuildYourMarket, "BuildYourMarket MCP server");
@@ -216,7 +213,7 @@ public class ProjectCloserTests
         ];
 
         // The fixture writes the project's files as it builds the pieces, so they are built first.
-        ProjectCardViewModel project = Project();
+        ProjectOnBoard project = Project();
         IReadOnlyList<(string, DateTime, long)> before = Files(_folder.Folder);
 
         Closer().Close(project, ProjectClosureKind.Archived);
@@ -249,17 +246,15 @@ public class ProjectCloserTests
     public void ACardOfTheProjectNoRowNames_SuchAsItsVerifier_IsStoppedAndArchivedWithIt()
     {
         _board.With("verify-host");
-        _board.Board.Refresh();
         _live.Add("verify-host");
         List<string> stoppedOthers = new List<string>();
-        ProjectCloser closer = new ProjectCloser(_settings, _board.Board.Card, project => Runner().Stop(project), _duties,
-            card => _board.Board.SetArchived(card, true), keys => _board.Board.Restore(keys), (_, _, _) => true, _notices.Add, () => Nine)
+        ProjectClosing closer = new ProjectClosing(_settings, _board.Card, project => Runner().Stop(project), _duties,
+            _board.Archive, _board.Restore, (_, _, _) => true, _notices.Add, () => Nine)
         {
-            HasSession = card => _live.Contains(card.Key),
             OthersOf = _ => ["verify-host"],
-            StopCards = cards => stoppedOthers.AddRange(cards.Select(card => card.Key)),
+            StopCards = keys => stoppedOthers.AddRange(keys),
         };
-        ProjectCardViewModel project = Project();
+        ProjectOnBoard project = Project();
 
         closer.Close(project, ProjectClosureKind.Archived);
         _live.Clear();

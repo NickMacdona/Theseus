@@ -1,4 +1,5 @@
 using Theseus.Model.Domain;
+using Theseus.Model.Projects.UseCases;
 using Theseus.Model.Links;
 using System.Windows.Input;
 using Theseus.Model.Repos;
@@ -552,6 +553,9 @@ public sealed class WorkstreamCardViewModel : ObservableObject, IBoardCard
 
     /// <summary>Opens this card's duties.</summary>
     public ICommand? DutiesCommand { get; set; }
+
+    /// <summary>The card as a project's start, stop and close see it.</summary>
+    public CardOnBoard OnBoard => new(_workstream, IsLive);
 
     /// <summary>Whether a session is running, which is what disables Restart in favour of Focus.</summary>
     public bool IsLive => Lifecycle

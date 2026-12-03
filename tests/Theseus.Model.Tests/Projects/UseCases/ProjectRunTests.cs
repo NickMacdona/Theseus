@@ -1,10 +1,10 @@
-using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
 using Theseus.Model.Projects;
-using Theseus.Tests.Projects;
+using Theseus.Model.Projects.UseCases;
+using Theseus.Tests.ViewModels;
 using static Theseus.Tests.Projects.ProjectViewFixtures;
 
-namespace Theseus.Tests.ViewModels;
+namespace Theseus.Tests.Projects;
 
 /// <summary>
 /// A project owns what runs (1.1e AC 8, 9, 11, 13): Stop records the run state, the cards with a session, and stops them;
@@ -12,13 +12,13 @@ namespace Theseus.Tests.ViewModels;
 /// forgets it; a selection acts on a project as a whole and on a card it covers once, through the project.
 /// </summary>
 [TestFixture]
-public class ProjectRunnerTests
+public class ProjectRunTests
 {
     private const string Host = "bym-mcp-w4-mcp-host-and-staff-plugin";
     private const string Config = "bym-mcp-w2-config-p5-refusal";
 
     private TestProjectsFolder _folder = null!;
-    private BoardFixture _board = null!;
+    private FakeBoardCards _board = null!;
     private MemorySettingsStore _settings = null!;
     private readonly List<string> _started = [];
     private readonly List<string> _stopped = [];
@@ -28,7 +28,7 @@ public class ProjectRunnerTests
     public void SetUp()
     {
         _folder = TestProjectsFolder.Create();
-        _board = new BoardFixture();
+        _board = new FakeBoardCards();
         _settings = new MemorySettingsStore();
 
         foreach ((string? card, string _) in BuildYourMarketCards)
@@ -36,7 +36,6 @@ public class ProjectRunnerTests
             _board.With(card);
         }
 
-        _board.Board.Refresh();
         _started.Clear();
         _stopped.Clear();
         _notices.Clear();
@@ -49,7 +48,7 @@ public class ProjectRunnerTests
     private bool _launches = true;
 
     /// <summary>The runner as the shell builds it: its start, like StartMany, takes each card it launches out of the run state.</summary>
-    private ProjectRunner Runner() => new(_board.Board.Card, _settings,
+    private ProjectRun Runner() => new(_board.Card, _settings,
         workstreams =>
         {
             if (!_launches)
@@ -58,20 +57,21 @@ public class ProjectRunnerTests
             }
 
             _started.AddRange(workstreams.Select(workstream => workstream.Key));
-            ProjectRunner.Started(_settings, [.. workstreams.Select(workstream => workstream.Key)]);
+            Launched([.. workstreams.Select(workstream => workstream.Key)]);
         },
-        cards => _stopped.AddRange(cards.Select(card => card.Key)),
+        keys => _stopped.AddRange(keys),
         _notices.Add);
+
+    private void Launched(IReadOnlyCollection<string> keys) => new ProjectRun(_board.Card, _settings, _ => { }, _ => { }, _ => { }).Started(keys);
 
     private IReadOnlyList<PieceOfWork> Pieces(params string[] running) =>
         BuildYourMarketPieces(_folder, [.. BuildYourMarketBoard().Select(card =>
             running.Contains(card.Key) ? card with { Lifecycle = SessionLifecycle.Running } : card)]);
 
     /// <summary>The project card as the shell fills it on a refresh, with its run state read from the settings.</summary>
-    private ProjectCardViewModel Project(params string[] running)
+    private ProjectOnBoard Project(params string[] running)
     {
-        ProjectCardViewModel project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
-        ProjectCardFace.Fill(project, Pieces(running), _settings.Read().ProjectRunStates.GetValueOrDefault(BuildYourMarket));
+        ProjectOnBoard project = ProjectsOnBoard.Of(BuildYourMarket, "BuildYourMarket MCP server", Pieces(running), _settings.Read().ProjectRunStates.GetValueOrDefault(BuildYourMarket));
 
         return project;
     }
@@ -90,7 +90,7 @@ public class ProjectRunnerTests
     {
         Runner().Stop(Project(Host, Config));
 
-        ProjectCardViewModel reopened = Project();
+        ProjectOnBoard reopened = Project();
 
         Assert.That(reopened.IsStopped, Is.True);
         Assert.That(reopened.StartPlan!.Keys, Is.EquivalentTo(new[] { Host, Config }));
@@ -106,7 +106,7 @@ public class ProjectRunnerTests
     public void ACardOfTheRunStateThatCannotStart_IsSkipped_AndNamedInTheStatusBar()
     {
         Runner().Stop(Project(Host, Config));
-        ProjectCardViewModel project = Project(Host);
+        ProjectOnBoard project = Project(Host);
 
         Runner().Start(project);
 
@@ -118,10 +118,9 @@ public class ProjectRunnerTests
     public void StartSelected_ActsOnAProjectAsAWhole_AndOnACardItCoversOnce()
     {
         Runner().Stop(Project(Host));
-        ProjectCardViewModel project = Project();
+        ProjectOnBoard project = Project();
         Workstream covered = _board.Card(Host)!.Workstream;
-        BoardViewModel adHoc = _board.With("ad-hoc").Board;
-        adHoc.Refresh();
+        _board.With("ad-hoc");
 
         Runner().StartSelected([covered, _board.Card("ad-hoc")!.Workstream], [project]);
 
@@ -131,20 +130,20 @@ public class ProjectRunnerTests
     [Test]
     public void StopSelected_StopsACardInBothOnce_AndRememberRecordsOnlyWhatHasASession()
     {
-        ProjectCardViewModel project = Project(Host);
-        ProjectRunner runner = Runner();
+        ProjectOnBoard project = Project(Host);
+        ProjectRun runner = Runner();
 
-        IReadOnlyList<WorkstreamCardViewModel> cards = runner.StopSelected([_board.Card(Host)!], [project]);
+        IReadOnlyList<string> cards = runner.StopSelected([Host], [project]);
         runner.Remember([project, Project()]);
 
-        Assert.That(cards.Select(card => card.Key), Is.EqualTo(new[] { Host }));
+        Assert.That(cards, Is.EqualTo(new[] { Host }));
         Assert.That(_settings.Read().ProjectRunStates.Keys, Is.EqualTo(new[] { BuildYourMarket }));
     }
 
     [Test]
     public void ANeverStoppedProject_StartsItsFirstCard_WithNothingToForget()
     {
-        ProjectCardViewModel project = Project();
+        ProjectOnBoard project = Project();
 
         Runner().Start(project);
 
@@ -169,7 +168,7 @@ public class ProjectRunnerTests
     public void ACardStartedByHand_ThenTheProjectStoppedAgain_KeepsTheOthers()
     {
         Runner().Stop(Project(Host, Config));
-        ProjectRunner.Started(_settings, [Host]);
+        Launched([Host]);
 
         Runner().Stop(Project(Host));
 
@@ -191,8 +190,7 @@ public class ProjectRunnerTests
     [Test]
     public void AProjectWhoseCardsAreGone_SaysWhyInTheStatusBar()
     {
-        ProjectCardViewModel project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
-        ProjectCardFace.Fill(project, BuildYourMarketPieces(_folder, []));
+        ProjectOnBoard project = ProjectsOnBoard.Of(BuildYourMarket, "BuildYourMarket MCP server", BuildYourMarketPieces(_folder, []));
 
         Runner().Start(project);
 
@@ -203,9 +201,8 @@ public class ProjectRunnerTests
     public void AProjectWithNoWorkstreamRow_MakesItsLead_AndStartsNothingElse()
     {
         List<string> leads = [];
-        ProjectCardViewModel project = new ProjectCardViewModel(BuildYourMarket, "BuildYourMarket MCP server");
-        ProjectCardFace.Fill(project, []);
-        ProjectRunner runner = new(_board.Board.Card, _settings, workstreams => _started.AddRange(workstreams.Select(workstream => workstream.Key)),
+        ProjectOnBoard project = ProjectsOnBoard.Of(BuildYourMarket, "BuildYourMarket MCP server", []);
+        ProjectRun runner = new(_board.Card, _settings, workstreams => _started.AddRange(workstreams.Select(workstream => workstream.Key)),
             _ => { }, _notices.Add, makeLead: made => leads.Add(made.Name));
 
         Assert.That((project.StartPlan!.CanStart, project.StartPlan.MakesLead), Is.EqualTo((true, true)));

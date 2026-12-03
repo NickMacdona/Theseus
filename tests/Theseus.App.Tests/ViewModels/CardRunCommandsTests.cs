@@ -1,6 +1,7 @@
 using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
 using Theseus.Model.Projects;
+using Theseus.Model.Projects.UseCases;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -37,9 +38,9 @@ public class CardRunCommandsTests
 
     private CardRunCommands Commands()
     {
-        ProjectRunner runner = new ProjectRunner(_board.Board.Card, _settings,
+        ProjectRun runner = new ProjectRun(_board.Board.OnBoard, _settings,
             workstreams => _started.AddRange(workstreams.Select(workstream => (workstream.Key, workstream.StartInstruction, "project"))),
-            cards => _stopped.AddRange(cards.Select(card => card.Key)), _ => { });
+            keys => _stopped.AddRange(keys), _ => { });
 
         return new CardRunCommands(_settings, () => [_project], runner,
             (question, verb) =>
@@ -50,7 +51,7 @@ public class CardRunCommandsTests
             },
             (_, _, _) => _instruction,
             (workstreams, trigger) => _started.AddRange(workstreams.Select(workstream => (workstream.Key, workstream.StartInstruction, trigger))),
-            cards => _stopped.AddRange(cards.Select(card => card.Key)));
+            keys => _stopped.AddRange(keys));
     }
 
     private WorkstreamCardViewModel Live(string key)
@@ -210,7 +211,7 @@ public class CardRunCommandsTests
         WorkstreamCardViewModel card = _board.Card("member")!;
         card.StopReason = new WhyStopped(WhyStoppedKind.ProjectStopped, "⏸ Project stopped: resumes with Project P");
         List<string> said = new List<string>();
-        ProjectRunner runner = new ProjectRunner(_board.Board.Card, _settings, _ => { }, _ => { }, said.Add);
+        ProjectRun runner = new ProjectRun(_board.Board.OnBoard, _settings, _ => { }, _ => { }, said.Add);
         CardRunCommands commands = new CardRunCommands(_settings, () => [_project], runner, (_, _) => true, null,
             (workstreams, _) => _started.AddRange(workstreams.Select(workstream => (workstream.Key, (string?)null, "card"))), _ => { });
 

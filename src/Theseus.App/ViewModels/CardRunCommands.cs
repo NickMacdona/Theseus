@@ -1,5 +1,6 @@
 using Theseus.Model.Domain;
 using Theseus.Model.Projects;
+using Theseus.Model.Projects.UseCases;
 using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
@@ -15,11 +16,11 @@ public sealed class CardRunCommands
 {
     private readonly ISettingsStore _settings;
     private readonly Func<IReadOnlyList<ProjectCardViewModel>> _projects;
-    private readonly ProjectRunner _runner;
+    private readonly ProjectRun _runner;
     private readonly Func<string, string, bool>? _confirm;
     private readonly Func<string, string, string, string?>? _askText;
     private readonly Action<IReadOnlyList<Workstream>, string> _start;
-    private readonly Action<IReadOnlyList<WorkstreamCardViewModel>> _stop;
+    private readonly Action<IReadOnlyList<string>> _stop;
 
     /// <summary>Creates the commands.</summary>
     /// <param name="settings">Where the stopped-by-you list and run states are kept.</param>
@@ -28,10 +29,10 @@ public sealed class CardRunCommands
     /// <param name="confirm">Asks the question and the action's label; true to go on. Null goes on with nothing.</param>
     /// <param name="askText">Asks for a line: title, label, initial text; null when cancelled.</param>
     /// <param name="start">The shell's start, with what asked for it.</param>
-    /// <param name="stop">The shell's stop of cards' sessions.</param>
-    public CardRunCommands(ISettingsStore settings, Func<IReadOnlyList<ProjectCardViewModel>> projects, ProjectRunner runner,
+    /// <param name="stop">The shell's stop of cards' sessions, by key.</param>
+    public CardRunCommands(ISettingsStore settings, Func<IReadOnlyList<ProjectCardViewModel>> projects, ProjectRun runner,
         Func<string, string, bool>? confirm, Func<string, string, string, string?>? askText,
-        Action<IReadOnlyList<Workstream>, string> start, Action<IReadOnlyList<WorkstreamCardViewModel>> stop)
+        Action<IReadOnlyList<Workstream>, string> start, Action<IReadOnlyList<string>> stop)
     {
         _settings = settings;
         _projects = projects;
@@ -94,11 +95,12 @@ public sealed class CardRunCommands
         }
 
         MarkStoppedByOwner(own);
-        _runner.Remember(projects);
+        List<ProjectOnBoard> onBoard = [.. projects.Select(project => project.OnBoard)];
+        _runner.Remember(onBoard);
 
-        if (_runner.StopSelected(chosen, projects) is { Count: > 0 } cards)
+        if (_runner.StopSelected([.. chosen.Select(card => card.Key)], onBoard) is { Count: > 0 } keys)
         {
-            _stop(cards);
+            _stop(keys);
         }
     }
 
@@ -114,7 +116,7 @@ public sealed class CardRunCommands
             && _projects().FirstOrDefault(project => project.RunState?.Contains(card.Key, StringComparer.OrdinalIgnoreCase) == true)
                 is { } stopped)
         {
-            _runner.Start(stopped);
+            _runner.Start(stopped.OnBoard);
 
             return;
         }
@@ -155,7 +157,7 @@ public sealed class CardRunCommands
 
         if (Allowed([.. cards.Where(card => !covered.Contains(card.Key))], "Start"))
         {
-            _runner.StartSelected(startable, projects);
+            _runner.StartSelected(startable, [.. projects.Select(project => project.OnBoard)]);
         }
     }
 
@@ -177,7 +179,7 @@ public sealed class CardRunCommands
             });
         }
 
-        ProjectRunner.Started(_settings, [key]);
+        _runner.Started([key]);
     }
 
     private void MarkStoppedByOwner(IReadOnlyList<WorkstreamCardViewModel> cards)

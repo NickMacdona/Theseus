@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Board;
 using Theseus.Model.Domain;
+using Theseus.Model.Projects.UseCases;
 using Theseus.Model.Settings;
 using Theseus.Model.Stopping;
 
@@ -1570,6 +1571,12 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Finds a card by its workstream key.</summary>
     public WorkstreamCardViewModel? Card(string key) =>
         Cards.FirstOrDefault(card => string.Equals(card.Key, key, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Finds a card by its workstream key, as a project's start, stop and close see it.</summary>
+    public CardOnBoard? OnBoard(string key) => Card(key)?.OnBoard;
+
+    /// <summary>The cards with these keys that are on the board.</summary>
+    public IReadOnlyList<WorkstreamCardViewModel> CardsOf(IEnumerable<string> keys) => [.. keys.Select(Card).OfType<WorkstreamCardViewModel>()];
 
     /// <summary>Writes one card back to the board file.</summary>
     public void Persist(WorkstreamCardViewModel card)

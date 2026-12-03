@@ -1,30 +1,28 @@
-using Theseus.Model.Duties;
 using Theseus.Model.Locks;
 using Theseus.Model.Projects;
+using Theseus.Model.Projects.UseCases;
 using Theseus.Model.Settings;
 
-namespace Theseus.App.ViewModels;
+namespace Theseus.Model.Duties.UseCases;
 
 /// <summary>
-/// Stop the project and its Start, for the owner only (project-view-as-tabs, Nigel 2026-11-26: "there is no way to tell the
-/// project to stop and tell all its workstreams to stop and release their locks"). It asks once. Then it stops the running
-/// cards through the project's own Stop, so their run state is kept, and pauses the project's duties as Theseus pauses
-/// them, so no session lifts the pause, along with its overnight queue. Once each card's session has ended, it releases
-/// that card's session holds and queue places. A process hold is never released, since it ends with its run. The project
-/// stays open, and Start the project resumes exactly what the stop paused. The project card's ■ is this command (Nigel,
-/// 2026-11-26).
+/// Stop the project and its Start, for the owner only. It asks once. Then it stops the running cards through the
+/// project's own Stop, so their run state is kept, and pauses the project's duties as Theseus pauses them, so no session
+/// lifts the pause, along with its overnight queue. Once each card's session has ended, it releases that card's session
+/// holds and queue places. A process hold is never released, since it ends with its run. The project stays open, and
+/// Start the project resumes exactly what the stop paused.
 /// </summary>
-public sealed class ProjectStopper
+public sealed class ProjectShutdown
 {
     private readonly ISettingsStore _settings;
-    private readonly Func<string, WorkstreamCardViewModel?> _cardOf;
-    private readonly Action<ProjectCardViewModel> _stop;
+    private readonly Func<string, CardOnBoard?> _cardOf;
+    private readonly Action<ProjectOnBoard> _stop;
     private readonly DutyBook? _duties;
     private readonly Func<string, string, string, bool> _confirm;
     private readonly Action<string> _notice;
     private readonly Func<DateTimeOffset> _now;
 
-    /// <summary>Creates the stopper.</summary>
+    /// <summary>Creates the shutdown.</summary>
     /// <param name="settings">Where stops are kept.</param>
     /// <param name="cardOf">The board card with a key, or null.</param>
     /// <param name="stop">The project's run-state Stop: records its run state and asks its running cards to hand over.</param>
@@ -32,7 +30,7 @@ public sealed class ProjectStopper
     /// <param name="confirm">Asks once: caption, question and the action button; true to go on.</param>
     /// <param name="notice">The status bar.</param>
     /// <param name="now">The time now.</param>
-    public ProjectStopper(ISettingsStore settings, Func<string, WorkstreamCardViewModel?> cardOf, Action<ProjectCardViewModel> stop,
+    public ProjectShutdown(ISettingsStore settings, Func<string, CardOnBoard?> cardOf, Action<ProjectOnBoard> stop,
         DutyBook? duties, Func<string, string, string, bool> confirm, Action<string> notice, Func<DateTimeOffset> now)
     {
         _settings = settings;
@@ -44,14 +42,11 @@ public sealed class ProjectStopper
         _now = now;
     }
 
-    /// <summary>Whether a card has a session open; the board's own answer unless a test says otherwise.</summary>
-    public Func<WorkstreamCardViewModel, bool> HasSession { get; init; } = card => card.IsLive;
-
     /// <summary>The keys of a project's cards no row of its file names, such as its verifier cards; null adds none.</summary>
     public Func<string, IReadOnlyList<string>>? OthersOf { get; init; }
 
-    /// <summary>Asks cards' sessions to hand over and stop: for the others the project's Stop does not cover.</summary>
-    public Action<IReadOnlyList<WorkstreamCardViewModel>>? StopCards { get; init; }
+    /// <summary>Asks cards' sessions, by key, to hand over and stop: for the others the project's Stop does not cover.</summary>
+    public Action<IReadOnlyList<string>>? StopCards { get; init; }
 
     /// <summary>Every lock ticket now; none when there is no lock book.</summary>
     public Func<IReadOnlyList<LockTicket>> Tickets { get; init; } = () => [];
@@ -63,29 +58,29 @@ public sealed class ProjectStopper
     public Action? Changed { get; init; }
 
     /// <summary>Whether Stop the project has anything to do: a card running, a live duty, the queue on, or a lock to release.</summary>
-    public bool CanStop(ProjectCardViewModel project)
+    public bool CanStop(ProjectOnBoard project)
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        List<string> members = Members(project.Name, project.MemberKeys);
+        ProjectStopScope members = MembersOf(project);
 
         return project.StopPlan is { CanStop: true }
-               || members.Select(_cardOf).OfType<WorkstreamCardViewModel>().Any(HasSession)
-               || DutiesToPause(members).Count > 0
+               || members.AnyRunning
+               || members.DutiesToPause().Count > 0
                || _settings.Read().Duties.QueueIsOn(project.Name)
-               || Owned(members).Any(CardLocks.Releasable);
+               || Owned(members.Keys).Any(CardLocks.Releasable);
     }
 
     /// <summary>What Stop the project would do, as its confirmation says it.</summary>
-    public ProjectStopConfirmation Plan(ProjectCardViewModel project)
+    public ProjectStopConfirmation Plan(ProjectOnBoard project)
     {
         ArgumentNullException.ThrowIfNull(project);
 
         IReadOnlyList<string> running = project.StopPlan?.Keys ?? [];
-        List<string> members = Members(project.Name, project.MemberKeys);
-        List<LockTicket> tickets = Owned(members);
+        ProjectStopScope members = MembersOf(project);
+        List<LockTicket> tickets = Owned(members.Keys);
 
-        return ProjectStopConfirmation.For(project.Title, Cards(members, running), DutiesToPause(members).Count,
+        return ProjectStopConfirmation.For(project.Title, members.Cards(running), members.DutiesToPause().Count,
             _settings.Read().Duties.QueueIsOn(project.Name),
             holds: tickets.Count(ticket => ticket.IsHolder && CardLocks.Releasable(ticket)),
             places: tickets.Count(ticket => !ticket.IsHolder),
@@ -93,7 +88,7 @@ public sealed class ProjectStopper
     }
 
     /// <summary>Stop the project: asks once, then stops, pauses and releases as the type says. False when the owner cancelled.</summary>
-    public bool Stop(ProjectCardViewModel project)
+    public bool Stop(ProjectOnBoard project)
     {
         ArgumentNullException.ThrowIfNull(project);
 
@@ -106,13 +101,8 @@ public sealed class ProjectStopper
 
         _stop(project);
 
-        IReadOnlyList<string> covered = project.StopPlan?.Keys ?? [];
-        List<string> members = Members(project.Name, project.MemberKeys);
-        List<WorkstreamCardViewModel> others =
-        [
-            .. members.Where(key => !covered.Contains(key, StringComparer.OrdinalIgnoreCase))
-                .Select(_cardOf).OfType<WorkstreamCardViewModel>().Where(HasSession),
-        ];
+        ProjectStopScope members = MembersOf(project);
+        List<string> others = members.RunningOutside(project.StopPlan?.Keys ?? []);
 
         if (others.Count > 0)
         {
@@ -121,13 +111,13 @@ public sealed class ProjectStopper
             // In its run state too, so Start the project brings them back as the confirmation says.
             TheseusSettings read = _settings.Read();
             Dictionary<string, IReadOnlyList<string>> states = new Dictionary<string, IReadOnlyList<string>>(read.ProjectRunStates, StringComparer.OrdinalIgnoreCase);
-            states[project.Name] = [.. (states.GetValueOrDefault(project.Name) ?? []).Union(others.Select(card => card.Key), StringComparer.OrdinalIgnoreCase)];
+            states[project.Name] = [.. (states.GetValueOrDefault(project.Name) ?? []).Union(others, StringComparer.OrdinalIgnoreCase)];
             _settings.Write(read with { ProjectRunStates = states });
         }
 
         List<string> paused = new List<string>();
 
-        foreach (Duty duty in DutiesToPause(members))
+        foreach (Duty duty in members.DutiesToPause())
         {
             if (_duties!.Pause(duty.Id, Duty.Theseus, "its project is stopped") is { PausedBy: Duty.Theseus })
             {
@@ -136,7 +126,7 @@ public sealed class ProjectStopper
         }
 
         _settings.Write(ProjectStops.Stop(_settings.Read(), project.Name,
-            new ProjectStopping(_now()) { PausedDuties = paused, PendingLockCards = members }));
+            new ProjectStopping(_now()) { PausedDuties = paused, PendingLockCards = members.Keys }));
 
         ReleaseDue(project.Name, project.MemberKeys);
         _notice($"Stopping {project.Title}: its cards hand over and stop, and their locks are released as each one does.");
@@ -162,16 +152,16 @@ public sealed class ProjectStopper
 
         foreach (string key in stopping.PendingLockCards)
         {
-            WorkstreamCardViewModel? card = _cardOf(key);
+            CardOnBoard? card = _cardOf(key);
 
-            if (card is not null && HasSession(card))
+            if (card is { HasSession: true })
             {
                 continue;
             }
 
-            if (CardLocks.Of(Tickets(), key, card?.Workstream.LastSessionId).Any(CardLocks.Releasable))
+            if (CardLocks.Of(Tickets(), key, card?.LastSessionId).Any(CardLocks.Releasable))
             {
-                Release(key, card?.Workstream.LastSessionId);
+                Release(key, card?.LastSessionId);
             }
 
             done.Add(key);
@@ -188,7 +178,7 @@ public sealed class ProjectStopper
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        (TheseusSettings? settings, ProjectStopping? stopping) = ProjectStops.Resume(_settings.Read(), name);
+        (TheseusSettings settings, ProjectStopping? stopping) = ProjectStops.Resume(_settings.Read(), name);
 
         if (stopping is null)
         {
@@ -210,8 +200,8 @@ public sealed class ProjectStopper
         return true;
     }
 
-    private List<string> Members(string name, IReadOnlyList<string> keys) =>
-        [.. keys.Concat(OthersOf?.Invoke(name) ?? []).Distinct(StringComparer.OrdinalIgnoreCase)];
+    private ProjectStopScope MembersOf(ProjectOnBoard project) =>
+        new(_cardOf, _duties, project.MemberKeys, OthersOf?.Invoke(project.Name));
 
     private List<LockTicket> Owned(IReadOnlyList<string> members)
     {
@@ -219,20 +209,8 @@ public sealed class ProjectStopper
 
         return
         [
-            .. members.SelectMany(key => CardLocks.Of(tickets, key, _cardOf(key)?.Workstream.LastSessionId))
+            .. members.SelectMany(key => CardLocks.Of(tickets, key, _cardOf(key)?.LastSessionId))
                 .DistinctBy(ticket => ticket.Token, StringComparer.Ordinal),
         ];
     }
-
-    private List<ProjectCloseCard> Cards(IReadOnlyList<string> keys, IReadOnlyList<string> running) =>
-    [
-        .. keys.Select(_cardOf).OfType<WorkstreamCardViewModel>()
-            .Select(card => new ProjectCloseCard(card.Key, card.Title,
-                HasSession(card) || running.Contains(card.Key, StringComparer.OrdinalIgnoreCase), card.IsArchived)),
-    ];
-
-    private List<Duty> DutiesToPause(IReadOnlyList<string> keys) =>
-        _duties is null
-            ? []
-            : [.. _duties.Live.Where(duty => !duty.IsPaused && keys.Contains(duty.Card, StringComparer.OrdinalIgnoreCase))];
 }

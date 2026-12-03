@@ -1,3 +1,4 @@
+using Theseus.Model.Duties.UseCases;
 using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
@@ -15,15 +16,15 @@ public sealed partial class ShellViewModel
     /// </summary>
     public Func<string, string, string, bool>? ConfirmProjectClose { get; set; }
 
-    private ProjectCloser Closer => new(_settings, Board.Card, project => Runner.Stop(project), Duties,
-        card => Board.SetArchived(card, true), keys => Board.Restore(keys),
+    private ProjectClosing Closer => new(_settings, Board.OnBoard, project => Runner.Stop(project), Duties,
+        key => Board.SetArchived(Board.Card(key)!, true), keys => Board.Restore(keys),
         (caption, question, action) => ConfirmProjectClose?.Invoke(caption, question, action) == true,
         text => Notice = text, () => _clock.UtcNow)
     {
         Changed = Refresh,
         OthersOf = name => [.. Board.Cards.Where(card => string.Equals(card.Workstream.Project, name, StringComparison.OrdinalIgnoreCase))
             .Select(card => card.Key)],
-        StopCards = cards => BeginStop(StepsFor(cards)),
+        StopCards = keys => BeginStop(StepsFor(Board.CardsOf(keys))),
     };
 
     private bool IsProjectClosed(string project) => ProjectClosures.IsClosed(_settings.Read(), project);
@@ -39,7 +40,7 @@ public sealed partial class ShellViewModel
 
         bool wasOpen = string.Equals(_openProjectName, name, StringComparison.OrdinalIgnoreCase);
 
-        if (Closer.Close(project, kind) && wasOpen)
+        if (Closer.Close(project.OnBoard, kind) && wasOpen)
         {
             CloseProject();
         }

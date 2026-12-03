@@ -1,42 +1,40 @@
-using Theseus.Model.Duties;
 using Theseus.Model.Projects;
+using Theseus.Model.Projects.UseCases;
 using Theseus.Model.Settings;
 
-namespace Theseus.App.ViewModels;
+namespace Theseus.Model.Duties.UseCases;
 
 /// <summary>
-/// Closes, archives and reopens a project, for the owner only (archive-a-project, Nigel 2026-11-26: "there is no way to
-/// archive or close a project"). Built on what is there: the project's own Stop asks its running cards to hand over and
-/// keeps their run state, duties are paused as Theseus pauses them, so no session can lift the pause, and cards are
+/// Closes, archives and reopens a project, for the owner only. The project's own Stop asks its running cards to hand over
+/// and keeps their run state, duties are paused as Theseus pauses them, so no session can lift the pause, and cards are
 /// archived as a card's Archive does, once their session has ended. The project's records are never touched: only the
 /// settings say it is closed, with what the close changed, so Reopen undoes exactly that and starts nothing.
 /// </summary>
-public sealed class ProjectCloser
+public sealed class ProjectClosing
 {
     private readonly ISettingsStore _settings;
-    private readonly Func<string, WorkstreamCardViewModel?> _cardOf;
-    private readonly Action<ProjectCardViewModel> _stop;
+    private readonly Func<string, CardOnBoard?> _cardOf;
+    private readonly Action<ProjectOnBoard> _stop;
     private readonly DutyBook? _duties;
-    private readonly Action<WorkstreamCardViewModel> _archive;
+    private readonly Action<string> _archive;
     private readonly Action<IReadOnlyCollection<string>> _restore;
     private readonly Func<string, string, string, bool> _confirm;
     private readonly Action<string> _notice;
     private readonly Func<DateTimeOffset> _now;
 
-    /// <summary>Creates the closer.</summary>
+    /// <summary>Creates the closing.</summary>
     /// <param name="settings">Where closures are kept.</param>
     /// <param name="cardOf">The board card with a key, or null.</param>
     /// <param name="stop">The project's Stop: records its run state and asks its running cards to hand over.</param>
     /// <param name="duties">The duties, or null when there are none.</param>
-    /// <param name="archive">Archives a card, as its own Archive does.</param>
+    /// <param name="archive">Archives a card by key, as its own Archive does.</param>
     /// <param name="restore">Restores archived cards by key, whether or not the archive is showing.</param>
     /// <param name="confirm">Asks once before a close: caption, question and the action button; true to go on.</param>
     /// <param name="notice">The status bar.</param>
     /// <param name="now">The time now.</param>
-    public ProjectCloser(ISettingsStore settings, Func<string, WorkstreamCardViewModel?> cardOf, Action<ProjectCardViewModel> stop,
-        DutyBook? duties, Action<WorkstreamCardViewModel> archive, Action<IReadOnlyCollection<string>> restore,
-        Func<string, string, string, bool> confirm,
-        Action<string> notice, Func<DateTimeOffset> now)
+    public ProjectClosing(ISettingsStore settings, Func<string, CardOnBoard?> cardOf, Action<ProjectOnBoard> stop,
+        DutyBook? duties, Action<string> archive, Action<IReadOnlyCollection<string>> restore,
+        Func<string, string, string, bool> confirm, Action<string> notice, Func<DateTimeOffset> now)
     {
         _settings = settings;
         _cardOf = cardOf;
@@ -49,31 +47,26 @@ public sealed class ProjectCloser
         _now = now;
     }
 
-    /// <summary>Whether a card has a session open; the board's own answer unless a test says otherwise.</summary>
-    public Func<WorkstreamCardViewModel, bool> HasSession { get; init; } = card => card.IsLive;
-
     /// <summary>
     /// The keys of a project's cards that no row of its file names, such as its verifier cards, by project name: they are
     /// stopped and archived with it. Null adds none.
     /// </summary>
     public Func<string, IReadOnlyList<string>>? OthersOf { get; init; }
 
-    /// <summary>Asks cards' sessions to hand over and stop, as a card's Stop does: for the others the project's Stop does not cover.</summary>
-    public Action<IReadOnlyList<WorkstreamCardViewModel>>? StopCards { get; init; }
+    /// <summary>Asks cards' sessions, by key, to hand over and stop, as a card's Stop does: for the others the project's Stop does not cover.</summary>
+    public Action<IReadOnlyList<string>>? StopCards { get; init; }
 
     /// <summary>Called when a project was closed or reopened, so the board shows it at once; null does nothing.</summary>
     public Action? Changed { get; init; }
 
     /// <summary>What closing or archiving a project would do, as its confirmation says it.</summary>
-    public ProjectClose Plan(ProjectCardViewModel project, ProjectClosureKind kind)
+    public ProjectClose Plan(ProjectOnBoard project, ProjectClosureKind kind)
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        IReadOnlyList<string> running = project.StopPlan?.Keys ?? [];
-        List<string> members = Members(project.Name, project.MemberKeys);
-        List<ProjectCloseCard> cards = Cards(members, running);
+        ProjectStopScope members = MembersOf(project.Name, project.MemberKeys);
 
-        return ProjectClose.For(kind, project.Title, cards, DutiesToPause(members).Count,
+        return ProjectClose.For(kind, project.Title, members.Cards(project.StopPlan?.Keys ?? []), members.DutiesToPause().Count,
             _settings.Read().Duties.QueueIsOn(project.Name));
     }
 
@@ -82,7 +75,7 @@ public sealed class ProjectCloser
     /// overnight queue, and puts it away; an archive archives its quiet cards now and the rest as their sessions end.
     /// False when the owner cancelled.
     /// </summary>
-    public bool Close(ProjectCardViewModel project, ProjectClosureKind kind)
+    public bool Close(ProjectOnBoard project, ProjectClosureKind kind)
     {
         ArgumentNullException.ThrowIfNull(project);
 
@@ -95,13 +88,8 @@ public sealed class ProjectCloser
 
         _stop(project);
 
-        IReadOnlyList<string> covered = project.StopPlan?.Keys ?? [];
-        List<string> members = Members(project.Name, project.MemberKeys);
-        List<WorkstreamCardViewModel> others =
-        [
-            .. members.Where(key => !covered.Contains(key, StringComparer.OrdinalIgnoreCase))
-                .Select(_cardOf).OfType<WorkstreamCardViewModel>().Where(HasSession),
-        ];
+        ProjectStopScope members = MembersOf(project.Name, project.MemberKeys);
+        List<string> others = members.RunningOutside(project.StopPlan?.Keys ?? []);
 
         if (others.Count > 0)
         {
@@ -111,7 +99,7 @@ public sealed class ProjectCloser
         List<string> paused = new List<string>();
         string reason = kind == ProjectClosureKind.Archived ? "its project is archived" : "its project is closed";
 
-        foreach (Duty duty in DutiesToPause(members))
+        foreach (Duty duty in members.DutiesToPause())
         {
             if (_duties!.Pause(duty.Id, Duty.Theseus, reason) is { PausedBy: Duty.Theseus })
             {
@@ -139,7 +127,7 @@ public sealed class ProjectCloser
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        (TheseusSettings? settings, ProjectClosure? closure) = ProjectClosures.Reopen(_settings.Read(), name);
+        (TheseusSettings settings, ProjectClosure? closure) = ProjectClosures.Reopen(_settings.Read(), name);
 
         if (closure is null)
         {
@@ -183,33 +171,20 @@ public sealed class ProjectCloser
             return;
         }
 
-        IReadOnlyList<string> due = ProjectClosures.DueToArchive(closure, Cards(Members(name, memberKeys), []));
+        IReadOnlyList<string> due = ProjectClosures.DueToArchive(closure, MembersOf(name, memberKeys).Cards([]));
 
         if (due.Count == 0)
         {
             return;
         }
 
-        foreach (WorkstreamCardViewModel card in due.Select(_cardOf).OfType<WorkstreamCardViewModel>())
+        foreach (string key in due.Where(key => _cardOf(key) is not null))
         {
-            _archive(card);
+            _archive(key);
         }
 
         _settings.Write(ProjectClosures.Archived(_settings.Read(), name, due));
     }
 
-    private List<string> Members(string name, IReadOnlyList<string> keys) =>
-        [.. keys.Concat(OthersOf?.Invoke(name) ?? []).Distinct(StringComparer.OrdinalIgnoreCase)];
-
-    private List<ProjectCloseCard> Cards(IReadOnlyList<string> keys, IReadOnlyList<string> running) =>
-    [
-        .. keys.Select(_cardOf).OfType<WorkstreamCardViewModel>()
-            .Select(card => new ProjectCloseCard(card.Key, card.Title,
-                HasSession(card) || running.Contains(card.Key, StringComparer.OrdinalIgnoreCase), card.IsArchived)),
-    ];
-
-    private List<Duty> DutiesToPause(IReadOnlyList<string> keys) =>
-        _duties is null
-            ? []
-            : [.. _duties.Live.Where(duty => !duty.IsPaused && keys.Contains(duty.Card, StringComparer.OrdinalIgnoreCase))];
+    private ProjectStopScope MembersOf(string name, IReadOnlyList<string> keys) => new(_cardOf, _duties, keys, OthersOf?.Invoke(name));
 }
