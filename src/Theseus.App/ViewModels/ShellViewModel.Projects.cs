@@ -1393,16 +1393,9 @@ public sealed partial class ShellViewModel
     /// </summary>
     private Func<WorkstreamCardViewModel, ProjectMember?> ApplyMembership(ProjectMembers members)
     {
-        Dictionary<string, string> subjects = (Chains?.AllLinks ?? [])
-            .Where(link => link.Kind == LinkKind.ReportsBack)
-            .GroupBy(link => link.From, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.Last().To, StringComparer.OrdinalIgnoreCase);
+        CardPlaces places = new CardPlaces(members, Chains?.AllLinks ?? []);
 
-        ProjectMember? MemberOf(WorkstreamCardViewModel card) =>
-            members.Of(card.Key)
-            ?? (card.Workstream.Role == WorkstreamRole.Verifier && subjects.TryGetValue(card.Key, out string? subject)
-                ? members.Of(subject)
-                : null);
+        ProjectMember? MemberOf(WorkstreamCardViewModel card) => places.Of(card.Key, card.Workstream.Role);
 
         foreach (WorkstreamCardViewModel card in Board.Cards)
         {
@@ -1457,9 +1450,6 @@ public sealed partial class ShellViewModel
         TheseusSettings queueSettings = _settings.Read();
         ProjectViewModel? openView = null;
 
-        // Read once per wiring, not once per project.
-        IReadOnlyList<SpecAcceptance> acceptances = readable.Count == 0 ? [] : _stores.Acceptances.Load();
-        IReadOnlyList<ReportedAcceptance> reportedAcceptances = readable.Count == 0 ? [] : _stores.Reported.Load();
         _handIns = readable.Count == 0 ? new Dictionary<string, CardEvent>() : _stores.CardEvents.LatestHandIns();
         _runStarts = readable.Count == 0
             ? new Dictionary<string, DateTimeOffset>()
@@ -1467,6 +1457,9 @@ public sealed partial class ShellViewModel
                 .ToDictionary(group => group.Key, group => group.Max(run => run.StartedUtc), StringComparer.OrdinalIgnoreCase);
         IReadOnlyList<PieceCard> pieceCards = readable.Count == 0 ? [] : [.. cards.Select(PieceCardOf)];
         IReadOnlyList<Link> links = Chains?.AllLinks ?? [];
+        ProjectSet projects = new ProjectSet(readable, _projectReads.Members, readable.Count == 0
+            ? ProjectBoardFacts.Empty
+            : new ProjectBoardFacts(_stores.Acceptances.Load(), _stores.Reported.Load(), pieceCards, links, StageReports));
         List<ProjectFileReading> dimmed = readings.Where(reading =>
                 !reading.IsReadable && reading.Folder is { } home && File.Exists(Path.Combine(home, ProjectFile.FileName)))
             .ToList();
@@ -1479,26 +1472,22 @@ public sealed partial class ShellViewModel
 
         ForgetStandupStages();
 
-        foreach (ProjectFileReading? reading in readable)
+        foreach (Project project in projects.All)
         {
-            IReadOnlyList<PieceOfWork> pieces = PiecesOfWork.Build(reading, slug => acceptances.LastOrDefault(acceptance =>
-                    string.Equals(acceptance.Project, reading.Name, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(acceptance.Slug, slug, StringComparison.OrdinalIgnoreCase)),
-                pieceCards, links, _projectReads.Members, StageReports);
-            pieces = PiecesOfWork.WithReports(pieces, reading, reportedAcceptances);
+            ProjectFileReading reading = project.Reading;
+            IReadOnlyList<PieceOfWork> pieces = project.Pieces;
             RememberStandupStages(pieces);
-            HashSet<string> working = pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null)
-                .Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            IReadOnlyList<PieceCard> others = [.. cards
-                .Where(card => string.Equals(card.Workstream.Project, reading.Name, StringComparison.OrdinalIgnoreCase) && !working.Contains(card.Key))
-                .Select(PieceCardOf)];
+            IReadOnlyList<PieceCard> others = project.Others;
             CheckPlan checkPlan = CheckPlanOf(reading, pieces);
-            ProjectOverview overview = ProjectOverview.For(reading.File!, pieces, links, Chains?.Proposals?.Pending.Select(row => row.Proposal) ?? [],
-                acceptances.Count(acceptance => string.Equals(acceptance.Project, reading.Name, StringComparison.OrdinalIgnoreCase)),
-                StartRequests.Pending, key => Board.Card(key)?.Title ?? key, WrongVerifiersOf(reading.Name), ClearUpNoticeOf(reading),
-                checkPlan.Underway, others,
-                WaitsOnTheChecks(reading, pieces, checkPlan, cards),
-                OwnerAccount.Names);
+            ProjectOverview overview = project.Overview(new ProjectOverviewFacts(
+                Chains?.Proposals?.Pending.Select(row => row.Proposal) ?? [], StartRequests.Pending, key => Board.Card(key)?.Title ?? key)
+            {
+                WrongVerifiers = WrongVerifiersOf(reading.Name),
+                ClearUpNotice = ClearUpNoticeOf(reading),
+                Underway = checkPlan.Underway,
+                OtherWaits = WaitsOnTheChecks(reading, pieces, checkPlan, cards),
+                OwnerNames = OwnerAccount.Names,
+            });
             // A closed project's checks wait for it to be reopened, as its other starts do.
             if (!IsProjectClosed(reading.Name))
             {
@@ -1506,7 +1495,7 @@ public sealed partial class ShellViewModel
             }
             ProjectFile file = reading.File!;
 
-            foreach (PieceOfWork? piece in pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null))
+            foreach (PieceOfWork piece in project.WorkedPieces)
             {
                 if (Board.Card(piece.CardKey) is { } card && reading.Artefacts.GetValueOrDefault(piece.Name) is { } artefacts)
                 {
