@@ -12,6 +12,7 @@ namespace Theseus.ViewModels.Primitives;
 public abstract class CommandBase : ICommand
 {
     private readonly SynchronizationContext? _thread;
+    private int _postPending;
 
     /// <summary>
     /// Creates a command that re-asks whenever <paramref name="owner"/> reports a change. A change reported on another
@@ -24,7 +25,7 @@ public abstract class CommandBase : ICommand
 
         if (owner is not null)
         {
-            owner.PropertyChanged += (_, _) => RaiseCanExecuteChanged();
+            owner.PropertyChanged += new OwnerListener(owner, this).OnChanged;
         }
     }
 
@@ -44,9 +45,39 @@ public abstract class CommandBase : ICommand
         {
             CanExecuteChanged?.Invoke(this, EventArgs.Empty);
         }
-        else
+        else if (CanExecuteChanged is not null && Interlocked.Exchange(ref _postPending, 1) == 0)
         {
-            _thread.Post(_ => CanExecuteChanged?.Invoke(this, EventArgs.Empty), null);
+            _thread.Post(_ =>
+            {
+                Volatile.Write(ref _postPending, 0);
+                CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+            }, null);
+        }
+    }
+
+    // Holds its command weakly: a view model outlives the commands made for it on every refresh, and a strong handler
+    // kept each one, with everything its delegates captured, for the life of the view model.
+    private sealed class OwnerListener
+    {
+        private readonly WeakReference<CommandBase> _command;
+        private readonly INotifyPropertyChanged _owner;
+
+        public OwnerListener(INotifyPropertyChanged owner, CommandBase command)
+        {
+            _owner = owner;
+            _command = new WeakReference<CommandBase>(command);
+        }
+
+        public void OnChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (_command.TryGetTarget(out CommandBase? command))
+            {
+                command.RaiseCanExecuteChanged();
+            }
+            else
+            {
+                _owner.PropertyChanged -= OnChanged;
+            }
         }
     }
 }
