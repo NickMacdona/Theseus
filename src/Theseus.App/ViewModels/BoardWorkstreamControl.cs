@@ -109,7 +109,7 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
 
         WorkstreamCardViewModel card = _board.Card(key)!;
         bool live = card.IsLive;
-        card.Workstream = card.Workstream with { IsPaused = true, PausedBy = caller, PauseReason = Instruction(reason) };
+        card.Workstream = card.Workstream.Pause(caller, Instruction(reason));
         _board.Persist(card);
 
         if (live && _stop(card) is { } notStopped)
@@ -136,14 +136,14 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
 
         WorkstreamCardViewModel card = _board.Card(key)!;
         Workstream paused = card.Workstream;
-        card.Workstream = paused with { IsPaused = false, PausedBy = null, PauseReason = null };
+        card.Workstream = paused.Resume();
         _board.Persist(card);
 
         if (card.IsLive)
         {
             if (HandIn(card, instruction!, caller) is { } notHanded)
             {
-                card.Workstream = card.Workstream with { IsPaused = true, PausedBy = paused.PausedBy, PauseReason = paused.PauseReason };
+                card.Workstream = card.Workstream.WithHold(paused.Hold);
                 _board.Persist(card);
                 _refresh();
 
@@ -158,7 +158,7 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
         if (_start([card.Workstream with { StartInstruction = Instruction(instruction) }], "ResumedBySession") is { } notStarted)
         {
             // Nothing launched, so the pause stands (review of PR 3, finding 5).
-            card.Workstream = card.Workstream with { IsPaused = true, PausedBy = paused.PausedBy, PauseReason = paused.PauseReason };
+            card.Workstream = card.Workstream.WithHold(paused.Hold);
             _board.Persist(card);
             _refresh();
 

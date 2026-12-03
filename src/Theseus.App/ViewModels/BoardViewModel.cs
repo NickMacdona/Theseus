@@ -12,6 +12,7 @@ public sealed class BoardViewModel : ObservableObject
 {
     private readonly ISessionPlanFiles _plans;
     private readonly IBoardRepository _board;
+    private readonly CardDocument _documents = new();
     private readonly ISettingsStore _settings;
     private string _status = string.Empty;
     private WorkstreamCardViewModel? _selectedCard;
@@ -1505,8 +1506,8 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Puts a workstream away, or brings it back.</summary>
     public void SetArchived(WorkstreamCardViewModel card, bool archived)
     {
-        card.Workstream = card.Workstream with { IsArchived = archived };
-        PersistArchived(card, archived);
+        card.Workstream = archived ? card.Workstream.Archive() : card.Workstream.Unarchive();
+        Persist(card);
         Refresh();
     }
 
@@ -1553,29 +1554,6 @@ public sealed class BoardViewModel : ObservableObject
         Refresh();
     }
 
-    private void PersistArchived(WorkstreamCardViewModel card, bool archived)
-    {
-        List<WorkstreamSidecar> sidecars = _board.Read().ToList();
-        int index = sidecars.FindIndex(s => string.Equals(s.Key, card.Key, StringComparison.OrdinalIgnoreCase));
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-
-        if (index >= 0)
-        {
-            sidecars[index] = sidecars[index] with { IsArchived = archived, UpdatedUtc = now };
-        }
-        else
-        {
-            sidecars.Add(new WorkstreamSidecar(card.Key, card.Column, card.Workstream.IsBlocked, archived,
-                ColorIsManual: true, card.Workstream.ReopenTomorrow, card.JiraKeys,
-                card.Workstream.StatusDocumentPath, card.Workstream.LastSessionId, now, now)
-            {
-                Tags = card.Workstream.Tags,
-            });
-        }
-
-        _board.Write(sidecars);
-    }
-
     /// <summary>
     /// Settles where a workstream's handover notes go and writes that down, so every later launch
     /// and every stop names the same file rather than working one out again.
@@ -1604,60 +1582,18 @@ public sealed class BoardViewModel : ObservableObject
     {
         List<WorkstreamSidecar> sidecars = _board.Read().ToList();
         int index = sidecars.FindIndex(s => string.Equals(s.Key, card.Key, StringComparison.OrdinalIgnoreCase));
+        WorkstreamSidecar? stored = index >= 0 ? sidecars[index] : null;
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
         // Every pause is saved here, so its start is stamped here: "Leave it paused" holds until the card is paused again.
-        DateTimeOffset? pausedUtc = card.Workstream.IsPaused
-            ? card.Workstream.PausedUtc ?? (index >= 0 && sidecars[index].IsPaused ? sidecars[index].PausedUtc : null) ?? now
-            : null;
+        Workstream stamped = card.Workstream.PausedSince(stored is { IsPaused: true, PausedUtc: { } since } ? since : now);
 
-        if (card.Workstream.PausedUtc != pausedUtc)
+        if (!ReferenceEquals(stamped, card.Workstream))
         {
-            card.Workstream = card.Workstream with { PausedUtc = pausedUtc };
+            card.Workstream = stamped;
         }
 
-        WorkstreamSidecar updated = index >= 0
-            ? sidecars[index] with
-              {
-                  Column = card.Column,
-                  IsBlocked = card.Workstream.IsBlocked,
-                  IsPaused = card.Workstream.IsPaused,
-                  PausedBy = card.Workstream.IsPaused ? card.Workstream.PausedBy : null,
-                  PauseReason = card.Workstream.IsPaused ? card.Workstream.PauseReason : null,
-                  PausedUtc = pausedUtc,
-                  ReopenTomorrow = card.Workstream.ReopenTomorrow,
-                  JiraKeys = card.JiraKeys,
-                  RemovedJiraKeys = card.Workstream.RemovedJiraKeys,
-                  WindowGroup = card.Workstream.WindowGroup,
-                  Area = card.Workstream.Area,
-                  StatusDocumentPath = card.Workstream.StatusDocumentPath,
-                  LastSessionId = card.Workstream.LastSessionId,
-                  EveryStartPrompt = card.Workstream.EveryStartPrompt,
-                  Role = card.Workstream.Role,
-                  Tags = card.Workstream.Tags,
-                  RunMode = card.Workstream.RunMode,
-                  Breaker = card.Workstream.Breaker,
-                  BreakerResetUtc = card.Workstream.BreakerResetUtc,
-                  UpdatedUtc = now,
-              }
-            : new WorkstreamSidecar(card.Key, card.Column, card.Workstream.IsBlocked, IsArchived: false,
-                ColorIsManual: true, card.Workstream.ReopenTomorrow, card.JiraKeys,
-                card.Workstream.StatusDocumentPath, card.Workstream.LastSessionId, now, now)
-              {
-                  RemovedJiraKeys = card.Workstream.RemovedJiraKeys,
-                  WindowGroup = card.Workstream.WindowGroup,
-                  Area = card.Workstream.Area,
-                  EveryStartPrompt = card.Workstream.EveryStartPrompt,
-                  IsPaused = card.Workstream.IsPaused,
-                  PausedBy = card.Workstream.IsPaused ? card.Workstream.PausedBy : null,
-                  PauseReason = card.Workstream.IsPaused ? card.Workstream.PauseReason : null,
-                  PausedUtc = pausedUtc,
-                  Role = card.Workstream.Role,
-                  Tags = card.Workstream.Tags,
-                  RunMode = card.Workstream.RunMode,
-                  Breaker = card.Workstream.Breaker,
-                  BreakerResetUtc = card.Workstream.BreakerResetUtc,
-              };
+        WorkstreamSidecar updated = _documents.Write(card.Workstream, card.Column, card.JiraKeys, stored, now);
 
         if (index >= 0)
         {

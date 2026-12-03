@@ -23,13 +23,12 @@ public class CheckHoldTests
         new(name, "card-" + name, title, null, null, null, null, false, []) { Title = title };
 
     private static Workstream Writer(BreakerTrip? breaker = null) =>
-        new("writer", "Write holdout scenarios for LeadPro", "#208DD7", false, @"C:\holdouts", [], "Write them.", 0, "New", false, false,
+        new Workstream("writer", "Write holdout scenarios for LeadPro", "#208DD7", false, @"C:\holdouts", [], "Write them.", 0, "New", false, false,
             false, "session-1", [], null, DateTimeOffset.UnixEpoch)
         {
             Role = WorkstreamRole.ScenarioWriter,
             Breaker = breaker,
-            IsPaused = breaker is not null,
-        };
+        }.WithHold(breaker is null ? null : CardHold.ByOwner);
 
     private static readonly BreakerTrip NoProgress = new(BreakerKind.NoProgress,
         "Breaker tripped: 3 runs in a row with no new commit, record, tick or report.", DateTimeOffset.UnixEpoch);
@@ -70,8 +69,8 @@ public class CheckHoldTests
     {
         DateTimeOffset at = new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero);
 
-        Assert.That(For(writer: Writer() with { IsPaused = true, PausedUtc = at }, writerHeld: true)!.Since, Is.EqualTo(at));
-        Assert.That(For(writer: Writer() with { IsPaused = true, PausedBy = "lead", PausedUtc = at }, writerHeld: true)!.Since, Is.Null,
+        Assert.That(For(writer: Writer().WithHold(new CardHold(null, null, at)), writerHeld: true)!.Since, Is.EqualTo(at));
+        Assert.That(For(writer: Writer().WithHold(new CardHold("lead", null, at)), writerHeld: true)!.Since, Is.Null,
             "a session's pause is that session's to lift");
     }
 

@@ -48,9 +48,7 @@ public class FlaggedStartTests
     }
 
     private static Workstream Card(string key, bool paused = false, bool blocked = false) =>
-        new(key, char.ToUpperInvariant(key[0]) + key[1..], "#208DD7", false, @"C:\work", [], "Carry on.", 0, "New",
+        new Workstream(key, char.ToUpperInvariant(key[0]) + key[1..], "#208DD7", false, @"C:\work", [], "Carry on.", 0, "New",
             blocked, false, false, null, [], null, Nine)
-        {
-            IsPaused = paused,
-        };
+        .WithHold(paused ? CardHold.ByOwner : null);
 }

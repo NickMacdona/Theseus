@@ -252,11 +252,9 @@ public class ConfirmationDialogsTests
         };
 
     private static Workstream Card(string key, bool paused = false) =>
-        new(key, char.ToUpperInvariant(key[0]) + key[1..], "#208DD7", false, @"C:\work", [], "Carry on.", 0, "New",
+        new Workstream(key, char.ToUpperInvariant(key[0]) + key[1..], "#208DD7", false, @"C:\work", [], "Carry on.", 0, "New",
             false, false, false, null, [], null, DateTimeOffset.UnixEpoch)
-        {
-            IsPaused = paused,
-        };
+        .WithHold(paused ? CardHold.ByOwner : null);
 
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
 

@@ -115,7 +115,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        card.Workstream = card.Workstream with { Breaker = trip, IsPaused = true, PausedBy = BreakerPauser, PauseReason = trip.Detail };
+        card.Workstream = card.Workstream.TripBreaker(trip, BreakerPauser);
         Board.Persist(card);
         _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, trip.Detail));
         TheseusLog.Warning("{Card}: {Detail}", key, trip.Detail);
@@ -138,15 +138,7 @@ public sealed partial class ShellViewModel
                 continue;
             }
 
-            bool byBreaker = string.Equals(card.Workstream.PausedBy, BreakerPauser, StringComparison.Ordinal);
-            card.Workstream = card.Workstream with
-            {
-                Breaker = null,
-                BreakerResetUtc = _clock.UtcNow,
-                IsPaused = !byBreaker && card.Workstream.IsPaused,
-                PausedBy = byBreaker ? null : card.Workstream.PausedBy,
-                PauseReason = byBreaker ? null : card.Workstream.PauseReason,
-            };
+            card.Workstream = card.Workstream.ResetBreaker(BreakerPauser, _clock.UtcNow);
             Board.Persist(card);
             _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, "Breaker reset by the owner"));
             reset.Add(card.Title);

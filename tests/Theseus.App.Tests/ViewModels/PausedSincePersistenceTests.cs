@@ -1,4 +1,5 @@
 using Theseus.App.ViewModels;
+using Theseus.Model.Domain;
 
 namespace Theseus.Tests.ViewModels;
 
@@ -16,7 +17,7 @@ public class PausedSincePersistenceTests
         fixture.Board.Refresh();
 
         WorkstreamCardViewModel card = fixture.Card("one")!;
-        card.Workstream = card.Workstream with { IsPaused = true };
+        card.Workstream = card.Workstream.WithHold(CardHold.ByOwner);
         fixture.Board.Persist(card);
         DateTimeOffset? paused = card.Workstream.PausedUtc;
 
@@ -37,9 +38,9 @@ public class PausedSincePersistenceTests
         fixture.Board.Refresh();
 
         WorkstreamCardViewModel card = fixture.Card("one")!;
-        card.Workstream = card.Workstream with { IsPaused = true, PausedUtc = DateTimeOffset.UnixEpoch };
+        card.Workstream = card.Workstream.WithHold(new CardHold(null, null, DateTimeOffset.UnixEpoch));
         fixture.Board.Persist(card);
-        card.Workstream = card.Workstream with { IsPaused = false };
+        card.Workstream = card.Workstream.Resume();
         fixture.Board.Persist(card);
         fixture.Board.Refresh();
 

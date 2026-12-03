@@ -40,20 +40,20 @@ public sealed record Workstream(
     /// <summary>The row of the board this card sits in: the kind of work, not how far along it is.</summary>
     public string? Area { get; init; }
 
+    /// <summary>The card's pause, or null when it is not paused. Changed only through the methods below.</summary>
+    public CardHold? Hold { get; private init; }
+
     /// <summary>Whether the work is paused: set aside on purpose, keeping its stage. A flag like blocked.</summary>
-    public bool IsPaused { get; init; }
+    public bool IsPaused => Hold is not null;
 
-    /// <summary>
-    /// The card whose session paused it, through pause_workstream, or null when the owner paused it or it is not paused
-    /// (1.1e AC 14): a project's Start does not start it while this stands.
-    /// </summary>
-    public string? PausedBy { get; init; }
+    /// <summary>Who paused it, as <see cref="CardHold.By"/>; null when the owner did or it is not paused.</summary>
+    public string? PausedBy => Hold?.By;
 
-    /// <summary>Why that session paused it, or null.</summary>
-    public string? PauseReason { get; init; }
+    /// <summary>Why it was paused, or null.</summary>
+    public string? PauseReason => Hold?.Reason;
 
-    /// <summary>When this pause began, or null when it is not paused or was paused before the time was kept.</summary>
-    public DateTimeOffset? PausedUtc { get; init; }
+    /// <summary>When this pause began, or null when it is not paused or the pause is not saved yet.</summary>
+    public DateTimeOffset? PausedUtc => Hold?.SinceUtc;
 
     /// <summary>The keys taken off this card by hand, which stay off until they are added again.</summary>
     public IReadOnlyList<string> RemovedJiraKeys { get; init; } = [];
@@ -100,4 +100,45 @@ public sealed record Workstream(
     /// prompt ends with it, after the standing and every-start prompts. Never stored, so a later start does not repeat it.
     /// </summary>
     public string? StartInstruction { get; init; }
+
+    /// <summary>Paused by the owner. A card already paused keeps the pause it has.</summary>
+    public Workstream Pause() => IsPaused ? this : this with { Hold = CardHold.ByOwner };
+
+    /// <summary>Paused by a session or a named pauser, for a reason; the time an existing pause began is kept.</summary>
+    public Workstream Pause(string by, string? reason) => this with { Hold = new CardHold(by, reason, Hold?.SinceUtc) };
+
+    /// <summary>No longer paused, by anyone.</summary>
+    public Workstream Resume() => Hold is null ? this : this with { Hold = null };
+
+    /// <summary>The given pause, or none: a stored pause read back, or one put back after a resume that did not happen.</summary>
+    public Workstream WithHold(CardHold? hold) => this with { Hold = hold };
+
+    /// <summary>Its pause dated from the given moment, when it is paused and its start has not been recorded.</summary>
+    public Workstream PausedSince(DateTimeOffset now) =>
+        Hold is { SinceUtc: null } hold ? this with { Hold = hold with { SinceUtc = now } } : this;
+
+    /// <summary>A breaker tripped: it is kept on the card and pauses it, by the given pauser.</summary>
+    public Workstream TripBreaker(BreakerTrip trip, string pauser)
+    {
+        ArgumentNullException.ThrowIfNull(trip);
+
+        return Pause(pauser, trip.Detail) with { Breaker = trip };
+    }
+
+    /// <summary>The owner reset its breaker: runs count from now, and a pause the breaker made ends.</summary>
+    public Workstream ResetBreaker(string pauser, DateTimeOffset now)
+    {
+        Workstream reset = this with { Breaker = null, BreakerResetUtc = now };
+
+        return PausedBy == pauser ? reset.Resume() : reset;
+    }
+
+    /// <summary>Moved to a stage and area of the board.</summary>
+    public Workstream MoveTo(string stage, string? area) => this with { Column = stage, Area = area };
+
+    /// <summary>Archived: retired from the board, its colour returned to the pool.</summary>
+    public Workstream Archive() => this with { IsArchived = true };
+
+    /// <summary>Back on the board from the archive.</summary>
+    public Workstream Unarchive() => this with { IsArchived = false };
 }

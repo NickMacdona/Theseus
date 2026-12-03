@@ -118,7 +118,7 @@ public class McpWorkstreamToolsTests
         _cards[2] = Card("grandchild") with { Workstream = Card("grandchild").Workstream with { IsBlocked = true } };
         Assert.That(Text(Call("start_workstream", new JsonObject { ["card"] = "grandchild" }, "parent-session")), Does.Contain("is blocked"));
 
-        _cards[2] = Card("grandchild") with { Workstream = Card("grandchild").Workstream with { IsPaused = true } };
+        _cards[2] = Card("grandchild") with { Workstream = Card("grandchild").Workstream.WithHold(CardHold.ByOwner) };
         Assert.That(Text(Call("start_workstream", new JsonObject { ["card"] = "grandchild" }, "parent-session")), Is.EqualTo("Grandchild is paused by the user."));
         Assert.That(_control.Calls, Is.Empty);
     }
@@ -137,7 +137,7 @@ public class McpWorkstreamToolsTests
     public void PauseAndResume_AreTheCallersOwn()
     {
         Call("pause_workstream", new JsonObject { ["card"] = "grandchild", ["reason"] = "waiting for the spec" }, "parent-session");
-        _cards[2] = Card("grandchild") with { Workstream = Card("grandchild").Workstream with { IsPaused = true, PausedBy = "parent" } };
+        _cards[2] = Card("grandchild") with { Workstream = Card("grandchild").Workstream.WithHold(new CardHold("parent", null, null)) };
 
         Assert.That(Text(Call("start_workstream", new JsonObject { ["card"] = "grandchild" }, "parent-session")), Does.Contain("resume it instead"));
         Assert.That(Text(Call("resume_workstream", new JsonObject { ["card"] = "grandchild" }, "child-session")), Is.EqualTo("Grandchild is not paused by you."));
@@ -230,11 +230,11 @@ public class McpWorkstreamToolsTests
     [Test]
     public void APause_NeverTakesOverTheOwnersPause_OrAnotherCards()
     {
-        _cards[2] = Card("grandchild") with { Workstream = Card("grandchild").Workstream with { IsPaused = true } };
+        _cards[2] = Card("grandchild") with { Workstream = Card("grandchild").Workstream.WithHold(CardHold.ByOwner) };
 
         Assert.That(Text(Call("pause_workstream", new JsonObject { ["card"] = "grandchild" }, "parent-session")), Is.EqualTo("Grandchild is paused by the user."));
 
-        _cards[2] = Card("grandchild") with { Workstream = Card("grandchild").Workstream with { IsPaused = true, PausedBy = "child" } };
+        _cards[2] = Card("grandchild") with { Workstream = Card("grandchild").Workstream.WithHold(new CardHold("child", null, null)) };
 
         Assert.That(Text(Call("pause_workstream", new JsonObject { ["card"] = "grandchild" }, "parent-session")), Is.EqualTo("Grandchild is paused by Child."));
         Assert.That(_control.Calls, Is.Empty, "review of PR 3, finding 1");
@@ -243,10 +243,10 @@ public class McpWorkstreamToolsTests
     [Test]
     public void ResumeAndPause_RefuseARunningArchivedOrBlockedDescendant()
     {
-        _cards[2] = Card("grandchild", live: true) with { Workstream = Card("grandchild").Workstream with { IsPaused = true, PausedBy = "parent" } };
+        _cards[2] = Card("grandchild", live: true) with { Workstream = Card("grandchild").Workstream.WithHold(new CardHold("parent", null, null)) };
         Assert.That(Text(Call("resume_workstream", new JsonObject { ["card"] = "grandchild" }, "parent-session")), Is.EqualTo("Grandchild is running."));
 
-        _cards[2] = Card("grandchild") with { Workstream = Card("grandchild").Workstream with { IsPaused = true, PausedBy = "parent", IsBlocked = true } };
+        _cards[2] = Card("grandchild") with { Workstream = (Card("grandchild").Workstream with { IsBlocked = true }).WithHold(new CardHold("parent", null, null)) };
         Assert.That(Text(Call("resume_workstream", new JsonObject { ["card"] = "grandchild" }, "parent-session")), Does.Contain("is blocked"));
 
         _cards[2] = Card("grandchild") with { Workstream = Card("grandchild").Workstream with { IsArchived = true } };

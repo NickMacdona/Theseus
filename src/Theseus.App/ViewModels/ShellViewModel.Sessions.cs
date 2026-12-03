@@ -338,13 +338,13 @@ public sealed partial class ShellViewModel
         }
 
         Workstream paused = card.Workstream;
-        card.Workstream = paused with { IsPaused = false, PausedBy = null, PauseReason = null };
+        card.Workstream = paused.Resume();
         Board.Persist(card);
 
         // Allowed only once it launched; otherwise his pause is put back and the request keeps waiting (review of PR 2, finding 2).
         if (StartForSession([card.Workstream with { StartInstruction = request.Instruction }], "StartRequestAllowed") is { } notStarted)
         {
-            card.Workstream = card.Workstream with { IsPaused = paused.IsPaused, PausedBy = paused.PausedBy, PauseReason = paused.PauseReason };
+            card.Workstream = card.Workstream.WithHold(paused.Hold);
             Board.Persist(card);
             Warn($"{notStarted} Your pause stands and the request still waits.");
 
@@ -816,7 +816,7 @@ public sealed partial class ShellViewModel
                 SetFlagsOn(Targets(card), workstream => workstream with { IsBlocked = blocked });
             });
             card.TogglePausedCommand ??= new Command(_ => SetFlags(card,
-                card.Workstream with { IsPaused = !card.Workstream.IsPaused }));
+                card.Workstream.IsPaused ? card.Workstream.Resume() : card.Workstream.Pause()));
             card.ToggleReopenTomorrowCommand ??= new Command(_ =>
             {
                 bool reopen = !card.Workstream.ReopenTomorrow;

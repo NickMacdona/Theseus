@@ -15,7 +15,7 @@ public static class FlaggedStart
 
     /// <summary>The same workstreams with both marks cleared, so the start goes ahead.</summary>
     public static Workstream Cleared(Workstream workstream) =>
-        workstream with { IsPaused = false, IsBlocked = false };
+        workstream.Resume() with { IsBlocked = false };
 
     /// <summary>The question, naming each marked workstream and what it is marked as.</summary>
     /// <param name="flagged">The marked workstreams about to be started.</param>

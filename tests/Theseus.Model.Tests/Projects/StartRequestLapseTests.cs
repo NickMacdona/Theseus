@@ -20,10 +20,10 @@ public class StartRequestLapseTests
         {
             Assert.That(StartRequestLapse.Why(null, false, Card("lead", "theseus")), Is.EqualTo("it is no longer on the board"));
             Assert.That(StartRequestLapse.Why(Paused() with { IsArchived = true }, false, Card("lead", "theseus")), Is.EqualTo("it was archived"));
-            Assert.That(StartRequestLapse.Why(Paused() with { IsPaused = false }, false, Card("lead", "theseus")),
+            Assert.That(StartRequestLapse.Why(Paused().Resume(), false, Card("lead", "theseus")),
                 Is.EqualTo("the owner started or resumed it"));
             Assert.That(StartRequestLapse.Why(Paused(), true, Card("lead", "theseus")), Is.EqualTo("the owner started or resumed it"));
-            Assert.That(StartRequestLapse.Why(Paused() with { PausedBy = "lead" }, false, Card("lead", "theseus")),
+            Assert.That(StartRequestLapse.Why(Paused().Pause("lead", null), false, Card("lead", "theseus")),
                 Is.EqualTo("the owner started or resumed it"), "his pause was replaced");
             Assert.That(StartRequestLapse.Why(Paused() with { Project = null }, false, Card("lead", "theseus")),
                 Is.EqualTo("it is not in your project any more"));
@@ -37,7 +37,7 @@ public class StartRequestLapseTests
     public void AnAskingCardWithNoProject_KeepsItsRequest_AsAFileThatFailedToReadWouldLeaveIt() =>
         Assert.That(StartRequestLapse.Why(Paused() with { Project = null }, false, Card("lead", null)), Is.Null);
 
-    private static Workstream Paused() => Card("paused-card", "theseus") with { IsPaused = true };
+    private static Workstream Paused() => Card("paused-card", "theseus").WithHold(CardHold.ByOwner);
 
     private static Workstream Card(string key, string? project) =>
         new(key, key, "#208DD7", false, Path.GetTempPath(), [], "Carry on.", 0, "New", false, false, false, null, [], null, Nine)

@@ -7,8 +7,8 @@ using Theseus.Model.Running;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// A card is stored in two shapes, its plan file and its entry in the board file, and mapped between them by hand in
-/// several places. These tests set every property to a value that is not its default, save the card the way the board
+/// A card is stored in two shapes, its plan file and its entry in the board file, mapped by <see cref="CardDocument"/>.
+/// These tests set every property to a value that is not its default, save the card the way the board
 /// does, read it back the way the board does, and name each property that did not come back. A property added to
 /// either shape without being carried both ways fails here.
 /// </summary>
@@ -22,38 +22,8 @@ public sealed class CardRoundTripTests
     /// <summary>Worked out on each read from the projects or the start being made, and never stored.</summary>
     private static readonly string[] NeverStored = [nameof(Workstream.Project), nameof(Workstream.Slug), nameof(Workstream.StartInstruction)];
 
-    /// <summary>
-    /// What saving a card loses today: the board keeps whatever its file held for whether the colour was chosen by hand,
-    /// and nothing sets it from the card. Known, and kept here so the list can only shrink.
-    /// </summary>
-    private static readonly string[] KnownLossOnSave = [nameof(Workstream.ColorIsManual)];
-
-    /// <summary>
-    /// What saving a card with no board entry writes wrongly today: a fresh entry is always written as not archived and
-    /// as a colour chosen by hand, and as created now. Known, and kept here so the list can only shrink.
-    /// </summary>
-    private static readonly string[] KnownLossOnFreshEntry =
-        [nameof(WorkstreamSidecar.ColorIsManual), nameof(WorkstreamSidecar.CreatedUtc), nameof(WorkstreamSidecar.IsArchived)];
-
-    /// <summary>
-    /// What archiving a card the board has never saved loses today: it writes a new board entry from a short list of
-    /// fields. Known, and kept here so the list can only shrink; when one mapper carries every field it is empty.
-    /// </summary>
-    private static readonly string[] KnownLossOnFirstArchive =
-    [
-        nameof(Workstream.Area),
-        nameof(Workstream.BreakerResetUtc),
-        nameof(Workstream.Breaker),
-        nameof(Workstream.EveryStartPrompt),
-        nameof(Workstream.IsPaused),
-        nameof(Workstream.PauseReason),
-        nameof(Workstream.PausedBy),
-        nameof(Workstream.PausedUtc),
-        nameof(Workstream.RemovedJiraKeys),
-        nameof(Workstream.Role),
-        nameof(Workstream.RunMode),
-        nameof(Workstream.WindowGroup),
-    ];
+    /// <summary>A fresh board entry is created when it is first written, whatever the card says.</summary>
+    private static readonly string[] CreatedOnFreshEntry = [nameof(WorkstreamSidecar.CreatedUtc)];
 
     [Test]
     public void TheFullCard_SetsEveryProperty_AwayFromItsDefault()
@@ -71,18 +41,17 @@ public sealed class CardRoundTripTests
     }
 
     [Test]
-    public void ACardTheBoardHasSaved_ReadsBackWithEveryStoredProperty_ThroughAPauseAndAnArchive_ButWhatIsKnown()
+    public void ACardTheBoardHasSaved_ReadsBackWithEveryStoredProperty_ThroughAPauseAndAnArchive()
     {
         BoardFixture fixture = new BoardFixture().With(Key);
         WorkstreamCardViewModel card = SaveThenArchive(fixture);
 
-        Assert.That(Lost(ReadBack(fixture)), Is.EquivalentTo(KnownLossOnSave),
-            "Saved and archived: a property that now survives comes off the known list; one newly lost is a bug");
+        Assert.That(Lost(ReadBack(fixture)), Is.Empty, "Saved and archived: every stored property comes back");
         Assert.That(card.Key, Is.EqualTo(Key));
     }
 
     [Test]
-    public void ACardArchivedBeforeTheBoardSavedIt_LosesOnlyWhatIsKnown()
+    public void ACardArchivedBeforeTheBoardSavedIt_LosesNothing()
     {
         BoardFixture fixture = new BoardFixture().Plan(Key, PlanOf(Full()));
 
@@ -92,8 +61,7 @@ public sealed class CardRoundTripTests
         card.Workstream = Full() with { IsArchived = false };
         fixture.Board.SetArchived(card, archived: true);
 
-        Assert.That(Lost(ReadBack(fixture)), Is.EquivalentTo(KnownLossOnFirstArchive),
-            "Archiving a card with no board entry yet: a property that now survives comes off the known list; one newly lost is a bug");
+        Assert.That(Lost(ReadBack(fixture)), Is.Empty, "Archiving a card with no board entry yet: every stored property comes back");
     }
 
     [Test]
@@ -122,7 +90,7 @@ public sealed class CardRoundTripTests
     }
 
     [Test]
-    public void EveryBoardFileProperty_IsReadIntoTheCard_AndWrittenToAFreshEntry_ButWhatIsKnown()
+    public void EveryBoardFileProperty_IsReadIntoTheCard_AndWrittenToAFreshEntry()
     {
         WorkstreamSidecar stored = FullSidecar() with { ColorIsManual = false };
         BoardFixture fixture = Shown(new BoardFixture().With(Key).Sidecar(Key, _ => stored).Plan(Key, PlanOf(Full())));
@@ -139,8 +107,8 @@ public sealed class CardRoundTripTests
                                && !Same(property.GetValue(stored), property.GetValue(written)))
             .Select(property => property.Name);
 
-        Assert.That(changed, Is.EquivalentTo(KnownLossOnFreshEntry),
-            "Every board-file property must reach the card and come back from it; one that now does comes off the known list");
+        Assert.That(changed, Is.EquivalentTo(CreatedOnFreshEntry),
+            "Every board-file property must reach the card and come back from it");
     }
 
     private static WorkstreamCardViewModel SaveThenArchive(BoardFixture fixture)
@@ -187,15 +155,11 @@ public sealed class CardRoundTripTests
     }
 
     private static Workstream Full() =>
-        new(Key, "Every field", "#123456", ColorIsManual: true, @"C:\work\full", [@"C:\work\extra"], "Carry on.", BoardOrder: 7,
+        new Workstream(Key, "Every field", "#123456", ColorIsManual: true, @"C:\work\full", [@"C:\work\extra"], "Carry on.", BoardOrder: 7,
             Column: "In progress", IsBlocked: true, ReopenTomorrow: false, IsArchived: true, LastSessionId: "session-1",
             JiraKeys: ["ABC-1"], StatusDocumentPath: @"C:\notes\full.md", WorkstreamAssembler.ParseWrittenAt(WrittenAt))
         {
             Area = "Dev",
-            IsPaused = true,
-            PausedBy = "lead-card",
-            PauseReason = "Waiting on a review.",
-            PausedUtc = At,
             RemovedJiraKeys = ["ABC-2"],
             WindowGroup = "Second",
             EveryStartPrompt = "Read the brief.",
@@ -207,7 +171,7 @@ public sealed class CardRoundTripTests
             Project = "theseus",
             Slug = "full",
             StartInstruction = "Restart.",
-        };
+        }.WithHold(new CardHold("lead-card", "Waiting on a review.", At));
 
     private static SessionPlan PlanOf(Workstream workstream) =>
         new(workstream.BoardOrder, workstream.Title, workstream.ColorHex, workstream.WorkingDirectory, workstream.AddDirectories,

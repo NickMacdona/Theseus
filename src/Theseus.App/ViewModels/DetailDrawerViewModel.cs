@@ -650,11 +650,12 @@ public sealed class DetailDrawerViewModel : ObservableObject
             _plans.Write(key, plan with { Title = Title, WrittenAt = DateTimeOffset.Now.ToString("s") });
         }
 
-        _card.Workstream = _card.Workstream with
+        Workstream held = IsPaused ? _card.Workstream.Pause() : _card.Workstream.Resume();
+
+        _card.Workstream = held with
         {
             Title = Title,
             IsBlocked = IsBlocked,
-            IsPaused = IsPaused,
             ReopenTomorrow = ReopenTomorrow,
             JiraKeys = [.. JiraKeys],
             RemovedJiraKeys = JiraKeySelection.Removed(

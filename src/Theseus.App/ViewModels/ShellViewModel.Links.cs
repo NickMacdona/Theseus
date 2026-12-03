@@ -51,13 +51,13 @@ public sealed partial class ShellViewModel
 
             if (before.IsPaused)
             {
-                parent.Workstream = before with { IsPaused = false, PausedBy = null, PauseReason = null };
+                parent.Workstream = before.Resume();
                 Board.Persist(parent);
             }
 
             if (StartForSession([parent.Workstream with { StartInstruction = confirmed }], "ReportConfirmed") is { } notStarted)
             {
-                parent.Workstream = parent.Workstream with { IsPaused = before.IsPaused, PausedBy = before.PausedBy, PauseReason = before.PauseReason };
+                parent.Workstream = parent.Workstream.WithHold(before.Hold);
                 Board.Persist(parent);
                 Warn(notStarted);
             }

@@ -182,7 +182,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 SaySkipped();
             },
             _ => Chosen() is [var only] && CanVerify(only), this));
-        MarkSelectedPausedCommand = _commands.Track(new ReasonedCommand(_ => MarkSelected(workstream => workstream with { IsPaused = true }, "paused"),
+        MarkSelectedPausedCommand = _commands.Track(new ReasonedCommand(_ => MarkSelected(workstream => workstream.Pause(), "paused"),
             _ => SelectionReasons.Mark(Chosen().Count, Chosen().Count(card => !card.IsPaused), "paused"), this));
         MarkSelectedBlockedCommand = _commands.Track(new ReasonedCommand(_ => MarkSelected(workstream => workstream with { IsBlocked = true }, "blocked"),
             _ => SelectionReasons.Mark(Chosen().Count, Chosen().Count(card => !card.IsBlocked), "blocked"), this));

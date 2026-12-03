@@ -95,7 +95,7 @@ public class BoardWorkstreamControlTests
             new DateTimeOffset(2026, 11, 21, 21, 0, 0, TimeSpan.Zero))));
 
         WorkstreamCardViewModel child = _board.Card("child")!;
-        child.Workstream = child.Workstream with { IsPaused = true, PausedBy = "parent" };
+        child.Workstream = child.Workstream.WithHold(new CardHold("parent", null, null));
         Assert.That(Control().Resume("child", "now the legend", "parent"), Is.Null);
         Assert.That(new CardEventLog(_events).LatestHandIns()["child"].Instruction, Is.EqualTo("now the legend"), "the latest is the one shown");
         Assert.That(Control().Start("parent", null, "child"), Is.Null);
@@ -134,12 +134,12 @@ public class BoardWorkstreamControlTests
     public void TheOwnersPause_AndAnotherCardsPause_AreNeverTakenOver()
     {
         WorkstreamCardViewModel child = _board.Card("child")!;
-        child.Workstream = child.Workstream with { IsPaused = true };
+        child.Workstream = child.Workstream.WithHold(CardHold.ByOwner);
 
         Assert.That(Control().Pause("child", "parent", null), Is.EqualTo("child is paused by the user."), "review, finding 1");
         Assert.That(Control().Resume("child", null, "parent"), Is.EqualTo("child is paused by the user."));
 
-        child.Workstream = child.Workstream with { PausedBy = "other" };
+        child.Workstream = child.Workstream.Pause("other", null);
 
         Assert.That(Control().Pause("child", "parent", null), Is.EqualTo("child is paused by other."));
         Assert.That(Control().Resume("child", null, "parent"), Is.EqualTo("child is not paused by you."));
@@ -152,18 +152,18 @@ public class BoardWorkstreamControlTests
         WorkstreamCardViewModel child = _board.Card("child")!;
         WorkstreamCardViewModel parent = _board.Card("parent")!;
         parent.Workstream = parent.Workstream with { Project = "theseus" };
-        child.Workstream = child.Workstream with { Project = "theseus", IsPaused = true, PausedBy = "other" };
+        child.Workstream = (child.Workstream with { Project = "theseus" }).WithHold(new CardHold("other", null, null));
 
         Assert.That(Control().Pause("child", "parent", "mine now"), Is.Null, "sessions-run-the-project item 9");
         Assert.That(_board.Card("child")!.Workstream.PausedBy, Is.EqualTo("parent"));
 
-        child.Workstream = child.Workstream with { IsPaused = true, PausedBy = "other" };
+        child.Workstream = child.Workstream.WithHold(new CardHold("other", null, null));
 
         Assert.That(Control().Resume("child", null, "parent"), Is.Null);
         Assert.That(_board.Card("child")!.Workstream.IsPaused, Is.False);
         Assert.That(Control().Resume("child", null, "parent"), Is.EqualTo("child is not paused."));
 
-        child.Workstream = child.Workstream with { IsPaused = true, PausedBy = null };
+        child.Workstream = child.Workstream.WithHold(CardHold.ByOwner);
 
         Assert.That(Control().Resume("child", null, "parent"), Is.EqualTo("child is paused by the user."));
         Assert.That(Control().Pause("child", "parent", null), Is.EqualTo("child is paused by the user."));
@@ -175,7 +175,7 @@ public class BoardWorkstreamControlTests
         WorkstreamCardViewModel child = _board.Card("child")!;
         WorkstreamCardViewModel parent = _board.Card("parent")!;
         parent.Workstream = parent.Workstream with { Project = "another" };
-        child.Workstream = child.Workstream with { Project = "theseus", IsPaused = true, PausedBy = "other" };
+        child.Workstream = (child.Workstream with { Project = "theseus" }).WithHold(new CardHold("other", null, null));
         const string refused = "child is not a card of another: another project's cards and ad hoc cards are the user's to start or stop.";
 
         Assert.Multiple(() =>
@@ -196,11 +196,11 @@ public class BoardWorkstreamControlTests
     public void TheBoardChecksTheStateAgain_BlockedRunningOrArchived()
     {
         WorkstreamCardViewModel child = _board.Card("child")!;
-        child.Workstream = child.Workstream with { IsPaused = true, PausedBy = "parent", IsBlocked = true };
+        child.Workstream = (child.Workstream with { IsBlocked = true }).WithHold(new CardHold("parent", null, null));
 
         Assert.That(Control().Resume("child", null, "parent"), Is.EqualTo("child is blocked: the user marked it so."), "review, finding 3");
 
-        child.Workstream = child.Workstream with { IsBlocked = false, IsPaused = false, PausedBy = null };
+        child.Workstream = (child.Workstream with { IsBlocked = false }).Resume();
         child.Lifecycle = SessionLifecycle.Running;
 
         Assert.That(Control().Start("child", null, "parent"), Is.EqualTo("child is running."));
@@ -229,7 +229,7 @@ public class BoardWorkstreamControlTests
     {
         WorkstreamCardViewModel child = _board.Card("child")!;
         child.Lifecycle = SessionLifecycle.Idle;
-        child.Workstream = child.Workstream with { IsPaused = true, PausedBy = "parent", PauseReason = "wait" };
+        child.Workstream = child.Workstream.WithHold(new CardHold("parent", "wait", null));
         _handInRefusal = "child's instruction could not be left for it; nothing was handed in.";
 
         Assert.That(Control().Resume("child", "go on", "parent"), Is.EqualTo(_handInRefusal));

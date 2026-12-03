@@ -27,14 +27,12 @@ public class WriterBreakerWaitsTests
     public void TearDown() => _folder.Dispose();
 
     private static Workstream Card(string key, string title, WorkstreamRole role, string cwd, IReadOnlyList<string> addDirs) =>
-        new(key, title, "#03999F", ColorIsManual: true, cwd, addDirs, "Carry on.", 1, "New",
+        new Workstream(key, title, "#03999F", ColorIsManual: true, cwd, addDirs, "Carry on.", 1, "New",
             IsBlocked: false, ReopenTomorrow: false, IsArchived: false, LastSessionId: null, [], null, DateTimeOffset.UnixEpoch)
         {
             Role = role,
             Breaker = Tripped,
-            IsPaused = true,
-            PausedBy = "breaker",
-        };
+        }.WithHold(new CardHold("breaker", null, null));
 
     private Workstream Writer(string? project = null) =>
         Card("write-scenarios-for-one", "Write scenarios for One", WorkstreamRole.ScenarioWriter, @"C:\scenarios\one", [_folder.Home(OneProject)])

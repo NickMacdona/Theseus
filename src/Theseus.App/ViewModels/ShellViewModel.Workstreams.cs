@@ -4,6 +4,7 @@ using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using Theseus.Model.Projects;
+using Theseus.Model.Repos;
 using Theseus.Model.Stopping;
 
 namespace Theseus.App.ViewModels;
@@ -108,7 +109,7 @@ public sealed partial class ShellViewModel
     {
         if (!pause)
         {
-            SetFlagsOn(cards, workstream => workstream with { IsPaused = false });
+            SetFlagsOn(cards, workstream => workstream.Resume());
 
             return;
         }
@@ -121,7 +122,7 @@ public sealed partial class ShellViewModel
 
         IReadOnlyList<StopStep> steps = StepsFor([.. cards.Where(card => card.IsLive)]);
 
-        SetFlagsOn(cards, workstream => workstream with { IsPaused = true });
+        SetFlagsOn(cards, workstream => workstream.Pause());
 
         if (steps.Count > 0)
         {
@@ -138,13 +139,13 @@ public sealed partial class ShellViewModel
                 return;
             }
 
-            SetFlags(card, card.Workstream with { IsPaused = true });
+            SetFlags(card, card.Workstream.Pause());
             BeginStop(CardSteps(card));
 
             return;
         }
 
-        SetFlags(card, card.Workstream with { IsPaused = !card.Workstream.IsPaused });
+        SetFlags(card, card.Workstream.IsPaused ? card.Workstream.Resume() : card.Workstream.Pause());
     }
 
     private void MarkSelected(Func<Workstream, Workstream> mark, string said)

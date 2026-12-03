@@ -17,7 +17,7 @@ public class ReportConfirmStartTests
 
     [Test]
     public void ASessionsPause_DoesNotHoldItBack() =>
-        Assert.That(ReportConfirmStart.StartsParent(Parent() with { IsPaused = true, PausedBy = "someone" }, false), Is.True);
+        Assert.That(ReportConfirmStart.StartsParent(Parent().WithHold(new CardHold("someone", null, null)), false), Is.True);
 
     [Test]
     public void TheOrdinaryBoard_RunningOwnerPausedBlockedOrArchived_IsNotStarted()
@@ -26,7 +26,7 @@ public class ReportConfirmStartTests
         {
             Assert.That(ReportConfirmStart.StartsParent(Parent() with { Project = null }, false), Is.False, "ad hoc: told only");
             Assert.That(ReportConfirmStart.StartsParent(Parent(), true), Is.False, "running: told with its next turn");
-            Assert.That(ReportConfirmStart.StartsParent(Parent() with { IsPaused = true }, false), Is.False);
+            Assert.That(ReportConfirmStart.StartsParent(Parent().WithHold(CardHold.ByOwner), false), Is.False);
             Assert.That(ReportConfirmStart.StartsParent(Parent() with { IsBlocked = true }, false), Is.False);
             Assert.That(ReportConfirmStart.StartsParent(Parent() with { IsArchived = true }, false), Is.False);
         });

@@ -240,7 +240,7 @@ public class McpProjectWorkstreamToolsTests
     public void Workstreams_ListsEveryOtherCardOfTheProject_WithWhoMadeAndPausedIt()
     {
         Propose("New piece", objective: "1.6", slug: "new-piece");
-        _cards[1] = Card("sibling", Project) with { Workstream = Card("sibling", Project).Workstream with { IsPaused = true, PausedBy = "new-piece" } };
+        _cards[1] = Card("sibling", Project) with { Workstream = Card("sibling", Project).Workstream.WithHold(new CardHold("new-piece", null, null)) };
 
         string text = Text(Call("workstreams", new JsonObject(), "lead-session"));
 
@@ -346,14 +346,14 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void AnotherSessionsPause_MayBeClearedOrTakenOver_ButNotTheUsers()
     {
-        Workstream paused = Card("sibling", Project).Workstream with { IsPaused = true, PausedBy = "someone" };
+        Workstream paused = Card("sibling", Project).Workstream.WithHold(new CardHold("someone", null, null));
         _cards[1] = Card("sibling", Project) with { Workstream = paused };
 
         Assert.That(Text(Call("start_workstream", new JsonObject { ["card"] = "sibling" }, "lead-session")), Does.Contain("resume it instead"));
         Assert.That(IsError(Call("pause_workstream", new JsonObject { ["card"] = "sibling", ["reason"] = "mine now" }, "lead-session")), Is.False);
         Assert.That(IsError(Call("resume_workstream", new JsonObject { ["card"] = "sibling" }, "lead-session")), Is.False);
 
-        _cards[1] = Card("sibling", Project) with { Workstream = paused with { PausedBy = null } };
+        _cards[1] = Card("sibling", Project) with { Workstream = paused.WithHold(CardHold.ByOwner) };
 
         Assert.Multiple(() =>
         {
@@ -368,7 +368,7 @@ public class McpProjectWorkstreamToolsTests
     [TestCase("resume_workstream")]
     public void StartingACardTheUserPaused_FilesARequest_AndStartsNothing(string tool)
     {
-        _cards[1] = Card("sibling", Project) with { Workstream = Card("sibling", Project).Workstream with { IsPaused = true } };
+        _cards[1] = Card("sibling", Project) with { Workstream = Card("sibling", Project).Workstream.WithHold(CardHold.ByOwner) };
 
         JsonNode result = Call(tool, new JsonObject { ["card"] = "sibling", ["instruction"] = "go on", ["reason"] = "its spec is accepted" },
             "lead-session");
@@ -387,7 +387,7 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void AskingAgain_UpdatesTheWaitingRequest()
     {
-        _cards[1] = Card("sibling", Project) with { Workstream = Card("sibling", Project).Workstream with { IsPaused = true } };
+        _cards[1] = Card("sibling", Project) with { Workstream = Card("sibling", Project).Workstream.WithHold(CardHold.ByOwner) };
         Call("start_workstream", new JsonObject { ["card"] = "sibling" }, "lead-session");
 
         string again = Text(Call("start_workstream", new JsonObject { ["card"] = "sibling", ["reason"] = "still waiting" }, "lead-session"));
@@ -402,7 +402,7 @@ public class McpProjectWorkstreamToolsTests
     [Test]
     public void TheUsersPause_IsNeverTakenOver_NorARunningOrBlockedCardRequested()
     {
-        Workstream paused = Card("sibling", Project).Workstream with { IsPaused = true };
+        Workstream paused = Card("sibling", Project).Workstream.WithHold(CardHold.ByOwner);
         _cards[1] = Card("sibling", Project) with { Workstream = paused };
 
         Assert.That(Text(Call("pause_workstream", new JsonObject { ["card"] = "sibling" }, "lead-session")), Is.EqualTo("Sibling is paused by the user."));
@@ -419,7 +419,7 @@ public class McpProjectWorkstreamToolsTests
         _cards[3] = Card("adhoc", null);
         _proposals.Approve(_proposals.Propose("adhoc", "adhoc-session", new ProposalRequest("Kid", "b.md", false, null, "d", [], null),
             new ProposalCheckResult(null, [])).Proposal!.Id, "kid");
-        _cards.Add(Card("kid", null) with { Workstream = Card("kid", null).Workstream with { IsPaused = true } });
+        _cards.Add(Card("kid", null) with { Workstream = Card("kid", null).Workstream.WithHold(CardHold.ByOwner) });
 
         Assert.That(Text(Call("start_workstream", new JsonObject { ["card"] = "kid" }, "adhoc-session")), Is.EqualTo("Kid is paused by the user."));
         Assert.That(_requests.Pending, Is.Empty);
