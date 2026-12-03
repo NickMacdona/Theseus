@@ -83,4 +83,11 @@ public sealed class PieceActions
             action(spec);
         }
     }
+
+    /// <summary>Open records, disabled with its reason when the piece has no records folder.</summary>
+    public PieceActionViewModel OpenRecords(PieceOfWork piece) =>
+        piece.RecordsFolder is { } folder
+            ? new PieceActionViewModel("Open records", () => (_actions.ShowRecords ?? ((_, _) => _actions.OpenPath(folder)))(piece, null),
+                toolTip: "Show its records: each stage's document, what it is for and where it stands")
+            : new PieceActionViewModel("Open records", () => { }, false, "No records folder in the project yet");
 }

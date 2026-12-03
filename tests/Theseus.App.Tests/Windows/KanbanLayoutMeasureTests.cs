@@ -56,7 +56,7 @@ public class KanbanLayoutMeasureTests
                 }
                 else
                 {
-                    Assert.That(shown.TryAdopt(next), Is.True);
+                    Assert.That(shown.TryUpdate(next), Is.True);
                 }
 
                 content.Measure(new Size(1400, 760));

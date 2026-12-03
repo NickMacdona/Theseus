@@ -104,18 +104,6 @@ public class ProjectViewGroupingTests
     }
 
     [Test]
-    public void TheGrouping_ReachesTheSignature_SoARefreshAfterSwitchingDoesNotRebuildAgain()
-    {
-        ProjectViewModel view = _views.Theseus();
-        string before = view.Signature;
-
-        view.IsGroupedByObjectives = true;
-
-        Assert.That(view.Signature, Is.Not.EqualTo(before));
-        Assert.That(_views.Theseus().Signature, Is.EqualTo(view.Signature));
-    }
-
-    [Test]
     public void OnlyTheChosenGrouping_IsLaidOut()
     {
         ProjectViewModel view = _views.BuildYourMarket();

@@ -21,9 +21,6 @@ public sealed partial class ShellViewModel
     private string? _lastOpenedProject;
     private ProjectViewModel? _projectView;
 
-    // Set when an edit was refused because the view is older than the file, so the next wiring draws it again even
-    // though its Signature, which holds no line numbers, has not changed (1.1d PR 4 review, finding 1).
-    private bool _redrawProjectView;
     private ProjectViewActions? _projectActions;
     private ProjectRun? _runner;
     private bool _projectStartSaid;
@@ -1310,11 +1307,7 @@ public sealed partial class ShellViewModel
     private ProjectViewEdits EditsOf(string project) =>
         ProjectViewFileEdits.For(project, EditProject, () => AskObjective?.Invoke(),
             (title, prompt, current) => AskText?.Invoke(title, prompt, current),
-            () =>
-            {
-                _redrawProjectView = true;
-                WireProjectChoices();
-            },
+            WireProjectChoices,
             (objective, index, ticked) => PieceEvents?.Criterion(project, objective, index, ticked, byCard: null));
 
     /// <summary>
@@ -1656,12 +1649,14 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        if (openView is not null && (_redrawProjectView || openView.Signature != ProjectView?.Signature))
+        if (openView is not null && !ReferenceEquals(openView, ProjectView))
         {
             ProjectView = openView;
         }
-
-        _redrawProjectView = false;
+        else
+        {
+            CarrySearch(openView);
+        }
 
         WireSpecChoices();
         WireProjectWindow(cards);

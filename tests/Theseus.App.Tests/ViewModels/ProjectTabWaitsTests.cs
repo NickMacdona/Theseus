@@ -66,13 +66,19 @@ public class ProjectTabWaitsTests
         Assert.That(ProjectTabViewModel.For(new ProjectFileRepository().ReadAll(_folder.Folder), null, _ => null).Single().HasWaiting, Is.False);
 
     [Test]
-    public void AChangeInATabsWaits_RedrawsTheView_SoTheDotFollowsTheWaits()
+    public void AChangeInATabsWaits_RedrawsTheTabs_SoTheDotFollowsTheWaits()
     {
         ProjectFileReading reading = new ProjectFileRepository().ReadAll(_folder.Folder).Single();
 
-        ProjectViewModel With(int waits) => ProjectViewModel.Build(reading, TheseusPieces(_folder), LinksOn([], []),
-            ProjectTabViewModel.For([reading], TheseusProject, _ => null, waitsOf: _ => waits), _views.Settings, _views.Actions);
+        ProjectViewModel With(int waits, ProjectViewModel? previous) => ProjectViewModel.Build(reading, TheseusPieces(_folder), LinksOn([], []),
+            ProjectTabViewModel.For([reading], TheseusProject, _ => null, waitsOf: _ => waits), _views.Settings, _views.Actions, previous: previous);
 
-        Assert.That(With(5).Signature, Is.Not.EqualTo(With(0).Signature));
+        ProjectViewModel view = With(0, null);
+        List<string?> raised = [];
+        view.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+        With(5, view);
+
+        Assert.That(raised, Does.Contain(nameof(ProjectViewModel.Tabs)));
+        Assert.That(view.Tabs.Single().WaitingCount, Is.EqualTo(5));
     }
 }

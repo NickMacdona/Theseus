@@ -45,19 +45,19 @@ public sealed class RoundViewModel : ObservableObject, IFoldable
     }
 
     /// <summary>The round.</summary>
-    public ProjectRound Round { get; }
+    public ProjectRound Round { get; private set; }
 
     /// <summary>Whether it is the latest round, which opens; earlier ones open folded (C13).</summary>
-    public bool IsLatest { get; }
+    public bool IsLatest { get; private set; }
 
     /// <summary>"Round 2: GUI parity", or "Round 1" for a file with no Rounds table.</summary>
     public string Title => Round.IsImplicit ? "Round 1" : $"Round {Round.Number}: {Round.Name}";
 
     /// <summary>"18 Nov – 21 Nov", the last "– now".</summary>
-    public string Dates { get; }
+    public string Dates { get; private set; }
 
     /// <summary>The state its chip shows: the most urgent of its pieces'.</summary>
-    public StageNodeState State { get; }
+    public StageNodeState State { get; private set; }
 
     /// <summary>The chip's mark and word.</summary>
     public string StateText => $"{StageNodeStates.Mark(State)} {StageNodeStates.Word(State)}";
@@ -70,7 +70,7 @@ public sealed class RoundViewModel : ObservableObject, IFoldable
     }
 
     /// <summary>The one line saying what the round did (C10).</summary>
-    public string Line { get; init; } = string.Empty;
+    public string Line { get; internal set; } = string.Empty;
 
     /// <summary>The banner before it, or null for the first round (C11).</summary>
     public string? Banner => Round.Number <= 1 || Round.IsImplicit
@@ -86,13 +86,13 @@ public sealed class RoundViewModel : ObservableObject, IFoldable
     public bool HasBanner => Banner is not null;
 
     /// <summary>The objectives it set out to meet, as the rows of its table (C12; walkthrough row 37).</summary>
-    public IReadOnlyList<RoundObjectiveViewModel> Objectives { get; }
+    public IReadOnlyList<RoundObjectiveViewModel> Objectives { get; private set; }
 
     /// <summary>Its pieces under a heading for each state, in the chips' order.</summary>
-    public IReadOnlyList<RoundStateGroupViewModel> Items { get; }
+    public IReadOnlyList<RoundStateGroupViewModel> Items { get; private set; }
 
     /// <summary>Every box in it, depth first.</summary>
-    public IReadOnlyList<PieceNodeViewModel> Boxes { get; }
+    public IReadOnlyList<PieceNodeViewModel> Boxes { get; private set; }
 
     /// <summary>Whether it is open.</summary>
     public bool IsOpen
@@ -164,4 +164,21 @@ public sealed class RoundViewModel : ObservableObject, IFoldable
 
     private static string Day(DateOnly? date, bool withYear = false) =>
         date?.ToString(withYear ? "d MMM yyyy" : "d MMM", CultureInfo.InvariantCulture) ?? "?";
+
+    /// <summary>Takes what a new reading of the same round shows, keeping its fold and its table's.</summary>
+    internal void Refresh(RoundViewModel fresh)
+    {
+        KeptList kept = new KeptList();
+        Round = fresh.Round;
+        IsLatest = fresh.IsLatest;
+        Dates = fresh.Dates;
+        State = fresh.State;
+        Line = fresh.Line;
+        Objectives = Objectives.Select(chip => (chip.Text, chip.CriteriaText)).SequenceEqual(fresh.Objectives.Select(chip => (chip.Text, chip.CriteriaText)))
+            ? Objectives
+            : fresh.Objectives;
+        Items = kept.Of(Items, fresh.Items);
+        Boxes = kept.Of(Boxes, fresh.Boxes);
+        Raise(string.Empty);
+    }
 }

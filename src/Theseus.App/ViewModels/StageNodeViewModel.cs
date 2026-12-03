@@ -22,7 +22,7 @@ public sealed class StageNodeViewModel : ObservableObject
     }
 
     /// <summary>The stage.</summary>
-    public StageNode Node { get; }
+    public StageNode Node { get; private set; }
 
     /// <summary>Its name, such as "Implement", a bug's "Fix" or freeform's "Work".</summary>
     public string Name => Node.Name;
@@ -68,11 +68,31 @@ public sealed class StageNodeViewModel : ObservableObject
     public ICommand SelectCommand { get; }
 
     /// <summary>Its right-click menu: Properties (the default), then its actions.</summary>
-    public IReadOnlyList<PieceActionViewModel> MenuItems { get; }
+    public IReadOnlyList<PieceActionViewModel> MenuItems { get; private set; }
 
     /// <summary>Its right-click menu as drawn: each item with the access key the menu gave it (W26, C9).</summary>
     public IReadOnlyList<MenuEntryViewModel> MenuEntries => MenuAccessKeys.For(MenuItems);
 
     /// <summary>The piece of work it belongs to; set as the box is built.</summary>
     public PieceNodeViewModel Piece { get; internal set; } = null!;
+
+    /// <summary>Takes what a new reading of the same stage shows, keeping this one on screen; true when anything shown changed.</summary>
+    internal bool Refresh(StageNodeViewModel fresh)
+    {
+        IReadOnlyList<PieceActionViewModel> menu = new KeptList().Of(MenuItems, fresh.MenuItems);
+        bool changed = !ReferenceEquals(menu, MenuItems) || Node.State != fresh.Node.State
+                       || Node.Reason != fresh.Node.Reason || Node.RecordFile != fresh.Node.RecordFile
+                       || !VerifiersOf(Node).SequenceEqual(VerifiersOf(fresh.Node));
+        Node = fresh.Node;
+        MenuItems = menu;
+
+        if (changed)
+        {
+            Raise(string.Empty);
+        }
+
+        return changed;
+    }
+
+    private static IReadOnlyList<string> VerifiersOf(StageNode node) => (node as VerifyStageNode)?.Verifiers ?? [];
 }

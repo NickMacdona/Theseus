@@ -16,6 +16,8 @@ public class KanbanFilterAndRedrawTests
 {
     private TestProjectsFolder _folder = null!;
     private ProjectViews _views = null!;
+    private ProjectViewModel? _theseus;
+    private ProjectViewModel? _buildYourMarket;
 
     [SetUp]
     public void SetUp()
@@ -30,8 +32,10 @@ public class KanbanFilterAndRedrawTests
     private KanbanViewModel Kanban(Func<string, KanbanCardLinks?>? linksOf = null) =>
         KanbanViewModel.Build(
             [
-                new KanbanProjectSource(ProjectViewFixtures.TheseusProject, "Theseus", _views.Theseus(SessionLifecycle.Running)),
-                new KanbanProjectSource(ProjectViewFixtures.BuildYourMarket, "BuildYourMarket MCP", _views.BuildYourMarket()),
+                new KanbanProjectSource(ProjectViewFixtures.TheseusProject, "Theseus",
+                    _theseus = _views.Theseus(SessionLifecycle.Running, previous: _theseus)),
+                new KanbanProjectSource(ProjectViewFixtures.BuildYourMarket, "BuildYourMarket MCP",
+                    _buildYourMarket = _views.BuildYourMarket(previous: _buildYourMarket)),
             ],
             _views.Settings, linksOf ?? (_ => null), _ => { }, (_, _) => { });
 
@@ -118,24 +122,29 @@ public class KanbanFilterAndRedrawTests
     }
 
     [Test]
-    public void ARedraw_KeepsEveryUnchangedCard_AndReplacesOnlyTheChangedOne()
+    public void ARedraw_KeepsEveryCard_AndRedrawsOnlyTheOnesWhoseLinksChanged()
     {
         KanbanViewModel shown = Kanban();
         List<KanbanCardViewModel> before = shown.Cards.ToList();
         KanbanCardViewModel changed = before.First(card => card.Box.Piece.CardKey is { Length: > 0 });
         changed.IsRealised = true;
         KanbanCardLinks links = KanbanCardLinks.None with { CiText = "PR 41 · ✓ CI passed", CiState = CiState.Passed };
+        HashSet<KanbanCardViewModel> redrawn = [];
 
-        bool adopted = shown.TryAdopt(Kanban(key => key == changed.Box.Piece.CardKey ? links : null));
-        List<KanbanCardViewModel> after = shown.Cards.ToList();
+        foreach (KanbanCardViewModel card in before)
+        {
+            card.PropertyChanged += (_, _) => redrawn.Add(card);
+        }
+
+        bool updated = shown.TryUpdate(Kanban(key => key == changed.Box.Piece.CardKey ? links : null));
 
         Assert.Multiple(() =>
         {
-            Assert.That(adopted, Is.True);
-            Assert.That(after.Zip(before).Count(pair => !ReferenceEquals(pair.First, pair.Second)),
-                Is.EqualTo(before.Count(card => card.Box.Piece.CardKey == changed.Box.Piece.CardKey)));
-            Assert.That(after.Single(card => card.Box.Name == changed.Box.Name).Links, Is.SameAs(links));
-            Assert.That(after.Single(card => card.Box.Name == changed.Box.Name).IsRealised, Is.True, "a card drawn in full stays so");
+            Assert.That(updated, Is.True);
+            Assert.That(shown.Cards, Is.EqualTo(before).Using<KanbanCardViewModel>(ReferenceEquals));
+            Assert.That(redrawn, Is.EquivalentTo(before.Where(card => card.Box.Piece.CardKey == changed.Box.Piece.CardKey)));
+            Assert.That(changed.Links, Is.SameAs(links));
+            Assert.That(changed.IsRealised, Is.True, "a card drawn in full stays so");
         });
     }
 
@@ -146,7 +155,7 @@ public class KanbanFilterAndRedrawTests
         KanbanViewModel other = KanbanViewModel.Build([new KanbanProjectSource(ProjectViewFixtures.TheseusProject, "Theseus", _views.Theseus())],
             _views.Settings, _ => null, _ => { }, (_, _) => { });
 
-        Assert.That(shown.TryAdopt(other), Is.False);
+        Assert.That(shown.TryUpdate(other), Is.False);
         Assert.That(shown.Rows, Has.Count.EqualTo(2));
     }
 
@@ -156,7 +165,7 @@ public class KanbanFilterAndRedrawTests
         KanbanViewModel shown = Kanban();
         shown.RunningOnly = true;
 
-        shown.TryAdopt(Kanban());
+        shown.TryUpdate(Kanban());
 
         Assert.That(shown.Cards.Where(card => card.IsShown).All(card => card.IsRunning), Is.True);
     }

@@ -147,14 +147,16 @@ public sealed class KanbanRowViewModel : ObservableObject
     /// <summary>Every card of the row.</summary>
     public IEnumerable<KanbanCardViewModel> Cards => Cells.SelectMany(cell => cell.Cards);
 
-    /// <summary>Takes the next drawing of the same project, keeping every cell and card that did not change.</summary>
-    internal void Adopt(KanbanRowViewModel next)
+    /// <summary>Takes the next drawing of the same project, keeping every card still on it, in whichever column it is now.</summary>
+    internal void Update(KanbanRowViewModel next)
     {
         Source = next.Source;
+        Dictionary<string, KanbanCardViewModel> shown = Cards.GroupBy(card => card.Box.Name, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
         for (int index = 0; index < Cells.Count; index++)
         {
-            Cells[index].Adopt(next.Cells[index]);
+            Cells[index].Update(next.Cells[index], shown);
         }
 
         Raise(nameof(Source));

@@ -100,12 +100,6 @@ public sealed class KanbanViewModel : ObservableObject
     public ICommand UnfoldAllCommand { get; }
 
     /// <summary>
-    /// What it draws, as text: the shell replaces it only when this changes (AC 21), so a refresh that changes nothing
-    /// costs no layout.
-    /// </summary>
-    public string Signature { get; private set; } = string.Empty;
-
-    /// <summary>
     /// Builds the kanban.
     /// </summary>
     /// <param name="sources">Every project, in the order of the tabs; put-away ones are left out unless shown.</param>
@@ -137,18 +131,16 @@ public sealed class KanbanViewModel : ObservableObject
         view.Rows = [.. shown.Select(source => new KanbanRowViewModel(source,
             [.. view.Columns.Select(column => new KanbanCellViewModel(column, cards[source].Where(card => card.Column == column.Column)))],
             view._layout.FoldedRows.Contains(source.Name), view.RowChanged, openProject))];
-        view.Signature = string.Join("\n", view.Rows.Select(row => string.Join("|", row.Name, row.Title, row.WaitsText, row.CountsText,
-            row.PutAwayText, row.ColourHex, string.Join(";", row.Cards.Select(card => card.Signature)))));
         view.ApplyFilter();
 
         return view;
     }
 
     /// <summary>
-    /// Takes a new drawing of the same projects in place, replacing only the cards that changed, so a redraw lays out only
-    /// those (AC 26). False, and nothing changed, when the rows differ: the shell then shows the new drawing instead.
+    /// Takes a new drawing of the same projects in place: every card still there stays, and redraws only if it changed.
+    /// False, and nothing changed, when the rows differ: the shell then shows the new drawing instead.
     /// </summary>
-    public bool TryAdopt(KanbanViewModel next)
+    public bool TryUpdate(KanbanViewModel next)
     {
         ArgumentNullException.ThrowIfNull(next);
 
@@ -160,10 +152,9 @@ public sealed class KanbanViewModel : ObservableObject
 
         for (int index = 0; index < Rows.Count; index++)
         {
-            Rows[index].Adopt(next.Rows[index]);
+            Rows[index].Update(next.Rows[index]);
         }
 
-        Signature = next.Signature;
         ApplyFilter();
 
         return true;

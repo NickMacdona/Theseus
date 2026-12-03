@@ -270,7 +270,7 @@ public sealed class PropertiesViewModel
         }
         else
         {
-            yield return ProjectViewModel.OpenRecords(node.Piece, actions);
+            yield return new PieceActions(actions).OpenRecords(node.Piece);
         }
 
         if (stage is null && node.AddToProject is { } add)

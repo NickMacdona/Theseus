@@ -49,6 +49,6 @@ public class KanbanMeasureTests
         TestContext.Out.WriteLine($"project views {views.TotalMilliseconds:F0} ms; kanban {built.TotalMilliseconds:F0} ms");
 
         Assert.That(built.TotalMilliseconds, Is.LessThan(300));
-        Assert.That(again.Signature, Is.EqualTo(kanban.Signature));
+        Assert.That(kanban.TryUpdate(again), Is.True);
     }
 }

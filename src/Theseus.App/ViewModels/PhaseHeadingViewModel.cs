@@ -45,13 +45,13 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
     }
 
     /// <summary>The phase and its objectives.</summary>
-    public PhaseGroup Group { get; }
+    public PhaseGroup Group { get; private set; }
 
     /// <summary>
     /// The criteria's asks of this phase, held here while it has not started, each with Respond… (git-22 for Nigel,
     /// 2026-11-24: "the band shows what blocks the current phase").
     /// </summary>
-    public IReadOnlyList<WaitItemViewModel> Held { get; init; } = [];
+    public IReadOnlyList<WaitItemViewModel> Held { get; internal set; } = [];
 
     /// <summary>"When this phase starts, 12 things wait: 8 for you and 4 on others.", or empty.</summary>
     public string HeldText
@@ -71,7 +71,7 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
     public bool HasHeld => Held.Count > 0;
 
     /// <summary>Show in Waits… on the held line: the Waits window, where these are under Later with their answers (1.6b).</summary>
-    public System.Windows.Input.ICommand? RespondCommand { get; init; }
+    public System.Windows.Input.ICommand? RespondCommand { get; internal set; }
 
     /// <summary>Its number, from 0.</summary>
     public int Number => Group.Phase.Number;
@@ -94,19 +94,19 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
     public bool IsDone => Group.IsDone;
 
     /// <summary>Its objectives, in file order.</summary>
-    public IReadOnlyList<ObjectiveHeadingViewModel> Objectives { get; }
+    public IReadOnlyList<ObjectiveHeadingViewModel> Objectives { get; private set; }
 
     /// <summary>Its objectives rolled up the same way, shown even when folded.</summary>
-    public Rollup Rollup { get; }
+    public Rollup Rollup { get; private set; }
 
     /// <summary>"● In progress · Theseus 1.1e", for its heading.</summary>
     public string RollupText => Rollup.Text + (Rollup.Who.Length > 0 ? $" · {Rollup.Who}" : string.Empty);
 
     /// <summary>Add objective…, or null when the view cannot edit.</summary>
-    public PieceActionViewModel? AddObjective { get; }
+    public PieceActionViewModel? AddObjective { get; private set; }
 
     /// <summary>Its right-click menu: Properties (the default), then Add objective….</summary>
-    public IReadOnlyList<PieceActionViewModel> MenuItems { get; }
+    public IReadOnlyList<PieceActionViewModel> MenuItems { get; private set; }
 
     /// <summary>Its right-click menu as drawn: each item with the access key the menu gave it (W26, C9).</summary>
     public IReadOnlyList<MenuEntryViewModel> MenuEntries => MenuAccessKeys.For(MenuItems);
@@ -165,4 +165,18 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
 
     /// <summary>Selects it, to show it in Properties.</summary>
     public ICommand SelectCommand { get; }
+
+    /// <summary>Takes what a new reading of the same phase shows, keeping its fold and selection.</summary>
+    internal void Refresh(PhaseHeadingViewModel fresh)
+    {
+        KeptList kept = new KeptList();
+        Group = fresh.Group;
+        Objectives = kept.Of(Objectives, fresh.Objectives);
+        Rollup = fresh.Rollup;
+        AddObjective = fresh.AddObjective;
+        MenuItems = kept.Of(MenuItems, fresh.MenuItems);
+        Held = fresh.Held;
+        RespondCommand = fresh.RespondCommand;
+        Raise(string.Empty);
+    }
 }
