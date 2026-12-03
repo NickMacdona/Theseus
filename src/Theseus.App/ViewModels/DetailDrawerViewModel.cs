@@ -681,7 +681,6 @@ public sealed class DetailDrawerViewModel : ObservableObject
 
         _plans.Write(key, plan with
         {
-            Order = BoardOrder,
             Cwd = WorkingDirectory,
             AddDirs = [.. AddDirectories],
             Prompt = Prompt,

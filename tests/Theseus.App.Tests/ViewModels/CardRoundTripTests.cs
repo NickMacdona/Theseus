@@ -197,6 +197,7 @@ public sealed class CardRoundTripTests
             RunMode = full.RunMode,
             Breaker = full.Breaker,
             BreakerResetUtc = full.BreakerResetUtc,
+            Order = 3,
         };
     }
 

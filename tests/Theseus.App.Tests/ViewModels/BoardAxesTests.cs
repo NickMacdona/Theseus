@@ -185,16 +185,21 @@ public class BoardAxesTests
     }
 
     [Test]
-    public void UnderStageColumns_ADropAboveAnotherCard_RewritesBothPlansOrder()
+    public void UnderStageColumns_ADropAboveAnotherCard_KeepsBothCardsOrderOnTheBoard_AndLeavesTheirPlansAlone()
     {
         BoardFixture fixture = new BoardFixture().With("a").With("b");
         fixture.Board.Refresh();
+        (int, int) plans = (fixture.Plans.TryRead("b")!.Order, fixture.Plans.TryRead("a")!.Order);
         fixture.Board.Move("a", "New", "Research", 0);
         fixture.Board.Move("b", "New", "Research", 0);
 
         Assert.That(Cell(fixture, "New", "Research").Cards.Select(card => card.Key), Is.EqualTo(new[] { "b", "a" }));
-        Assert.That((fixture.Plans.TryRead("b")!.Order, fixture.Plans.TryRead("a")!.Order), Is.EqualTo((1, 2)));
+        Assert.That((OrderOf(fixture, "b"), OrderOf(fixture, "a")), Is.EqualTo(((int?)1, (int?)2)));
+        Assert.That((fixture.Plans.TryRead("b")!.Order, fixture.Plans.TryRead("a")!.Order), Is.EqualTo(plans));
     }
+
+    private static int? OrderOf(BoardFixture fixture, string key) =>
+        fixture.Sidecars.Single(sidecar => sidecar.Key == key).Order;
 
     [Test]
     public void UnderSessionStateColumns_AMoveBetweenAreas_WritesNoPlansOrder_AndKeepsTheStage()

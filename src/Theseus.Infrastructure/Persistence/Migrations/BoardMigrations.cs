@@ -6,9 +6,9 @@ using Theseus.Model.Settings;
 namespace Theseus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// The board's two data migrations: 1 splits its single row of lanes into stages and areas, and 2 tidies the grid as
-/// <see cref="BoardTidy"/> describes. Each moves nothing: every card keeps a place, and the settings written can be
-/// edited afterwards like any other.
+/// The board's data migrations: 1 splits its single row of lanes into stages and areas, 2 tidies the grid as
+/// <see cref="BoardTidy"/> describes, and 3 copies each card's order out of its plan file into the board's record of it.
+/// Each moves nothing: every card keeps a place, and the settings written can be edited afterwards like any other.
 /// </summary>
 public sealed class BoardMigrations
 {
@@ -87,6 +87,42 @@ public sealed class BoardMigrations
         // is put right by the next start, and the other way round is not.
         _board.Write(sidecars);
         _settings.Write(tidied);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Copies each plan's order into the board entry for its card, where the board keeps it from now on, and says whether
+    /// any entry lacked one. A card with no entry yet reads its order from its plan until the board first saves it.
+    /// </summary>
+    public bool OrderOutOfPlans()
+    {
+        List<WorkstreamSidecar> sidecars = _board.Read().ToList();
+        int copied = 0;
+
+        foreach (string key in _plans.Keys())
+        {
+            if (_plans.TryRead(key) is not { } plan)
+            {
+                continue;
+            }
+
+            int index = sidecars.FindIndex(sidecar => string.Equals(sidecar.Key, key, StringComparison.OrdinalIgnoreCase));
+
+            if (index >= 0 && sidecars[index].Order is null)
+            {
+                sidecars[index] = sidecars[index] with { Order = plan.Order };
+                copied++;
+            }
+        }
+
+        if (copied == 0)
+        {
+            return false;
+        }
+
+        TheseusLog.Information("Moving the order of {Count} card(s) out of their plan files onto the board", copied);
+        _board.Write(sidecars);
 
         return true;
     }

@@ -1216,10 +1216,8 @@ public sealed class BoardViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Writes each card's position in the lane back to its plan file, so the order survives a
-    /// restart and the morning's tabs open in it. Only the cards whose number actually changed are
-    /// written: these files are authored by the sessions themselves, and rewriting one that did not
-    /// move would put Theseus in a session's file for no reason.
+    /// Keeps each card's position in the lane on the board, so the order survives a restart and the morning's tabs open
+    /// in it. Plan files are the sessions' own, so the order is never written into one.
     /// </summary>
     private void Renumber(ColumnViewModel lane)
     {
@@ -1234,11 +1232,7 @@ public sealed class BoardViewModel : ObservableObject
             }
 
             card.Workstream = card.Workstream with { BoardOrder = order };
-
-            if (_plans.TryRead(card.Key) is { } plan)
-            {
-                _plans.Write(card.Key, plan with { Order = order });
-            }
+            Persist(card);
         }
     }
 

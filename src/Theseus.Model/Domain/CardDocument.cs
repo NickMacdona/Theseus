@@ -20,7 +20,7 @@ public sealed class CardDocument
             WorkingDirectory: plan.Cwd,
             AddDirectories: plan.AddDirs,
             Prompt: plan.Prompt,
-            BoardOrder: plan.Order,
+            BoardOrder: sidecar?.Order ?? plan.Order,
             Column: sidecar?.Column ?? string.Empty,
             IsBlocked: sidecar?.IsBlocked ?? false,
             ReopenTomorrow: sidecar?.ReopenTomorrow ?? true,
@@ -79,6 +79,7 @@ public sealed class CardDocument
             RunMode = card.RunMode,
             Breaker = card.Breaker,
             BreakerResetUtc = card.BreakerResetUtc,
+            Order = card.BoardOrder,
             UpdatedUtc = now,
         };
     }

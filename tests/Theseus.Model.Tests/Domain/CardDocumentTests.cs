@@ -31,4 +31,19 @@ public sealed class CardDocumentTests
 
         Assert.That(_documents.Read("card", plan, stale).PauseReason, Is.Null);
     }
+
+    [Test]
+    public void ACardsOrder_IsTheBoards_AndThePlansOnlyUntilTheBoardKeepsOne()
+    {
+        SessionPlan plan = new(4, "A card", "#123456", @"C:\work", [], ResumeSessionId: null, "2026-12-03T09:00:00", "Go.");
+        WorkstreamSidecar entry = new("card", "In progress", false, false, false, true, [], null, null, Nine, Nine);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_documents.Read("card", plan, entry).BoardOrder, Is.EqualTo(4));
+            Assert.That(_documents.Read("card", plan, entry with { Order = 2 }).BoardOrder, Is.EqualTo(2));
+            Assert.That(_documents.Write(_documents.Read("card", plan, entry) with { BoardOrder = 6 }, "In progress", [], entry, Nine).Order,
+                Is.EqualTo(6));
+        });
+    }
 }

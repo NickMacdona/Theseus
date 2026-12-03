@@ -44,6 +44,7 @@ public sealed class BoardModule(StartupState startup)
             [
                 new DataMigration(1, "split the board into stages and areas", () => board.Split()),
                 new DataMigration(2, "tidy the board's columns and rows", () => board.Tidy()),
+                new DataMigration(3, "keep card order on the board, not in plan files", () => board.OrderOutOfPlans()),
             ]);
         int reached = migrations.Run(migration =>
             startup.Information("Migrating the data folder to version {Number}: {Name}", migration.Number, migration.Name));

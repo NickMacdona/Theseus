@@ -86,4 +86,7 @@ public sealed record WorkstreamSidecar(
 
     /// <summary>When the owner last reset the card's breaker: its breakers count only the runs since.</summary>
     public DateTimeOffset? BreakerResetUtc { get; init; }
+
+    /// <summary>The card's place in its cell, first is 1; null on an entry written before the board kept it.</summary>
+    public int? Order { get; init; }
 }
