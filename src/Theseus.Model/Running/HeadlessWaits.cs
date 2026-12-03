@@ -36,7 +36,7 @@ public static class HeadlessWaits
         {
             if (card.Breaker is { } trip)
             {
-                waits.Add(new WaitItem(WaitKind.ResetBreaker, $"Its last runs: {trip.Detail}", [])
+                waits.Add(new WaitItem(WaitKind.ResetBreaker, trip.Said, [])
                 {
                     CardKey = card.Key,
                     Subject = card.Title,

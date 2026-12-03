@@ -119,7 +119,7 @@ public sealed partial class ShellViewModel
         Board.Persist(card);
         _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, trip.Detail) { Kind = CardEventKind.BreakerTripped });
         TheseusLog.Warning("{Card}: {Detail}", key, trip.Detail);
-        Notice = $"{card.Title}: {trip.Detail} Reset it from the card when fixed.";
+        Notice = $"{card.Title}: {trip.Said}";
         Refresh();
     }
 
@@ -140,7 +140,7 @@ public sealed partial class ShellViewModel
 
             card.Workstream = card.Workstream.ResetBreaker(BreakerPauser, _clock.UtcNow);
             Board.Persist(card);
-            _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, "Breaker reset by the owner") { Kind = CardEventKind.BreakerReset });
+            _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, "Resumed by the owner after failing runs") { Kind = CardEventKind.BreakerReset });
             reset.Add(card.Title);
             writers |= card.Workstream.Role == WorkstreamRole.ScenarioWriter;
         }
@@ -154,8 +154,8 @@ public sealed partial class ShellViewModel
         {
             TheseusLog.Information("Reset the breakers of {Cards}", string.Join(", ", reset));
             Notice = writers && reset.Count == 1
-                ? $"Reset the breaker of {reset[0]}. Theseus starts it again for the builds no scenario names."
-                : $"Reset the breaker of {string.Join(", ", reset)}. It starts again when you start it.";
+                ? $"Resumed {reset[0]}. Theseus starts it again for the builds no scenario names."
+                : $"Resumed {string.Join(", ", reset)}. Each starts again when you start it.";
             Refresh();
         }
     }
@@ -180,21 +180,12 @@ public sealed partial class ShellViewModel
 
         if (tripped.Count == 0)
         {
-            Notice = "No card's breaker has tripped.";
+            Notice = "No card is paused after failing runs.";
 
             return;
         }
 
-        Checklist list = new Checklist("Tripped breakers",
-            "Each card ticked has its breaker reset: it is unpaused if its breaker paused it, and its count of failed runs starts "
-            + "again. Nothing starts it; start it yourself when the cause is fixed.",
-            "Reset",
-            [.. tripped.Select(card => new ChecklistRow(card.Key, card.Title,
-                $"{card.Workstream.Breaker!.Kind} · tripped {card.Workstream.Breaker.TrippedUtc.ToLocalTime():ddd HH:mm} · card {card.Key}",
-                card.Workstream.Breaker.Detail))],
-            ticked => ticked.Count == 0 ? "Nothing ticked" : $"Reset {ticked.Count}");
-
-        IReadOnlyList<string>? answer = AskChecklist is { } ask ? ask(new ChecklistViewModel(list)) : null;
+        IReadOnlyList<string>? answer = AskChecklist is { } ask ? ask(new ChecklistViewModel(new FailingRunsChecklist(tripped).List)) : null;
 
         if (answer is { Count: > 0 })
         {
@@ -247,7 +238,7 @@ public sealed partial class ShellViewModel
 
         if (workstream.Breaker is { } trip)
         {
-            return new RunRefused(RefusalReason.BreakerTripped, trip.Detail);
+            return new RunRefused(RefusalReason.BreakerTripped, trip.Said);
         }
 
         if (workstream.IsPaused)

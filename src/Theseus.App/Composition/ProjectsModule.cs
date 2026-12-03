@@ -49,7 +49,7 @@ public sealed class ProjectsModule(StartupState startup)
         Theseus.Model.Projects.StageReportBook stageReports = services.GetRequiredService<Theseus.Model.Projects.StageReportBook>();
 
         shell.StageReports = stageReports.Reports;
-        stageReports.Changed += (_, _) => startup.Dispatcher.BeginInvoke(shell.Refresh);
+        stageReports.Changed += (_, _) => startup.Dispatcher.BeginInvoke(shell.RefreshInBackground);
 
         shell.PieceEvents = services.GetRequiredService<Theseus.Model.Projects.PieceEvents>();
 

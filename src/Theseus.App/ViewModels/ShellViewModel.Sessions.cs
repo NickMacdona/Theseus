@@ -80,24 +80,7 @@ public sealed partial class ShellViewModel
     public bool HasUnconfirmedStops => UnconfirmedStops().Count > 0;
 
     /// <summary>What the strip says: how many, and which workstreams they belong to.</summary>
-    public string UnconfirmedStopsSummary
-    {
-        get
-        {
-            IReadOnlyList<WorkstreamCardViewModel> waiting = UnconfirmedStops();
-
-            if (waiting.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            string names = string.Join(" · ", waiting.Select(card => card.Title));
-
-            return waiting.Count == 1
-                ? $"{names} was asked to stop before Theseus last closed."
-                : $"{waiting.Count} sessions were asked to stop before Theseus last closed: {names}.";
-        }
-    }
+    public string UnconfirmedStopsSummary => new UnconfirmedStopsText([.. UnconfirmedStops().Select(card => card.Title)]).Text;
 
     /// <summary>
     /// Asks whether workstreams marked paused or blocked should start: true to clear the marks and
@@ -734,7 +717,22 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>Brings every card's state into line with what is running and what ran today.</summary>
-    public void SyncLifecycles()
+    public void SyncLifecycles() => SyncLifecycles(reading: null);
+
+    private Func<Action> ReadLifecycles()
+    {
+        List<(string Key, Workstream Workstream)> cards = [.. Board.Cards.Select(card => (card.Key, card.Workstream))];
+        List<string> live = [.. Board.Cards.Where(card => Sessions.Find(card.Workstream.LastSessionId) is not null).Select(card => card.Workstream.LastSessionId!)];
+
+        return () =>
+        {
+            LifecycleReading reading = new(cards, live, Doing);
+
+            return () => SyncLifecycles(reading);
+        };
+    }
+
+    private void SyncLifecycles(LifecycleReading? reading)
     {
         DateTimeOffset now = _clock.UtcNow.ToLocalTime();
         IReadOnlyList<SessionRun> runs = _endings.Reconcile(_runs, Sessions.Snapshot.Live, _clock.UtcNow);
@@ -785,7 +783,7 @@ public sealed partial class ShellViewModel
             card.LastRunCrashed = !live && (state.Lifecycle == SessionLifecycle.Ghost
                                             || runs.Where(run => string.Equals(run.WorkstreamKey, card.Key, StringComparison.OrdinalIgnoreCase))
                                                 .MaxBy(run => run.StartedUtc)?.ExitReason == SessionExitReason.CrashedOrKilled);
-            card.TodoSummary = live ? Doing(card.Workstream.LastSessionId) : string.Empty;
+            card.TodoSummary = live ? reading?.DoingOf(card.Workstream.LastSessionId) ?? Doing(card.Workstream.LastSessionId) : string.Empty;
 
             // A request that has been written but not yet collected is otherwise invisible, and the
             // wait can be several minutes on a long turn. Without this the board looks identical
@@ -860,13 +858,14 @@ public sealed partial class ShellViewModel
 
         Chains?.Update();
 
-        Dictionary<WorkstreamCardViewModel, string> handoffs = Board.Cards.ToDictionary(card => card, card => HandoffPath.For(card.Workstream));
+        Dictionary<WorkstreamCardViewModel, string> handoffs = Board.Cards.ToDictionary(card => card,
+            card => reading?.HandoffOf(card.Key, card.Workstream) ?? HandoffPath.For(card.Workstream));
 
         HashSet<string> busy = BusyCards(runs);
 
         ResolveSharedHandoffs(handoffs, busy);
         SyncClashes(handoffs);
-        SyncHandoffRenames(handoffs, busy);
+        new HandoffRenameOffers(handoffs, busy).Show();
         PublishSnapshot(handoffs);
         CloseFinishedSessions();
 

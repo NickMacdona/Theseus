@@ -19,7 +19,7 @@ public class BreakerJudgeTests
         BreakerTrip? trip = Judge(At(1, RunOutcome.Crashed), At(2, RunOutcome.FailedStart), At(3, RunOutcome.Crashed, error: "boom"));
 
         Assert.That(trip!.Kind, Is.EqualTo(BreakerKind.Crashes));
-        Assert.That(trip.Detail, Does.Contain("3 crashes").And.Contain("boom"));
+        Assert.That(trip.Detail, Does.Contain("3 times in a row").And.Contain("boom"));
     }
 
     [Test]

@@ -88,6 +88,8 @@ public sealed class FrameModule(StartupState startup)
     {
         ShellViewModel shell = services.GetRequiredService<ShellViewModel>();
 
+        shell.ReadOffThread = read => Task.Run(read);
+        shell.BusyLine.ShowBusy = () => new Theseus.App.Platform.BusyCursor(System.Windows.Threading.Dispatcher.CurrentDispatcher);
         shell.Refresh();
         services.GetRequiredService<ProposalsViewModel>().Update();
         shell.ApplyTheme();
@@ -101,6 +103,7 @@ public sealed class FrameModule(StartupState startup)
         SettingsStore settings = services.GetRequiredService<SettingsStore>();
 
         app.MainWindow = new MainWindow { DataContext = shell };
+        new Theseus.App.Platform.CommandTimingLog(startup.Information, startup.Warning).Watch(app.MainWindow);
         app.MainWindow.Closing += (_, _) => startup.Files.FlushDeferred();
         ((MainWindow)app.MainWindow).StoreHealthBar.DataContext = services.GetRequiredService<StoreHealthViewModel>();
         // The buttons say what they do (baseline A3, W17): Start only the others only when there are others; Cancel starts nothing.
@@ -131,7 +134,7 @@ public sealed class FrameModule(StartupState startup)
         // Decide later is Cancel, so Esc chooses it; "(Esc)" is not part of its label (A3).
         shell.AskStartRequest = (title, question) =>
             new QuestionWindow(title, question, "_Allow and start", "_Refuse", "Decide later") { Owner = startup.ActiveWindow }.Ask();
-        shell.StartRequests.Changed += (_, _) => startup.Dispatcher.BeginInvoke(shell.Refresh);
+        shell.StartRequests.Changed += (_, _) => startup.Dispatcher.BeginInvoke(shell.RefreshInBackground);
         shell.AskNewProject = (name, title) =>
         {
             NewProjectWindow window = new NewProjectWindow(name, title) { Owner = startup.MainWindow };
@@ -221,7 +224,9 @@ public sealed class FrameModule(StartupState startup)
             TimeSpan interval = TimeSpan.FromMilliseconds(100);
             UiLagHeartbeat heartbeat = new(TimeProvider.System, startup.Steps, startup.StepLog, interval, TimeSpan.FromMilliseconds(100));
             startup.Heartbeat = heartbeat;
-            startup.HeartbeatTimer = new System.Windows.Threading.DispatcherTimer(interval, System.Windows.Threading.DispatcherPriority.Normal,
+            // At input's priority a tick waits as long as a click would; at a higher one it slips in between queued work
+            // and under-reads a freeze.
+            startup.HeartbeatTimer = new System.Windows.Threading.DispatcherTimer(interval, System.Windows.Threading.DispatcherPriority.Input,
                 (_, _) => heartbeat.Tick(), startup.Dispatcher);
             Microsoft.Win32.SystemEvents.PowerModeChanged += startup.PowerModeChanged;
         }

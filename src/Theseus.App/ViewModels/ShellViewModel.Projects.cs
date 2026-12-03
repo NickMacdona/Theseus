@@ -1876,6 +1876,7 @@ public sealed partial class ShellViewModel
     /// <summary>Replaces the board with a project's view (AC 14). The drawer, side panels and status bar stay.</summary>
     public void OpenProject(string name)
     {
+        using BusyScope busy = BusyLine.Show($"Opening {ProjectTitle(name)}…");
         LeaveAllProjects(forProject: true);
         _openProjectName = name;
         ProjectView = null;
@@ -1910,6 +1911,7 @@ public sealed partial class ShellViewModel
             History.Jump(ViewPlace.Board);
         }
 
+        using BusyScope busy = BusyLine.Show("Back to the board…");
         _openProjectName = null;
         LeaveAllProjects(forProject: false);
         ProjectView = null;

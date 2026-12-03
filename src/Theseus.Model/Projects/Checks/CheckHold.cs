@@ -9,7 +9,6 @@ namespace Theseus.Model.Projects;
 /// </summary>
 public static class CheckHold
 {
-    private const string BreakerPrefix = "Breaker tripped: ";
 
     /// <summary>The line, or null when neither the project nor its writer holds a check up.</summary>
     /// <param name="project">The project's name, for the sentence.</param>
@@ -51,7 +50,7 @@ public static class CheckHold
 
         return writer.Breaker is { } trip
             ? new WaitItem(WaitKind.ResetBreaker,
-                $"Until it runs, {Subject(unnamed)} cannot be checked: no independent test case covers {them} yet. Its last runs: {Reason(trip.Detail)}.", pieces)
+                $"Until it runs, {Subject(unnamed)} cannot be checked: no independent test case covers {them} yet. {trip.Said}", pieces)
             {
                 CardKey = writer.Key,
                 AndStart = true,
@@ -69,7 +68,4 @@ public static class CheckHold
 
     private static string Subject(IReadOnlyList<PieceOfWork> pieces) =>
         pieces.Count == 1 ? pieces[0].Title : $"{pieces.Count} builds ({string.Join(", ", pieces.Select(piece => piece.Title))})";
-
-    private static string Reason(string detail) =>
-        (detail.StartsWith(BreakerPrefix, StringComparison.Ordinal) ? detail[BreakerPrefix.Length..] : detail).TrimEnd('.');
 }

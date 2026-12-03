@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Diagnostics;
 
@@ -16,6 +17,9 @@ public sealed class WorkflowActivityReader : IWorkflowActivityReader
     private const string ResultMarker = "\"type\":\"result\"";
 
     private readonly string _projects;
+    private readonly ConcurrentDictionary<string, string> _projectOfSession = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, (long Length, DateTime Written, WorkflowActivity? Activity)> _counted =
+        new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Creates a reader over the projects directory.</summary>
     public WorkflowActivityReader(string projects) => _projects = projects;
@@ -34,7 +38,7 @@ public sealed class WorkflowActivityReader : IWorkflowActivityReader
                 .Select(Journal)
                 .OfType<FileInfo>()
                 .OrderByDescending(journal => journal.LastWriteTimeUtc)
-                .Select(Count)
+                .Select(CountOnce)
                 .FirstOrDefault();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -49,11 +53,14 @@ public sealed class WorkflowActivityReader : IWorkflowActivityReader
     {
         try
         {
-            return Directory.Exists(_projects)
-                ? Directory.EnumerateDirectories(_projects)
-                    .Select(project => Path.Combine(project, sessionId, "subagents", "workflows"))
-                    .FirstOrDefault(Directory.Exists)
-                : null;
+            if (ProjectOf(sessionId) is not { } project)
+            {
+                return null;
+            }
+
+            string runs = Path.Combine(project, sessionId, "subagents", "workflows");
+
+            return Directory.Exists(runs) ? runs : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -61,11 +68,49 @@ public sealed class WorkflowActivityReader : IWorkflowActivityReader
         }
     }
 
+    // A session's transcript stays in the one project folder, so it is looked for among them all only once.
+    private string? ProjectOf(string sessionId)
+    {
+        if (_projectOfSession.TryGetValue(sessionId, out string? known))
+        {
+            return known;
+        }
+
+        if (!Directory.Exists(_projects))
+        {
+            return null;
+        }
+
+        string? found = Directory.EnumerateDirectories(_projects).FirstOrDefault(project =>
+            File.Exists(Path.Combine(project, $"{sessionId}.jsonl")) || Directory.Exists(Path.Combine(project, sessionId)));
+
+        if (found is not null)
+        {
+            _projectOfSession[sessionId] = found;
+        }
+
+        return found;
+    }
+
     private static FileInfo? Journal(string runDirectory)
     {
         FileInfo journal = new FileInfo(Path.Combine(runDirectory, "journal.jsonl"));
 
         return journal.Exists ? journal : null;
+    }
+
+    private WorkflowActivity? CountOnce(FileInfo journal)
+    {
+        if (_counted.TryGetValue(journal.FullName, out (long Length, DateTime Written, WorkflowActivity? Activity) counted)
+            && counted.Length == journal.Length && counted.Written == journal.LastWriteTimeUtc)
+        {
+            return counted.Activity;
+        }
+
+        WorkflowActivity? activity = Count(journal);
+        _counted[journal.FullName] = (journal.Length, journal.LastWriteTimeUtc, activity);
+
+        return activity;
     }
 
     private static WorkflowActivity? Count(FileInfo journal)

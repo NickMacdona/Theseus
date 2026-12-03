@@ -36,7 +36,7 @@ public sealed class RunsModule(StartupState startup)
         {
             Tripped = (key, trip) => startup.Dispatcher.BeginInvoke(() => shell.BreakerTripped(key, trip)),
             Refused = (_, detail) => startup.Dispatcher.BeginInvoke(() => shell.Say(detail)),
-            Ended = _ => startup.Dispatcher.BeginInvoke(shell.Refresh),
+            Ended = _ => startup.Dispatcher.BeginInvoke(shell.RefreshInBackground),
         };
 
         launcher.Headless = runner;

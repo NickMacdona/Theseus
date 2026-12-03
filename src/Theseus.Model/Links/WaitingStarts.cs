@@ -31,11 +31,11 @@ public static class WaitingStarts
 
         if (held.Count == 1)
         {
-            return $"{held[0].Title} is waiting on an input ({On(held[0], status)}).";
+            return $"{held[0].Title} cannot start until the cards it takes input from finish ({On(held[0], status)}). Start it anyway, or skip it.";
         }
 
-        return $"{held.Count} cards are waiting on inputs: "
-               + $"{string.Join(", ", held.Select(workstream => $"{workstream.Title} ({On(workstream, status)})"))}.";
+        return $"{held.Count} cards cannot start until the cards they take input from finish: "
+               + $"{string.Join(", ", held.Select(workstream => $"{workstream.Title} ({On(workstream, status)})"))}. Start them anyway, or skip them.";
     }
 
     private static string On(Workstream workstream, LinkStatus status) =>

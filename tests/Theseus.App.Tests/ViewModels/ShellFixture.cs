@@ -35,6 +35,15 @@ internal sealed class ShellFixture : IDisposable
 
     /// <summary>Builds the shell over empty temporary folders, with the clock at <paramref name="now"/>.</summary>
     public ShellFixture(DateTimeOffset now)
+        : this(now, copyOf: null)
+    {
+    }
+
+    /// <summary>
+    /// Builds the shell over a copy of a data folder, its plans and its projects (<paramref name="copyOf"/> holds
+    /// <c>data</c>, <c>plans</c> and <c>projects</c>), with no live session; over empty folders when it is null.
+    /// </summary>
+    public ShellFixture(DateTimeOffset now, string? copyOf)
     {
         Clock = new DutyTestClock(now);
         Folders = new ShellFolders(
@@ -42,6 +51,19 @@ internal sealed class ShellFixture : IDisposable
             Folder("stop-requests"), Folder("tells"), Folder("owner-questions"), Folder("permission-prompts"),
             Folder("claude-projects"), Folder("holdouts"), Path.Combine(_root, "claude", "settings.json"));
         Settings = new MemorySettingsStore { Settings = TheseusSettings.Default with { PlanDirectory = Folder("plans") } };
+
+        if (copyOf is not null)
+        {
+            Copy(Path.Combine(copyOf, "data"), Folders.Data);
+            Copy(Path.Combine(copyOf, "plans"), Settings.Settings.PlanDirectory);
+            string projects = Folder("projects");
+            Copy(Path.Combine(copyOf, "projects"), projects);
+            Settings.Settings = new SettingsStore(Path.Combine(Folders.Data, "settings.json")).Read() with
+            {
+                PlanDirectory = Settings.Settings.PlanDirectory,
+                ProjectsFolder = projects,
+            };
+        }
         _plans = new CountingPlans(new PlanStore(Settings.Settings.PlanDirectory));
         _board = new CountingBoard(new BoardStore(Path.Combine(Folders.Data, "board.json")));
         _runs = new CountingRuns(new RunLog(Path.Combine(Folders.Data, "runs.jsonl")));
@@ -123,10 +145,28 @@ internal sealed class ShellFixture : IDisposable
     {
         try
         {
+            foreach (string file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+
             Directory.Delete(_root, recursive: true);
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+        }
+    }
+
+    private static void Copy(string from, string to)
+    {
+        foreach (string directory in Directory.EnumerateDirectories(from, "*", SearchOption.AllDirectories))
+        {
+            Directory.CreateDirectory(directory.Replace(from, to, StringComparison.OrdinalIgnoreCase));
+        }
+
+        foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            File.Copy(file, file.Replace(from, to, StringComparison.OrdinalIgnoreCase), overwrite: true);
         }
     }
 
@@ -154,6 +194,20 @@ internal sealed class ShellFixture : IDisposable
 
         /// <inheritdoc />
         public void PostWhenIdle(Action action) => _queued.Enqueue(action);
+
+        /// <summary>Runs what waits, and what that queues in turn; how many it ran.</summary>
+        public int RunAll()
+        {
+            int ran = 0;
+
+            while (_queued.TryDequeue(out Action? action))
+            {
+                action();
+                ran++;
+            }
+
+            return ran;
+        }
     }
 
     /// <summary>Records each process start and starts nothing.</summary>

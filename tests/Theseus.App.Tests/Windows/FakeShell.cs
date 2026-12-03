@@ -142,6 +142,9 @@ internal sealed class FakeShell : System.ComponentModel.INotifyPropertyChanged
     /// <summary>The chains panel.</summary>
     public FakeChains Chains { get; } = new();
 
+    /// <summary>The line under the toolbar naming what the window is busy with.</summary>
+    public BusyLineViewModel BusyLine { get; } = new();
+
     /// <summary>The Sessions panel.</summary>
     public FakeSessions Sessions { get; } = new();
 

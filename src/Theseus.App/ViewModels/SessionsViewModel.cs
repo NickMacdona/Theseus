@@ -48,9 +48,43 @@ public sealed class SessionsViewModel : ObservableObject
     public SessionRegistrySnapshot Snapshot { get; private set; } = SessionRegistrySnapshot.Empty;
 
     /// <summary>Reads the registry and rebuilds the list.</summary>
-    public void Refresh()
+    public void Refresh() => Apply(Read());
+
+    /// <summary>The reading of the registry and the tab titles, which runs on any thread and gives their apply, which runs here.</summary>
+    public Func<Action> Reading() => () =>
+    {
+        SessionsReading sessions = Read();
+
+        return () => Apply(sessions);
+    };
+
+    /// <summary>Reads the registry and the sessions' console titles; touches nothing on screen, so runs on any thread.</summary>
+    public SessionsReading Read()
     {
         SessionRegistrySnapshot snapshot = _registry.Read();
+        Dictionary<int, string?> titles = [];
+
+        foreach (LiveSession session in snapshot.Live.Where(session => session.IsAdoptable))
+        {
+            Stopwatch watch = Stopwatch.StartNew();
+            titles[session.Pid] = _titles.Read(session.Pid);
+
+            if (watch.Elapsed > SlowTitle)
+            {
+                TheseusLog.Information("Reading the console title of process {Pid} took {Seconds:0.0}s",
+                    session.Pid, watch.Elapsed.TotalSeconds);
+            }
+        }
+
+        return new SessionsReading(snapshot, titles);
+    }
+
+    /// <summary>Brings the list up to date with a reading.</summary>
+    public void Apply(SessionsReading reading)
+    {
+        ArgumentNullException.ThrowIfNull(reading);
+
+        SessionRegistrySnapshot snapshot = reading.Snapshot;
 
         // Entries whose process has gone. Counted on every read and, until 2026-09-07, thrown away —
         // which is why "three sessions were resumed into second tabs" took an hour to explain rather
@@ -77,15 +111,7 @@ public sealed class SessionsViewModel : ObservableObject
                      .Where(session => session.IsAdoptable)
                      .OrderByDescending(session => session.StartedUtc))
         {
-            Stopwatch watch = Stopwatch.StartNew();
-            string? title = _titles.Read(session.Pid);
-
-            if (watch.Elapsed > SlowTitle)
-            {
-                TheseusLog.Information("Reading the console title of process {Pid} took {Seconds:0.0}s",
-                    session.Pid, watch.Elapsed.TotalSeconds);
-            }
-
+            string? title = reading.Titles.GetValueOrDefault(session.Pid);
             LiveSessionViewModel? row = Sessions.FirstOrDefault(existing => existing.Pid == session.Pid
                 && string.Equals(existing.SessionId, session.SessionId, StringComparison.OrdinalIgnoreCase));
 

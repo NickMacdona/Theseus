@@ -48,7 +48,7 @@ public class HeadlessLimitSettingsTests
     [Test]
     public void TheGracePastTheTimeLimit_SaysItAppliesOnlyWhenATimeLimitIsSet()
     {
-        Assert.That(Named("Minutes of grace past the time limit").Explanation, Does.Contain("Minutes per run is set"));
+        Assert.That(Named("Minutes allowed past the time limit").Explanation, Does.Contain("Minutes per run is set"));
     }
 
     [Test]

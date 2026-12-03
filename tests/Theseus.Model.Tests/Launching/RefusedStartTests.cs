@@ -25,9 +25,9 @@ public class RefusedStartTests
         RefusedStart refused = RefusedStart.For([new StartBlock("verify-1", "verify-1", RefusalReason.BreakerTripped, Tripped)])!;
 
         Assert.That(refused.Title, Is.EqualTo("Couldn't start verify-1"));
-        Assert.That(refused.Text, Does.Contain(Tripped).And.Contain("Reset the breaker"));
+        Assert.That(refused.Text, Is.EqualTo(Tripped));
         Assert.That(refused.BreakerKeys, Is.EqualTo(new[] { "verify-1" }));
-        Assert.That(refused.Action, Is.EqualTo("_Reset the breaker and start"));
+        Assert.That(refused.Action, Is.EqualTo("_Resume and start"));
     }
 
     [Test]

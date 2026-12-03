@@ -321,9 +321,78 @@ public class ChainsViewModelTests
         NeedsYouRowViewModel row = _chains.NeedsYou.Single();
         Assert.That(row.IsReported, Is.True);
         Assert.That(row.Detail, Does.Contain("verdict partial"));
-        Assert.That(_chains.ButtonText, Is.EqualTo("Chains · 1 need you"));
+        Assert.That(_chains.ButtonText, Is.EqualTo("Chains · 1 waiting for you"));
         Assert.That(Find("auth-research").LinkLine, Does.Contain("1 to confirm"));
         Assert.That(Find("token-spike").LinkLine, Does.Contain("reported"));
+    }
+
+    [Test]
+    public void AReportToConfirm_CountsOnTheWaitingTab_AndTurnsTheButtonAmber()
+    {
+        _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: @"C:\work\REPORT.md");
+        _book.Report("token-spike", "session-1", [], @"C:\work\REPORT.md", "Found it.", "partial");
+
+        _chains.Update();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_chains.WaitingForYou.TabText, Is.EqualTo("Waiting for you (1)"));
+            Assert.That(_chains.BadgeCount, Is.EqualTo(1));
+            Assert.That(_chains.IsUrgent, Is.True);
+        });
+    }
+
+    [Test]
+    public void QuestionsAndProjects_AddToWhatWaits_AndTheButtonSaysHowMany()
+    {
+        _chains.WaitingForYou.SetQuestions([new WaitingQuestionRow("token-spike", "Token spike", "Which store?", Nine, null)]);
+        _chains.WaitingForYou.SetProjects([new WaitingProjectRow("site", "Site", 2, null), new WaitingProjectRow("idle", "Idle", 0, null)]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_chains.WaitingForYou.Count, Is.EqualTo(3));
+            Assert.That(_chains.WaitingForYou.Projects.Select(project => project.Name), Is.EqualTo(new[] { "site" }), "a project with nothing waiting is not listed");
+            Assert.That(_chains.ButtonText, Is.EqualTo("Chains · 3 waiting for you"));
+        });
+    }
+
+    [Test]
+    public void ThePanel_OpensOnWaitingForYou_WhenAnythingWaits_AndOnTheChainsOtherwise()
+    {
+        _chains.IsOpen = true;
+        bool emptyOpensOnChains = _chains.IsChainsTabShown;
+        _chains.IsOpen = false;
+        _chains.WaitingForYou.SetQuestions([new WaitingQuestionRow("token-spike", "Token spike", "Which store?", Nine, null)]);
+
+        _chains.IsOpen = true;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(emptyOpensOnChains, Is.True);
+            Assert.That(_chains.IsWaitingTabShown, Is.True);
+        });
+    }
+
+    [Test]
+    public void TheChainsTab_CountsChains_NotTheirCards()
+    {
+        _book.Add(LinkKind.HandsOver, "auth-research", "token-spike");
+        _book.Add(LinkKind.HandsOver, "token-spike", "auth-implementation");
+
+        _chains.Update();
+
+        Assert.That(_chains.ChainsTabText, Is.EqualTo("Chains (1)"));
+    }
+
+    [Test]
+    public void SwitchingTabs_ShowsOneAtATime()
+    {
+        _chains.ShowWaitingTabCommand.Execute(null);
+        bool waiting = _chains.IsWaitingTabShown && !_chains.IsChainsTabShown;
+
+        _chains.ShowChainsTabCommand.Execute(null);
+
+        Assert.That(waiting && _chains.IsChainsTabShown && !_chains.IsWaitingTabShown, Is.True);
     }
 
     [Test]

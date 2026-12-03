@@ -244,10 +244,13 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>The strip's tabs from the project tabs just built, with All projects first when it exists.</summary>
-    private void SetProjectTabs(IReadOnlyList<ProjectTabViewModel> projects) =>
+    private void SetProjectTabs(IReadOnlyList<ProjectTabViewModel> projects)
+    {
         ProjectTabs = _allProjectsView is null
             ? projects
             : [ProjectTabViewModel.AllProjects(IsAllProjectsOpen, OpenAllProjectsCommand), .. projects];
+        Chains?.WaitingForYou.Show(Board.Cards, ProjectTabs);
+    }
 
     /// <summary>The project a New made from a project's tab goes into, taken once by the card it made.</summary>
     private string? TakeNewIntoProject()

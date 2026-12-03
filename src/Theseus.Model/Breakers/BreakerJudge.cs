@@ -30,27 +30,27 @@ public static class BreakerJudge
         if (last.Outcome == RunOutcome.OverTime)
         {
             return new BreakerTrip(BreakerKind.OverTime,
-                $"Breaker tripped: a run was still going after {Minutes(last.EndedUtc - last.StartedUtc)}, past its time limit and its grace, and was interrupted.",
+                $"Stopped: its last run was still going after {Minutes(last.EndedUtc - last.StartedUtc)}, past its time limit, so Theseus ended it. Look at what it was doing, then resume it.",
                 now);
         }
 
         if (InARow(recent, settings.Crashes, run => run.Outcome is RunOutcome.Crashed or RunOutcome.FailedStart))
         {
             return new BreakerTrip(BreakerKind.Crashes,
-                $"Breaker tripped: {settings.Crashes} crashes or failed starts in a row{Last(last)}.", now);
+                $"Paused: it crashed or failed to start {settings.Crashes} times in a row{Last(last)}. Fix the cause, then resume it.", now);
         }
 
         if (last.Error is { Length: > 0 } error
             && InARow(recent, settings.SameError, run => string.Equals(run.Error, error, StringComparison.Ordinal)))
         {
             return new BreakerTrip(BreakerKind.SameError,
-                $"Breaker tripped: the same error {settings.SameError} runs in a row: {error}", now);
+                $"Paused: its last {settings.SameError} runs stopped on the same error: {error.TrimEnd('.')}. Fix the cause, then resume it.", now);
         }
 
         if (InARow(recent, settings.NoProgress, run => !run.MadeProgress))
         {
             return new BreakerTrip(BreakerKind.NoProgress,
-                $"Breaker tripped: {settings.NoProgress} runs in a row with no new commit, record, tick or report.", now);
+                $"Paused after {settings.NoProgress} runs with no progress (no commit, record, tick or report). Give it clearer instructions, then resume it.", now);
         }
 
         return null;

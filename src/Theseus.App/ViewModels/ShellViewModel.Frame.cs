@@ -165,8 +165,17 @@ public sealed partial class ShellViewModel
     /// <summary>Applies the remembered theme at startup.</summary>
     public void ApplyTheme() => ThemeApplier.Apply(_theme);
 
-    /// <summary>Re-reads the plans, the board and the live sessions.</summary>
+    /// <summary>Re-reads the plans, the board and the live sessions, here and now, for a command that reads the board next.</summary>
     public void Refresh() => Reconcile.Run();
+
+    /// <summary>Re-reads as Refresh does, with the reading off the window's thread, for a trigger that does not read the board next.</summary>
+    public async void RefreshInBackground() => await Reconcile.RunInBackground();
+
+    /// <summary>The line under the toolbar naming what the window is busy with.</summary>
+    public BusyLineViewModel BusyLine { get; } = new();
+
+    /// <summary>Runs a reading away from the window's thread. Set by the app; unset, a reading runs in place.</summary>
+    public Func<Func<Action>, Task<Action>>? ReadOffThread { get; set; }
 
     /// <summary>Draws again what is already read, reading no file: the projection steps of <see cref="Refresh"/> alone.</summary>
     public void Rebuild() => Reconcile.Rebuild();
@@ -180,21 +189,21 @@ public sealed partial class ShellViewModel
     /// <summary>The steps of a refresh, in the order they have always run, each named for the feature that owns it.</summary>
     public Reconciliation Reconcile => _reconcile ??= new Reconciliation(
     [
-        new ReconcileStep("board", "Board", (Action)ForgetPublished + Board.Refresh),
+        new ReadingStep("board", "Board", () => { ForgetPublished(); return Board.Reading(); }),
 
         // A refresh replaces every card, so the new ones need telling where to report a tick. Wiring
         // this only when the grid changes left the selection count frozen at whatever it said before
         // the last refresh.
         new ReconcileStep("lanes", "Board", WireLanes, isProjection: true),
-        new ReconcileStep("sessions", "Sessions", Sessions.Refresh),
-        new ReconcileStep("lifecycles", "Sessions", SyncLifecycles),
+        new ReadingStep("sessions", "Sessions", Sessions.Reading),
+        new ReadingStep("lifecycles", "Sessions", ReadLifecycles),
         new ReconcileStep("projects", "Projects", WireProjects),
 
         // Again, now each card's project is set: sessions read it there, and a card that seemed in no project had its
         // proposals wait for the owner.
-        new ReconcileStep("snapshot", "Board", () => PublishSnapshot(_published!), isDue: () => _published is not null),
+        new ReadingStep("snapshot", "Board", ReadSnapshot, isDue: () => _published is not null),
         new ReconcileStep("regroup", "Board", Board.Regroup, isProjection: true),
-        new ReconcileStep("pull requests", "Workstreams", SyncPullRequests),
+        new ReadingStep("pull requests", "Workstreams", ReadPullRequests),
         new ReconcileStep("adoption", "Sessions", WireAdoption),
 
         // The strip is answered by what is on the board and which sessions are alive, and a refresh
@@ -213,7 +222,8 @@ public sealed partial class ShellViewModel
 
         // A turn that ends is what lets a waiting duty go, so it is looked at on every refresh, not only by its timer.
         new ReconcileStep("duties", "Duties", TickDuties),
-    ], () => Steps);
+        new ReconcileStep("waiting", "Board", () => Chains?.WaitingForYou.Show(Board.Cards, ProjectTabs), isProjection: true),
+    ], () => Steps, read => ReadOffThread is { } offThread ? offThread(read) : Task.FromResult(read()));
 
     private Reconciliation? _reconcile;
 

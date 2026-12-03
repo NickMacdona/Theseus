@@ -543,7 +543,7 @@
                       ToolTip="Include this workstream when the whole board is started." />
             <Separator />
             <!-- Headless runs (Nigel, 2026-11-24): how the card runs, its output, a tab on its conversation, and its breaker. -->
-            <MenuItem Header="Headle_ss" ToolTip="How this card runs, its headless run's output, a tab on its conversation, and its breaker.">
+            <MenuItem Header="Headle_ss" ToolTip="How this card runs, its headless run's output, a tab on its conversation, and resuming it after failing runs.">
                 <MenuItem Header="Run _mode" ToolTip="Whether this card's session opens in a tab or runs headless, with no tab.">
                     <MenuItem Header="_Tab" IsChecked="{Binding RunsInTabByChoice, Mode=OneWay}"
                               Command="{Binding RunInTabCommand}" ToolTip="Open its session in a Windows Terminal tab, for work you are watching." />
@@ -558,8 +558,8 @@
                           ToolTip="What its headless run has written, followed while it goes." />
                 <MenuItem Header="Open in a _tab" Command="{Binding OpenInTabCommand}" ToolTipService.ShowOnDisabled="True"
                           ToolTip="End its headless run now and resume the same conversation in a tab. The card runs in a tab from then on." />
-                <MenuItem Header="Reset _breaker" Command="{Binding ResetBreakerCommand}" ToolTipService.ShowOnDisabled="True"
-                          ToolTip="Clear its tripped breaker: it is unpaused if the breaker paused it, and its count of failed runs starts again." />
+                <MenuItem Header="_Resume after failing runs" Command="{Binding ResetBreakerCommand}" ToolTipService.ShowOnDisabled="True"
+                          ToolTip="Unpause it, if Theseus paused it after failing runs, and start its count of failed runs again." />
             </MenuItem>
             <Separator />
             <MenuItem Header="_Tags" ItemsSource="{Binding TagMenu}" ItemContainerStyle="{StaticResource TagMenuItem}"
@@ -1958,8 +1958,8 @@
                 <MenuItem Header="D_uties…" Command="{Binding OpenDutiesCommand}"
                           ToolTip="Every duty on the board: the instructions Theseus gives cards on a cadence." />
                 <Separator />
-                <MenuItem Header="Tripped _breakers…" Command="{Binding TrippedBreakersCommand}"
-                          ToolTip="Every card whose circuit breaker tripped, with Reset for those you tick." />
+                <MenuItem Header="Paused after _failing runs…" Command="{Binding TrippedBreakersCommand}"
+                          ToolTip="Every card Theseus paused after failing runs, with Resume for those you tick." />
                 <Separator />
                 <MenuItem Header="Open _logs folder" Command="{Binding OpenLogsFolderCommand}" />
                 <MenuItem Header="Open _data folder" Command="{Binding OpenDataFolderCommand}" />
@@ -2317,6 +2317,13 @@
             </StackPanel>
         </Grid>
 
+        <!-- What the window is busy with, while something takes long enough to notice. -->
+        <StackPanel x:Name="BusyLine" DockPanel.Dock="Top" Margin="12,0,12,4"
+                    Visibility="{Binding BusyLine.Text, Converter={StaticResource NotEmptyToVisibility}}">
+            <ProgressBar IsIndeterminate="True" Height="2" AutomationProperties.Name="{Binding BusyLine.Text}" />
+            <TextBlock Text="{Binding BusyLine.Text}" Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+
         <!--
             The information bar, as in Visual Studio and Office: shown only while a newer build is
             on offer, which is the one message worth moving the board for. Offered, never installed
@@ -2486,7 +2493,20 @@
                     Find in chains and Filter (chains-panel-at-scale criteria 1 to 11, Nigel 2026-11-25): outside the scroll
                     viewer, so they stay in reach however far the chains are scrolled.
                 -->
-                <StackPanel x:Name="ChainsFinder" DockPanel.Dock="Top" Margin="4,0,4,8">
+                <!-- The chains and what waits for the owner are two tabs of the panel, each with its count. -->
+                <controls:SelectorGroup x:Name="ChainsTabs" DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,4,8"
+                            AutomationProperties.Name="Chains panel tabs"
+                            KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
+                    <RadioButton x:Name="ChainsTab" Content="{Binding Chains.ChainsTabText}" AutomationProperties.Name="{Binding Chains.ChainsTabText}" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsTabs"
+                                 IsChecked="{Binding Chains.IsChainsTabShown, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
+                                 ToolTip="The chains of linked cards, and the cards ready to start." Command="{Binding Chains.ShowChainsTabCommand}" />
+                    <RadioButton x:Name="WaitingTab" Content="{Binding Chains.WaitingForYou.TabText}" AutomationProperties.Name="{Binding Chains.WaitingForYou.TabText}" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsTabs"
+                                 IsChecked="{Binding Chains.IsWaitingTabShown, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
+                                 ToolTip="Everything a session is waiting on you for." Command="{Binding Chains.ShowWaitingTabCommand}" />
+                </controls:SelectorGroup>
+
+                <StackPanel x:Name="ChainsFinder" DockPanel.Dock="Top" Margin="4,0,4,8"
+                            Visibility="{Binding Chains.IsChainsTabShown, Converter={StaticResource BoolToVisibility}}">
                     <!-- The box first and Filter after it, in Tab order as on screen (review should-fix 2). -->
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -2560,12 +2580,45 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                <ScrollViewer x:Name="ChainsTop" Grid.Row="0" MaxHeight="320" VerticalScrollBarVisibility="Auto" PreviewMouseWheel="OnChainsPanelMouseWheel">
+                <ScrollViewer x:Name="ChainsTop" Grid.Row="0" VerticalScrollBarVisibility="Auto" PreviewMouseWheel="OnChainsPanelMouseWheel">
+                    <ScrollViewer.Style>
+                        <Style TargetType="ScrollViewer">
+                            <Setter Property="MaxHeight" Value="320" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Chains.IsWaitingTabShown}" Value="True">
+                                    <Setter Property="MaxHeight" Value="Infinity" />
+                                    <Setter Property="Grid.RowSpan" Value="2" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ScrollViewer.Style>
                     <StackPanel>
+                    <StackPanel x:Name="WaitingList" Visibility="{Binding Chains.IsWaitingTabShown, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock FontSize="12" TextWrapping="Wrap" Margin="4,0,4,8"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Text="No links yet. Open a card's details and use Link to, or Spawn follow-on."
-                                   Visibility="{Binding Chains.HasNoChains, Converter={StaticResource BoolToVisibility}}" />
+                                   Text="Nothing is waiting for you."
+                                   Visibility="{Binding Chains.WaitingForYou.IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+
+                        <!-- Questions sessions have asked: the card opens where the question is answered. -->
+                        <StackPanel Visibility="{Binding Chains.WaitingForYou.Questions.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Text="Questions" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />
+                            <ItemsControl AutomationProperties.Name="Questions" ItemContainerStyle="{StaticResource ItemNamedByTitle}" ItemsSource="{Binding Chains.WaitingForYou.Questions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,0,8" Padding="8,8" CornerRadius="4"
+                                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,8" />
+                                                <Button Style="{StaticResource CommandButton}" Content="_Open card" HorizontalAlignment="Left"
+                                                        AutomationProperties.HelpText="Open the card, where you can answer" Command="{Binding Show}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Separator Margin="0,4,0,8" />
+                        </StackPanel>
 
                         <!--
                             Workstreams sessions have proposed. Review opens the proposal window, and only
@@ -2704,6 +2757,35 @@
                             <Separator Margin="0,4,0,8" />
                         </StackPanel>
 
+                        <!-- Projects with items waiting, such as a spec to accept: the project opens at them. -->
+                        <StackPanel Visibility="{Binding Chains.WaitingForYou.Projects.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Text="In projects" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />
+                            <ItemsControl AutomationProperties.Name="In projects" ItemContainerStyle="{StaticResource ItemNamedByTitle}" ItemsSource="{Binding Chains.WaitingForYou.Projects}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,0,8" Padding="8,8" CornerRadius="4"
+                                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                            <DockPanel>
+                                                <Button Style="{StaticResource CommandButton}" Content="Open" DockPanel.Dock="Right"
+                                                        AutomationProperties.HelpText="Open the project at what waits for you" Command="{Binding Open}" />
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Text}" FontSize="12" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel x:Name="ChainsList" Visibility="{Binding Chains.IsChainsTabShown, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock FontSize="12" TextWrapping="Wrap" Margin="4,0,4,8"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="No links yet. Open a card's details and use Link to, or Spawn follow-on."
+                                   Visibility="{Binding Chains.HasNoChains, Converter={StaticResource BoolToVisibility}}" />
+
                         <StackPanel Visibility="{Binding Chains.ShownReady.Count, Converter={StaticResource CountToVisibility}}">
                             <TextBlock Text="Ready" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />
                             <ItemsControl AutomationProperties.Name="Ready" ItemContainerStyle="{StaticResource ItemNamedByTitle}" ItemsSource="{Binding Chains.ShownReady}">
@@ -2749,12 +2831,14 @@
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </DockPanel>
                     </StackPanel>
+                    </StackPanel>
                 </ScrollViewer>
                         <!--
                             No sideways scrolling: under the Fluent theme the tree's own horizontal bar was drawn over
                             its bottom row (links-tree-scrollbar, Nigel 2026-11-19). A long title trims instead.
                         -->
-                        <TreeView x:Name="ChainsTree" Grid.Row="1" ItemsSource="{Binding Chains.Roots}" BorderThickness="0" Background="Transparent"
+                        <Border Grid.Row="1" Visibility="{Binding Chains.IsChainsTabShown, Converter={StaticResource BoolToVisibility}}">
+                        <TreeView x:Name="ChainsTree" ItemsSource="{Binding Chains.Roots}" BorderThickness="0" Background="Transparent"
                                   AutomationProperties.Name="Chains"
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                   ScrollViewer.CanContentScroll="True"
@@ -2963,6 +3047,7 @@
                                 </HierarchicalDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>
+                        </Border>
                 </Grid>
             </DockPanel>
         </Border>

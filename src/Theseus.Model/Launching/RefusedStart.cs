@@ -12,7 +12,7 @@ namespace Theseus.Model.Launching;
 /// <param name="Action">The label of the button that resets them and starts again, or null when there is none.</param>
 public sealed record RefusedStart(string Title, string Text, IReadOnlyList<string> BreakerKeys, string? Action)
 {
-    private const string ResetAndStart = "_Reset the breaker and start";
+    private const string ResetAndStart = "_Resume and start";
 
     /// <summary>The message for the starts refused by one press, or null when none was.</summary>
     public static RefusedStart? For(IReadOnlyList<StartBlock> blocks)
@@ -25,7 +25,7 @@ public sealed record RefusedStart(string Title, string Text, IReadOnlyList<strin
         }
 
         string title = blocks.Count == 1 ? $"Couldn't start {blocks[0].Title}" : $"Couldn't start {blocks.Count} cards";
-        IEnumerable<string> lines = blocks.Select(block => blocks.Count == 1 ? $"{block.Detail} {WayOn(block)}" : $"{block.Title}: {block.Detail} {WayOn(block)}");
+        IEnumerable<string> lines = blocks.Select(block => (blocks.Count == 1 ? $"{block.Detail} {WayOn(block)}" : $"{block.Title}: {block.Detail} {WayOn(block)}").TrimEnd());
         IReadOnlyList<string> breakers = [.. blocks.Where(block => block.Reason == RefusalReason.BreakerTripped).Select(block => block.Key)];
 
         return new RefusedStart(title, string.Join(Environment.NewLine + Environment.NewLine, lines), breakers,
@@ -33,6 +33,6 @@ public sealed record RefusedStart(string Title, string Text, IReadOnlyList<strin
     }
 
     private static string WayOn(StartBlock block) => block.Reason == RefusalReason.BreakerTripped
-        ? "Reset the breaker once you have seen why it tripped, and the card starts again."
+        ? string.Empty
         : "Raise or switch off the limit in Options › General › Headless runs, or start it tomorrow.";
 }

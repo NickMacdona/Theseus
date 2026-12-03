@@ -73,6 +73,9 @@ public sealed class StepTimer
         }
     }
 
+    /// <summary>Logs a pass timed elsewhere, such as one that waits off the thread between its steps.</summary>
+    public void Report(string pass, TimeSpan took, IReadOnlyList<StepTime> steps) => _log.Pass(pass, took, steps);
+
     /// <summary>Begins a pass whose phases are marked as they finish, for one that spans more than one call, such as start-up.</summary>
     public void Begin(string pass)
     {

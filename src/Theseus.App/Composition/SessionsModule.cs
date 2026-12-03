@@ -75,7 +75,7 @@ public sealed class SessionsModule(StartupState startup)
         {
             if (!startup.Dispatcher.CheckAccess())
             {
-                startup.Dispatcher.BeginInvoke(shell.Refresh);
+                startup.Dispatcher.BeginInvoke(shell.RefreshInBackground);
             }
         };
         launcher.RelatedFor = chains.RelatedParagraph;
@@ -102,7 +102,7 @@ public sealed class SessionsModule(StartupState startup)
             SessionRegistryReader.DefaultDirectory,
             new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe()));
 
-        startup.Watcher.Changed += (_, _) => startup.Dispatcher.BeginInvoke(shell.Refresh);
+        startup.Watcher.Changed += (_, _) => startup.Dispatcher.BeginInvoke(shell.RefreshInBackground);
     }
 
     /// <summary>The taskbar's list of running sessions, kept current.</summary>

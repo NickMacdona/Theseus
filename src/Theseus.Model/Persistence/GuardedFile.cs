@@ -143,7 +143,7 @@ public sealed class GuardedFile
             {
                 TheseusLog.Error(exception, "Could not save {Path}", Path);
                 _health?.Report(new StoreProblem(this, StoreProblemKind.WriteFailed,
-                    $"{Capitalised(What)} could not be saved: {exception.Message} The change is kept in this window and saved with the next change that succeeds."));
+                    $"Theseus could not save {What} ({exception.Message.TrimEnd('.')}). Your change is still shown, and will be saved with the next change that works. Nothing to do unless this stays."));
 
                 return false;
             }
@@ -245,7 +245,7 @@ public sealed class GuardedFile
         };
 
         _health?.Report(new StoreProblem(this, StoreProblemKind.Unreadable,
-            $"{Capitalised(What)} could not be read ({problem.TrimEnd('.')}). {state}{kept}"));
+            $"Theseus could not read {What} ({problem.TrimEnd('.')}). {state}{kept}"));
     }
 
     private void KeepAside()
