@@ -27,13 +27,9 @@ public partial class App : Application
     }
 
     /// <inheritdoc />
-    protected override async void OnExit(ExitEventArgs e)
+    protected override void OnExit(ExitEventArgs e)
     {
-        if (_startup is not null)
-        {
-            await _startup.StopAsync();
-        }
-
+        _startup?.Stop();
         base.OnExit(e);
         _startup?.EndLog();
     }

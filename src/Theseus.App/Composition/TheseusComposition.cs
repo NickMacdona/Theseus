@@ -76,7 +76,7 @@ public sealed class TheseusComposition
         _frame.TakeSnapshot();
         _sessions.ClearUpLauncher();
 
-        // Not disposed: what it built runs until exit, and StartupState.StopAsync stops it in its own order.
+        // Not disposed: what it built runs until exit, and StartupState.Stop stops it in its own order.
         ServiceProvider services = Services().BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         _board.Migrate(services);
         _frame.BuildShell(services);

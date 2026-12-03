@@ -22,8 +22,9 @@ public sealed class FrameModule(StartupState startup)
     {
         services.AddSingleton<StoreHealth>();
         services.AddSingleton<SystemClock>();
-        services.AddSingleton(provider => new SettingsStore(
-            Path.Combine(startup.DataDirectory, "settings.json"), provider.GetRequiredService<StoreHealth>()));
+        services.AddSingleton(provider => new SettingsDocument(
+            startup.Files.Claim("settings.json"), provider.GetRequiredService<StoreHealth>()));
+        services.AddSingleton(provider => new SettingsStore(provider.GetRequiredService<SettingsDocument>()));
         services.AddSingleton(provider =>
         {
             SystemClock shellClock = new();
@@ -33,7 +34,7 @@ public sealed class FrameModule(StartupState startup)
                 provider.GetRequiredService<PlanStore>(), provider.GetRequiredService<RunLog>(),
                 new SessionTodoReader(SessionTodoReader.DefaultDirectory), new TabColourAllocator(),
                 new RunEndings(DateTimeOffset.UtcNow),
-                startup.Folders, new ShellStores(startup.Folders, shellClock, provider.GetRequiredService<StoreHealth>()), shellClock,
+                startup.Folders, new ShellStores(startup.Folders, startup.Files, shellClock, provider.GetRequiredService<StoreHealth>()), shellClock,
                 new Theseus.App.Platform.Dispatching.WpfUiDispatcher(startup.Dispatcher))
             {
                 Steps = startup.Steps,
@@ -98,6 +99,7 @@ public sealed class FrameModule(StartupState startup)
         SettingsStore settings = services.GetRequiredService<SettingsStore>();
 
         app.MainWindow = new MainWindow { DataContext = shell };
+        app.MainWindow.Closing += (_, _) => startup.Files.FlushDeferred();
         ((MainWindow)app.MainWindow).StoreHealthBar.DataContext = services.GetRequiredService<StoreHealthViewModel>();
         // The buttons say what they do (baseline A3, W17): Start only the others only when there are others; Cancel starts nothing.
         shell.ConfirmFlaggedStart = (question, hasOthers) =>

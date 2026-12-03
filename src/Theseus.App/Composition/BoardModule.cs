@@ -16,13 +16,16 @@ public sealed class BoardModule(StartupState startup)
     {
         services.AddSingleton(provider => new PlanStore(startup.Current.PlanDirectory));
         services.AddSingleton(provider => new BoardStore(
-            Path.Combine(startup.DataDirectory, "board.json"), provider.GetRequiredService<StoreHealth>()));
+            startup.Files.Claim("board.json"), provider.GetRequiredService<StoreHealth>()));
         services.AddSingleton(provider => new BoardViewModel(provider.GetRequiredService<PlanStore>(),
             provider.GetRequiredService<BoardStore>(), provider.GetRequiredService<SettingsStore>()));
         services.AddSingleton<BoardSnapshotSource>();
     }
 
-    /// <summary>Before the board is built, not after: it reads the settings this may rewrite.</summary>
+    /// <summary>
+    /// Before the board is built, not after: it reads the settings the migrations may rewrite. The board's split and tidy
+    /// are migrations 1 and 2, each safe to run again (R1.2a).
+    /// </summary>
     public void Migrate(IServiceProvider services)
     {
         SettingsStore settings = services.GetRequiredService<SettingsStore>();
@@ -33,8 +36,22 @@ public sealed class BoardModule(StartupState startup)
         PlanStore plans = services.GetRequiredService<PlanStore>();
         BoardStore boardStore = services.GetRequiredService<BoardStore>();
 
-        BoardMigration.Run(settings, boardStore, plans);
-        BoardMigration.Tidy(settings, boardStore);
+        MigrationRunner migrations = new(
+            new JsonDocumentStore<DataVersion>(startup.Files.Claim("schema.json"), "the data folder's version",
+                StoreFailureMode.ReadOnly, services.GetRequiredService<StoreHealth>()),
+            [
+                new DataMigration(1, "split the board into stages and areas", () => BoardMigration.Run(settings, boardStore, plans)),
+                new DataMigration(2, "tidy the board's columns and rows", () => BoardMigration.Tidy(settings, boardStore)),
+            ]);
+        int reached = migrations.Run(migration =>
+            startup.Information("Migrating the data folder to version {Number}: {Name}", migration.Number, migration.Name));
+
+        if (reached > migrations.Latest)
+        {
+            startup.Warning("The data folder is at version {Version}, newer than this build's {Latest}, so it was not migrated",
+                reached, migrations.Latest);
+        }
+
         startup.Steps.Mark("settings and migration", StartupState.StartUp);
     }
 }

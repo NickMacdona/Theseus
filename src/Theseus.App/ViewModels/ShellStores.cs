@@ -16,22 +16,22 @@ namespace Theseus.App.ViewModels;
 /// </summary>
 public sealed class ShellStores
 {
-    /// <summary>Opens every store under <paramref name="folders"/>.</summary>
-    public ShellStores(ShellFolders folders, IClock clock, StoreHealth health)
+    /// <summary>Opens every store under <paramref name="folders"/>, each data file claimed from <paramref name="files"/>.</summary>
+    public ShellStores(ShellFolders folders, DataFiles files, IClock clock, StoreHealth health)
     {
-        CardEvents = new CardEventLog(Path.Combine(folders.Data, "card-events.jsonl"));
-        OwnerEvents = new OwnerEventLog(Path.Combine(folders.Data, "owner-events.jsonl"));
-        StartRequests = new StartRequestBook(new StartRequestStore(Path.Combine(folders.Data, "start-requests.json"), health), clock);
+        CardEvents = new CardEventLog(files.Claim("card-events.jsonl"));
+        OwnerEvents = new OwnerEventLog(files.Claim("owner-events.jsonl"));
+        StartRequests = new StartRequestBook(new StartRequestStore(files.Claim("start-requests.json"), health), clock);
         StopRequests = new StopRequestStore(folders.StopRequests);
         Tells = new StopRequestStore(folders.Tells);
         Questions = new OwnerQuestionStore(folders.OwnerQuestions);
         Prompts = new PermissionPromptStore(folders.PermissionPrompts);
-        ReportsOpened = new ReportsOpened(Path.Combine(folders.Data, "reports-opened.json"), health);
-        RememberedProjects = new RememberedProjects(Path.Combine(folders.Data, "project-members.json"), health);
-        Acceptances = new SpecAcceptanceStore(Path.Combine(folders.Data, "spec-acceptances.json"), health);
-        Reported = new ReportedAcceptanceStore(Path.Combine(folders.Data, "reported-acceptances.json"), health);
-        PieceIds = new PieceIdBook(Path.Combine(folders.Data, "piece-ids.json"), health: health);
-        LeftPaused = new LeftPaused(Path.Combine(folders.Data, "left-paused.json"), health);
+        ReportsOpened = new ReportsOpened(files.Claim("reports-opened.json"), health);
+        RememberedProjects = new RememberedProjects(files.Claim("project-members.json"), health);
+        Acceptances = new SpecAcceptanceStore(files.Claim("spec-acceptances.json"), health);
+        Reported = new ReportedAcceptanceStore(files.Claim("reported-acceptances.json"), health);
+        PieceIds = new PieceIdBook(files.Claim("piece-ids.json"), health: health);
+        LeftPaused = new LeftPaused(files.Claim("left-paused.json"), health);
         WorkflowActivity = new WorkflowActivityReader(folders.ClaudeProjects);
         WorkflowRuns = new WorkflowRunReader(folders.ClaudeProjects);
     }

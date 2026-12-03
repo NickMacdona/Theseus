@@ -21,11 +21,15 @@ public sealed class TimeModule(StartupState startup, ProjectsModule projects)
     public void Register(IServiceCollection services)
     {
         services.AddSingleton(provider => new Theseus.Model.Attention.AttentionLog(
-            Path.Combine(startup.DataDirectory, "attention.jsonl")));
+            startup.Files.Claim("attention.jsonl")));
         services.AddSingleton(provider => new Theseus.Model.Attention.WorkLog(
-            Path.Combine(startup.DataDirectory, "work.jsonl")));
+            startup.Files.Claim("work.jsonl")));
         services.AddSingleton(provider => new Theseus.Model.Running.RunLedger(
-            Path.Combine(startup.DataDirectory, "run-ledger.jsonl")));
+            startup.Files.Claim("run-ledger.jsonl")));
+        services.AddSingleton(provider => new JsonLinesLog<Theseus.Model.Attention.AttentionGap>(
+            startup.Files.Claim("attention-gaps.jsonl")));
+        services.AddSingleton(provider => new JsonLinesLog<Theseus.Model.Attention.MethodBreak>(
+            startup.Files.Claim("attention-methods.jsonl")));
     }
 
     /// <summary>Machine time as reported: the sampled intervals with the ledger's headless runs merged in, overlaps removed (7.3).</summary>
@@ -58,7 +62,7 @@ public sealed class TimeModule(StartupState startup, ProjectsModule projects)
         LockHistory lockHistory = services.GetRequiredService<LockHistory>();
 
         var breaks = Theseus.Model.Attention.MethodBreaks.Ensure(
-            new JsonLinesFile<Theseus.Model.Attention.MethodBreak>(Path.Combine(startup.DataDirectory, "attention-methods.jsonl")),
+            services.GetRequiredService<JsonLinesLog<Theseus.Model.Attention.MethodBreak>>(),
             DateTimeOffset.UtcNow);
         mcp.MethodBreaksRecorded = () => breaks;
         mcp.LockWaits = () => Theseus.Model.Attention.LockWaits.From(lockHistory.Read(), [.. (shell.Snapshots?.Current.Cards ?? []).Select(card => card.Workstream)]);
@@ -71,9 +75,9 @@ public sealed class TimeModule(StartupState startup, ProjectsModule projects)
             () => [.. shell.Board.Cards.Select(card => card.Workstream)],
             new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe()),
             attention,
-            new Theseus.Model.Attention.AttentionCheckpoint(Path.Combine(startup.DataDirectory, "attention-open.json")),
-            new JsonLinesFile<Theseus.Model.Attention.AttentionGap>(Path.Combine(startup.DataDirectory, "attention-gaps.jsonl")),
-            Theseus.Model.Attention.SessionCards.Over(Path.Combine(startup.DataDirectory, "runs.jsonl"), runs.Read),
+            new Theseus.Model.Attention.AttentionCheckpoint(startup.Files.Claim("attention-open.json")),
+            services.GetRequiredService<JsonLinesLog<Theseus.Model.Attention.AttentionGap>>(),
+            Theseus.Model.Attention.SessionCards.Over(runs.FilePath, runs.Read),
             handle => AttentionSampler.FocusOf(handle, shell.AttentionFocus),
             StampOf);
         startup.Attention = sampler;
@@ -108,8 +112,8 @@ public sealed class TimeModule(StartupState startup, ProjectsModule projects)
         Theseus.Model.Attention.WorkLog workLog = services.GetRequiredService<Theseus.Model.Attention.WorkLog>();
         LockHistory lockHistory = services.GetRequiredService<LockHistory>();
         Theseus.Model.Running.RunLedger ledger = services.GetRequiredService<Theseus.Model.Running.RunLedger>();
-        JsonLinesFile<Theseus.Model.Attention.AttentionGap> gaps = new(Path.Combine(startup.DataDirectory, "attention-gaps.jsonl"));
-        JsonLinesFile<Theseus.Model.Attention.MethodBreak> methods = new(Path.Combine(startup.DataDirectory, "attention-methods.jsonl"));
+        JsonLinesLog<Theseus.Model.Attention.AttentionGap> gaps = services.GetRequiredService<JsonLinesLog<Theseus.Model.Attention.AttentionGap>>();
+        JsonLinesLog<Theseus.Model.Attention.MethodBreak> methods = services.GetRequiredService<JsonLinesLog<Theseus.Model.Attention.MethodBreak>>();
 
         shell.TimeSource = range =>
         {

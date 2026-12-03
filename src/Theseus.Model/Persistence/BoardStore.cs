@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Domain;
 
@@ -7,21 +6,19 @@ namespace Theseus.Model.Persistence;
 /// <inheritdoc />
 public sealed class BoardStore : IBoardRepository
 {
-    private readonly GuardedFile _file;
+    private readonly JsonDocumentStore<List<WorkstreamSidecar>> _store;
 
     /// <summary>Creates a store over a <c>board.json</c> file. Unreadable, it opens empty and refuses every save.</summary>
     public BoardStore(string path, StoreHealth? health = null) =>
-        _file = new GuardedFile(path, "the board's card placements", StoreFailureMode.ReadOnly, health);
-
+        _store = new JsonDocumentStore<List<WorkstreamSidecar>>(path, "the board's card placements", StoreFailureMode.ReadOnly, health);
 
     /// <inheritdoc />
-    public IReadOnlyList<WorkstreamSidecar> Read() =>
-        _file.Open(text => JsonSerializer.Deserialize<List<WorkstreamSidecar>>(text, TheseusJson.Readable)) ?? [];
+    public IReadOnlyList<WorkstreamSidecar> Read() => _store.Load() ?? [];
 
     /// <inheritdoc />
     public void Write(IReadOnlyList<WorkstreamSidecar> sidecars)
     {
         ArgumentNullException.ThrowIfNull(sidecars);
-        _file.Write(JsonSerializer.Serialize(sidecars, TheseusJson.Readable));
+        _store.Save([.. sidecars]);
     }
 }

@@ -14,13 +14,13 @@ public sealed class ProjectsModule(StartupState startup)
     public void Register(IServiceCollection services)
     {
         services.AddSingleton(provider => new Theseus.Model.Projects.StageReportBook(
-            Path.Combine(startup.DataDirectory, "stage-skips.json"), provider.GetRequiredService<StoreHealth>()));
+            startup.Files.Claim("stage-skips.json"), provider.GetRequiredService<StoreHealth>()));
         services.AddSingleton(provider =>
         {
             ShellViewModel shell = provider.GetRequiredService<ShellViewModel>();
 
             return new Theseus.Model.Projects.PieceEvents(
-                new JsonLinesFile<Theseus.Model.Projects.PieceEvent>(Path.Combine(startup.DataDirectory, "piece-events.jsonl")),
+                new JsonLinesLog<Theseus.Model.Projects.PieceEvent>(startup.Files.Claim("piece-events.jsonl")),
                 shell.PieceIds, shell.MemberOf, cardKey => PieceOf(provider, cardKey), () => DateTimeOffset.UtcNow);
         });
     }

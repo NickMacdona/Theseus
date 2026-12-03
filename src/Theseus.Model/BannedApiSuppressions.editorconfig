@@ -10,13 +10,7 @@ dotnet_diagnostic.RS0030.severity = none
 [Abstractions/SystemClock.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Attention/AttentionLog.cs]
-dotnet_diagnostic.RS0030.severity = none
-
 [Attention/SessionCards.cs]
-dotnet_diagnostic.RS0030.severity = none
-
-[Attention/WorkLog.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 [CiStatus/GitHubStatusClient.cs]
@@ -44,9 +38,6 @@ dotnet_diagnostic.RS0030.severity = none
 dotnet_diagnostic.RS0030.severity = none
 
 [Duties/DutyFace.cs]
-dotnet_diagnostic.RS0030.severity = none
-
-[Guards/AutoModeEnvironment.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 [Guards/CommandGuardProof.cs]
@@ -100,9 +91,6 @@ dotnet_diagnostic.RS0030.severity = none
 [Locks/DockerTestContainers.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Locks/LockHistory.cs]
-dotnet_diagnostic.RS0030.severity = none
-
 [Locks/OrphanCleaner.cs]
 dotnet_diagnostic.RS0030.severity = none
 
@@ -121,25 +109,19 @@ dotnet_diagnostic.RS0030.severity = none
 [Persistence/AtomicFile.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Persistence/CardEventLog.cs]
-dotnet_diagnostic.RS0030.severity = none
-
 [Persistence/DataSnapshots.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 [Persistence/GuardedFile.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Persistence/JsonLinesFile.cs]
+[Persistence/JsonLinesLog.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 [Persistence/PlanStore.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Persistence/RunLog.cs]
-dotnet_diagnostic.RS0030.severity = none
-
-[Projects/OwnerEventLog.cs]
+[Primitives/ClaudeJsonFile.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 [Projects/PieceEvents.cs]
@@ -190,9 +172,6 @@ dotnet_diagnostic.RS0030.severity = none
 [Running/HeadlessRunner.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Running/RunLedger.cs]
-dotnet_diagnostic.RS0030.severity = none
-
 [Running/RunProgress.cs]
 dotnet_diagnostic.RS0030.severity = none
 
@@ -218,9 +197,6 @@ dotnet_diagnostic.RS0030.severity = none
 dotnet_diagnostic.RS0030.severity = none
 
 [Settings/TheseusSettings.cs]
-dotnet_diagnostic.RS0030.severity = none
-
-[Setup/StopHookRegistration.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 [Setup/ToolVersions.cs]

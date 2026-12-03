@@ -13,7 +13,7 @@ namespace Theseus.App.Composition;
 
 /// <summary>
 /// What one start of Theseus shares between its modules: where its data is, the window thread, the start-up timer,
-/// and what was started that must be stopped at exit, in the order <see cref="StopAsync"/> stops it.
+/// and what was started that must be stopped at exit, in the order <see cref="Stop"/> stops it.
 /// </summary>
 public sealed class StartupState
 {
@@ -32,6 +32,7 @@ public sealed class StartupState
         App = app;
         Dispatcher = dispatcher;
         DataDirectory = dataDirectory;
+        Files = new DataFiles(dataDirectory);
         Folders = folders;
         Steps = steps;
         StepLog = stepLog;
@@ -74,6 +75,7 @@ public sealed class StartupState
             return;
         }
 
+        app.SessionEnding += (_, _) => Files.FlushDeferred();
         app.DispatcherUnhandledException += (_, args) =>
         {
             TheseusLog.Error(args.Exception, "An unhandled exception reached the dispatcher");
@@ -93,6 +95,9 @@ public sealed class StartupState
 
     /// <summary>Where Theseus keeps the state the plan files have no room for.</summary>
     public string DataDirectory { get; }
+
+    /// <summary>The files in the data folder, each claimed by the one store that keeps it.</summary>
+    public DataFiles Files { get; }
 
     /// <summary>The other folders Theseus reads and writes.</summary>
     public ShellFolders Folders { get; }
@@ -205,9 +210,14 @@ public sealed class StartupState
     /// <summary>Flushes and closes the log, last of all at exit.</summary>
     public void EndLog() => TheseusLog.Stop();
 
-    /// <summary>Stops what was started, in the order it has always been stopped.</summary>
-    public async Task StopAsync()
+    /// <summary>
+    /// Stops what was started, in the order it has always been stopped, before returning: <c>OnExit</c> was
+    /// <c>async void</c>, so the process could end at its first await with the pipe and the server still open (VSC-08).
+    /// Each asynchronous disposal runs off the window thread, which is blocked here, and is given a few seconds.
+    /// </summary>
+    public void Stop()
     {
+        Files.FlushDeferred();
         TheseusLog.Information("Theseus is closing");
         HeartbeatTimer?.Stop();
         Microsoft.Win32.SystemEvents.PowerModeChanged -= PowerModeChanged;
@@ -231,25 +241,18 @@ public sealed class StartupState
 
         Locks?.Dispose();
 
-        if (StaleStarts is not null)
-        {
-            await StaleStarts.DisposeAsync();
-        }
-
-        if (LockSweep is not null)
-        {
-            await LockSweep.DisposeAsync();
-        }
-
-        if (Mcp is not null)
-        {
-            await Mcp.DisposeAsync();
-        }
+        DisposeOffThread(StaleStarts);
+        DisposeOffThread(LockSweep);
+        DisposeOffThread(Mcp);
         Watcher?.Dispose();
+        DisposeOffThread(Launcher);
+    }
 
-        if (Launcher is not null)
+    private static void DisposeOffThread(IAsyncDisposable? disposable)
+    {
+        if (disposable is not null && !Task.Run(() => disposable.DisposeAsync().AsTask()).Wait(TimeSpan.FromSeconds(5)))
         {
-            await Launcher.DisposeAsync();
+            TheseusLog.Warning("{Type} did not finish closing within five seconds", disposable.GetType().Name);
         }
     }
 

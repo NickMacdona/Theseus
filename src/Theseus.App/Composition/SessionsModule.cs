@@ -24,7 +24,7 @@ public sealed class SessionsModule(StartupState startup)
         services.AddSingleton(_ => new SessionsViewModel(
             new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe()),
             new ConsoleTitleReader()));
-        services.AddSingleton(provider => new RunLog(Path.Combine(startup.DataDirectory, "runs.jsonl")));
+        services.AddSingleton(provider => new RunLog(startup.Files.Claim("runs.jsonl")));
         services.AddSingleton(provider => new BoardLaunchEventSink(provider.GetRequiredService<BoardViewModel>(),
             startup.Dispatcher, provider.GetRequiredService<RunLog>()));
         services.AddSingleton(provider =>

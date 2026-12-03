@@ -24,8 +24,8 @@ public sealed class RunsModule(StartupState startup)
         SettingsStore settings = services.GetRequiredService<SettingsStore>();
         Theseus.Model.Mcp.McpHandler mcp = services.GetRequiredService<Theseus.Model.Mcp.McpHandler>();
 
-        // Its own instance, as it has always been, apart from the one the Time window and the MCP tools read.
-        var runLedger = new Theseus.Model.Running.RunLedger(Path.Combine(startup.DataDirectory, "run-ledger.jsonl"));
+        // The one instance the Time window and the MCP tools read too: a second over the same file lost lines (RUN-18).
+        Theseus.Model.Running.RunLedger runLedger = services.GetRequiredService<Theseus.Model.Running.RunLedger>();
         var runner = new Theseus.Model.Running.HeadlessRunner(
             runLedger,
             settings.Read,

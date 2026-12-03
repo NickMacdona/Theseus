@@ -44,7 +44,7 @@ internal sealed class ShellFixture : IDisposable
         _plans = new CountingPlans(new PlanStore(Settings.Settings.PlanDirectory));
         _board = new CountingBoard(new BoardStore(Path.Combine(Folders.Data, "board.json")));
         _runs = new CountingRuns(new RunLog(Path.Combine(Folders.Data, "runs.jsonl")));
-        Stores = new ShellStores(Folders, Clock, new StoreHealth());
+        Stores = new ShellStores(Folders, new DataFiles(Folders.Data), Clock, new StoreHealth());
         string launcher = Path.Combine(Folders.Install, "Theseus.Launcher.exe");
         File.WriteAllText(launcher, string.Empty);
 

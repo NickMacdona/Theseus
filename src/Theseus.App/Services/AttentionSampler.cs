@@ -39,7 +39,7 @@ public sealed class AttentionSampler : IDisposable
     private readonly IClaudeSessionRegistry _registry;
     private readonly AttentionLog _log;
     private readonly AttentionCheckpoint _checkpoint;
-    private readonly JsonLinesFile<AttentionGap> _gaps;
+    private readonly JsonLinesLog<AttentionGap> _gaps;
     private readonly SessionCards _sessionCards;
     private readonly Func<nint, TheseusFocus?> _theseus;
     private readonly Func<Workstream, AttentionStamp?> _stampOf;
@@ -58,7 +58,7 @@ public sealed class AttentionSampler : IDisposable
     /// <param name="theseus">What one of Theseus's windows shows, by its handle, or null when the handle is not Theseus's.</param>
     /// <param name="stampOf">What a card is part of now.</param>
     public AttentionSampler(Func<IReadOnlyList<Workstream>> workstreams, IClaudeSessionRegistry registry, AttentionLog log,
-        AttentionCheckpoint checkpoint, JsonLinesFile<AttentionGap> gaps, SessionCards sessionCards, Func<nint, TheseusFocus?> theseus,
+        AttentionCheckpoint checkpoint, JsonLinesLog<AttentionGap> gaps, SessionCards sessionCards, Func<nint, TheseusFocus?> theseus,
         Func<Workstream, AttentionStamp?> stampOf)
     {
         _workstreams = workstreams;

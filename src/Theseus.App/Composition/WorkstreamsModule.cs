@@ -13,7 +13,7 @@ public sealed class WorkstreamsModule(StartupState startup)
     public void Register(IServiceCollection services)
     {
         services.AddSingleton(provider => new WorkItemBook(
-            Path.Combine(startup.DataDirectory, "work-items.json"), provider.GetRequiredService<StoreHealth>()));
+            startup.Files.Claim("work-items.json"), provider.GetRequiredService<StoreHealth>()));
     }
 
     /// <summary>Gives the shell the work items, and reads pull requests again when they change.</summary>

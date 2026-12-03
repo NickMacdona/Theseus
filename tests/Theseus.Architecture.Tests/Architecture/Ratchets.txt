@@ -5,7 +5,7 @@
 Process.Start calls = 31
 Refresh() call sites = 52
 Theseus.Model namespaces in a cycle = 24
-banned-API suppressions, Theseus.Model = 99
+banned-API suppressions, Theseus.Model = 91
 banned-API suppressions, Theseus.ViewModels = 0
 extension methods, Theseus.App = 0
 extension methods, Theseus.Contracts = 0
@@ -15,7 +15,7 @@ extension methods, Theseus.Launcher = 0
 extension methods, Theseus.Model = 1
 extension methods, Theseus.Server = 0
 extension methods, Theseus.ViewModels = 0
-files calling TheseusLog = 108
+files calling TheseusLog = 101
 lines in ShellViewModel*.cs = 8218
 non-private static methods, Theseus.App = 163
 non-private static methods, Theseus.Contracts = 0

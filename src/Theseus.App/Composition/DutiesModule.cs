@@ -13,7 +13,7 @@ public sealed class DutiesModule(StartupState startup)
     public void Register(IServiceCollection services)
     {
         services.AddSingleton(provider => new Theseus.Model.Duties.DutyBook(
-            new Theseus.Model.Duties.DutyStore(Path.Combine(startup.DataDirectory, "duties.json"),
+            new Theseus.Model.Duties.DutyStore(startup.Files.Claim("duties.json"),
                 provider.GetRequiredService<StoreHealth>()),
             provider.GetRequiredService<SystemClock>()));
     }

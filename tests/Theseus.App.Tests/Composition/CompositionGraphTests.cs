@@ -59,7 +59,9 @@ public sealed class CompositionGraphTests
             }
         }
 
-        Assert.That(failed, Is.Empty);
+        Assert.That(failed, Is.Empty, "a second store over one data file is refused by DataFiles.Claim (CORE-16, RUN-18, VSC-09)");
+        Assert.That(startup.Files.Claimed, Is.SupersetOf(new[] { "board.json", "settings.json", "run-ledger.jsonl", "runs.jsonl",
+            "attention-gaps.jsonl", "attention-methods.jsonl", "links.json", "locks.json" }));
     }
 
     [Test]

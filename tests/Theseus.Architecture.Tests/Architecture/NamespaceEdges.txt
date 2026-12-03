@@ -6,7 +6,6 @@
 Abstractions -> Domain
 Abstractions -> Sessions
 Abstractions -> Stopping
-Attention -> Diagnostics
 Attention -> Domain
 Attention -> Locks
 Attention -> Persistence

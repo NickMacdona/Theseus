@@ -18,7 +18,7 @@ public sealed class LocksModule(StartupState startup)
     public void Register(IServiceCollection services)
     {
         services.AddSingleton<DockerTestContainers>();
-        services.AddSingleton(provider => new LockHistory(Path.Combine(startup.DataDirectory, "locks-history.jsonl")));
+        services.AddSingleton(provider => new LockHistory(startup.Files.Claim("locks-history.jsonl")));
         services.AddSingleton(provider =>
         {
             SystemClock clock = provider.GetRequiredService<SystemClock>();
@@ -27,14 +27,14 @@ public sealed class LocksModule(StartupState startup)
             LinkBook links = provider.GetRequiredService<LinkBook>();
 
             return new LockBook(
-                new LockStateStore(Path.Combine(startup.DataDirectory, "locks.json"), storeHealth),
+                new LockStateStore(startup.Files.Claim("locks.json"), storeHealth),
                 provider.GetRequiredService<LockHistory>(),
                 new RegistryLockLiveness(new ProcessProbe(), new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe()), clock),
                 clock,
                 new WindowsProcessTree(new ProcessProbe()),
                 OrphanCleaner.ForThisMachine(new ProcessProbe(), provider.GetRequiredService<DockerTestContainers>()),
                 cardFamily: card => RunFamily.Of(card, snapshots.Current, links.Active),
-                tableStore: new ResourceTableStore(Path.Combine(startup.DataDirectory, "resources.json"), storeHealth));
+                tableStore: new ResourceTableStore(startup.Files.Claim("resources.json"), storeHealth));
         });
         services.AddSingleton(provider =>
         {

@@ -18,7 +18,7 @@ public sealed class LinksModule(StartupState startup)
         // Sessions report on links from the MCP server's threads, so a change made off the UI thread
         // redraws the board. The board's own changes already refresh it.
         services.AddSingleton(provider => new LinkBook(
-            new LinkStateStore(Path.Combine(startup.DataDirectory, "links.json"),
+            new LinkStateStore(startup.Files.Claim("links.json"),
                 provider.GetRequiredService<StoreHealth>()),
             new SystemClock())
         {

@@ -14,7 +14,7 @@ public sealed class ProposalsModule(StartupState startup)
     {
         services.AddSingleton(provider => new Theseus.Model.Proposals.ProposalBook(
             new Theseus.Model.Proposals.ProposalStateStore(
-                Path.Combine(startup.DataDirectory, "proposals.json"), provider.GetRequiredService<StoreHealth>()),
+                startup.Files.Claim("proposals.json"), provider.GetRequiredService<StoreHealth>()),
             new SystemClock()));
         services.AddSingleton(provider =>
         {
