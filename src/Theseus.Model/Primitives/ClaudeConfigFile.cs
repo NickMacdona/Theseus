@@ -12,7 +12,7 @@ public sealed class ClaudeConfigFile
     private readonly ClaudeJsonFile _file;
 
     /// <summary>The configuration at a path.</summary>
-    public ClaudeConfigFile(string path) => _file = new ClaudeJsonFile(path, "Claude Code's configuration");
+    public ClaudeConfigFile(string path) => _file = new ClaudeJsonFile(path, "Claude Code's configuration", keepsPrevious: false);
 
     /// <summary>The file.</summary>
     public string Path => _file.Path;

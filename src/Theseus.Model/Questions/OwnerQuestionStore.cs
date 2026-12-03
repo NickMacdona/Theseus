@@ -218,7 +218,10 @@ public sealed class OwnerQuestionStore : IOwnerQuestionBook
 
                 if (after is null)
                 {
-                    Delete(PathFor(sessionId));
+                    if (before is not null)
+                    {
+                        Delete(PathFor(sessionId));
+                    }
                 }
                 else if (!ReferenceEquals(after, before) && !WriteRecord(after))
                 {

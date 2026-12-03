@@ -53,7 +53,7 @@ public sealed class SettingsDocument
             TheseusSettings changed = change(Current);
 
             ArgumentNullException.ThrowIfNull(changed);
-            _current = changed;
+            _current = Complete(changed);
             saved = _store.Save(changed);
         }
 

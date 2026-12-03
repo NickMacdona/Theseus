@@ -97,5 +97,16 @@ public class ClaudeJsonFileTests
         Assert.That(file.Patch(Editable, settings => settings["mine"] = true, Written), Is.EqualTo(ClaudePatchOutcome.Written));
     }
 
+    [Test]
+    public void AFileThatKeepsNoPrevious_LeavesNoCopyBesideIt()
+    {
+        File.WriteAllText(_path, """{ "account": "someone" }""");
+        ClaudeJsonFile file = new(_path, "the configuration", keepsPrevious: false);
+
+        file.Patch(Editable, settings => settings["mine"] = true, Written);
+
+        Assert.That(File.Exists(file.PreviousPath), Is.False);
+    }
+
     private static JsonObject? Editable(string? text) => text is null ? [] : JsonNode.Parse(text) as JsonObject;
 }

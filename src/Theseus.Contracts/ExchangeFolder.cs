@@ -34,7 +34,18 @@ public sealed class ExchangeFolder
         try
         {
             Directory.CreateDirectory(Path);
-            File.WriteAllText(staged, text, Encoding);
+
+            try
+            {
+                File.WriteAllText(staged, text, Encoding);
+            }
+            catch (DirectoryNotFoundException)
+            {
+                // A reader removed the folder as it emptied, between creating it and writing.
+                Directory.CreateDirectory(Path);
+                File.WriteAllText(staged, text, Encoding);
+            }
+
             File.Move(staged, System.IO.Path.Combine(Path, name), overwrite: false);
 
             return name;

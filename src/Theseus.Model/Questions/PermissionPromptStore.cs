@@ -160,14 +160,16 @@ public sealed class PermissionPromptStore : IPermissionPromptBook
                     continue;
                 }
 
-                if (fact.AppliedTo(ReadRecord(sessionId)) is { } prompt)
+                PermissionPrompt? before = ReadRecord(sessionId);
+
+                if (fact.AppliedTo(before) is { } prompt)
                 {
                     if (!WriteRecord(prompt))
                     {
                         return;
                     }
                 }
-                else
+                else if (before is not null)
                 {
                     Delete(PathFor(sessionId));
                 }

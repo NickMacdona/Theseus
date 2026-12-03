@@ -8,8 +8,8 @@ namespace Theseus.Model.Primitives;
 /// The one way Theseus changes a JSON file Claude Code owns. Claude Code rewrites these files while it runs, so Theseus
 /// never writes one back as it read it: it patches the keys its caller names and nothing else, reads the file again
 /// just before replacing it and starts over if it changed in between, writes only when something differs, and reads it
-/// once more to see the patch landed. The version replaced is kept beside it as <c>&lt;name&gt;.previous</c>, as it
-/// always was.
+/// once more to see the patch landed. Where asked, the version the patch replaced is kept beside it as
+/// <c>&lt;name&gt;.previous</c>.
 /// </summary>
 public sealed class ClaudeJsonFile
 {
@@ -17,13 +17,17 @@ public sealed class ClaudeJsonFile
 
     private static readonly UTF8Encoding Encoding = new(encoderShouldEmitUTF8Identifier: false);
 
+    private readonly bool _keepsPrevious;
+
     /// <summary>Over a file.</summary>
     /// <param name="path">The file.</param>
     /// <param name="what">What it is, in plain words: "Claude Code's settings".</param>
-    public ClaudeJsonFile(string path, string what)
+    /// <param name="keepsPrevious">Whether the version a patch replaces is kept beside it.</param>
+    public ClaudeJsonFile(string path, string what, bool keepsPrevious = true)
     {
         Path = path;
         What = what;
+        _keepsPrevious = keepsPrevious;
     }
 
     /// <summary>The file.</summary>
@@ -51,6 +55,8 @@ public sealed class ClaudeJsonFile
     {
         ArgumentNullException.ThrowIfNull(editable);
         ArgumentNullException.ThrowIfNull(apply);
+
+        bool previousKept = !_keepsPrevious;
 
         for (int attempt = 0; attempt < Attempts; attempt++)
         {
@@ -81,7 +87,8 @@ public sealed class ClaudeJsonFile
 
             try
             {
-                Replace(settings.ToJsonString(written));
+                Replace(settings.ToJsonString(written), keepPrevious: !previousKept);
+                previousKept = true;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -110,7 +117,7 @@ public sealed class ClaudeJsonFile
     }
 
     // Staged beside the file and moved over it, so Claude Code never reads half a file.
-    private void Replace(string text)
+    private void Replace(string text, bool keepPrevious)
     {
         string staged = Path + ".theseus";
 
@@ -121,7 +128,7 @@ public sealed class ClaudeJsonFile
                 Directory.CreateDirectory(folder);
             }
 
-            if (File.Exists(Path))
+            if (keepPrevious && File.Exists(Path))
             {
                 File.Copy(Path, PreviousPath, overwrite: true);
             }

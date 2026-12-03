@@ -24,7 +24,7 @@ public sealed class BoardModule(StartupState startup)
 
     /// <summary>
     /// Before the board is built, not after: it reads the settings the migrations may rewrite. The board's split and tidy
-    /// are migrations 1 and 2, each safe to run again (R1.2a).
+    /// are migrations 1 and 2, each safe to run again.
     /// </summary>
     public void Migrate(IServiceProvider services)
     {

@@ -21,9 +21,12 @@ public sealed class HookQuestionView : IOwnerQuestionBook
     /// <inheritdoc />
     public OwnerQuestion? Read(string? sessionId)
     {
+        // Facts before the record: one the app applies in between is then applied twice, which changes nothing, rather
+        // than missed.
+        IReadOnlyList<(HookFact Fact, Action Remove)> waiting = _sink.Inbox.Waiting(sessionId);
         OwnerQuestion? question = _record.Read(sessionId);
 
-        foreach ((HookFact fact, Action _) in _sink.Inbox.Waiting(sessionId))
+        foreach ((HookFact fact, Action _) in waiting)
         {
             if (fact.IsAboutQuestion)
             {
