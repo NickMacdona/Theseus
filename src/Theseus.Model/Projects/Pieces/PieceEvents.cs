@@ -94,8 +94,8 @@ public sealed class PieceEvents
         bool finishes = pieceId is not null && ReportVerdicts.ConfirmsInOnePress(verdict)
                        && link.Kind == LinkKind.ReportsBack && from?.Role is WorkstreamRole.Verifier or WorkstreamRole.None;
 
-        Write(Event(finishes ? PieceEventKind.Finished : PieceEventKind.ReportConfirmed, member.Project, pieceId, member.Slug, PieceEvent.Owner)
-            with { Verdict = verdict, Card = link.From });
+        Write(Event(finishes ? PieceEventKind.Finished : PieceEventKind.ReportConfirmed, member.Project, pieceId, member.Slug,
+                link.SatisfiedBy == LinkBook.AcceptedBetweenSteps ? PieceEvent.Theseus : PieceEvent.Owner) with { Verdict = verdict, Card = link.From });
     }
 
     /// <summary>A session wrote one of project.md's structured lines other than a tick (1.10: the standup says when).</summary>

@@ -105,4 +105,11 @@ public class OwnerEventsTests
     {
         Assert.That(OwnerEvents.Confirmed(kind, "W8", @"<records>\REPORT.md"), Is.EqualTo(text));
     }
+
+    [Test]
+    public void AReportTheseusAcceptedBetweenSteps_SaysTheseusAcceptedIt_NotTheOwner()
+    {
+        Assert.That(OwnerEvents.Confirmed(LinkKind.ReportsBack, "W8", null, betweenSteps: true),
+            Is.EqualTo("Theseus accepted W8's report to you, a report between steps whose checks agree."));
+    }
 }

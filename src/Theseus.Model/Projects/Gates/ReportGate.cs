@@ -20,7 +20,7 @@ public sealed class ReportGate
         ArgumentNullException.ThrowIfNull(link);
         ArgumentNullException.ThrowIfNull(links);
 
-        if (link.Kind != LinkKind.ReportsBack || objective is null || IsFinished(link, objective, links))
+        if (link.Kind != LinkKind.ReportsBack || !link.IsActive || objective is null || IsFinished(link, objective, links))
         {
             return ReportGateKind.Owner;
         }
@@ -28,7 +28,10 @@ public sealed class ReportGate
         return isCodingStep && !checksConverged ? ReportGateKind.AfterChecks : ReportGateKind.Theseus;
     }
 
-    /// <summary>Whether a report on this link finishes its objective: every other step of it has had a report accepted.</summary>
+    /// <summary>
+    /// Whether a report on this link finishes its objective: every other step of it has had a report accepted on a link
+    /// still on the board. A step not yet linked holds the objective open, so an early step's report never finishes it.
+    /// </summary>
     public bool IsFinished(Link link, ProjectObjective objective, IReadOnlyList<Link> links)
     {
         ArgumentNullException.ThrowIfNull(link);
@@ -38,8 +41,11 @@ public sealed class ReportGate
         return objective.Workstreams
             .Select(row => row.Workstream)
             .Where(step => !Same(step, link.From))
-            .All(step => links.Any(other => other.Kind == LinkKind.ReportsBack && Same(other.From, step) && other.SatisfiedUtc is not null));
+            .All(step => ReportsOf(step, links).Any(other => other.SatisfiedUtc is not null));
     }
+
+    private static IEnumerable<Link> ReportsOf(string step, IReadOnlyList<Link> links) =>
+        links.Where(other => other.Kind == LinkKind.ReportsBack && other.IsActive && Same(other.From, step));
 
     private static bool Same(string one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
 }

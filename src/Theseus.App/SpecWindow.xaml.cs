@@ -251,7 +251,7 @@ public partial class SpecWindow : Window
     {
         if (e.OriginalSource is System.Windows.Controls.ScrollViewer scroller
             && (IsWithin(scroller, PreviewView) || IsWithin(scroller, SourceView))
-            && scroller.VerticalOffset + scroller.ViewportHeight >= scroller.ExtentHeight - 1)
+            && scroller.ExtentHeight > 0 && scroller.VerticalOffset + scroller.ViewportHeight >= scroller.ExtentHeight - 1)
         {
             _model.HasReadToEnd = true;
         }

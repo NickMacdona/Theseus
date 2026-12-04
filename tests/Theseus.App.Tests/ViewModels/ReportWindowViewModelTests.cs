@@ -31,7 +31,8 @@ public class ReportWindowViewModelTests
             {
                 _sentBack.Add((link, reason));
 
-                return "Build is told with its next turn.";
+                return reason == "refuse" ? new SendBackOutcome("That link is no longer on the board.", string.Empty)
+                    : new SendBackOutcome(null, "Build is told with its next turn.");
             },
             _ => { });
 
@@ -95,6 +96,18 @@ public class ReportWindowViewModelTests
         Assert.That(_sentBack, Is.EqualTo(new[] { ("lk-1", "the scenarios are another project's") }));
         Assert.That(window.Notice, Is.EqualTo("Sent back. Build is told with its next turn."));
         Assert.That(window.CanDecide, Is.False);
+    }
+
+    [Test]
+    public async Task ASendBackRefused_SaysWhy_AndLeavesTheDecisionOpen()
+    {
+        ReportWindowViewModel window = await Loaded(Window());
+        window.AskSendBackCommand.Execute(null);
+        window.Reason = "refuse";
+
+        window.SendBackCommand.Execute(null);
+
+        Assert.That((window.Notice, window.CanDecide), Is.EqualTo(("That link is no longer on the board.", true)));
     }
 
     [Test]

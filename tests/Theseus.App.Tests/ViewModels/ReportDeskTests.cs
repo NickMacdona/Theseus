@@ -19,6 +19,8 @@ public class ReportDeskTests
     private readonly List<(string Card, string Text)> _delivered = [];
     private readonly List<(string Card, string Text)> _logged = [];
     private List<Link> _links = [];
+    private bool _coding;
+    private bool _converged;
     private string _folder = string.Empty;
 
     [SetUp]
@@ -29,6 +31,8 @@ public class ReportDeskTests
         _delivered.Clear();
         _logged.Clear();
         _links = [];
+        _coding = false;
+        _converged = false;
     }
 
     [TearDown]
@@ -68,8 +72,8 @@ public class ReportDeskTests
             return $"{card} is told with its next turn.";
         },
         ChecksSummaryOf = _ => null,
-        CheckStepOf = _ => null,
-        ChecksConverged = _ => false,
+        CheckStepOf = key => _coding ? new CheckStepFacts(key, key, key, _folder, string.Empty, string.Empty, Nine) : null,
+        ChecksConverged = _ => _converged,
         MemberOf = key => new ProjectMember("p", key),
         ReadingOf = _ => Reading(),
     }, new SentBackBook(Path.Combine(_folder, "sent-back.json")));
@@ -84,6 +88,23 @@ public class ReportDeskTests
 
         Assert.That(_acceptedBetween, Is.EqualTo(new[] { "lk-first" }));
         Assert.That(desk.IsOwnersToAccept(_links[0]), Is.False);
+    }
+
+    [Test]
+    public void ACodingStepsReport_WaitsForItsChecks_AndIsAcceptedWhenAPassLeavesThemAgreeing()
+    {
+        _coding = true;
+        _links = [Report("first")];
+        ReportDesk desk = Desk();
+
+        desk.Reported("first");
+
+        Assert.That(_acceptedBetween, Is.Empty, "its checks have not agreed yet");
+
+        _converged = true;
+        desk.ChecksPassed("first");
+
+        Assert.That(_acceptedBetween, Is.EqualTo(new[] { "lk-first" }));
     }
 
     [Test]
@@ -110,8 +131,30 @@ public class ReportDeskTests
         Assert.That(_delivered.Single().Text, Does.StartWith("The user sent your spec back: split criterion 2."));
         Assert.That(desk.SentBackLine("first"), Is.EqualTo("Sent back: split criterion 2"));
 
-        desk.Reported("first");
+        desk.SpecAccepted("first");
 
-        Assert.That(desk.SentBackLine("first"), Is.Null);
+        Assert.That(desk.SentBackLine("first"), Is.Null, "accepting the reworked spec answers it");
+    }
+
+    [Test]
+    public void AReportSentBack_IsAnsweredByTheNextReport_NotByAcceptingASpec()
+    {
+        _links = [Report("first") with { SatisfiedUtc = Nine }, Report("second")];
+        ReportDesk desk = Desk();
+        ReportWindowViewModel? window = null;
+        desk.Show = shown => window = shown;
+        desk.Open("lk-second");
+
+        window!.AskSendBackCommand.Execute(null);
+        window.Reason = "redo the scenarios";
+        window.SendBackCommand.Execute(null);
+        desk.SpecAccepted("second");
+
+        Assert.That(desk.SentBackLine("second"), Is.EqualTo("Sent back: redo the scenarios"));
+        Assert.That(_delivered.Single().Card, Is.EqualTo("second"));
+
+        desk.Reported("second");
+
+        Assert.That(desk.SentBackLine("second"), Is.Null);
     }
 }

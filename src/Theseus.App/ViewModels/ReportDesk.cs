@@ -59,7 +59,21 @@ public sealed class ReportDesk
     public void Reported(string cardKey)
     {
         _sentBack.Answered(cardKey);
+        ChecksPassed(cardKey);
+    }
 
+    /// <summary>A spec or rule the card wrote was accepted: a spec or rule sent back is answered.</summary>
+    public void SpecAccepted(string? cardKey)
+    {
+        if (cardKey is not null && _sentBack.Of(cardKey) is { What: not Report })
+        {
+            _sentBack.Answered(cardKey);
+        }
+    }
+
+    /// <summary>A pass of the card's checks finished: its report waiting on them is accepted if they now agree.</summary>
+    public void ChecksPassed(string cardKey)
+    {
         foreach (Link link in _shell.Links().Where(link => link.IsActive && Same(link.From, cardKey) && IsPending(link)).ToList())
         {
             if (GateOf(link) == ReportGateKind.Theseus && _shell.AcceptBetweenSteps(link.Id) is { } refusal)
@@ -74,7 +88,7 @@ public sealed class ReportDesk
     {
         ArgumentNullException.ThrowIfNull(link);
 
-        if (link.LatestReport is not { } report || PlaceOf(link.From) is not { } place
+        if (link.Kind != LinkKind.ReportsBack || link.LatestReport is not { } report || PlaceOf(link.From) is not { } place
             || place.Objective is not { } objective || !_gate.IsFinished(link, objective, _shell.Links())
             || Read(report.Document) is not { } text)
         {
@@ -103,19 +117,19 @@ public sealed class ReportDesk
 
     private string? Accept(string linkId) => _shell.Confirm(linkId);
 
-    private string SendBack(string linkId, string reason)
+    private SendBackOutcome SendBack(string linkId, string reason)
     {
         if (_shell.Links().FirstOrDefault(link => link.Id == linkId) is not { } link)
         {
-            return "That link is no longer on the board.";
+            return new SendBackOutcome("That link is no longer on the board.", string.Empty);
         }
 
         if (_shell.Reject(linkId, reason) is { } refusal)
         {
-            return refusal;
+            return new SendBackOutcome(refusal, string.Empty);
         }
 
-        return SendBackTo(link.From, Report, reason, link.To);
+        return new SendBackOutcome(null, SendBackTo(link.From, Report, reason, link.To));
     }
 
     private string SendBackTo(string? cardKey, string what, string reason, string? alsoTold)
@@ -149,7 +163,8 @@ public sealed class ReportDesk
                     ReportGateKind.Theseus => "Theseus accepts it: a report between steps.",
                     _ => null,
                 };
-        IReadOnlyList<string> checks = PlaceOf(link.From) is { Objective: { } objective } && _gate.IsFinished(link, objective, _shell.Links())
+        IReadOnlyList<string> checks = link.Kind == LinkKind.ReportsBack && PlaceOf(link.From) is { Objective: { } objective }
+                                       && _gate.IsFinished(link, objective, _shell.Links())
             ? [.. objective.Workstreams.Select(row => row.Workstream).Distinct(StringComparer.OrdinalIgnoreCase)
                 .Select(step => _shell.ChecksSummaryOf(step) is { } summary ? $"{_shell.TitleOf(step)}: {summary}" : null)
                 .OfType<string>()]

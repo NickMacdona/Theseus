@@ -1088,10 +1088,9 @@ public sealed class ChainsViewModel : ObservableObject
     /// <summary>Accepts a report between steps on the user's behalf, as the gate rule allows; why not, or null.</summary>
     public string? AcceptBetweenSteps(string id)
     {
-        Link? link = _book.All.FirstOrDefault(each => string.Equals(each.Id, id, StringComparison.Ordinal));
         string? refusal = Changed(_book.AcceptBetweenSteps(id));
 
-        if (refusal is null && link is not null)
+        if (refusal is null && _book.All.FirstOrDefault(each => string.Equals(each.Id, id, StringComparison.Ordinal)) is { } link)
         {
             ReportConfirmed?.Invoke(link);
         }

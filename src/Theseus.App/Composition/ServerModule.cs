@@ -110,7 +110,11 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         Theseus.Model.Mcp.CheckTools checkTools = new Theseus.Model.Mcp.CheckTools(key => snapshots.Current.Card(key)?.Workstream,
             key => snapshots.Current.Card(key)?.Workstream is { } builder ? shell.CheckStepOf(builder) : null, shell.CheckRecords.Of,
             () => DateTimeOffset.UtcNow);
-        checkTools.PassFinished += key => checks.PassFinished(key);
+        checkTools.PassFinished += key =>
+        {
+            _ = checks.PassFinished(key);
+            dispatcher.BeginInvoke(() => shell.Reports?.ChecksPassed(key));
+        };
 
         Theseus.Model.Mcp.McpSession? LaunchedSession(string sessionId) => runs.Read()
             .Where(run => string.Equals(run.ClaudeSessionId, sessionId, StringComparison.OrdinalIgnoreCase))

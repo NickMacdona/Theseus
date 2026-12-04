@@ -67,6 +67,20 @@ public class ReportGateTests
     }
 
     [Test]
+    public void AStepNotYetLinked_OrWhoseAcceptedLinkWasRemoved_HoldsTheObjectiveOpen()
+    {
+        Link removed = Report("first", satisfied: Nine) with { RemovedUtc = Nine };
+        Link second = Report("second");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_gate.IsFinished(second, Objective("first", "second"), [second]), Is.False, "first is not linked yet");
+            Assert.That(_gate.IsFinished(second, Objective("first", "second"), [removed, second]), Is.False, "a removed link is not on the board");
+            Assert.That(_gate.IsFinished(second, Objective("first", "second"), [Report("first", satisfied: Nine), second]), Is.True);
+        });
+    }
+
+    [Test]
     public void AReportOutsideAnyObjective_OrAHandOver_IsTheUsers()
     {
         Link back = Report("loose");

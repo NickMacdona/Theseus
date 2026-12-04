@@ -19,9 +19,9 @@ public sealed partial class ShellViewModel
     public ReportDesk? Reports { get; set; }
 
     /// <summary>A card's next instruction from the user: told when it runs, started with it when it may be; what was done.</summary>
-    public string Deliver(string cardKey, string text) => Board.Card(cardKey) is not { } card ? $"{cardKey} is not on the board; it reads it in events()."
+    public string Deliver(string cardKey, string text) => Board.Card(cardKey) is not { } card ? $"{cardKey} is not on the board, so no session is told."
         : Tell(card, text) ? $"{card.Title} is told with its next turn."
-        : !card.IsLive && !IsHeld(card) && StartForSession([card.Workstream with { StartInstruction = text }], "SentBack") is null ? $"{card.Title} is started with it."
+        : !card.IsLive && !IsHeld(card) && _projectReads.Members.Of(card.Key) is not null && StartForSession([card.Workstream with { StartInstruction = text }], "SentBack") is null ? $"{card.Title} is started with it."
         : $"{card.Title} is not running; it reads it in events() when it next starts.";
 
     /// <summary>Logs a line for a card's events() without telling or starting its session.</summary>
@@ -51,10 +51,9 @@ public sealed partial class ShellViewModel
         PieceEvents?.ReportConfirmed(link, Board.Cards.FirstOrDefault(card => string.Equals(card.Workstream.Key, link.From, StringComparison.OrdinalIgnoreCase))?.Workstream);
         Reports?.Confirmed(link);
 
-        ArgumentNullException.ThrowIfNull(link);
-
         // Its recipient is told (1.1e AC 27a); in a project a stopped one is started with it (sessions-run-the-project 16a).
-        string confirmed = OwnerEvents.Confirmed(link.Kind, Board.Card(link.From)?.Title ?? link.From, link.Output);
+        bool byTheseus = link.SatisfiedBy == LinkBook.AcceptedBetweenSteps;
+        string confirmed = OwnerEvents.Confirmed(link.Kind, Board.Card(link.From)?.Title ?? link.From, link.Output, byTheseus);
 
         // Only a report back starts its parent: accepting a hand-over tells the card it was for (review of PR 2, finding 3).
         if (!Tell(Board.Card(link.To), confirmed) && link.Kind == LinkKind.ReportsBack && Board.Card(link.To) is { } parent
@@ -77,7 +76,7 @@ public sealed partial class ShellViewModel
             else
             {
                 _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, parent.Key,
-                    $"Started by your confirming {Board.Card(link.From)?.Title ?? link.From}'s report") { Kind = CardEventKind.Started });
+                    $"Started by {(byTheseus ? "Theseus accepting" : "your confirming")} {Board.Card(link.From)?.Title ?? link.From}'s report") { Kind = CardEventKind.Started });
             }
         }
 

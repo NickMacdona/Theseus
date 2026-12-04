@@ -1912,6 +1912,7 @@ public sealed partial class ShellViewModel
         }
 
         _stores.Reported.Remove(spec.Project, spec.Slug);
+        Reports?.SpecAccepted(card?.Key);
         PieceEvents?.SpecAccepted(spec.Project, spec.Slug);
         TheseusLog.Information("Accepted the spec of {Slug} in {Project}, version {Version}, {How}", spec.Slug, spec.Project, spec.ContentHash, how);
         string accepted = $"Accepted the {(spec.IsRule ? "rule" : "spec")} of {spec.Slug}, version {spec.ShortVersion}.";

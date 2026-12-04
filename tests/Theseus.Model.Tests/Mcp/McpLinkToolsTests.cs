@@ -120,7 +120,7 @@ public class McpLinkToolsTests
             "spike-session");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.False, Text(result));
-        Assert.That(Text(result), Does.Contain("not satisfied until the user confirms"));
+        Assert.That(Text(result), Does.Contain("not satisfied until it is accepted"));
         Assert.That(_book.Active.Single().LatestReport!.SessionId, Is.EqualTo("spike-session"));
         Assert.That(_book.Active.Single().SatisfiedUtc, Is.Null);
     }

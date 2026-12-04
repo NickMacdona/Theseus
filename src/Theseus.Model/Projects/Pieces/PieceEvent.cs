@@ -18,6 +18,9 @@ public sealed record PieceEvent(DateTimeOffset At, PieceEventKind Kind, string P
     /// <summary>What <see cref="By"/> says when the owner did it, on the board.</summary>
     public const string Owner = "owner";
 
+    /// <summary>What <see cref="By"/> says when Theseus did it under the project's rules, such as accepting a report between steps.</summary>
+    public const string Theseus = "theseus";
+
     /// <summary>The stage entered or skipped.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Stage { get; init; }

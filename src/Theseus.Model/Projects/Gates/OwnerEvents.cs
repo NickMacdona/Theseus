@@ -15,10 +15,12 @@ public static class OwnerEvents
         $"The owner rejected your proposal \"{proposalTitle}\" on the board{(string.IsNullOrWhiteSpace(note) ? "." : $": {note.Trim()}")}";
 
     /// <summary>A report to it, or a hand-over to it, confirmed.</summary>
-    public static string Confirmed(LinkKind kind, string fromTitle, string? document) =>
+    public static string Confirmed(LinkKind kind, string fromTitle, string? document, bool betweenSteps = false) =>
         kind == LinkKind.HandsOver
             ? $"The owner accepted {fromTitle}'s hand-over to you on the board{(document is null ? "." : $": {document}")}"
-            : $"The owner confirmed {fromTitle}'s report to you on the board{(document is null ? "." : $": {document}")}";
+            : betweenSteps
+                ? $"Theseus accepted {fromTitle}'s report to you, a report between steps whose checks agree{(document is null ? "." : $": {document}")}"
+                : $"The owner confirmed {fromTitle}'s report to you on the board{(document is null ? "." : $": {document}")}";
 
     /// <summary>A start request of its allowed: the card was started (sessions-run-the-project item 14).</summary>
     public static string StartAllowed(string cardTitle) =>

@@ -51,8 +51,8 @@
             <Button x:Name="EditorButton" DockPanel.Dock="Left" Content="Open in editor" Style="{DynamicResource LinkButton}"
                     VerticalAlignment="Center" ToolTip="Open the report's file in its editor"
                     Command="{Binding OpenInEditorCommand}" />
-            <TextBlock x:Name="FootLineText" DockPanel.Dock="Left" Text="{Binding FootLine}" Margin="16,0,0,0" VerticalAlignment="Center"
-                       Style="{DynamicResource CaptionText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBox x:Name="FootLineText" DockPanel.Dock="Left" Text="{Binding FootLine, Mode=OneWay}" Margin="16,0,0,0" VerticalAlignment="Center"
+                     Style="{DynamicResource ReadText}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="AcceptButton" Content="_Accept" Style="{DynamicResource AccentButton}"
                         Command="{Binding AcceptCommand}" ToolTip="Accept the report: it counts as delivered"

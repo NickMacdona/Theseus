@@ -860,9 +860,10 @@
              Its box is drawn, never pressed: a criterion is ticked by accepting the report that delivered it. -->
         <DataTemplate x:Key="CriterionLine" DataType="{x:Type vm:CriterionViewModel}">
             <DockPanel Margin="0,0,0,4">
-                <TextBlock x:Name="Tick" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,8,0" FontFamily="{DynamicResource SymbolThemeFontFamily}"
-                           FontSize="16" Text="{Binding TickGlyph}" ToolTip="{Binding ToolTip}"
-                           AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding ToolTip}" />
+                <TextBox x:Name="Tick" Style="{StaticResource ReadText}" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,0,8,0"
+                         FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16" Text="{Binding TickGlyph, Mode=OneWay}"
+                         ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding AccessibleName}"
+                         AutomationProperties.HelpText="{Binding ToolTip}" />
                 <StackPanel VerticalAlignment="Center">
                     <TextBox Style="{StaticResource ReadText}" Text="{Binding Text, Mode=OneWay}" FontSize="14" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />

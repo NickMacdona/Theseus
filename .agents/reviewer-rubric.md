@@ -18,8 +18,10 @@ Source: `src/Theseus.Model/Mcp/TheseusMcp.cs` (decision 10, 2026-10-21; Nigel, 2
 
 **R2. A report is a claim.**
 A session's report changes nothing that matters: its link shows Reported until the owner confirms it on
-the board.
-*Breaks if* any state changes as a result of a report alone.
+the board. In a project, a report between an objective's steps is accepted by Theseus once that step's review and
+tests agree, and the objective's finished report is the owner's, read to its end in the Report window before Accept
+(objective 4.3's accepted spec).
+*Breaks if* any state changes as a result of a report alone, other than that acceptance between steps.
 Source: `src/Theseus.Model/Mcp/McpHandler.cs`; `src/Theseus.App/ViewModels/ChainsViewModel.cs` (Nigel, 2026-10-21).
 
 **R3. Nothing starts a session on its own.**
@@ -31,7 +33,9 @@ Theseus inside a project at autonomy level L1 or above, for an objective in its 
 and a stopped card started by the owner's Yes to Accept spec…, whose question says it will be started (1.1e AC 27,
 Nigel's spec, 2026-11-21), and a duty's run (Nigel, 2026-11-24): one the owner set, or one a session set on a card
 `start_workstream` lets it act on; and the overnight queue waking an open, idle card of a project whose owner switched
-it on, never starting a stopped one.
+it on, never starting a stopped one; and, in a project, a stopped card started with the reason the owner gave when
+sending its spec or report back, unless the owner paused or held it, and the parent a report accepted between steps
+reports to, as a confirmed report's parent is (objective 4.3's accepted spec).
 Source: `src/Theseus.App/ViewModels/ChainsViewModel.cs` (Nigel, 2026-10-21); `src/Theseus.App/MainWindow.xaml`, chains (Nigel, 2026-10-23).
 Descendants: `src/Theseus.Model/Proposals/WorkstreamDescendants.cs`, `src/Theseus.Model/Mcp/McpHandler.cs` (Nigel, 2026-11-21).
 

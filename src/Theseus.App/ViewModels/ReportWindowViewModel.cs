@@ -10,7 +10,7 @@ namespace Theseus.App.ViewModels;
 public sealed class ReportWindowViewModel : ObservableObject
 {
     private readonly Func<string, string?> _accept;
-    private readonly Func<string, string, string> _sendBack;
+    private readonly Func<string, string, SendBackOutcome> _sendBack;
     private readonly Action<string> _openInEditor;
     private IReadOnlyList<MarkdownBlock> _blocks = [];
     private bool _isLoaded;
@@ -25,7 +25,7 @@ public sealed class ReportWindowViewModel : ObservableObject
     /// <param name="accept">Accepts the report by its link; why not, or null when accepted.</param>
     /// <param name="sendBack">Sends the report back by its link with the user's reason; what was done, for the notice.</param>
     /// <param name="openInEditor">Opens a file in its editor.</param>
-    public ReportWindowViewModel(ReportToRead report, Func<string, string?> accept, Func<string, string, string> sendBack, Action<string> openInEditor)
+    public ReportWindowViewModel(ReportToRead report, Func<string, string?> accept, Func<string, string, SendBackOutcome> sendBack, Action<string> openInEditor)
     {
         Report = report ?? throw new ArgumentNullException(nameof(report));
         _accept = accept;
@@ -158,9 +158,17 @@ public sealed class ReportWindowViewModel : ObservableObject
 
     private void SendBack()
     {
-        string told = _sendBack(Report.LinkId, _reason.Trim());
+        SendBackOutcome outcome = _sendBack(Report.LinkId, _reason.Trim());
         IsSendingBack = false;
-        Decided($"Sent back. {told}");
+
+        if (outcome.Refusal is { } refusal)
+        {
+            Notice = refusal;
+
+            return;
+        }
+
+        Decided($"Sent back. {outcome.Told}");
     }
 
     private void Decided(string notice)
