@@ -1468,6 +1468,36 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </StackPanel>
+                            <!-- Its review and tests, pass by pass, with the reviewer's comments in full. -->
+                            <StackPanel x:Name="ChecksSection" Margin="0,0,0,8" Visibility="{Binding HasChecks, Converter={StaticResource Visible}}">
+                                <TextBlock Text="Checks" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock x:Name="ChecksSummary" Text="{Binding ChecksSummary}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ItemsControl x:Name="CheckPasses" ItemsSource="{Binding Checks}" Focusable="False" AutomationProperties.Name="Checks"
+                                              ItemContainerStyle="{StaticResource ItemNamedByHeading}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:CheckPassViewModel}">
+                                            <StackPanel Margin="0,8,0,0">
+                                                <TextBlock Text="{Binding Heading}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                <ItemsControl ItemsSource="{Binding Findings}" Focusable="False" Margin="8,4,0,0" AutomationProperties.Name="Findings"
+                                                              ItemContainerStyle="{StaticResource ItemNamedBySelf}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding StringFormat='• {0}'}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,2"
+                                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBox Text="{Binding Comments, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontSize="12"
+                                                         Margin="8,4,0,0" BorderThickness="0" Background="Transparent" AutomationProperties.Name="Reviewer's comments"
+                                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                         Visibility="{Binding HasComments, Converter={StaticResource Visible}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                             <ItemsControl x:Name="PropertyButtons" ItemsSource="{Binding Buttons}" Focusable="False"
                                           ItemContainerStyle="{StaticResource ItemNamedBySpokenLabel}" AutomationProperties.Name="Actions">
                                 <ItemsControl.ItemsPanel>

@@ -34,7 +34,7 @@ public class AmberItemsHaveActionsTests
         yield return _views.BuildYourMarket(otherWaits: _ =>
         [
             new WaitItem(WaitKind.ConfirmReport, "A check reported.", []),
-            new WaitItem(WaitKind.CheckCannotRun, "No folder.", ["a-piece-with-no-box"]),
+            new WaitItem(WaitKind.ChecksStuck, "No folder.", ["a-piece-with-no-box"]),
             new WaitItem(WaitKind.ResetBreaker, "Paused.", []) { CardKey = "writer", Since = DateTimeOffset.UnixEpoch },
         ]);
     }
@@ -62,9 +62,9 @@ public class AmberItemsHaveActionsTests
         {
             named = pieces.First(piece => piece.IsCurrentPiece).Name;
 
-            return [new WaitItem(WaitKind.CheckCannotRun, "The check cannot run.", [named]) { Subject = "A build" }];
+            return [new WaitItem(WaitKind.ChecksStuck, "The check cannot run.", [named]) { Subject = "A build" }];
         });
-        WaitItemViewModel line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.CheckCannotRun);
+        WaitItemViewModel line = view.Waits.Single(wait => wait.Item.Kind == WaitKind.ChecksStuck);
 
         Assert.That(line.Answers.Select(answer => answer.Label), Is.EqualTo(new[] { "Show its work" }));
         Assert.That(view.Waits, Has.Count.EqualTo(view.Overview.Waits.Count), "the band counts what the board and the sentence count");

@@ -128,27 +128,12 @@ public class WaitQuestionsTests
     }
 
     [Test]
-    public void AStoppedProject_AndAPausedWriter_EachHaveTheirOwnAnswer()
+    public void AStepWhoseChecksDidNotSettle_OffersToLetItRunAgain_OrToOpenItsCard()
     {
-        WaitQuestion Of(CheckBlock block) => WaitQuestions.For(new WaitItem(WaitKind.CheckCannotRun, "x", []) { CheckBlock = block, Subject = "Auth" })!;
+        WaitQuestion question = WaitQuestions.For(new WaitItem(WaitKind.ChecksStuck, "x", []) { Subject = "Auth", CardKey = "auth" })!;
 
-        Assert.That(Of(CheckBlock.ProjectStopped).Answers.Single().Action, Is.EqualTo(WaitAnswerAction.StartProject));
-        Assert.That(Of(CheckBlock.WriterPaused).Answers.Single().Action, Is.EqualTo(WaitAnswerAction.LetItRun));
-        Assert.That(Of(CheckBlock.None).Answers.Single().Action, Is.EqualTo(WaitAnswerAction.WayOn));
-    }
-
-    [Test]
-    public void AWriterYouPaused_OffersLeaveItPaused_OnceItsPauseHasATime()
-    {
-        WaitQuestion question = WaitQuestions.For(new WaitItem(WaitKind.CheckCannotRun, "x", [])
-        {
-            CheckBlock = CheckBlock.WriterPaused,
-            Subject = "Auth",
-            CardKey = "writer",
-            Since = DateTimeOffset.UnixEpoch,
-        })!;
-
-        Assert.That(question.Answers.Select(answer => answer.Action), Is.EqualTo(new[] { WaitAnswerAction.LetItRun, WaitAnswerAction.LeavePaused }));
+        Assert.That(question.Question, Does.Contain("went round five times without settling"));
+        Assert.That(question.Answers.Select(answer => answer.Action), Is.EqualTo(new[] { WaitAnswerAction.LetItRun, WaitAnswerAction.OpenCard }));
     }
 
     [Test]

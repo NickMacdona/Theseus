@@ -12,7 +12,7 @@ namespace Theseus.App.ViewModels;
 /// Review and tests on every coding step: when a step says it is ready, Theseus starts its Review and Tests cards itself,
 /// and when both have recorded a pass, tells the step to finish or what to fix.
 /// </summary>
-public sealed partial class ShellViewModel
+public sealed partial class ShellViewModel : Theseus.App.Services.ICheckLog
 {
     private readonly StepCheckRecordBook _checkRecords = new();
     private BoardCheckCards? _checkCards;
@@ -179,4 +179,10 @@ public sealed partial class ShellViewModel
             .Where(wait => !(wait is { Kind: WaitKind.ResetBreaker, CardKey: { } key, Since: { } since }
                              && _stores.LeftPaused.IsLeft(key, since))),
     ];
+
+    void Theseus.App.Services.ICheckLog.Did(string builder, string what) =>
+        TheseusLog.Information("Review and tests for {Builder}: {What}", builder, what);
+
+    void Theseus.App.Services.ICheckLog.Failed(string builder, Exception exception) =>
+        TheseusLog.Error(exception, "Review and tests for {Builder} could not go on", builder);
 }

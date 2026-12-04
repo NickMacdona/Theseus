@@ -57,6 +57,7 @@ they merge. The project's primary branch integrates the others, so it is not che
 | nigel/projects-on-the-layers | Shell, Frame, Projects, Proposals, Sessions |
 | nigel/projects-refresh-off-thread | Shell, Frame, Sessions, Projects |
 | nigel/project-aggregate | Projects |
+| nigel/review-and-tests-every-step | Shell, Time, Runs, Projects, Sessions, Workstreams |
 <!-- /branches -->
 
 ## The shared fields, and who may delete each
@@ -86,7 +87,7 @@ shell used to open itself are given to it in `ShellStores`; each store goes with
 | `FocusCardCommand` | Sessions | Links, Projects |
 | `_refreshRuns` | Runs | Sessions |
 | `_runs` | Runs | Projects, Sessions |
-| `_plans` | Workstreams | Frame, Projects, Runs, Sessions |
+| `_plans` | Workstreams | Frame, Projects, Runs, Sessions, Time |
 | `WorkItems` | Workstreams | Time |
 | `Drawer` | Workstreams | Frame |
 | `NewWorkstream` | Workstreams | Projects, Proposals |

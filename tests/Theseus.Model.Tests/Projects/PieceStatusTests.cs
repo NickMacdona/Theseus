@@ -31,7 +31,7 @@ public class PieceStatusTests
         Assert.That(StatusOf(TheseusPieces(_folder), piece).Text, Is.EqualTo(text));
     }
 
-    [TestCase("bym-mcp-identity", "Built; its independent check has not run yet.")]
+    [TestCase("bym-mcp-identity", "Being checked: review and tests start once its builder says it is ready.")]
     [TestCase(RedirectAnchoring, "Not started; it is not listed in project.md.")]
     [TestCase("bym-mcp-preconditions", "Reported back; you confirmed it.")]
     [TestCase(ServerSpec, "Done: handed on to 7 pieces of work.")]
@@ -246,28 +246,15 @@ public class PieceStatusTests
     }
 
     [Test]
-    public void BuiltNotChecked_IsCheckedByTheseus_WaitsForNobody_AndOffersCheckItNow()
-    {
-        PieceStatus status = StatusOf(BuildYourMarketPieces(_folder), "bym-mcp-identity");
-
-        Assert.That(status.WhoActs, Is.EqualTo("Theseus checks it once a scenario names it; if it cannot, Waits for you says why."));
-        Assert.That(status.Action, Is.EqualTo(PieceAction.CheckNow),
-            "Nigel, 2026-11-28: \"how do I force the check to happen\": the folded box and the kanban card offer Check it now");
-        Assert.That(status.WaitsForYou, Is.False, "git-22, 2026-11-23: nothing Theseus makes waits on the owner's press");
-        Assert.That(status.Meaning, Does.Contain("Theseus starts it by itself once a test case names the work"));
-        Assert.That(status.Meaning, Does.Not.Contain("Only you start one"), "no longer true");
-    }
-
-    [Test]
-    public void BuiltNotChecked_WithItsSessionBusyAndSilent_SaysToCheckAfterItStops()
+    public void BuiltNeverChecked_WithItsSessionBusy_SaysReviewAndTestsStartWhenItIsReady()
     {
         List<PieceCard> cards = BuildYourMarketBoard().Select(card =>
             card.Key == "bym-mcp-w4-mcp-host-and-staff-plugin" ? card with { Lifecycle = SessionLifecycle.Running } : card).ToList();
         PieceOfWork host = BuildYourMarketPieces(_folder, cards).Single(piece => piece.Name == "bym-mcp-host");
 
-        Assert.That(host.Stages[4].State, Is.EqualTo(StageNodeState.HoldoutsNotRun));
+        Assert.That(host.Stages[4].State, Is.EqualTo(StageNodeState.Checking));
         Assert.That(host.Status.WhoActs, Is.EqualTo(
-            "Theseus checks it once its session stops."), "git-22, 2026-11-23: Theseus runs the check itself");
+            "Review and tests start once it is ready; no action needed."));
     }
 
     [Test]

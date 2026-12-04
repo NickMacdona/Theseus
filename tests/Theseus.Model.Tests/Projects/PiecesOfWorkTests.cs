@@ -174,12 +174,12 @@ public class PiecesOfWorkTests
 
     [TestCase(OpenEvidence)]
     [TestCase("Prose with no result block.\n")]
-    public void Verify_HasHoldoutsNotRunYet_WhenTheLastBlockIsOpenOrMissing(string evidence)
+    public void Verify_HasCheckingYet_WhenTheLastBlockIsOpenOrMissing(string evidence)
     {
         Dictionary<string, string> records = Files("spec.md");
         records["evidence.md"] = evidence;
 
-        Assert.That(OnePiece(_folder, "feature", records, accepted: true).Stages[4].State, Is.EqualTo(StageNodeState.HoldoutsNotRun));
+        Assert.That(OnePiece(_folder, "feature", records, accepted: true).Stages[4].State, Is.EqualTo(StageNodeState.Checking));
     }
 
     [TestCase(FailedEvidence)]
@@ -371,7 +371,6 @@ public class PiecesOfWorkTests
         Assert.That(ProjectSummary.For(here).Sentence, Does.Contain("No session is working on it right now."));
         Assert.That(Named(here, "projects-and-method-ui").Stages[3].Actions.Select(action => action.Action),
             Does.Not.Contain(StageAction.Stop));
-        Assert.That(Named(here, "project-view").Stages[4].Actions[0].DisabledReason, Does.StartWith("git-22 has moved on to alpha-piece;"));
         Assert.That(owner.Single().IsCurrentPiece, Is.True);
         Assert.That(ProjectSummary.For(owner).Sentence, Does.Contain("git-22 is busy on alpha-piece."));
     }

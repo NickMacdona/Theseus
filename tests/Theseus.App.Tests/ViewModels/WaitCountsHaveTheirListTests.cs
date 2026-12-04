@@ -35,13 +35,12 @@ public class WaitCountsHaveTheirListTests
 
     private static string CardOf(string piece) => BuildYourMarketCards.Single(entry => entry.Piece == piece).Card;
 
-    private ProjectViewModel WithVerifier(string build, SessionLifecycle lifecycle, string? failed = null)
+    private ProjectViewModel WithTestsCard(string build, SessionLifecycle lifecycle)
     {
         IReadOnlyList<PieceCard> cards =
-            [.. BuildYourMarketBoard(), Card(Verifier, lifecycle, role: WorkstreamRole.Verifier) with { StartFailure = failed }];
-        IReadOnlyList<Link> links = [.. BuildYourMarketLinks(), NewLink(LinkKind.ReportsBack, Verifier, CardOf(build))];
+            [.. BuildYourMarketBoard(), Card(Verifier, lifecycle, role: WorkstreamRole.Tester) with { ChecksFor = CardOf(build) }];
 
-        return _views.BuildYourMarket(cards: cards, links: links);
+        return _views.BuildYourMarket(cards: cards);
     }
 
     private ProjectViewModel WithReport(bool satisfied, int day = 5, ProjectCommands? actions = null)
@@ -72,33 +71,22 @@ public class WaitCountsHaveTheirListTests
     }
 
     [Test]
-    public void ARunningVerifier_LeavesItsBuildNotWaitingForYou()
+    public void ARunningTestsCard_LeavesItsStepNotWaitingForYou()
     {
-        ProjectViewModel view = WithVerifier("bym-mcp-identity", SessionLifecycle.Running);
+        ProjectViewModel view = WithTestsCard("bym-mcp-identity", SessionLifecycle.Running);
         PieceOfWork identity = view.AllNodes.Single(node => node.Name == "bym-mcp-identity").Piece;
 
         Assert.That(identity.Status.WaitsForYou, Is.False, "its check is under way; nothing waits on him");
-        Assert.That(identity.Status.WhoActs, Does.Contain(Verifier));
         AssertEveryMarkHasItsList(view);
     }
 
     [Test]
-    public void AnAskingVerifier_IsAWaitForYou_AimedAtTheVerifier()
+    public void AnAskingTestsCard_IsAWaitForYou_AimedAtTheTestsCard()
     {
-        ProjectViewModel view = WithVerifier("bym-mcp-identity", SessionLifecycle.NeedsAttention);
+        ProjectViewModel view = WithTestsCard("bym-mcp-identity", SessionLifecycle.NeedsAttention);
         WaitItemViewModel line = ObjectiveOf(view, "bym-mcp-identity").Waits.Single(wait => wait.Item.Kind == WaitKind.Answer);
 
-        Assert.That(line.Item.CardKey, Is.EqualTo(Verifier), "Answer it focuses the verifier, which is the one asking");
-        AssertEveryMarkHasItsList(view);
-    }
-
-    [Test]
-    public void AVerifierWhoseStartFailed_IsListedUnderItsObjective_WithStartAgain()
-    {
-        ProjectViewModel view = WithVerifier("bym-mcp-identity", SessionLifecycle.NotStarted, failed: "its tab never ran");
-        ObjectiveHeadingViewModel heading = ObjectiveOf(view, "bym-mcp-identity");
-
-        Assert.That(heading.Waits.Select(wait => wait.Item.Kind), Does.Contain(WaitKind.StartVerifier));
+        Assert.That(line.Item.CardKey, Is.EqualTo(Verifier), "Answer it focuses the Tests card, which is the one asking");
         AssertEveryMarkHasItsList(view);
     }
 
@@ -186,10 +174,10 @@ public class WaitCountsHaveTheirListTests
     }
 
     [Test]
-    public void ASearchThatFoundOnlyAVerifier_HighlightsTheBoxItChecks()
+    public void ASearchThatFoundOnlyATestsCard_HighlightsTheBoxItChecks()
     {
         // Project-view-usability item 4, review: "Verify: Theseus" lit the project and then highlighted nothing in it.
-        ProjectViewModel view = WithVerifier("bym-mcp-identity", SessionLifecycle.NotStarted);
+        ProjectViewModel view = WithTestsCard("bym-mcp-identity", SessionLifecycle.NotStarted);
         PieceNodeViewModel box = view.AllNodes.Single(node => node.Name == "bym-mcp-identity");
         CardFilter filter = new Theseus.Model.Board.CardFilter(Theseus.Model.Board.SearchQuery.Parse("Verify"), [], Theseus.Model.Board.TagMatch.Any);
 

@@ -30,6 +30,21 @@ public class LaunchEnvironmentTests
     }
 
     [Test]
+    public void ATestsCardsLaunch_IsAVerifier_WithItsStepsScratchWorktree()
+    {
+        Assert.That(Plan(WorkstreamRole.Tester, "builder", @"C:\scratch").Ticket.Spec.Environment, Is.EqualTo(new Dictionary<string, string>
+        {
+            ["THESEUS_ROLE"] = "verifier", ["THESEUS_CARD"] = "checking", ["THESEUS_SCRATCH"] = @"C:\scratch\builder",
+        }));
+    }
+
+    [Test]
+    public void AReviewCardsLaunch_GetsNoScratchWorktree()
+    {
+        Assert.That(Plan(WorkstreamRole.Reviewer, "builder", @"C:\scratch").Ticket.Spec.Environment.Keys, Has.None.EqualTo("THESEUS_SCRATCH"));
+    }
+
+    [Test]
     public void TheLauncher_StartsClaudeWithTheSpecsVariables()
     {
         RecordingLauncher launcher = new RecordingLauncher();
@@ -45,7 +60,7 @@ public class LaunchEnvironmentTests
             Is.EqualTo(new Dictionary<string, string> { ["THESEUS_ROLE"] = "verifier", ["THESEUS_SESSION_ID"] = "session-1" }));
     }
 
-    private static WorkstreamLaunchPlan Plan(WorkstreamRole role)
+    private static WorkstreamLaunchPlan Plan(WorkstreamRole role, string? checksFor = null, string? scratchFolder = null)
     {
         Workstream workstream = new Workstream("checking", "Verify: something", "#C0392B", ColorIsManual: true,
             @"C:\holdout", [@"C:\work\repo"], "Carry on.", 1, "Today",
@@ -53,11 +68,15 @@ public class LaunchEnvironmentTests
             [], null, DateTimeOffset.UtcNow)
         {
             Role = role,
+            ChecksFor = checksFor,
         };
 
         WorkstreamLaunchRequest request = new WorkstreamLaunchRequest(workstream, "abc123", "session-1", LaunchMode.FirstRun,
             @"C:\claude.exe", @"C:\WindowsTerminal.exe", @"C:\Theseus.Launcher.exe", "Theseus.Launch", "theseus",
-            "Carry on.");
+            "Carry on.")
+        {
+            ScratchFolder = scratchFolder,
+        };
 
         return WorkstreamLaunchPlanner.Plan(request, Expiry);
     }

@@ -149,21 +149,21 @@ public class ProjectViewModelTests
     {
         ProjectViewModel view = _views.BuildYourMarket();
 
-        view.ToggleFilter(StageNodeState.HoldoutsNotRun, add: false);
+        view.ToggleFilter(StageNodeState.Checking, add: false);
 
         Assert.That(view.AllNodes.Where(node => node.IsShown).Select(node => node.State).Distinct(),
-            Is.EquivalentTo(new[] { StageNodeState.HoldoutsNotRun }), "a piece sits under its own state's heading, not its parent (git-22, 2026-11-24)");
-        Assert.That(view.FilterText, Does.StartWith("Showing: built, not yet checked (5 of"));
+            Is.EquivalentTo(new[] { StageNodeState.Checking }), "a piece sits under its own state's heading, not its parent (git-22, 2026-11-24)");
+        Assert.That(view.FilterText, Does.StartWith("Showing: being checked (5 of"));
 
         view.ToggleFilter(StageNodeState.NotInProject, add: true);
 
-        Assert.That(view.Filter, Is.EquivalentTo(new[] { StageNodeState.HoldoutsNotRun, StageNodeState.NotInProject }));
+        Assert.That(view.Filter, Is.EquivalentTo(new[] { StageNodeState.Checking, StageNodeState.NotInProject }));
 
         ProjectViewModel rebuilt = _views.BuildYourMarket(view);
 
         Assert.That(rebuilt.Filter, Is.EquivalentTo(view.Filter), "a refresh keeps it on");
 
-        rebuilt.ToggleFilter(StageNodeState.HoldoutsNotRun, add: true);
+        rebuilt.ToggleFilter(StageNodeState.Checking, add: true);
         rebuilt.ToggleFilter(StageNodeState.NotInProject, add: false);
 
         Assert.That((rebuilt.IsFiltered, rebuilt.AllNodes.All(node => node.IsShown)), Is.EqualTo((false, true)));
@@ -203,7 +203,7 @@ public class ProjectViewModelTests
         Assert.That(view.AllNodes.Where(node => node.IsOpen).Select(node => node.Name),
             Is.EqualTo(new[] { "project-view", "project-home-folders", "projects-and-method-ui" }));
         Assert.That(view.AllNodes.Where(node => node.IsOpen).Select(node => node.State),
-            Has.All.AnyOf(StageNodeState.Busy, StageNodeState.WaitingOnYou, StageNodeState.Stuck, StageNodeState.HoldoutsNotRun));
+            Has.All.AnyOf(StageNodeState.Busy, StageNodeState.WaitingOnYou, StageNodeState.Stuck, StageNodeState.Checking));
     }
 
     [Test]
@@ -223,7 +223,7 @@ public class ProjectViewModelTests
     {
         Assert.That(ProjectViewModel.Legend.Select(item => $"{item.Mark} {item.Word}"), Is.EqualTo(new[]
         {
-            "✓ Done", "◆ Waiting for you", "● Busy", "⚠ Stuck", "◐ Built, not yet checked", "– Not started",
+            "✓ Done", "◆ Waiting for you", "● Busy", "⚠ Stuck", "◐ Being checked", "– Not started",
         }));
     }
 
@@ -300,7 +300,7 @@ public class ProjectViewModelTests
         Assert.That((box.IsOpen, box.BoxWidth, box.Chevron, box.ChevronToolTip), Is.EqualTo((true, 640.0, FoldGlyph.Open, "Fold this piece of work")));
         Assert.That(box.Actions.Select(action => action.Label), Is.EqualTo(new[]
         {
-            "View spec", "Accept spec…", "Independent check…", "Check it now", "⧉ Focus git-22", "■ Stop", "Open records",
+            "View spec", "Accept spec…", "⧉ Focus git-22", "■ Stop", "Open records",
         }));
         Assert.That(box.Actions.Single(action => action.Label.StartsWith('⧉')).ToolTip, Is.EqualTo("Bring its terminal forward"));
     }
@@ -328,7 +328,7 @@ public class ProjectViewModelTests
 
         Assert.That(box.Actions.Select(action => action.Label), Is.EqualTo(new[]
         {
-            "View spec", "Accept spec…", "Independent check…", "Check it now", "▶ Start", "Open records",
+            "View spec", "Accept spec…", "▶ Start", "Open records",
         }));
     }
 
@@ -395,7 +395,7 @@ public class ProjectViewModelTests
 
         Assert.That(_views.Ran, Is.EqualTo(new[]
         {
-            "OpenSpec:projects-and-method-ui", "AcceptSpec:projects-and-method-ui", "Verify:git-22", "Start:git-22",
+            "OpenSpec:projects-and-method-ui", "AcceptSpec:projects-and-method-ui", "Start:git-22",
             $"Open:{_folder.Home(TheseusProject)}\\work\\projects-and-method-ui",
         }));
     }
@@ -407,16 +407,6 @@ public class ProjectViewModelTests
 
         Assert.That((records.IsEnabled, records.ToolTip), Is.EqualTo((false, "No records folder in the project yet")));
         Assert.That(records.Command.CanExecute(null), Is.False);
-    }
-
-    [Test]
-    public void VerifyWithHoldouts_OnAPieceItsCardHasLeft_IsDisabledSayingWhy()
-    {
-        PieceActionViewModel verify = Box(_views.Theseus(), "project-view").Actions.Single(action => action.Label == "Independent check…");
-
-        Assert.That(verify.IsEnabled, Is.False);
-        Assert.That(verify.ToolTip, Is.EqualTo(
-            "git-22 has moved on to projects-and-method-ui; an independent check looks at a card's current work"));
     }
 
     [Test]

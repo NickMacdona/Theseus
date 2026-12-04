@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
 using Theseus.Model.Projects;
 
@@ -73,8 +72,6 @@ public sealed class CheckTools
         CheckPass? finished = name == RecordReview
             ? records.Review(Review(card.Key, commit, pass, arguments))
             : records.Tests(Tests(card.Key, commit, arguments));
-
-        TheseusLog.Information("{Tool}: {Card} recorded pass {Pass} of {Step}", name, card.Key, pass, step.Slug);
 
         if (finished is null)
         {

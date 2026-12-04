@@ -59,6 +59,15 @@ public sealed class PropertiesViewModel
     /// <summary>Whether it has a Links section.</summary>
     public bool HasLinks => Links.Count > 0;
 
+    /// <summary>"Review: 3 passes, 7 findings, all fixed · Tests: 4,612 run, 0 failed", or empty for a piece never checked.</summary>
+    public string ChecksSummary { get; private init; } = string.Empty;
+
+    /// <summary>Each pass of its review and tests, latest first.</summary>
+    public IReadOnlyList<CheckPassViewModel> Checks { get; private init; } = [];
+
+    /// <summary>Whether it has a Checks section.</summary>
+    public bool HasChecks => ChecksSummary.Length > 0;
+
     /// <summary>View spec and Accept spec… while it waits, then Open &lt;record&gt; or Open records.</summary>
     public IReadOnlyList<PieceActionViewModel> Buttons { get; private init; } = [];
 
@@ -111,6 +120,8 @@ public sealed class PropertiesViewModel
                     $"{stage.Mark} {stage.Word}{(stage.Node.Reason is { } why ? $": {why}" : string.Empty)}. {StageNodeStates.Meaning(stage.State)}")),
             ],
             Links = node.LinkLines,
+            ChecksSummary = piece.Checks.HasAny ? piece.Checks.Summary : string.Empty,
+            Checks = [.. piece.Checks.Passes.Reverse().Select(pass => new CheckPassViewModel(piece.Checks, pass))],
             Records = [.. PieceRecords.For(piece).Select(entry => new RecordRowViewModel(entry, new Command(_ =>
             {
                 if (actions.WhyNot(ProjectCommand.ShowRecords) is null)

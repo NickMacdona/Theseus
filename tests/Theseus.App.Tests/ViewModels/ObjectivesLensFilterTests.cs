@@ -13,7 +13,7 @@ namespace Theseus.Tests.ViewModels;
 [TestFixture]
 public class ObjectivesLensFilterTests
 {
-    private const StageNodeState Built = StageNodeState.HoldoutsNotRun;
+    private const StageNodeState Built = StageNodeState.Checking;
 
     private TestProjectsFolder _folder = null!;
     private ProjectViews _views = null!;

@@ -7,14 +7,12 @@ using Theseus.ViewModels.Primitives;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// A button that cannot act says why and offers the way on (1.1e AC 6a; Nigel: "if a button cant do anything it should
-/// clearly show as disabled"): disabled with its own reason as the tooltip, never enabled to do nothing, and the way on
-/// as a link right after it.
+/// A button that cannot act is disabled with its own reason as its tooltip, never enabled to do nothing; a refusal found only at the press is answered in a dialog.
 /// </summary>
 [TestFixture]
 public class ButtonReasonTests
 {
-    private const string Reason = "No holdout scenarios for this project yet";
+    private const string Reason = "Its project is stopped";
 
     private TestProjectsFolder _folder = null!;
     private ProjectViews _views = null!;
@@ -29,38 +27,41 @@ public class ButtonReasonTests
     [TearDown]
     public void TearDown() => _folder.Dispose();
 
-    private IReadOnlyList<PieceActionViewModel> ActionsOf(ProjectCommands actions) =>
-        _views.Theseus(actions: actions).AllNodes.Single(node => node.Name == "projects-and-method-ui").Actions;
+    private PieceNodeViewModel BoxWith(ProjectCommands actions) =>
+        _views.Theseus(actions: actions).AllNodes.First(node => node.Actions.Any(action => action.ToolTip == Reason));
 
     [Test]
-    public void VerifyThatCannotRun_IsDisabled_WithItsReason_AndTheWayOnFollowsItAsAButton()
+    public void AButtonThatCannotRun_IsDisabled_WithItsReasonAsItsToolTip()
     {
-        int ran = 0;
-        IReadOnlyList<PieceActionViewModel> actions = ActionsOf(_views.Actions with
-        {
-            WhyNot = (_, action) => action == StageAction.VerifyWithHoldouts ? Reason : null,
-            WayOn = (_, action) => action == StageAction.VerifyWithHoldouts
-                ? new PieceActionViewModel("Write scenarios…", () => ran++)
-                : null,
-        });
-        PieceActionViewModel verify = actions.Single(action => action.Label == "Independent check…");
-        PieceActionViewModel wayOn = actions[actions.ToList().IndexOf(verify) + 1];
+        PieceActionViewModel refused = BoxWith(_views.Actions with { WhyNot = (_, _) => Reason }).Actions.First(action => action.ToolTip == Reason);
 
-        Assert.That((verify.IsEnabled, verify.ToolTip, verify.Command.CanExecute(null)), Is.EqualTo((false, (string?)Reason, false)));
-        Assert.That((wayOn.Label, wayOn.IsEnabled), Is.EqualTo(("Write scenarios…", true)), "a button, since it acts (W15, A10)");
-
-        wayOn.Command.Execute(null);
-
-        Assert.That(ran, Is.EqualTo(1));
+        Assert.That((refused.IsEnabled, refused.Command.CanExecute(null)), Is.EqualTo((false, false)));
     }
 
     [Test]
-    public void AButtonThatCanRun_IsUnchanged_AndHasNoWayOn()
+    public void AButtonThatCanRun_HasNoNote()
     {
-        IReadOnlyList<PieceActionViewModel> actions = ActionsOf(_views.Actions with { WhyNot = (_, _) => null, WayOn = (_, _) => null });
+        IEnumerable<PieceActionViewModel> actions = _views.Theseus(actions: _views.Actions with { WhyNot = (_, _) => null })
+            .AllNodes.SelectMany(node => node.Actions).Where(action => action.IsEnabled);
 
-        Assert.That(actions.Single(action => action.Label == "Independent check…").IsEnabled, Is.True);
-        Assert.That(actions.Any(action => action.Label == "Write scenarios…"), Is.False);
+        Assert.That(actions.Select(action => action.Note), Is.Not.Empty.And.All.Null);
+    }
+
+    [Test]
+    public void AStartRefusedAtThePress_IsExplainedInADialog_NotOnlyTheStatusBar()
+    {
+        List<string> notices = new List<string>();
+        List<string> explained = new List<string>();
+        WorkstreamCardViewModel card = new WorkstreamCardViewModel(ProjectCards.Card(Git22));
+        ProjectCommands actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
+            new Command(_ => { }), new Command(_ => { }, _ => false), new Command(_ => { }),
+            _ => { }, _ => { }, _ => { }, notices.Add, null, (_, _) => Reason,
+            (title, text) => explained.Add($"{title}: {text}"));
+
+        actions.Start(Git22);
+
+        Assert.That(explained, Is.EqualTo(new[] { $"Can't start {card.Title} yet: {Reason}." }));
+        Assert.That(notices, Is.Empty);
     }
 
     [Test]
@@ -70,7 +71,7 @@ public class ButtonReasonTests
         ProjectCommands actions = ProjectViewCommands.For(key => key == Git22 ? card : null,
             new Command(_ => { }), new Command(_ => { }), new Command(_ => { }),
             _ => { }, _ => { }, _ => { }, _ => { }, null,
-            (asked, action) => $"{asked.Key}:{action}", (_, _) => null);
+            (asked, action) => $"{asked.Key}:{action}");
 
         Assert.That(actions.WhyNot!(Git22, StageAction.Start), Is.EqualTo("git-22:Start"));
         Assert.That(actions.WhyNot!("gone", StageAction.Start), Is.EqualTo("gone is not on the board"));

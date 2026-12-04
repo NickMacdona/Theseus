@@ -57,13 +57,13 @@ public class ProjectViewCommandsTests
     }
 
     [Test]
-    public void ACardWithASession_ItsButtonsReachOpenSpecAcceptSpecVerifyFocusStopAndOpenRecords()
+    public void ACardWithASession_ItsButtonsReachOpenSpecAcceptSpecFocusStopAndOpenRecords()
     {
         RunEveryAction(SessionLifecycle.Idle);
 
         Assert.That(_ran, Is.EqualTo(new[]
         {
-            "OpenSpec:projects-and-method-ui", "AcceptSpec:projects-and-method-ui", "Verify:no parameter", "Focus:git-22",
+            "OpenSpec:projects-and-method-ui", "AcceptSpec:projects-and-method-ui", "Focus:git-22",
             "Stop:git-22", "Open:projects-and-method-ui",
         }));
         Assert.That(_notices, Is.Empty);

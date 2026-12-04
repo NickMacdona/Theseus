@@ -117,7 +117,7 @@ public class KanbanViewModelTests
         StageNodeState[] states =
         [
             StageNodeState.Done, StageNodeState.Busy, StageNodeState.ToDo, StageNodeState.WaitingOnYou,
-            StageNodeState.HoldoutsNotRun, StageNodeState.Stuck, StageNodeState.NotNeeded,
+            StageNodeState.Checking, StageNodeState.Stuck, StageNodeState.NotNeeded,
         ];
 
         IReadOnlyList<(StageNodeState state, int index)> ordered = KanbanCellViewModel.Ordered(states.Select((state, index) => (state, index)), entry => entry.state);

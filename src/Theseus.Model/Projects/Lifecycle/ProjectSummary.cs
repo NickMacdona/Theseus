@@ -107,7 +107,7 @@ public sealed class ProjectSummary
         }
 
         return statuses.Any(entry => entry.Piece.Stages.Any(stage => stage.State == StageNodeState.Checking))
-            ? " Next: Theseus finishes their review and tests."
+            ? " Next: review and tests, which Theseus runs itself."
             : string.Empty;
     }
 }

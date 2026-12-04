@@ -73,7 +73,7 @@ public class ProjectViewPropertiesTests
             ("Spec", "◆ Waiting for you: accept the spec. Waiting for you: nothing moves until you act."),
             ("Plan", "✓ Done. Finished: its record is written and any gate you accepted."),
             ("Implement", "✓ Done. Finished: its record is written and any gate you accepted."),
-            ("Verify", "◐ Built, not yet checked. " + Theseus.Model.Projects.StageNodeStates.Meaning(Theseus.Model.Projects.StageNodeState.HoldoutsNotRun)),
+            ("Verify", "◐ Being checked. " + Theseus.Model.Projects.StageNodeStates.Meaning(Theseus.Model.Projects.StageNodeState.Checking)),
             ("Review", "✓ Done. Finished: its record is written and any gate you accepted."),
             ("Compound", "– Not started. No work recorded for this stage."),
         }), "never a path or a folder name (1.1f H40)");

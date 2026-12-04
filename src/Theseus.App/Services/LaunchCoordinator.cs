@@ -275,6 +275,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             windowName, opening, McpConfigFor?.Invoke(sessionId), resume ? fullOpening : null)
         {
             Settings = SettingsFor(workstream, sessionId, memory),
+            ScratchFolder = ScratchFolder,
         };
 
         WorkstreamLaunchPlan plan = WorkstreamLaunchPlanner.Plan(request, _clock.UtcNow.AddMinutes(2));
@@ -331,6 +332,9 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     /// <summary>The project's current piece of work for a card, recorded with its headless runs, or null.</summary>
     public Func<Workstream, string?>? PieceFor { get; set; }
 
+    /// <summary>The folder the steps' scratch worktrees are made in, given to each Tests card's session; null gives none.</summary>
+    public string? ScratchFolder { get; set; }
+
 
     /// <inheritdoc />
     public ValueTask DisposeAsync() => _pipe.DisposeAsync();
@@ -344,6 +348,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             string.Empty, _launcherPath, _pipeName, string.Empty, opening, McpConfigFor?.Invoke(sessionId), openingIfReminted)
         {
             Settings = SettingsFor(workstream, sessionId, memory),
+            ScratchFolder = ScratchFolder,
         };
 
         LaunchSpec spec = WorkstreamLaunchPlanner.Plan(request, _clock.UtcNow).Ticket.Spec;

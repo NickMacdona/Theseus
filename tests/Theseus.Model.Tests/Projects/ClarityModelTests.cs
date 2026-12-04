@@ -205,13 +205,13 @@ public class ClarityModelTests
     }
 
     [Test]
-    public void W4_BusyWithNoReport_KeepsVerifyBuiltNotChecked_AndSaysToCheckAfterItStops()
+    public void W4_BusyAndNeverChecked_IsBeingChecked_AndSaysReviewAndTestsStartWhenItIsReady()
     {
         PieceOfWork w4 = Named(BymPieces(_folder), "bym-mcp-host");
 
-        Assert.That(w4.Stages[4].State, Is.EqualTo(StageNodeState.HoldoutsNotRun));
+        Assert.That(w4.Stages[4].State, Is.EqualTo(StageNodeState.Checking));
         Assert.That(w4.Status.WhoActs, Is.EqualTo(
-            "Theseus checks it once its session stops."), "git-22, 2026-11-23: Theseus runs the check itself");
+            "Review and tests start once it is ready; no action needed."));
     }
 
     [Test]

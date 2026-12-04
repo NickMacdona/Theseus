@@ -1,6 +1,5 @@
 using System.Globalization;
 using Theseus.Model.Abstractions;
-using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
 using Theseus.Model.Projects;
 
@@ -77,7 +76,6 @@ public sealed class BoardCheckCards : ICheckCards
         WorkstreamCardViewModel created = _board.Card(key) ?? throw new InvalidOperationException($"{title} was written but is not on the board.");
         created.Workstream = created.Workstream with { Role = role, ChecksFor = step.Builder, Project = builder.Workstream.Project, Slug = builder.Workstream.Slug };
         _board.Persist(created);
-        TheseusLog.Information("Made {Card} beneath {Builder} for its review and tests", key, step.Builder);
 
         return key;
     }

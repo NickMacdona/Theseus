@@ -741,17 +741,20 @@ session can forge or carry across to a changed spec.
 
 ## The independent check and holdouts
 
-The verify stage must be run by someone other than the implementer. In a project, that someone is a **verifier card**:
-a fresh session, started by Theseus rather than by the builder, that can read the holdout scenarios and writes only its
-report.
+The verify stage must be run by someone other than the implementer. In a project, every coding step gets two such
+cards, made and started by Theseus when the step says its change is ready: a **Review** card, which reads the diff
+against the brief and the rubric and always checks readability, and a **Tests** card, which runs the full suite and the
+holdout scenarios that name the step. The Tests card reads the scenarios as a verifier does and writes only its report
+and in its own throwaway worktree. Theseus repeats the pair, pass by pass, until a pass finds nothing to fix, and pauses
+the step after five passes that do not settle.
 
 ```mermaid
 flowchart LR
-  SPEC[("spec.md names<br/>scenarios by name")] --> VC["Verifier card"]
+  SPEC[("spec.md names<br/>scenarios by name")] --> VC["Tests card"]
   BR[("Builder's branch")] --> VC
   HO[("Holdout repository<br/>private")] --> VC
   VC --> RES[("Dated results file<br/>in the holdout repo")]
-  VC --> RB["report_back:<br/>name, pass or fail,<br/>one line each"]
+  VC --> RB["record_tests:<br/>name, pass or fail,<br/>one line each"]
   RB --> B["Builder's card"]
   RES -.details stay here.-x B
 ```
@@ -759,7 +762,7 @@ flowchart LR
 Figure 20. The independent check. Details stay in the holdout repository; the builder learns only the verdict.
 
 Scenarios are tied to work by a line in each scenario, such as `Checks: payment-step`, naming the slugs it checks. A
-verifier is made only for a build some scenario names, so one folder's scenarios never judge work they were not written
+Tests card runs only the scenarios that name its step, so one folder's scenarios never judge work they were not written
 for. Scenarios are written by a **scenario writer** card, the one kind of session allowed to write in the holdout
 folder, which writes scenarios and never code.
 
@@ -1442,7 +1445,8 @@ Figure 40. A night run. By morning the owner's decisions are gathered in one lis
 | Projects, project card, lead card, project view, rounds, Waits for you | <span class="status built">Built</span> |
 | Links, hand-overs, reports, proposals, sessions acting on cards | <span class="status built">Built</span> |
 | The spec gate recorded on the board | <span class="status built">Built</span> |
-| Verifier cards, scenario writers, the holdout guard, automatic checks in a project | <span class="status built">Built</span> |
+| Verifier cards, scenario writers, the holdout guard | <span class="status built">Built</span> |
+| Review and tests on every coding step, pass by pass, with a scratch worktree for the Tests card | <span class="status built">Built</span> |
 | Locks, with the Locks panel | <span class="status built">Built</span> |
 | Worktrees per repository made at start | <span class="status built">Built</span> |
 | Headless runs, budgets, circuit breakers | <span class="status built">Built</span>, merged 25 November 2026 |

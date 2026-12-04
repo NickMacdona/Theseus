@@ -203,7 +203,7 @@ public class ProjectViewLayoutTests
         Assert.That(arrows.Select(arrow => arrow.Text), Is.EqualTo(Enumerable.Repeat("▶", 6)));
         Assert.That(Descendants<Button>(Named<ItemsControl>(box, "Actions")).Select(button => ((PieceActionViewModel)button.DataContext).Label), Is.EqualTo(new[]
         {
-            "View spec", "Accept spec…", "Independent check…", "Check it now", "⧉ Focus git-22", "■ Stop", "Open records",
+            "View spec", "Accept spec…", "⧉ Focus git-22", "■ Stop", "Open records",
         }));
         Assert.That(Named<ItemsControl>(box, "Strip").Visibility, Is.EqualTo(Visibility.Collapsed));
     }
@@ -334,7 +334,7 @@ public class ProjectViewLayoutTests
             .Select(element => element.Name).ToList();
 
         Assert.That(stops, Is.EqualTo(new[] { "Chevron", "PieceHeader" }.Concat(Enumerable.Repeat("Stage", 7)).Append("Serves")
-            .Concat(Enumerable.Repeat("Action", 7))));
+            .Concat(Enumerable.Repeat("Action", 5))));
     }
 
     [Test]

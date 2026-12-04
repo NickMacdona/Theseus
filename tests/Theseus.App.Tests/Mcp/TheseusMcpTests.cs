@@ -46,7 +46,7 @@ public class TheseusMcpTests
         List<string> argv = ClaudeArgumentBuilder.Build(spec).ToList();
 
         Assert.That(argv[argv.IndexOf("--allowedTools") + 1],
-            Is.EqualTo("mcp__theseus__start_work,mcp__theseus__stop_work,mcp__theseus__time_for,mcp__theseus__whoami,mcp__theseus__locks,mcp__theseus__lock_acquire,mcp__theseus__lock_release,mcp__theseus__related,mcp__theseus__proposal_status,mcp__theseus__record_work_item,mcp__theseus__name_work_items,mcp__theseus__workstreams,mcp__theseus__gates,mcp__theseus__events,mcp__theseus__now_at,mcp__theseus__tick_criterion,mcp__theseus__record_decision,mcp__theseus__set_waiting,mcp__theseus__ask_owner,mcp__theseus__duties"));
+            Is.EqualTo("mcp__theseus__start_work,mcp__theseus__stop_work,mcp__theseus__time_for,mcp__theseus__whoami,mcp__theseus__locks,mcp__theseus__lock_acquire,mcp__theseus__lock_release,mcp__theseus__related,mcp__theseus__proposal_status,mcp__theseus__record_work_item,mcp__theseus__name_work_items,mcp__theseus__workstreams,mcp__theseus__gates,mcp__theseus__events,mcp__theseus__now_at,mcp__theseus__tick_criterion,mcp__theseus__record_decision,mcp__theseus__set_waiting,mcp__theseus__record_review,mcp__theseus__record_tests,mcp__theseus__ask_owner,mcp__theseus__duties"));
         Assert.That(argv[argv.IndexOf("--allowedTools") + 1], Does.Not.Contain("propose_workstream").And.Not.Contain("withdraw_proposal"),
             "a proposal puts something on the board, so the person in the tab approves each one");
         Assert.That(argv[argv.IndexOf("--allowedTools") + 1],

@@ -95,9 +95,18 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         BoardSnapshotSource snapshots = provider.GetRequiredService<BoardSnapshotSource>();
         Theseus.Model.Projects.StageReportBook stageReports = provider.GetRequiredService<Theseus.Model.Projects.StageReportBook>();
         System.Windows.Threading.Dispatcher dispatcher = startup.Dispatcher;
+        Theseus.Model.Launching.ScratchFolders scratch = new Theseus.Model.Launching.ScratchFolders(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Theseus", "scratch"));
+
+        if (startup.Launcher is { } launcher)
+        {
+            launcher.ScratchFolder = scratch.Folder;
+        }
+
         StepChecks checks = new StepChecks(key => snapshots.Current.Card(key)?.Workstream is { } builder ? shell.CheckStepOf(builder) : null,
             key => dispatcher.Invoke(() => shell.MayCheck(key)), shell.HoldoutFolderOf, shell.CheckRecords,
-            new DispatchedCheckCards(shell.CheckCards, dispatcher));
+            new DispatchedCheckCards(shell.CheckCards, dispatcher), key => snapshots.Current.Card(key)?.Workstream.WorkingDirectory,
+            new ScratchWorktree(new Theseus.Model.Worktrees.GitProcess(), scratch), shell);
         Theseus.Model.Mcp.CheckTools checkTools = new Theseus.Model.Mcp.CheckTools(key => snapshots.Current.Card(key)?.Workstream,
             key => snapshots.Current.Card(key)?.Workstream is { } builder ? shell.CheckStepOf(builder) : null, shell.CheckRecords.Of,
             () => DateTimeOffset.UtcNow);

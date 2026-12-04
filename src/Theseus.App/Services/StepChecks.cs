@@ -1,5 +1,4 @@
 using System.IO;
-using Theseus.Model.Diagnostics;
 using Theseus.Model.Projects;
 using Theseus.Model.Projects.UseCases;
 
@@ -17,6 +16,9 @@ public sealed class StepChecks
     private readonly Func<string, string> _holdoutFolderOf;
     private readonly StepCheckRecordBook _records;
     private readonly ICheckCards _cards;
+    private readonly Func<string, string?> _codeOf;
+    private readonly ScratchWorktree _scratch;
+    private readonly ICheckLog _log;
 
     /// <summary>Creates the checks.</summary>
     /// <param name="stepOf">A building card's coding step, by key, or null for any other card.</param>
@@ -24,9 +26,15 @@ public sealed class StepChecks
     /// <param name="holdoutFolderOf">A building card's project's holdout folder, by the card's key, or empty when it has none.</param>
     /// <param name="records">Every step's check records.</param>
     /// <param name="cards">The board's Review and Tests cards.</param>
+    /// <param name="codeOf">A building card's working folder, by key, or null when it is not on the board.</param>
+    /// <param name="scratch">The steps' scratch worktrees, made for each pass's Tests card and removed when the pass is in.</param>
+    /// <param name="log">Where what the checks did is said.</param>
     public StepChecks(Func<string, CheckStepFacts?> stepOf, Func<string, bool> mayStart, Func<string, string> holdoutFolderOf,
-        StepCheckRecordBook records, ICheckCards cards)
+        StepCheckRecordBook records, ICheckCards cards, Func<string, string?> codeOf, ScratchWorktree scratch, ICheckLog log)
     {
+        _log = log;
+        _codeOf = codeOf;
+        _scratch = scratch;
         _stepOf = stepOf;
         _mayStart = mayStart;
         _holdoutFolderOf = holdoutFolderOf;
@@ -44,8 +52,16 @@ public sealed class StepChecks
             return;
         }
 
+        CheckHistory before = _records.Of(step.RecordsFolder).Read();
+        bool newPass = !before.IsUnderway && !(onlyIfNeverChecked && before.HasAny);
+
+        if ((newPass || (before.IsUnderway && !_scratch.Exists(builder))) && _codeOf(builder) is { } code && _scratch.Make(builder, code) is { } why)
+        {
+            _log.Did(builder, $"its Tests card has no scratch worktree: {why}");
+        }
+
         string said = new StepCheckStart(_cards, _records.Of).Run(step with { HoldoutFolder = _holdoutFolderOf(builder) }, onlyIfNeverChecked);
-        TheseusLog.Information("Review and tests for {Builder}: {Said}", builder, said);
+        _log.Did(builder, said);
     });
 
     /// <summary>Both halves of a pass are in: the building card is told to finish, what to fix, or is paused, in the background.</summary>
@@ -56,12 +72,17 @@ public sealed class StepChecks
             return;
         }
 
+        if (_codeOf(builder) is { } code)
+        {
+            _scratch.Remove(builder, code);
+        }
+
         CheckHistory history = new StepCheckEnd(_cards, _records.Of).Run(step);
-        TheseusLog.Information("Pass {Pass} of review and tests for {Builder}: {Summary}", history.Passes.Count, builder, history.Summary);
+        _log.Did(builder, $"pass {history.Passes.Count} is in: {history.Summary}");
     });
 
     // A session's tool call returns at once; what fails here is logged, since nobody waits for it.
-    private static Task Background(string builder, Action work) => Task.Run(() =>
+    private Task Background(string builder, Action work) => Task.Run(() =>
     {
         try
         {
@@ -69,7 +90,7 @@ public sealed class StepChecks
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            TheseusLog.Error(exception, "Review and tests for {Builder} could not go on", builder);
+            _log.Failed(builder, exception);
         }
     });
 }

@@ -284,6 +284,7 @@ public sealed record PieceStatus(StageNodeState State, string Text)
         return new PieceStatus(StageNodeState.Checking, $"Being checked: {summary}.")
         {
             WhoActs = piece.Checks.IsUnderway ? "Its Review and Tests cards are checking it; no action needed."
+                : !piece.Checks.HasAny ? "Review and tests start once it is ready; no action needed."
                 : isWorking ? $"{piece.Workstream} is fixing what was found; Theseus starts the next pass when it is ready."
                 : "Theseus starts the next pass itself; no action needed.",
         };

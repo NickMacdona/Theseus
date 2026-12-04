@@ -30,4 +30,7 @@ public sealed record WorkstreamLaunchRequest(
 {
     /// <summary>The session's own <c>--settings</c>, or null.</summary>
     public string? Settings { get; init; }
+
+    /// <summary>The folder the steps' scratch worktrees are made in, given to a Tests card's session; null gives none.</summary>
+    public string? ScratchFolder { get; init; }
 }

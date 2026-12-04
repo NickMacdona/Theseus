@@ -67,7 +67,6 @@ Projects -> Links
 Projects -> Persistence
 Projects -> Proposals
 Projects -> Questions
-Projects -> Running
 Projects -> Settings
 Projects -> Stopping
 Projects -> Waits

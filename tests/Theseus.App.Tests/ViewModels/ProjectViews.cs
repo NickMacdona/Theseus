@@ -54,7 +54,6 @@ internal sealed class ProjectViews
     public ProjectCommands Actions => new(
         spec => Ran.Add($"OpenSpec:{spec.Slug}"),
         spec => Ran.Add($"AcceptSpec:{spec.Slug}"),
-        key => Ran.Add($"Verify:{key}"),
         key => Ran.Add($"Focus:{key}"),
         key => Ran.Add($"Start:{key}"),
         key => Ran.Add($"Stop:{key}"),
@@ -66,13 +65,13 @@ internal sealed class ProjectViews
         AnswerStartRequest = (id, allow) => Ran.Add($"AnswerStartRequest:{id}:{allow}"),
         AnswerQuestion = (key, answer) => Ran.Add($"AnswerQuestion:{key}:{answer ?? "(own words)"}"),
         LeavePaused = (key, at) => Ran.Add($"LeavePaused:{key}:{at:O}"),
-        StartProject = () => Ran.Add("StartProject"),
+        UnpauseAndStart = key => Ran.Add($"UnpauseAndStart:{key}"),
+        OpenCard = key => Ran.Add($"OpenCard:{key}"),
         ResetBreaker = key => Ran.Add($"ResetBreaker:{key}"),
         ResetBreakerAndStart = key => Ran.Add($"ResetBreakerAndStart:{key}"),
         OpenOptions = () => Ran.Add("OpenOptions"),
         ClearVerifiers = project => Ran.Add($"ClearVerifiers:{project}"),
         OpenLinks = key => Ran.Add($"OpenLinks:{key}"),
-        StartVerifier = key => Ran.Add($"StartVerifier:{key}"),
         KeepInProject = (key, project) => Ran.Add($"KeepInProject:{key}:{project}"),
     };
 

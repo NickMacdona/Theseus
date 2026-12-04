@@ -267,7 +267,7 @@ public class ProjectViewConventionsTests
         ProjectViewModel view = _views.BuildYourMarket();
         view.IsGroupedByObjectives = objectivesLens;
         ProjectView control = LaidOut(view);
-        StateCountViewModel built = view.Counts.Single(chip => chip.State == Theseus.Model.Projects.StageNodeState.HoldoutsNotRun);
+        StateCountViewModel built = view.Counts.Single(chip => chip.State == Theseus.Model.Projects.StageNodeState.Checking);
 
         built.Command!.Execute(null);
         control.UpdateLayout();
@@ -275,8 +275,8 @@ public class ProjectViewConventionsTests
         List<PieceNodeViewModel> onScreen = [.. Descendants<Border>(control).Where(border => border.Name == "Box" && Shown(border))
             .Select(border => (PieceNodeViewModel)border.DataContext).Distinct()];
         Assert.That(onScreen, Is.Not.Empty);
-        Assert.That(onScreen.Select(node => node.Piece.Status.State), Has.All.EqualTo(Theseus.Model.Projects.StageNodeState.HoldoutsNotRun));
-        Assert.That(((TextBlock)control.FindName("FilterText")).Text, Does.StartWith("Showing: built, not yet checked"));
+        Assert.That(onScreen.Select(node => node.Piece.Status.State), Has.All.EqualTo(Theseus.Model.Projects.StageNodeState.Checking));
+        Assert.That(((TextBlock)control.FindName("FilterText")).Text, Does.StartWith("Showing: being checked"));
     }
 
     [Test]

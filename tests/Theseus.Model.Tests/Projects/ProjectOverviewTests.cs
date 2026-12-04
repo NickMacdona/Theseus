@@ -223,10 +223,10 @@ public class ProjectOverviewTests
     {
         ProjectFileReading reading = WriteBym(_folder);
         List<PieceOfWork> pieces = BymPieces(_folder, live: false).ToList();
-        int index = pieces.FindIndex(piece => piece.Status.State == StageNodeState.HoldoutsNotRun && piece.IsCurrentPiece && piece.Card is not null);
+        int index = pieces.FindIndex(piece => piece.Status.State == StageNodeState.Checking && piece.IsCurrentPiece && piece.Card is not null);
         pieces[index] = pieces[index] with { Card = pieces[index].Card! with { Lifecycle = Theseus.Model.Domain.SessionLifecycle.Running } };
 
-        Assert.That(pieces[index].Status.State, Is.EqualTo(StageNodeState.HoldoutsNotRun));
+        Assert.That(pieces[index].Status.State, Is.EqualTo(StageNodeState.Checking));
         Assert.That(ProjectOverview.For(reading.File!, pieces, [], [], 0).Sentence, Does.Not.StartWith("Nothing is moving"),
             "its session is working, so something is moving (Nigel's capture, 2026-11-22)");
     }
@@ -262,7 +262,7 @@ public class ProjectOverviewTests
     {
         Assert.That(Bym().Tallies, Is.EqualTo(new[]
         {
-            "one phase gate passed", "five specs accepted by you", "0 of 5 independent checks run", "five reviews written",
+            "one phase gate passed", "five specs accepted by you", "0 of 5 builds through review and tests", "five reviews written",
             "2 rounds: the requirements changed once",
         }));
     }
