@@ -439,31 +439,69 @@ public class ChainsViewModelTests
     }
 
     [Test]
-    public void Confirm_OnAGoReportSatisfiesTheLinkInOnePress()
+    public void ReadingAReport_OpensItInTheReportWindow_AndDecidesNothing()
     {
+        List<string> opened = [];
+        _chains.OpenReport = opened.Add;
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: @"C:\work\REPORT.md");
         _book.Report("token-spike", "session-1", [], @"C:\work\REPORT.md", "Found it.", "go");
         _chains.Update();
 
-        _chains.NeedsYou.Single().ConfirmCommand.Execute(null);
+        _chains.NeedsYou.Single().OpenReportCommand.Execute(null);
 
-        Assert.That(_book.Active.Single().SatisfiedBy, Is.EqualTo(LinkBook.ConfirmedReport));
-        Assert.That(_changes, Is.EqualTo(1));
+        Assert.That(opened, Is.EqualTo(new[] { _book.Active.Single().Id }));
+        Assert.That(_book.Active.Single().SatisfiedUtc, Is.Null);
     }
 
     [Test]
-    public void Confirm_OnAnyOtherVerdictAsksForAReasonWithTheVerdictInIt()
+    public void Confirm_FromTheReportWindow_SatisfiesTheLink_AndSaysSo()
     {
+        List<Link> confirmed = [];
+        _chains.ReportConfirmed = confirmed.Add;
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: @"C:\work\REPORT.md");
         _book.Report("token-spike", "session-1", [], @"C:\work\REPORT.md", "Half of it.", "partial");
         _chains.Update();
-        NeedsYouRowViewModel row = _chains.NeedsYou.Single();
 
-        row.ConfirmCommand.Execute(null);
+        Assert.That(_chains.Confirm(_book.Active.Single().Id), Is.Null);
+        Assert.That(_book.Active.Single().SatisfiedBy, Is.EqualTo(LinkBook.ConfirmedReport));
+        Assert.That(confirmed, Has.Count.EqualTo(1));
+    }
 
-        Assert.That(row.IsAskingReason, Is.True);
-        Assert.That(row.Reason, Does.Contain("partial"));
-        Assert.That(_book.Active.Single().SatisfiedUtc, Is.Null);
+    [Test]
+    public void AcceptBetweenSteps_SatisfiesTheLink_SayingTheseusAcceptedIt()
+    {
+        List<Link> confirmed = [];
+        _chains.ReportConfirmed = confirmed.Add;
+        _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: @"C:\work\REPORT.md");
+        _book.Report("token-spike", "session-1", [], @"C:\work\REPORT.md", "Done.", "done");
+
+        Assert.That(_chains.AcceptBetweenSteps(_book.Active.Single().Id), Is.Null);
+        Assert.That(_book.Active.Single().SatisfiedBy, Is.EqualTo(LinkBook.AcceptedBetweenSteps));
+        Assert.That(confirmed, Has.Count.EqualTo(1), "the card it went to is told, as for the user's own acceptance");
+    }
+
+    [Test]
+    public void AReportTheseusAccepts_IsNotListedUnderNeedsYou()
+    {
+        _chains.IsOwnersToAccept = _ => false;
+        _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: @"C:\work\REPORT.md");
+        _book.Report("token-spike", "session-1", [], @"C:\work\REPORT.md", "Done.", "done");
+
+        _chains.Update();
+
+        Assert.That(_chains.NeedsYou, Is.Empty);
+    }
+
+    [Test]
+    public void ACardSentBack_LeadsItsLinkLineWithTheReason()
+    {
+        _chains.SentBackOf = key => key == "token-spike" ? "Sent back: the scenarios are another project's" : null;
+        _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: @"C:\work\REPORT.md");
+
+        _chains.Update();
+
+        Assert.That(Find("token-spike").LinkLine, Does.StartWith("Sent back: the scenarios are another project's · "));
+        Assert.That(Find("auth-research").LinkLine, Does.Not.Contain("Sent back"));
     }
 
     [Test]
@@ -504,22 +542,13 @@ public class ChainsViewModelTests
     }
 
     [Test]
-    public void Reject_AsksWhy_ThenTakesTheReportOutOfNeedsYou()
+    public void Reject_WithAReason_TakesTheReportOutOfNeedsYou()
     {
         _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: @"C:\work\REPORT.md");
         _book.Report("token-spike", "session-1", [], @"C:\work\REPORT.md", "Wrong scenarios.", "partial");
         _chains.Update();
-        NeedsYouRowViewModel row = _chains.NeedsYou.Single();
 
-        row.AskRejectCommand.Execute(null);
-
-        Assert.That(row.IsAskingReason, Is.True);
-        Assert.That(row.IsRejecting, Is.True);
-        Assert.That(_book.Active.Single().ReportIsRejected, Is.False, "asking writes nothing");
-
-        row.Reason = "it ran another project's scenarios";
-        row.RejectCommand.Execute(null);
-
+        Assert.That(_chains.Reject(_book.Active.Single().Id, "it ran another project's scenarios"), Is.Null);
         Assert.That(_book.Active.Single().Rejection!.Reason, Is.EqualTo("it ran another project's scenarios"));
         Assert.That(_book.Active.Single().SatisfiedUtc, Is.Null);
         Assert.That(_chains.NeedsYou, Is.Empty);

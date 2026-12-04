@@ -210,9 +210,15 @@ public sealed class ProjectOverview
                                                  && link.SatisfiedUtc is null && !link.ReportIsRejected && cards.Contains(link.From)))
         {
             PieceOfWork? from = pieces.FirstOrDefault(piece => piece.IsCurrentPiece && Same(piece.CardKey, link.From));
+
+            if (GateOf(link, from, file, links) != ReportGateKind.Owner)
+            {
+                continue;
+            }
+
             waits.Add(new WaitItem(WaitKind.ConfirmReport,
-                $"{from?.Title ?? link.From} reported back: read it and confirm it on the board, which lets its objective's criteria be ticked.",
-                from is null ? [] : [from.Name]) { CardKey = link.From, Subject = from?.Title ?? link.From });
+                $"{from?.Title ?? link.From} reported back: read it, then accept it or send it back, which lets its objective's criteria be ticked.",
+                from is null ? [] : [from.Name]) { CardKey = link.From, Subject = from?.Title ?? link.From, ReportLink = link });
         }
 
         foreach (WorkstreamProposal? proposal in proposals.Where(proposal => proposal.IsPending && cards.Contains(proposal.RequesterKey)))
@@ -250,6 +256,10 @@ public sealed class ProjectOverview
     // One line per thing asked of one person, however many criteria wait on it: a real project's 68 owner notes were 47
     // asks, one of them on sixteen criteria. An ask in a phase after the one under way is
     // held there; Phase is null for the phases under way and done.
+    private static ReportGateKind GateOf(Link link, PieceOfWork? from, ProjectFile file, List<Link> links) =>
+        new ReportGate().Of(link, from is null ? null : file.ObjectiveOf(from.Name), links,
+            from?.Pipeline is PipelineKind.Feature or PipelineKind.Bug, from?.Checks.IsConverged == true);
+
     private static List<(WaitItem Item, int? Phase)> CriterionAsks(ProjectFile file, IReadOnlyCollection<string> names)
     {
         int current = file.CurrentPhase?.Number ?? int.MaxValue;

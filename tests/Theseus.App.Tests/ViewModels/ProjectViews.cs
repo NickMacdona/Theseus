@@ -75,8 +75,7 @@ internal sealed class ProjectViews
         KeepInProject = (key, project) => Ran.Add($"KeepInProject:{key}:{project}"),
     };
 
-    public ProjectViewEdits Edits => new((_, criterion, ticked) => Edited.Add($"Tick:{criterion.Line}:{ticked}"),
-        objective => Edited.Add($"Edit:{objective.Number}"),
+    public ProjectViewEdits Edits => new(objective => Edited.Add($"Edit:{objective.Number}"),
         phase => Edited.Add($"Add:{phase}"))
     {
         EditFile = (edit, done) =>

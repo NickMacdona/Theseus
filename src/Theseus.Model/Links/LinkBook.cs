@@ -17,6 +17,9 @@ public sealed class LinkBook
     /// <summary>What <see cref="Link.SatisfiedBy"/> says for a link satisfied by confirming its report.</summary>
     public const string ConfirmedReport = "report confirmed";
 
+    /// <summary>What <see cref="Link.SatisfiedBy"/> says for a report between steps that Theseus accepted.</summary>
+    public const string AcceptedBetweenSteps = "accepted by Theseus between steps";
+
     private readonly LinkStateStore _store;
     private readonly IClock _clock;
     private readonly List<Link> _links;
@@ -167,6 +170,21 @@ public sealed class LinkBook
             }
 
             return LinkChange.Made(link with { SatisfiedUtc = _clock.UtcNow, SatisfiedBy = ConfirmedReport });
+        }));
+
+    /// <summary>
+    /// Accepts a report between the steps of an objective on the user's behalf, as the gate rule allows once the step's
+    /// review and tests have converged: the link is satisfied as a confirm would satisfy it, saying Theseus accepted it.
+    /// </summary>
+    public LinkChange AcceptBetweenSteps(string id) =>
+        Logged(id, "satisfied", " by Theseus between steps", Change(id, link =>
+        {
+            if (link.LatestReport is null || link.SatisfiedUtc is not null || link.ReportIsRejected)
+            {
+                return LinkChange.Refused("There is no report on that link waiting to be accepted.");
+            }
+
+            return LinkChange.Made(link with { SatisfiedUtc = _clock.UtcNow, SatisfiedBy = AcceptedBetweenSteps });
         }));
 
     /// <summary>

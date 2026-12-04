@@ -15,6 +15,18 @@ public sealed partial class ShellViewModel
     /// <summary>The prompts sessions are stopped at, as the hook recorded them (1.6).</summary>
     public Theseus.Model.Questions.PermissionPromptStore Prompts => _stores.Prompts;
 
+    /// <summary>Where reports are read and decided; set by the composition root.</summary>
+    public ReportDesk? Reports { get; set; }
+
+    /// <summary>A card's next instruction from the user: told when it runs, started with it when it may be; what was done.</summary>
+    public string Deliver(string cardKey, string text) => Board.Card(cardKey) is not { } card ? $"{cardKey} is not on the board; it reads it in events()."
+        : Tell(card, text) ? $"{card.Title} is told with its next turn."
+        : !card.IsLive && !IsHeld(card) && StartForSession([card.Workstream with { StartInstruction = text }], "SentBack") is null ? $"{card.Title} is started with it."
+        : $"{card.Title} is not running; it reads it in events() when it next starts.";
+
+    /// <summary>Logs a line for a card's events() without telling or starting its session.</summary>
+    public void LogFor(string key, string text) => Tells.Tell(key, Board.Card(key)?.Title ?? key, false, null, text, _clock.UtcNow);
+
     /// <summary>Opens the New dialog for a follow-on spawned from a card.</summary>
     public Command SpawnFollowOnCommand { get; }
 
@@ -37,6 +49,7 @@ public sealed partial class ShellViewModel
     public void ReportConfirmed(Link link)
     {
         PieceEvents?.ReportConfirmed(link, Board.Cards.FirstOrDefault(card => string.Equals(card.Workstream.Key, link.From, StringComparison.OrdinalIgnoreCase))?.Workstream);
+        Reports?.Confirmed(link);
 
         ArgumentNullException.ThrowIfNull(link);
 

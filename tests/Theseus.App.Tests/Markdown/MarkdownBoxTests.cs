@@ -83,7 +83,7 @@ public class MarkdownBoxTests
     [Test]
     public void ThePreview_ReadsInsideBoldAgain()
     {
-        Paragraph paragraph = (Paragraph)MarkdownRenderer.Render("**run `dotnet test` and [see](https://example.com)**").Blocks.First();
+        Paragraph paragraph = (Paragraph)MarkdownRenderer.Render(MarkdownParser.Blocks("**run `dotnet test` and [see](https://example.com)**")).Blocks.First();
         Bold bold = (Bold)paragraph.Inlines.First();
 
         Assert.That(bold.Inlines.Select(inline => inline.GetType().Name), Is.EqualTo(new[] { "Run", "Run", "Run", "Hyperlink" }));
@@ -130,7 +130,7 @@ public class MarkdownBoxTests
     [Test]
     public void ThePreview_DrawsEachElement_Natively()
     {
-        FlowDocument document = MarkdownRenderer.Render("""
+        FlowDocument document = MarkdownRenderer.Render(MarkdownParser.Blocks("""
             # Big
             Some **bold**, *it*, `code` and [link](https://example.com).
 
@@ -149,7 +149,7 @@ public class MarkdownBoxTests
             | 1 | 2 |
 
             ---
-            """);
+            """));
         List<Block> blocks = document.Blocks.ToList();
 
         Assert.That(blocks.Select(block => block.GetType().Name), Is.EqualTo(new[]

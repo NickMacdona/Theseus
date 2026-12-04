@@ -5,6 +5,7 @@ using Theseus.Model.Abstractions;
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using Theseus.Model.Persistence;
+using Theseus.Model.Projects;
 using Theseus.Model.Settings;
 
 namespace Theseus.App.Composition;
@@ -61,10 +62,41 @@ public sealed class LinksModule(StartupState startup)
         chains.WaitingForYou.Actions = new WaitingQuestionActions((key, given) => shell.AnswerQuestion(key, given),
             key => shell.FocusCardCommand.Execute(shell.Board.Card(key)), key => NotAQuestion(shell, key), key => ShowOnBoard(shell, key));
         chains.ReportConfirmed = shell.ReportConfirmed;
+        ReportDesk reports = new(DeskShell(shell, chains),
+            new SentBackBook(startup.Files.Claim("sent-back.json"), services.GetRequiredService<StoreHealth>()));
+        reports.Show = model => new ReportWindow(model) { Owner = startup.MainWindow }.Show();
+        shell.Reports = reports;
+        chains.OpenReport = reports.Open;
+        chains.IsOwnersToAccept = reports.IsOwnersToAccept;
+        chains.SentBackOf = reports.SentBackLine;
         chains.ProjectTitle = shell.ProjectTitle;
         chains.StartAsked = key => shell.StartRequests.Pending.Any(request => string.Equals(request.CardKey, key, StringComparison.OrdinalIgnoreCase));
         chains.Settings = services.GetRequiredService<SettingsStore>();
     }
+
+    private static ReportDeskShell DeskShell(ShellViewModel shell, ChainsViewModel chains) => new()
+    {
+        Links = () => chains.AllLinks,
+        OpenFile = shell.OpenFile,
+        Notice = shell.Say,
+        TitleOf = key => shell.Board.Card(key)?.Title ?? key,
+        AcceptBetweenSteps = chains.AcceptBetweenSteps,
+        Confirm = chains.Confirm,
+        Reject = chains.Reject,
+        WriteProjectFile = shell.WriteProjectFile,
+        PieceEvents = () => shell.PieceEvents,
+        Now = () => DateTimeOffset.UtcNow,
+        CardOfPiece = (project, slug) => shell.ProjectReadingOf(project)?.File?.Workstreams
+            .LastOrDefault(row => string.Equals(row.Slug, slug, StringComparison.OrdinalIgnoreCase))?.Workstream,
+        LogFor = shell.LogFor,
+        Deliver = shell.Deliver,
+        ChecksSummaryOf = shell.ChecksSummaryOf,
+        CheckStepOf = key => shell.Board.Card(key) is { } card ? shell.CheckStepOf(card.Workstream) : null,
+        ChecksConverged = key => shell.Board.Card(key) is { } card && shell.CheckStepOf(card.Workstream) is { } step
+                                 && shell.CheckRecords.Of(step.RecordsFolder).Read().IsConverged,
+        MemberOf = shell.MemberOf,
+        ReadingOf = shell.ProjectReadingOf,
+    };
 
     private static void NotAQuestion(ShellViewModel shell, string key)
     {

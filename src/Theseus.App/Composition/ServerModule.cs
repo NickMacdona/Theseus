@@ -152,7 +152,11 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         {
             CheckTools = checkTools,
             ChecksSummaryOf = shell.ChecksSummaryOf,
-            Reported = key => checks.Asked(key, onlyIfNeverChecked: true),
+            Reported = key =>
+            {
+                checks.Asked(key, onlyIfNeverChecked: true);
+                dispatcher.BeginInvoke(() => shell.Reports?.Reported(key));
+            },
         };
     }
 }

@@ -56,6 +56,7 @@ public partial class SpecWindow : Window
         SourceInitialized += (_, _) => Restore();
         Activated += (_, _) => _model.Refresh();
         Closing += OnClosing;
+        AddHandler(System.Windows.Controls.ScrollViewer.ScrollChangedEvent, new System.Windows.Controls.ScrollChangedEventHandler(OnScrolled));
 
         // The keyboard starts in the spec, so the arrow keys scroll what is being read (W43).
         Loaded += (_, _) => (_model.IsSource ? (UIElement)SourceView : PreviewView).Focus();
@@ -147,7 +148,7 @@ public partial class SpecWindow : Window
         _previewFrom = null;
         Title = _model.Title;
         SourceView.Text = _model.Text;
-        PreviewView.Document = MarkdownRenderer.Render(_model.Text);
+        PreviewView.Document = MarkdownRenderer.Render(MarkdownParser.Blocks(_model.Text));
     }
 
     private void ShowMode()
@@ -244,6 +245,20 @@ public partial class SpecWindow : Window
             e.Handled = true;
         }
     }
+
+    // The end of what is shown has been in view: the drawn spec's or its Markdown's, whichever view scrolled.
+    private void OnScrolled(object sender, System.Windows.Controls.ScrollChangedEventArgs e)
+    {
+        if (e.OriginalSource is System.Windows.Controls.ScrollViewer scroller
+            && (IsWithin(scroller, PreviewView) || IsWithin(scroller, SourceView))
+            && scroller.VerticalOffset + scroller.ViewportHeight >= scroller.ExtentHeight - 1)
+        {
+            _model.HasReadToEnd = true;
+        }
+    }
+
+    private static bool IsWithin(DependencyObject inner, DependencyObject outer) =>
+        inner == outer || (inner is System.Windows.Media.Visual visual && visual.IsDescendantOf(outer));
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 }

@@ -324,7 +324,8 @@ public sealed partial class ShellViewModel
         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
 
-    private void OpenFile(string path)
+    /// <summary>Opens a file in its editor, saying so on the board when it cannot.</summary>
+    public void OpenFile(string path)
     {
         try
         {

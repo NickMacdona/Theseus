@@ -856,12 +856,13 @@
             </StackPanel>
         </DataTemplate>
 
-        <!-- One criterion, ticked or not as project.md has it, and on whom it waits: in Properties and under its objective. -->
+        <!-- One criterion, ticked or not as project.md has it, and on whom it waits: in Properties and under its objective.
+             Its box is drawn, never pressed: a criterion is ticked by accepting the report that delivered it. -->
         <DataTemplate x:Key="CriterionLine" DataType="{x:Type vm:CriterionViewModel}">
             <DockPanel Margin="0,0,0,4">
-                <Button x:Name="Tick" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,0,8,0" Style="{StaticResource ToolIcon}"
-                        FontSize="16" Content="{Binding TickGlyph}" Command="{Binding ToggleCommand}" ToolTip="{Binding ToolTip}"
-                        AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding ToolTip}" />
+                <TextBlock x:Name="Tick" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,8,0" FontFamily="{DynamicResource SymbolThemeFontFamily}"
+                           FontSize="16" Text="{Binding TickGlyph}" ToolTip="{Binding ToolTip}"
+                           AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding ToolTip}" />
                 <StackPanel VerticalAlignment="Center">
                     <TextBox Style="{StaticResource ReadText}" Text="{Binding Text, Mode=OneWay}" FontSize="14" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />

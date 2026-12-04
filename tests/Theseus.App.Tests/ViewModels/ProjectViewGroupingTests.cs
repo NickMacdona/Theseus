@@ -269,7 +269,7 @@ public class ProjectViewGroupingTests
     }
 
     [Test]
-    public void AnObjectiveHeading_FillsPropertiesWithItsObjective_ItsCriteriaToTick_AndEditObjective()
+    public void AnObjectiveHeading_FillsPropertiesWithItsObjective_ItsCriteriaAsTheFileHasThem_AndEditObjective()
     {
         ProjectViewModel view = Objectives(_views.Theseus());
         ObjectiveHeadingViewModel heading = Objective(view, "1.1");
@@ -286,11 +286,9 @@ public class ProjectViewGroupingTests
         }));
         Assert.That(pane.Criteria.Select(criterion => (criterion.TickGlyph, criterion.Text)), Is.EqualTo(new[] { ("\uE739", "A criterion.") }));
 
-        pane.Criteria.Single().ToggleCommand!.Execute(null);
         pane.EditObjectiveCommand!.Execute(null);
 
-        int line = heading.Objective!.Criteria.Single().Line;
-        Assert.That(_views.Edited, Is.EqualTo(new[] { $"Tick:{line}:True", "Edit:1.1" }));
+        Assert.That(_views.Edited, Is.EqualTo(new[] { "Edit:1.1" }));
     }
 
     [Test]
@@ -403,40 +401,6 @@ public class ProjectViewGroupingTests
     }
 
     private string ProjectText => File.ReadAllText(Path.Combine(_folder.Home(TheseusProject), ProjectFile.FileName));
-
-    [Test]
-    public void ATick_AfterALineWasAddedAboveSinceTheViewWasDrawn_StillChangesTheRightCriterion()
-    {
-        List<string> notices = new List<string>();
-        ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices)));
-        ObjectiveHeadingViewModel heading = Objective(view, "1.0");
-        string prose = ProjectText.Replace("## Phase 0:", "A line of prose the owner added.\n\n## Phase 0:", StringComparison.Ordinal);
-        File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectFile.FileName), prose);
-
-        heading.Criteria.Single().ToggleCommand!.Execute(null);
-
-        ProjectFile file = Read(_folder, TheseusProject).File!;
-        Assert.That(file.Objectives.Single(objective => objective.Number == "1.0").Criteria.Single().IsTicked, Is.True);
-        Assert.That(file.Objectives.Where(objective => objective.Number != "1.0").SelectMany(objective => objective.Criteria),
-            Has.None.Matches<ProjectCriterion>(criterion => criterion.IsTicked), "no other criterion changed");
-        Assert.That((notices.Single(), Redraws), Is.EqualTo(($"Ticked a criterion of {TheseusProject}.", 0)));
-    }
-
-    [Test]
-    public void ATick_OnACriterionTheFileNoLongerHasAsShown_IsRefused_AndTheViewIsDrawnAgain()
-    {
-        List<string> notices = new List<string>();
-        ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices)));
-        string changed = ProjectText.Replace("### Objective 1.0: A verifier card\n- [ ] A criterion.",
-            "### Objective 1.0: A verifier card\n- [ ] A criterion, reworded.", StringComparison.Ordinal);
-        File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectFile.FileName), changed);
-
-        Objective(view, "1.0").Criteria.Single().ToggleCommand!.Execute(null);
-
-        Assert.That(ProjectText, Is.EqualTo(changed), "nothing written");
-        Assert.That(notices.Single(), Does.Contain("criterion 1 of objective 1.0 no longer reads \"A criterion.\""));
-        Assert.That(Redraws, Is.EqualTo(1));
-    }
 
     [Test]
     public void EditObjective_OnAnObjectiveRenumberedSinceTheViewWasDrawn_IsRefused_AndTheViewIsDrawnAgain()

@@ -16,9 +16,11 @@ public static class MarkdownRenderer
     /// <summary>The monospace face for code.</summary>
     public static readonly FontFamily Mono = new("Cascadia Mono, Consolas, Courier New");
 
-    /// <summary>A document of the text's blocks.</summary>
-    public static FlowDocument Render(string? text)
+    /// <summary>A document of blocks <see cref="MarkdownParser.Blocks"/> parsed, which a window may do off its own thread.</summary>
+    public static FlowDocument Render(IReadOnlyList<MarkdownBlock> blocks)
     {
+        ArgumentNullException.ThrowIfNull(blocks);
+
         FlowDocument document = new FlowDocument
         {
             PagePadding = new Thickness(4),
@@ -32,7 +34,7 @@ public static class MarkdownRenderer
         MarkdownBlockKind? listKind = (MarkdownBlockKind?)null;
         int listDepth = -1;
 
-        foreach (MarkdownBlock block in MarkdownParser.Blocks(text))
+        foreach (MarkdownBlock block in blocks)
         {
             bool isItem = block.Kind is MarkdownBlockKind.Bullet or MarkdownBlockKind.Numbered or MarkdownBlockKind.Task;
 

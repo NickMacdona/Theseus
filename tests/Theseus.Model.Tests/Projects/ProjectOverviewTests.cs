@@ -135,17 +135,27 @@ public class ProjectOverviewTests
     }
 
     [Test]
-    public void AReportWaitingForConfirmation_AndAPendingProposal_WaitForYou()
+    public void AnObjectivesFinishedReport_AndAPendingProposal_WaitForYou()
     {
-        List<Link> links = BymLinks().Select(link => link.Kind == LinkKind.ReportsBack && link.From == "w2"
-            ? link with { LatestReport = new LinkReport(DateTimeOffset.UnixEpoch, "s", "report.md", "done", null) }
-            : link).ToList();
+        List<Link> links = BymLinks().Select(link => link.Kind != LinkKind.ReportsBack ? link
+            : link.From == "w2" ? link with { LatestReport = new LinkReport(DateTimeOffset.UnixEpoch, "s", "report.md", "done", null) }
+            : link with { SatisfiedUtc = link.SatisfiedUtc ?? DateTimeOffset.UnixEpoch }).ToList();
         WorkstreamProposal proposal = new WorkstreamProposal("p1", ProposalStatus.Pending, SpecCard, "s",
             new ProposalRequest("A follow-up", "brief.md", false, null, "done", [], null), [], DateTimeOffset.UnixEpoch);
         IReadOnlyList<WaitItem> waits = Bym(links, [proposal]).Waits;
 
         Assert.That(waits.Single(wait => wait.Kind == WaitKind.ConfirmReport).Text, Does.StartWith("Config P5 refusal reported back"));
         Assert.That(waits.Single(wait => wait.Kind == WaitKind.Proposal).Text, Does.Contain("proposes a new piece of work, A follow-up"));
+    }
+
+    [Test]
+    public void AReportBetweenAnObjectivesSteps_WaitsForNobody()
+    {
+        List<Link> links = BymLinks().Select(link => link.Kind == LinkKind.ReportsBack && link.From == "w2"
+            ? link with { LatestReport = new LinkReport(DateTimeOffset.UnixEpoch, "s", "report.md", "done", null) }
+            : link).ToList();
+
+        Assert.That(Bym(links).Waits.Where(wait => wait.Kind == WaitKind.ConfirmReport), Is.Empty);
     }
 
     [Test]

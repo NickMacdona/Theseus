@@ -24,9 +24,22 @@ right-click menu, which creates the next workstream already linked.
 The chain button on the toolbar opens the Chains panel. It shows:
 
 - **Proposed**: new workstreams that sessions have proposed, waiting for you.
-- **Needs you**: reports waiting for you to confirm, and links waiting on a document.
+- **Needs you**: reports waiting for you to read and accept, and links waiting on a document.
 - **Ready**: cards whose inputs have arrived and can start.
 - The whole tree of linked cards.
+
+## Reading a report
+
+**Read the report…** opens the report in its own window, drawn as formatted text, with its path and, for an objective's
+finished report, each step's review and test results above it. **Accept** stays disabled until you have scrolled to the
+end. **Send back…** asks for your reason, which is required: it becomes the card's next instruction, a running session is
+told with its next turn, a stopped card is started with it unless you paused or held it, the card shows
+**Sent back: <reason>** until it reports again, and the send-back is in `events`.
+
+In a project you are asked only at two gates: a step's spec, and an objective's finished report, the last of its steps
+to report. A report between an objective's steps is accepted by Theseus once that step's review and tests agree, and its
+window says so instead of offering Accept. Accepting the finished report ticks the criteria its **Delivers** line names
+and marks the objective Done.
 
 ## What a session can do
 

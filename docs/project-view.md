@@ -107,9 +107,11 @@ instead, the session reports it, and the box shows **You accepted this in <card>
 on the board accepts it. **Properties** shows the record: the version, when, by whom, and how ("on the board", or "said in
 <card>'s tab, confirmed on the board").
 The window follows its file: a spec changed on disk is drawn again and says so, and one changed since it was drawn is
-drawn again before it can be accepted. **Reject…** beside Accept asks what to change, optionally, then sends the version on
-screen back with your note: a running session is told with its next turn, a stopped card when it next starts, and
-nothing is started. The gate waits for its next version; **Don't reject** puts the note away. A bug's
+drawn again before it can be accepted. **Accept spec…** stays disabled until you have scrolled to the end of the version
+on screen; the foot says so. **Send back…** beside Accept asks for your reason, which is required, then sends the version
+on screen back with it: the reason is the card's next instruction, a running session is told with its next turn, and a
+stopped card is started with it unless you paused or held it. The card shows **Sent back: <reason>** until it reports
+again, and the send-back is in `events`. The gate waits for its next version; **Don't send it back** puts the reason away. A bug's
 rule has the same window and buttons. **Open in editor** opens the file itself; **Close** or **Esc** closes the window.
 
 A session in a project creates a new workstream naming the objective it serves, its records folder, its branch and its
@@ -154,7 +156,7 @@ tag with the date, and one beginning **Rework of &lt;what&gt;** a **Rework** tag
 between boxes, so a box says what lines would: **← handed on from …**, **→ handed on to …**, and,
 where the same workstream moved on to another objective, **┈ worked on after …** and **┈ then worked on …**.
 
-Click an objective heading to show it in Properties: its pieces of work, its criteria to tick with ☐ or ☑, and **Rename
+Click an objective heading to show it in Properties: its pieces of work, its criteria with ☐ or ☑, and **Rename
 objective…**, which changes its title. Click a phase heading to see its exit gate and objectives, with **Add objective…**, which adds one at the
 end of that phase. Sessions add work where it belongs instead: after the objective it follows, with the rest of the
 phase renumbered and the move recorded in the Decisions table. Right-click a heading, or press Shift+F10 or the Menu key on it, for the same.
@@ -175,8 +177,8 @@ holdout folder…**.
 Click a box's name or status line to select the piece of work, or a stage to select the stage; from the keyboard, Tab
 to a box's name or a stage and press Enter. The pane on the right shows its state in words, where its records are, its
 workstream, its links with their state, and what you can do. For a piece of work in an objective, the pane also lists
-the objective's criteria: click the ☐ or ☑ beside a criterion to tick or untick it in the project's file, and
-**Rename objective…** to change the objective's title. Its criteria's wording is edited in project.md itself.
+the objective's criteria, ☑ met and ☐ not yet. A tick cannot be clicked: a criterion is ticked when you accept the
+report that delivers it, and hovering says so. **Rename objective…** changes the objective's title. Its criteria's wording is edited in project.md itself.
 
 Drag the splitter to resize the pane, or double-click it to put it back to its first width. The width is kept across
 restarts and for every project.

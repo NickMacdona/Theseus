@@ -4,7 +4,8 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// The spec window (1.1e AC 24a): a spec drawn as read, Preview or Source, with Accept spec… at its foot. Accept always
-/// accepts the version on screen: a spec changed since it was drawn says so and is drawn again first.
+/// accepts the version on screen: a spec changed since it was drawn says so and is drawn again first. Accept waits until
+/// the user has had the end of the version on screen in view; Send back… needs his reason.
 /// </summary>
 public sealed class SpecWindowViewModel : ObservableObject
 {
@@ -12,7 +13,8 @@ public sealed class SpecWindowViewModel : ObservableObject
     private readonly Func<SpecAtGate, string?> _whyNotAccept;
     private readonly Func<SpecAtGate, bool> _accept;
     private readonly Action<SpecAtGate> _openInEditor;
-    private readonly Func<SpecAtGate, string?, string>? _reject;
+    private readonly Func<SpecAtGate, string, string>? _reject;
+    private bool _hasReadToEnd;
     private bool _isRejecting;
     private string _note = string.Empty;
     private string? _rejectedVersion;
@@ -27,10 +29,10 @@ public sealed class SpecWindowViewModel : ObservableObject
     /// <param name="whyNotAccept">Why Accept cannot run for a version, or null when it can.</param>
     /// <param name="accept">Accepts a version after its confirmation; whether it was accepted.</param>
     /// <param name="openInEditor">Opens its file in the editor.</param>
-    /// <param name="reject">Rejects a version with the owner's note, or none; what was done, for the window's notice. Null
-    /// leaves the window without Reject….</param>
+    /// <param name="reject">Sends a version back with the user's reason; what was done, for the window's notice. Null
+    /// leaves the window without Send back….</param>
     public SpecWindowViewModel(SpecAtGate spec, Func<SpecAtGate, SpecAtGate?> readAgain, Func<SpecAtGate, string?> whyNotAccept,
-        Func<SpecAtGate, bool> accept, Action<SpecAtGate> openInEditor, Func<SpecAtGate, string?, string>? reject = null)
+        Func<SpecAtGate, bool> accept, Action<SpecAtGate> openInEditor, Func<SpecAtGate, string, string>? reject = null)
     {
         _shown = spec ?? throw new ArgumentNullException(nameof(spec));
         _readAgain = readAgain;
@@ -40,9 +42,9 @@ public sealed class SpecWindowViewModel : ObservableObject
         _reject = reject;
         PreviewCommand = new Command(_ => IsSource = false);
         SourceCommand = new Command(_ => IsSource = true);
-        AcceptCommand = new Command(_ => Accept(), _ => CanAccept && !_isRejecting, this);
+        AcceptCommand = new Command(_ => Accept(), _ => CanAccept && _hasReadToEnd && !_isRejecting, this);
         AskRejectCommand = new Command(_ => IsRejecting = true, _ => CanReject && !_isRejecting, this);
-        RejectCommand = new Command(_ => Reject(), _ => _isRejecting && CanReject, this);
+        RejectCommand = new Command(_ => Reject(), _ => _isRejecting && CanReject && !string.IsNullOrWhiteSpace(_note), this);
         CancelRejectCommand = new Command(_ =>
         {
             IsRejecting = false;
@@ -90,6 +92,22 @@ public sealed class SpecWindowViewModel : ObservableObject
         private set => Set(ref _notice, value);
     }
 
+    /// <summary>Whether the user has had the end of the version on screen in view; one that fits counts once shown.</summary>
+    public bool HasReadToEnd
+    {
+        get => _hasReadToEnd;
+        set
+        {
+            if (Set(ref _hasReadToEnd, _hasReadToEnd || value))
+            {
+                Raise(nameof(FootLine));
+            }
+        }
+    }
+
+    /// <summary>The line at the foot while Accept waits for the end to be read; empty otherwise.</summary>
+    public string FootLine => CanAccept && !_hasReadToEnd ? "Scroll to the end to accept" : string.Empty;
+
     /// <summary>Whether Accept spec… can run for the version on screen.</summary>
     public bool CanAccept => WhyNot is null;
 
@@ -115,45 +133,45 @@ public sealed class SpecWindowViewModel : ObservableObject
     /// <summary>Opens its file in the editor.</summary>
     public Command OpenInEditorCommand { get; }
 
-    /// <summary>Reject…: shows the note and the button that rejects (board-small-changes item 4).</summary>
+    /// <summary>Send back…: shows the reason box and the button that sends it back.</summary>
     public Command AskRejectCommand { get; }
 
-    /// <summary>Rejects the version on screen with the note.</summary>
+    /// <summary>Sends the version on screen back with the reason.</summary>
     public Command RejectCommand { get; }
 
-    /// <summary>Puts the note away without rejecting.</summary>
+    /// <summary>Puts the reason box away without sending it back.</summary>
     public Command CancelRejectCommand { get; }
 
     /// <summary>
-    /// Whether Reject… can run: the version on screen can still be decided and was not rejected already, so its session is
-    /// told once.
+    /// Whether Send back… can run: the version on screen can still be decided and was not sent back already, so its session
+    /// is told once.
     /// </summary>
     public bool CanReject => _reject is not null && WhyNot is null && !IsRejectedOnScreen;
 
     private bool IsRejectedOnScreen => string.Equals(_rejectedVersion, _shown.ContentHash, StringComparison.Ordinal);
 
-    /// <summary>Whether the window has Reject… at all.</summary>
+    /// <summary>Whether the window has Send back… at all.</summary>
     public bool HasReject => _reject is not null;
 
-    /// <summary>Whether Reject… was pressed, so the note shows.</summary>
+    /// <summary>Whether Send back… was pressed, so the reason box shows.</summary>
     public bool IsRejecting
     {
         get => _isRejecting;
         private set => Set(ref _isRejecting, value);
     }
 
-    /// <summary>Why the owner rejects it, told to its session; optional.</summary>
+    /// <summary>Why the user sends it back, given to its card as its next instruction; required.</summary>
     public string Note
     {
         get => _note;
         set => Set(ref _note, value ?? string.Empty);
     }
 
-    /// <summary>Reject…'s tooltip: why it cannot run, or what it does.</summary>
+    /// <summary>Send back…'s tooltip: why it cannot run, or what it does.</summary>
     public string RejectToolTip => WhyNot
         ?? (IsRejectedOnScreen
-            ? $"Version {_shown.ShortVersion} was rejected; its session is told to write a new one"
-            : $"Send the {Noun.ToLowerInvariant()} back to its session to be written again, with a note; asks for the note first. Nothing is started");
+            ? $"Version {_shown.ShortVersion} was sent back; its card is told to write a new one"
+            : $"Send the {Noun.ToLowerInvariant()} back to its card with your reason, which it is given as its next instruction");
 
     /// <summary>Raised when the text on screen has changed, so the window draws it again.</summary>
     public event EventHandler? Redrawn;
@@ -226,12 +244,11 @@ public sealed class SpecWindowViewModel : ObservableObject
             return;
         }
 
-        string? note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim();
-        string told = _reject(_shown, note);
+        string told = _reject(_shown, _note.Trim());
         _rejectedVersion = _shown.ContentHash;
         IsRejecting = false;
         Note = string.Empty;
-        Notice = $"Rejected version {_shown.ShortVersion}. {told}";
+        Notice = $"Sent back version {_shown.ShortVersion}. {told}";
         RaiseState();
     }
 
@@ -265,6 +282,8 @@ public sealed class SpecWindowViewModel : ObservableObject
     private void Draw(SpecAtGate spec)
     {
         _shown = spec;
+        _hasReadToEnd = false;
+        Raise(nameof(HasReadToEnd));
         Raise(nameof(Shown));
         Raise(nameof(Title));
         Raise(nameof(Text));
@@ -275,6 +294,7 @@ public sealed class SpecWindowViewModel : ObservableObject
     private void RaiseState()
     {
         Raise(nameof(CanAccept));
+        Raise(nameof(FootLine));
         Raise(nameof(AcceptToolTip));
         Raise(nameof(CanReject));
         Raise(nameof(RejectToolTip));

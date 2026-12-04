@@ -3,6 +3,7 @@ using System.Windows;
 using Theseus.App.Controls;
 using Theseus.App.Markdown;
 using Theseus.App.ViewModels;
+using Theseus.Model.Markdown;
 
 namespace Theseus.App;
 
@@ -32,5 +33,5 @@ public partial class RecordsWindow : Window
         }
     }
 
-    private void Draw() => Preview.Document = MarkdownRenderer.Render(_model.Text);
+    private void Draw() => Preview.Document = MarkdownRenderer.Render(MarkdownParser.Blocks(_model.Text));
 }

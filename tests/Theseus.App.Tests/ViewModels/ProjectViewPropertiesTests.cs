@@ -174,34 +174,33 @@ public class ProjectViewPropertiesTests
     }
 
     [Test]
-    public void TheObjectiveSection_TicksCriteriaInTheFile_AndEditsTheObjective()
+    public void TheObjectiveSection_ShowsCriteriaAsTheFileHasThem_AndEditsTheObjective()
     {
         ProjectViewModel view = _views.Theseus();
         PieceNodeViewModel box = Box(view, "project-view");
         PropertiesViewModel pane = Selected(view, box);
-        int line = box.Objective!.Criteria.Single().Line;
 
         Assert.That(pane.ObjectiveHeading, Is.EqualTo("Objective 1.1: Checks shown on cards"));
         Assert.That(pane.Criteria.Select(criterion => (criterion.Text, criterion.TickGlyph)), Is.EqualTo(new[] { ("A criterion.", "\uE739") }));
 
-        pane.Criteria.Single().ToggleCommand!.Execute(null);
         pane.EditObjectiveCommand!.Execute(null);
 
-        Assert.That(_views.Edited, Is.EqualTo(new[] { $"Tick:{line}:True", "Edit:1.1" }));
+        Assert.That(_views.Edited, Is.EqualTo(new[] { "Edit:1.1" }));
     }
 
     [Test]
-    public void ATickedCriterion_ShowsItsTickAsAGlyph_AndUnticks()
+    public void ATickedCriterion_ShowsItsTickAsAGlyph_AndCannotBeClicked()
     {
         string path = WriteTheseus(_folder).Folder + "\\project.md";
         File.WriteAllText(path, File.ReadAllText(path).Replace("- [ ] A criterion.", "- [x] A criterion.", StringComparison.Ordinal));
         ProjectViewModel view = _views.Of(Read(_folder, TheseusProject), [Card(Git22, SessionLifecycle.Idle)]);
         CriterionViewModel criterion = Selected(view, Box(view, "stop-timing")).Criteria.Single();
 
-        criterion.ToggleCommand!.Execute(null);
-
         Assert.That(criterion.TickGlyph, Is.EqualTo("\uE73A"), "the icon font's ticked box (W25)");
-        Assert.That(_views.Edited.Single(), Does.EndWith(":False"));
+        Assert.That(criterion.AccessibleName, Is.EqualTo("Met: A criterion."));
+        Assert.That(typeof(CriterionViewModel).GetProperties()
+                .Where(property => typeof(System.Windows.Input.ICommand).IsAssignableFrom(property.PropertyType)),
+            Is.Empty, "a criterion is ticked only by accepting the report that delivered it");
     }
 
     [Test]

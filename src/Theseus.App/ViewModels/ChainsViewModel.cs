@@ -335,6 +335,15 @@ public sealed class ChainsViewModel : ObservableObject
     /// <summary>Told when the owner confirms a report, after the link is satisfied (verifier-card AC 13).</summary>
     public Action<Link>? ReportConfirmed { get; set; }
 
+    /// <summary>Opens a link's report in the Report window, where it is accepted or sent back.</summary>
+    public Action<string>? OpenReport { get; set; }
+
+    /// <summary>Whether the user accepts a link's report; a report Theseus accepts between steps is not listed for him.</summary>
+    public Func<Link, bool>? IsOwnersToAccept { get; set; }
+
+    /// <summary>What a card shows until it reports again after being sent back, or null.</summary>
+    public Func<string, string?>? SentBackOf { get; set; }
+
     /// <summary>Whether no card has a link yet, so the tab explains how to make one.</summary>
     public bool HasNoChains => Roots.Count == 0;
 
@@ -562,7 +571,7 @@ public sealed class ChainsViewModel : ObservableObject
 
         foreach (WorkstreamCardViewModel card in cards)
         {
-            card.Links = LinkLine.For(card.Key, _status);
+            card.Links = WithSentBack(card.Key, LinkLine.For(card.Key, _status));
         }
 
         List<WorkstreamCardViewModel> rows = cards.Where(card => _status.For(card.Key).Count > 0).ToList();
@@ -639,6 +648,7 @@ public sealed class ChainsViewModel : ObservableObject
         List<(Link Link, LinkState State, bool SetAside)> rows = _status.Links
             .Select(link => (Link: link, State: _status.StateOf(link)))
             .Where(item => item.State is LinkState.Reported or LinkState.ReportLost)
+            .Where(item => item.State != LinkState.Reported || IsOwnersToAccept?.Invoke(item.Link) != false)
             .Select(item => (item.Link, item.State,
                 SetAside: item.Link.LatestReport is { } report && _setAside.TryGetValue(item.Link.Id, out DateTimeOffset at) && at == report.AtUtc))
             .OrderBy(item => item.SetAside)
@@ -662,7 +672,7 @@ public sealed class ChainsViewModel : ObservableObject
             NeedsYou.Add(new NeedsYouRowViewModel(link, state, $"{Title(link.From)} → {Title(link.To)}",
                 Detail(link, state, writer), writer?.ColorHex ?? "#808080",
                 writer is null ? null : Theseus.Model.Stopping.HandoffPath.For(writer.Workstream),
-                setAside, Confirm, Satisfy, SetAside, Reject));
+                setAside, Read, Satisfy, SetAside));
         }
 
         CountWaiting();
@@ -1000,7 +1010,7 @@ public sealed class ChainsViewModel : ObservableObject
                 bool here = string.Equals(link.From, key, StringComparison.OrdinalIgnoreCase);
                 string other = here ? link.To : link.From;
                 RelatedLinkViewModel row = new RelatedLinkViewModel(link, Describe(key, link), _status.StateOf(link), Satisfy, Remove,
-                    other, Title(other), new Command(_ => _showCard(other)), Confirm);
+                    other, Title(other), new Command(_ => _showCard(other)), Read);
 
                 ObservableCollection<RelatedLinkViewModel> group = (link.Kind, here) switch
                 {
@@ -1061,7 +1071,8 @@ public sealed class ChainsViewModel : ObservableObject
     /// <summary>Puts a link back exactly as it was, for Undo of Clear up verifiers….</summary>
     public string? Restore(Link before) => Changed(_book.Restore(before));
 
-    private string? Confirm(string id)
+    /// <summary>Accepts a link's report as the user, from the Report window; why not, or null.</summary>
+    public string? Confirm(string id)
     {
         Link? link = _book.All.FirstOrDefault(each => string.Equals(each.Id, id, StringComparison.Ordinal));
         string? refusal = Changed(_book.Confirm(id));
@@ -1073,6 +1084,27 @@ public sealed class ChainsViewModel : ObservableObject
 
         return refusal;
     }
+
+    /// <summary>Accepts a report between steps on the user's behalf, as the gate rule allows; why not, or null.</summary>
+    public string? AcceptBetweenSteps(string id)
+    {
+        Link? link = _book.All.FirstOrDefault(each => string.Equals(each.Id, id, StringComparison.Ordinal));
+        string? refusal = Changed(_book.AcceptBetweenSteps(id));
+
+        if (refusal is null && link is not null)
+        {
+            ReportConfirmed?.Invoke(link);
+        }
+
+        return refusal;
+    }
+
+    private void Read(string id) => OpenReport?.Invoke(id);
+
+    private LinkLineText WithSentBack(string key, LinkLineText line) =>
+        SentBackOf?.Invoke(key) is { } sent
+            ? line with { Text = line.Text.Length == 0 ? sent : $"{sent} · {line.Text}" }
+            : line;
 
     private static string Mark(LinkState state) => state switch
     {

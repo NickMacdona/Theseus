@@ -1201,14 +1201,13 @@ public sealed partial class ShellViewModel
     private void AddObjective(string project, int phase) => EditsOf(project).AddObjective?.Invoke(phase);
 
     /// <summary>
-    /// The project view's edits on a project's file: ticks, Rename objective… and Add objective…, each asking as it must and
+    /// The project view's edits on a project's file: Rename objective… and Add objective…, each asking as it must and
     /// written by <see cref="EditProject"/>.
     /// </summary>
     private ProjectViewEdits EditsOf(string project) =>
         ProjectViewFileEdits.For(project, EditProject, () => AskObjective?.Invoke(),
             (title, prompt, current) => AskText?.Invoke(title, prompt, current),
-            () => WireProjectChoices(),
-            (objective, index, ticked) => PieceEvents?.Criterion(project, objective, index, ticked, byCard: null));
+            () => WireProjectChoices());
 
     /// <summary>
     /// Reads the projects in the projects folder; the cards they name are put in them when the read lands. With no folder
@@ -1674,7 +1673,7 @@ public sealed partial class ShellViewModel
                 ReportOpened = _stores.ReportsOpened.HasOpened,
                 OpenReport = (link, at, document) =>
                 {
-                    OpenFile(document);
+                    (Reports is { } reports ? reports.Open : (Action<string>)(_ => OpenFile(document)))(link);
                     _stores.ReportsOpened.Open(link, at);
                     Refresh();
                 },
@@ -2040,32 +2039,13 @@ public sealed partial class ShellViewModel
             }
         }, RejectSpec);
 
-    /// <summary>
-    /// Reject… in the spec window (board-small-changes item 4): nothing is recorded as decided, so the gate still waits, and the
-    /// card is told so it writes a new version: a running one with its next turn, a stopped one through events() once it is
-    /// started. Nothing is started (R3). What was done, for the window.
-    /// </summary>
-    private string RejectSpec(SpecAtGate spec, string? note)
+    /// <summary>Send back… in the spec window: the gate still waits, and the card is given the reason as its next instruction.</summary>
+    private string RejectSpec(SpecAtGate spec, string reason)
     {
-        WorkstreamCardViewModel? card = CardOfPiece(spec.Project, spec.Slug);
-        string text = RejectedTell.Text(spec, note);
-        TheseusLog.Information("Rejected the {Noun} of {Slug} in {Project}, version {Version}", spec.IsRule ? "rule" : "spec", spec.Slug,
+        TheseusLog.Information("Sent back the {Noun} of {Slug} in {Project}, version {Version}", spec.IsRule ? "rule" : "spec", spec.Slug,
             spec.Project, spec.ContentHash);
-        string told;
-
-        if (card is null)
-        {
-            told = "No card works it, so no session was told.";
-        }
-        else
-        {
-            // Never started: only Accept's question, which says so, may start a card (R3).
-            told = Tell(card, text)
-                ? $"{card.Title} is told with its next turn."
-                : $"{card.Title} has no session; it is told when it next starts and asks what it missed.";
-        }
-
-        Notice = $"Rejected the {(spec.IsRule ? "rule" : "spec")} of {spec.Slug}, version {spec.ShortVersion}. {told}";
+        string told = Reports?.SendBackSpec(spec, reason) ?? "Theseus is not sending work back just now.";
+        Notice = $"Sent back the {(spec.IsRule ? "rule" : "spec")} of {spec.Slug}, version {spec.ShortVersion}. {told}";
 
         return told;
     }

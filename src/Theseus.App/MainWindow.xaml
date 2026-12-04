@@ -2746,9 +2746,8 @@
                         </StackPanel>
 
                         <!--
-                            Reports waiting for Nigel, and reports lost. A report satisfies nothing on its
-                            own: Confirm is one press for a done or go verdict, and any other opens the
-                            reason box with the verdict in it. Not yet moves the row to the bottom.
+                            Reports waiting for the user, and reports lost. A report opens in the Report window,
+                            where it is accepted or sent back. Not yet moves the row to the bottom.
                         -->
                         <StackPanel Visibility="{Binding Chains.NeedsYou.Count, Converter={StaticResource CountToVisibility}}">
                             <TextBlock Text="Needs you" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />
@@ -2769,12 +2768,9 @@
                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                 <WrapPanel Margin="0,8,0,0"
                                                            Visibility="{Binding IsAskingReason, Converter={StaticResource NotBoolToVisibility}}">
-                                                    <Button Style="{StaticResource CommandButton}" Content="Open report" FontSize="12" Margin="0,0,8,0"
+                                                    <Button Style="{StaticResource CommandButton}" Content="Read the report…" FontSize="12" Margin="0,0,8,0"
+                                                            ToolTip="Opens the report. Accept it once you have read to its end, or send it back with your reason."
                                                             Command="{Binding OpenReportCommand}"
-                                                            Visibility="{Binding IsReported, Converter={StaticResource BoolToVisibility}}" />
-                                                    <Button Style="{StaticResource CommandButton}" Content="Confirm report…" FontSize="12" Margin="0,0,8,0"
-                                                            ToolTip="Accept the report, which satisfies the link."
-                                                            Command="{Binding ConfirmCommand}"
                                                             Visibility="{Binding IsReported, Converter={StaticResource BoolToVisibility}}" />
                                                     <Button Style="{StaticResource CommandButton}" Content="Not yet" FontSize="12" Margin="0,0,8,0"
                                                             ToolTip="Leave it reported and move it below the others. It stays unconfirmed."
@@ -2784,10 +2780,6 @@
                                                     <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" FontSize="12" Text="{Binding SetAsideText, Mode=OneWay}" Margin="0,0,8,0"
                                                                VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                                Visibility="{Binding SetAsideText, Converter={StaticResource NotEmptyToVisibility}}" />
-                                                    <Button Style="{StaticResource CommandButton}" Content="Reject…" FontSize="12" Margin="0,0,8,0"
-                                                            ToolTip="Say why, then the report never satisfies the link and leaves this list; a new report can still be confirmed."
-                                                            Command="{Binding AskRejectCommand}"
-                                                            Visibility="{Binding IsReported, Converter={StaticResource BoolToVisibility}}" />
                                                     <Button Style="{StaticResource CommandButton}" Content="Open handoff" FontSize="12" Margin="0,0,8,0"
                                                             Command="{Binding OpenHandoffCommand}"
                                                             Visibility="{Binding IsLost, Converter={StaticResource BoolToVisibility}}" />
@@ -2804,11 +2796,7 @@
                                                              Margin="0,4,0,4" />
                                                     <StackPanel Orientation="Horizontal">
                                                         <Button Style="{StaticResource CommandButton}" Content="Mark satisfied" FontSize="12" Margin="0,0,8,0"
-                                                                Command="{Binding SatisfyCommand}"
-                                                                Visibility="{Binding IsRejecting, Converter={StaticResource NotBoolToVisibility}}" />
-                                                        <Button Style="{StaticResource CommandButton}" Content="Reject" FontSize="12" Margin="0,0,8,0"
-                                                                Command="{Binding RejectCommand}"
-                                                                Visibility="{Binding IsRejecting, Converter={StaticResource BoolToVisibility}}" />
+                                                                Command="{Binding SatisfyCommand}" />
                                                         <Button Style="{StaticResource CommandButton}" Content="Cancel" FontSize="12"
                                                                 Command="{Binding CancelReasonCommand}" />
                                                     </StackPanel>
@@ -4206,9 +4194,9 @@
                                                                      ToolTip="Why the input is accepted. It is kept with the link." />
                                                         </StackPanel>
                                                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                            <Button Style="{StaticResource CommandButton}" Content="Confirm report…" FontSize="12" Padding="8,0" Margin="0,0,8,0"
+                                                            <Button Style="{StaticResource CommandButton}" Content="Read the report…" FontSize="12" Padding="8,0" Margin="0,0,8,0"
                                                                     Command="{Binding ConfirmReportCommand}"
-                                                                    ToolTip="Accept the report: one press for done or go, otherwise the verdict goes in the reason box."
+                                                                    ToolTip="Opens the report. Accept it once you have read to its end, or send it back with your reason."
                                                                     Visibility="{Binding CanConfirm, Converter={StaticResource BoolToVisibility}}" />
                                                             <Button Style="{StaticResource CommandButton}" Content="Mark satisfied" FontSize="12" Padding="8,0" Margin="0,0,8,0"
                                                                     Command="{Binding SatisfyCommand}"

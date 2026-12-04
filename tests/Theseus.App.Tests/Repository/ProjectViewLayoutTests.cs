@@ -424,7 +424,8 @@ public class ProjectViewLayoutTests
         Assert.That(((TextBlock)control.FindName("PropertiesHeading")).Text, Is.EqualTo("Checks shown on cards"));
         Assert.That(rows.Where(text => Grid.GetColumn(text) == 1).Select(text => text.TextWrapping), Has.All.EqualTo(TextWrapping.Wrap));
         Assert.That(((StackPanel)control.FindName("ObjectiveSection")).Visibility, Is.EqualTo(Visibility.Visible));
-        Assert.That(Descendants<Button>((ItemsControl)control.FindName("Criteria")).Single().Content, Is.EqualTo("\uE739"));
+        Assert.That(Descendants<Button>((ItemsControl)control.FindName("Criteria")), Is.Empty, "a criterion's tick cannot be clicked");
+        Assert.That(Descendants<TextBlock>((ItemsControl)control.FindName("Criteria")).Select(text => text.Text), Does.Contain("\uE739"));
     }
 
     // The width MainWindow leaves the view in a window this wide: the window's frame (about 16 px), the Live sessions

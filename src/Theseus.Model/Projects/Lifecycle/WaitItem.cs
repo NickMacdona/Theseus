@@ -33,6 +33,9 @@ public sealed record WaitItem(WaitKind Kind, string Text, IReadOnlyList<string> 
     /// <summary>The proposal it concerns, for a proposal; null otherwise.</summary>
     public string? ProposalId { get; init; }
 
+    /// <summary>The link whose report waits for the user, for a report to accept; null otherwise.</summary>
+    public Theseus.Model.Links.Link? ReportLink { get; init; }
+
     /// <summary>The start request it concerns, for a start request; null otherwise.</summary>
     public string? StartRequestId { get; init; }
 

@@ -123,6 +123,8 @@ public sealed class ProjectWaitLines
             (WaitAnswerAction.RecordAcceptance, _) when node?.Spec is { } spec => new Command(_ => _actions.AcceptSpec(spec)),
             (WaitAnswerAction.ReadAndDecide, WaitKind.Proposal) when item.ProposalId is { } proposal && _actions.WhyNot(ProjectCommand.ReviewProposal) is null =>
                 new Command(_ => _actions.ReviewProposal(proposal)),
+            (WaitAnswerAction.ReadAndDecide, WaitKind.ConfirmReport) when item.ReportLink is { LatestReport: { } report } link =>
+                Run(ProjectCommand.OpenReport, () => _actions.OpenReport(link.Id, report.AtUtc, report.Document)),
             (WaitAnswerAction.ReadAndDecide, WaitKind.ConfirmReport or WaitKind.Proposal) when card is not null =>
                 Run(ProjectCommand.OpenLinks, () => _actions.OpenLinks(card)),
             (WaitAnswerAction.LetItRun, WaitKind.ChecksStuck) when card is not null && _actions.WhyNot(ProjectCommand.UnpauseAndStart) is null =>

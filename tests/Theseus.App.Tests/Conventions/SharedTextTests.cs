@@ -6,6 +6,7 @@ using System.Windows.Media;
 using Theseus.App.Controls;
 using Theseus.App.Markdown;
 using Theseus.App.Text;
+using Theseus.Model.Markdown;
 
 namespace Theseus.Tests.Conventions;
 
@@ -30,7 +31,7 @@ public class SharedTextTests
     [Test]
     public void MarkdownIsDrawnInTheUiFontAtBody_NoWiderThanAReadingWidth_WithHeadingsOnTheRamp()
     {
-        FlowDocument document = MarkdownRenderer.Render("# One\n\n## Two\n\n### Three\n\nText.");
+        FlowDocument document = MarkdownRenderer.Render(MarkdownParser.Blocks("# One\n\n## Two\n\n### Three\n\nText."));
         double[] headings = [.. document.Blocks.OfType<Paragraph>().Take(3).Select(paragraph => paragraph.FontSize)];
 
         Assert.That((document.FontFamily.Source, document.FontSize, document.MaxPageWidth),
@@ -41,7 +42,7 @@ public class SharedTextTests
     [Test]
     public void MarkdownSpacing_IsOnTheFourGrid()
     {
-        FlowDocument document = MarkdownRenderer.Render("Text.\n\n- one\n- two\n\n> quoted\n\n```\ncode\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n---");
+        FlowDocument document = MarkdownRenderer.Render(MarkdownParser.Blocks("Text.\n\n- one\n- two\n\n> quoted\n\n```\ncode\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n---"));
         List<Thickness> spacing = [];
 
         foreach (Block block in document.Blocks)

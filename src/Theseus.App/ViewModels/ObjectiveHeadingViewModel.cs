@@ -35,7 +35,7 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
         _isOpen = isOpen;
         ToggleCommand = new Command(_ => toggle(this));
         SelectCommand = new Command(_ => select(this));
-        Criteria = Objective is { } objective ? CriterionViewModel.Of(objective, edits, ownerNames) : [];
+        Criteria = Objective is { } objective ? CriterionViewModel.Of(objective, ownerNames) : [];
         EditObjectiveCommand = Objective is { } edited && edits is not null
             ? new Command(_ => edits.EditObjective(edited))
             : null;

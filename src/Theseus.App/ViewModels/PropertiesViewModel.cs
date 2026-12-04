@@ -136,7 +136,7 @@ public sealed class PropertiesViewModel
             RecordsNone = PieceRecords.NoneText(piece),
             Buttons = [.. ButtonsOf(node, null, actions)],
             ObjectiveHeading = ObjectiveHeadingOf(node),
-            Criteria = CriteriaOf(node, edits, ownerNames),
+            Criteria = CriteriaOf(node, ownerNames),
             EditObjectiveCommand = EditOf(node, edits),
         };
     }
@@ -186,7 +186,7 @@ public sealed class PropertiesViewModel
             Links = node.LinkLines,
             Buttons = [.. ButtonsOf(node, stage, actions)],
             ObjectiveHeading = ObjectiveHeadingOf(node),
-            Criteria = CriteriaOf(node, edits, ownerNames),
+            Criteria = CriteriaOf(node, ownerNames),
             EditObjectiveCommand = EditOf(node, edits),
         };
     }
@@ -293,9 +293,8 @@ public sealed class PropertiesViewModel
     private static string ObjectiveHeadingOf(PieceNodeViewModel node) =>
         node.Objective is { } objective ? $"Objective {objective.Number}: {objective.Title}" : string.Empty;
 
-    private static IReadOnlyList<CriterionViewModel> CriteriaOf(PieceNodeViewModel node, ProjectViewEdits? edits,
-        IReadOnlyCollection<string>? ownerNames) =>
-        node.Objective is { } objective ? CriterionViewModel.Of(objective, edits, ownerNames) : [];
+    private static IReadOnlyList<CriterionViewModel> CriteriaOf(PieceNodeViewModel node, IReadOnlyCollection<string>? ownerNames) =>
+        node.Objective is { } objective ? CriterionViewModel.Of(objective, ownerNames) : [];
 
     private static ICommand? EditOf(PieceNodeViewModel node, ProjectViewEdits? edits) =>
         node.Objective is { } objective && edits is not null

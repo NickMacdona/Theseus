@@ -216,7 +216,7 @@ public sealed class MarkdownBox : DockPanel
     {
         if (box is MarkdownBox { IsPreviewing: true } markdown)
         {
-            markdown._viewer.Document = MarkdownRenderer.Render(markdown.Text);
+            markdown._viewer.Document = MarkdownRenderer.Render(MarkdownParser.Blocks(markdown.Text));
         }
     }
 
@@ -288,7 +288,7 @@ public sealed class MarkdownBox : DockPanel
     {
         if (_isPreviewing)
         {
-            _viewer.Document = MarkdownRenderer.Render(Text);
+            _viewer.Document = MarkdownRenderer.Render(MarkdownParser.Blocks(Text));
         }
 
         Editor.Visibility = _isPreviewing ? Visibility.Collapsed : Visibility.Visible;

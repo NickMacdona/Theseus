@@ -6,15 +6,16 @@ using Theseus.Model.Projects;
 namespace Theseus.Tests.ViewModels;
 
 /// <summary>
-/// Reject… in the spec window, beside Accept spec…: it asks for an
-/// optional note, then rejects the version on screen, never one changed since it was drawn, and says what was done.
+/// Send back… in the spec window, beside Accept spec…: it asks for the user's reason, which is required, then sends back
+/// the version on screen, never one changed since it was drawn, and says what was done. Accept waits until the end of the
+/// version on screen has been in view.
 /// </summary>
 [TestFixture]
 [Apartment(ApartmentState.STA)]
 public class SpecWindowRejectTests
 {
     private string _folder = string.Empty;
-    private readonly List<(SpecAtGate Spec, string? Note)> _rejected = [];
+    private readonly List<(SpecAtGate Spec, string Reason)> _rejected = [];
 
     [SetUp]
     public void MakeFolder()
@@ -28,7 +29,7 @@ public class SpecWindowRejectTests
     public void RemoveFolder() => Directory.Delete(_folder, recursive: true);
 
     [Test]
-    public void RejectDotDotDot_AsksForANote_AndRejectsNothingYet()
+    public void SendBackDotDotDot_AsksForAReason_AndSendsNothingBackYet()
     {
         SpecWindowViewModel model = Model(Write("v1"));
 
@@ -38,7 +39,7 @@ public class SpecWindowRejectTests
     }
 
     [Test]
-    public void RejectingIt_RejectsTheVersionOnScreen_WithTheNote_AndSaysWhatWasDone()
+    public void SendingItBack_SendsTheVersionOnScreen_WithTheReason_AndSaysWhatWasDone()
     {
         SpecAtGate spec = Write("v1");
         SpecWindowViewModel model = Model(spec);
@@ -47,20 +48,36 @@ public class SpecWindowRejectTests
 
         model.RejectCommand.Execute(null);
 
-        Assert.That(_rejected.Single(), Is.EqualTo((spec, (string?)"The second criterion cannot be tested.")));
-        Assert.That((model.IsRejecting, model.Notice), Is.EqualTo((false, $"Rejected version {spec.ShortVersion}. pr5 is told.")));
+        Assert.That(_rejected.Single(), Is.EqualTo((spec, "The second criterion cannot be tested.")));
+        Assert.That((model.IsRejecting, model.Notice), Is.EqualTo((false, $"Sent back version {spec.ShortVersion}. pr5 is told.")));
     }
 
     [Test]
-    public void AnEmptyNote_IsNoNote()
+    public void WithNoReason_NothingCanBeSentBack()
     {
         SpecWindowViewModel model = Model(Write("v1"));
         model.AskRejectCommand.Execute(null);
         model.Note = "   ";
 
-        model.RejectCommand.Execute(null);
+        Assert.That(model.RejectCommand.CanExecute(null), Is.False);
+    }
 
-        Assert.That(_rejected.Single().Note, Is.Null);
+    [Test]
+    public void Accept_WaitsUntilTheEndHasBeenInView_AndAChangedVersionMustBeReadAgain()
+    {
+        SpecAtGate spec = Write("v1");
+        SpecWindowViewModel model = Model(spec);
+
+        Assert.That((model.AcceptCommand.CanExecute(null), model.FootLine), Is.EqualTo((false, "Scroll to the end to accept")));
+
+        model.HasReadToEnd = true;
+
+        Assert.That((model.AcceptCommand.CanExecute(null), model.FootLine), Is.EqualTo((true, string.Empty)));
+
+        File.WriteAllText(spec.FilePath!, "v2");
+        model.Refresh();
+
+        Assert.That(model.AcceptCommand.CanExecute(null), Is.False);
     }
 
     [Test]
@@ -86,15 +103,16 @@ public class SpecWindowRejectTests
     }
 
     [Test]
-    public void AVersionRejected_CannotBeRejectedAgain_UntilItChanges()
+    public void AVersionSentBack_CannotBeSentBackAgain_UntilItChanges()
     {
         SpecAtGate spec = Write("v1");
         SpecWindowViewModel model = Model(spec);
         model.AskRejectCommand.Execute(null);
+        model.Note = "Too broad.";
         model.RejectCommand.Execute(null);
 
         Assert.That((model.CanReject, model.AskRejectCommand.CanExecute(null)), Is.EqualTo((false, false)));
-        Assert.That(model.RejectToolTip, Is.EqualTo($"Version {spec.ShortVersion} was rejected; its session is told to write a new one"));
+        Assert.That(model.RejectToolTip, Is.EqualTo($"Version {spec.ShortVersion} was sent back; its card is told to write a new one"));
 
         File.WriteAllText(spec.FilePath!, "v2");
         model.Refresh();
@@ -103,11 +121,12 @@ public class SpecWindowRejectTests
     }
 
     [Test]
-    public void AVersionAcceptedWhileTheNoteWasOpen_CannotThenBeRejected()
+    public void AVersionAcceptedWhileTheReasonWasOpen_CannotThenBeSentBack()
     {
         string? accepted = null;
         SpecWindowViewModel model = Model(Write("v1"), whyNot: _ => accepted);
         model.AskRejectCommand.Execute(null);
+        model.Note = "Too broad.";
 
         accepted = "Version 1 was accepted.";
         model.Refresh();
@@ -116,9 +135,10 @@ public class SpecWindowRejectTests
     }
 
     [Test]
-    public void Cancel_PutsTheNoteAway_RejectsNothing_AndAcceptCanRunAgain()
+    public void Cancel_PutsTheReasonAway_SendsNothingBack_AndAcceptCanRunAgain()
     {
         SpecWindowViewModel model = Model(Write("v1"));
+        model.HasReadToEnd = true;
         model.AskRejectCommand.Execute(null);
         model.Note = "half a thought";
 
@@ -135,18 +155,18 @@ public class SpecWindowRejectTests
         SpecAtGate rule = new SpecAtGate("theseus", "bug1", SpecIdentity.Hash("It holds."), "It holds.", new WorkstreamSource(_folder)) { IsRule = true };
         SpecWindowViewModel model = Model(rule);
 
-        Assert.That(model.RejectToolTip, Is.EqualTo("Send the rule back to its session to be written again, with a note; asks for the note first. Nothing is started"));
+        Assert.That(model.RejectToolTip, Is.EqualTo("Send the rule back to its card with your reason, which it is given as its next instruction"));
     }
 
     [Test]
-    public void TheWindow_HasRejectBesideAccept_AndItsNotePanelOnlyWhileRejecting()
+    public void TheWindow_HasSendBackBesideAccept_AndItsReasonPanelOnlyWhileSendingBack()
     {
         SpecWindow window = (SpecWindow)Theseus.Tests.Windows.DialogHost.Open(new SpecWindow(Model(Write("v1"))));
 
         try
         {
             Assert.That((window.RejectButton.Content, window.RejectButton.Visibility, window.RejectPanel.Visibility),
-                Is.EqualTo(("_Reject…", Visibility.Visible, Visibility.Collapsed)));
+                Is.EqualTo(("Send _back…", Visibility.Visible, Visibility.Collapsed)));
 
             window.Model.AskRejectCommand.Execute(null);
 
@@ -159,7 +179,7 @@ public class SpecWindowRejectTests
     }
 
     [Test]
-    public void AWindowWithNoReject_HasNoRejectButton()
+    public void AWindowWithNoSendBack_HasNoSendBackButton()
     {
         SpecAtGate spec = Write("v1");
         SpecWindow window = (SpecWindow)Theseus.Tests.Windows.DialogHost.Open(
@@ -183,9 +203,9 @@ public class SpecWindowRejectTests
     }
 
     private SpecWindowViewModel Model(SpecAtGate spec, Func<SpecAtGate, string?>? whyNot = null) =>
-        new(spec, shown => shown.ReadAgain(), whyNot ?? (_ => null), _ => true, _ => { }, (shown, note) =>
+        new(spec, shown => shown.ReadAgain(), whyNot ?? (_ => null), _ => true, _ => { }, (shown, reason) =>
         {
-            _rejected.Add((shown, note));
+            _rejected.Add((shown, reason));
 
             return $"{shown.Slug} is told.";
         });
