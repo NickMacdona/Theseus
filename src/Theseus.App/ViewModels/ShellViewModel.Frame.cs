@@ -197,7 +197,7 @@ public sealed partial class ShellViewModel
         new ReconcileStep("lanes", "Board", WireLanes, isProjection: true),
         new ReadingStep("sessions", "Sessions", Sessions.Reading),
         new ReadingStep("lifecycles", "Sessions", ReadLifecycles),
-        new ReconcileStep("projects", "Projects", WireProjects),
+        new ReadingStep("projects", "Projects", ReadProjects),
 
         // Again, now each card's project is set: sessions read it there, and a card that seemed in no project had its
         // proposals wait for the owner.

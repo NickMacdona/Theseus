@@ -741,7 +741,12 @@ public sealed partial class ShellViewModel
         string? lastStage = Board.Stages.LastOrDefault();
         TheseusSettings reasons = _settings.Read();
         _branchGrants = reasons.ProjectBranchRules;
-        RefreshHoldouts([.. Board.Cards.Select(card => card.Workstream)]);
+
+        // Within a refresh the projects step reads the holdout folders, off the window's thread.
+        if (reading is null)
+        {
+            RefreshHoldouts([.. Board.Cards.Select(card => card.Workstream)]);
+        }
         Questions.RemoveExcept(Sessions.Snapshot.Live.Select(session => session.SessionId), _clock.UtcNow.AddMinutes(-10),
             keepAsked: Board.Cards.Select(card => card.Workstream.LastSessionId).OfType<string>());
         Prompts.RemoveExcept(Sessions.Snapshot.Live

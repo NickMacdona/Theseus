@@ -51,7 +51,7 @@ public class PerformanceBaselineTests
             settings.Write(settings.Read() with { PlanDirectory = paths.Plans, ProjectsFolder = paths.Projects });
         }
 
-        PerformanceMeasures measures = new(paths);
+        using PerformanceMeasures measures = new(paths);
 
         _table.AppendLine($"Data: {(synthetic is null ? "a copy of a real data folder" : "the synthetic fixture")}, "
             + $"{measures.Cards.Count} cards, {File.ReadLines(paths.Runs).Count()} runs.jsonl lines, "

@@ -26,7 +26,7 @@ public class PerformanceBudgetTests
     public static IEnumerable<string> Names() =>
     [
         "board refresh", "card change", "project catalog", "project views", "runs read", "ledger read",
-        $"settings read x{PerformanceMeasures.SettingsReadsPerPass}", "handoff search", "mcp tool", $"lock check x{PerformanceMeasures.LockChecksPerRun}",
+        $"settings read x{PerformanceMeasures.SettingsReadsPerPass}", "handoff search", "mcp tool", $"lock check x{PerformanceMeasures.LockChecksPerRun}", "projects step",
     ];
 
     [OneTimeSetUp]
@@ -54,6 +54,7 @@ public class PerformanceBudgetTests
                 Math.Round(Timing.Of(PerformanceMeasures.Calibration(), Runs).Fastest, 3), budgets).Write();
         }
 
+        _measures.Dispose();
         _fixture.Dispose();
     }
 

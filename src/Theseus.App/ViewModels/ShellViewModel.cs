@@ -117,7 +117,7 @@ public sealed partial class ShellViewModel : ObservableObject
                     ProjectBranchRules.GrantOf(workstream.Project, _settings.Read().ProjectBranchRules)!.Kind)
                 : null;
         launcher.UnattendedFor = workstream => UnattendedProjects.IsOn(workstream.Project, _settings.Read().UnattendedProjects);
-        _projectReads.Changed += (_, _) => WireProjectChoices();
+        _projectReads.Changed += (_, _) => WireProjectChoicesInBackground();
         _theme = settings.Read().Theme;
         _isSessionsPanelOpen = !settings.Read().SessionsPanelCollapsed;
         _isToolbarVisible = !settings.Read().ToolbarHidden;
