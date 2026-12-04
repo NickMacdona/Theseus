@@ -61,7 +61,7 @@ public class McpGateToolsTests
         JsonNode result = Call("accept_spec", new JsonObject { ["slug"] = "w7", ["version"] = "abc1234", ["owner_words"] = "yes, accept it" });
 
         Assert.That(_gates.Reports.Single(), Is.EqualTo(("w7", "w7", "abc1234", "yes, accept it")));
-        Assert.That(Text(result), Does.StartWith("Reported. Nothing is accepted until the owner confirms it on the board"));
+        Assert.That(Text(result), Does.StartWith("Reported. Nothing is accepted until the user confirms it on the board"));
     }
 
     [Test]
