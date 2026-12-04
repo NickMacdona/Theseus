@@ -862,8 +862,11 @@ public sealed partial class ShellViewModel
     /// <summary>New project…: a project home from the starter, with what the owner gives (1.1b AC 7; 1.1c AC 6).</summary>
     public Command NewProjectCommand { get; }
 
-    /// <summary>Asks for a new project's details, starting from a name and title; null when cancelled. Set by the app.</summary>
-    public Func<string, string, NewProjectDetails?>? AskNewProject { get; set; }
+    /// <summary>
+    /// Asks for a new project's details, starting from a name and title, and for a card made into a project, what its row
+    /// says about its code; null when cancelled. Set by the app.
+    /// </summary>
+    public Func<string, string, CardRowGuess?, NewProjectDetails?>? AskNewProject { get; set; }
 
     /// <summary>Asks for a new objective. Set by the app.</summary>
     public Func<NewObjective?>? AskObjective { get; set; }
@@ -876,7 +879,7 @@ public sealed partial class ShellViewModel
 
     private void NewProject()
     {
-        if (AskNewProject?.Invoke(string.Empty, string.Empty) is { } details && StartProject(details) is { } home)
+        if (AskNewProject?.Invoke(string.Empty, string.Empty, null) is { } details && StartProject(details) is { } home)
         {
             StartLead(details.Name, details.Title, home);
             SayGrant();
@@ -902,7 +905,7 @@ public sealed partial class ShellViewModel
 
         try
         {
-            AddFirstRow(home, project, card);
+            AddFirstRow(home, project, card, Theseus.Model.Proposals.ProposalRow.ReadOnlyRepos, null);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ProjectEditRefusedException)
         {
@@ -916,15 +919,19 @@ public sealed partial class ShellViewModel
         StartMany([card.Workstream]);
     }
 
-    /// <summary>Adds a card as the first row of a new project's first objective, and returns its records folder.</summary>
-    private string AddFirstRow(string home, string project, WorkstreamCardViewModel card)
+    /// <summary>
+    /// Adds a card as the first row of a new project's first objective, with its repos and its branch, or the project's
+    /// branch for it when none is given, and returns its records folder.
+    /// </summary>
+    private string AddFirstRow(string home, string project, WorkstreamCardViewModel card, string repos, string? branch)
     {
         string text = File.ReadAllText(Path.Combine(home, ProjectFile.FileName));
         ProjectFile file = ProjectFileReader.Read(project, text).File
                    ?? throw new ProjectEditRefusedException("the new project.md does not read");
         ProjectObjective first = file.Objectives.FirstOrDefault()
                     ?? throw new ProjectEditRefusedException("the new project.md has no objective");
-        ProjectWorkstreamRow row = new ProjectWorkstreamRow(card.Key, project, BranchFor(file, project), ReposOf(card), 0);
+        ProjectWorkstreamRow row = new ProjectWorkstreamRow(card.Key, project,
+            string.IsNullOrWhiteSpace(branch) ? BranchFor(file, project) : branch.Trim(), repos, 0);
         ProjectFileReading reading = ProjectFileReading.Read(file) with { Folder = home, Text = text };
 
         _stores.Projects.Apply(reading, current => ProjectFileEditor.AddRow(current, first.Number, row));
@@ -1075,12 +1082,11 @@ public sealed partial class ShellViewModel
     /// <summary>A branch for a slug, named as the project's primary branch is: its owner's prefix, then the slug.</summary>
     private static string BranchFor(ProjectFile file, string slug) => AddToProjectFlow.BranchFor(file, slug);
 
-    /// <summary>The Repos cell for a card's row: its folders' names, which a session corrects as it works.</summary>
-    private static string ReposOf(WorkstreamCardViewModel card) =>
-        string.Join(", ", new[] { card.Workstream.WorkingDirectory }.Concat(card.Workstream.AddDirectories)
-            .Select(folder => Path.GetFileName(folder.TrimEnd('\\', '/')))
-            .Where(name => name.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)) is { Length: > 0 } names ? names : "[to be recorded]";
+    /// <summary>What a card's row says about its code, from the repos its worktrees are in, never its start folder.</summary>
+    private CardRowGuess RowGuessOf(WorkstreamCardViewModel card) => CardRowGuess.From(card.Repos, _settings.Read().ClonesFolder);
+
+    /// <summary>The Repos cell for a card's row: the repos of its worktrees, or a placeholder a session corrects as it works.</summary>
+    private string ReposOf(WorkstreamCardViewModel card) => RowGuessOf(card) is { FoundNone: false } guess ? guess.Repos : "[to be recorded]";
 
     /// <summary>
     /// Add to project… on a card (1.1c AC 7), or on a box of a project's view with that project chosen (1.1e AC 6): adds
@@ -1180,14 +1186,15 @@ public sealed partial class ShellViewModel
     {
         string name = ProjectMembership.IsSlug(card.Key) ? card.Key : string.Empty;
 
-        if (AskNewProject?.Invoke(name, card.Title) is not { } details || StartProject(details) is not { } home)
+        if (AskNewProject?.Invoke(name, card.Title, RowGuessOf(card)) is not { } details || StartProject(details) is not { } home)
         {
             return;
         }
 
         try
         {
-            string records = AddFirstRow(home, details.Name, card);
+            string records = AddFirstRow(home, details.Name, card,
+                string.IsNullOrWhiteSpace(details.RowRepos) ? Theseus.Model.Proposals.ProposalRow.ReadOnlyRepos : details.RowRepos.Trim(), details.RowBranch);
             string copied = string.Empty;
 
             if (card.Workstream.StatusDocumentPath is { } handoff && File.Exists(handoff))

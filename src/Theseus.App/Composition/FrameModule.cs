@@ -135,9 +135,9 @@ public sealed class FrameModule(StartupState startup)
         shell.AskStartRequest = (title, question) =>
             new QuestionWindow(title, question, "_Allow and start", "_Refuse", "Decide later") { Owner = startup.ActiveWindow }.Ask();
         shell.StartRequests.Changed += (_, _) => startup.Dispatcher.BeginInvoke(shell.RefreshInBackground);
-        shell.AskNewProject = (name, title) =>
+        shell.AskNewProject = (name, title, row) =>
         {
-            NewProjectWindow window = new NewProjectWindow(name, title) { Owner = startup.MainWindow };
+            NewProjectWindow window = new NewProjectWindow(name, title, row) { Owner = startup.MainWindow };
 
             return window.ShowDialog() == true ? window.Details : null;
         };

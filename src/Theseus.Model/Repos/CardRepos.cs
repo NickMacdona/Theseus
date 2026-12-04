@@ -59,7 +59,10 @@ public static class CardRepos
 
     /// <summary>The repositories the directories lead to, each with the branch it has checked out.</summary>
     public static IReadOnlyList<CardRepo> Read(IEnumerable<string> addDirectories) =>
-        [.. Find(addDirectories).Select(root => new CardRepo(root, new DirectoryInfo(root).Name, GitBranchReader.Read(root)))];
+        [.. Find(addDirectories).Select(root => new CardRepo(root, new DirectoryInfo(root).Name, GitBranchReader.Read(root))
+        {
+            ClonePath = GitRepository.CloneOf(root),
+        })];
 
     private static IEnumerable<string> RootsFrom(string directory)
     {

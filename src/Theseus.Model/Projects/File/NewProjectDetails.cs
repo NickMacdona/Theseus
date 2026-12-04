@@ -9,4 +9,10 @@ public sealed record NewProjectDetails(string Name, string Title, string Objecti
 {
     /// <summary>Whether the owner left the box ticked that grants the project's branch rules as it starts.</summary>
     public bool GrantBranchRules { get; init; }
+
+    /// <summary>For a card made into a project, its row's Repos as the owner left them; empty makes the row read-only.</summary>
+    public string? RowRepos { get; init; }
+
+    /// <summary>For a card made into a project, its row's branch; empty names it as the project names its branches.</summary>
+    public string? RowBranch { get; init; }
 }

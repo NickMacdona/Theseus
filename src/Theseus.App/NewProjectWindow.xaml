@@ -39,6 +39,17 @@
         <TextBlock Margin="0,4,0,0" Style="{DynamicResource ExplanationText}"
                    Text="Made from your user name and the project's name; change it if you like. The project's long-lived branch off the trunk: workstream branches come off it, and one pull request takes it into the trunk." />
 
+        <!-- Convert to project… only: what the card's row says about its code, read from its worktrees, never its start folder. -->
+        <StackPanel x:Name="CardRow" Visibility="Collapsed">
+            <Label x:Name="RowReposLabel" Content="Its _repos" Target="{Binding ElementName=RowReposBox}" Style="{StaticResource Field}" />
+            <TextBox x:Name="RowReposBox" AutomationProperties.LabeledBy="{x:Reference RowReposLabel}" />
+            <TextBlock x:Name="RowReposHint" Margin="0,4,0,0" Style="{DynamicResource ExplanationText}" />
+
+            <Label x:Name="RowBranchLabel" Content="Its br_anch" Target="{Binding ElementName=RowBranchBox}" Style="{StaticResource Field}" />
+            <TextBox x:Name="RowBranchBox" AutomationProperties.LabeledBy="{x:Reference RowBranchLabel}" />
+            <TextBlock x:Name="RowBranchHint" Margin="0,4,0,0" Style="{DynamicResource ExplanationText}" />
+        </StackPanel>
+
         <CheckBox x:Name="GrantBox" IsChecked="True" Margin="0,16,0,0"
                   Content="_Workstreams may branch off the primary branch, push, and merge back into it without asking" />
         <TextBlock Margin="0,4,0,0" Style="{DynamicResource ExplanationText}"
