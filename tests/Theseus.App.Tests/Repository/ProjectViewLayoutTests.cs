@@ -57,7 +57,7 @@ public class ProjectViewLayoutTests
 
     private static ProjectViewModel WithRunsOpen(ProjectViewModel view)
     {
-        foreach (RoundStateGroupViewModel? run in view.StateGroups.Where(group => !group.IsOpen).ToList())
+        foreach (RoundWorkGroupViewModel? run in view.WorkGroups.Where(group => !group.IsOpen).ToList())
         {
             run.ToggleCommand.Execute(null);
         }
@@ -209,14 +209,19 @@ public class ProjectViewLayoutTests
     }
 
     [Test]
-    public void AnOpenStateHeading_ShowsItsBoxes_NotAlsoTheLineOfTheirNames()
+    public void AnOpenWorkHeading_ShowsItsBoxes_NotAlsoTheLineOfTheirNames()
     {
         // Walkthrough row 38: open, the run showed its boxes and the paragraph of their names below them.
         ProjectViewModel view = _views.Theseus();
-        RoundStateGroupViewModel run = view.StateGroups.First(group => group.State == StageNodeState.Done);
-        run.ToggleCommand.Execute(null);
+        RoundWorkGroupViewModel run = view.WorkGroups.First();
+
+        if (!run.IsOpen)
+        {
+            run.ToggleCommand.Execute(null);
+        }
+
         ProjectView control = LaidOut(view);
-        List<TextBlock> titles = AllNamed<TextBlock>(control, "StateTitles").Where(text => text.DataContext == run).ToList();
+        List<TextBlock> titles = AllNamed<TextBlock>(control, "WorkTitles").Where(text => text.DataContext == run).ToList();
 
         Assert.That(titles, Is.Not.Empty);
         Assert.That(titles.Select(text => text.IsVisible || (text.Visibility == Visibility.Visible && text.ActualHeight > 0)), Has.All.False);

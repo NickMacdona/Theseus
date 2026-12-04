@@ -224,33 +224,76 @@ public static class ProjectFileEditor
         ProjectFile file = Open(text, out List<Line>? lines);
         ProjectObjective heading = Objective(file, objective);
 
-        lines[heading.Line - 1] = lines[heading.Line - 1] with { Text = $"### Objective {heading.Number}: {OneLine(title, "an objective's title")}" };
+        string written = lines[heading.Line - 1].Text;
+        int open = written.LastIndexOf(" (", StringComparison.Ordinal);
+        string suffix = heading.State is not null && open >= 0 ? written[open..].TrimEnd() : string.Empty;
+        lines[heading.Line - 1] = lines[heading.Line - 1] with { Text = $"### Objective {heading.Number}: {OneLine(title, "an objective's title")}{suffix}" };
 
         return Close(lines, file.Name);
     }
 
     /// <summary>
-    /// Adds an objective at the end of a phase, numbered after its last, with its criteria, its pipeline (still to be
-    /// chosen when none is given) and an empty workstreams table. Returns the text and the new objective's number.
+    /// Adds an objective with its criteria, its pipeline (still to be chosen when none is given), its state in its heading
+    /// and an empty workstreams table: at the end of a phase, numbered after its last, or directly after the objective
+    /// <paramref name="after"/>, taking the number after it while every later objective of the phase moves down one.
+    /// The state is the one given, else Later in a phase marked Later, else Next.
     /// </summary>
-    public static (string Text, string Number) AddObjective(string text, int phase, string title, IReadOnlyList<string> criteria,
-        PipelineKind? pipeline = null)
+    public static AddedObjective AddObjective(string text, int phase, string title, IReadOnlyList<string> criteria,
+        PipelineKind? pipeline = null, string? after = null, PlanState? state = null)
     {
         ArgumentNullException.ThrowIfNull(criteria);
 
         ProjectFile file = Open(text, out List<Line>? lines);
         ProjectPhase section = file.Phases.FirstOrDefault(each => each.Number == phase)
                       ?? throw new ProjectEditRefusedException($"{file.Name} has no phase {phase}");
-        int next = section.Objectives.Count == 0
-            ? 1
-            : section.Objectives.Max(objective => int.Parse(objective.Number.Split('.')[1], System.Globalization.CultureInfo.InvariantCulture)) + 1;
-        string number = $"{phase}.{next}";
+        PlanState heading = state ?? (section.State == PlanState.Later ? PlanState.Later : PlanState.Next);
 
-        // The phase ends where the next ## heading outside a fence starts, or at the end of the file; blank lines before
-        // it stay where they are.
-        int end = Headings(lines).FirstOrDefault(index => index >= section.Line && lines[index].Text.StartsWith("## ", StringComparison.Ordinal), lines.Count);
+        if (after is null)
+        {
+            int next = section.Objectives.Count == 0 ? 1 : section.Objectives.Max(objective => Minor(objective.Number)) + 1;
+            string number = $"{phase}.{next}";
 
-        while (end > section.Line && lines[end - 1].Text.Trim().Length == 0)
+            // The phase ends where the next ## heading outside a fence starts, or at the end of the file.
+            int end = Headings(lines).FirstOrDefault(index => index >= section.Line && lines[index].Text.StartsWith("## ", StringComparison.Ordinal), lines.Count);
+            InsertBlock(lines, section.Line, end, ObjectiveBlock(number, title, criteria, pipeline, heading));
+
+            return new AddedObjective(Close(lines, file.Name), number, string.Empty);
+        }
+
+        ProjectObjective anchor = Objective(file, after);
+
+        if (!section.Objectives.Contains(anchor))
+        {
+            throw new ProjectEditRefusedException($"objective {after} is not in phase {phase}");
+        }
+
+        ObjectiveRenumbering renumbering = new ObjectiveRenumbering(file, phase, Minor(after));
+        Open(renumbering.Apply(text), out lines);
+        string inserted = $"{phase}.{Minor(after) + 1}";
+
+        // The renumbering changes no line count, so the anchor's section still ends at the next heading after its own.
+        int stop = Headings(lines).FirstOrDefault(index => index >= anchor.Line, lines.Count);
+        InsertBlock(lines, anchor.Line, stop, ObjectiveBlock(inserted, title, criteria, pipeline, heading));
+
+        return new AddedObjective(Close(lines, file.Name), inserted, renumbering.Described);
+    }
+
+    private static string[] ObjectiveBlock(string number, string title, IReadOnlyList<string> criteria, PipelineKind? pipeline, PlanState state) =>
+    [
+        string.Empty,
+        $"### Objective {number}: {OneLine(title, "an objective's title")}{state.Suffix}",
+        string.Empty,
+        .. criteria.Where(criterion => criterion.Trim().Length > 0).Select(criterion => $"- [ ] {OneLine(criterion, "a criterion")}"),
+        string.Empty,
+        $"**Pipeline:** {(pipeline is { } chosen ? chosen.ToString().ToLowerInvariant() : "[to be chosen]")}",
+        "| Workstream | Slug | Branch | Repos |",
+        "|---|---|---|---|",
+    ];
+
+    // Blank lines before the next heading stay where they are, after the new block.
+    private static void InsertBlock(List<Line> lines, int from, int end, string[] block)
+    {
+        while (end > from && lines[end - 1].Text.Trim().Length == 0)
         {
             end--;
         }
@@ -261,22 +304,11 @@ public static class ProjectFileEditor
             lines[^1] = lines[^1] with { Ending = Ending(lines) };
         }
 
-        string[] block =
-        [
-            string.Empty,
-            $"### Objective {number}: {OneLine(title, "an objective's title")}",
-            string.Empty,
-            .. criteria.Where(criterion => criterion.Trim().Length > 0).Select(criterion => $"- [ ] {OneLine(criterion, "a criterion")}"),
-            string.Empty,
-            $"**Pipeline:** {(pipeline is { } chosen ? chosen.ToString().ToLowerInvariant() : "[to be chosen]")}",
-            "| Workstream | Slug | Branch | Repos |",
-            "|---|---|---|---|",
-        ];
-
         lines.InsertRange(end, block.Select(each => new Line(each, Ending(lines))));
-
-        return (Close(lines, file.Name), number);
     }
+
+    private static int Minor(string number) =>
+        int.Parse(number[(number.IndexOf('.', StringComparison.Ordinal) + 1)..], System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The line an objective has in place of criteria not yet written.</summary>
     public const string CriteriaPlaceholder = "[criteria to be written]";

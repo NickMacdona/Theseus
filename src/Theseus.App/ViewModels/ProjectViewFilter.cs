@@ -68,7 +68,7 @@ internal sealed class ProjectViewFilter
         }
 
         // A heading counts and names only what the filter shows, and opens, unremembered, so the match is not behind it.
-        foreach (RoundStateGroupViewModel group in _view.StateGroups)
+        foreach (RoundWorkGroupViewModel group in _view.WorkGroups)
         {
             group.ShowFiltered(opens: filter.Count > 0);
         }

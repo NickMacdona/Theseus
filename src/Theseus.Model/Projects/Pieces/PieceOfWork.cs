@@ -45,6 +45,9 @@ public sealed record PieceOfWork(
     /// <summary>What its box is titled: what it achieves (1.1f A4).</summary>
     public string Title { get; init; } = string.Empty;
 
+    /// <summary>Its row's "Added &lt;date&gt;" or "Rework" tag, or null.</summary>
+    public PlanTag? Tag { get; init; }
+
     /// <summary>The round it belongs to: its objective's, else its parent's, else the latest (1.1f C14).</summary>
     public int Round { get; init; } = 1;
 

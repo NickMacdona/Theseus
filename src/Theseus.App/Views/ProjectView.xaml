@@ -361,6 +361,13 @@
                                             AutomationProperties.Name="{Binding KindLabel}">
                                         <TextBlock Text="{Binding KindLabel}" FontSize="12" Foreground="{DynamicResource OnKindTextBrush}" />
                                     </Border>
+                                    <!-- Late work and rework, as the row's What cell marks them. -->
+                                    <Border x:Name="PlanTag" DockPanel.Dock="Left" CornerRadius="4" Background="{DynamicResource KindWordWashBrush}"
+                                            Padding="4,0" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{Binding TagToolTip}"
+                                            AutomationProperties.Name="{Binding TagText}" AutomationProperties.HelpText="{Binding TagToolTip}"
+                                            Visibility="{Binding HasTag, Converter={StaticResource Visible}}">
+                                        <TextBlock Text="{Binding TagText}" FontSize="12" Foreground="{DynamicResource OnKindTextBrush}" />
+                                    </Border>
                                     <Border x:Name="PieceHeader" Background="Transparent" Focusable="True" Cursor="Hand"
                                             AutomationProperties.Name="{Binding Title}">
                                         <Border.InputBindings>
@@ -819,14 +826,17 @@
         </DataTemplate>
 
         <!--
-            A round's pieces in one state, under a heading in the chip's words that folds (G117, G135): what asks nothing of
-            him folded at first, naming what it holds; the rest open.
+            A round's pieces serving one objective, under a heading that folds, in the plan's order; the first of each phase
+            carries the phase's title above it.
         -->
-        <DataTemplate DataType="{x:Type vm:RoundStateGroupViewModel}">
+        <DataTemplate DataType="{x:Type vm:RoundWorkGroupViewModel}">
             <StackPanel Margin="0,0,0,16" Visibility="{Binding IsShown, Converter={StaticResource Visible}}">
+                <TextBlock x:Name="WorkPhase" Text="{Binding PhaseTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Visibility="{Binding StartsPhase, Converter={StaticResource Visible}}" />
                 <WrapPanel>
                     <!-- A heading that folds, with the fold chevron: no link look, since it navigates nowhere (W15, W25). -->
-                    <Button x:Name="StateHeading" Command="{Binding ToggleCommand}" Template="{StaticResource PlainSurface}"
+                    <Button x:Name="WorkHeading" Command="{Binding ToggleCommand}" Template="{StaticResource PlainSurface}"
                             Cursor="Hand" FontSize="14" FontWeight="SemiBold" Margin="0,0,12,0" Padding="4,0" MinHeight="32"
                             FocusVisualStyle="{StaticResource FocusRing}" ToolTip="{Binding ChevronToolTip}"
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.Name="{Binding Text}">
@@ -836,11 +846,11 @@
                             <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                    <TextBlock x:Name="StateTitles" Text="{Binding Titles}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                    <TextBlock x:Name="WorkTitles" Text="{Binding Titles}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                Visibility="{Binding IsFolded, Converter={StaticResource Visible}}" />
                 </WrapPanel>
-                <ItemsControl x:Name="StateBoxes" ItemsSource="{Binding Boxes}" Margin="0,12,0,0" Focusable="False"
+                <ItemsControl x:Name="WorkBoxes" ItemsSource="{Binding Boxes}" Margin="0,12,0,0" Focusable="False"
                               ItemContainerStyle="{StaticResource ItemNamedByTitle}" AutomationProperties.Name="{Binding Text}"
                               Visibility="{Binding IsOpen, Converter={StaticResource Visible}}" />
             </StackPanel>
@@ -946,12 +956,13 @@
                                              FontFamily="{x:Static SystemFonts.MessageFontFamily}" />
                             </Border.ContextMenu>
                             <StackPanel>
-                                <TextBlock x:Name="ObjectiveTitle" Text="{Binding Title}" ToolTip="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                <TextBlock x:Name="ObjectiveTitle" Text="{Binding Heading}" ToolTip="{Binding Rollup.ToolTip}" FontSize="14" FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                 <WrapPanel Margin="0,4,0,0">
                                     <TextBlock x:Name="ObjectiveRollup" Text="{Binding RollupText}" ToolTip="{Binding Rollup.ToolTip}"
                                                FontSize="14" FontWeight="SemiBold" Margin="0,0,12,0" TextWrapping="Wrap" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                               Visibility="{Binding RollupText, Converter={StaticResource NotEmpty}}" />
                                     <Button x:Name="ObjectiveCriteria" Command="{Binding ToggleCommand}"
                                             Style="{StaticResource ChipButton}" FontSize="12" Margin="0,0,12,4" VerticalAlignment="Center"
                                             ToolTip="{Binding ChevronToolTip}" AutomationProperties.HelpText="{Binding CriteriaToolTip}"
@@ -980,6 +991,19 @@
                                                VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" />
                                 </WrapPanel>
+                                <!-- Where project.md's state and what Theseus sees disagree, said in words. -->
+                                <ItemsControl x:Name="ObjectiveWarnings" ItemsSource="{Binding Warnings}" Focusable="False" Margin="0,4,0,0"
+                                              AutomationProperties.Name="Where project.md and the work disagree"
+                                              Visibility="{Binding HasWarnings, Converter={StaticResource Visible}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderThickness="3,0,0,0" BorderBrush="{DynamicResource StateWaitingBrush}" Padding="8,0,0,0" Margin="0,0,0,2">
+                                                <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                         </Border>
                     </DockPanel>
@@ -1030,16 +1054,28 @@
                                              FontFamily="{x:Static SystemFonts.MessageFontFamily}" />
                             </Border.ContextMenu>
                             <StackPanel>
-                                <TextBlock x:Name="PhaseTitle" Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                                <TextBlock x:Name="PhaseTitle" Text="{Binding Heading}" ToolTip="{Binding Rollup.ToolTip}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                 <TextBlock x:Name="PhaseRollup" Text="{Binding RollupText}" ToolTip="{Binding Rollup.ToolTip}" FontSize="14"
                                            FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"
-                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                           Visibility="{Binding RollupText, Converter={StaticResource NotEmpty}}" />
+                                <!-- Where project.md's state and what Theseus sees disagree, said in words. -->
+                                <ItemsControl x:Name="PhaseWarnings" ItemsSource="{Binding Warnings}" Focusable="False" Margin="0,4,0,0"
+                                              AutomationProperties.Name="Where project.md and the work disagree"
+                                              Visibility="{Binding HasWarnings, Converter={StaticResource Visible}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderThickness="3,0,0,0" BorderBrush="{DynamicResource StateWaitingBrush}" Padding="8,0,0,0" Margin="0,0,0,2">
+                                                <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                                 <TextBlock x:Name="PhaseExitGate" Text="{Binding ExitGate}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                            Visibility="{Binding HasExitGate, Converter={StaticResource Visible}}" />
-                                <TextBlock x:Name="PhaseDone" Text="{Binding DoneText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
-                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 <!-- A phase not yet started holds its criteria's asks here, out of the band (git-22 for Nigel, 2026-11-24). -->
                                 <WrapPanel x:Name="PhaseHeld" Margin="0,4,0,0" Visibility="{Binding HasHeld, Converter={StaticResource Visible}}">
                                     <TextBlock x:Name="PhaseHeldText" Text="{Binding HeldText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0"

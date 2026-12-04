@@ -225,6 +225,15 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     /// <summary>What the piece achieves, its box's title (A4).</summary>
     public string Title => Piece.Title;
 
+    /// <summary>"Added 2026-11-25" or "Rework", from its row's What cell; empty when it has neither.</summary>
+    public string TagText => Piece.Tag?.Text ?? string.Empty;
+
+    /// <summary>The tag's hover: when it was added, or what it reworks.</summary>
+    public string TagToolTip => Piece.Tag?.ToolTip ?? string.Empty;
+
+    /// <summary>Whether it carries a tag.</summary>
+    public bool HasTag => Piece.Tag is not null;
+
     /// <summary>Who acts next, and when, in the same words as its "Waits for you" item (F31, G37).</summary>
     public string WhoActs => StartedBy ?? Status.WhoActs;
 
@@ -388,7 +397,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     // What the box and its Properties show, item by item, so a refresh redraws only a box whose face changed.
     private IEnumerable<object?> Face() =>
     [
-        StatusText, WhoActs, Title, ColourHex, SessionMark, ReportBackText, IsReportLost, HandInText, ReportedAgain, Gate?.ToolTip,
+        StatusText, WhoActs, Title, TagText, ColourHex, SessionMark, ReportBackText, IsReportLost, HandInText, ReportedAgain, Gate?.ToolTip,
         MetaText, KindLabel, BranchRulesToolTip, Evidence, Spec?.ContentHash, Piece.Card?.StopLine, Piece.RecordsFolder, Piece.Round,
         Objective is { } objective ? string.Join(",", objective.Criteria.Select(criterion => $"{criterion.Text}={criterion.IsTicked}")) : null,
         string.Join(";", LinkLines), string.Join(";", CrossMarks), string.Join(",", Proposals.Select(row => $"{row.Proposal.Id}:{row.Proposal.Status}")), StartedBy, AddToProject?.Label, Piece.Branch, Piece.CheckReported?.Title,

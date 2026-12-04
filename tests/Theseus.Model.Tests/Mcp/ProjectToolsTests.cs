@@ -296,12 +296,41 @@ public class ProjectToolsTests
         });
         ProjectObjective added = File().Objectives[^1];
 
-        Assert.That(outcome.Text, Is.EqualTo("Added objective 0.3: Ship it."));
+        Assert.That(outcome.Text, Does.StartWith("Added objective 0.3: Ship it, at the end of phase 0.").And.Contain("say after which objective"));
         Assert.That((added.Number, added.Title, added.Pipelines.Single()), Is.EqualTo(("0.3", "Ship it", PipelineKind.Feature)));
         Assert.That(added.Criteria.Select(criterion => criterion.Waiting), Is.EqualTo(new[]
         {
             new CriterionWaiting(false, "the release built"), null,
         }));
+    }
+
+    [Test]
+    public void AddObjective_After_InsertsItThere_RenumbersWhatFollows_AndRecordsTheMove()
+    {
+        ProjectToolOutcome outcome = Call("add_objective", new JsonObject
+        {
+            ["phase"] = 0, ["after"] = "0.1", ["title"] = "Check it", ["criteria"] = new JsonArray("Checked."), ["state"] = "Under way",
+        });
+        ProjectFile file = File();
+        string text = System.IO.File.ReadAllText(_folder.Home(Project) + "/project.md");
+
+        Assert.That(outcome.Text, Is.EqualTo("Added objective 0.2: Check it, after 0.1. Renumbered 0.2 to 0.3, and recorded the move as a decision."));
+        Assert.That(file.Objectives.Select(objective => (objective.Number, objective.Title)),
+            Is.EqualTo(new[] { ("0.1", "Build it"), ("0.2", "Check it"), ("0.3", "Look into it") }));
+        Assert.That(file.Objectives[1].State, Is.EqualTo(PlanState.UnderWay));
+        Assert.That(text, Does.Contain("| 2026-11-22 | Objective 0.2, Check it, inserted after 0.1; renumbered 0.2 to 0.3 | card |"));
+    }
+
+    [Test]
+    public void AddObjective_AfterAnObjectiveOfAnotherPhase_IsRefused()
+    {
+        ProjectToolOutcome refused = Call("add_objective", new JsonObject
+        {
+            ["phase"] = 1, ["after"] = "0.1", ["title"] = "Check it", ["criteria"] = new JsonArray("Checked."),
+        });
+
+        Assert.That(refused.IsError, Is.True);
+        Assert.That(File().Objectives, Has.Count.EqualTo(2));
     }
 
     [Test]

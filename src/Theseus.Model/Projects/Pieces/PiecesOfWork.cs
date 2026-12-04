@@ -209,7 +209,7 @@ public static class PiecesOfWork
             IsBeforeKit = isBeforeKit,
             Skips = skips,
             Kind = PieceKinds.Of(card?.Role ?? WorkstreamRole.None, stage.Pipeline, row.Branch),
-            Title = PieceTitle.For(row.What, objective.Title, objective.Workstreams.Count, workstream),
+            Title = PieceTitle.For(row.Title, objective.Title, objective.Workstreams.Count, workstream),
             AwaitsSpecAcceptance = stage.IsWaitingOnOwner,
             Acceptance = acceptanceOf(row.Slug),
         };
@@ -319,6 +319,7 @@ public static class PiecesOfWork
             IsListed = draft.IsListed,
             Kind = draft.Kind,
             Title = draft.Title,
+            Tag = draft.Row?.Tag,
             Round = round,
             Branch = draft.Row?.Branch,
             Repos = draft.Row?.Repos,

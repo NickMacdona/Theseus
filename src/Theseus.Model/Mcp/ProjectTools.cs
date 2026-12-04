@@ -244,29 +244,44 @@ public sealed class ProjectTools
             return ProjectToolOutcome.Refused("waiting has one entry per criterion, in the same order; it has more than there are criteria.");
         }
 
+        string? after = Text(arguments, "after");
+        PlanState? state = Text(arguments, "state") is { } word
+            ? PlanState.All.FirstOrDefault(each => string.Equals(each.Word, word, StringComparison.OrdinalIgnoreCase))
+              ?? throw new ProjectEditRefusedException($"state '{word}' is not Done, Under way, Next or Later")
+            : null;
         List<CriterionWaiting?> notes = waiting.Select(Waiting).ToList();
         string number = string.Empty;
+        string moved = string.Empty;
         Write(reading, text =>
         {
-            (string? edited, string? added) = ProjectFileEditor.AddObjective(text, phase, title, criteria, pipeline);
-            number = added;
+            AddedObjective added = ProjectFileEditor.AddObjective(text, phase, title, criteria, pipeline, after, state);
+            string edited = added.Text;
+            number = added.Number;
+            moved = added.Moved;
 
             for (int index = 0; index < notes.Count; index++)
             {
                 if (notes[index] is { } note)
                 {
-                    edited = ProjectFileEditor.SetCriterionNote(edited, added, index, criteria[index].Trim(), CriterionWaiting.Label,
+                    edited = ProjectFileEditor.SetCriterionNote(edited, added.Number, index, criteria[index].Trim(), CriterionWaiting.Label,
                         note.Line[CriterionWaiting.Label.Length..].Trim());
                 }
             }
 
-            return edited;
+            return after is null
+                ? edited
+                : ProjectFileEditor.AddDecision(edited, Today(), Inserted(added.Number, title, after, added.Moved), session.WorkstreamKey);
         });
-        Log(session, reading, $"objective {number}, {title}");
+        Log(session, reading, $"objective {number}, {title}{(moved.Length > 0 ? $"; renumbered {moved}" : string.Empty)}");
         _pieceEvents?.Wrote(session.WorkstreamKey, reading.Name, PieceEventKind.ObjectiveAdded, title, objective: number);
 
-        return new ProjectToolOutcome($"Added objective {number}: {title}.");
+        return new ProjectToolOutcome(after is null
+            ? $"Added objective {number}: {title}, at the end of phase {phase}. Next time, say after which objective it belongs, so the plan keeps the order of work."
+            : $"Added objective {number}: {title}, after {after}.{(moved.Length > 0 ? $" Renumbered {moved}, and recorded the move as a decision." : " Recorded it as a decision.")}");
     }
+
+    private static string Inserted(string number, string title, string after, string moved) =>
+        $"Objective {number}, {title}, inserted after {after}" + (moved.Length > 0 ? $"; renumbered {moved}" : string.Empty);
 
     private ProjectToolOutcome SetCriteria(McpSession session, ProjectFileReading reading, JsonObject arguments)
     {

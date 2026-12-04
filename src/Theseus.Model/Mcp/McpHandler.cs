@@ -103,7 +103,7 @@ public sealed partial class McpHandler
         + "In a project, call now_at(stage, doing) on entering each stage of your piece of work, with what you are doing in "
         + "under 80 characters; a stage your pipeline lets you skip is reported as now_at(stage, \"skipped: <reason>\"). "
         + "Theseus writes project.md's structured lines: record a round with record_round, tick a criterion with "
-        + "tick_criterion, add an objective with add_objective, write an existing objective's criteria with set_criteria, "
+        + "tick_criterion, add an objective where it belongs in the order of work with add_objective and its after, write an existing objective's criteria with set_criteria, "
         + "record a decision with record_decision and say who a "
         + "criterion waits on with set_waiting. Write prose by hand, never those lines. "
         + "To tell the owner's morning standup something the records cannot show, such as a Jira status, call standup_note. "
@@ -605,10 +605,12 @@ public sealed partial class McpHandler
                 },
                 "objective", "criterion", "text"),
             Tool("add_objective",
-                "Add an objective at the end of a phase of project.md, with its criteria, its pipeline and an empty workstreams table.",
+                "Add an objective to a phase of project.md, with its criteria, its pipeline, its state and an empty workstreams table. Give \"after\": the plan reads top to bottom in the order of work, so put new work where it belongs; every later objective of the phase is renumbered, with its references, and the move is recorded as a decision. Without \"after\" it goes at the end of the phase.",
                 new JsonObject
                 {
                     ["phase"] = new JsonObject { ["type"] = "integer", ["description"] = "The phase's number." },
+                    ["after"] = Property("Optional: the number of the objective of that phase it follows, such as 4.1. It takes the next number and the rest move down one."),
+                    ["state"] = Property("Optional: Done, Under way, Next or Later, written in its heading. Later in a phase marked Later, else Next, when left out."),
                     ["title"] = Property("The objective's title."),
                     ["criteria"] = new JsonObject
                     {

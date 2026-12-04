@@ -19,7 +19,7 @@ internal sealed class ProjectViewFolds
 
     /// <summary>Every heading, in either grouping.</summary>
     public IEnumerable<IFoldable> Headings =>
-        _view.Phases.Cast<IFoldable>().Concat(_view.AllObjectives).Concat(_view.Rounds).Concat(_view.StateGroups);
+        _view.Phases.Cast<IFoldable>().Concat(_view.AllObjectives).Concat(_view.Rounds).Concat(_view.WorkGroups);
 
     /// <summary>Folds or opens one box or heading, and remembers it.</summary>
     public void Toggle(IFoldable fold)
@@ -53,9 +53,9 @@ internal sealed class ProjectViewFolds
             round.IsOpen = round.IsLatest || round.Boxes.Any(box => NeedsAttention.Contains(box.State));
         }
 
-        foreach (RoundStateGroupViewModel group in _view.StateGroups)
+        foreach (RoundWorkGroupViewModel group in _view.WorkGroups)
         {
-            group.IsOpen = NeedsAttention.Contains(group.State);
+            group.IsOpen = group.Boxes.Any(box => NeedsAttention.Contains(box.State));
         }
 
         if (!_view.IsGroupedByObjectives)
@@ -86,7 +86,7 @@ internal sealed class ProjectViewFolds
         IEnumerable<IFoldable> hiding = new IFoldable?[]
             {
                 _view.Rounds.FirstOrDefault(round => round.Boxes.Contains(node)),
-                _view.StateGroups.FirstOrDefault(group => group.Boxes.Contains(node)),
+                _view.WorkGroups.FirstOrDefault(group => group.Boxes.Contains(node)),
             }
             .OfType<IFoldable>()
             .Concat(_view.Phases.Where(phase => phase.Objectives.Any(objective => objective.Pieces.Contains(node))))

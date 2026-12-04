@@ -147,7 +147,7 @@ public class ProjectViewGroupingLayoutTests
         ProjectViewModel view = _views.Theseus();
         view.Toggle(view.AllNodes.Single(node => node.Name == "project-view"));
 
-        foreach (RoundStateGroupViewModel? run in view.StateGroups.Where(group => !group.IsOpen).ToList())
+        foreach (RoundWorkGroupViewModel? run in view.WorkGroups.Where(group => !group.IsOpen).ToList())
         {
             run.ToggleCommand.Execute(null);
         }

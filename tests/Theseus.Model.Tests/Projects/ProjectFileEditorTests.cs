@@ -84,7 +84,7 @@ public class ProjectFileEditorTests
     [Test]
     public void AddingAnObjective_NumbersItAfterThePhasesLast_AtThePhasesEnd()
     {
-        (string? edited, string? number) = ProjectFileEditor.AddObjective(File, 0, "Third", ["Five.", " "]);
+        (string? edited, string? number, _) = ProjectFileEditor.AddObjective(File, 0, "Third", ["Five.", " "]);
         ProjectFile file = Read(edited);
 
         Assert.That(number, Is.EqualTo("0.3"));
@@ -156,7 +156,7 @@ public class ProjectFileEditorTests
     {
         string noEnding = File[..File.IndexOf("## Decisions", StringComparison.Ordinal)].TrimEnd('\n');
 
-        (string? edited, string? number) = ProjectFileEditor.AddObjective(noEnding, 1, "Last", ["Six."]);
+        (string? edited, string? number, _) = ProjectFileEditor.AddObjective(noEnding, 1, "Last", ["Six."]);
 
         Assert.That((number, Read(edited).Phases[1].Objectives.Count), Is.EqualTo(("1.2", 2)));
         Assert.That(edited, Does.StartWith(noEnding + "\n"));

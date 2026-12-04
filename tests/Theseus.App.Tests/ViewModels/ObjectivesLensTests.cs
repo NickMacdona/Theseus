@@ -40,16 +40,14 @@ public class ObjectivesLensTests
     }
 
     [Test]
-    public void EachObjective_RollsUp_MetWaitingInProgressPartlyOrNotStarted()
+    public void EachObjective_ShowsTheStateProjectMdWritesInItsHeading_NotOneWorkedOut()
     {
-        ProjectViewModel view = Bym(new MemorySettingsStore());
-        RollupState StateOf(string number) => view.AllObjectives.Single(heading => heading.Objective?.Number == number).Rollup!.State;
+        ProjectFile file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 1: S (Under way)\n\n"
+            + "### Objective 1.1: Built (Done)\n- [x] One.\n\n**Pipeline:** freeform\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n\n"
+            + "### Objective 1.2: Planned (Later)\n- [x] One.\n\n**Pipeline:** freeform\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n")).File!;
 
-        Assert.That(StateOf("0.1"), Is.EqualTo(RollupState.Met));
-        Assert.That(StateOf("1.2"), Is.EqualTo(RollupState.InProgress), "its builds wait for their independent check, which Theseus starts (git-22, 2026-11-23)");
-        Assert.That(StateOf("1.7"), Is.EqualTo(RollupState.WaitingForYou), "W6 builds ahead of its spec: waiting for you wins over in progress");
-        Assert.That(StateOf("1.5"), Is.EqualTo(RollupState.NotStarted));
-        Assert.That(StateOf("1.10"), Is.EqualTo(RollupState.PartlyMet));
+        Assert.That(Rollup.Of(file.Objectives[0], [], []).Word, Is.EqualTo("Done"));
+        Assert.That(Rollup.Of(file.Objectives[1], [], []).Word, Is.EqualTo("Later"), "every criterion ticked does not make it Done");
     }
 
     [Test]
@@ -58,34 +56,22 @@ public class ObjectivesLensTests
         ObjectiveHeadingViewModel heading = Bym(new MemorySettingsStore()).AllObjectives.Single(each => each.Objective?.Number == "1.4");
 
         Assert.That(heading.RollupText, Does.Contain("BYM MCP W4 - MCP host and staff plugin"), "W4's session is busy");
-        Assert.That(heading.Rollup!.ToolTip, Does.StartWith("In progress:"), "its builds' checks are Theseus's to start, not his");
+        Assert.That(heading.Rollup!.ToolTip, Does.Contain("is working on it"));
     }
 
     [Test]
-    public void APhase_RollsUpItsObjectivesTheSameWay()
+    public void APhase_WaitsForYou_WhenOneOfItsObjectivesDoes()
     {
         IReadOnlyList<PhaseHeadingViewModel> phases = Bym(new MemorySettingsStore()).Phases;
 
-        Assert.That(phases[0].Rollup.State, Is.EqualTo(RollupState.Met));
-        Assert.That(phases[1].Rollup.State, Is.EqualTo(RollupState.WaitingForYou));
-        Assert.That(Rollup.Of([]).State, Is.EqualTo(RollupState.NotStarted), "a phase with no objectives");
-    }
-
-    [Test]
-    public void RecordedWork_WithNothingTicked_IsInProgress_NotNotStarted()
-    {
-        ProjectFile file = ProjectFileReader.Read("p", TestProjectsFolder.ProjectText("P", body: "## Phase 0: S\n\n### Objective 0.1: O\n"
-            + "- [ ] One.\n\n**Pipeline:** freeform\n| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n")).File!;
-        PieceOfWork next = ProjectViewFixtures.OnePiece(_folder, "feature", ProjectViewFixtures.Files("spec.md"), accepted: true);
-
-        Assert.That(next.Status.Text, Does.StartWith("Next:"));
-        Assert.That(Rollup.Of(file.Objectives[0], [next], []).State, Is.EqualTo(RollupState.InProgress), "review of PR 5, finding 2");
+        Assert.That(phases[1].Rollup.IsWaitingForYou, Is.True);
+        Assert.That(phases[1].RollupText, Does.StartWith("◆ Waiting for you"));
     }
 
     [Test]
     public void TheWhoOfAMark_IsCappedAtTwoNames()
     {
-        Rollup rollup = new Rollup(RollupState.InProgress, "● In progress", ["A", "B", "C", "D"], "tip");
+        Rollup rollup = new Rollup(PlanState.UnderWay, false, ["A", "B", "C", "D"], []);
 
         Assert.That(rollup.Who, Is.EqualTo("A, B and 2 more"));
     }
@@ -98,7 +84,7 @@ public class ObjectivesLensTests
             + "| Workstream | Slug | Branch | Repos |\n|---|---|---|---|\n")).File!;
 
         // The mark comes from Waits for you, the one source, so an ask on someone else or in a later phase marks nothing.
-        Assert.That(Rollup.Of(file.Objectives[0], [], ProjectOverview.For(file, [], [], [], 0).Waits).State, Is.EqualTo(RollupState.WaitingForYou));
+        Assert.That(Rollup.Of(file.Objectives[0], [], ProjectOverview.For(file, [], [], [], 0).Waits).IsWaitingForYou, Is.True);
     }
 
     [Test]
@@ -110,7 +96,7 @@ public class ObjectivesLensTests
         PieceOfWork piece = ProjectViewFixtures.OnePiece(_folder, "feature", ProjectViewFixtures.Files("spec.md"), accepted: true);
         WaitItem confirm = new(WaitKind.ConfirmReport, "It reported back.", [piece.Name]);
 
-        Assert.That(Rollup.Of(file.Objectives[0], [piece], [confirm]).State, Is.EqualTo(RollupState.WaitingForYou));
+        Assert.That(Rollup.Of(file.Objectives[0], [piece], [confirm]).IsWaitingForYou, Is.True);
     }
 
     [Test]

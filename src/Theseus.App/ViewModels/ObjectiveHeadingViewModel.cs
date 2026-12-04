@@ -71,6 +71,15 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
     /// <summary>"1.1 Checks shown on cards", or "Not in project.md".</summary>
     public string Title => Objective is { } objective ? $"{objective.Number} {objective.Title}" : UnlistedTitle;
 
+    /// <summary>"3.5 The layers exist · Under way": the state as project.md writes it; the title alone with no objective.</summary>
+    public string Heading => Rollup is { } rollup ? $"{Title} · {rollup.Word}" : Title;
+
+    /// <summary>Where project.md and what Theseus sees disagree, each a sentence; empty when they agree.</summary>
+    public IReadOnlyList<string> Warnings => Rollup?.Warnings ?? [];
+
+    /// <summary>Whether there are warnings.</summary>
+    public bool HasWarnings => Warnings.Count > 0;
+
     /// <summary>"Phase 1: Evidence", the phase it is under, or null.</summary>
     public string? PhaseTitle { get; private set; }
 
@@ -108,8 +117,10 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
     /// <summary>Its rolled-up mark, shown even when folded; null for the heading of unlisted pieces.</summary>
     public Rollup? Rollup { get; private set; }
 
-    /// <summary>"◆ Waiting for you · Theseus 1.1g", or empty.</summary>
-    public string RollupText => Rollup is { } rollup ? rollup.Text + (rollup.Who.Length > 0 ? $" · {rollup.Who}" : string.Empty) : string.Empty;
+    /// <summary>"◆ Waiting for you · Theseus 1.1g", or empty when nothing waits and nobody works on it.</summary>
+    public string RollupText => Rollup is { } rollup
+        ? string.Join(" · ", new[] { rollup.IsWaitingForYou ? "◆ Waiting for you" : string.Empty, rollup.Who }.Where(part => part.Length > 0))
+        : string.Empty;
 
     /// <summary>Whether nothing works on it yet, when it says "nothing yet".</summary>
     public bool IsEmpty => Pieces.Count == 0;
@@ -132,8 +143,8 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
     /// <inheritdoc />
     public string FoldName => Objective is { } objective ? PieceFolds.ObjectiveEntry(objective.Title) : PieceFolds.UnlistedEntry;
 
-    /// <summary>Objective headings start open.</summary>
-    public bool StartsOpen => true;
+    /// <summary>An objective starts open unless project.md marks it Done.</summary>
+    public bool StartsOpen => Objective?.IsMarkedDone != true;
 
     /// <summary>Whether its pieces show; open to start.</summary>
     public bool IsOpen

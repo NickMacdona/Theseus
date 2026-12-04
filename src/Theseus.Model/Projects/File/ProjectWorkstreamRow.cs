@@ -13,4 +13,10 @@ public sealed record ProjectWorkstreamRow(string Workstream, string Slug, string
     /// when the table has no What column or the cell is empty.
     /// </summary>
     public string? What { get; init; }
+
+    /// <summary>Its What cell's "Added &lt;date&gt;" or "Rework" tag, or null.</summary>
+    public PlanTag? Tag => What is null ? null : new WhatCell(What).Tag;
+
+    /// <summary>Its What cell without the tag's words, or null when it has no What.</summary>
+    public string? Title => What is null ? null : new WhatCell(What).Title;
 }

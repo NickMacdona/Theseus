@@ -567,8 +567,8 @@ Customers pay in one step on any device.
 | `# <title>` | The first heading of the file |
 | `**Kit:** <version>` | The method version the file follows. A file at `method-v0.1` is shown as pinned to it and not read further |
 | `**Primary branch:** <branch>` | The project's long-lived branch, off the trunk. Workstream branches come off it and merge back; one pull request takes it into the trunk |
-| `## Phase <n>: <name>` and `**Exit gate:**` | A phase, numbered from 0, and who decides it is done, on what evidence |
-| `### Objective <n>.<m>: <title>` | A derived objective, numbered within its phase |
+| `## Phase <n>: <name> (<state>)` and `**Exit gate:**` | A phase, numbered from 0 or 1, where it stands, and who decides it is done, on what evidence |
+| `### Objective <n>.<m>: <title> (<state>)` | A derived objective, numbered within its phase, with its state: Done, Under way, Next or Later |
 | `**Round:** <n>` | Optional: the round that added or reopened the objective |
 | `- [ ]` and `- [x]` | Criteria, ticked when met |
 | `Waiting: owner: …`, `Waiting: work: …`, `Waiting: on <who>: …` | Optional, under an unticked criterion: who it waits on, in plain words |
@@ -626,7 +626,7 @@ Figure 16. Structured lines go through Theseus's tools; prose is written by hand
 | Tool | Writes |
 |---|---|
 | `record_round(name, why, objectives)` | A row of the Rounds table and a Round line on each objective the round adds or reopens. Asks the owner first |
-| `add_objective(phase, title, criteria, pipeline, waiting)` | An objective at the end of a phase, with its criteria, pipeline line and an empty workstreams table. Asks the owner first |
+| `add_objective(phase, after, title, criteria, pipeline, state, waiting)` | An objective where it belongs, after the objective named, with the rest of the phase renumbered and the move recorded as a decision; or at the end of a phase. Asks the owner first |
 | `set_criteria(objective, criteria, waiting)` | Criteria in an existing objective, in place of its `[criteria to be written]` line or after those it has; existing lines are never changed. Asks the owner first |
 | `tick_criterion(objective, criterion, text, ticked, evidence)` | A tick with its Evidence line; unticking removes the Evidence line |
 | `set_waiting(objective, criterion, text, who, what)` | A criterion's Waiting line, or removes it |
@@ -1024,7 +1024,7 @@ flowchart TB
   PV --> SUM["Where it is: one sentence,<br/>six counts"]
   PV --> WFY["Waits for you band"]
   PV --> LENS{"Group by"}
-  LENS --> RW["Rounds and work:<br/>pieces under their state"]
+  LENS --> RW["Rounds and work:<br/>pieces phase by phase,<br/>objective by objective"]
   LENS --> OO["Objectives only:<br/>phases, objectives,<br/>criteria counts"]
   RW --> BOX["A box per piece of work"]
   OO --> BOX

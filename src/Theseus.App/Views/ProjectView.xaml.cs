@@ -112,6 +112,7 @@ public partial class ProjectView : UserControl
         else
         {
             Flow.ScrollToHome();
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, RevealOpenPhase);
 
             // The tab strip, outside the view, takes the focus back after this when an arrow key in it opened the project.
             Dispatcher.BeginInvoke(DispatcherPriority.Input, () => FocusView());
@@ -125,7 +126,23 @@ public partial class ProjectView : UserControl
         {
             _grouping = view.Grouping;
             Flow.ScrollToHome();
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, RevealOpenPhase);
         }
+    }
+
+    // The objectives view opens where the work is: the first phase project.md does not mark Done, at the top.
+    private void RevealOpenPhase()
+    {
+        if (DataContext is not ProjectViewModel { IsGroupedByObjectives: true } view
+            || view.Phases.FirstOrDefault(phase => !phase.IsDone && phase.Objectives.Count > 0) is not { } phase
+            || PhaseList.ItemContainerGenerator.ContainerFromItem(phase) is not FrameworkElement container
+            || !container.IsDescendantOf(Flow))
+        {
+            return;
+        }
+
+        Point top = container.TransformToAncestor(Flow).Transform(new Point(0, 0));
+        Flow.ScrollToVerticalOffset(Flow.VerticalOffset + top.Y);
     }
 
     /// <summary>

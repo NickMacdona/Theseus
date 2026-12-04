@@ -6,7 +6,7 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// One round of the project view's main area (1.1f C10 to C14): its heading, the change banner before it when the
-/// requirements changed, "Set out to meet:" its objectives, and its pieces under a heading for each state.
+/// requirements changed, "Set out to meet:" its objectives, and its pieces phase by phase and objective by objective.
 /// </summary>
 public sealed class RoundViewModel : ObservableObject, IFoldable
 {
@@ -31,7 +31,7 @@ public sealed class RoundViewModel : ObservableObject, IFoldable
             : isLatest;
 
     internal RoundViewModel(ProjectRound round, ProjectRound? next, bool isLatest, IReadOnlyList<RoundObjectiveViewModel> objectives,
-        IReadOnlyList<RoundStateGroupViewModel> items, IReadOnlyList<PieceNodeViewModel> boxes, bool isOpen, Action<RoundViewModel> toggle)
+        IReadOnlyList<RoundWorkGroupViewModel> items, IReadOnlyList<PieceNodeViewModel> boxes, bool isOpen, Action<RoundViewModel> toggle)
     {
         Round = round;
         IsLatest = isLatest;
@@ -88,8 +88,8 @@ public sealed class RoundViewModel : ObservableObject, IFoldable
     /// <summary>The objectives it set out to meet, as the rows of its table (C12; walkthrough row 37).</summary>
     public IReadOnlyList<RoundObjectiveViewModel> Objectives { get; private set; }
 
-    /// <summary>Its pieces under a heading for each state, in the chips' order.</summary>
-    public IReadOnlyList<RoundStateGroupViewModel> Items { get; private set; }
+    /// <summary>Its pieces under a heading for each objective they serve, in the plan's order.</summary>
+    public IReadOnlyList<RoundWorkGroupViewModel> Items { get; private set; }
 
     /// <summary>Every box in it, depth first.</summary>
     public IReadOnlyList<PieceNodeViewModel> Boxes { get; private set; }

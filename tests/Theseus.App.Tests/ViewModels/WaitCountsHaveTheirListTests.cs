@@ -64,8 +64,8 @@ public class WaitCountsHaveTheirListTests
     {
         foreach (ObjectiveHeadingViewModel? heading in view.AllObjectives.Where(heading => heading.Rollup is not null))
         {
-            Assert.That(heading.Rollup!.State == RollupState.WaitingForYou, Is.EqualTo(heading.Waits.Count > 0),
-                $"{heading.Title}: the mark says {heading.Rollup.State} with {heading.Waits.Count} items under it");
+            Assert.That(heading.Rollup!.IsWaitingForYou, Is.EqualTo(heading.Waits.Count > 0),
+                $"{heading.Title}: the mark says waiting {heading.Rollup.IsWaitingForYou} with {heading.Waits.Count} items under it");
             Assert.That(heading.Waits.Select(wait => wait.Item), Is.SubsetOf(view.Waits.Select(wait => wait.Item)),
                 $"{heading.Title}: every item under it is in Waits for you too");
         }
@@ -109,7 +109,7 @@ public class WaitCountsHaveTheirListTests
         ObjectiveHeadingViewModel heading = ObjectiveOf(view, Preconditions);
         WaitItemViewModel line = heading.Waits.Single(wait => wait.Item.Kind == WaitKind.ConfirmReport);
 
-        Assert.That(heading.Rollup!.State, Is.EqualTo(RollupState.WaitingForYou));
+        Assert.That(heading.Rollup!.IsWaitingForYou, Is.True);
         Assert.That(line.Button, Is.EqualTo("Read the report and decide…"));
         Assert.That(line.Question, Does.EndWith("says it is finished. Accept its report?"));
         Assert.That(line.Why, Is.EqualTo("Nothing it reports is ticked off until you accept or reject it."));

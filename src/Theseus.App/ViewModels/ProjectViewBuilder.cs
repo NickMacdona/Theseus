@@ -222,7 +222,8 @@ internal sealed class ProjectViewBuilder
 
     private ObjectiveHeadingViewModel ObjectiveFor(ObjectiveGroup group, string? phaseTitle, IReadOnlyDictionary<PieceOfWork, PieceNodeViewModel> byPiece) =>
         new(group, phaseTitle, [.. group.Pieces.Select(piece => byPiece[piece])],
-            PieceFolds.IsOpen(_position.Folds, group.Objective is { } objective ? PieceFolds.ObjectiveEntry(objective.Title) : PieceFolds.UnlistedEntry, true),
+            PieceFolds.IsOpen(_position.Folds, group.Objective is { } objective ? PieceFolds.ObjectiveEntry(objective.Title) : PieceFolds.UnlistedEntry,
+                group.Objective?.IsMarkedDone != true),
             _view.ToggleFold, _view.Select, _edits, _view.Waits, _view.Overview.OwnerNames);
 
     private RoundViewModel RoundFor(PieceRound round, ProjectRound? next, bool isLatest, ProjectFile file,
@@ -230,15 +231,8 @@ internal sealed class ProjectViewBuilder
     {
         int number = round.Round.Number;
         List<PieceNodeViewModel> boxes = round.All.Select(node => byPiece[node.Piece]).ToList();
-        IReadOnlyList<RoundStateGroupViewModel> shown = _view.Rounds.FirstOrDefault(each => each.Round.Number == number)?.Items ?? [];
-        IReadOnlyList<RoundStateGroupViewModel> items = Kept(shown,
-        [
-            .. StateCountViewModel.States
-                .Where(state => boxes.Any(box => box.State == state))
-                .Select(state => new RoundStateGroupViewModel(number, state, [.. boxes.Where(box => box.State == state)],
-                    PieceFolds.IsOpen(_position.Folds, RoundStateGroupViewModel.Entry(number, state), RoundStateGroupViewModel.OpensAtFirst(state)),
-                    _view.ToggleFold)),
-        ], group => group.FoldName, (old, fresh) => old.Refresh(fresh));
+        IReadOnlyList<RoundWorkGroupViewModel> shown = _view.Rounds.FirstOrDefault(each => each.Round.Number == number)?.Items ?? [];
+        IReadOnlyList<RoundWorkGroupViewModel> items = Kept(shown, WorkGroups(number, file, boxes), group => group.FoldName, (old, fresh) => old.Refresh(fresh));
         List<RoundObjectiveViewModel> objectives = file.Objectives.Where(objective => objective.Round == number)
             .Select(objective => new RoundObjectiveViewModel(objective, new Command(_ => _view.GoToObjective(objective.Number))))
             .ToList();
@@ -249,6 +243,45 @@ internal sealed class ProjectViewBuilder
             Line = _view.Overview.RoundLines.GetValueOrDefault(number) ?? string.Empty,
         };
     }
+
+    // In the plan's order: phase by phase, objective by objective; what no project file lists comes last.
+    private List<RoundWorkGroupViewModel> WorkGroups(int round, ProjectFile file, List<PieceNodeViewModel> boxes)
+    {
+        List<RoundWorkGroupViewModel> groups = [];
+
+        foreach (ProjectPhase phase in file.Phases)
+        {
+            string phaseTitle = $"Phase {phase.Number.ToString(CultureInfo.InvariantCulture)}: {phase.Name}";
+            bool first = true;
+
+            foreach (ProjectObjective objective in phase.Objectives)
+            {
+                List<PieceNodeViewModel> serving = [.. boxes.Where(box => box.Piece.ObjectiveNumber == objective.Number)];
+
+                if (serving.Count > 0)
+                {
+                    groups.Add(WorkGroup(round, objective, phaseTitle, first, serving));
+                    first = false;
+                }
+            }
+        }
+
+        List<PieceNodeViewModel> unlisted = [.. boxes.Where(box => box.Piece.ObjectiveNumber is null
+            || file.Objectives.All(objective => objective.Number != box.Piece.ObjectiveNumber))];
+
+        if (unlisted.Count > 0)
+        {
+            groups.Add(WorkGroup(round, null, null, false, unlisted));
+        }
+
+        return groups;
+    }
+
+    private RoundWorkGroupViewModel WorkGroup(int round, ProjectObjective? objective, string? phaseTitle, bool startsPhase,
+        List<PieceNodeViewModel> boxes) =>
+        new(round, objective, phaseTitle, startsPhase, boxes,
+            PieceFolds.IsOpen(_position.Folds, RoundWorkGroupViewModel.Entry(round, objective?.Number), objective?.IsMarkedDone != true),
+            _view.ToggleFold);
 
     private void FillCounts()
     {

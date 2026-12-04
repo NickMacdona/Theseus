@@ -167,7 +167,7 @@ internal sealed class ProjectViewNavigation
 
         // A box he selects is never hidden under a folded heading of its state.
         if (reveal && (_position.Selection as PieceNodeViewModel ?? (_position.Selection as StageNodeViewModel)?.Piece) is { } box
-            && _view.StateGroups.FirstOrDefault(group => !group.IsOpen && group.Boxes.Contains(box)) is { } folded)
+            && _view.WorkGroups.FirstOrDefault(group => !group.IsOpen && group.Boxes.Contains(box)) is { } folded)
         {
             _folds.Toggle(folded);
         }

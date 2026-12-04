@@ -24,6 +24,12 @@ public sealed record ProjectObjective(
     /// <summary>The round it belongs to: its <c>**Round:**</c> line, or 1 when it has none (1.1f B6, B8, D3).</summary>
     public int Round { get; init; } = 1;
 
+    /// <summary>The state its heading writes, or null when it writes none.</summary>
+    public PlanState? State { get; init; }
+
+    /// <summary>Whether project.md says Done; with no state written, whether every criterion is ticked.</summary>
+    public bool IsMarkedDone => State is { } state ? state == PlanState.Done : IsDone;
+
     /// <summary>How many of its criteria are ticked.</summary>
     public int TickedCount => Criteria.Count(criterion => criterion.IsTicked);
 }

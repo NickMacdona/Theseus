@@ -159,7 +159,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     public IReadOnlyList<RoundViewModel> ShownRounds => IsGroupedByFlow ? Rounds : [];
 
-    public IEnumerable<RoundStateGroupViewModel> StateGroups => Rounds.SelectMany(round => round.Items);
+    public IEnumerable<RoundWorkGroupViewModel> WorkGroups => Rounds.SelectMany(round => round.Items);
 
     public IReadOnlyList<PieceNodeViewModel> Roots { get; internal set; } = [];
 

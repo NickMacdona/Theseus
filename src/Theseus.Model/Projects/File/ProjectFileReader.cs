@@ -280,12 +280,15 @@ public static partial class ProjectFileReader
 
             int phaseNumber = int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
 
-            if (phaseNumber != _phases.Count)
+            bool inOrder = _phases.Count == 0 ? phaseNumber is 0 or 1 : phaseNumber == _phases[^1].Number + 1;
+
+            if (!inOrder)
             {
-                throw new RefusalException(number, $"phase {phaseNumber} is out of order: phases are numbered from 0, one after another");
+                throw new RefusalException(number, $"phase {phaseNumber} is out of order: phases are numbered from 0 or 1, one after another");
             }
 
-            _phase = new PhaseBuilder(phaseNumber, match.Groups[2].Value.Trim(), number);
+            (string phaseName, PlanState? state) = Stated(match.Groups[2].Value.Trim());
+            _phase = new PhaseBuilder(phaseNumber, phaseName, number) { State = state };
         }
 
         private void OpenObjective(string line, int number)
@@ -320,7 +323,31 @@ public static partial class ProjectFileReader
                 throw new RefusalException(number, $"objective {objectiveNumber} appears twice");
             }
 
-            _objective = new ObjectiveBuilder(objectiveNumber, match.Groups[3].Value.Trim(), number);
+            (string title, PlanState? state) = Stated(match.Groups[3].Value.Trim());
+            _objective = new ObjectiveBuilder(objectiveNumber, title, number) { State = state };
+        }
+
+        // "Away from the desk (Later, optional)" is the name "Away from the desk (optional)" in the state Later.
+        private static (string Name, PlanState? State) Stated(string heading)
+        {
+            int open = heading.LastIndexOf(" (", StringComparison.Ordinal);
+
+            if (open < 0 || !heading.EndsWith(')'))
+            {
+                return (heading, null);
+            }
+
+            string inside = heading[(open + 2)..^1];
+            int comma = inside.IndexOf(',', StringComparison.Ordinal);
+            string word = (comma < 0 ? inside : inside[..comma]).Trim();
+            string note = comma < 0 ? string.Empty : inside[(comma + 1)..].Trim();
+
+            if (PlanState.All.FirstOrDefault(state => string.Equals(state.Word, word, StringComparison.OrdinalIgnoreCase)) is not { } found)
+            {
+                return (heading, null);
+            }
+
+            return (note.Length == 0 ? heading[..open] : $"{heading[..open]} ({note})", found);
         }
 
         private int ReadExitGate(int index)
@@ -653,6 +680,7 @@ public static partial class ProjectFileReader
                 objective.Pipelines, objective.Rows, objective.Line)
             {
                 Round = objective.Round,
+                State = objective.State,
             });
             _objective = null;
         }
@@ -666,7 +694,10 @@ public static partial class ProjectFileReader
                 return;
             }
 
-            _phases.Add(new ProjectPhase(phase.Number, phase.Name, string.Join(" ", phase.ExitGates), phase.Objectives, phase.Line));
+            _phases.Add(new ProjectPhase(phase.Number, phase.Name, string.Join(" ", phase.ExitGates), phase.Objectives, phase.Line)
+            {
+                State = phase.State,
+            });
             _phase = null;
         }
     }
@@ -678,6 +709,8 @@ public static partial class ProjectFileReader
         public string Name { get; } = name;
 
         public int Line { get; } = line;
+
+        public PlanState? State { get; init; }
 
         public List<string> ExitGates { get; } = [];
 
@@ -699,6 +732,8 @@ public static partial class ProjectFileReader
         public int RoundLine { get; set; }
 
         public int Round { get; set; } = 1;
+
+        public PlanState? State { get; init; }
 
         public List<ProjectCriterion> Criteria { get; } = [];
 
