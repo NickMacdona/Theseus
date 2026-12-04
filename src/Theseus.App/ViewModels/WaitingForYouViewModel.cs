@@ -27,12 +27,16 @@ public sealed class WaitingForYouViewModel : ObservableObject
     /// <summary>The tab's header: "Waiting for you (3)".</summary>
     public string TabText => $"Waiting for you ({Count})";
 
+    /// <summary>What a question's buttons do; without it, a question shows with no answers.</summary>
+    public WaitingQuestionActions? Actions { get; set; }
+
     /// <summary>Takes the questions open on the cards, and the projects with items waiting, from their tabs.</summary>
     public void Show(IEnumerable<WorkstreamCardViewModel> cards, IEnumerable<ProjectTabViewModel> tabs)
     {
         SetQuestions(cards
             .Where(card => card.Question is { IsOpen: true })
-            .Select(card => new WaitingQuestionRow(card.Key, card.Title, card.Question!.Text, card.Question.AskedUtc, card.PropertiesCommand)));
+            .Select(card => Actions?.Row(card.Key, card.Title, card.Question!, card.Prompt)
+                            ?? new WaitingQuestionRow(card.Key, card.Title, card.Question!.Text, card.Question.AskedUtc, null)));
         SetProjects(tabs
             .Where(tab => !tab.IsAllProjects && tab.HasWaiting)
             .Select(tab => new WaitingProjectRow(tab.Name, tab.Title, tab.WaitingCount, tab.OpenCommand)));
@@ -43,7 +47,7 @@ public sealed class WaitingForYouViewModel : ObservableObject
     {
         List<WaitingQuestionRow> next = [.. questions.OrderBy(question => question.AskedUtc)];
 
-        if (next.SequenceEqual(Questions))
+        if (next.Select(question => question.Shape).SequenceEqual(Questions.Select(question => question.Shape)))
         {
             return;
         }

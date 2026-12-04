@@ -2594,7 +2594,7 @@
                                    Text="Nothing is waiting for you."
                                    Visibility="{Binding Chains.WaitingForYou.IsEmpty, Converter={StaticResource BoolToVisibility}}" />
 
-                        <!-- Questions sessions have asked: the card opens where the question is answered. -->
+                        <!-- Questions sessions have asked, with the answers the project view gives each. -->
                         <StackPanel Visibility="{Binding Chains.WaitingForYou.Questions.Count, Converter={StaticResource CountToVisibility}}">
                             <TextBlock Text="Questions" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />
                             <ItemsControl AutomationProperties.Name="Questions" ItemContainerStyle="{StaticResource ItemNamedByTitle}" ItemsSource="{Binding Chains.WaitingForYou.Questions}">
@@ -2604,9 +2604,43 @@
                                                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,8" />
-                                                <Button Style="{StaticResource CommandButton}" Content="_Open card" HorizontalAlignment="Left"
-                                                        AutomationProperties.HelpText="Open the card, where you can answer" Command="{Binding Show}" />
+                                                <TextBlock Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,4" />
+                                                <TextBlock Text="Guessed from the end of its last turn: it did not ask with the question tool."
+                                                           FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                           Visibility="{Binding IsGuess, Converter={StaticResource BoolToVisibility}}" />
+                                                <ItemsControl ItemsSource="{Binding Choices}" Focusable="False" ItemContainerStyle="{StaticResource ItemNamedByLabel}"
+                                                              AutomationProperties.Name="{Binding Title, StringFormat='Answers to {0}'}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:WaitAnswerViewModel}">
+                                                            <Button Content="{Binding Label, Converter={StaticResource AccessKeyEscape}}"
+                                                                    Command="{Binding Command}" Style="{StaticResource CommandButton}" Margin="0,4,8,0" FontSize="12"
+                                                                    ToolTip="{Binding Then}" AutomationProperties.Name="{Binding Label}"
+                                                                    AutomationProperties.HelpText="{Binding Then}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,8,0,0" FontSize="12"
+                                                        Command="{Binding OwnWords.Command}" ToolTip="{Binding OwnWords.Then}"
+                                                        AutomationProperties.Name="{Binding OwnWordsLabel}" AutomationProperties.HelpText="{Binding OwnWords.Then}"
+                                                        Visibility="{Binding OwnWordsLabel, Converter={StaticResource NotEmptyToVisibility}}">
+                                                    <TextBlock Text="{Binding OwnWordsLabel}" TextWrapping="Wrap" />
+                                                </Button>
+                                                <WrapPanel Margin="0,8,0,0">
+                                                    <Button Style="{StaticResource CommandButton}" Content="Not a question" FontSize="12" Margin="0,0,8,0"
+                                                            ToolTip="It was only a guess: it goes from this list and from its card."
+                                                            AutomationProperties.HelpText="It was only a guess: it goes from this list and from its card."
+                                                            Command="{Binding NotAQuestion}"
+                                                            Visibility="{Binding IsGuess, Converter={StaticResource BoolToVisibility}}" />
+                                                    <Button Style="{StaticResource CommandButton}" Content="_Open card" FontSize="12"
+                                                            ToolTip="Selects its card on the board."
+                                                            AutomationProperties.HelpText="Selects its card on the board." Command="{Binding Show}" />
+                                                </WrapPanel>
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>

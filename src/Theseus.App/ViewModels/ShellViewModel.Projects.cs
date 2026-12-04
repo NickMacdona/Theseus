@@ -613,14 +613,10 @@ public sealed partial class ShellViewModel
     /// among the folders its cards work in, the worktrees folder, then the paths its records name), and the holdout
     /// repository its project.md records. A clone once found is kept, so the records are read again only if it goes.
     /// </summary>
-    private HoldoutConvention HoldoutConventionOf(string project)
-    {
-        HoldoutConventionLookup lookup = HoldoutConventionsFor([project]);
-        HoldoutConvention convention = lookup.Of(project);
-        _conventions.Remember(lookup);
+    /// <summary>Scrolls a card the board shows into view, as a search match is.</summary>
+    public void Reveal(IBoardCard card) => MatchShown?.Invoke(card);
 
-        return convention;
-    }
+    private HoldoutConvention HoldoutConventionOf(string project) => _conventions.Of(HoldoutConventionsFor([project]), project);
 
     /// <summary>The conventions of these projects, to be found once each, off the window's thread when it can.</summary>
     private HoldoutConventionLookup HoldoutConventionsFor(IEnumerable<string> projects) =>

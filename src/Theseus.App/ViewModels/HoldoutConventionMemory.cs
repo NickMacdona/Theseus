@@ -42,6 +42,17 @@ public sealed class HoldoutConventionMemory
             return new HoldoutConventionInput(reading?.Text, reading?.Folder, folders, worktreesFolder, _homeClones.GetValueOrDefault(project));
         }, StringComparer.OrdinalIgnoreCase));
 
+    /// <summary>A project's convention from a lookup made for it, remembered as <see cref="Remember"/> does.</summary>
+    public HoldoutConvention Of(HoldoutConventionLookup lookup, string project)
+    {
+        ArgumentNullException.ThrowIfNull(lookup);
+
+        HoldoutConvention convention = lookup.Of(project);
+        Remember(lookup);
+
+        return convention;
+    }
+
     /// <summary>Keeps each home clone a lookup found, and logs a project whose clone changed.</summary>
     public void Remember(HoldoutConventionLookup lookup)
     {

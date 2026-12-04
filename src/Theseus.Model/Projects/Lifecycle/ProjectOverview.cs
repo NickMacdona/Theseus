@@ -191,16 +191,7 @@ public sealed class ProjectOverview
                 continue;
             }
 
-            waits.Add(new WaitItem(WaitKind.Answer, $"{Questions.QuestionWords.Named(card.Title, card.Prompt, card.Question)}; answer it {(card.Prompt is null && card.Question is not null ? "here or in its tab" : "in its tab")}.", [])
-            {
-                CardKey = card.Key,
-                Subject = card.Title,
-                Question = card.Prompt is null ? card.Question?.Text : null,
-                Options = card.Prompt is null ? card.Question?.Options ?? [] : [],
-                InTerminal = card.Prompt is not null || card.Question is null,
-                Prompt = card.Prompt is { } stopped ? Questions.QuestionWords.Holding(stopped) : null,
-                Since = card.Question?.AskedUtc,
-            });
+            waits.Add(new CardQuestionWait(card.Key, card.Title, card.Prompt, card.Question).Item);
         }
 
         // An answer given on the board shows until it is delivered, so it is not taken for lost (2.4e).
