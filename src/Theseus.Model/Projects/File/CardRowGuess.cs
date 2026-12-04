@@ -16,22 +16,24 @@ public sealed record CardRowGuess(string Repos, string? Branch)
     /// <summary>The guess for a card from the repos the board read for it.</summary>
     /// <param name="repos">The card's repos, as <see cref="CardRepos.Read"/> found them from its worktrees.</param>
     /// <param name="clonesFolder">The clones folder from the settings; empty names each repo by its folder alone.</param>
-    public static CardRowGuess From(IReadOnlyList<CardRepo> repos, string? clonesFolder)
+    public CardRowGuess(IReadOnlyList<CardRepo> repos, string? clonesFolder)
+        : this(EntriesOf(repos, clonesFolder), OneBranchOf(repos))
     {
-        ArgumentNullException.ThrowIfNull(repos);
-
-        string entries = string.Join(", ", repos.Select(repo => Entry(repo, clonesFolder)).Distinct(StringComparer.OrdinalIgnoreCase));
-        List<string> branches = [.. repos.Select(repo => repo.Branch).OfType<string>().Distinct(StringComparer.Ordinal)];
-        string? branch = branches.Count == 1 && ProjectBranchRules.HasPrimary(branches[0]) ? branches[0] : null;
-
-        return new CardRowGuess(entries, branch);
     }
 
-    /// <summary>A repo as a Repos cell names it: its clone's place under the clones folder, else its clone's folder name.</summary>
-    public static string Entry(CardRepo repo, string? clonesFolder)
-    {
-        ArgumentNullException.ThrowIfNull(repo);
+    private static string EntriesOf(IReadOnlyList<CardRepo> repos, string? clonesFolder) =>
+        string.Join(", ", repos.Select(repo => Entry(repo, clonesFolder)).Distinct(StringComparer.OrdinalIgnoreCase));
 
+    private static string? OneBranchOf(IReadOnlyList<CardRepo> repos)
+    {
+        List<string> branches = [.. repos.Select(repo => repo.Branch).OfType<string>().Distinct(StringComparer.Ordinal)];
+
+        return branches.Count == 1 && ProjectBranchRules.HasPrimary(branches[0]) ? branches[0] : null;
+    }
+
+    // A repo as a Repos cell names it: its clone's place under the clones folder, else its clone's folder name.
+    private static string Entry(CardRepo repo, string? clonesFolder)
+    {
         string clone = repo.ClonePath ?? repo.Path;
 
         if (!string.IsNullOrWhiteSpace(clonesFolder))

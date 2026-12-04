@@ -27,7 +27,7 @@ public class StateCountChipTests
             string text = StateCountViewModel.TextOf(state, 2);
             string first = text.Split(' ')[0];
 
-            Assert.That(StateCountViewModel.ReadsAsASign(first), Is.False, $"{state}: {text}");
+            Assert.That(first, Is.Not.AnyOf("–", "-", "−", "+", "±"), $"{state}: {text}");
         }
     }
 

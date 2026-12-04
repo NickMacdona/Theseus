@@ -987,7 +987,7 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock x:Name="NothingYet" Text="Nothing yet" FontSize="12" Margin="0,0,0,4"
+                                    <TextBlock x:Name="NothingYet" Text="No work started yet" FontSize="12" Margin="0,0,0,4"
                                                VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" />
                                 </WrapPanel>

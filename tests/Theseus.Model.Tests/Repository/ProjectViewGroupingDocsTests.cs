@@ -14,7 +14,7 @@ public class ProjectViewGroupingDocsTests
     [TestCase("## Group by")]
     [TestCase("**Rounds and work | Objectives only**")]
     [TestCase("**View > Group project by**")]
-    [TestCase("**nothing yet**")]
+    [TestCase("**No work started yet**")]
     [TestCase("**Not in project.md**")]
     [TestCase("**← handed on from …**")]
     [TestCase("**Add objective…**")]

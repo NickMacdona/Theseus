@@ -61,7 +61,7 @@ public static class CardRepos
     public static IReadOnlyList<CardRepo> Read(IEnumerable<string> addDirectories) =>
         [.. Find(addDirectories).Select(root => new CardRepo(root, new DirectoryInfo(root).Name, GitBranchReader.Read(root))
         {
-            ClonePath = GitRepository.CloneOf(root),
+            ClonePath = CloneOf(root),
         })];
 
     private static IEnumerable<string> RootsFrom(string directory)
@@ -82,5 +82,53 @@ public static class CardRepos
         {
             return [];
         }
+    }
+
+    // The root itself for a clone; for a worktree, the clone whose .git folder holds it; null when its pointer cannot be followed.
+    private static string? CloneOf(string root)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(root);
+
+        string marker = Path.Combine(root, ".git");
+
+        try
+        {
+            if (Directory.Exists(marker))
+            {
+                return Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            }
+
+            if (!File.Exists(marker) || PointedAt(root, File.ReadAllText(marker)) is not { } gitDirectory)
+            {
+                return null;
+            }
+
+            string commonFile = Path.Combine(gitDirectory, "commondir");
+            string common = File.Exists(commonFile)
+                ? Path.GetFullPath(Path.Combine(gitDirectory, File.ReadAllText(commonFile).Trim()))
+                : gitDirectory;
+            DirectoryInfo commonFolder = new DirectoryInfo(common.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+
+            return string.Equals(commonFolder.Name, ".git", StringComparison.OrdinalIgnoreCase) ? commonFolder.Parent?.FullName : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException
+                                              or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static string? PointedAt(string root, string pointer)
+    {
+        string text = pointer.Trim();
+
+        if (!text.StartsWith("gitdir:", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        string target = text["gitdir:".Length..].Trim();
+
+        return Path.GetFullPath(Path.IsPathRooted(target) ? target : Path.Combine(root, target));
     }
 }

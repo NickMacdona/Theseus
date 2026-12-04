@@ -38,8 +38,7 @@ public sealed class StateCountChip : Border
         _ => "StateToDoBrush",
     };
 
-    /// <summary>The resource key of a state's soft fill.</summary>
-    public static string SoftBrushKey(StageNodeState state) => BrushKey(state).Replace("Brush", "SoftBrush", StringComparison.Ordinal);
+    private static string SoftBrushKey(StageNodeState state) => BrushKey(state).Replace("Brush", "SoftBrush", StringComparison.Ordinal);
 
     private void Colour()
     {

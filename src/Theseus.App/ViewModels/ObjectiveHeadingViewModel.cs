@@ -122,7 +122,7 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
         ? string.Join(" · ", new[] { rollup.IsWaitingForYou ? "◆ Waiting for you" : string.Empty, rollup.Who }.Where(part => part.Length > 0))
         : string.Empty;
 
-    /// <summary>Whether nothing works on it yet, when it says "nothing yet".</summary>
+    /// <summary>Whether nothing works on it yet, when it says "No work started yet".</summary>
     public bool IsEmpty => Pieces.Count == 0;
 
     /// <summary>Whether its branch of boxes shows: open, with pieces.</summary>

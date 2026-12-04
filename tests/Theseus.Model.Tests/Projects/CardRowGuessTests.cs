@@ -35,7 +35,7 @@ public class CardRowGuessTests
         string clone = Clone(Path.Combine("host", "Team", "IdentityServer"), "main");
         string worktree = Worktree(clone, Path.Combine(_root, "work", "mfa", "IdentityServer"), "user/mandatory-mfa");
 
-        CardRowGuess guess = CardRowGuess.From(CardRepos.Read([worktree]), _clones);
+        CardRowGuess guess = new CardRowGuess(CardRepos.Read([worktree]), _clones);
 
         Assert.That(guess, Is.EqualTo(new CardRowGuess("host/Team/IdentityServer", "user/mandatory-mfa")));
     }
@@ -45,7 +45,7 @@ public class CardRowGuessTests
     {
         string clone = Clone(Path.Combine("host", "owner", "api"), "main");
 
-        CardRowGuess guess = CardRowGuess.From(CardRepos.Read([clone]), _clones);
+        CardRowGuess guess = new CardRowGuess(CardRepos.Read([clone]), _clones);
 
         Assert.That(guess, Is.EqualTo(new CardRowGuess("host/owner/api", null)));
     }
@@ -53,7 +53,7 @@ public class CardRowGuessTests
     [Test]
     public void ACardWithNoWorktrees_FindsNone_SoTheOwnerIsAsked()
     {
-        CardRowGuess guess = CardRowGuess.From([], _clones);
+        CardRowGuess guess = new CardRowGuess([], _clones);
 
         Assert.That(guess.FoundNone, Is.True);
         Assert.That(guess.Branch, Is.Null);
@@ -65,7 +65,7 @@ public class CardRowGuessTests
         string first = Worktree(Clone(Path.Combine("host", "o", "a"), "main"), Path.Combine(_root, "work", "f", "a"), "user/one");
         string second = Worktree(Clone(Path.Combine("host", "o", "b"), "main"), Path.Combine(_root, "work", "f", "b"), "user/two");
 
-        CardRowGuess guess = CardRowGuess.From(CardRepos.Read([first, second]), _clones);
+        CardRowGuess guess = new CardRowGuess(CardRepos.Read([first, second]), _clones);
 
         Assert.That(guess, Is.EqualTo(new CardRowGuess("host/o/a, host/o/b", null)));
     }
@@ -77,7 +77,7 @@ public class CardRowGuessTests
         Directory.CreateDirectory(Path.Combine(elsewhere, ".git"));
         File.WriteAllText(Path.Combine(elsewhere, ".git", "HEAD"), "ref: refs/heads/main\n");
 
-        Assert.That(CardRowGuess.From(CardRepos.Read([elsewhere]), _clones).Repos, Is.EqualTo("tool"));
+        Assert.That(new CardRowGuess(CardRepos.Read([elsewhere]), _clones).Repos, Is.EqualTo("tool"));
     }
 
     [Test]
@@ -86,7 +86,7 @@ public class CardRowGuessTests
         string clone = Clone(Path.Combine("host", "owner", "api"), "main");
         string worktree = Worktree(clone, Path.Combine(_root, "work", "x", "api"), "user/x");
 
-        Assert.That(GitRepository.CloneOf(worktree), Is.EqualTo(clone));
+        Assert.That(CardRepos.Read([worktree]).Single().ClonePath, Is.EqualTo(clone));
     }
 
     private string Clone(string relative, string branch)

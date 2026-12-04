@@ -116,7 +116,7 @@ public sealed partial class ShellViewModel
         : "New workstream (Ctrl+N)";
 
     /// <summary>Start the project, on the toolbar and the Project menu.</summary>
-    public ReasonedCommand ProjectStartCommand => _projectStart ??= ForOpenProject(card => card.StartCommand, ProjectStartWhyNot);
+    public ReasonedCommand ProjectStartCommand => _projectStart ??= ForOpenProject(card => card.StartCommand, card => card.WhyStartCannotRun(_launcher.Impediment));
 
     /// <summary>Stop the project…, on the toolbar and the Project menu.</summary>
     public ReasonedCommand ProjectStopCommand => _projectStop ??= ForOpenProject(card => card.StopCommand,
@@ -156,13 +156,6 @@ public sealed partial class ShellViewModel
     private ProjectCardViewModel? OpenProjectCard => IsProjectOpen
         ? Board.ProjectCards.FirstOrDefault(card => string.Equals(card.Name, _openProjectName, StringComparison.OrdinalIgnoreCase))
         : null;
-
-    /// <summary>Why the open project's Start cannot run: the reason its start plan gives, or what stops a terminal opening.</summary>
-    private string ProjectStartWhyNot(ProjectCardViewModel card) =>
-        card.StartPlan is not { } plan ? $"{card.Title}'s project.md is still being read; Start is offered once it is"
-        : !plan.CanStart ? plan.ToolTip
-        : _launcher.Impediment is { } impediment ? $"No session can start: {impediment}"
-        : $"Nothing of {card.Title} is stopped or waiting to start";
 
     /// <summary>A command that runs the open project's own command, and says why when there is no project or it cannot.</summary>
     private ReasonedCommand ForOpenProject(Func<ProjectCardViewModel, ICommand?> command, Func<ProjectCardViewModel, string> why) =>

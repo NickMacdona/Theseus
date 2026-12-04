@@ -862,10 +862,7 @@ public sealed partial class ShellViewModel
     /// <summary>New project…: a project home from the starter, with what the owner gives (1.1b AC 7; 1.1c AC 6).</summary>
     public Command NewProjectCommand { get; }
 
-    /// <summary>
-    /// Asks for a new project's details, starting from a name and title, and for a card made into a project, what its row
-    /// says about its code; null when cancelled. Set by the app.
-    /// </summary>
+    /// <summary>Asks for a new project's details, from a name, a title and a card's row; null when cancelled. Set by the app.</summary>
     public Func<string, string, CardRowGuess?, NewProjectDetails?>? AskNewProject { get; set; }
 
     /// <summary>Asks for a new objective. Set by the app.</summary>
@@ -919,25 +916,10 @@ public sealed partial class ShellViewModel
         StartMany([card.Workstream]);
     }
 
-    /// <summary>
-    /// Adds a card as the first row of a new project's first objective, with its repos and its branch, or the project's
-    /// branch for it when none is given, and returns its records folder.
-    /// </summary>
+    /// <summary>Adds a card as the first row of a new project's first objective, and returns its records folder.</summary>
     private string AddFirstRow(string home, string project, WorkstreamCardViewModel card, string repos, string? branch)
     {
-        string text = File.ReadAllText(Path.Combine(home, ProjectFile.FileName));
-        ProjectFile file = ProjectFileReader.Read(project, text).File
-                   ?? throw new ProjectEditRefusedException("the new project.md does not read");
-        ProjectObjective first = file.Objectives.FirstOrDefault()
-                    ?? throw new ProjectEditRefusedException("the new project.md has no objective");
-        ProjectWorkstreamRow row = new ProjectWorkstreamRow(card.Key, project,
-            string.IsNullOrWhiteSpace(branch) ? BranchFor(file, project) : branch.Trim(), repos, 0);
-        ProjectFileReading reading = ProjectFileReading.Read(file) with { Folder = home, Text = text };
-
-        _stores.Projects.Apply(reading, current => ProjectFileEditor.AddRow(current, first.Number, row));
-
-        string records = Path.Combine(home, WorkstreamArtefacts.WorkFolder, project);
-        Directory.CreateDirectory(records);
+        string records = new ProjectFirstRow(_stores.Projects).Add(home, project, card.Key, repos, branch);
         _projectReads.MarkStale(project);
         WireProjects();
 
@@ -1079,11 +1061,8 @@ public sealed partial class ShellViewModel
         return false;
     }
 
-    /// <summary>A branch for a slug, named as the project's primary branch is: its owner's prefix, then the slug.</summary>
-    private static string BranchFor(ProjectFile file, string slug) => AddToProjectFlow.BranchFor(file, slug);
-
     /// <summary>What a card's row says about its code, from the repos its worktrees are in, never its start folder.</summary>
-    private CardRowGuess RowGuessOf(WorkstreamCardViewModel card) => CardRowGuess.From(card.Repos, _settings.Read().ClonesFolder);
+    private CardRowGuess RowGuessOf(WorkstreamCardViewModel card) => new CardRowGuess(card.Repos, _settings.Read().ClonesFolder);
 
     /// <summary>The Repos cell for a card's row: the repos of its worktrees, or a placeholder a session corrects as it works.</summary>
     private string ReposOf(WorkstreamCardViewModel card) => RowGuessOf(card) is { FoundNone: false } guess ? guess.Repos : "[to be recorded]";

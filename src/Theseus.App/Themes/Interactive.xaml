@@ -674,7 +674,6 @@
     -->
     <Style x:Key="ReadText" TargetType="TextBox" BasedOn="{StaticResource SelectableText}">
         <Setter Property="IsTabStop" Value="False" />
-        <Setter Property="controls:ReadTextPress.KeepsToItself" Value="True" />
         <Setter Property="AutomationProperties.Name" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
     </Style>
 

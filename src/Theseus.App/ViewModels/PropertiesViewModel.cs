@@ -198,8 +198,8 @@ public sealed class PropertiesViewModel
     /// </summary>
     internal static PropertiesViewModel ForObjective(ObjectiveHeadingViewModel heading)
     {
-        string pieces = heading.IsEmpty ? "nothing yet" : string.Join(", ", heading.Pieces.Select(piece => piece.Name));
-        string counts = heading.Counts.Count == 0 ? "nothing yet" : string.Join("  ", heading.Counts.Select(chip => chip.Text));
+        string pieces = heading.IsEmpty ? "no work started yet" : string.Join(", ", heading.Pieces.Select(piece => piece.Name));
+        string counts = heading.Counts.Count == 0 ? "no work started yet" : string.Join("  ", heading.Counts.Select(chip => chip.Text));
 
         if (heading.Objective is not { } objective)
         {

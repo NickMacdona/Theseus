@@ -14,11 +14,11 @@
         StaticResource is defined or merged here, so the tests can load it without the application's resources.
     -->
     <UserControl.InputBindings>
-        <KeyBinding Key="OemPlus" Modifiers="Control" Command="{x:Static local:KanbanKeys.FitAll}" />
-        <KeyBinding Key="Add" Modifiers="Control" Command="{x:Static local:KanbanKeys.FitAll}" />
+        <KeyBinding Key="OemPlus" Modifiers="Control" Command="{x:Static local:KanbanView.FitAll}" />
+        <KeyBinding Key="Add" Modifiers="Control" Command="{x:Static local:KanbanView.FitAll}" />
     </UserControl.InputBindings>
     <UserControl.CommandBindings>
-        <CommandBinding Command="{x:Static local:KanbanKeys.FitAll}" Executed="OnFitAll" />
+        <CommandBinding Command="{x:Static local:KanbanView.FitAll}" Executed="OnFitAll" />
     </UserControl.CommandBindings>
 
     <UserControl.Resources>

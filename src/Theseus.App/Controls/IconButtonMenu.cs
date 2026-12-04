@@ -19,11 +19,8 @@ public static class IconButtonMenu
     /// <summary>Sets <see cref="UsesTextFontProperty"/>.</summary>
     public static void SetUsesTextFont(DependencyObject element, bool value) => element.SetValue(UsesTextFontProperty, value);
 
-    /// <summary>Puts the text font on the element's menu, if it has one.</summary>
-    public static void Apply(FrameworkElement element)
+    private static void Apply(FrameworkElement element)
     {
-        ArgumentNullException.ThrowIfNull(element);
-
         if (element.ContextMenu is { } menu)
         {
             menu.FontFamily = SystemFonts.MessageFontFamily;

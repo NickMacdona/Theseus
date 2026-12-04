@@ -15,6 +15,9 @@ namespace Theseus.App.Views;
 /// </summary>
 public partial class KanbanView : UserControl
 {
+    /// <summary>Ctrl+Plus: fits every open column to its cards, Explorer's key for the same.</summary>
+    public static RoutedUICommand FitAll { get; } = new("Fit every column", nameof(FitAll), typeof(KanbanView));
+
     /// <summary>How far Ctrl+Left and Ctrl+Right resize a focused column (AC 23).</summary>
     public const double KeyResizeStep = 16;
 

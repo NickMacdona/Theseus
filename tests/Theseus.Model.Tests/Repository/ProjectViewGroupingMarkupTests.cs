@@ -108,7 +108,7 @@ public class ProjectViewGroupingMarkupTests
     {
         // Walkthrough rows 33 and 34: the labels did not stand out, and BRIEF.md showed as a link and again written under it.
         XDocument view = View();
-        XElement rows = Named(view, "PropertyRows").Descendants(Presentation + "TextBlock").First(text => (string?)text.Attribute("Text") == "{Binding Label}");
+        XElement rows = Named(view, "PropertyRows").Descendants(Presentation + "TextBox").First(text => (string?)text.Attribute("Text") == "{Binding Label, Mode=OneWay}");
         XElement record = Named(view, "RecordRows");
 
         Assert.That((string?)rows.Attribute("FontWeight"), Is.EqualTo("SemiBold"));

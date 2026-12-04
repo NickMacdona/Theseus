@@ -434,6 +434,16 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
         }
     }
 
+    /// <summary>
+    /// Why its Start cannot run: still being read, the reason its start plan gives, or <paramref name="impediment"/>, what
+    /// stops any terminal opening.
+    /// </summary>
+    public string WhyStartCannotRun(string? impediment) =>
+        StartPlan is not { } plan ? $"{Title}'s project.md is still being read; Start is offered once it is"
+        : !plan.CanStart ? plan.ToolTip
+        : impediment is not null ? $"No session can start: {impediment}"
+        : $"Nothing of {Title} is stopped or waiting to start";
+
     /// <summary>What its Stop would ask, or null for a dimmed card.</summary>
     public ProjectStop? StopPlan
     {

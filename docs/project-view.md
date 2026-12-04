@@ -140,7 +140,7 @@ Each project keeps its own choice, across restarts.
 - **Objectives only** shows every phase of the project's file as a heading, in file order, such as **Phase 3: Sound
   architecture · Under way · 4 of 7 done**, with its exit gate. Under each phase, every objective is a heading: its
   number, title and state, such as **3.5 The layers exist · Under way**, how many of its criteria are met, and the counts
-  of its pieces of work; one that nothing works on yet says **nothing yet**. The state is the one project.md writes at
+  of its pieces of work; one with no card in its workstreams table says **No work started yet**. The state is the one project.md writes at
   the end of the heading: **Done**, **Under way**, **Next** or **Later**. Theseus never works one out. Where the file
   and the work disagree, the heading says so in words: an objective marked Later that a session is working on, or one
   marked Done with criteria not ticked. Under each objective are its pieces of work, as the same boxes, with the same stages, buttons and
