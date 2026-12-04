@@ -1369,6 +1369,7 @@ public sealed partial class ShellViewModel
                 if (_launcher.LastRefusal is { } refusal)
                 {
                     refusals.Add(refusal);
+                    RefusedToStart(workstream, refusal);
                 }
 
                 if (_launcher.LastBlock is { } block)
@@ -1431,16 +1432,27 @@ public sealed partial class ShellViewModel
             RunCommands.Started(workstream.Key);
             started.Add(workstream.Title);
             startedKeys.Add(workstream.Key);
+            ForgetRefusedStart(workstream.Key);
             startedFolders.AddRange(SessionFolders(workstream));
         }
 
         List<string> untrusted = Settings.FolderTrust?.NeedsFor(startedFolders).Select(need => need.Key).ToList() ?? [];
         List<string> oldTabs = withOldTabs.Where(workstream => startedKeys.Contains(workstream.Key)).Select(workstream => workstream.Title).ToList();
-        Notice = string.Join(" ", new[]
+        string said = string.Join(" ", new[]
         {
             StartNotice.For(started, refusals), worktreeNotes.Count == 0 ? null : string.Join(" ", worktreeNotes),
             StartNotice.OldTabLine(oldTabs), StartNotice.TrustLine(untrusted),
         }.OfType<string>());
+
+        // A refused start is a warning, kept on Waiting for you too, so it is not lost under the next notice.
+        if (refusals.Count > 0)
+        {
+            Warn(said);
+        }
+        else
+        {
+            Notice = said;
+        }
 
         Refresh();
 

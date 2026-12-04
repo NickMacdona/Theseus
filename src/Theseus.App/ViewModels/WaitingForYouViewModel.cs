@@ -18,8 +18,11 @@ public sealed class WaitingForYouViewModel : ObservableObject
     /// <summary>Projects with items waiting for the owner.</summary>
     public ObservableCollection<WaitingProjectRow> Projects { get; } = [];
 
+    /// <summary>Cards whose start was refused, each with why and what corrects it.</summary>
+    public ObservableCollection<WaitingStartRefusalRow> StartRefusals { get; } = [];
+
     /// <summary>How many things wait for the owner, all told.</summary>
-    public int Count => _reports + _proposals + Questions.Count + Projects.Sum(project => project.Count);
+    public int Count => _reports + _proposals + Questions.Count + Projects.Sum(project => project.Count) + StartRefusals.Count;
 
     /// <summary>Whether nothing waits.</summary>
     public bool IsEmpty => Count == 0;
@@ -77,6 +80,26 @@ public sealed class WaitingForYouViewModel : ObservableObject
         foreach (WaitingProjectRow project in next)
         {
             Projects.Add(project);
+        }
+
+        RaiseCount();
+    }
+
+    /// <summary>Takes the cards whose start was refused.</summary>
+    public void SetStartRefusals(IEnumerable<WaitingStartRefusalRow> refusals)
+    {
+        List<WaitingStartRefusalRow> next = [.. refusals];
+
+        if (next.Select(row => (row.Key, row.Reason)).SequenceEqual(StartRefusals.Select(row => (row.Key, row.Reason))))
+        {
+            return;
+        }
+
+        StartRefusals.Clear();
+
+        foreach (WaitingStartRefusalRow row in next)
+        {
+            StartRefusals.Add(row);
         }
 
         RaiseCount();

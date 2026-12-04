@@ -14,6 +14,7 @@ namespace Theseus.App.ViewModels;
 public sealed partial class ShellViewModel
 {
     private IGit? _git;
+    private readonly Dictionary<string, (string Title, string Reason, string? Project)> _startRefusals = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The git every worktree is made and removed with; settable so a test can watch it.</summary>
     internal IGit Git
@@ -39,9 +40,12 @@ public sealed partial class ShellViewModel
         {
             TheseusLog.Information("Refused to start {Workstream}: {Reason}", workstream.Key, prepared.Refusal);
             refusals.Add($"{workstream.Title} did not start: {prepared.Refusal}");
+            RefusedToStart(workstream, prepared.Refusal ?? "its worktrees could not be made");
 
             return null;
         }
+
+        ForgetRefusedStart(workstream.Key);
 
         if (prepared.Repos.Count == 0)
         {
@@ -83,6 +87,37 @@ public sealed partial class ShellViewModel
 
         return ready;
     }
+
+    /// <summary>Keeps a refused start on Waiting for you, with why, until the card starts or the owner dismisses it.</summary>
+    private void RefusedToStart(Workstream workstream, string reason)
+    {
+        _startRefusals[workstream.Key] = (workstream.Title, reason, workstream.Project);
+        ShowStartRefusals();
+    }
+
+    private void ForgetRefusedStart(string key)
+    {
+        if (_startRefusals.Remove(key))
+        {
+            ShowStartRefusals();
+        }
+    }
+
+    private void ShowStartRefusals() => Chains?.WaitingForYou.SetStartRefusals(_startRefusals
+        .Select(entry => new WaitingStartRefusalRow(entry.Key, entry.Value.Title, entry.Value.Reason, new Command(_ => ForgetRefusedStart(entry.Key)))
+        {
+            OpenProjectFile = entry.Value.Project is { } project && Readable(project)?.Folder is { } folder
+                ? new Command(_ => OpenFile(Path.Combine(folder, ProjectFile.FileName)))
+                : null,
+            StartAgain = new Command(_ =>
+            {
+                if (Board.Card(entry.Key) is { } card)
+                {
+                    StartMany([card.Workstream]);
+                }
+            }),
+            Show = new Command(_ => ShowCard(Board.Card(entry.Key))),
+        }));
 
     /// <summary>What a start needs to prepare a card's worktrees, or null when it is in no readable project or has no row.</summary>
     private WorktreeRequest? WorktreeRequestFor(Workstream workstream)

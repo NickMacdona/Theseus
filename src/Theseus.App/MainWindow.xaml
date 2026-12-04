@@ -2594,6 +2594,44 @@
                                    Text="Nothing is waiting for you."
                                    Visibility="{Binding Chains.WaitingForYou.IsEmpty, Converter={StaticResource BoolToVisibility}}" />
 
+                        <!-- Starts that were refused, with why and what corrects it, kept until the card starts or is dismissed. -->
+                        <StackPanel x:Name="StartRefusals" Visibility="{Binding Chains.WaitingForYou.StartRefusals.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Text="Did not start" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />
+                            <ItemsControl AutomationProperties.Name="Did not start" ItemContainerStyle="{StaticResource ItemNamedByTitle}"
+                                          ItemsSource="{Binding Chains.WaitingForYou.StartRefusals}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:WaitingStartRefusalRow}">
+                                        <Border Margin="0,0,0,8" Padding="8,8" CornerRadius="4"
+                                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                            <StackPanel>
+                                                <TextBox Text="{Binding Title, Mode=OneWay}" Style="{StaticResource ReadText}" FontWeight="SemiBold" />
+                                                <TextBox Text="{Binding Reason, Mode=OneWay}" Style="{StaticResource ReadText}" FontSize="12" Margin="0,4,0,4"
+                                                         Foreground="{DynamicResource CautionTextBrush}" AutomationProperties.Name="Why it did not start" />
+                                                <WrapPanel Margin="0,4,0,0">
+                                                    <Button Style="{StaticResource CommandButton}" Content="Open project.md" FontSize="12" Margin="0,0,8,0"
+                                                            ToolTip="Correct its row's repos or branch there, then start it again."
+                                                            AutomationProperties.HelpText="Correct its row's repos or branch there, then start it again."
+                                                            Command="{Binding OpenProjectFile}"
+                                                            Visibility="{Binding HasProjectFile, Converter={StaticResource BoolToVisibility}}" />
+                                                    <Button Style="{StaticResource CommandButton}" Content="Start again" FontSize="12" Margin="0,0,8,0"
+                                                            ToolTip="Start it again, once what refused it is corrected."
+                                                            AutomationProperties.HelpText="Start it again, once what refused it is corrected." Command="{Binding StartAgain}" />
+                                                    <Button Style="{StaticResource CommandButton}" Content="Open card" FontSize="12" Margin="0,0,8,0"
+                                                            ToolTip="Selects its card on the board." AutomationProperties.HelpText="Selects its card on the board."
+                                                            Command="{Binding Show}" />
+                                                    <Button Style="{StaticResource CommandButton}" Content="Dismiss" FontSize="12"
+                                                            ToolTip="Take it off this list. It comes back if a start is refused again."
+                                                            AutomationProperties.HelpText="Take it off this list. It comes back if a start is refused again."
+                                                            Command="{Binding Dismiss}" />
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Separator Margin="0,4,0,8" />
+                        </StackPanel>
+
                         <!-- Questions sessions have asked, with the answers the project view gives each. -->
                         <StackPanel Visibility="{Binding Chains.WaitingForYou.Questions.Count, Converter={StaticResource CountToVisibility}}">
                             <TextBlock Text="Questions" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />

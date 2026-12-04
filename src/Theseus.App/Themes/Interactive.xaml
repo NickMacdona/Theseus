@@ -669,6 +669,14 @@
     </Style>
 
     <!--
+        Text that is there to be read, in a list row, a property page or a drawer tab: selectable and copied as a banner's
+        is, but Tab passes it by, so the keyboard moves between the things that act rather than stopping on every line.
+    -->
+    <Style x:Key="ReadText" TargetType="TextBox" BasedOn="{StaticResource SelectableText}">
+        <Setter Property="IsTabStop" Value="False" />
+    </Style>
+
+    <!--
         A banner's Copy: its whole text, every line, as plain text, in one press (1.3e). The Windows Copy glyph and the word,
         as the clear-up notice's Dismiss carries its own; no access key, since banners share a window with the search's Clear.
     -->
