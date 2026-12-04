@@ -17,7 +17,8 @@ public static class RoleEnvironment
     /// <summary>The variables for a role.</summary>
     public static IReadOnlyDictionary<string, string> For(WorkstreamRole role) => role switch
     {
-        WorkstreamRole.Verifier => new Dictionary<string, string> { [Variable] = "verifier" },
+        WorkstreamRole.Verifier or WorkstreamRole.Tester => new Dictionary<string, string> { [Variable] = "verifier" },
+        WorkstreamRole.Reviewer => new Dictionary<string, string> { [Variable] = "reviewer" },
         WorkstreamRole.ScenarioWriter => new Dictionary<string, string> { [Variable] = "scenario-writer", [HoldoutAuthorVariable] = "1" },
         _ => new Dictionary<string, string>(),
     };

@@ -220,6 +220,18 @@ public sealed partial class McpHandler
     /// </summary>
     public PieceEvents? PieceEvents { get; set; }
 
+    /// <summary>record_review and record_tests, for a coding step's Review and Tests cards; null when Theseus keeps no checks.</summary>
+    public CheckTools? CheckTools { get; set; }
+
+    /// <summary>
+    /// A building card's checks as its report's summary carries them, such as "Review: 2 passes, 3 findings, all fixed · Tests:
+    /// 410 run, 0 failed", or null when it has none.
+    /// </summary>
+    public Func<string, string?>? ChecksSummaryOf { get; set; }
+
+    /// <summary>Told the key of a card that has just reported back, on the server's thread; null for no one.</summary>
+    public Action<string>? Reported { get; set; }
+
     /// <summary>The lock waits in the lock history (7.3), taken out of time_for's machine time and shown on their own; null for none.</summary>
     public Func<IReadOnlyList<LockWait>>? LockWaits { get; set; }
 
@@ -672,6 +684,61 @@ public sealed partial class McpHandler
                     },
                 },
                 "objective", "criterion", "text", "who"),
+            Tool(CheckTools.RecordReview,
+                "For a coding step's Review card only: record your review of this pass, once, then stop.",
+                new JsonObject
+                {
+                    ["commit"] = Property("The commit you reviewed: git rev-parse HEAD."),
+                    ["findings"] = new JsonObject
+                    {
+                        ["type"] = "array",
+                        ["description"] = "What must change; none when the change is ready.",
+                        ["items"] = new JsonObject
+                        {
+                            ["type"] = "object",
+                            ["properties"] = new JsonObject
+                            {
+                                ["kind"] = Property("Correctness, Design, Tests, Security, Performance, Naming, ClassSize, PartialClass, ExtraComment, CommentDrift or Other."),
+                                ["text"] = Property("Where, and what to change."),
+                            },
+                            ["required"] = new JsonArray("kind", "text"),
+                        },
+                    },
+                    ["fixed"] = new JsonObject
+                    {
+                        ["type"] = "array",
+                        ["items"] = new JsonObject { ["type"] = "string" },
+                        ["description"] = "The ids of earlier findings you saw fixed, such as 1.2.",
+                    },
+                    ["comments"] = Property("Your review in full, for the step's card."),
+                },
+                "commit", "findings", "comments"),
+            Tool(CheckTools.RecordTests,
+                "For a coding step's Tests card only: record this pass's tests and hidden scenarios, once, then stop. Give each scenario's verdict only.",
+                new JsonObject
+                {
+                    ["commit"] = Property("The commit you tested: git rev-parse HEAD."),
+                    ["run"] = new JsonObject { ["type"] = "integer", ["description"] = "How many tests ran." },
+                    ["failed"] = new JsonObject { ["type"] = "integer", ["description"] = "How many failed." },
+                    ["failures"] = Property("Each failing test by name with its message; empty when none failed."),
+                    ["scenarios"] = new JsonObject
+                    {
+                        ["type"] = "array",
+                        ["description"] = "Each hidden scenario that names the step: its name, pass or fail, and one line of reason, nothing more.",
+                        ["items"] = new JsonObject
+                        {
+                            ["type"] = "object",
+                            ["properties"] = new JsonObject
+                            {
+                                ["name"] = Property("The scenario's name."),
+                                ["passed"] = new JsonObject { ["type"] = "boolean", ["description"] = "Whether it passed." },
+                                ["reason"] = Property("One line."),
+                            },
+                            ["required"] = new JsonArray("name", "passed", "reason"),
+                        },
+                    },
+                },
+                "commit", "run", "failed"),
             AskOwnerTool.Definition.DeepClone()),
     }.WithDutyTools();
 
@@ -692,6 +759,14 @@ public sealed partial class McpHandler
         }
 
         ToolCalled?.Invoke(sessionId, name);
+
+        if (name is CheckTools.RecordReview or CheckTools.RecordTests)
+        {
+            ProjectToolOutcome checks = CheckTools?.Call(name, session, arguments)
+                                        ?? ProjectToolOutcome.Refused("This Theseus keeps no review or tests.");
+
+            return Ok(id, Result(checks.Text, isError: checks.IsError));
+        }
 
         if (ProjectTools.Names.Contains(name))
         {
@@ -1171,8 +1246,15 @@ public sealed partial class McpHandler
             return Result(refusal, isError: true);
         }
 
+        string summary = Text(arguments["summary"]) ?? string.Empty;
+
+        if (ChecksSummaryOf?.Invoke(session.WorkstreamKey) is { Length: > 0 } checks)
+        {
+            summary = $"{summary.TrimEnd()}{Environment.NewLine}Checks: {checks}";
+        }
+
         ReportOutcome outcome = _links.Report(session.WorkstreamKey, session.SessionId, Ids(arguments["links"]), document,
-            Text(arguments["summary"]) ?? string.Empty, Text(arguments["verdict"]));
+            summary, Text(arguments["verdict"]));
 
         if (outcome.Refusal is { } refused)
         {
@@ -1183,6 +1265,8 @@ public sealed partial class McpHandler
         {
             PieceEvents?.Reported(session.WorkstreamKey, link);
         }
+
+        Reported?.Invoke(session.WorkstreamKey);
 
         BoardSnapshot board = _board();
         string to = string.Join(", ", outcome.Links.Select(link => $"{board.Card(link.To)?.Title ?? link.To} ({link.Id})"));

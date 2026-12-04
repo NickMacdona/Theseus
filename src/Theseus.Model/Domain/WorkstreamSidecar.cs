@@ -72,6 +72,9 @@ public sealed record WorkstreamSidecar(
     /// </summary>
     public WorkstreamRole Role { get; init; }
 
+    /// <summary>For a Review or Tests card, the building card whose step it checks.</summary>
+    public string? ChecksFor { get; init; }
+
     /// <summary>
     /// The owner's tags on the card (card-search-and-tags item 9), lower case. Kept here, per machine, and never in a
     /// plan file or a repo: sessions rewrite plan files, and tags are the owner's alone.

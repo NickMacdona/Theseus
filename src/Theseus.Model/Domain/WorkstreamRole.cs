@@ -25,4 +25,13 @@ public enum WorkstreamRole
     /// owner's Update on a project card whose file does not read.
     /// </summary>
     ProjectUpdater,
+
+    /// <summary>Reviews a coding step's change, a pass at a time, and records its findings; never the session that wrote it.</summary>
+    Reviewer,
+
+    /// <summary>
+    /// Runs a coding step's full test suite and the hidden scenarios that name it, a pass at a time, and records only their
+    /// counts and verdicts. Its sessions read the holdout as a verifier's do.
+    /// </summary>
+    Tester,
 }

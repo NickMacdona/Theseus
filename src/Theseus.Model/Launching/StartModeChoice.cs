@@ -35,7 +35,8 @@ public static class StartModeChoice
         "Starts a fresh verification run with the verifier's own prompt. Nothing from an earlier run is reloaded.";
 
     /// <summary>Whether a card's every start is a fresh run with its own prompt: a verifier's and a scenario writer's.</summary>
-    public static bool StartsFresh(WorkstreamRole role) => role is WorkstreamRole.Verifier or WorkstreamRole.ScenarioWriter;
+    public static bool StartsFresh(WorkstreamRole role) =>
+        role is WorkstreamRole.Verifier or WorkstreamRole.ScenarioWriter or WorkstreamRole.Reviewer or WorkstreamRole.Tester;
 
     /// <summary>What a scenario writer's Start says it will do.</summary>
     public const string ScenarioWriterTooltip =

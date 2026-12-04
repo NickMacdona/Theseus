@@ -20,6 +20,7 @@ public static class TheseusMcp
             "start_workstream", "stop_workstream", "pause_workstream", "resume_workstream", "workstreams",
             "gates", "accept_spec", "events", "rule_resource",
             "now_at", "record_round", "tick_criterion", "add_objective", "set_criteria", "record_decision", "set_waiting",
+            CheckTools.RecordReview, CheckTools.RecordTests,
             AskOwnerTool.Name,
             DutyTools.SetDuty, DutyTools.ListDuties, DutyTools.PauseDuty, DutyTools.EndDuty,
         ];

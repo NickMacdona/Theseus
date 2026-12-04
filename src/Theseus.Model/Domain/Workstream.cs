@@ -71,8 +71,11 @@ public sealed record Workstream(
     /// </summary>
     public string? EveryStartPrompt { get; init; }
 
-    /// <summary>What this card's sessions are for: none, or verifier.</summary>
+    /// <summary>What this card's sessions are for.</summary>
     public WorkstreamRole Role { get; init; }
+
+    /// <summary>For a Review or Tests card, the key of the building card whose step it checks; null for any other card.</summary>
+    public string? ChecksFor { get; init; }
 
     /// <summary>The owner's tags on the card, from its sidecar (card-search-and-tags item 9).</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];

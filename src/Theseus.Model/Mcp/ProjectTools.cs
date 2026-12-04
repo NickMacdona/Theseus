@@ -51,6 +51,12 @@ public sealed class ProjectTools
         _zone = zone ?? TimeZoneInfo.Local;
     }
 
+    /// <summary>
+    /// Told the key of a card whose session says it is at Verify or Review: its change is ready for review and tests. Called
+    /// on the server's thread; null for no one.
+    /// </summary>
+    public Action<string>? ChecksAsked { get; set; }
+
     /// <summary>The tools' names.</summary>
     public static IReadOnlyList<string> Names { get; } =
         ["now_at", "record_round", "tick_criterion", "add_objective", "set_criteria", "record_decision", "set_waiting"];
@@ -160,6 +166,11 @@ public sealed class ProjectTools
         _reports.Report(session.WorkstreamKey, new SessionStageReport(stage, doing, _clock()));
         _pieceEvents?.Stage(session.WorkstreamKey, member, stage?.ToString() ?? FreeformStageNode.WorkName, doing, skipped: false);
         TheseusLog.Information("now_at: {Card} at {Stage} of {Piece}: {Doing}", session.WorkstreamKey, stageWord, member.Slug, doing);
+
+        if (stage is PipelineStage.Verify or PipelineStage.Review)
+        {
+            ChecksAsked?.Invoke(session.WorkstreamKey);
+        }
 
         return new ProjectToolOutcome($"Recorded: {member.Slug} is at {stageWord}, {doing}. The project view shows it until your next now_at.");
     }

@@ -24,6 +24,6 @@ public static class RunModeChoice
             return projectMode;
         }
 
-        return workstream.Role is WorkstreamRole.Verifier or WorkstreamRole.ScenarioWriter ? RunMode.Headless : RunMode.Tab;
+        return workstream.Role is WorkstreamRole.Verifier or WorkstreamRole.ScenarioWriter or WorkstreamRole.Reviewer or WorkstreamRole.Tester ? RunMode.Headless : RunMode.Tab;
     }
 }
