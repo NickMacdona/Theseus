@@ -19,6 +19,7 @@ public class BannerTests
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
     private const string Marker = "{clr-namespace:Theseus.App.Controls}Banner.IsBanner";
     private const string SelectableStyle = "{StaticResource SelectableText}";
+    private const string ReadStyle = "{StaticResource ReadText}";
     // The dialogs take it as their other styles, dynamically, so a test that builds one without the app's resources still can.
     private const string SelectableStyleInADialog = "{DynamicResource SelectableText}";
     private const string CopyStyle = "{StaticResource BannerCopyButton}";
@@ -30,17 +31,19 @@ public class BannerTests
         ("MainWindow.xaml", "StoreHealthBar"),
         ("MainWindow.xaml", "UnconfirmedStopsBar"),
         ("MainWindow.xaml", "HeldForInputsBar"),
-        ("MainWindow.xaml", "FilteredLine"),
         ("MainWindow.xaml", "NoticeFlyout"),
         ("Views/ProjectView.xaml", "ChangeBanner"),
         ("Views/ProjectView.xaml", "ClearUpNoticeLine"),
+        ("Views/ProjectView.xaml", "ObjectiveWarningsBlock"),
+        ("Views/ProjectView.xaml", "PhaseWarningsBlock"),
     ];
 
     /// <summary>
     /// Named like a banner but not one: a card's running sweep and a selected row's mark hold no text; a box's title bar is a
-    /// heading; Waits for you is a list of lines, each with its own button, not a message.
+    /// heading; Waits for you is a list of lines, each with its own button, not a message; the board's filtered line is
+    /// selectable but has nothing worth pasting elsewhere, so it has no Copy.
     /// </summary>
-    private static readonly string[] NotBanners = ["Banner", "SelectionBar", "TitleBar", "WaitingBand"];
+    private static readonly string[] NotBanners = ["Banner", "SelectionBar", "TitleBar", "WaitingBand", "FilteredLine"];
 
     /// <summary>The words a notice's property is named with; a TextBlock bound to one is a notice that cannot be copied.</summary>
     private static readonly string[] NoticeWords = ["Notice", "Banner", "Warning"];
@@ -131,7 +134,7 @@ public class BannerTests
                 Assert.That(outsideButtons.Where(element => element.Name == Presentation + "TextBlock" && !IsLabel(element)), Is.Empty,
                     $"{file} {name}: its text is in SelectableText boxes, not TextBlocks");
                 Assert.That(outsideButtons.Where(element => element.Name == Presentation + "TextBox")
-                        .Select(box => (string?)box.Attribute("Style")), Has.All.EqualTo(SelectableStyle).And.Not.Empty,
+                        .Select(box => (string?)box.Attribute("Style")), Has.All.AnyOf(SelectableStyle, ReadStyle).And.Not.Empty,
                     $"{file} {name}: every text box in it is SelectableText");
             });
         }
@@ -166,6 +169,18 @@ public class BannerTests
                 Assert.That((string?)element.Attribute(Marker), Is.EqualTo("True"), $"{file} {(string?)element.Attribute(Xaml + "Name")} is a banner");
             }
         }
+    }
+
+    [Test]
+    public void TheFilteredLine_IsSelectable_ButHasNoCopyButton()
+    {
+        XElement line = Named("MainWindow.xaml", "FilteredLine");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(line.Descendants(Presentation + "Button"), Is.Empty);
+            Assert.That(line.Descendants(Presentation + "TextBox").Select(box => (string?)box.Attribute("Style")), Is.EqualTo(new[] { SelectableStyle }));
+        });
     }
 
     [Test]
@@ -256,7 +271,7 @@ public class BannerTests
     }
 
     private static bool IsSelectable(XElement box) =>
-        (string?)box.Attribute("Style") is SelectableStyle or SelectableStyleInADialog;
+        (string?)box.Attribute("Style") is SelectableStyle or SelectableStyleInADialog or ReadStyle or "{DynamicResource ReadText}";
 
     private static bool InsideAButton(XElement element, XElement banner) =>
         element.AncestorsAndSelf().TakeWhile(ancestor => ancestor != banner)

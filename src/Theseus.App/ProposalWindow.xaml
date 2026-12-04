@@ -24,14 +24,14 @@
         <StackPanel Margin="0,0,0,8">
             <TextBlock x:Name="HeadingText" Text="{Binding Heading}" Style="{DynamicResource BodyLargeText}" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock x:Name="ObjectiveText" Text="{Binding Objective}" Style="{DynamicResource BodyText}" Margin="0,4,0,0" TextWrapping="Wrap" />
-            <TextBlock x:Name="WhereText" Text="{Binding Where}" Margin="0,4,0,0" TextWrapping="Wrap" Style="{DynamicResource CaptionText}"
+            <TextBox Style="{DynamicResource ReadText}" FontSize="12" x:Name="WhereText" Text="{Binding Where, Mode=OneWay}" Margin="0,4,0,0" TextWrapping="Wrap"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            <TextBlock Text="{Binding Detail}" Style="{DynamicResource BodyText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+            <TextBox Style="{DynamicResource ReadText}" FontSize="14" Text="{Binding Detail, Mode=OneWay}" Margin="0,8,0,0" TextWrapping="Wrap" />
             <TextBlock x:Name="DoneText" Text="{Binding DoneCriteria}" Margin="0,4,0,0" TextWrapping="Wrap" Style="{DynamicResource BodyStrongText}" />
-            <TextBlock Text="{Binding JiraKeys}" Margin="0,4,0,0" TextWrapping="Wrap" Style="{DynamicResource CaptionText}" />
+            <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding JiraKeys, Mode=OneWay}" Margin="0,4,0,0" TextWrapping="Wrap" />
             <TextBox x:Name="WarningsText" Text="{Binding Warnings, Mode=OneWay}" Margin="0,4,0,0" Style="{DynamicResource SelectableText}" FontSize="12"
                      AutomationProperties.Name="Warnings" Foreground="{DynamicResource CautionTextBrush}" />
-            <TextBlock Text="{Binding Evidence}" Margin="0,4,0,0" TextWrapping="Wrap" Style="{DynamicResource CaptionText}"
+            <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Evidence, Mode=OneWay}" Margin="0,4,0,0" TextWrapping="Wrap"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </StackPanel>
 

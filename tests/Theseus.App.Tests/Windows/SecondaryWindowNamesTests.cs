@@ -18,7 +18,7 @@ public class SecondaryWindowNamesTests
     public void EveryFieldAndButton_HasAName_AndNoEditorIsCalledMarkdownText(string name)
     {
         using OpenedWindow opened = OpenedWindow.Of(name);
-        List<Control> controls = [.. Everything(opened).OfType<Control>().Where(control => control is TextBox or ComboBox or ButtonBase)];
+        List<Control> controls = [.. Everything(opened).OfType<Control>().Where(control => control is TextBox or ComboBox or ButtonBase).Where(control => !IsEmptyReadText(control))];
 
         Assert.That(controls, Is.Not.Empty);
         Assert.Multiple(() =>
@@ -36,6 +36,10 @@ public class SecondaryWindowNamesTests
             }
         });
     }
+
+    // Read-only text with nothing in it in this fixture shows nothing to name; with text, it is named by its text.
+    private static bool IsEmptyReadText(Control control) =>
+        control is TextBox { IsReadOnly: true, IsTabStop: false } box && box.Text.Length == 0;
 
     [TestCaseSource(typeof(SecondaryWindowNames), nameof(SecondaryWindowNames.Every))]
     public void NoAccessKey_IsUsedTwice(string name)

@@ -87,7 +87,7 @@
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" Style="{StaticResource RowCaption}" Margin="8,0,0,0"
                                            TextWrapping="NoWrap" />
-                                <TextBlock Text="{Binding Stage}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                                <TextBox Style="{DynamicResource ReadText}" Text="{Binding Stage, Mode=OneWay}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
                             </DockPanel>
                             <TextBlock Text="{Binding Purpose}" Style="{StaticResource RowCaption}" />
                             <TextBlock Text="{Binding FileName}" Style="{StaticResource RowCaption}" />

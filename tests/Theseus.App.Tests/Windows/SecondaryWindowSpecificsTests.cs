@@ -133,7 +133,8 @@ public class SecondaryWindowSpecificsTests
         DependencyObject first = rows.ItemContainerGenerator.ContainerFromIndex(0);
         CheckBox box = DialogHost.Descendants(first).OfType<CheckBox>().Single();
         List<string> inBox = [.. DialogHost.Descendants(box).OfType<TextBlock>().Select(text => text.Text)];
-        List<string> inRow = [.. DialogHost.Descendants(first).OfType<TextBlock>().Select(text => text.Text)];
+        List<string> inRow = [.. DialogHost.Descendants(first).OfType<TextBlock>().Select(text => text.Text)
+            .Concat(DialogHost.Descendants(first).OfType<TextBox>().Select(text => text.Text))];
 
         Assert.Multiple(() =>
         {

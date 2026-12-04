@@ -113,7 +113,7 @@
                     ToolTip="The same span, one step earlier" AutomationProperties.Name="Previous" Command="{Binding PreviousCommand}" />
             <Button x:Name="NextButton" Content="&#xE76C;" Style="{DynamicResource ToolButton}" Margin="0,0,8,8"
                     ToolTip="The same span, one step later" AutomationProperties.Name="Next" Command="{Binding NextCommand}" />
-            <TextBlock x:Name="RangeText" Text="{Binding RangeLabel}" Style="{DynamicResource BodyStrongText}" Margin="0,0,16,8" VerticalAlignment="Center" />
+            <TextBox Style="{DynamicResource ReadText}" TextWrapping="NoWrap" FontWeight="SemiBold" FontSize="14" x:Name="RangeText" Text="{Binding RangeLabel, Mode=OneWay}" Margin="0,0,16,8" VerticalAlignment="Center" />
             <StackPanel Orientation="Horizontal" Visibility="{Binding IsCustom, Converter={StaticResource Visible}}">
                 <DatePicker x:Name="FirstDayBox" SelectedDate="{Binding CustomFirst}" Margin="0,0,8,8" AutomationProperties.Name="First day" />
                 <DatePicker x:Name="LastDayBox" SelectedDate="{Binding CustomLast}" Margin="0,0,16,8" AutomationProperties.Name="Last day" />

@@ -37,7 +37,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="{Binding Badge}" Style="{DynamicResource CaptionText}" Margin="0,0,12,0"
+                    <TextBox Style="{DynamicResource ReadText}" FontSize="12" Grid.Column="0" Text="{Binding Badge, Mode=OneWay}" Margin="0,0,12,0"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
@@ -45,7 +45,7 @@
                         <TextBlock Text="{Binding Title}" FontSize="14"
                                    FontFamily="Cascadia Mono, Consolas, monospace"
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
-                        <TextBlock Text="{Binding Detail}" Style="{DynamicResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                        <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Detail, Mode=OneWay}" Margin="0,4,0,0" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
 
@@ -76,7 +76,7 @@
             <StackPanel>
                 <TextBlock Text="{Binding Heading}" Style="{DynamicResource BodyLargeText}" FontWeight="SemiBold"
                            TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding Summary}" Style="{DynamicResource CaptionText}" Margin="0,8,0,0" TextWrapping="Wrap"
+                <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Summary, Mode=OneWay}" Margin="0,8,0,0" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 <TextBlock Style="{DynamicResource ExplanationText}" Margin="0,8,0,0"
                            Text="Instruction files never override one another: every one is read, broadest first, so a file nearer the work is read later. Skills, commands and agents do override by name. Worked out from Claude Code's documentation; /context in a session shows what actually loaded." />

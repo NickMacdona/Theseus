@@ -86,9 +86,9 @@
                     </StackPanel>
                 </Grid>
 
-                <TextBlock Text="{Binding Since}" Style="{DynamicResource CaptionText}" Margin="0,8,0,0" TextWrapping="Wrap"
+                <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Since, Mode=OneWay}" Margin="0,8,0,0" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                <TextBlock Text="{Binding Status}" Style="{DynamicResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Status, Mode=OneWay}" Margin="0,4,0,0" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.LiveSetting="Polite"
                            AutomationProperties.Name="Status" />
             </StackPanel>

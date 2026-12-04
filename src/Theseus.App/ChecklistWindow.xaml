@@ -15,7 +15,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="{Binding Intro}" Style="{DynamicResource BodyText}" TextWrapping="Wrap" MaxWidth="480"
+        <TextBox Style="{DynamicResource ReadText}" FontSize="14" Text="{Binding Intro, Mode=OneWay}" TextWrapping="Wrap" MaxWidth="480"
                    HorizontalAlignment="Left" Margin="0,0,0,16" />
 
         <Border Grid.Row="1" BorderThickness="1" CornerRadius="4" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
@@ -31,9 +31,9 @@
                                 <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}">
                                     <TextBlock Text="{Binding Label}" Style="{DynamicResource BodyStrongText}" TextWrapping="Wrap" />
                                 </CheckBox>
-                                <TextBlock Text="{Binding Detail}" Style="{DynamicResource CaptionText}" Margin="28,4,0,0" TextWrapping="Wrap"
+                                <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Detail, Mode=OneWay}" Margin="28,4,0,0" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="{Binding Note}" Style="{DynamicResource CaptionText}" Margin="28,4,0,0" TextWrapping="Wrap"
+                                <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Note, Mode=OneWay}" Margin="28,4,0,0" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
                         </DataTemplate>
@@ -43,7 +43,7 @@
         </Border>
 
         <DockPanel x:Name="Footer" Grid.Row="2" Margin="0,16,0,0" LastChildFill="False">
-            <TextBlock DockPanel.Dock="Left" Text="{Binding Foot}" Style="{DynamicResource BodyStrongText}" VerticalAlignment="Center" />
+            <TextBox Style="{DynamicResource ReadText}" TextWrapping="NoWrap" FontWeight="SemiBold" FontSize="14" DockPanel.Dock="Left" Text="{Binding Foot, Mode=OneWay}" VerticalAlignment="Center" />
             <!-- Cancel is the default and the commit is not accented: Enter must not stop and archive cards (review of the checklist, S1; W12). -->
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="ConfirmButton" Style="{DynamicResource DialogButton}"
