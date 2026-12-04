@@ -27,8 +27,6 @@ public enum WaitKind
     /// <summary>Approve or reject a proposal.</summary>
     Proposal,
 
-    /// <summary>Start again a verifier card whose start, made by Theseus as it made the card, failed.</summary>
-    StartVerifier,
 
     /// <summary>Allow or refuse a session's start of a card he paused (sessions-run-the-project item 13).</summary>
     StartRequest,
@@ -36,11 +34,6 @@ public enum WaitKind
     /// <summary>Clear up verifier cards that should not be kept: copies of a build's check, or checks of another project's holdout.</summary>
     ClearVerifiers,
 
-    /// <summary>
-    /// Builds whose independent check Theseus cannot start, with why; the view offers the way on, such as Set the holdout
-    /// folder… or Write scenarios… (review of P1, blocker 1).
-    /// </summary>
-    CheckCannotRun,
 
     /// <summary>
     /// A criterion's ask of the owner: he answers it, marks it done, or asks the lead, and the project file records it
@@ -54,14 +47,15 @@ public enum WaitKind
     /// <summary>A card's circuit breaker tripped; only the owner's Reset lets it run again.</summary>
     ResetBreaker,
 
-    /// <summary>
-    /// The project's scenario writer ran its tries for built work and wrote nothing for it: Run it again, or Open its card
-    /// .
-    /// </summary>
-    WriterWroteNothing,
 
     /// <summary>A card's headless run stopped at a budget limit; the owner can raise it, then start the card.</summary>
     RaiseBudget,
+
+    /// <summary>
+    /// A coding step whose review and tests did not converge in five passes: Theseus paused it, and the line names what it
+    /// cannot get past. The owner resumes it to try again.
+    /// </summary>
+    ChecksStuck,
 
     /// <summary>A card two projects' tables name: the owner keeps it in one, and its rows leave the others.</summary>
     KeepInOneProject,

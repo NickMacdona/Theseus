@@ -129,7 +129,6 @@ public sealed partial class ShellViewModel
         ArgumentNullException.ThrowIfNull(keys);
 
         List<string> reset = new List<string>();
-        bool writers = false;
 
         foreach (string key in keys)
         {
@@ -142,20 +141,12 @@ public sealed partial class ShellViewModel
             Board.Persist(card);
             _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, key, "Resumed by the owner after failing runs") { Kind = CardEventKind.BreakerReset });
             reset.Add(card.Title);
-            writers |= card.Workstream.Role == WorkstreamRole.ScenarioWriter;
-        }
-
-        if (writers)
-        {
-            ForgetWriterTries();
         }
 
         if (reset.Count > 0)
         {
             TheseusLog.Information("Reset the breakers of {Cards}", string.Join(", ", reset));
-            Notice = writers && reset.Count == 1
-                ? $"Resumed {reset[0]}. Theseus starts it again for the builds no scenario names."
-                : $"Resumed {string.Join(", ", reset)}. Each starts again when you start it.";
+            Notice = $"Resumed {string.Join(", ", reset)}. Each starts again when you start it.";
             Refresh();
         }
     }

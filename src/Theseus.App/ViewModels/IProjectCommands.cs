@@ -19,9 +19,6 @@ public interface IProjectCommands
     /// <summary>Why a card's button cannot run now, or null when it can.</summary>
     string? WhyNotFor(string card, StageAction action);
 
-    /// <summary>The way on from a card's disabled button, offered beside it as a link, or null.</summary>
-    PieceActionViewModel? WayOn(string card, StageAction action);
-
     ProjectRunStart? WhoStarts(string card);
 
     bool ReportOpened(string link, DateTimeOffset at);
@@ -37,8 +34,6 @@ public interface IProjectCommands
     void OpenSpec(SpecAtGate spec);
 
     void AcceptSpec(SpecAtGate spec);
-
-    void VerifyWithHoldouts(string card);
 
     void Focus(string card);
 
@@ -68,19 +63,11 @@ public interface IProjectCommands
 
     void UnpauseAndStart(string card);
 
-    void StartProject();
-
-    void StartVerifier(string card);
-
     void ClearVerifiers(string project);
 
     void ResetBreaker(string card);
 
     void ResetBreakerAndStart(string card);
-
-    void CheckNow(string card);
-
-    void RunWriterAgain(string card);
 
     void GoToPlace(ViewPlace place);
 

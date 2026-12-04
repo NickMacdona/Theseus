@@ -9,15 +9,6 @@ public enum StageAction
     /// <summary>Accepts the spec as it now reads, after asking.</summary>
     AcceptSpec,
 
-    /// <summary>Starts a verifier card for the card's current piece of work.</summary>
-    VerifyWithHoldouts,
-
-    /// <summary>
-    /// Takes the next step of the independent check of the card's current piece: starts it, or starts the session that
-    /// writes its test cases, and says what it did or why it cannot.
-    /// </summary>
-    CheckNow,
-
     /// <summary>Brings the card's terminal forward.</summary>
     Focus,
 

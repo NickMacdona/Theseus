@@ -11,7 +11,7 @@ namespace Theseus.App.ViewModels;
 public sealed class KanbanCellViewModel : ObservableObject
 {
     private static readonly StageNodeState[] First =
-        [StageNodeState.WaitingOnYou, StageNodeState.Stuck, StageNodeState.Busy, StageNodeState.HoldoutsNotRun];
+        [StageNodeState.WaitingOnYou, StageNodeState.Stuck, StageNodeState.Busy, StageNodeState.Checking];
 
     internal KanbanCellViewModel(KanbanColumnViewModel column, IEnumerable<KanbanCardViewModel> cards)
     {

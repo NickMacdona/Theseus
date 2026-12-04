@@ -27,6 +27,9 @@ public sealed record WorkstreamArtefacts(string Slug, WorkstreamSource Source, I
     /// <summary>The stages its <c>skipped.md</c> says were skipped, with each reason (1.1f E30a).</summary>
     public IReadOnlyDictionary<PipelineStage, string> Skipped { get; init; } = new Dictionary<PipelineStage, string>();
 
+    /// <summary>Its passes of review and tests, from <c>checks.jsonl</c> and the pass under way.</summary>
+    public CheckHistory Checks { get; init; } = new([]);
+
     /// <summary>Whether the project file lists the slug as work from before method-v0.2 (1.1 AC 9).</summary>
     public bool IsBeforeKit { get; init; }
 

@@ -152,12 +152,12 @@ public sealed class ProjectOverview
                 continue;
             }
 
-            if (!status.WaitsForYou || (status.State == StageNodeState.HoldoutsNotRun && status.ActsOnCard is null))
+            if (!status.WaitsForYou || (status.State == StageNodeState.Checking && status.ActsOnCard is null))
             {
                 continue;
             }
 
-            WaitKind kind = status.Action switch
+            WaitKind kind = piece.Checks.HasGivenUp && status.State == StageNodeState.Stuck ? WaitKind.ChecksStuck : status.Action switch
             {
                 PieceAction.Accept => WaitKind.AcceptSpec,
                 PieceAction.Answer => WaitKind.Answer,
@@ -204,25 +204,6 @@ public sealed class ProjectOverview
             waits.Add(new WaitItem(WaitKind.Delivering, Questions.QuestionWords.Named(card.Title, card.Question!), []) { CardKey = card.Key });
         }
 
-        // Theseus starts a verifier itself as it makes one, so one waits for the owner only when it is
-        // neither running nor starting nor reported, whatever its subject's state: this line and its subject's Verify stage
-        // say so, with Start again.
-        foreach (PieceOfWork piece in pieces)
-        {
-            foreach (PieceCard? verifier in piece.PendingVerifiers.Where(VerifierCards.NeedsAStart))
-            {
-                waits.Add(new WaitItem(WaitKind.StartVerifier, VerifierCards.NotRunning(verifier), [piece.Name])
-                {
-                    CardKey = verifier.Key,
-                    Subject = piece.Title,
-                });
-            }
-        }
-
-        // No line asks the owner to start a round's independent checks: Theseus starts each itself once a scenario names
-        // the build, and only a start that failed waits for him, as a verifier's Start again above.
-
-
         HashSet<string> cards = pieces.Select(piece => piece.CardKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         foreach (Link? link in links.Where(link => link.IsActive && link.Kind == LinkKind.ReportsBack && link.LatestReport is not null
@@ -232,17 +213,6 @@ public sealed class ProjectOverview
             waits.Add(new WaitItem(WaitKind.ConfirmReport,
                 $"{from?.Title ?? link.From} reported back: read it and confirm it on the board, which lets its objective's criteria be ticked.",
                 from is null ? [] : [from.Name]) { CardKey = link.From, Subject = from?.Title ?? link.From });
-        }
-
-        // A verifier is never a piece, so its report is found from the build it checks.
-        foreach (PieceOfWork? piece in pieces.Where(piece => piece.CheckReported is not null))
-        {
-            waits.Add(new WaitItem(WaitKind.ConfirmReport,
-                $"{piece.CheckReported!.Title} reported on {piece.Title}: read it and confirm or reject it on the board.", [piece.Name])
-            {
-                CardKey = piece.CheckReported.Key,
-                Subject = $"the independent check of {piece.Title}",
-            });
         }
 
         foreach (WorkstreamProposal? proposal in proposals.Where(proposal => proposal.IsPending && cards.Contains(proposal.RequesterKey)))
@@ -420,8 +390,8 @@ public sealed class ProjectOverview
 
     private static string EarlierRound(ProjectRound round, List<PieceOfWork> pieces)
     {
-        int checks = pieces.Count(piece => piece.Status.State == StageNodeState.HoldoutsNotRun);
-        int open = pieces.Count(piece => !IsFinished(piece.Status.State) && piece.Status.State != StageNodeState.HoldoutsNotRun);
+        int checks = pieces.Count(piece => piece.Status.State == StageNodeState.Checking);
+        int open = pieces.Count(piece => !IsFinished(piece.Status.State) && piece.Status.State != StageNodeState.Checking);
 
         return (checks, open) switch
         {
@@ -471,7 +441,7 @@ public sealed class ProjectOverview
     {
         int gates = file.Phases.Count(phase => phase.Objectives.Count > 0 && !phase.HasOpenObjective);
         int checksRun = pieces.Count(piece => piece.Stages.Any(stage => stage is VerifyStageNode { State: StageNodeState.Done }));
-        int checksOutstanding = pieces.Count(piece => piece.Stages.Any(stage => stage.State == StageNodeState.HoldoutsNotRun));
+        int checksOutstanding = pieces.Count(piece => piece.Stages.Any(stage => stage.State == StageNodeState.Checking));
         int reviews = pieces.Count(piece => piece.Stages.Any(stage => stage.Stage == PipelineStage.Review && stage.RecordFile is not null));
         int changes = file.Rounds.Count - 1;
 
@@ -479,7 +449,7 @@ public sealed class ProjectOverview
         [
             $"{Count(gates, "phase gate", "phase gates")} passed",
             $"{Count(accepted, "spec", "specs")} accepted by you",
-            $"{checksRun} of {checksRun + checksOutstanding} independent checks run",
+            $"{checksRun} of {checksRun + checksOutstanding} builds through review and tests",
             $"{Count(reviews, "review", "reviews")} written",
             changes == 0
                 ? "1 round: the requirements have not changed"

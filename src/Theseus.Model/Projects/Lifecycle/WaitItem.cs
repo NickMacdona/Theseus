@@ -72,9 +72,6 @@ public sealed record WaitItem(WaitKind Kind, string Text, IReadOnlyList<string> 
     /// <summary>For a criterion's ask held for a later phase, that phase; null for an ask of now (1.6b: listed under Later).</summary>
     public int? LaterPhase { get; init; }
 
-    /// <summary>For a check that cannot run, whether the owner's own stop or pause is what holds it.</summary>
-    public Waits.CheckBlock CheckBlock { get; init; }
-
     /// <summary>Its first answer's label, or null for what is not a wait, such as an answer on its way (1.6b).</summary>
     public string? Button => Waits.WaitQuestions.For(this)?.Answers[0].Label;
 }

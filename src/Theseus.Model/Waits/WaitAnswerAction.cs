@@ -21,10 +21,8 @@ public enum WaitAnswerAction
     /// <summary>Brings the card's terminal forward, where it waits for him.</summary>
     GoToTerminal,
 
-    /// <summary>Starts again an independent check whose start failed.</summary>
-    StartCheckAgain,
 
-    /// <summary>Lets a card paused for making no progress run again; it starts again too when Theseus made it.</summary>
+    /// <summary>Lets a card Theseus paused run again: for making no progress, or for review and tests that did not settle.</summary>
     LetItRun,
 
     /// <summary>Leaves a card paused, and keeps the wait out of the list until it is paused again.</summary>
@@ -45,17 +43,11 @@ public enum WaitAnswerAction
     /// <summary>Removes the cards Theseus made that are not needed, after showing them.</summary>
     ClearUp,
 
-    /// <summary>The way on Theseus offers for an independent check that cannot run, such as choosing the folder.</summary>
-    WayOn,
 
-    /// <summary>Starts a stopped project, so its checks can run.</summary>
-    StartProject,
 
     /// <summary>Gives the ask to the project's lead to chase.</summary>
     AskLead,
 
-    /// <summary>Starts the session that writes the independent test cases again, in a fresh session.</summary>
-    RunAgain,
 
     /// <summary>Shows a card's runs, cost and how each ended, so it can be looked at before it is run again.</summary>
     OpenCard,

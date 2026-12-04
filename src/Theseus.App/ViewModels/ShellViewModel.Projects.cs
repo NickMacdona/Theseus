@@ -550,27 +550,9 @@ public sealed partial class ShellViewModel
         card.VerifyOffReason = why;
     }
 
-    /// <summary>
-    /// The way on from a disabled view button, offered beside it (1.1e AC 6a, 6c) as a button, since it acts: a link only
-    /// navigates (baseline W15, finding A10).
-    /// </summary>
-    private PieceActionViewModel? WayOn(WorkstreamCardViewModel card, StageAction action) =>
-        action != StageAction.VerifyWithHoldouts || PendingVerifiersOf(card).Count > 0
-            ? null
-            : _holdouts.WayOn(card.Workstream) switch
-            {
-                HoldoutWayOn.SetFolder => new PieceActionViewModel("Set the holdout folder…",
-                    () => OpenProjectHoldouts(card.Workstream.Project ?? string.Empty),
-                    toolTip: "Open the project's Project properties at its holdout folder."),
-                HoldoutWayOn.WriteScenarios => new PieceActionViewModel("Write scenarios…", () => WriteScenarios(card),
-                    toolTip: $"Create a card that writes the holdout scenarios in {HoldoutOf(card).Folder}; it starts when you start it."),
-                _ => null,
-            };
-
     /// <summary>Why a view button for a card cannot run now, or null (1.1e AC 6a): its tooltip while it is disabled.</summary>
     private string? WhyNot(WorkstreamCardViewModel card, StageAction action) => action switch
     {
-        StageAction.VerifyWithHoldouts => WhyCannotVerify(card),
         StageAction.Start when !CanStartCard(card) => _launcher.Impediment
                                                       ?? (card.IsArchived ? $"{card.Title} is archived" : card.IsLive
                                                           ? $"{card.Title} is already running"
@@ -684,7 +666,7 @@ public sealed partial class ShellViewModel
 
         return ScenarioWriterCard.For(reading?.File?.Title ?? fallbackTitle, folder, reading?.Folder,
             reading?.File is { } file ? ScenarioWriterCard.BuildSlugs(file.Workstreams, key => Board.Card(key)?.Workstream.Role) : null,
-            project is not null && _unnamedWork.TryGetValue(project, out IReadOnlyList<PieceOfWork>? unnamed) ? [.. unnamed.Select(piece => piece.Name)] : null);
+            null);
     }
 
     /// <summary>
@@ -745,9 +727,6 @@ public sealed partial class ShellViewModel
         {
             TheseusLog.Information("Aimed {Writer} at {Folder}, its project's holdout folder now, before starting it", writer.Key, folder);
         }
-
-        TheseusLog.Information("Told {Writer} before starting it which built work waits for test cases: {Work}", writer.Key,
-            string.Join(", ", UnnamedWorkFor(updated)) is { Length: > 0 } work ? work : "none");
 
         return updated;
     }
@@ -864,22 +843,6 @@ public sealed partial class ShellViewModel
 
         RefreshStandingVerifiers();
         WireProjectChoices();
-    }
-
-    /// <summary>
-    /// Independent check… for several builds, as Theseus starts them itself: each verifier is made, then all are started
-    /// together, so their notices do not overwrite one another.
-    /// </summary>
-
-    private void VerifyManyWithHoldouts(IReadOnlyList<string> keys, bool quietly)
-    {
-        List<WorkstreamCardViewModel> made = keys.Select(Board.Card).OfType<WorkstreamCardViewModel>()
-            .Select(card => MakeVerifier(card, quietly)).OfType<WorkstreamCardViewModel>().ToList();
-
-        if (made.Count > 0)
-        {
-            StartVerifiers(made, quietly);
-        }
     }
 
     /// <summary>A project workstream's records folder in its project home, as last read; null for any other card.</summary>
@@ -1371,7 +1334,7 @@ public sealed partial class ShellViewModel
     /// </summary>
     private Func<WorkstreamCardViewModel, ProjectMember?> ApplyMembership(ProjectMembers members)
     {
-        CardPlaces places = new CardPlaces(members, Chains?.AllLinks ?? []);
+        CardPlaces places = new CardPlaces(members, Chains?.AllLinks ?? [], key => Board.Card(key)?.Workstream.ChecksFor);
 
         ProjectMember? MemberOf(WorkstreamCardViewModel card) => places.Of(card.Key, card.Workstream.Role);
 
@@ -1401,7 +1364,6 @@ public sealed partial class ShellViewModel
         HashSet<string> names = readable.Select(reading => reading.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         List<WorkstreamCardViewModel> cards = Board.Cards.ToList();
         ProjectsReading facts = read ?? ProjectsReadingFor(readStores: readable.Count > 0)();
-        _ledgerRead = facts.Ledger is { } ledger ? (_clock.UtcNow, ledger) : _ledgerRead;
 
         foreach (WorkstreamCardViewModel? card in cards.Where(card => card.Workstream.Project is not { } project || !names.Contains(project)))
         {
@@ -1455,21 +1417,15 @@ public sealed partial class ShellViewModel
             ProjectFileReading reading = project.Reading;
             IReadOnlyList<PieceOfWork> pieces = project.Pieces;
             RememberStandupStages(pieces);
-            CheckPlan checkPlan = CheckPlanOf(reading, pieces);
             ProjectOverview overview = project.Overview(new ProjectOverviewFacts(
                 Chains?.Proposals?.Pending.Select(row => row.Proposal) ?? [], StartRequests.Pending, key => Board.Card(key)?.Title ?? key)
             {
                 WrongVerifiers = WrongVerifiersOf(reading.Name),
                 ClearUpNotice = ClearUpNoticeOf(reading),
-                Underway = checkPlan.Underway,
-                OtherWaits = WaitsOnTheChecks(reading, pieces, checkPlan, cards),
+                Underway = ChecksUnderway(pieces),
+                OtherWaits = HeadlessWaitsOf(reading, cards),
                 OwnerNames = OwnerAccount.Names,
             });
-            // A closed project's checks wait for it to be reopened, as its other starts do.
-            if (!IsProjectClosed(reading.Name))
-            {
-                TakeCheckSteps(reading, pieces, checkPlan);
-            }
             ProjectFile file = reading.File!;
 
             foreach (PieceOfWork piece in project.WorkedPieces)
@@ -1704,7 +1660,7 @@ public sealed partial class ShellViewModel
         IReadOnlyList<ProjectTabViewModel> tabs, ProjectOverview overview, string? lead, ProjectViewModel? previous) =>
         ProjectViewModel.Build(reading, pieces, Chains?.Status ?? new LinkStatus([], []), tabs, _settings,
             _projectActions ??= ProjectViewCommands.For(Board.Card, FocusCardCommand, StartCardCommand, StopCardCommand, OpenSpec,
-                AcceptSpec, OpenFile, text => Notice = text, (card, project) => AddToProject(card, project), WhyNot, WayOn, Refuse, place => { GoTo(place); Jumped(place.Selection); }) with
+                AcceptSpec, OpenFile, text => Notice = text, (card, project) => AddToProject(card, project), WhyNot, Refuse, place => { GoTo(place); Jumped(place.Selection); }) with
             {
                 ShowRecords = ShowRecordsWindow is { } show ? (piece, stage) => show(new RecordsViewModel(piece, stage, OpenFile)) : null,
                 OpenLinks = key => ShowCardLinksCommand.Execute(Board.Card(key)),
@@ -1718,21 +1674,11 @@ public sealed partial class ShellViewModel
                 AnswerQuestion = AnswerQuestion,
                 LeavePaused = LeavePaused,
                 UnpauseAndStart = UnpauseAndStart,
-                StartProject = () => ProjectStartCommand.Execute(null),
                 ClearVerifiers = ClearUpVerifiers,
                 ResetBreaker = key => ResetBreakers([key]),
                 ResetBreakerAndStart = ResetBreakerAndStart,
-                CheckNow = CheckItNow,
-                RunWriterAgain = RunWriterAgain,
                 OpenCard = key => ShowCard(Board.Card(key), DrawerTab.Overview),
                 OpenOptions = () => Settings.OpenCommand.Execute(null),
-                StartVerifier = key =>
-                {
-                    if (Board.Card(key) is { } verifier)
-                    {
-                        StartVerifier(verifier);
-                    }
-                },
                 UndoClearVerifiers = UndoClearUp,
                 DismissClearUp = DismissClearUp,
                 CloseProject = name => PutProjectAway(name, ProjectClosureKind.Closed),
@@ -1790,6 +1736,7 @@ public sealed partial class ShellViewModel
             IsArchived = card.Workstream.IsArchived,
             HasRun = HasRun(card),
             StartFailure = _verifierStartFailures.GetValueOrDefault(card.Key),
+            ChecksFor = card.Workstream.ChecksFor,
             IsStarting = _launcher.InFlight.IsInFlight(card.Key),
             IsHeadless = Headless?.Holds(card.Key) == true,
             IsObsolete = IsObsolete(card),

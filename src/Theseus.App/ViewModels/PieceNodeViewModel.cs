@@ -300,7 +300,6 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
         PieceAction.OpenRecords => Actions.FirstOrDefault(action => action.Label == "Open records"),
         PieceAction.OpenEvidence => Actions.FirstOrDefault(action => action.Label.StartsWith("Open records", StringComparison.Ordinal)),
         PieceAction.AddToObjective => AddToProject,
-        PieceAction.CheckNow => Actions.FirstOrDefault(action => action.Label == VerifyStageNode.CheckNowLabel),
         _ => null,
     };
 
@@ -400,7 +399,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
         StatusText, WhoActs, Title, TagText, ColourHex, SessionMark, ReportBackText, IsReportLost, HandInText, ReportedAgain, Gate?.ToolTip,
         MetaText, KindLabel, BranchRulesToolTip, Evidence, Spec?.ContentHash, Piece.Card?.StopLine, Piece.RecordsFolder, Piece.Round,
         Objective is { } objective ? string.Join(",", objective.Criteria.Select(criterion => $"{criterion.Text}={criterion.IsTicked}")) : null,
-        string.Join(";", LinkLines), string.Join(";", CrossMarks), string.Join(",", Proposals.Select(row => $"{row.Proposal.Id}:{row.Proposal.Status}")), StartedBy, AddToProject?.Label, Piece.Branch, Piece.CheckReported?.Title,
-        string.Join(",", Piece.PendingVerifiers.Select(verifier => $"{verifier.Title}:{verifier.Lifecycle}:{verifier.HasSession}")),
+        string.Join(";", LinkLines), string.Join(";", CrossMarks), string.Join(",", Proposals.Select(row => $"{row.Proposal.Id}:{row.Proposal.Status}")), StartedBy, AddToProject?.Label, Piece.Branch, Piece.Checks.Summary,
+        string.Join(",", Piece.CheckCards.Select(check => $"{check.Title}:{check.Lifecycle}:{check.HasSession}")),
     ];
 }

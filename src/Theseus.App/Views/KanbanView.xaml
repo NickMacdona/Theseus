@@ -122,7 +122,7 @@
                     <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Stuck}">
                         <Setter Property="Foreground" Value="{DynamicResource StateStuckBrush}" />
                     </DataTrigger>
-                    <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.HoldoutsNotRun}">
+                    <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Checking}">
                         <Setter Property="Foreground" Value="{DynamicResource StateHoldoutsBrush}" />
                     </DataTrigger>
                 </Style.Triggers>

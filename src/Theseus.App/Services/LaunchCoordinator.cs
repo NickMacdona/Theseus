@@ -331,11 +331,6 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     /// <summary>The project's current piece of work for a card, recorded with its headless runs, or null.</summary>
     public Func<Workstream, string?>? PieceFor { get; set; }
 
-    /// <summary>
-    /// For a scenario writer, the built work its run is for, by slug, kept with the run so retries follow the writer's runs
-    /// ; empty for any other card.
-    /// </summary>
-    public Func<Workstream, IReadOnlyList<string>>? ForWorkOf { get; set; }
 
     /// <inheritdoc />
     public ValueTask DisposeAsync() => _pipe.DisposeAsync();
@@ -365,7 +360,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             workstream.Title, workstream.ColorHex, _clock.UtcNow, null, null, null, null,
             SessionExitReason.Unknown));
 
-        Headless!.Submit(new HeadlessSubmission(workstream, spec, reason, stopText) { Piece = PieceFor?.Invoke(workstream), ForWork = ForWorkOf?.Invoke(workstream) ?? [] });
+        Headless!.Submit(new HeadlessSubmission(workstream, spec, reason, stopText) { Piece = PieceFor?.Invoke(workstream) });
 
         return sessionId;
     }

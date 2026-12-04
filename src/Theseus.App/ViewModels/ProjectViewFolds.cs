@@ -6,7 +6,7 @@ namespace Theseus.App.ViewModels;
 internal sealed class ProjectViewFolds
 {
     private static readonly StageNodeState[] NeedsAttention =
-        [StageNodeState.Busy, StageNodeState.WaitingOnYou, StageNodeState.Stuck, StageNodeState.HoldoutsNotRun];
+        [StageNodeState.Busy, StageNodeState.WaitingOnYou, StageNodeState.Stuck, StageNodeState.Checking];
 
     private readonly ProjectViewModel _view;
     private readonly ProjectViewPosition _position;

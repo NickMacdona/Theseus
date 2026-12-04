@@ -155,6 +155,8 @@ public static class StageCalculator
         {
             (PipelineKind.Bug, PipelineStage.Spec) => BugArtefacts.HasRule(artefacts.FixText),
             (PipelineKind.Bug, PipelineStage.Implement) => BugArtefacts.HasFix(artefacts.FixText),
+            (_, PipelineStage.Verify) when artefacts.Checks.HasAny => true,
+            (_, PipelineStage.Review) when artefacts.Checks.IsConverged => true,
             _ => RecordFileIn(pipeline, stage, artefacts.Files) is not null,
         };
 
@@ -199,7 +201,7 @@ public static class StageCalculator
 
         if (stage == PipelineStage.Verify)
         {
-            return VerifyGate(isReached, laterReached, evidence);
+            return VerifyGate(isReached, laterReached, evidence, artefacts.Checks);
         }
 
         if (stage == PipelineStage.Compound)
@@ -240,8 +242,18 @@ public static class StageCalculator
             state == GateState.ChangedSinceAccepted ? "changed since accepted" : null);
     }
 
-    private static StageGate VerifyGate(bool isReached, bool laterReached, EvidenceBlock? evidence)
+    private static StageGate VerifyGate(bool isReached, bool laterReached, EvidenceBlock? evidence, CheckHistory checks)
     {
+        if (checks.IsConverged)
+        {
+            return new StageGate(PipelineStage.Verify, GateState.Passed, false);
+        }
+
+        if (checks.HasAny)
+        {
+            return new StageGate(PipelineStage.Verify, GateState.Waiting, false, "review and tests under way");
+        }
+
         if (!isReached)
         {
             return laterReached

@@ -152,7 +152,7 @@ public sealed class ProjectViewModel : ObservableObject
     public static IReadOnlyList<LegendItemViewModel> Legend { get; } =
     [
         new(StageNodeState.Done), new(StageNodeState.WaitingOnYou), new(StageNodeState.Busy), new(StageNodeState.Stuck),
-        new(StageNodeState.HoldoutsNotRun), new(StageNodeState.ToDo),
+        new(StageNodeState.Checking), new(StageNodeState.ToDo),
     ];
 
     public IReadOnlyList<RoundViewModel> Rounds { get; internal set; } = [];

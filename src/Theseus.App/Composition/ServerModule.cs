@@ -95,6 +95,13 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         BoardSnapshotSource snapshots = provider.GetRequiredService<BoardSnapshotSource>();
         Theseus.Model.Projects.StageReportBook stageReports = provider.GetRequiredService<Theseus.Model.Projects.StageReportBook>();
         System.Windows.Threading.Dispatcher dispatcher = startup.Dispatcher;
+        StepChecks checks = new StepChecks(key => snapshots.Current.Card(key)?.Workstream is { } builder ? shell.CheckStepOf(builder) : null,
+            key => dispatcher.Invoke(() => shell.MayCheck(key)), shell.HoldoutFolderOf, shell.CheckRecords,
+            new DispatchedCheckCards(shell.CheckCards, dispatcher));
+        Theseus.Model.Mcp.CheckTools checkTools = new Theseus.Model.Mcp.CheckTools(key => snapshots.Current.Card(key)?.Workstream,
+            key => snapshots.Current.Card(key)?.Workstream is { } builder ? shell.CheckStepOf(builder) : null, shell.CheckRecords.Of,
+            () => DateTimeOffset.UtcNow);
+        checkTools.PassFinished += key => checks.PassFinished(key);
 
         Theseus.Model.Mcp.McpSession? LaunchedSession(string sessionId) => runs.Read()
             .Where(run => string.Equals(run.ClaudeSessionId, sessionId, StringComparison.OrdinalIgnoreCase))
@@ -122,13 +129,21 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
                 events: shell.EventsFor,
                 projectTools: new Theseus.Model.Mcp.ProjectTools(shell.MemberOf, shell.ProjectReadingOf, stageReports,
                     () => DateTimeOffset.UtcNow, zone: null, write: (project, edit) => dispatcher.Invoke(() => shell.WriteProjectFile(project, edit)),
-                    pieceEvents: provider.GetRequiredService<Theseus.Model.Projects.PieceEvents>()),
+                    pieceEvents: provider.GetRequiredService<Theseus.Model.Projects.PieceEvents>())
+                {
+                    ChecksAsked = key => checks.Asked(key, onlyIfNeverChecked: false),
+                },
                 create: (proposal, startNow) => dispatcher.Invoke(() => shell.CreateForSession(proposal, startNow)),
                 askOwner: new Theseus.Model.Mcp.AskOwnerTool(shell.Questions, () => DateTimeOffset.UtcNow,
                     () => dispatcher.BeginInvoke(shell.RefreshInBackground)),
                 startRequests: shell.StartRequests,
                 duties: new Theseus.Model.Mcp.DutyTools(provider.GetRequiredService<Theseus.Model.Duties.DutyBook>(), record: (card, text) =>
                     dispatcher.BeginInvoke(() => shell.RecordDutyEvent(card, text))),
-                arbiter: () => settings.Read().LockArbiterCard);
+                arbiter: () => settings.Read().LockArbiterCard)
+        {
+            CheckTools = checkTools,
+            ChecksSummaryOf = shell.ChecksSummaryOf,
+            Reported = key => checks.Asked(key, onlyIfNeverChecked: true),
+        };
     }
 }

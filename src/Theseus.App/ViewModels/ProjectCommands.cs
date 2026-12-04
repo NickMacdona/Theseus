@@ -8,7 +8,6 @@ namespace Theseus.App.ViewModels;
 /// </summary>
 /// <param name="OpenSpec">Opens a spec in its window.</param>
 /// <param name="AcceptSpec">Accepts a spec, after a confirmation naming the piece of work and the commit.</param>
-/// <param name="VerifyWithHoldouts">Creates a verifier card for a card's current piece of work.</param>
 /// <param name="Focus">Brings a card's terminal forward.</param>
 /// <param name="Start">Starts a card.</param>
 /// <param name="Stop">Asks a card's session to write its handover and stop.</param>
@@ -18,7 +17,6 @@ namespace Theseus.App.ViewModels;
 /// Why a button cannot run for a card now, by card key and action, or null when it can: it is then disabled with this as
 /// its tooltip (1.1e AC 6a). Null asks nothing.
 /// </param>
-/// <param name="WayOn">The way on from a disabled button, offered beside it as a link (1.1e AC 6a), or null.</param>
 /// <param name="AddToProject">
 /// Add to project… for a piece no project file lists, by project and card key, with that project chosen (1.1e AC 6);
 /// null offers none.
@@ -26,15 +24,13 @@ namespace Theseus.App.ViewModels;
 public sealed record ProjectCommands(
     Action<SpecAtGate> OpenSpec,
     Action<SpecAtGate> AcceptSpec,
-    Action<string> VerifyWithHoldouts,
     Action<string> Focus,
     Action<string> Start,
     Action<string> Stop,
     Action<string> OpenPath,
     Action<string>? Notice = null,
     Action<string, string>? AddToProject = null,
-    Func<string, StageAction, string?>? WhyNot = null,
-    Func<string, StageAction, PieceActionViewModel?>? WayOn = null) : IProjectCommands
+    Func<string, StageAction, string?>? WhyNot = null) : IProjectCommands
 {
     /// <summary>Why a command given no delegate cannot run.</summary>
     public const string NotHere = "Not available in this view";
@@ -102,12 +98,6 @@ public sealed record ProjectCommands(
     /// <summary>Lifts the owner's pause on a card Theseus made and starts it, by key (review of 1.6b, finding 3).</summary>
     public Action<string>? UnpauseAndStart { get; init; }
 
-    /// <summary>Starts the open project, as its Start does, so its checks can run (1.6b).</summary>
-    public Action? StartProject { get; init; }
-
-    /// <summary>Starts a verifier card Theseus made, as Start again does; null starts it as a card's Start.</summary>
-    public Action<string>? StartVerifier { get; init; }
-
     /// <summary>Clear up verifiers… for a project: stops, archives and rejects the verifier cards that should not be kept.</summary>
     public Action<string>? ClearVerifiers { get; init; }
 
@@ -116,12 +106,6 @@ public sealed record ProjectCommands(
 
     /// <summary>Resets a card's tripped breaker and starts it, by key: the line's button for a card Theseus made.</summary>
     public Action<string>? ResetBreakerAndStart { get; init; }
-
-    /// <summary>Check it now, by card key: the next step of its piece's independent check; null offers none.</summary>
-    public Action<string>? CheckNow { get; init; }
-
-    /// <summary>Starts a project's scenario writer again, by its key: the Waits question's Run it again.</summary>
-    public Action<string>? RunWriterAgain { get; init; }
 
     /// <summary>
     /// Opens another project at a place in it, for a link in a question to a card of the asking card's project when another
@@ -157,8 +141,6 @@ public sealed record ProjectCommands(
 
     string? IProjectCommands.WhyNotFor(string card, StageAction action) => WhyNot?.Invoke(card, action);
 
-    PieceActionViewModel? IProjectCommands.WayOn(string card, StageAction action) => WayOn?.Invoke(card, action);
-
     ProjectRunStart? IProjectCommands.WhoStarts(string card) => WhoStarts?.Invoke(card);
 
     bool IProjectCommands.ReportOpened(string link, DateTimeOffset at) => ReportOpened?.Invoke(link, at) == true;
@@ -174,8 +156,6 @@ public sealed record ProjectCommands(
     void IProjectCommands.OpenSpec(SpecAtGate spec) => OpenSpec(spec);
 
     void IProjectCommands.AcceptSpec(SpecAtGate spec) => AcceptSpec(spec);
-
-    void IProjectCommands.VerifyWithHoldouts(string card) => VerifyWithHoldouts(card);
 
     void IProjectCommands.Focus(string card) => Focus(card);
 
@@ -206,19 +186,11 @@ public sealed record ProjectCommands(
 
     void IProjectCommands.UnpauseAndStart(string card) => UnpauseAndStart?.Invoke(card);
 
-    void IProjectCommands.StartProject() => StartProject?.Invoke();
-
-    void IProjectCommands.StartVerifier(string card) => (StartVerifier ?? Start)(card);
-
     void IProjectCommands.ClearVerifiers(string project) => ClearVerifiers?.Invoke(project);
 
     void IProjectCommands.ResetBreaker(string card) => ResetBreaker?.Invoke(card);
 
     void IProjectCommands.ResetBreakerAndStart(string card) => ResetBreakerAndStart?.Invoke(card);
-
-    void IProjectCommands.CheckNow(string card) => CheckNow?.Invoke(card);
-
-    void IProjectCommands.RunWriterAgain(string card) => RunWriterAgain?.Invoke(card);
 
     void IProjectCommands.GoToPlace(ViewPlace place) => GoToPlace?.Invoke(place);
 
@@ -239,7 +211,7 @@ public sealed record ProjectCommands(
     private bool Offers(ProjectCommand command) => command switch
     {
         ProjectCommand.AddToProject => AddToProject is not null,
-        ProjectCommand.OpenReport or ProjectCommand.StartVerifier => true,
+        ProjectCommand.OpenReport => true,
         ProjectCommand.ShowRecords => ShowRecords is not null,
         ProjectCommand.OpenLinks => OpenLinks is not null,
         ProjectCommand.TellCard => TellCard is not null,
@@ -248,12 +220,9 @@ public sealed record ProjectCommands(
         ProjectCommand.AnswerQuestion => AnswerQuestion is not null,
         ProjectCommand.LeavePaused => LeavePaused is not null,
         ProjectCommand.UnpauseAndStart => UnpauseAndStart is not null,
-        ProjectCommand.StartProject => StartProject is not null,
         ProjectCommand.ClearVerifiers => ClearVerifiers is not null,
         ProjectCommand.ResetBreaker => ResetBreaker is not null,
         ProjectCommand.ResetBreakerAndStart => ResetBreakerAndStart is not null,
-        ProjectCommand.CheckNow => CheckNow is not null,
-        ProjectCommand.RunWriterAgain => RunWriterAgain is not null,
         ProjectCommand.GoToPlace => GoToPlace is not null,
         ProjectCommand.OpenCard => OpenCard is not null,
         ProjectCommand.OpenOptions => OpenOptions is not null,

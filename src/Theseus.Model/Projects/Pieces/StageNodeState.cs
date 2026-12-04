@@ -21,8 +21,8 @@ public enum StageNodeState
     /// </summary>
     Stuck,
 
-    /// <summary>evidence.md is written, and has no result block or its last block's result is <c>open</c>.</summary>
-    HoldoutsNotRun,
+    /// <summary>Built, and its review and tests are running or have yet to converge.</summary>
+    Checking,
 
     /// <summary>Nothing of it yet.</summary>
     ToDo,

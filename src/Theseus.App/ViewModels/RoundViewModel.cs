@@ -12,7 +12,7 @@ public sealed class RoundViewModel : ObservableObject, IFoldable
 {
     private static readonly StageNodeState[] Urgency =
     [
-        StageNodeState.Busy, StageNodeState.WaitingOnYou, StageNodeState.Stuck, StageNodeState.HoldoutsNotRun,
+        StageNodeState.Busy, StageNodeState.WaitingOnYou, StageNodeState.Stuck, StageNodeState.Checking,
         StageNodeState.NotInProject, StageNodeState.ToDo, StageNodeState.HandedOn, StageNodeState.Answered,
     ];
 

@@ -34,7 +34,7 @@ public sealed class StateCountChip : Border
         StageNodeState.WaitingOnYou => "StateWaitingBrush",
         StageNodeState.Busy => "StateBusyBrush",
         StageNodeState.Stuck => "StateStuckBrush",
-        StageNodeState.HoldoutsNotRun => "StateHoldoutsBrush",
+        StageNodeState.Checking => "StateHoldoutsBrush",
         _ => "StateToDoBrush",
     };
 

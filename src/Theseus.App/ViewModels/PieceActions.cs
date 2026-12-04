@@ -22,10 +22,6 @@ public sealed class PieceActions
         {
             StageAction.OpenSpec => (() => Run(spec, _actions.OpenSpec), ProjectViewModel.ViewSpecToolTip),
             StageAction.AcceptSpec => (() => Run(spec, _actions.AcceptSpec), ProjectViewModel.AcceptSpecToolTip),
-            StageAction.VerifyWithHoldouts => (() => _actions.VerifyWithHoldouts(key),
-                $"Create a verifier card for {piece.Workstream}: it runs the holdout scenarios and reports only a verdict"),
-            StageAction.CheckNow => (() => _actions.CheckNow(key),
-                $"Take the next step of {piece.Workstream}'s independent check now, and say what was done"),
             StageAction.Focus => (() => _actions.Focus(key), "Bring its terminal forward"),
             StageAction.Start => (() => _actions.Start(key), $"Start {piece.Workstream}"),
             StageAction.Stop => (() => _actions.Stop(key), $"Ask {piece.Workstream} to write its handover and stop"),
@@ -39,7 +35,7 @@ public sealed class PieceActions
 
         // A button that cannot run is shown disabled with its own reason, never enabled to do nothing (1.1e AC 6a).
         string? why = offer.IsEnabled && offer.Action != StageAction.OpenRecords && offer.Action != StageAction.OpenRecord
-            ? _actions.WhyNotFor(key, offer.Action) ?? (offer.Action == StageAction.CheckNow ? _actions.WhyNot(ProjectCommand.CheckNow) : null)
+            ? _actions.WhyNotFor(key, offer.Action)
             : null;
 
         bool isEnabled = offer.IsEnabled && why is null;
@@ -52,29 +48,8 @@ public sealed class PieceActions
                 reason ?? $"{run.Line ?? "Its project is running and decides what runs."} Start it yourself instead: you are asked first.");
         }
 
-        return new PieceActionViewModel(offer.Label, what.Run, isEnabled, reason ?? what.ToolTip)
-        {
-            Note = !isEnabled && offer.Action == StageAction.VerifyWithHoldouts ? reason : null,
-        };
+        return new PieceActionViewModel(offer.Label, what.Run, isEnabled, reason ?? what.ToolTip);
     }
-
-    /// <summary>The Start again buttons of the verifier cards whose start failed.</summary>
-    // A verifier card has no box of its own (AC 13). Theseus starts one as it makes it, so its subject's
-    // box and Verify stage offer it only when that start failed, with the card's own Start.
-    public List<PieceActionViewModel> VerifierStarts(PieceOfWork piece) =>
-    [
-        .. piece.PendingVerifiers.Where(VerifierCards.NeedsAStart).Select(verifier =>
-            new PieceActionViewModel(
-                $"Start {verifier.Title} again", () => StartVerifier(verifier.Key), verifier.CanStart,
-                verifier.CanStart
-                    ? $"{VerifierCards.NotRunning(verifier)} Start it again: it runs the holdout scenarios against {piece.Workstream}. "
-                      + Theseus.Model.Launching.StartModeChoice.VerifierTooltip
-                    : $"{verifier.Title} cannot be started from the board now")),
-    ];
-
-    // A verifier is started by the shell's own start for one, not the card's Start, which in a stopped project starts the
-    // whole project (review of the auto-start).
-    private void StartVerifier(string key) => _actions.StartVerifier(key);
 
     // Without a Records window the records are opened where they are.
     private bool ShowsRecords => _actions.WhyNot(ProjectCommand.ShowRecords) is null;

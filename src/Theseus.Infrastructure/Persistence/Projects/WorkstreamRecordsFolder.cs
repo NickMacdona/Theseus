@@ -42,6 +42,9 @@ public sealed class WorkstreamRecordsFolder
             RuleHash = rule is null ? null : SpecIdentity.Hash(rule),
             IsBeforeKit = project.BeforeKit.Contains(slug),
             Skipped = SkippedStages.Read(Text(SkippedStages.FileName)),
+            Checks = files.Contains(StepCheckRecords.PassesFile) || files.Contains(StepCheckRecords.CurrentFile)
+                ? new StepCheckRecords(folder).Read()
+                : new CheckHistory([]),
         };
     }
 }

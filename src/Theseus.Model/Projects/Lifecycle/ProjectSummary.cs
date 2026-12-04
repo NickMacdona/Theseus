@@ -11,7 +11,7 @@ public sealed class ProjectSummary
 {
     private static readonly StageNodeState[] PartOrder =
     [
-        StageNodeState.Done, StageNodeState.Busy, StageNodeState.WaitingOnYou, StageNodeState.HoldoutsNotRun,
+        StageNodeState.Done, StageNodeState.Busy, StageNodeState.WaitingOnYou, StageNodeState.Checking,
         StageNodeState.Stuck, StageNodeState.ToDo, StageNodeState.Answered, StageNodeState.HandedOn,
         StageNodeState.RecordsElsewhere, StageNodeState.NotInProject,
     ];
@@ -59,7 +59,7 @@ public sealed class ProjectSummary
         StageNodeState.Done => "done",
         StageNodeState.Busy => "busy",
         StageNodeState.WaitingOnYou => "waiting on you",
-        StageNodeState.HoldoutsNotRun => "waiting for their holdout check",
+        StageNodeState.Checking => "being checked",
         StageNodeState.Stuck => "stuck",
         StageNodeState.Answered => "answered, criteria not ticked",
         StageNodeState.HandedOn => "handed on",
@@ -106,8 +106,8 @@ public sealed class ProjectSummary
             return $" Next: you accept the {(piece.Pipeline == PipelineKind.Bug ? "rule" : "spec")} of {piece.Name}.";
         }
 
-        return statuses.Any(entry => entry.Piece.Stages.Any(stage => stage.State == StageNodeState.HoldoutsNotRun))
-            ? " Next: run the holdout scenarios."
+        return statuses.Any(entry => entry.Piece.Stages.Any(stage => stage.State == StageNodeState.Checking))
+            ? " Next: Theseus finishes their review and tests."
             : string.Empty;
     }
 }

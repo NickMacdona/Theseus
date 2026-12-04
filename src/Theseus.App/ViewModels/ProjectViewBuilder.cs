@@ -13,7 +13,7 @@ internal sealed class ProjectViewBuilder
 {
     private static readonly StageAction[] BoxActionOrder =
     [
-        StageAction.OpenSpec, StageAction.AcceptSpec, StageAction.VerifyWithHoldouts, StageAction.CheckNow, StageAction.Focus, StageAction.Start,
+        StageAction.OpenSpec, StageAction.AcceptSpec, StageAction.Focus, StageAction.Start,
         StageAction.Stop, StageAction.OpenRecords,
     ];
 
@@ -134,12 +134,11 @@ internal sealed class ProjectViewBuilder
         IReadOnlyDictionary<PieceOfWork, PieceOfWork> parents, SpecAtGate? spec, IReadOnlyList<string> crossMarks)
     {
         PieceOfWork piece = node.Piece;
-        List<PieceActionViewModel> starts = _pieceActions.VerifierStarts(piece);
         List<StageNodeViewModel> stages = piece.Stages
             .Select((stage, index) => new StageNodeViewModel(stage, index, _view.Select,
-                [.. stage.Actions.Select(offer => _pieceActions.Action(offer, piece, stage, spec)), .. stage.Stage == PipelineStage.Verify ? starts : []]))
+                [.. stage.Actions.Select(offer => _pieceActions.Action(offer, piece, stage, spec))]))
             .ToList();
-        List<PieceActionViewModel> boxActions = BoxActions(piece, spec, starts);
+        List<PieceActionViewModel> boxActions = BoxActions(piece, spec);
         PieceActionViewModel? addToProject = piece.IsListed
             ? null
             : new PieceActionViewModel(ProjectViewModel.AddToProjectLabel, () => _actions.AddToProject(source.Reading.Name, piece.CardKey),
@@ -176,31 +175,14 @@ internal sealed class ProjectViewBuilder
         };
     }
 
-    // Each kind of action once, in order; a stage's own record is opened from its menu or Properties. The way on, as a
-    // link, follows the button it unblocks.
-    private List<PieceActionViewModel> BoxActions(PieceOfWork piece, SpecAtGate? spec, List<PieceActionViewModel> starts)
-    {
-        List<PieceActionViewModel> actions = piece.Stages
+    // Each kind of action once, in order; a stage's own record is opened from its menu or Properties.
+    private List<PieceActionViewModel> BoxActions(PieceOfWork piece, SpecAtGate? spec) =>
+        piece.Stages
             .SelectMany(stage => stage.Actions.Where(offer => offer.Action != StageAction.OpenRecord).Select(offer => (Offer: offer, Stage: stage)))
             .GroupBy(entry => entry.Offer.Action)
             .OrderBy(group => Array.IndexOf(BoxActionOrder, group.Key))
             .Select(group => _pieceActions.Action(group.First().Offer, piece, group.First().Stage, spec))
             .ToList();
-
-        for (int index = actions.Count - 1; index >= 0; index--)
-        {
-            StageActionOffer? offer = piece.Stages.SelectMany(stage => stage.Actions).FirstOrDefault(each => each.Label == actions[index].Label);
-
-            if (!actions[index].IsEnabled && offer is not null && _actions.WayOn(piece.CardKey, offer.Action) is { } wayOn)
-            {
-                actions.Insert(index + 1, wayOn);
-            }
-        }
-
-        actions.AddRange(starts);
-
-        return actions;
-    }
 
     // Headings start open and a done phase folded; after that, as the owner left them.
     private PhaseHeadingViewModel PhaseFor(PhaseGroup group, IReadOnlyDictionary<PieceOfWork, PieceNodeViewModel> byPiece)

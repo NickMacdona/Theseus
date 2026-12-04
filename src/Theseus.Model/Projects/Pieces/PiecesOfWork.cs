@@ -138,24 +138,15 @@ public static class PiecesOfWork
                                    ?? (parentOf.TryGetValue(index, out int parent) ? RoundOf(parent) : latestRound);
         }
 
-        IReadOnlyDictionary<string, IReadOnlyList<PieceCard>> pending = VerifierCards.BySubject(byKey.Values, linkList);
-        Dictionary<string, PieceCard> reported = new Dictionary<string, PieceCard>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (Link? link in linkList.Where(link => link is { IsActive: true, Kind: LinkKind.ReportsBack, LatestReport: not null, SatisfiedUtc: null, ReportIsRejected: false }))
-        {
-            if (byKey.GetValueOrDefault(link.From) is { Role: WorkstreamRole.Verifier, IsArchived: false } verifier)
-            {
-                reported[link.To] = verifier;
-            }
-        }
+        ILookup<string, PieceCard> checkCards = byKey.Values.Where(card => card is { ChecksFor: not null, IsArchived: false })
+            .ToLookup(card => card.ChecksFor!, StringComparer.OrdinalIgnoreCase);
 
         return [.. drafts.Select((draft, index) => Finish(draft, index, drafts, handOvers, parentOf, linkList, said, RoundOf(index)))
-            .Select(piece => piece.IsCurrentPiece && pending.TryGetValue(piece.CardKey, out IReadOnlyList<PieceCard>? verifiers)
-                ? piece with { PendingVerifiers = verifiers }
-                : piece)
-            .Select(piece => piece.IsCurrentPiece && reported.TryGetValue(piece.CardKey, out PieceCard? verifier)
-                ? piece with { CheckReported = verifier }
-                : piece)];
+            .Select(piece => piece with
+            {
+                Checks = reading.Artefacts.GetValueOrDefault(piece.Name)?.Checks ?? piece.Checks,
+                CheckCards = piece.IsCurrentPiece ? [.. checkCards[piece.CardKey]] : [],
+            })];
     }
 
     // A verifier's subject is the card it reports back to, as ShellViewModel.ApplyMembership finds it.
@@ -232,7 +223,7 @@ public static class PiecesOfWork
             foreach (Link link in PieceTree.HandOvers(links))
             {
                 if (inProject.Contains(link.To)
-                    || byKey.GetValueOrDefault(link.To) is not { Role: not WorkstreamRole.Verifier } card
+                    || byKey.GetValueOrDefault(link.To) is not { Role: not (WorkstreamRole.Verifier or WorkstreamRole.Reviewer or WorkstreamRole.Tester) } card
                     || owners.Of(card.Key) is not null
                     || !HasParentHere(all, link))
                 {
@@ -501,8 +492,8 @@ public static class PiecesOfWork
         };
     }
 
-    // AC 4: no block, or a last block reading open, is holdouts not run yet; any other last block, one that cannot be
-    // read included, is not a pass and not open, so it is Stuck.
+    // Review and tests decide it once they have run. Before that, an evidence block that cannot be read, or reads anything
+    // but pass or open, is Stuck.
     private static StageDraft VerifyDraft(PipelineKind pipeline, StageGate? gate, WorkstreamArtefacts artefacts, bool isWritten)
     {
         StageDraft Verify(StageNodeState state, string? reason = null) =>
@@ -513,6 +504,16 @@ public static class PiecesOfWork
             return Verify(StageNodeState.Done);
         }
 
+        if (artefacts.Checks.HasGivenUp)
+        {
+            return Verify(StageNodeState.Stuck, $"review and tests did not converge after {artefacts.Checks.Passes.Count} passes");
+        }
+
+        if (artefacts.Checks.HasAny)
+        {
+            return Verify(StageNodeState.Checking);
+        }
+
         if (!isWritten)
         {
             return gate?.State == GateState.NoEvidence
@@ -521,7 +522,7 @@ public static class PiecesOfWork
         }
 
         return EvidenceBlockReader.Last(artefacts.EvidenceText) is null or { Result: "open" }
-            ? Verify(StageNodeState.HoldoutsNotRun)
+            ? Verify(StageNodeState.Checking)
             : Verify(StageNodeState.Stuck, "its evidence failed");
     }
 

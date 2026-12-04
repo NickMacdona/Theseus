@@ -89,6 +89,16 @@ public sealed record PieceStatus(StageNodeState State, string Text)
         {
             bool blocked = piece.IsCurrentPiece && card is { IsBlocked: true };
 
+            if (piece.Checks.HasGivenUp)
+            {
+                return new PieceStatus(StageNodeState.Stuck,
+                    $"Stuck: review and tests did not converge after {piece.Checks.Passes.Count} passes. {piece.Checks.Summary}.")
+                {
+                    WhoActs = $"You: it cannot get past {piece.Checks.Sticking}. Resume it to try again, or change its brief.",
+                    WaitsForYou = true,
+                };
+            }
+
             return new PieceStatus(StageNodeState.Stuck,
                 stuck.IsSessionState ? $"Stuck: {stuck.StatusReason}." : $"Stuck at {stuck.Name}: {stuck.StatusReason}.")
             {
@@ -146,52 +156,9 @@ public sealed record PieceStatus(StageNodeState State, string Text)
             };
         }
 
-        // A verifier with a session means its check is under way: nothing waits on the owner unless it asks him (item 6).
-        if (stages.Any(stage => stage.State == StageNodeState.HoldoutsNotRun)
-            && piece.PendingVerifiers.FirstOrDefault(verifier => verifier.HasSession && (verifier.Lifecycle == SessionLifecycle.NeedsAttention || verifier.IsBlocked)) is { } asking)
+        if (stages.Any(stage => stage.State == StageNodeState.Checking))
         {
-            return new PieceStatus(StageNodeState.HoldoutsNotRun, $"Built; its check waits for you: "
-                + (asking.IsBlocked ? $"{asking.Title} is blocked." : $"{QuestionWords.Named(asking.Title, asking.Prompt, asking.Question)}."))
-            {
-                WhoActs = "You; the check does nothing until you answer.",
-                Action = PieceAction.Answer,
-                WaitsForYou = true,
-                ActsOnCard = asking.Key,
-            };
-        }
-
-        if (stages.Any(stage => stage.State == StageNodeState.HoldoutsNotRun)
-            && piece.PendingVerifiers.FirstOrDefault(verifier => verifier.HasSession || verifier.IsHeadless) is { } checking)
-        {
-            return new PieceStatus(StageNodeState.HoldoutsNotRun, "Built; its independent check is under way.")
-            {
-                WhoActs = $"{checking.Title} is checking it; no action needed.",
-                Action = PieceAction.None,
-            };
-        }
-
-        if (stages.Any(stage => stage.State == StageNodeState.HoldoutsNotRun) && piece.CheckReported is { } reporter)
-        {
-            // The one thing a check asks of the owner; Waits for you carries its Confirm the report… line.
-            return new PieceStatus(StageNodeState.HoldoutsNotRun, $"Built; {reporter.Title} has reported.")
-            {
-                WhoActs = "You: read the report and confirm or reject it on the board.",
-                WaitsForYou = true,
-                Action = PieceAction.None,
-            };
-        }
-
-        if (stages.Any(stage => stage.State == StageNodeState.HoldoutsNotRun))
-        {
-            // Theseus runs the check itself, so it waits for nobody.
-            return new PieceStatus(StageNodeState.HoldoutsNotRun, "Built; its independent check has not run yet.")
-            {
-                WhoActs = isWorking
-                    ? "Theseus checks it once its session stops."
-                    : "Theseus checks it once a scenario names it; if it cannot, Waits for you says why.",
-                // Theseus starts the check itself; Check it now is there for the owner who will not wait.
-                Action = piece.IsCurrentPiece && !isWorking ? PieceAction.CheckNow : PieceAction.None,
-            };
+            return Checking(piece, isWorking);
         }
 
         if (isWorking)
@@ -294,6 +261,31 @@ public sealed record PieceStatus(StageNodeState State, string Text)
         {
             WhoActs = startable ? $"{piece.Workstream}, once you start it." : $"{piece.Workstream}, when it gets there.",
             Action = startable ? PieceAction.Start : PieceAction.None,
+        };
+    }
+
+    // A check card asking the owner is the one thing its checks wait on him for.
+    private static PieceStatus Checking(PieceOfWork piece, bool isWorking)
+    {
+        if (piece.CheckCards.FirstOrDefault(card => card.HasSession && (card.Lifecycle == SessionLifecycle.NeedsAttention || card.IsBlocked)) is { } asking)
+        {
+            return new PieceStatus(StageNodeState.Checking, "Being checked; its check waits for you: "
+                + (asking.IsBlocked ? $"{asking.Title} is blocked." : $"{QuestionWords.Named(asking.Title, asking.Prompt, asking.Question)}."))
+            {
+                WhoActs = "You; the check does nothing until you answer.",
+                Action = PieceAction.Answer,
+                WaitsForYou = true,
+                ActsOnCard = asking.Key,
+            };
+        }
+
+        string summary = piece.Checks.HasAny ? piece.Checks.Summary : "review and tests start once its builder says it is ready";
+
+        return new PieceStatus(StageNodeState.Checking, $"Being checked: {summary}.")
+        {
+            WhoActs = piece.Checks.IsUnderway ? "Its Review and Tests cards are checking it; no action needed."
+                : isWorking ? $"{piece.Workstream} is fixing what was found; Theseus starts the next pass when it is ready."
+                : "Theseus starts the next pass itself; no action needed.",
         };
     }
 

@@ -22,6 +22,9 @@ public sealed record PieceCard(
     WorkstreamRole Role = WorkstreamRole.None,
     bool CanStart = true)
 {
+    /// <summary>For a Review or Tests card, the building card whose step it checks; null for any other card.</summary>
+    public string? ChecksFor { get; init; }
+
     /// <summary>Why it is stopped, such as "Stopped by you", shown in the view's Properties (1.1e AC 12); null when its own line says enough.</summary>
     public string? StopLine { get; init; }
 

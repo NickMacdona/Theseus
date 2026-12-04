@@ -101,27 +101,10 @@ public sealed class KanbanCardViewModel : ObservableObject
     /// <summary>Whether ▤ Records shows.</summary>
     public bool HasRecords => Records is not null;
 
-    /// <summary>
-    /// The verifiers checking it, on its card rather than as cards of their own (2.4d): "✓ verifier: name · state", or
-    /// "✓ checked by name" once one has reported; empty with none.
-    /// </summary>
-    public string VerifierText
-    {
-        get
-        {
-            PieceOfWork piece = Box.Piece;
+    /// <summary>Its review and tests, pass by pass, on its card: "Review: 3 passes, 7 findings, all fixed · Tests: …"; empty with none.</summary>
+    public string VerifierText => Box.Piece.Checks.HasAny ? Box.Piece.Checks.Summary : string.Empty;
 
-            if (piece.PendingVerifiers.Count > 0)
-            {
-                return string.Join(Environment.NewLine, piece.PendingVerifiers.Select(verifier =>
-                    $"✓ verifier: {verifier.Title} · {(verifier.HasSession ? Theseus.Model.Domain.SessionMark.Of(verifier.Lifecycle) : "not started")}"));
-            }
-
-            return piece.CheckReported is { } checker ? $"✓ checked by {checker.Title}" : string.Empty;
-        }
-    }
-
-    /// <summary>Whether a verifier line shows.</summary>
+    /// <summary>Whether its review and tests line shows.</summary>
     public bool HasVerifier => VerifierText.Length > 0;
 
     /// <summary>Its button: the folded box's primary action (AC 19).</summary>

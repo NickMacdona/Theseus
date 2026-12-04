@@ -99,7 +99,7 @@
                 <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Stuck}">
                     <Setter Property="Foreground" Value="{DynamicResource StateStuckBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.HoldoutsNotRun}">
+                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Checking}">
                     <Setter Property="Foreground" Value="{DynamicResource StateHoldoutsBrush}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -120,7 +120,7 @@
                 <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Stuck}">
                     <Setter Property="Background" Value="{DynamicResource StateStuckSoftBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.HoldoutsNotRun}">
+                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Checking}">
                     <Setter Property="Background" Value="{DynamicResource StateHoldoutsSoftBrush}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -146,7 +146,7 @@
                     <Setter Property="Background" Value="{DynamicResource StateStuckSoftBrush}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource StateStuckBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.HoldoutsNotRun}">
+                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Checking}">
                     <Setter Property="Background" Value="{DynamicResource StateHoldoutsSoftBrush}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource StateHoldoutsBrush}" />
                 </DataTrigger>
@@ -168,7 +168,7 @@
                 <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Stuck}">
                     <Setter Property="Fill" Value="{DynamicResource StateStuckBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.HoldoutsNotRun}">
+                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Checking}">
                     <Setter Property="Fill" Value="{DynamicResource StateHoldoutsBrush}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -205,7 +205,7 @@
                     <Setter Property="Stroke" Value="{DynamicResource StateStuckBrush}" />
                     <Setter Property="StrokeDashArray" Value="{x:Null}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.HoldoutsNotRun}">
+                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Checking}">
                     <Setter Property="Fill" Value="{DynamicResource StateHoldoutsSoftBrush}" />
                     <Setter Property="Stroke" Value="{DynamicResource StateHoldoutsBrush}" />
                     <Setter Property="StrokeDashArray" Value="{x:Null}" />

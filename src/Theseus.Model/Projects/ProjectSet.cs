@@ -15,7 +15,10 @@ public sealed class ProjectSet
         ArgumentNullException.ThrowIfNull(members);
         ArgumentNullException.ThrowIfNull(board);
 
-        Places = new CardPlaces(members, board.Links);
+        Dictionary<string, string> checksFor = board.Cards.Where(card => card.ChecksFor is not null)
+            .GroupBy(card => card.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First().ChecksFor!, StringComparer.OrdinalIgnoreCase);
+        Places = new CardPlaces(members, board.Links, checksFor.GetValueOrDefault);
         All = [.. readings.Where(reading => reading.IsReadable).Select(reading => new Project(reading, board, Places))];
         _byName = All.GroupBy(project => project.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);

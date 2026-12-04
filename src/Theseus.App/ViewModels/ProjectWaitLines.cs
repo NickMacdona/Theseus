@@ -125,8 +125,7 @@ public sealed class ProjectWaitLines
                 new Command(_ => _actions.ReviewProposal(proposal)),
             (WaitAnswerAction.ReadAndDecide, WaitKind.ConfirmReport or WaitKind.Proposal) when card is not null =>
                 Run(ProjectCommand.OpenLinks, () => _actions.OpenLinks(card)),
-            (WaitAnswerAction.StartCheckAgain, _) when card is not null => new Command(_ => _actions.StartVerifier(card)),
-            (WaitAnswerAction.LetItRun, WaitKind.CheckCannotRun) when card is not null && _actions.WhyNot(ProjectCommand.UnpauseAndStart) is null =>
+            (WaitAnswerAction.LetItRun, WaitKind.ChecksStuck) when card is not null && _actions.WhyNot(ProjectCommand.UnpauseAndStart) is null =>
                 new Command(_ => _actions.UnpauseAndStart(card)),
             (WaitAnswerAction.LetItRun, _) when item.AndStart && card is not null =>
                 Run(ProjectCommand.ResetBreakerAndStart, () => _actions.ResetBreakerAndStart(card)),
@@ -140,9 +139,6 @@ public sealed class ProjectWaitLines
             (WaitAnswerAction.ChooseObjective, _) when card is not null => Run(ProjectCommand.AddToProject, () => _actions.AddToProject(project, card)),
             (WaitAnswerAction.ChangeLimit, _) => Run(ProjectCommand.OpenOptions, _actions.OpenOptions),
             (WaitAnswerAction.ClearUp, _) => Run(ProjectCommand.ClearVerifiers, () => _actions.ClearVerifiers(project)),
-            (WaitAnswerAction.WayOn, _) when card is not null && _actions.WayOn(card, StageAction.VerifyWithHoldouts) is { } wayOn => wayOn.Command,
-            (WaitAnswerAction.StartProject, _) => Run(ProjectCommand.StartProject, _actions.StartProject),
-            (WaitAnswerAction.RunAgain, _) when card is not null => Run(ProjectCommand.RunWriterAgain, () => _actions.RunWriterAgain(card)),
             (WaitAnswerAction.OpenCard, _) when card is not null => Run(ProjectCommand.OpenCard, () => _actions.OpenCard(card)),
             (WaitAnswerAction.KeepInProject, _) when card is not null && answer.Value is { } keep =>
                 Run(ProjectCommand.KeepInProject, () => _actions.KeepInProject(card, keep)),

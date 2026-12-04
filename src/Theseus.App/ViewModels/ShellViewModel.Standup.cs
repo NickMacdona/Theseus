@@ -49,7 +49,7 @@ public sealed partial class ShellViewModel
         foreach (PieceOfWork? piece in pieces.Where(piece => piece.IsCurrentPiece))
         {
             StageNode? stage = piece.Stages.FirstOrDefault(each => each.State is StageNodeState.WaitingOnYou or StageNodeState.Busy
-                            or StageNodeState.Stuck or StageNodeState.HoldoutsNotRun or StageNodeState.ToDo)
+                            or StageNodeState.Stuck or StageNodeState.Checking or StageNodeState.ToDo)
                         ?? piece.Stages.LastOrDefault();
 
             if (stage is not null)
