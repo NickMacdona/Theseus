@@ -30,8 +30,11 @@ public sealed record StateCountViewModel(StageNodeState State, int Count, string
         (StageNodeState.RecordsElsewhere, "records elsewhere"), (StageNodeState.NotInProject, "not in project.md"),
     ];
 
-    /// <summary>The chip's text: mark, number and words.</summary>
-    public string Text => $"{StageNodeStates.Mark(State)} {Count} {Words}";
+    /// <summary>The chip's text: mark, number and words; no mark where it would read as the number's sign.</summary>
+    public string Text => ReadsAsASign(StageNodeStates.Mark(State)) ? $"{Count} {Words}" : $"{StageNodeStates.Mark(State)} {Count} {Words}";
+
+    /// <summary>Whether a mark put in front of a number would be read as part of it, such as "– 1" read as minus one.</summary>
+    public static bool ReadsAsASign(string mark) => mark is "–" or "-" or "−" or "+" or "±";
 
     /// <summary>Every state in the chips' order: AC 19's six, then those 1.1f added.</summary>
     public static IReadOnlyList<StageNodeState> States { get; } = [.. Order.Concat(Added).Select(entry => entry.State)];

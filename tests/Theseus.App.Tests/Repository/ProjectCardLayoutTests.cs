@@ -94,7 +94,7 @@ public class ProjectCardLayoutTests
         Assert.That((sentence.Text, sentence.ToolTip), Is.EqualTo((card.Sentence, (object)card.Sentence)));
         Assert.That((sentence.TextWrapping, sentence.TextTrimming), Is.EqualTo((TextWrapping.NoWrap, TextTrimming.CharacterEllipsis)));
         Assert.That(sentence.ActualWidth, Is.LessThanOrEqualTo(face.ActualWidth), "trimmed, never past the card");
-        Assert.That(chips, Is.EqualTo(new[] { "✓ 7 done", "◆ 3 waiting on you", "– 2 to do" }));
+        Assert.That(chips, Is.EqualTo(new[] { "✓ 7 done", "◆ 3 waiting on you", "2 to do" }));
     }
 
     [Test]

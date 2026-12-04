@@ -53,7 +53,7 @@ public class ProjectCardFaceTests
 
         Assert.That(card.Sentence, Is.EqualTo(view.Sentence), "one overview says both (1.1f G33)");
         Assert.That(card.Sentence, Is.EqualTo("Nothing is moving. Three things wait for you."));
-        Assert.That(card.Counts.Select(chip => chip.Text), Is.EqualTo(new[] { "✓ 7 done", "◆ 3 waiting on you", "– 2 to do" }));
+        Assert.That(card.Counts.Select(chip => chip.Text), Is.EqualTo(new[] { "✓ 7 done", "◆ 3 waiting on you", "2 to do" }));
         Assert.That(view.Counts.Select(chip => chip.Text), Has.Exactly(6).Items, "the view keeps its zeros (AC 19)");
     }
 
