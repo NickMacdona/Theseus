@@ -211,7 +211,7 @@ public class ProjectFileReaderTests
         new object[] { "", "# A project\n\n**Kit:** method-v9.9\n**Primary branch:** owner/project\n", "line 3: kit method-v9.9 is not one this Theseus reads (it reads method-v0.2 and method-v0.3)" },
         new object[] { "", "# A project\n\n**Kit:** method-v0.2\n\n", "line 1: no **Primary branch:** line under the title" },
         new object[] { "## Phase one: Seed\n", Header, "line 6: a phase heading is '## Phase <n>: <name>'" },
-        new object[] { "## Phase 1: Seed\n", Header, "line 6: phase 1 is out of order: phases are numbered from 0, one after another" },
+        new object[] { "## Phase 2: Seed\n", Header, "line 6: phase 2 is out of order: phases are numbered from 0 or 1, one after another" },
         new object[] { "## Phase 0: Seed\n### Objective one: Something\n", Header, "line 7: an objective heading is '### Objective <n>.<m>: <title>'" },
         new object[] { "### Objective 0.1: Something\n", Header, "line 6: objective 0.1 is not under a '## Phase' heading" },
         new object[] { "## Phase 0: Seed\n" + Objective("1.1"), Header, "line 7: objective 1.1 is numbered for phase 1 but sits in phase 0" },

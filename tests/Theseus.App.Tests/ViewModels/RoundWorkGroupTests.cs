@@ -62,7 +62,7 @@ public class RoundWorkGroupTests
     public void AHeadingsFold_IsRemembered_AndExpandAllIncludesIt()
     {
         ProjectViewModel view = Bym();
-        RoundWorkGroupViewModel group = view.WorkGroups.First();
+        RoundWorkGroupViewModel group = view.WorkGroups.First(each => each.IsOpen);
         string name = group.FoldName;
 
         group.ToggleCommand.Execute(null);

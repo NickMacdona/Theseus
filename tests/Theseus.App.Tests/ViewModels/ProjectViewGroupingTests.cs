@@ -172,7 +172,8 @@ public class ProjectViewGroupingTests
         Assert.That(Phase(view, 0).ExitGate, Is.EqualTo("Exit gate: The first objective is met."));
         Assert.That((Phase(view, 0).IsDone, Phase(view, 0).IsOpen), Is.EqualTo((true, false)), "a done phase starts folded");
         Assert.That(Phase(view, 1).IsOpen, Is.True);
-        Assert.That(view.AllObjectives.Select(objective => objective.IsOpen), Has.All.True, "objectives start open");
+        Assert.That(view.AllObjectives.Select(objective => objective.IsOpen),
+            Is.EqualTo(view.AllObjectives.Select(objective => objective.Objective?.IsMarkedDone != true)), "an objective starts open unless it is Done");
         Assert.That(Phase(view, 1).HasExitGate, Is.False);
     }
 
@@ -231,8 +232,8 @@ public class ProjectViewGroupingTests
         Assert.That(view.Phases.Select(phase => phase.IsOpen), Is.EqualTo(new[] { false, true }));
         Assert.That(Stored(TheseusProject), Does.Contain("phase:Seed the method=folded").And.Contain("objective:Checks shown on cards=open")
             .And.Contain("project-view=open"));
-        Assert.That(Stored(TheseusProject), Has.Count.EqualTo(12 + 5 + 2 + 1 + 3),
-            "every box and every heading, the one round, and its three headings of states: done, waiting on you, to do (1.1f C13)");
+        Assert.That(Stored(TheseusProject), Has.Count.EqualTo(12 + 5 + 2 + 1 + 5),
+            "every box and every heading, the one round, and its five objective headings");
     }
 
     [Test]
@@ -245,7 +246,7 @@ public class ProjectViewGroupingTests
         view.OpenWhatNeedsAttentionCommand.Execute(null);
 
         Assert.That(Stored(TheseusProject), Does.Contain("phase:Seed the method=folded"));
-        Assert.That(Stored(TheseusProject), Has.Count.EqualTo(14));
+        Assert.That(Stored(TheseusProject), Has.Count.EqualTo(12 + 1 + 4), "every box, the folded phase, and the round's four objective headings with nothing waiting");
         Assert.That(Phase(view, 0).IsOpen, Is.False);
     }
 

@@ -992,7 +992,7 @@
                                                Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" />
                                 </WrapPanel>
                                 <!-- Where project.md's state and what Theseus sees disagree, said in words. -->
-                                <ItemsControl x:Name="ObjectiveWarnings" ItemsSource="{Binding Warnings}" Focusable="False" Margin="0,4,0,0"
+                                <ItemsControl x:Name="ObjectiveWarnings" ItemsSource="{Binding Warnings}" ItemContainerStyle="{StaticResource ItemNamedBySelf}" Focusable="False" Margin="0,4,0,0"
                                               AutomationProperties.Name="Where project.md and the work disagree"
                                               Visibility="{Binding HasWarnings, Converter={StaticResource Visible}}">
                                     <ItemsControl.ItemTemplate>
@@ -1061,7 +1061,7 @@
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                            Visibility="{Binding RollupText, Converter={StaticResource NotEmpty}}" />
                                 <!-- Where project.md's state and what Theseus sees disagree, said in words. -->
-                                <ItemsControl x:Name="PhaseWarnings" ItemsSource="{Binding Warnings}" Focusable="False" Margin="0,4,0,0"
+                                <ItemsControl x:Name="PhaseWarnings" ItemsSource="{Binding Warnings}" ItemContainerStyle="{StaticResource ItemNamedBySelf}" Focusable="False" Margin="0,4,0,0"
                                               AutomationProperties.Name="Where project.md and the work disagree"
                                               Visibility="{Binding HasWarnings, Converter={StaticResource Visible}}">
                                     <ItemsControl.ItemTemplate>

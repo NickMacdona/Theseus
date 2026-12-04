@@ -68,11 +68,12 @@ public class ProjectViewGroupingLayoutTests
         ProjectView control = LaidOut(view);
         FrameworkElement objectives = (FrameworkElement)control.FindName("ObjectiveList");
 
-        Assert.That(AllNamed<TextBlock>(objectives, "PhaseTitle").Select(text => text.Text), Is.EqualTo(new[]
+        Assert.That(AllNamed<TextBlock>(objectives, "PhaseTitle").First().Text, Is.EqualTo("Phase 0: Specify · No state written · 1 of 1 done"));
+        Assert.That(AllNamed<TextBlock>(objectives, "PhaseTitle").Select(text => text.Text.Split(" · ")[0]), Is.EqualTo(new[]
         {
             "Phase 0: Specify", "Phase 1: Build read-only, internal", "Phase 2: Customer release",
         }));
-        Assert.That(AllNamed<TextBlock>(objectives, "ObjectiveTitle").Select(text => text.Text), Is.EqualTo(new[]
+        Assert.That(AllNamed<TextBlock>(objectives, "ObjectiveTitle").Select(text => text.Text.Split(" · ")[0]), Is.EqualTo(new[]
         {
             "1.1 Preconditions", "1.2 Identity and Config", "1.3 BuildYourMarket.Api, release 2a",
             "1.4 BuildYourMarket.Mcp host and deployment", "1.5 Data protection", "1.6 Staff pilot", "Not in project.md",
@@ -121,7 +122,7 @@ public class ProjectViewGroupingLayoutTests
     }
 
     [Test]
-    public void SwitchingTheGrouping_StartsAtTheTop()
+    public void SwitchingToTheObjectives_OpensAtTheFirstPhaseNotDone_AndBackToTheFlowStartsAtTheTop()
     {
         ProjectViewModel view = _views.BuildYourMarket();
         view.ExpandAllCommand.Execute(null);
@@ -134,7 +135,17 @@ public class ProjectViewGroupingLayoutTests
         Relaid(control, 1400, 400);
         Pump();
 
-        Assert.That(flow.VerticalOffset, Is.Zero, "a switch lays out other boxes entirely (PR 4 review, finding 3)");
+        TextBlock open = AllNamed<TextBlock>(control, "PhaseTitle").Single(text => text.Text.StartsWith("Phase 1:", StringComparison.Ordinal));
+        Assert.That(flow.VerticalOffset, Is.GreaterThan(0), "phase 0 is done, so the view opens past it");
+        Assert.That(open.TranslatePoint(new Point(0, 0), flow).Y, Is.InRange(0, 40), "the first phase not done is at the top");
+
+        flow.ScrollToVerticalOffset(300);
+        Relaid(control, 1400, 400);
+        view.IsGroupedByFlow = true;
+        Relaid(control, 1400, 400);
+        Pump();
+
+        Assert.That(flow.VerticalOffset, Is.Zero, "a switch lays out other boxes entirely");
     }
 
     // Runs what the view queued on the dispatcher (its scrolling), as a running window would.
