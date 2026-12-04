@@ -72,6 +72,13 @@
       "AllocatedKilobytes": 990,
       "AllowedUnits": 0.33804,
       "AllowedKilobytes": 1252
+    },
+    "projects step": {
+      "Milliseconds": 33.473,
+      "Units": 5.785,
+      "AllocatedKilobytes": 20587,
+      "AllowedUnits": 6.942,
+      "AllowedKilobytes": 24769
     }
   }
 }

@@ -117,6 +117,98 @@ public sealed class ReconciliationTests
         Assert.That(_ran, Is.EqualTo(new[] { "read", "read", "breaks" }));
     }
 
+    [Test]
+    public async Task RunInBackground_PreparesReadsAndApplies_EachReadingStepInOrder()
+    {
+        Reconciliation reconcile = new([Reading("board"), Step("draw", projection: true)],
+            () => new StepTimer(TimeProvider.System, _log), read => Task.FromResult(read()));
+
+        await reconcile.RunInBackground();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_ran, Is.EqualTo(new[] { "prepare board", "read board", "apply board", "draw" }));
+            Assert.That(_log.Passes, Is.EqualTo(new[] { "Background refresh: board (read), board, draw, on the window's thread" }));
+        });
+    }
+
+    [Test]
+    public async Task APassRunInPlaceWhileReading_StopsTheBackgroundPass_SinceWhatItReadIsOlder()
+    {
+        TaskCompletionSource gate = new();
+        Reconciliation reconcile = new([Reading("board"), Step("draw")], () => new StepTimer(TimeProvider.System, _log), Held(gate));
+
+        Task background = reconcile.RunInBackground();
+        reconcile.Run();
+        gate.SetResult();
+        await background;
+
+        Assert.That(_ran, Is.EqualTo(new[] { "prepare board", "prepare board", "read board", "apply board", "draw", "read board" }),
+            "the pass in place reads and applies; the background read that finishes after it is never applied");
+    }
+
+    [Test]
+    public async Task AsksDuringABackgroundPass_MergeIntoOneMorePass()
+    {
+        TaskCompletionSource gate = new();
+        Reconciliation reconcile = new([Reading("board")], () => new StepTimer(TimeProvider.System, _log), Held(gate));
+
+        Task first = reconcile.RunInBackground();
+        Task second = reconcile.RunInBackground();
+        Task third = reconcile.RunInBackground();
+        gate.SetResult();
+        await Task.WhenAll(first, second, third);
+
+        Assert.That(_log.Passes, Has.Count.EqualTo(2), "three asks make the pass under way and one more");
+    }
+
+    [Test]
+    public async Task ARefreshAskedForWhileApplying_RunsAsOneMoreBackgroundPass()
+    {
+        Reconciliation? reconcile = null;
+        int applied = 0;
+        reconcile = new([new ReadingStep("board", "Test", () => () => () =>
+        {
+            if (applied++ == 0)
+            {
+                reconcile!.Run();
+            }
+        })], () => new StepTimer(TimeProvider.System, _log), read => Task.FromResult(read()));
+
+        await reconcile.RunInBackground();
+
+        Assert.That(_log.Passes, Has.Count.EqualTo(2).And.All.StartWith("Background refresh"));
+    }
+
+    private static Func<Func<Action>, Task<Action>> Held(TaskCompletionSource gate)
+    {
+        bool first = true;
+
+        return read =>
+        {
+            if (!first)
+            {
+                return Task.FromResult(read());
+            }
+
+            first = false;
+
+            return gate.Task.ContinueWith(_ => read(), TaskScheduler.Default);
+        };
+    }
+
+    private ReadingStep Reading(string name) => new(name, "Test", () =>
+    {
+        _ran.Add($"prepare {name}");
+
+        return () =>
+        {
+            _ran.Add($"read {name}");
+
+            return () => _ran.Add($"apply {name}");
+        };
+    });
+
     private Reconciliation Of(params IReconcileStep[] steps) =>
         new(steps, () => new StepTimer(TimeProvider.System, _log));
 

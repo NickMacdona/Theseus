@@ -193,30 +193,23 @@ public sealed partial class ShellViewModel
 
     private void ForgetPublished() => _published = null;
 
-    private void PublishSnapshot(Dictionary<WorkstreamCardViewModel, string> handoffs)
-    {
-        _published = handoffs;
+    private void PublishSnapshot(Dictionary<WorkstreamCardViewModel, string> handoffs) => _published = handoffs;
 
-        if (Snapshots is null)
+    private Func<Action> ReadSnapshot()
+    {
+        if (Snapshots is not { } snapshots)
         {
-            return;
+            return () => () => { };
         }
 
-        HashSet<string> shown = handoffs.Keys.Select(card => card.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        BoardSnapshotReading reading = new(_published!, Board.AllWorkstreamsAsRead(), WriterProject, _clock.UtcNow);
 
-        Snapshots.Publish(new BoardSnapshot(
-            [
-                .. handoffs.Keys.Select(card => new BoardSnapshotCard(card.Workstream, handoffs[card],
-                    card.Lifecycle, card.IsLive, card.IsInLastStage, card.LastStartedUtc, card.LastRunCrashed)
-                {
-                    StopLine = card.StopReason?.Line,
-                    ProjectOfRole = card.Workstream.Role == WorkstreamRole.ScenarioWriter ? WriterProject(card.Workstream) : null,
-                }),
-                .. Board.AllWorkstreams().Where(workstream => !shown.Contains(workstream.Key))
-                    .Select(workstream => new BoardSnapshotCard(workstream, HandoffPath.For(workstream),
-                        SessionLifecycle.NotStarted, false, false, null, false)),
-            ],
-            _clock.UtcNow));
+        return () =>
+        {
+            BoardSnapshot snapshot = reading.Read();
+
+            return () => snapshots.Publish(snapshot);
+        };
     }
 
     /// <summary>

@@ -39,6 +39,17 @@ public class WorkflowActivityReaderTests
     }
 
     [Test]
+    public void Read_CountsAgain_OnceTheJournalHasGrown()
+    {
+        Journal("wf_growing", started: 3, finished: 1, written: DateTimeOffset.UtcNow.AddMinutes(-1));
+        _ = _reader.Read(SessionId);
+
+        Journal("wf_growing", started: 3, finished: 3);
+
+        Assert.That(_reader.Read(SessionId)!.Finished, Is.EqualTo(3));
+    }
+
+    [Test]
     public void Read_KnowsWhenEverythingDispatchedHasComeBack()
     {
         Journal("wf_a", started: 5, finished: 5);

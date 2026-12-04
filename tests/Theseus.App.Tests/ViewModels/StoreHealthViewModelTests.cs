@@ -38,7 +38,7 @@ public class StoreHealthViewModelTests
         Unreadable("links.json", "the links between cards", withBackup: false);
 
         Assert.That(notice.IsShown, Is.True);
-        Assert.That(notice.Summary, Does.StartWith("The links between cards could not be read"));
+        Assert.That(notice.Summary, Does.StartWith("Theseus could not read the links between cards"));
     }
 
     [Test]

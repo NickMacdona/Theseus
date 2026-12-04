@@ -47,7 +47,7 @@ public class GuardedFileTests
             Assert.That(file.IsUnreadable, Is.True);
             Assert.That(File.ReadAllText(file.KeptAside!), Is.EqualTo(Bad));
             Assert.That(_health.Problems.Single().Kind, Is.EqualTo(StoreProblemKind.Unreadable));
-            Assert.That(_health.Problems.Single().Detail, Does.StartWith("The things could not be read"));
+            Assert.That(_health.Problems.Single().Detail, Does.StartWith("Theseus could not read the things"));
         });
     }
 

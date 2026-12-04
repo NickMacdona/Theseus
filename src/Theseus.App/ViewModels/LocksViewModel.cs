@@ -120,6 +120,9 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
     /// <summary>Holders and waiters across every lock, for the command bar button.</summary>
     public int Busy { get; private set; }
 
+    /// <summary>The side panel's Locks tab: "Locks (3)" while any are holding or waiting.</summary>
+    public string TabText => Busy == 0 ? "Locks" : $"Locks ({Busy})";
+
     /// <summary>The command bar button's label: "Locks", with how many are holding or waiting.</summary>
     public string ButtonText =>
         (Busy == 0 ? "Locks" : $"Locks {Busy}") + (Unowned.Count == 0 ? string.Empty : $" · {Unowned.Count} unowned");
@@ -167,6 +170,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
         UpdateUnowned(UnownedContainers.From(_lastContainers, tickets), tickets, now);
 
         Raise(nameof(Busy));
+        Raise(nameof(TabText));
         Raise(nameof(ButtonText));
         Raise(nameof(Summary));
         Raise(nameof(HasLongHold));

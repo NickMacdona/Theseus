@@ -175,7 +175,14 @@ public sealed class ShellCharacterisationTests
         {
             "board: Board", "lanes: Board", "sessions: Sessions", "lifecycles: Sessions", "projects: Projects", "snapshot: Board",
             "regroup: Board", "pull requests: Workstreams", "adoption: Sessions", "stops: Sessions", "account: Frame",
-            "sweeps: Sessions", "drawer: Workstreams", "duties: Duties",
+            "sweeps: Sessions", "drawer: Workstreams", "duties: Duties", "waiting: Board",
         }));
+    }
+
+    [Test]
+    public void TheProjectsStep_ReadsOffTheWindowsThread_AsTheOtherReadingStepsDo()
+    {
+        Assert.That(_fixture.Shell.Reconcile.Steps.OfType<IReadingStep>().Select(step => step.Name),
+            Is.EqualTo(new[] { "board", "sessions", "lifecycles", "projects", "snapshot", "pull requests" }));
     }
 }

@@ -163,26 +163,37 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>Finds the pull requests each workstream mentions and where they live.</summary>
-    public void SyncPullRequests()
+    public void SyncPullRequests() => ReadPullRequests()()();
+
+    private Func<Action> ReadPullRequests()
+    {
+        List<(string Key, Workstream Workstream, bool IsArchived)> cards = [.. Board.Cards.Select(card => (card.Key, card.Workstream, card.IsArchived))];
+
+        return () =>
+        {
+            Dictionary<string, CardRepoReading> readings = cards.DistinctBy(card => card.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(card => card.Key,
+                card => new CardRepoReading(card.Workstream, card.IsArchived, _pullRequests, StatusRepos), StringComparer.OrdinalIgnoreCase);
+
+            return () => ApplyPullRequests(readings);
+        };
+    }
+
+    private void ApplyPullRequests(Dictionary<string, CardRepoReading> readings)
     {
         string jiraBase = _settings.Read().JiraBaseUrl;
 
         foreach (WorkstreamCardViewModel card in Board.Cards)
         {
-            IReadOnlyList<WorkItem> recorded = WorkItems?.For(card.Key) ?? [];
+            if (!readings.TryGetValue(card.Key, out CardRepoReading? reading))
+            {
+                continue;
+            }
 
-            // The card's repos are found once per refresh and used for both its PR links and its branch line.
-            IReadOnlyList<CardRepo> repos = CardRepos.Read(card.Workstream.AddDirectories);
-            card.Repos = repos;
-            card.PullRequests = _pullRequests.Resolve(card.Workstream, [.. repos.Select(repo => repo.Path)]);
-            BranchLine line = BranchLines.For(card.Workstream.WorkingDirectory, repos);
-            card.Branch = line.Text;
-            card.BranchTooltip = line.Tooltip;
-            card.BranchesDiffer = line.Differs;
+            IReadOnlyList<WorkItem> recorded = WorkItems?.For(card.Key) ?? [];
+            reading.ShowOn(card);
             card.SetItems(
                 CardItemRows.Jira(card.JiraKeys, recorded, jiraBase, key => WorkItems?.TitleOf(WorkItemKind.Jira, key)),
                 CardItemRows.PullRequests(card.PullRequests, recorded, number => WorkItems?.TitleOf(WorkItemKind.PullRequest, number)));
-            card.StatusRepos = card.IsArchived ? [] : StatusRepos(card.Workstream.WorkingDirectory, repos);
         }
 
         if (CiStatus is { } ci)
@@ -275,24 +286,6 @@ public sealed partial class ShellViewModel
         }
     }
 
-    /// <summary>Tells each card whether its menu offers to rename its handover file to match its title (AC 5).</summary>
-    private static void SyncHandoffRenames(Dictionary<WorkstreamCardViewModel, string> handoffs, HashSet<string> busy)
-    {
-        foreach ((WorkstreamCardViewModel? card, string? file) in handoffs)
-        {
-            card.HandoffRenameTo = RenameOffer(card, file, handoffs, busy) ?? string.Empty;
-        }
-    }
-
-    private static string? RenameOffer(
-        WorkstreamCardViewModel card, string file, Dictionary<WorkstreamCardViewModel, string> handoffs, HashSet<string> busy)
-    {
-        string target = HandoffRename.Target(file, card.Title);
-        bool shared = handoffs.Any(entry => entry.Key != card && string.Equals(entry.Value, file, StringComparison.OrdinalIgnoreCase));
-
-        return HandoffRename.Offered(file, card.Title, busy.Contains(card.Key), shared, File.Exists(file), File.Exists(target));
-    }
-
     /// <summary>
     /// Moves a card's handover file to the name its title gives, and makes that its handover file: one move, nothing
     /// copied or deleted. Checked again here, since the menu was built at the last refresh (AC 6).
@@ -303,7 +296,7 @@ public sealed partial class ShellViewModel
         string current = handoffs[card];
         string target = HandoffRename.Target(current, card.Title);
 
-        if (RenameOffer(card, current, handoffs, BusyCards()) is null)
+        if (new HandoffRenameOffers(handoffs, BusyCards()).For(card) is null)
         {
             Warn($"{card.Title}'s handover file was not renamed: its session is running or starting, another card uses the file, "
                      + "the file is missing, or the new name is taken.");

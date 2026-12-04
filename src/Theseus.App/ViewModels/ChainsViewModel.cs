@@ -67,6 +67,9 @@ public sealed class ChainsViewModel : ObservableObject
 
         ToggleCommand = new Command(_ => IsOpen = !IsOpen);
         OpenCommand = new Command(_ => IsOpen = true);
+        ShowChainsTabCommand = new Command(_ => ShowTab(waiting: false));
+        ShowWaitingTabCommand = new Command(_ => ShowTab(waiting: true));
+        WaitingForYou.CountChanged += (_, _) => RaiseButton();
         FoldAllCommand = new Command(_ => FoldEverything(false), _ => Roots.Count > 0, this);
         UnfoldAllCommand = new Command(_ => FoldEverything(true), _ => Roots.Count > 0, this);
         AddLinkCommand = new Command(_ => AddLink(), _ => _focusKey is not null && _target is not null, this);
@@ -249,12 +252,58 @@ public sealed class ChainsViewModel : ObservableObject
     /// <summary>The links read against the board as of the last update.</summary>
     public LinkStatus Status => _status;
 
-    /// <summary>Whether the Chains tab is open at the side of the board.</summary>
+    /// <summary>Whether the side panel shows Chains or Waiting for you. It opens on Waiting for you when anything waits.</summary>
     public bool IsOpen
     {
         get => _isOpen;
-        set => Set(ref _isOpen, value);
+        set
+        {
+            if (Set(ref _isOpen, value))
+            {
+                if (value)
+                {
+                    _waitingChosen = !WaitingForYou.IsEmpty;
+                }
+
+                RaiseTabs();
+            }
+        }
     }
+
+    /// <summary>What waits for the owner: a tab of the side panel beside Locks and Chains.</summary>
+    public WaitingForYouViewModel WaitingForYou { get; } = new();
+
+    /// <summary>Whether the side panel shows Waiting for you.</summary>
+    public bool IsWaitingTabShown => _isOpen && _waitingChosen;
+
+    /// <summary>Whether the side panel shows the chains.</summary>
+    public bool IsChainsTabShown => _isOpen && !_waitingChosen;
+
+    private bool _waitingChosen;
+
+    private void ShowTab(bool waiting)
+    {
+        IsOpen = true;
+        _waitingChosen = waiting;
+        RaiseTabs();
+    }
+
+    private void RaiseTabs()
+    {
+        Raise(nameof(IsWaitingTabShown));
+        Raise(nameof(IsChainsTabShown));
+    }
+
+    /// <summary>Shows the chains.</summary>
+    public Command ShowChainsTabCommand { get; }
+
+    /// <summary>Shows what waits for the owner.</summary>
+    public Command ShowWaitingTabCommand { get; }
+
+    /// <summary>The chains tab's header: "Chains (5)", counting the chains.</summary>
+    public string ChainsTabText => $"Chains ({_chainCount})";
+
+    private int _chainCount;
 
     /// <summary>Opens or closes the Chains tab.</summary>
     public Command ToggleCommand { get; }
@@ -308,29 +357,32 @@ public sealed class ChainsViewModel : ObservableObject
             }
 
             Raise(nameof(Proposals));
+            CountWaiting();
             RaiseButton();
         }
     }
 
-    /// <summary>The command bar button's label: "Chains", and how many proposals and cards wait.</summary>
+    /// <summary>The command bar button's label: "Chains · 3 waiting for you · 2 ready".</summary>
     public string ButtonText => string.Join(" · ", new[]
     {
         "Chains",
-        _proposals?.Pending.Count is > 0 and var proposed ? $"{proposed} proposed" : string.Empty,
-        NeedsYou.Count == 0 ? string.Empty : $"{NeedsYou.Count} need you",
+        WaitingForYou.IsEmpty ? string.Empty : $"{WaitingForYou.Count} waiting for you",
         Ready.Count == 0 ? string.Empty : $"{Ready.Count} ready",
     }.Where(part => part.Length > 0));
 
-    /// <summary>The toolbar's count: proposals waiting, cards that need you, and cards ready to start.</summary>
-    public int BadgeCount => (_proposals?.Pending.Count ?? 0) + NeedsYou.Count + Ready.Count;
+    /// <summary>The toolbar's count: everything that waits for the owner.</summary>
+    public int BadgeCount => WaitingForYou.Count;
 
     /// <summary>Whether the toolbar's count should turn amber: something waits on the user.</summary>
-    public bool IsUrgent => (_proposals?.Pending.Count ?? 0) > 0 || NeedsYou.Count > 0;
+    public bool IsUrgent => !WaitingForYou.IsEmpty;
 
-    private void ProposalsUpdated(object? sender, EventArgs e) => RaiseButton();
+    private void ProposalsUpdated(object? sender, EventArgs e) => CountWaiting();
+
+    private void CountWaiting() => WaitingForYou.SetCounts(NeedsYou.Count, _proposals?.Pending.Count ?? 0);
 
     private void RaiseButton()
     {
+        Raise(nameof(ChainsTabText));
         Raise(nameof(ButtonText));
         Raise(nameof(BadgeCount));
         Raise(nameof(IsUrgent));
@@ -613,6 +665,7 @@ public sealed class ChainsViewModel : ObservableObject
                 setAside, Confirm, Satisfy, SetAside, Reject));
         }
 
+        CountWaiting();
         RaiseButton();
     }
 
@@ -768,7 +821,9 @@ public sealed class ChainsViewModel : ObservableObject
             }
         }
 
+        _chainCount = chains.Count();
         _folding = false;
+        CountWaiting();
         RaiseButton();
         Raise(nameof(HasNoChains));
     }

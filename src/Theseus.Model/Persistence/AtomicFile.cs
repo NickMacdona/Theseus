@@ -86,6 +86,14 @@ public static class AtomicFile
         }
     }
 
+    /// <summary>The length and last write time of the file at <paramref name="path"/> now.</summary>
+    public static FileStamp Stamp(string path)
+    {
+        FileInfo file = new(path);
+
+        return file.Exists ? new FileStamp(file.Length, file.LastWriteTimeUtc) : new FileStamp(-1, DateTime.MinValue);
+    }
+
     /// <summary>
     /// Reads a file without blocking a concurrent writer, returning null if it is missing or locked. For logs and files
     /// other processes own; a store reads through <see cref="GuardedFile"/>, which tells the two apart.

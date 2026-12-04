@@ -138,7 +138,7 @@ public class HeadlessRunnerTests
     {
         BreakerTrip trip = new BreakerTrip(BreakerKind.NoProgress, "Breaker tripped: 3 runs in a row with no progress.", _clock.UtcNow);
 
-        Assert.That(_runner.Block(Card(breaker: trip)), Is.EqualTo(new StartBlock("card", "CARD", RefusalReason.BreakerTripped, trip.Detail)));
+        Assert.That(_runner.Block(Card(breaker: trip)), Is.EqualTo(new StartBlock("card", "CARD", RefusalReason.BreakerTripped, trip.Said)));
     }
 
     [Test]

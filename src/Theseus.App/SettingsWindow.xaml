@@ -96,7 +96,7 @@
                         <!-- Headless runs (Nigel, 2026-11-24): a section here, not a tab of its own, so Options keeps its seven tabs (W7). -->
                         <TextBlock Text="Headless runs" Style="{DynamicResource BodyStrongText}" Margin="0,24,0,8" />
                         <TextBlock Style="{StaticResource PageNote}"
-                                   Text="The limits headless runs work inside, measured from each run's own output, and when a card's breaker trips. A project's own limits replace these for its cards." />
+                                   Text="The limits headless runs work inside, measured from each run's own output, and when Theseus pauses a card after failing runs. A project's own limits replace these for its cards." />
                         <ItemsControl ItemsSource="{Binding HeadlessLimits}" ItemContainerStyle="{DynamicResource ItemNamedByLabel}" Focusable="False" AutomationProperties.Name="Headless limits">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

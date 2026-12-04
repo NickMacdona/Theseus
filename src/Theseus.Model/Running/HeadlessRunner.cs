@@ -91,7 +91,7 @@ public sealed class HeadlessRunner
     public string? Refusal(Workstream workstream) => Block(workstream) switch
     {
         null => null,
-        { Reason: RefusalReason.BreakerTripped } block => $"{block.Title} is stopped: {block.Detail} Reset it from the card when fixed.",
+        { Reason: RefusalReason.BreakerTripped } block => $"{block.Title}: {block.Detail}",
         var block => $"{block.Title}: {block.Detail}",
     };
 
@@ -105,7 +105,7 @@ public sealed class HeadlessRunner
 
         if (workstream.Breaker is { } trip)
         {
-            return new StartBlock(workstream.Key, workstream.Title, RefusalReason.BreakerTripped, trip.Detail);
+            return new StartBlock(workstream.Key, workstream.Title, RefusalReason.BreakerTripped, trip.Said);
         }
 
         BudgetVerdict verdict = Budget(workstream);

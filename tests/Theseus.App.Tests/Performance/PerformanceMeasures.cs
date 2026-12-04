@@ -20,9 +20,9 @@ namespace Theseus.Tests.Performance;
 /// <summary>
 /// The operations the speed budgets cover, built over one data folder with
 /// the real stores, so a budget times the code Theseus runs. Each is a step of a refresh or a call a session makes, or
-/// one of the plan's hot spots. The shell itself is not built: it reads the live data folder wherever it is.
+/// one of the plan's hot spots. The shell is built only for its projects step, over a copy, with no live session.
 /// </summary>
-internal sealed class PerformanceMeasures
+internal sealed class PerformanceMeasures : IDisposable
 {
     /// <summary>How often one refresh reads the settings today (the plan's hot spot table).</summary>
     public const int SettingsReadsPerPass = 86;
@@ -35,6 +35,7 @@ internal sealed class PerformanceMeasures
     private readonly BoardStore _boardStore;
     private readonly BoardViewModel _board;
     private int _changes;
+    private ProjectsStepMeasure? _projectsStep;
 
     public PerformanceMeasures(DataFolderPaths paths)
     {
@@ -83,7 +84,10 @@ internal sealed class PerformanceMeasures
         new("handoff search", SearchHandoffs),
         new("mcp tool", () => Mcp.Handle("session-1", ToolCall("whoami"), null)),
         new($"lock check x{LockChecksPerRun}", CheckTheLock),
+        (_projectsStep ??= new ProjectsStepMeasure(_paths)).Measure("projects step"),
     ];
+
+    public void Dispose() => _projectsStep?.Dispose();
 
     /// <summary>
     /// A fixed piece of work that budgets are expressed in units of: serialising and parsing runs in memory. It does no

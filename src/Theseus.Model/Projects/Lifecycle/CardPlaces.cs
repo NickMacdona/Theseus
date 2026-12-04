@@ -33,6 +33,16 @@ public sealed class CardPlaces
         Members.Of(cardKey)
         ?? (role == WorkstreamRole.Verifier && _subjects.TryGetValue(cardKey, out string? subject) ? Members.Of(subject) : null);
 
+    /// <summary>A card with the project and slug of its place, or with none when it is in no project.</summary>
+    public Workstream Placed(string cardKey, Workstream card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        return Of(cardKey, card.Role) is { } member
+            ? card with { Project = member.Project, Slug = member.Slug }
+            : card with { Project = null, Slug = null };
+    }
+
     /// <summary>The project a card is in, or null.</summary>
     public string? ProjectOf(PieceCard card)
     {

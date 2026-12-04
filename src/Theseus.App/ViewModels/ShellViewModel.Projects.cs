@@ -586,7 +586,15 @@ public sealed partial class ShellViewModel
     /// </summary>
     private void RefreshHoldouts(IReadOnlyList<Workstream> cards)
     {
-        _holdouts.Refresh(_settings.Read().ProjectHoldoutFolders, HoldoutConventionOf, cards);
+        HoldoutConventionLookup conventions = HoldoutConventionsFor(cards.Select(card => card.Project ?? string.Empty));
+        ApplyHoldouts(conventions, _holdouts.Read(_settings.Read().ProjectHoldoutFolders, conventions.Of, cards));
+    }
+
+    /// <summary>Takes a holdout reading as the folders in force, and writes them for the guard, as <see cref="RefreshHoldouts"/> does.</summary>
+    private void ApplyHoldouts(HoldoutConventionLookup conventions, HoldoutReading reading)
+    {
+        _conventions.Remember(conventions);
+        _holdouts.Apply(reading, HoldoutConventionOf);
 
         if (HoldoutFolderFile.Write(HoldoutFolderFile.PathIn(), _holdouts.GuardedEntries))
         {
@@ -605,74 +613,17 @@ public sealed partial class ShellViewModel
     /// among the folders its cards work in, the worktrees folder, then the paths its records name), and the holdout
     /// repository its project.md records. A clone once found is kept, so the records are read again only if it goes.
     /// </summary>
-    private HoldoutConvention HoldoutConventionOf(string project)
-    {
-        ProjectFileReading? reading = _projectReads.Current.FirstOrDefault(each => string.Equals(each.Name, project, StringComparison.OrdinalIgnoreCase));
-        IReadOnlySet<string> members = _projectReads.History.CardsOf(project);
-        // Only cards that build: a verifier, scenario writer or updater works in or beside a holdout (review of PR 7, 4).
-        IEnumerable<string> folders = Board.Cards
-            .Where(card => card.Workstream.Role == WorkstreamRole.None
-                           && (members.Contains(card.Key) || string.Equals(card.Workstream.Project, project, StringComparison.OrdinalIgnoreCase)))
-            .SelectMany(card => new[] { card.Workstream.WorkingDirectory }.Concat(card.Workstream.AddDirectories));
+    /// <summary>Scrolls a card the board shows into view, as a search match is.</summary>
+    public void Reveal(IBoardCard card) => MatchShown?.Invoke(card);
 
-        if (_homeClones.TryGetValue(project, out string? known) && Directory.Exists(known)
-            && string.Equals(Path.GetFileName(known), HomeRepo.NameIn(reading?.Text), StringComparison.OrdinalIgnoreCase))
-        {
-            return new HoldoutConvention(known, HomeRepo.RecordedHoldoutIn(reading?.Text));
-        }
+    private HoldoutConvention HoldoutConventionOf(string project) => _conventions.Of(HoldoutConventionsFor([project]), project);
 
-        string worktrees = _settings.Read().WorktreesFolder;
-        HoldoutConvention convention = HoldoutConvention.For(reading?.Text, folders, worktrees, () => RecordTexts(reading?.Folder), out string? foundBy);
-        string line = convention.HomeClone ?? "none";
+    /// <summary>The conventions of these projects, to be found once each, off the window's thread when it can.</summary>
+    private HoldoutConventionLookup HoldoutConventionsFor(IEnumerable<string> projects) =>
+        _conventions.LookupFor(projects, project => _projectReads.Current.FirstOrDefault(each => string.Equals(each.Name, project, StringComparison.OrdinalIgnoreCase)),
+            _projectReads.History.CardsOf, [.. Board.Cards.Select(card => card.Workstream)], _settings.Read().WorktreesFolder);
 
-        if (!_homeCloneLines.TryGetValue(project, out string? said) || said != line)
-        {
-            _homeCloneLines[project] = line;
-            TheseusLog.Information("Holdout convention for {Project}: home clone {Clone} found via {FoundBy} (worktrees folder '{Worktrees}', recorded {Recorded})",
-                project, convention.HomeClone ?? "none", foundBy, worktrees, convention.Recorded is null ? "none" : convention.Recorded.Name ?? "<repo>-holdout");
-        }
-
-        if (convention.HomeClone is { } clone)
-        {
-            _homeClones[project] = clone;
-        }
-
-        return convention;
-    }
-
-    private readonly Dictionary<string, string> _homeClones = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, string> _homeCloneLines = new(StringComparer.OrdinalIgnoreCase);
-
-    // The project's records beside project.md: the Markdown files in each piece's folder under work.
-    private static IEnumerable<string> RecordTexts(string? projectFolder)
-    {
-        string? work = projectFolder is null ? null : Path.Combine(projectFolder, "work");
-
-        if (work is null || !Directory.Exists(work))
-        {
-            yield break;
-        }
-
-        foreach (string? file in Directory.EnumerateDirectories(work).SelectMany(piece => Directory.EnumerateFiles(piece, "*.md")))
-        {
-            string text;
-
-            try
-            {
-                text = File.ReadAllText(file);
-            }
-            catch (IOException)
-            {
-                continue;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                continue;
-            }
-
-            yield return text;
-        }
-    }
+    private readonly HoldoutConventionMemory _conventions = new(TheseusLog.Information);
 
     /// <summary>Opens a project's Project properties at its Holdouts tab (options-made-clear item 1), by folder name.</summary>
     private void OpenProjectHoldouts(string project)
@@ -1307,14 +1258,43 @@ public sealed partial class ShellViewModel
     private ProjectViewEdits EditsOf(string project) =>
         ProjectViewFileEdits.For(project, EditProject, () => AskObjective?.Invoke(),
             (title, prompt, current) => AskText?.Invoke(title, prompt, current),
-            WireProjectChoices,
+            () => WireProjectChoices(),
             (objective, index, ticked) => PieceEvents?.Criterion(project, objective, index, ticked, byCard: null));
 
     /// <summary>
     /// Reads the projects in the projects folder; the cards they name are put in them when the read lands. With no folder
     /// set nothing runs and nothing on the board changes (project-view AC 22; 1.1b AC 1 and 13; 1.1c AC 1).
     /// </summary>
-    private void WireProjects()
+    private void WireProjects() => ReadProjects()()();
+
+    /// <summary>
+    /// The projects step of a refresh: asks for the project files on the window's thread, reads the holdout folders and the
+    /// stores the project cards are drawn from off it, and lays out the projects back on it.
+    /// </summary>
+    private Func<Action> ReadProjects() => LaidOut(ProjectsReadingFor(readStores: !string.IsNullOrWhiteSpace(AskForTheProjects())));
+
+    /// <summary>What the projects need read from disk, captured here and read when the returned reading runs, on any thread.</summary>
+    private Func<ProjectsReading> ProjectsReadingFor(bool readStores)
+    {
+        // Each card in the project its file names, as the step is about to place it: a card the board has just rebuilt knows none yet.
+        CardPlaces places = new(_projectReads.Members, Chains?.AllLinks ?? []);
+        List<Workstream> cards = [.. Board.Cards.Select(card => places.Placed(card.Key, card.Workstream))];
+        HoldoutConventionLookup conventions = HoldoutConventionsFor(cards.Select(card => card.Project ?? string.Empty));
+        IReadOnlyDictionary<string, string> chosen = _settings.Read().ProjectHoldoutFolders;
+        IRunLedger? ledger = readStores ? RunLedger : null;
+
+        return () => new ProjectsReading(conventions, _holdouts.Read(chosen, conventions.Of, cards),
+            readStores ? new ProjectStoreReading(_stores, _runs) : ProjectStoreReading.Empty, ledger?.Read());
+    }
+
+    private Func<Action> LaidOut(Func<ProjectsReading> read) => () => read() is { } reading ? () => WireProjectChoices(reading) : () => { };
+
+    /// <summary>The project files, when they land, laid out with what they need read off the window's thread.</summary>
+    private async void WireProjectChoicesInBackground() =>
+        (await (ReadOffThread ?? (read => Task.FromResult(read())))(LaidOut(ProjectsReadingFor(readStores: true))))();
+
+    /// <summary>Asks for the projects folder to be read, and says whether there is one; returns the folder.</summary>
+    private string AskForTheProjects()
     {
         string folder = ProjectsFolderPath.Normalize(_settings.Read().ProjectsFolder);
 
@@ -1334,16 +1314,18 @@ public sealed partial class ShellViewModel
             _projectReads.MarkStale();
         }
 
-        // The read runs off this thread and WireProjectChoices follows when it lands.
+        // The read runs off this thread and the project cards are laid out again when it lands.
         _projectReads.Request(folder);
-        WireProjectChoices();
+
+        return folder;
     }
 
     /// <summary>
     /// Puts each card in the project whose file names it, as last read (1.1c AC 1 and 2), then lays out the project cards.
-    /// Run after every refresh, since a card rebuilt from its files knows no project.
+    /// Run after every refresh, since a card rebuilt from its files knows no project. Without a reading, what the project
+    /// cards need is read here.
     /// </summary>
-    private void WireProjectChoices()
+    private void WireProjectChoices(ProjectsReading? read = null)
     {
         IReadOnlyList<ProjectFileReading> readings = _projectReads.Current;
 
@@ -1364,7 +1346,7 @@ public sealed partial class ShellViewModel
 
         // Before this run's first read lands there is no project card, so nothing may leave the grid: remembered members
         // only choose the window a start opens in (1.1c review, item 2).
-        WireProjectBoard(readings, memberOf, _projectReads.HasLanded && _projectReads.Members.ByCard.Count > 0);
+        WireProjectBoard(readings, memberOf, _projectReads.HasLanded && _projectReads.Members.ByCard.Count > 0, read);
     }
 
     /// <summary>
@@ -1413,11 +1395,13 @@ public sealed partial class ShellViewModel
     /// exactly as before (AC 22).
     /// </summary>
     private void WireProjectBoard(IReadOnlyList<ProjectFileReading> readings, Func<WorkstreamCardViewModel, ProjectMember?> memberOf,
-        bool anyMembers)
+        bool anyMembers, ProjectsReading? read)
     {
         List<ProjectFileReading> readable = readings.Where(reading => reading.IsReadable).ToList();
         HashSet<string> names = readable.Select(reading => reading.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         List<WorkstreamCardViewModel> cards = Board.Cards.ToList();
+        ProjectsReading facts = read ?? ProjectsReadingFor(readStores: readable.Count > 0)();
+        _ledgerRead = facts.Ledger is { } ledger ? (_clock.UtcNow, ledger) : _ledgerRead;
 
         foreach (WorkstreamCardViewModel? card in cards.Where(card => card.Workstream.Project is not { } project || !names.Contains(project)))
         {
@@ -1432,7 +1416,7 @@ public sealed partial class ShellViewModel
         Board.KeepOutOfGrid = ProjectGridRule.KeepOutOfGrid(memberOf, anyMembers);
 
         // Membership has just been read, so the holdout folders are looked at again by project (1.1e AC 6c).
-        RefreshHoldouts([.. cards.Select(card => card.Workstream)]);
+        ApplyHoldouts(facts.Conventions, facts.Holdouts);
         RefreshStandingVerifiers();
 
         foreach (WorkstreamCardViewModel? card in cards)
@@ -1446,16 +1430,14 @@ public sealed partial class ShellViewModel
         TheseusSettings queueSettings = _settings.Read();
         ProjectViewModel? openView = null;
 
-        _handIns = readable.Count == 0 ? new Dictionary<string, CardEvent>() : _stores.CardEvents.LatestHandIns();
-        _runStarts = readable.Count == 0
-            ? new Dictionary<string, DateTimeOffset>()
-            : _runs.Read().GroupBy(run => run.WorkstreamKey, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(group => group.Key, group => group.Max(run => run.StartedUtc), StringComparer.OrdinalIgnoreCase);
+        ProjectStoreReading stores = readable.Count == 0 ? ProjectStoreReading.Empty : facts.Stores;
+        _handIns = stores.HandIns;
+        _runStarts = stores.RunStarts;
         IReadOnlyList<PieceCard> pieceCards = readable.Count == 0 ? [] : [.. cards.Select(PieceCardOf)];
         IReadOnlyList<Link> links = Chains?.AllLinks ?? [];
         ProjectSet projects = new ProjectSet(readable, _projectReads.Members, readable.Count == 0
             ? ProjectBoardFacts.Empty
-            : new ProjectBoardFacts(_stores.Acceptances.Load(), _stores.Reported.Load(), pieceCards, links, StageReports));
+            : new ProjectBoardFacts(stores.Acceptances, stores.Reported, pieceCards, links, StageReports));
         List<ProjectFileReading> dimmed = readings.Where(reading =>
                 !reading.IsReadable && reading.Folder is { } home && File.Exists(Path.Combine(home, ProjectFile.FileName)))
             .ToList();
@@ -1861,6 +1843,7 @@ public sealed partial class ShellViewModel
     /// <summary>Replaces the board with a project's view (AC 14). The drawer, side panels and status bar stay.</summary>
     public void OpenProject(string name)
     {
+        using BusyScope busy = BusyLine.Show($"Opening {ProjectTitle(name)}…");
         LeaveAllProjects(forProject: true);
         _openProjectName = name;
         ProjectView = null;
@@ -1895,6 +1878,7 @@ public sealed partial class ShellViewModel
             History.Jump(ViewPlace.Board);
         }
 
+        using BusyScope busy = BusyLine.Show("Back to the board…");
         _openProjectName = null;
         LeaveAllProjects(forProject: false);
         ProjectView = null;

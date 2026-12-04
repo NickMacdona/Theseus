@@ -9,6 +9,9 @@
 
     <!-- The Fluent theme's icon font key, defined here too so icons still draw with the theme off (baseline W24). -->
     <FontFamily x:Key="SymbolThemeFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <!-- The words' font, for a button whose style draws icons: the Fluent theme has no such key, and a missing one
+         leaves the icon font in place, drawing every letter as a box. -->
+    <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI</FontFamily>
 
     <!-- The keyboard-focus ring every clickable control shows when reached with Tab. -->
     <Style x:Key="FocusRing">

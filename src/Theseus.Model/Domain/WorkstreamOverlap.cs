@@ -77,7 +77,7 @@ public static class WorkstreamOverlap
         string who = Others(workstreamKey, clash);
 
         return clash.Kind is ClashKind.Handoff
-            ? $"shares its handover notes with {who} — one will overwrite the other"
+            ? $"writes to the same handover notes as {who}, so one will overwrite the other. Give one of them its own notes file"
             : $"shares {clash.What} with {who}";
     }
 

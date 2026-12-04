@@ -58,9 +58,36 @@ public sealed class LinksModule(StartupState startup)
         shell.Snapshots = snapshots;
         chains.ReportArrived = shell.Say;
         chains.FocusCard = key => shell.FocusCardCommand.Execute(shell.Board.Card(key));
+        chains.WaitingForYou.Actions = new WaitingQuestionActions((key, given) => shell.AnswerQuestion(key, given),
+            key => shell.FocusCardCommand.Execute(shell.Board.Card(key)), key => NotAQuestion(shell, key), key => ShowOnBoard(shell, key));
         chains.ReportConfirmed = shell.ReportConfirmed;
         chains.ProjectTitle = shell.ProjectTitle;
         chains.StartAsked = key => shell.StartRequests.Pending.Any(request => string.Equals(request.CardKey, key, StringComparison.OrdinalIgnoreCase));
         chains.Settings = services.GetRequiredService<SettingsStore>();
+    }
+
+    private static void NotAQuestion(ShellViewModel shell, string key)
+    {
+        if (shell.Board.Card(key)?.Workstream.LastSessionId is { } session)
+        {
+            shell.Questions.ClearGuess(session);
+            shell.RefreshInBackground();
+        }
+    }
+
+    private static void ShowOnBoard(ShellViewModel shell, string key)
+    {
+        if (shell.Board.Card(key) is not { } card)
+        {
+            return;
+        }
+
+        if (shell.IsProjectViewShown)
+        {
+            shell.CloseProject();
+        }
+
+        shell.Board.Select(card);
+        shell.Reveal(card);
     }
 }

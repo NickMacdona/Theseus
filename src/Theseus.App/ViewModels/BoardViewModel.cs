@@ -518,8 +518,23 @@ public sealed class BoardViewModel : ObservableObject
         return WorkstreamAssembler.Assemble(plans, _board.Read());
     }
 
+    /// <summary>Every workstream, archived or not, from the plans as last read for the board, or read now if they never were.</summary>
+    public IReadOnlyList<Workstream> AllWorkstreamsAsRead() =>
+        LastPlans is { } plans ? WorkstreamAssembler.Assemble(plans.Plans, _board.Read()) : AllWorkstreams();
+
     /// <summary>Reads the plans and sidecars and rebuilds the board from them.</summary>
-    public void Refresh()
+    public void Refresh() => Apply(ReadPlans());
+
+    /// <summary>The reading of the plans, which runs on any thread and gives their apply, which runs here.</summary>
+    public Func<Action> Reading() => () =>
+    {
+        PlanReading plans = ReadPlans();
+
+        return () => Apply(plans);
+    };
+
+    /// <summary>Reads every plan file; touches nothing on screen, so runs on any thread.</summary>
+    public PlanReading ReadPlans()
     {
         Dictionary<string, SessionPlan> plans = new Dictionary<string, SessionPlan>(StringComparer.OrdinalIgnoreCase);
         int unreadable = 0;
@@ -536,7 +551,20 @@ public sealed class BoardViewModel : ObservableObject
             }
         }
 
-        IReadOnlyList<Workstream> assembled = WorkstreamAssembler.Assemble(plans, _board.Read());
+        return new PlanReading(plans, unreadable);
+    }
+
+    /// <summary>The plans as last read for the board.</summary>
+    public PlanReading? LastPlans { get; private set; }
+
+    /// <summary>Rebuilds the board from a reading of the plans and the sidecars.</summary>
+    public void Apply(PlanReading reading)
+    {
+        ArgumentNullException.ThrowIfNull(reading);
+
+        LastPlans = reading;
+        int unreadable = reading.Unreadable;
+        IReadOnlyList<Workstream> assembled = WorkstreamAssembler.Assemble(reading.Plans, _board.Read());
         List<Workstream> workstreams = assembled.Where(workstream => workstream.IsArchived == ShowArchived).ToList();
         _archived = ShowArchived ? [] : [.. assembled.Where(workstream => workstream.IsArchived)];
 

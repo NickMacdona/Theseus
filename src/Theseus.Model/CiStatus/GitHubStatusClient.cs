@@ -39,7 +39,7 @@ public sealed class GitHubStatusClient : IGitHubStatusClient, IDisposable
     }
 
     /// <summary>The open pull request list's address.</summary>
-    public static Uri PullRequestsAddress(GitHubRepoRef repo) =>
+    private static Uri PullRequestsAddress(GitHubRepoRef repo) =>
         new($"https://api.github.com/repos/{repo.FullName}/pulls?state=open&per_page=100");
 
     /// <summary>The run list's address.</summary>

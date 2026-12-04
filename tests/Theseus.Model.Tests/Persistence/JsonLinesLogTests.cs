@@ -75,5 +75,28 @@ public class JsonLinesLogTests
         Assert.That(log.Read(), Has.Count.EqualTo(200));
     }
 
+    [Test]
+    public void Read_GivesTheSameRecordsAgain_WhileTheFileIsUnchanged()
+    {
+        JsonLinesLog<Entry> log = new(_path);
+        log.Append(new Entry("a"));
+
+        IReadOnlyList<Entry> first = log.Read();
+
+        Assert.That(log.Read(), Is.SameAs(first));
+    }
+
+    [Test]
+    public void Read_SeesALineAnotherWriterAppended_AfterAnEarlierRead()
+    {
+        JsonLinesLog<Entry> log = new(_path);
+        log.Append(new Entry("a"));
+        _ = log.Read();
+
+        new JsonLinesLog<Entry>(_path).Append(new Entry("b"));
+
+        Assert.That(log.Read().Select(entry => entry.Name), Is.EqualTo(new[] { "a", "b" }));
+    }
+
     public sealed record Entry(string Name);
 }

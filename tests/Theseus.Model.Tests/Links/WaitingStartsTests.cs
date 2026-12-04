@@ -29,7 +29,7 @@ public class WaitingStartsTests
         string summary = WaitingStarts.Summary([Workstream("auth-implementation"), Workstream("cache-fix")], status);
 
         Assert.That(summary, Is.EqualTo(
-            "2 cards are waiting on inputs: Auth implementation (on Token spike), Cache fix (on Cache spike)."));
+            "2 cards cannot start until the cards they take input from finish: Auth implementation (on Token spike), Cache fix (on Cache spike). Start them anyway, or skip them."));
     }
 
     [Test]
@@ -38,7 +38,7 @@ public class WaitingStartsTests
         string summary = WaitingStarts.Summary([Workstream("auth-implementation")],
             Status(Feeds("token-spike", "auth-implementation")));
 
-        Assert.That(summary, Is.EqualTo("Auth implementation is waiting on an input (on Token spike)."));
+        Assert.That(summary, Is.EqualTo("Auth implementation cannot start until the cards it takes input from finish (on Token spike). Start it anyway, or skip it."));
     }
 
     private static LinkStatus Status(params Link[] links)

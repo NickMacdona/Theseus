@@ -30,13 +30,13 @@ public static class HeadlessLimitSettings
             settings => settings.Budgets.CardDayCostLimitUsd, (settings, value) => settings with { Budgets = settings.Budgets with { CardDayCostLimitUsd = value } }),
         OptionalDollars("Cost per project per day", $"The same for all of a project's cards together. {Off}",
             settings => settings.Budgets.ProjectDayCostLimitUsd, (settings, value) => settings with { Budgets = settings.Budgets with { ProjectDayCostLimitUsd = value } }),
-        Whole("Crashes in a row", $"Runs that crash or fail to start, in a row, before the card's breaker trips. Default {Breaker.Crashes}.",
+        Whole("Crashes in a row", $"Runs that crash or fail to start, in a row, before Theseus pauses the card. Default {Breaker.Crashes}.",
             settings => settings.Breakers.Crashes, (settings, value) => settings with { Breakers = settings.Breakers with { Crashes = value } }),
-        Whole("Runs without progress in a row", $"Runs with no new commit, record, tick or report, in a row, before the breaker trips. Default {Breaker.NoProgress}.",
+        Whole("Runs without progress in a row", $"Runs with no new commit, record, tick or report, in a row, before Theseus pauses the card. Default {Breaker.NoProgress}.",
             settings => settings.Breakers.NoProgress, (settings, value) => settings with { Breakers = settings.Breakers with { NoProgress = value } }),
-        Whole("Same error in a row", $"Runs that fail with the same error, in a row, before the breaker trips. Default {Breaker.SameError}.",
+        Whole("Same error in a row", $"Runs that fail with the same error, in a row, before Theseus pauses the card. Default {Breaker.SameError}.",
             settings => settings.Breakers.SameError, (settings, value) => settings with { Breakers = settings.Breakers with { SameError = value } }),
-        Whole("Minutes of grace past the time limit", $"How long a run may go past its time limit before it is interrupted and the breaker trips; only while Minutes per run is set. Default {Breaker.OverTimeGraceMinutes}.",
+        Whole("Minutes allowed past the time limit", $"How long a run may go past its time limit before Theseus ends it and stops the card; only while Minutes per run is set. Default {Breaker.OverTimeGraceMinutes}.",
             settings => settings.Breakers.OverTimeGraceMinutes, (settings, value) => settings with { Breakers = settings.Breakers with { OverTimeGraceMinutes = value } }),
     ];
 

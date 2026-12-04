@@ -94,6 +94,49 @@ public class HoldoutChecksTests
     }
 
     [Test]
+    public void AReading_ChangesNothing_UntilItIsApplied()
+    {
+        HoldoutChecks checks = new HoldoutChecks(_root);
+        checks.Refresh(Chosen(), _ => HoldoutConvention.None, [Card()]);
+        Directory.CreateDirectory(Path.GetDirectoryName(Scenario("p"))!);
+        File.WriteAllText(Scenario("p"), "Checks: a-card");
+
+        HoldoutReading reading = checks.Read(Chosen(), _ => HoldoutConvention.None, [Card()]);
+        string? before = checks.WhyCannotVerify(Card(), "A card");
+        checks.Apply(reading, _ => HoldoutConvention.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Is.EqualTo("No holdout scenarios for this project yet"));
+            Assert.That(checks.WhyCannotVerify(Card(), "A card"), Is.Null);
+        });
+    }
+
+    [Test]
+    public void TheGuardsFolders_AskForNoConventionAgain_AfterARefresh()
+    {
+        string home = Path.Combine(_root, "src", "Foo");
+        Directory.CreateDirectory(Path.Combine(_root, "src", "Foo" + HomeRepo.HoldoutSuffix));
+        int asked = 0;
+        HoldoutChecks checks = new HoldoutChecks(_root);
+        checks.Refresh(Chosen(), _ =>
+        {
+            asked++;
+
+            return new HoldoutConvention(home, new RecordedHoldout("Foo-scenarios"));
+        }, [Card()]);
+        int afterRefresh = asked;
+
+        IReadOnlyList<HoldoutFolderEntry> guarded = checks.GuardedEntries;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(guarded, Has.Count.EqualTo(2));
+            Assert.That(asked, Is.EqualTo(afterRefresh));
+        });
+    }
+
+    [Test]
     public void ScenariosThatNameOtherWork_MakeNoVerifierForThisBuild_AndSayWhy()
     {
         HoldoutChecks checks = new HoldoutChecks(_root);
