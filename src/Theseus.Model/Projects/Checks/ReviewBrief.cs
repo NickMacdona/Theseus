@@ -26,6 +26,7 @@ public sealed record ReviewBrief(string Step, string RecordsFolder, string BaseB
         "- no class split into partial files to make it shorter (kind PartialClass);",
         "- minimal comments, saying only what the code cannot (kind ExtraComment);",
         "- any comment that disagrees with the code, restates it, or records history, a decision or a plan (kind CommentDrift).",
+        "Also check each diagram in a changed document, and in the step's spec and report, against their text and the code (kind Diagram).",
         "Other kinds: Correctness, Design, Tests, Security, Performance, Other.",
         .. OpenLines(),
         string.Empty,

@@ -42,6 +42,7 @@ public sealed class CheckPassViewModel
         FindingKind.PartialClass => "partial class",
         FindingKind.ExtraComment => "comment not needed",
         FindingKind.CommentDrift => "comment disagrees with the code",
+        FindingKind.Diagram => "diagram disagrees with the text or the code",
         _ => kind.ToString().ToLowerInvariant(),
     };
 
