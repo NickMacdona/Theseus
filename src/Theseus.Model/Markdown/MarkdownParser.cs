@@ -42,6 +42,7 @@ public static partial class MarkdownParser
             {
                 EndParagraph();
                 List<string> code = new List<string>();
+                int opening = index;
                 index++;
 
                 while (index < lines.Length && !lines[index].TrimStart().StartsWith(fence.Groups[1].Value, StringComparison.Ordinal))
@@ -50,7 +51,13 @@ public static partial class MarkdownParser
                     index++;
                 }
 
-                blocks.Add(new MarkdownBlock(MarkdownBlockKind.Code, string.Join("\n", code)));
+                string language = fence.Groups[2].Value;
+                bool isDiagram = string.Equals(language, "mermaid", StringComparison.OrdinalIgnoreCase);
+                blocks.Add(new MarkdownBlock(isDiagram ? MarkdownBlockKind.Diagram : MarkdownBlockKind.Code, string.Join("\n", code))
+                {
+                    Language = language,
+                    Line = opening + 1,
+                });
                 index++;
 
                 continue;
@@ -270,7 +277,7 @@ public static partial class MarkdownParser
         return [.. CellSplit().Split(trimmed).Select(cell => cell.Replace("\\|", "|", StringComparison.Ordinal).Trim())];
     }
 
-    [GeneratedRegex(@"^\s*(```|~~~)")]
+    [GeneratedRegex(@"^\s*(```|~~~)\s*([^\s`~]*)")]
     private static partial Regex Fence();
 
     [GeneratedRegex(@"^\s{0,3}(#{1,6})\s+(.*)$")]

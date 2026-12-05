@@ -11,4 +11,11 @@
     <ProjectReference Include="..\Theseus.Contracts\Theseus.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The page Edge draws diagrams in, and the Mermaid it runs, ship inside Theseus so nothing is fetched at run time. -->
+    <EmbeddedResource Include="../../tools/diagrams/page.html" LogicalName="Theseus.Infrastructure.Diagrams.page.html" />
+    <EmbeddedResource Include="../../tools/diagrams/draw.js" LogicalName="Theseus.Infrastructure.Diagrams.draw.js" />
+    <EmbeddedResource Include="../../tools/diagrams/mermaid.min.js" LogicalName="Theseus.Infrastructure.Diagrams.mermaid.min.js" />
+  </ItemGroup>
+
 </Project>

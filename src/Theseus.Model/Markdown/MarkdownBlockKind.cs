@@ -21,6 +21,9 @@ public enum MarkdownBlockKind
     /// <summary>A fenced code block, drawn as typed.</summary>
     Code,
 
+    /// <summary>A fenced Mermaid block: a diagram, drawn as a picture where it can be.</summary>
+    Diagram,
+
     /// <summary>A quote.</summary>
     Quote,
 
