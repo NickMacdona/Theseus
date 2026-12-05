@@ -31,7 +31,8 @@ Three to five lines: what was asked, what was done, what is left.
 |---|---|---|
 
 ## What was done
-Each piece, with its evidence: commits, test figures, files, pull request URLs.
+Each piece, with its evidence: commits, test figures, files, pull request URLs. Any coding rule
+(`${CLAUDE_PLUGIN_ROOT}/method/coding-rules.md`) the change does not keep, with the reason.
 
 ## How it works
 Optional: the diagrams the method's rule asks for, each after a sentence saying what it shows.

@@ -9,6 +9,7 @@ The method ships as a **Claude Code plugin**, `agentic-factory`, which works in 
 and Linux. It gives every session:
 
 - **the method's standing rules**, and its "decide, record, or park" ladder for choices a session meets on its own;
+- **the method's coding rules** (`method/coding-rules.md`), which every change keeps and every review checks;
 - **a skill per stage**: `research`, `spec`, `plan`, `implement`, `verify` and `review`;
 - **commands**: `new-project`, `new-workstream`, `handoff`, `report`, `verifier` and `check`;
 - **two guards** on every tool call. The **trunk guard** refuses pushes to `main`, `master` or `trunk`, and merging,

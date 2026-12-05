@@ -102,7 +102,19 @@ public class PluginTests
     }
 
     [Test]
-    public void TheSessionStartHooks_PrintBothParts()
+    public void TheCodingRules_ArePrintedWhole_WithinClaudeCodesLimit()
+    {
+        string coding = Node("plugin/scripts/session-rules.js", string.Empty, "coding");
+        string file = File.ReadAllText(Full("method/coding-rules.md")).ReplaceLineEndings();
+        string firstRuleOnwards = file[file.IndexOf("## ", StringComparison.Ordinal)..].Trim();
+
+        Assert.That(coding.Length, Is.LessThan(10_000), "Claude Code caps each SessionStart hook's output at 10,000 characters");
+        Assert.That(coding, Does.StartWith("# The agentic factory method (method-v"));
+        Assert.That(coding.ReplaceLineEndings(), Does.Contain(firstRuleOnwards));
+    }
+
+    [Test]
+    public void TheSessionStartHooks_PrintEveryPart()
     {
         using JsonDocument hooks = Json("plugin", "hooks", "hooks.json");
         List<string?> parts = hooks.RootElement.GetProperty("hooks").GetProperty("SessionStart").EnumerateArray().Single()
@@ -110,7 +122,7 @@ public class PluginTests
             .Select(hook => hook.GetProperty("args")[1].GetString())
             .ToList();
 
-        Assert.That(parts, Is.EqualTo(new[] { "standing", "ladder" }));
+        Assert.That(parts, Is.EqualTo(new[] { "standing", "ladder", "coding" }));
     }
 
     [Test]

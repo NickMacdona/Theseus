@@ -701,7 +701,7 @@ public sealed partial class McpHandler
                             ["type"] = "object",
                             ["properties"] = new JsonObject
                             {
-                                ["kind"] = Property("Correctness, Design, Tests, Security, Performance, Naming, ClassSize, PartialClass, ExtraComment, CommentDrift, Diagram or Other."),
+                                ["kind"] = Property("Correctness, Design, Tests, Security, Performance, Naming, ClassSize, PartialClass, ExtraComment, CommentDrift, Diagram, CodingRule or Other."),
                                 ["text"] = Property("Where, and what to change."),
                             },
                             ["required"] = new JsonArray("kind", "text"),

@@ -38,4 +38,7 @@ public enum FindingKind
 
     /// <summary>Anything else.</summary>
     Other,
+
+    /// <summary>A breach of a rule in the method's coding rules that no other kind names.</summary>
+    CodingRule,
 }

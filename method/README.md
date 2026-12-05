@@ -25,10 +25,11 @@ changes and 17 lessons. `method-v0.2` (2026-11-20) adds, together:
 | File | What it defines |
 |---|---|
 | [`project.md`](project.md) | The project format: objective, phases, derived objectives, exit gates, workstreams, repos; the owner's gates in a project; the evidence result block |
+| [`coding-rules.md`](coding-rules.md) | The coding rules every change keeps and every review checks: names and structure, small classes and no partial splits, behaviour with its state, one type per file, explicit types, braces, no regions, a Program class, and the comment rule |
 | [`pipelines/freeform.yaml`](pipelines/freeform.yaml) | Ad hoc work: one stage, no gates. Today's Theseus exactly |
 | [`pipelines/feature.yaml`](pipelines/feature.yaml) | research → spec → plan → implement → verify → review → compound |
 | [`pipelines/bug.yaml`](pipelines/bug.yaml) | reproduce (failing test first) → rule (only when the fix needs one; the owner's gate, as the bug's spec) → fix → verify, then review and compound when the rule stage ran |
-| *(per repo)* | Each repo keeps its own reviewer rubric, drawn from that codebase's dated decisions, and names it in its `AGENTS.md`. The kit has none: a rubric is the repo's, not the method's. Theseus's is `.agents/reviewer-rubric.md` |
+| *(per repo)* | Each repo keeps its own reviewer rubric, drawn from that codebase's dated decisions, and names it in its `AGENTS.md`. The kit has none: a rubric is the repo's, not the method's. Theseus's is `.agents/reviewer-rubric.md`. A rubric adds to the coding rules and never contradicts them |
 
 ## Two modes
 
@@ -42,6 +43,9 @@ Ad hoc work can be promoted to a project. Its handoff becomes the project's firs
 
 ## Rules that hold everywhere
 
+- **Code keeps the method's coding rules,** `method/coding-rules.md`, in every repo: each rule says why and shows the
+  shape. Plans are written to keep them, every review checks a change against them, and a repo's own `AGENTS.md` or
+  rubric may add to them but never contradicts them. Where a repo's build can refuse a breach, it does.
 - **Plain files, in the repo.** Pipelines, projects and artefacts are text that is reviewed and versioned
   like code.
 - **Nothing assumes one repo.** A workstream may change several repos on one branch name, with a worktree
@@ -209,7 +213,8 @@ Further rules for unattended runs:
 | 2026-11-20 | Every project's records (its `project.md`, `work/<slug>/` and retrospectives) live in a project home folder outside any code repo, one subfolder of the projects folder per project; a code repo holds code only. `method/starter/` holds the files a new project begins with. Supersedes the 2026-11-18 row on `work/` and `bootstrap/` | Nigel |
 | 2026-11-20 | Inside a project the owner's gates are each workstream's spec (a bug's rule) and the primary branch's pull request into the trunk, which passes when he merges it; plan and review pass on evidence (decision 4A, released in `method-v0.2`) | Nigel |
 | 2026-11-20 | The evidence result block is JSON in a fenced `theseus-evidence` block; its `gates` field is information only, never proof | Nigel |
-| 2026-11-26 | The owner's branch, worktree, merge, logging and permission conventions are the method's defaults for everyone (`method-v0.3`); estate-specific rules stay in each team's own sheet, and coding standards in each repo's rubric | Nigel |
+| 2026-11-26 | The owner's branch, worktree, merge, logging and permission conventions are the method's defaults for everyone (`method-v0.3`); estate-specific rules stay in each team's own sheet, and coding standards in each repo's rubric (coding standards superseded 2026-12-03, below) | Nigel |
+| 2026-12-03 | The coding rules live in the method, in one file every review checks, so a colleague installing the method gets the same rules; a repo's AGENTS.md refers to it rather than repeating it | Nigel |
 
 ## Open questions
 

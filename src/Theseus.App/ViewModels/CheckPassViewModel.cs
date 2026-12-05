@@ -43,6 +43,7 @@ public sealed class CheckPassViewModel
         FindingKind.ExtraComment => "comment not needed",
         FindingKind.CommentDrift => "comment disagrees with the code",
         FindingKind.Diagram => "diagram disagrees with the text or the code",
+        FindingKind.CodingRule => "coding rule",
         _ => kind.ToString().ToLowerInvariant(),
     };
 

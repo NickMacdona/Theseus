@@ -1,8 +1,9 @@
-// SessionStart hooks: put the method's standing rules, its branch conventions and its decide, record or park ladder into
-// the session, read from method/README.md so the rules are written once. Plain stdout is added to the session's context;
-// Claude Code caps each hook's output at 10,000 characters, measured hook by hook, so the rules are two hooks:
-// "standing" (the rules and the branch conventions) and "ladder". The suite checks each part fits. Where a rule came
-// from stays in README.md only: a rule's closing citation in parentheses, and a section's opening paragraph of history.
+// SessionStart hooks: put the method's standing rules, its branch conventions, its decide, record or park ladder and its
+// coding rules into the session, read from method/ so the rules are written once. Plain stdout is added to the session's
+// context; Claude Code caps each hook's output at 10,000 characters, measured hook by hook, so the rules are three hooks:
+// "standing" (the rules and the branch conventions), "ladder", and "coding" (method/coding-rules.md whole). The suite
+// checks each part fits. Where a rule came from stays in README.md only: a rule's closing citation in parentheses, and a
+// section's opening paragraph of history.
 
 const fs = require('fs');
 const path = require('path');
@@ -27,9 +28,19 @@ function withoutHistory(text) {
         .replace(/^(## [^\n]+\n\n)Added for [\s\S]*?\n\n/, '$1');
 }
 
+function method(file) {
+    return fs.readFileSync(path.join(root, 'method', file), 'utf8').replace(/\r\n/g, '\n');
+}
+
 function rules(part) {
-    const readme = fs.readFileSync(path.join(root, 'method', 'README.md'), 'utf8').replace(/\r\n/g, '\n');
+    const readme = method('README.md');
     const version = (readme.match(/\*\*Version:\*\* `([^`]+)`/) || [])[1] || 'unknown';
+
+    if (part === 'coding') {
+        return method('coding-rules.md')
+            .replace(/^# Coding rules/, `# The agentic factory method (${version}): coding rules`)
+            .trim() + '\n';
+    }
 
     if (part === 'ladder') {
         return [
@@ -59,7 +70,8 @@ function rules(part) {
         '',
         withoutHistory(section(readme, 'Branches, worktrees and merging')),
         '',
-        'The decide, record or park ladder is in this session too, from the plugin\'s second session-start hook.',
+        'The decide, record or park ladder and the coding rules are in this session too, from the plugin\'s other',
+        'session-start hooks.',
         '',
     ].join('\n');
 }

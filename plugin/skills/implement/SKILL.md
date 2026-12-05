@@ -13,6 +13,8 @@ Role: implementer. Work only on the workstream's branch, `<user>/<slug>`, with o
 **Produces:** commits on the branch in each repo changed, and `work/<slug>/implementation.md`.
 
 - Tests first, then the code, then the build and the tests green in every repo changed.
+- The code keeps the method's coding rules (`${CLAUDE_PLUGIN_ROOT}/method/coding-rules.md`), and every comment in a file you touch is checked
+  against them.
 - implementation.md says what was done and lists **every** difference from plan.md, however small. That includes
   anything the plan promised that the code does not do, with the reason.
 - New tests go in a new file, never beside a reproduction test.

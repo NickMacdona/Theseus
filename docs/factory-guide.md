@@ -743,7 +743,7 @@ session can forge or carry across to a changed spec.
 
 The verify stage must be run by someone other than the implementer. In a project, every coding step gets two such
 cards, made and started by Theseus when the step says its change is ready: a **Review** card, which reads the diff
-against the brief and the rubric and always checks readability, and a **Tests** card, which runs the full suite and the
+against the brief, the rubric and the method's coding rules, and always checks readability, and a **Tests** card, which runs the full suite and the
 holdout scenarios that name the step. The Tests card reads the scenarios as a verifier does and writes only its report
 and in its own throwaway worktree. Theseus repeats the pair, pass by pass, until a pass finds nothing to fix, and pauses
 the step after five passes that do not settle.

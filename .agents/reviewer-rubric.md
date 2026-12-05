@@ -141,6 +141,7 @@ Source: `src/Theseus.App/ViewModels/LockColours.cs` (Nigel, 2026-10-06).
 
 ## Not in this rubric
 
-House rules that are not dated decisions (one type per file, warnings as errors, test naming) are in
-`AGENTS.md`, and the build enforces some of them. Lessons that should become rubric items are proposed by
+The coding rules (one type per file, explicit types, comments and the rest) are the method's, in
+`method/coding-rules.md`. House rules that are not dated decisions (warnings as errors, test naming) are in
+`AGENTS.md`. The build enforces some of both. Lessons that should become rubric items are proposed by
 the compound stage and added only with a source.

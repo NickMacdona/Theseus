@@ -42,14 +42,10 @@ dotnet test Theseus.slnx
 
 ## Conventions
 
-- **One type per file**, the file named after the type. Private nested types stay with their parent.
-- **Naming and structure carry the meaning.** Prefer a better name, a small extracted method or class, or a type
-  that makes a mistake impossible, over a comment. Small classes; never split a class into `partial` files to shorten it.
-- **Comments are minimal.** A comment says only intent the code cannot show, in a line or two at the code it guards.
-  Never restate the code, and never record history, dates, decisions, plans or ticket keys: history is in git and
-  decisions are in the project's decision log. Doc comments (`///`) only for documentation a consumer reads.
-- **Explicit types, never `var`** (the build refuses it). Braces on every control structure. No `#region`.
-- **Every executable has a `Program` class with a static `Main`**, never top-level statements (a test refuses them).
+- **The method's coding rules hold here:** [`method/coding-rules.md`](method/coding-rules.md). Names and structure,
+  small classes and no partial splits, behaviour with its state, one type per file, explicit types, braces, no
+  regions, a `Program` class, and minimal comments. They are not repeated here. In this repo the build refuses `var`
+  and top-level statements.
 - **Tests are named as sentences**: `Subject_Behaviour_Qualification`, for example
   `TheFirstReading_HasNoRates_ButCountsProcessesAndMemory`. A test proves one behaviour.
 - **Write the test first** for a bug: a failing test that reproduces it, then the fix.
