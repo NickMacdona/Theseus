@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Navigation;
 
@@ -18,7 +17,7 @@ public partial class AboutWindow : Window
 
     private void OnLink(object sender, RequestNavigateEventArgs e)
     {
-        Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        Theseus.App.Markdown.MarkdownRenderer.Follow(e.Uri);
         e.Handled = true;
     }
 }

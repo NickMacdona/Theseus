@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Theseus.App.Markdown;
 using Theseus.App.ViewModels;
 
@@ -51,15 +52,48 @@ public partial class ReportWindow : Window
     {
         if (_model.IsLoaded)
         {
-            ReportView.Document = MarkdownRenderer.Render(_model.Blocks);
+            FlowDocument document = MarkdownRenderer.Render(_model.Blocks);
+            List<DiagramView> diagrams = DiagramsIn(document);
+            _model.DiagramsWaiting = diagrams.Count(diagram => !diagram.IsResolved);
+
+            foreach (DiagramView diagram in diagrams)
+            {
+                diagram.Resolved += (_, _) =>
+                {
+                    _model.DiagramsWaiting--;
+                    Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(CheckTheEnd));
+                };
+            }
+
+            ReportView.Document = document;
         }
     }
 
-    // The report's end has been in view; a report that fits reaches here as soon as it is laid out.
+    private static List<DiagramView> DiagramsIn(FlowDocument document) =>
+        [.. document.Blocks.OfType<BlockUIContainer>().Select(container => container.Child).OfType<DiagramView>()];
+
+    // The report's end has been in view; a report that fits reaches here as soon as it is laid out. A diagram drawn moves
+    // the end, so the end counts only once every diagram is drawn or shown as code; drawing one lays the report out again.
     private void OnScrolled(object sender, ScrollChangedEventArgs e)
     {
-        if (_model.IsLoaded && e.OriginalSource is ScrollViewer scroller && scroller.IsDescendantOf(ReportView)
-            && scroller.ExtentHeight > 0 && scroller.VerticalOffset + scroller.ViewportHeight >= scroller.ExtentHeight - 1)
+        if (e.OriginalSource is ScrollViewer scroller && scroller.IsDescendantOf(ReportView))
+        {
+            CheckTheEnd(scroller);
+        }
+    }
+
+    private void CheckTheEnd()
+    {
+        if (ReportView.Template?.FindName("PART_ContentHost", ReportView) is ScrollViewer scroller)
+        {
+            CheckTheEnd(scroller);
+        }
+    }
+
+    private void CheckTheEnd(ScrollViewer scroller)
+    {
+        if (_model.IsLoaded && _model.DiagramsWaiting == 0 && scroller.ExtentHeight > 0
+            && scroller.VerticalOffset + scroller.ViewportHeight >= scroller.ExtentHeight - 1)
         {
             _model.HasReadToEnd = true;
         }

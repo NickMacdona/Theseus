@@ -1,11 +1,14 @@
 using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
+using Theseus.App.Markdown;
 using Theseus.App.Services;
+using Theseus.Infrastructure.Platform.Edge;
 using Theseus.App.ViewModels;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Board;
 using Theseus.Model.Diagnostics;
+using Theseus.Model.Markdown;
 using Theseus.Model.Domain;
 using Theseus.Model.Messaging;
 using Theseus.Model.Persistence;
@@ -22,6 +25,13 @@ public sealed class FrameModule(StartupState startup)
     public void Register(IServiceCollection services)
     {
         services.AddSingleton<StoreHealth>();
+        services.AddSingleton<IDiagramDrawing>(_ => new KeptDiagramDrawing(
+            new EdgeDiagramDrawing(Path.Combine(startup.DataDirectory, "diagrams", "page"), new EdgeExecutable().Find, TimeSpan.FromSeconds(90)),
+            Path.Combine(startup.DataDirectory, "diagrams", "kept"), DiagramPage.MermaidVersion));
+        services.AddSingleton(provider => new DiagramPictures(provider.GetRequiredService<IDiagramDrawing>(), startup.Dispatcher));
+        // Checks draw in the style the user's windows show, so what a check draws is kept for the window that opens it.
+        services.AddSingleton(provider => new DiagramCheck(provider.GetRequiredService<IDiagramDrawing>(),
+            () => startup.Dispatcher.Invoke(() => new DiagramStyleReading().Of(startup.App?.MainWindow))));
         services.AddSingleton<SystemClock>();
         services.AddSingleton(provider => new SettingsDocument(
             startup.Files.Claim("settings.json"), provider.GetRequiredService<StoreHealth>()));
@@ -99,6 +109,7 @@ public sealed class FrameModule(StartupState startup)
         ShellViewModel shell = services.GetRequiredService<ShellViewModel>();
 
         shell.ReadOffThread = read => Task.Run(read);
+        startup.App!.Resources[DiagramPictures.ResourceKey] = services.GetRequiredService<DiagramPictures>();
         shell.BusyLine.ShowBusy = () => new Theseus.App.Platform.BusyCursor(System.Windows.Threading.Dispatcher.CurrentDispatcher);
         shell.Refresh();
         services.GetRequiredService<ProposalsViewModel>().Update();

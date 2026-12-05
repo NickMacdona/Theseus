@@ -114,6 +114,21 @@ stopped card is started with it unless you paused or held it. The card shows **S
 again, and the send-back is in `events`. The gate waits for its next version; **Don't send it back** puts the reason away. A bug's
 rule has the same window and buttons. **Open in editor** opens the file itself; **Close** or **Esc** closes the window.
 
+### Diagrams
+
+A diagram written in Mermaid, in a fenced block marked `mermaid`, is drawn wherever Markdown is shown: the spec, report,
+proposal and records windows, and a Markdown box's **Preview**. Theseus draws it with Microsoft Edge, which comes with
+Windows, and its own copy of Mermaid, with no network. It follows the theme, including a contrast theme, and the screen's
+scale, and is drawn again when either changes; each drawing is kept, so a document opened again shows at once. A screen
+reader reads the sentence before the diagram as its name. **Show code** shows the Mermaid under the picture, and **Copy
+Mermaid** copies it.
+
+A diagram that does not draw shows its code, a line saying where and why in plain words, and Mermaid's own message.
+A session that reports a document with one is told which, and why, when it reports; Theseus does not accept a report
+between an objective's steps while one of its diagrams does not draw; and `gates` names any diagram in a spec that does
+not, though you can still accept the spec. A report's **Accept** waits until every diagram in it is drawn or shown as code,
+and you have scrolled to its end. Without Edge, diagrams are shown as code and say so.
+
 A session in a project creates a new workstream naming the objective it serves, its records folder, its branch and its
 repos; the card is made at once and its row written under that objective, with branch `none` and repos `read-only` when
 it names none. One naming no objective, or one the file does not have, is refused and nothing is made. A session's start

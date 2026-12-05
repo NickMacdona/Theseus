@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using Theseus.Model.Links;
+using Theseus.Model.Markdown;
 using Theseus.Model.Projects;
 using Theseus.Model.Projects.UseCases;
 
@@ -76,10 +77,55 @@ public sealed class ReportDesk
     {
         foreach (Link link in _shell.Links().Where(link => link.IsActive && Same(link.From, cardKey) && IsPending(link)).ToList())
         {
-            if (GateOf(link) == ReportGateKind.Theseus && _shell.AcceptBetweenSteps(link.Id) is { } refusal)
+            if (GateOf(link) != ReportGateKind.Theseus)
             {
-                _shell.Notice($"{_shell.TitleOf(cardKey)}'s report was not accepted between steps: {refusal}");
+                continue;
             }
+
+            string? text = link.LatestReport is { } report ? Read(report.Document) : null;
+
+            if (_shell.DiagramFaultsIn is { } faultsIn && text is not null
+                && MarkdownParser.Blocks(text).Any(block => block.Kind == MarkdownBlockKind.Diagram))
+            {
+                _ = AcceptWhenDiagramsDrawAsync(cardKey, link, faultsIn(text));
+            }
+            else
+            {
+                AcceptBetweenSteps(cardKey, link);
+            }
+        }
+    }
+
+    // A broken diagram never blocks the user, but Theseus does not accept on the user's behalf a report whose diagrams do not draw;
+    // when they cannot be checked here, the report is accepted as if it had none.
+    private async Task AcceptWhenDiagramsDrawAsync(string cardKey, Link link, Task<IReadOnlyList<DiagramFault>> checking)
+    {
+        IReadOnlyList<DiagramFault> faults;
+
+        try
+        {
+            faults = await checking;
+        }
+        catch (Exception failed) when (failed is DiagramDrawingUnavailableException or IOException or UnauthorizedAccessException)
+        {
+            faults = [];
+        }
+
+        if (faults.Count > 0)
+        {
+            _shell.Notice($"{_shell.TitleOf(cardKey)}'s report was not accepted between steps: {faults[0].Sentence}");
+
+            return;
+        }
+
+        AcceptBetweenSteps(cardKey, link);
+    }
+
+    private void AcceptBetweenSteps(string cardKey, Link link)
+    {
+        if (_shell.AcceptBetweenSteps(link.Id) is { } refusal)
+        {
+            _shell.Notice($"{_shell.TitleOf(cardKey)}'s report was not accepted between steps: {refusal}");
         }
     }
 

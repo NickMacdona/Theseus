@@ -33,6 +33,7 @@ public static class MarkdownRenderer
         List? list = null;
         MarkdownBlockKind? listKind = (MarkdownBlockKind?)null;
         int listDepth = -1;
+        string introduction = string.Empty;
 
         foreach (MarkdownBlock block in blocks)
         {
@@ -43,7 +44,8 @@ public static class MarkdownRenderer
                 list = null;
                 listKind = null;
                 listDepth = -1;
-                document.Blocks.Add(BlockOf(block));
+                document.Blocks.Add(block.Kind == MarkdownBlockKind.Diagram ? DiagramOf(block, introduction) : BlockOf(block));
+                introduction = block.Kind == MarkdownBlockKind.Paragraph ? PlainText(block.Text) : string.Empty;
 
                 continue;
             }
@@ -160,6 +162,12 @@ public static class MarkdownRenderer
             }
         }
     }
+
+    // A screen reader reads the sentence before a diagram for its picture, so the diagram is named by what it shows.
+    private static BlockUIContainer DiagramOf(MarkdownBlock block, string introduction) =>
+        new(new DiagramView(block.Text, introduction, block.Line)) { Margin = new Thickness(0) };
+
+    private static string PlainText(string inline) => string.Concat(MarkdownParser.Inlines(inline).Select(span => span.Text));
 
     private static Table TableOf(MarkdownBlock block)
     {

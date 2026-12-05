@@ -53,7 +53,8 @@ objective is Done only when every one of its criteria is ticked. Name only crite
 ticks nothing.
 
 Put the diagrams the method's rule "Draw what prose explains poorly" asks for (the main flow, the design's parts, the
-key interaction) under **How it works**; a short report needs none.
+key interaction) under **How it works**; a short report needs none. Check they draw with
+`node "${CLAUDE_PLUGIN_ROOT}/plugin/scripts/diagrams.js" <file>` and fix any it names.
 
 Every choice taken on the "decide and record" rung of the ladder is listed under **Decided without the owner**, with
 the option passed over, so the owner can overturn it at review. Verdict `partial` when anything waits on the owner.

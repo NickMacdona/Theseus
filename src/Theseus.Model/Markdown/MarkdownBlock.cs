@@ -17,6 +17,12 @@ public sealed record MarkdownBlock(MarkdownBlockKind Kind, string Text)
     /// <summary>How deep a list item is nested, from 0.</summary>
     public int Depth { get; init; }
 
+    /// <summary>A fenced block's language, as its opening fence names it; empty when it names none.</summary>
+    public string Language { get; init; } = string.Empty;
+
+    /// <summary>The line of the text, from 1, where a fenced block's opening fence is.</summary>
+    public int Line { get; init; }
+
     /// <summary>A table's cells, row by row, the header first; each cell inline Markdown.</summary>
     public IReadOnlyList<IReadOnlyList<string>> Rows { get; init; } = [];
 }

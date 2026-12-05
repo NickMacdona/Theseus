@@ -1,4 +1,5 @@
 using Theseus.Model.Links;
+using Theseus.Model.Markdown;
 using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
@@ -6,6 +7,9 @@ namespace Theseus.App.ViewModels;
 /// <summary>What the report desk asks of the board, each given by the composition root.</summary>
 public sealed class ReportDeskShell
 {
+    /// <summary>The diagrams in a Markdown text that do not draw; null checks none.</summary>
+    public Func<string, Task<IReadOnlyList<DiagramFault>>>? DiagramFaultsIn { get; init; }
+
     /// <summary>Every link.</summary>
     public required Func<IReadOnlyList<Link>> Links { get; init; }
 

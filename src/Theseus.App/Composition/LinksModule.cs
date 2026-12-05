@@ -62,7 +62,7 @@ public sealed class LinksModule(StartupState startup)
         chains.WaitingForYou.Actions = new WaitingQuestionActions((key, given) => shell.AnswerQuestion(key, given),
             key => shell.FocusCardCommand.Execute(shell.Board.Card(key)), key => NotAQuestion(shell, key), key => ShowOnBoard(shell, key));
         chains.ReportConfirmed = shell.ReportConfirmed;
-        ReportDesk reports = new(DeskShell(shell, chains),
+        ReportDesk reports = new(DeskShell(shell, chains, services.GetRequiredService<Theseus.Model.Markdown.DiagramCheck>()),
             new SentBackBook(startup.Files.Claim("sent-back.json"), services.GetRequiredService<StoreHealth>()));
         reports.Show = model => new ReportWindow(model) { Owner = startup.MainWindow }.Show();
         shell.Reports = reports;
@@ -74,8 +74,9 @@ public sealed class LinksModule(StartupState startup)
         chains.Settings = services.GetRequiredService<SettingsStore>();
     }
 
-    private static ReportDeskShell DeskShell(ShellViewModel shell, ChainsViewModel chains) => new()
+    private static ReportDeskShell DeskShell(ShellViewModel shell, ChainsViewModel chains, Theseus.Model.Markdown.DiagramCheck diagrams) => new()
     {
+        DiagramFaultsIn = text => diagrams.FaultsInAsync(text, CancellationToken.None),
         Links = () => chains.AllLinks,
         OpenFile = shell.OpenFile,
         Notice = shell.Say,
