@@ -24,7 +24,7 @@ public class HoldoutGuardScratchTests
         Directory.CreateDirectory(_local);
         _settings = Path.Combine(_local, "settings.json");
         File.WriteAllText(_settings, JsonSerializer.Serialize(new { holdoutFolder = Holdout }));
-        _scratch = Path.Combine(_local, "Theseus", "scratch", "builder");
+        _scratch = Path.Combine(_local, "Theseus-scratch", "builder");
     }
 
     [OneTimeTearDown]
@@ -58,9 +58,17 @@ public class HoldoutGuardScratchTests
     [Test]
     public void AScratchVariableNamingTheScratchFolderItself_OpensNothing()
     {
-        string root = Path.Combine(_local, "Theseus", "scratch");
+        string root = Path.Combine(_local, "Theseus-scratch");
 
         Assert.That(Guard("Write", Path.Combine(root, "other", "x.cs"), root), Is.True);
+    }
+
+    [Test]
+    public void AScratchWorktreeInsideTheDataFolder_OpensNothing()
+    {
+        string inData = Path.Combine(_local, "Theseus", "scratch", "builder");
+
+        Assert.That(Guard("Write", Path.Combine(inData, "src", "Login.cs"), inData), Is.True);
     }
 
     [Test]

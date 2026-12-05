@@ -79,6 +79,13 @@
       "AllocatedKilobytes": 20587,
       "AllowedUnits": 6.942,
       "AllowedKilobytes": 24769
+    },
+    "start-up snapshot": {
+      "Milliseconds": 667.894,
+      "Units": 140.7519,
+      "AllocatedKilobytes": 3825,
+      "AllowedUnits": 168.90228,
+      "AllowedKilobytes": 4654
     }
   }
 }

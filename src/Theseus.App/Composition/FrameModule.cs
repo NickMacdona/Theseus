@@ -51,13 +51,23 @@ public sealed class FrameModule(StartupState startup)
         });
     }
 
-    /// <summary>Before any store opens or anything is written: a restore asked for in Options, then the start-up snapshot.</summary>
-    public void TakeSnapshot()
+    /// <summary>
+    /// Before any store opens: a restore asked for in Options. The start-up snapshot is taken in the background once the
+    /// board is interactive, so a large data folder never holds up the window.
+    /// </summary>
+    public void RestoreAndSnapshot()
     {
-        startup.Snapshots = new DataSnapshots(startup.DataDirectory);
-        startup.Restored = startup.Snapshots.ApplyPendingRestore();
-        startup.Snapshots.Take("start-up");
-        startup.Steps.Mark("snapshot", StartupState.StartUp);
+        DataSnapshots snapshots = new DataSnapshots(startup.DataDirectory);
+        startup.Snapshots = snapshots;
+
+        if (snapshots.HasPendingRestore)
+        {
+            startup.Doing("Restoring a snapshot…");
+        }
+
+        startup.Restored = snapshots.ApplyPendingRestore();
+        startup.Steps.Mark("restore", StartupState.StartUp);
+        startup.WhenInteractive.Add(() => _ = Task.Run(() => snapshots.TakeInTime("start-up")));
     }
 
     /// <summary>Builds the board, the sessions, the launcher and the shell over them, in that order.</summary>
@@ -211,6 +221,7 @@ public sealed class FrameModule(StartupState startup)
             window.ContentRendered -= Rendered;
             visible = (DateTime.Now - processStart).TotalMilliseconds;
             startup.Steps.Mark("board visible", StartupState.StartUp);
+            startup.CloseSplash();
             startup.Dispatcher.BeginInvoke(Interactive, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
@@ -229,6 +240,11 @@ public sealed class FrameModule(StartupState startup)
             startup.HeartbeatTimer = new System.Windows.Threading.DispatcherTimer(interval, System.Windows.Threading.DispatcherPriority.Input,
                 (_, _) => heartbeat.Tick(), startup.Dispatcher);
             Microsoft.Win32.SystemEvents.PowerModeChanged += startup.PowerModeChanged;
+
+            foreach (Action work in startup.WhenInteractive)
+            {
+                work();
+            }
         }
     }
 }

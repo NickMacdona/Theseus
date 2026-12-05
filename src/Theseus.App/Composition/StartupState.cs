@@ -20,6 +20,8 @@ public sealed class StartupState
     /// <summary>The start-up timer's name for the whole start.</summary>
     public const string StartUp = "Start-up";
 
+    private StartupSplash? _splash;
+
     /// <summary>Creates the context of one start.</summary>
     /// <param name="app">The running application, or null when only the object graph is built, as in a test.</param>
     /// <param name="dispatcher">The window thread.</param>
@@ -82,6 +84,26 @@ public sealed class StartupState
             args.Handled = false;
         };
         Running = true;
+    }
+
+    /// <summary>What start-up is doing, as the splash screen says it.</summary>
+    public StartupProgress Progress { get; } = new(TimeProvider.System);
+
+    /// <summary>Shows the splash screen, once this copy knows it is the one that starts; it stays until the board is first drawn.</summary>
+    public void ShowSplash() => _splash = new StartupSplash(Progress);
+
+    /// <summary>Says on the splash screen what start-up does next, and logs it.</summary>
+    public void Doing(string what)
+    {
+        Progress.Doing(what);
+        TheseusLog.Debug("Start-up: {Doing}", what);
+    }
+
+    /// <summary>Closes the splash screen, once the board is drawn or the start has failed.</summary>
+    public void CloseSplash()
+    {
+        _splash?.Close();
+        _splash = null;
     }
 
     /// <summary>Whether this copy goes on to build the board, rather than having served a taskbar request or given way.</summary>
@@ -164,6 +186,9 @@ public sealed class StartupState
 
     /// <summary>The lock strip.</summary>
     public LocksViewModel? Locks { get; set; }
+
+    /// <summary>What runs once the board is first interactive, in the order added: work that must not hold up the window.</summary>
+    public List<Action> WhenInteractive { get; } = [];
 
     /// <summary>The UI stall heartbeat, once the board is interactive.</summary>
     public UiLagHeartbeat? Heartbeat { get; set; }

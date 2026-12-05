@@ -2,6 +2,13 @@
 
 [Help home](index.md)
 
+## While Theseus starts
+
+A small window with the Theseus name and icon shows at once, with one line saying what Theseus is doing, such as
+"Reading your cards and projects…". It closes when the board is drawn. If starting takes longer than about ten
+seconds, it also says how long it has been waiting on that step. A copy of your data is kept in the background once
+the board is open, so a large data folder never holds the board up.
+
 ## Columns and rows
 
 The board is a grid. **Columns are stages**: how far along a piece of work is. **Rows are areas**: what

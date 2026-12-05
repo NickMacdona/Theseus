@@ -36,6 +36,42 @@ public class DataSnapshotsTests
     }
 
     [Test]
+    public void Take_LeavesOutTheScratchFolder()
+    {
+        Write("board.json", "[1]");
+        Write(@"scratch\builder\src\Login.cs", "code");
+
+        Assert.That(Entries(Snapshots().Take("start-up")!), Is.EqualTo(new[] { "board.json" }));
+    }
+
+    [Test]
+    public void Take_NeverFollowsIntoAGitWorktreeOrRepository_WhereverItIs()
+    {
+        Write("board.json", "[1]");
+        Write(@"holdouts\project\.git\HEAD", "ref: refs/heads/main");
+        Write(@"holdouts\project\scenarios\login.md", "scenario");
+        Write(@"elsewhere\worktree\.git", "gitdir: <repo>/.git/worktrees/worktree");
+        Write(@"elsewhere\worktree\src\Login.cs", "code");
+        Write(@"elsewhere\notes.json", "{}");
+
+        Assert.That(Entries(Snapshots().Take("start-up")!), Is.EquivalentTo(new[] { "board.json", "elsewhere/notes.json" }));
+    }
+
+    [Test]
+    public void Take_PastItsTimeLimit_StopsAndLeavesNoZip()
+    {
+        Write("board.json", "[1]");
+        using CancellationTokenSource expired = new();
+        expired.Cancel();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Snapshots().Take("start-up", expired.Token), Is.Null);
+            Assert.That(Directory.GetFiles(Snapshots().Folder), Is.Empty);
+        });
+    }
+
+    [Test]
     public void Take_ReadsAFileAnotherWriterHoldsOpen()
     {
         Write("locks.json", "[]");
@@ -134,6 +170,13 @@ public class DataSnapshotsTests
     }
 
     private DataSnapshots Snapshots() => new(_data, () => _now);
+
+    private static IReadOnlyList<string> Entries(string zip)
+    {
+        using ZipArchive archive = ZipFile.OpenRead(zip);
+
+        return [.. archive.Entries.Select(entry => entry.FullName)];
+    }
 
     private void Write(string relative, string text)
     {

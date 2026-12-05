@@ -96,7 +96,9 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         Theseus.Model.Projects.StageReportBook stageReports = provider.GetRequiredService<Theseus.Model.Projects.StageReportBook>();
         System.Windows.Threading.Dispatcher dispatcher = startup.Dispatcher;
         Theseus.Model.Launching.ScratchFolders scratch = new Theseus.Model.Launching.ScratchFolders(
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Theseus", "scratch"));
+            Path.TrimEndingDirectorySeparator(startup.DataDirectory) + Theseus.Model.Launching.ScratchFolders.Suffix);
+        Theseus.Model.Worktrees.GitProcess git = new Theseus.Model.Worktrees.GitProcess();
+        Theseus.Infrastructure.Platform.Git.ScratchWorktree scratchWorktrees = new Theseus.Infrastructure.Platform.Git.ScratchWorktree(git, scratch);
 
         if (startup.Launcher is { } launcher)
         {
@@ -104,9 +106,12 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         }
 
         StepChecks checks = new StepChecks(key => snapshots.Current.Card(key)?.Workstream is { } builder ? shell.CheckStepOf(builder) : null,
-            key => dispatcher.Invoke(() => shell.MayCheck(key)), shell.HoldoutFolderOf, shell.CheckRecords,
-            new DispatchedCheckCards(shell.CheckCards, dispatcher), key => snapshots.Current.Card(key)?.Workstream.WorkingDirectory,
-            new ScratchWorktree(new Theseus.Model.Worktrees.GitProcess(), scratch), shell);
+            shell.MayCheck, shell.HoldoutFolderOf, shell.CheckRecords, shell.CheckCards,
+            key => snapshots.Current.Card(key)?.Workstream is { } builder ? scratchWorktrees.SourceOf(builder) : null,
+            scratchWorktrees, shell, new DispatcherWindowThread(dispatcher));
+        Theseus.Infrastructure.Platform.Git.ScratchWorktree insideTheDataFolder = new Theseus.Infrastructure.Platform.Git.ScratchWorktree(git,
+            new Theseus.Model.Launching.ScratchFolders(Path.Combine(startup.DataDirectory, "scratch")));
+        startup.WhenInteractive.Add(() => _ = checks.RemoveEndedScratch(insideTheDataFolder));
         Theseus.Model.Mcp.CheckTools checkTools = new Theseus.Model.Mcp.CheckTools(key => snapshots.Current.Card(key)?.Workstream,
             key => snapshots.Current.Card(key)?.Workstream is { } builder ? shell.CheckStepOf(builder) : null, shell.CheckRecords.Of,
             () => DateTimeOffset.UtcNow);

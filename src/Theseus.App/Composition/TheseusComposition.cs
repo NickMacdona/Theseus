@@ -73,12 +73,15 @@ public sealed class TheseusComposition
     /// <summary>Builds and wires everything, then shows the main window.</summary>
     public void Start()
     {
-        _frame.TakeSnapshot();
+        _frame.RestoreAndSnapshot();
+        _startup.Doing("Preparing the session launcher…");
         _sessions.ClearUpLauncher();
 
         // Not disposed: what it built runs until exit, and StartupState.Stop stops it in its own order.
+        _startup.Doing("Reading your settings…");
         ServiceProvider services = Services().BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         _board.Migrate(services);
+        _startup.Doing("Building the board…");
         _frame.BuildShell(services);
         _links.Wire(services);
         _workstreams.Wire(services);
@@ -91,13 +94,16 @@ public sealed class TheseusComposition
         _settings.WireFolderTrust(services);
         _guards.SayNotice(services);
         _startup.Steps.Mark("services wired", StartupState.StartUp);
+        _startup.Doing("Reading your cards and projects…");
         _frame.FirstDraw(services);
+        _startup.Doing("Finding the sessions that are running…");
         _sessions.WatchRegistry(services);
         _machine.Wire(services);
         _locks.Wire(services);
         _projects.Wire(services);
         _duties.Wire(services);
         _time.WireStandup(services);
+        _startup.Doing("Starting the server sessions talk to…");
         _server.WireHandler(services);
         _runs.Wire(services);
         _time.WireRecording(services);
@@ -106,6 +112,7 @@ public sealed class TheseusComposition
         _sessions.ShowJumpList(services);
         _updates.Wire(services);
         _workstreams.WireCiStatus(services);
+        _startup.Doing("Opening the board…");
         _frame.ShowWindow(services);
     }
 }

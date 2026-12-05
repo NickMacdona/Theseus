@@ -1,13 +1,14 @@
 using System.IO;
 using Theseus.Model.Projects;
 using Theseus.Model.Projects.UseCases;
+using Theseus.Model.Worktrees;
 
 namespace Theseus.App.Services;
 
 /// <summary>
 /// Review and tests on every coding step, run from the MCP server's threads: when a step says it is ready, the next pass
-/// starts; when both halves of a pass are in, the step is told what comes next. The records and the holdout folder are
-/// read here, off the window's thread; only the cards themselves are touched on it.
+/// starts; when both halves of a pass are in, the step is told what comes next. Git runs here, off the window's thread;
+/// the cards and their records are touched on it, queued there so that no thread ever waits for the window.
 /// </summary>
 public sealed class StepChecks
 {
@@ -17,20 +18,23 @@ public sealed class StepChecks
     private readonly StepCheckRecordBook _records;
     private readonly ICheckCards _cards;
     private readonly Func<string, string?> _codeOf;
-    private readonly ScratchWorktree _scratch;
+    private readonly IScratchWorktrees _scratch;
     private readonly ICheckLog _log;
+    private readonly IWindowThread _window;
 
     /// <summary>Creates the checks.</summary>
-    /// <param name="stepOf">A building card's coding step, by key, or null for any other card.</param>
-    /// <param name="mayStart">Whether Theseus may start checks for a card now: nobody holds it or its project.</param>
+    /// <param name="stepOf">A building card's coding step, by key, or null for any other card. Called off the window's thread.</param>
+    /// <param name="mayStart">Whether Theseus may start checks for a card now: nobody holds it or its project. On the window's thread.</param>
     /// <param name="holdoutFolderOf">A building card's project's holdout folder, by the card's key, or empty when it has none.</param>
     /// <param name="records">Every step's check records.</param>
-    /// <param name="cards">The board's Review and Tests cards.</param>
-    /// <param name="codeOf">A building card's working folder, by key, or null when it is not on the board.</param>
+    /// <param name="cards">The board's Review and Tests cards. On the window's thread.</param>
+    /// <param name="codeOf">A building card's own git worktree, by key, or null when it has none.</param>
     /// <param name="scratch">The steps' scratch worktrees, made for each pass's Tests card and removed when the pass is in.</param>
     /// <param name="log">Where what the checks did is said.</param>
+    /// <param name="window">The window's thread.</param>
     public StepChecks(Func<string, CheckStepFacts?> stepOf, Func<string, bool> mayStart, Func<string, string> holdoutFolderOf,
-        StepCheckRecordBook records, ICheckCards cards, Func<string, string?> codeOf, ScratchWorktree scratch, ICheckLog log)
+        StepCheckRecordBook records, ICheckCards cards, Func<string, string?> codeOf, IScratchWorktrees scratch, ICheckLog log,
+        IWindowThread window)
     {
         _log = log;
         _codeOf = codeOf;
@@ -40,14 +44,15 @@ public sealed class StepChecks
         _holdoutFolderOf = holdoutFolderOf;
         _records = records;
         _cards = cards;
+        _window = window;
     }
 
     /// <summary>A building card said its change is ready: the next pass of its review and tests starts, in the background.</summary>
     /// <param name="builder">The building card's key.</param>
     /// <param name="onlyIfNeverChecked">Whether only a step never checked is started, as its report arriving asks.</param>
-    public Task Asked(string builder, bool onlyIfNeverChecked) => Background(builder, () =>
+    public Task Asked(string builder, bool onlyIfNeverChecked) => Background(builder, async () =>
     {
-        if (_stepOf(builder) is not { } step || !_mayStart(builder))
+        if (_stepOf(builder) is not { } step || !await _window.Run(() => _mayStart(builder)))
         {
             return;
         }
@@ -55,42 +60,84 @@ public sealed class StepChecks
         CheckHistory before = _records.Of(step.RecordsFolder).Read();
         bool newPass = !before.IsUnderway && !(onlyIfNeverChecked && before.HasAny);
 
-        if ((newPass || (before.IsUnderway && !_scratch.Exists(builder))) && _codeOf(builder) is { } code && _scratch.Make(builder, code) is { } why)
+        if (newPass || (before.IsUnderway && !_scratch.Exists(builder)))
         {
-            _log.Did(builder, $"its Tests card has no scratch worktree: {why}");
+            MakeScratch(builder);
         }
 
-        string said = new StepCheckStart(_cards, _records.Of).Run(step with { HoldoutFolder = _holdoutFolderOf(builder) }, onlyIfNeverChecked);
+        CheckStepFacts facts = step with { HoldoutFolder = _holdoutFolderOf(builder) };
+        string said = await _window.Run(() => new StepCheckStart(_cards, _records.Of).Run(facts, onlyIfNeverChecked));
         _log.Did(builder, said);
-    });
+    }, removeScratchOnFailure: true);
 
     /// <summary>Both halves of a pass are in: the building card is told to finish, what to fix, or is paused, in the background.</summary>
-    public Task PassFinished(string builder) => Background(builder, () =>
+    public Task PassFinished(string builder) => Background(builder, async () =>
     {
+        _scratch.Remove(builder);
+
         if (_stepOf(builder) is not { } step)
         {
             return;
         }
 
-        if (_codeOf(builder) is { } code)
-        {
-            _scratch.Remove(builder, code);
-        }
-
-        CheckHistory history = new StepCheckEnd(_cards, _records.Of).Run(step);
+        CheckHistory history = await _window.Run(() => new StepCheckEnd(_cards, _records.Of).Run(step));
         _log.Did(builder, $"pass {history.Passes.Count} is in: {history.Summary}");
-    });
+    }, removeScratchOnFailure: false);
 
-    // A session's tool call returns at once; what fails here is logged, since nobody waits for it.
-    private Task Background(string builder, Action work) => Task.Run(() =>
+    /// <summary>
+    /// Removes, in the background, every scratch worktree whose step has no pass under way, and every one in
+    /// <paramref name="retired"/>, a folder no session is given any more.
+    /// </summary>
+    public Task RemoveEndedScratch(IScratchWorktrees retired) => Task.Run(() =>
     {
         try
         {
-            work();
+            retired.RemoveAllBut(_ => false);
+            _scratch.RemoveAllBut(builder => _stepOf(builder) is { } step && _records.Of(step.RecordsFolder).Read().IsUnderway);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _log.Failed("scratch worktrees", exception);
+        }
+    });
+
+    private void MakeScratch(string builder)
+    {
+        string? why = _codeOf(builder) is { } code ? _scratch.Make(builder, code) : "the step has no git worktree of its own to copy";
+
+        if (why is not null)
+        {
+            _log.Did(builder, $"its Tests card has no scratch worktree: {why}");
+        }
+    }
+
+    // A session's tool call returns at once; what fails here is logged, since nobody waits for it.
+    private Task Background(string builder, Func<Task> work, bool removeScratchOnFailure) => Task.Run(async () =>
+    {
+        try
+        {
+            await work();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             _log.Failed(builder, exception);
+
+            if (removeScratchOnFailure)
+            {
+                RemoveScratchQuietly(builder);
+            }
         }
     });
+
+    private void RemoveScratchQuietly(string builder)
+    {
+        try
+        {
+            _scratch.Remove(builder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _log.Failed(builder, exception);
+        }
+    }
 }

@@ -85,6 +85,7 @@ internal sealed class PerformanceMeasures : IDisposable
         new("mcp tool", () => Mcp.Handle("session-1", ToolCall("whoami"), null)),
         new($"lock check x{LockChecksPerRun}", CheckTheLock),
         (_projectsStep ??= new ProjectsStepMeasure(_paths)).Measure("projects step"),
+        new("start-up snapshot", () => new DataSnapshots(_paths.Root).Take("start-up")),
     ];
 
     public void Dispose() => _projectsStep?.Dispose();

@@ -6,7 +6,7 @@ namespace Theseus.Tests.Worktrees;
 /// Real git repositories in a temporary folder, for the worktree tests: a bare origin per repo, and its clone at
 /// <c>&lt;root&gt;\clones\github\owner\&lt;repo&gt;</c> with a commit on main. Git runs with no user hooks or signing.
 /// </summary>
-internal sealed class ScratchRepos : IDisposable
+public sealed class ScratchRepos : IDisposable
 {
     public ScratchRepos()
     {

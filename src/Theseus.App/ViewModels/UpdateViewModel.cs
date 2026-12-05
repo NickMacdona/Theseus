@@ -18,6 +18,7 @@ public sealed class UpdateViewModel : ObservableObject
     private readonly string _downloadDirectory;
     private readonly Action<string> _install;
     private readonly IInstallerSignature _signature;
+    private readonly Func<Task> _prepare;
     private AvailableRelease? _offer;
     private string? _putAside;
     private string _status = string.Empty;
@@ -35,9 +36,11 @@ public sealed class UpdateViewModel : ObservableObject
     /// Checks the installer's signature before it runs. None by default until releases are signed; then
     /// <c>new AuthenticodeSignature(AuthenticodeSignature.TheseusPublisher)</c>.
     /// </param>
+    /// <param name="prepare">What is done before the installer runs, off the window's thread, such as keeping a copy of the data.</param>
     public UpdateViewModel(IReleaseFeed feed, string currentVersion, string downloadDirectory, Action<string> install,
-        IInstallerSignature? signature = null)
+        IInstallerSignature? signature = null, Func<Task>? prepare = null)
     {
+        _prepare = prepare ?? (() => Task.CompletedTask);
         _signature = signature ?? new NoSignatureCheck();
         _feed = feed;
         _currentVersion = currentVersion;
@@ -280,6 +283,8 @@ public sealed class UpdateViewModel : ObservableObject
             string path = await UpdateDownloader.FetchAsync(_feed, release, _downloadDirectory, _signature, download.Token, new Reporter(this));
 
             EndDownload();
+            Status = "Preparing the update: keeping a copy of your data first…";
+            await _prepare();
             Status = "Installing: Windows will ask for permission, then Theseus restarts.";
             _install(path);
         }

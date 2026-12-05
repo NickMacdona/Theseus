@@ -565,6 +565,7 @@ public sealed class BoardViewModel : ObservableObject
         LastPlans = reading;
         int unreadable = reading.Unreadable;
         IReadOnlyList<Workstream> assembled = WorkstreamAssembler.Assemble(reading.Plans, _board.Read());
+        Everything = assembled;
         List<Workstream> workstreams = assembled.Where(workstream => workstream.IsArchived == ShowArchived).ToList();
         _archived = ShowArchived ? [] : [.. assembled.Where(workstream => workstream.IsArchived)];
 
@@ -1600,6 +1601,13 @@ public sealed class BoardViewModel : ObservableObject
     public WorkstreamCardViewModel? Card(string key) =>
         Cards.FirstOrDefault(card => string.Equals(card.Key, key, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Every workstream as last read, archived or not, whatever the board shows.</summary>
+    public IReadOnlyList<Workstream> Everything { get; private set; } = [];
+
+    /// <summary>A workstream as last read, by key, whether or not the board shows its card.</summary>
+    public Workstream? Stored(string key) =>
+        Everything.FirstOrDefault(workstream => string.Equals(workstream.Key, key, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Finds a card by its workstream key, as a project's start, stop and close see it.</summary>
     public CardOnBoard? OnBoard(string key) => Card(key)?.OnBoard;
 
@@ -1622,8 +1630,24 @@ public sealed class BoardViewModel : ObservableObject
             card.Workstream = stamped;
         }
 
-        WorkstreamSidecar updated = _documents.Write(card.Workstream, card.Column, card.JiraKeys, stored, now);
+        Write(sidecars, index, _documents.Write(card.Workstream, card.Column, card.JiraKeys, stored, now));
+        Tags.EnsureColours(card.Workstream.Tags);
+    }
 
+    /// <summary>Saves a workstream the board may not show, such as one just written while the board shows archived cards.</summary>
+    public void Save(Workstream workstream)
+    {
+        ArgumentNullException.ThrowIfNull(workstream);
+
+        List<WorkstreamSidecar> sidecars = _board.Read().ToList();
+        int index = sidecars.FindIndex(s => string.Equals(s.Key, workstream.Key, StringComparison.OrdinalIgnoreCase));
+        Write(sidecars, index, _documents.Write(workstream, workstream.Column, workstream.JiraKeys, index >= 0 ? sidecars[index] : null,
+            DateTimeOffset.UtcNow));
+        Everything = [.. Everything.Where(each => !string.Equals(each.Key, workstream.Key, StringComparison.OrdinalIgnoreCase)), workstream];
+    }
+
+    private void Write(List<WorkstreamSidecar> sidecars, int index, WorkstreamSidecar updated)
+    {
         if (index >= 0)
         {
             sidecars[index] = updated;
@@ -1634,6 +1658,5 @@ public sealed class BoardViewModel : ObservableObject
         }
 
         _board.Write(sidecars);
-        Tags.EnsureColours(card.Workstream.Tags);
     }
 }
