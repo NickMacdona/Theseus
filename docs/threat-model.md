@@ -27,6 +27,7 @@ Theseus.
 | A web page in your browser | Reach the local server by DNS rebinding or a cross-site request | Every request with an `Origin` header is refused: no client of this server is a browser |
 | A lock caller | Read another requester's token from an answer, or ask again in another requester's name | Answers about anyone else's ticket carry a view with no token. A token is only ever returned to the request that created it: asking again with the same names keeps the place but returns no token, because the names are public. The lock script keeps its own token, so a wait run again still finds it |
 | Whoever can change a release | Replace the installer | The installer must match the SHA-256 checksum published with the release, checked before it is handed to the installer service. Otherwise it is refused, and the bar says why |
+| A diagram in a document | Run script, or reach the network, when it is drawn | Edge draws it headless with a new, empty profile, every address unresolvable and every connection sent to a closed port. The page allows only Theseus's own scripts and Mermaid runs in its strict mode, so a diagram's text cannot add script or links; only the picture comes back |
 | A guard's own reason text | Quote "deny" inside an allow, or the other way round | The verdict is read from the hook's `permissionDecision` field. What a guard writes to its error output is logged |
 
 ## What this does not protect against
