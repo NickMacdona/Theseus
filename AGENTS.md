@@ -44,8 +44,9 @@ dotnet test Theseus.slnx
 
 - **The method's coding rules hold here:** [`method/coding-rules.md`](method/coding-rules.md). Names and structure,
   small classes and no partial splits, behaviour with its state, one type per file, explicit types, braces, no
-  regions, a `Program` class, and minimal comments. They are not repeated here. In this repo the build refuses `var`
-  and top-level statements.
+  regions, a `Program` class, and minimal comments. They are not repeated here. In this repo the build refuses `var`,
+  top-level statements and an unbraced control structure, and the Architecture tests refuse a `#region`, a second type
+  in a file, and any class newly split into partial files (`ShellViewModel`'s files are a ratchet that only goes down).
 - **Tests are named as sentences**: `Subject_Behaviour_Qualification`, for example
   `TheFirstReading_HasNoRates_ButCountsProcessesAndMemory`. A test proves one behaviour.
 - **Write the test first** for a bug: a failing test that reproduces it, then the fix.

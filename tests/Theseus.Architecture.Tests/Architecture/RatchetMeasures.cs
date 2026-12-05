@@ -53,6 +53,12 @@ public sealed partial class RatchetMeasures
             .Count(file => Path.GetFileName(file.Path) != "TheseusLog.cs" && TheseusLogCall().IsMatch(file.Code))
             + (shell.Any(file => TheseusLogCall().IsMatch(file.Code)) ? 1 : 0);
         counts["Process.Start calls"] = everything.Sum(file => ProcessStart().Count(file.Code));
+        counts["files of classes split into partials"] = everything
+            .SelectMany(file => PartialType().Matches(file.Code).Select(match => (Type: match.Groups["name"].Value, file.Path)))
+            .Distinct()
+            .GroupBy(declaration => declaration.Type, StringComparer.Ordinal)
+            .Where(type => type.Count() > 1)
+            .Sum(type => type.Count());
         counts["Theseus.Model namespaces in a cycle"] = new NamespaceGraph(source.Core, "Theseus.Model").InCycles().Count;
 
         Counts = counts;
@@ -140,6 +146,9 @@ public sealed partial class RatchetMeasures
 
     [GeneratedRegex(@"\bTheseusLog\.")]
     private static partial Regex TheseusLogCall();
+
+    [GeneratedRegex(@"^(?:(?:public|internal|file|sealed|static|abstract)\s+)*partial\s+(?:class|record|struct|interface)\s+(?<name>\w+)", RegexOptions.Multiline)]
+    private static partial Regex PartialType();
 
     [GeneratedRegex(@"\bProcess\.Start\(")]
     private static partial Regex ProcessStart();
