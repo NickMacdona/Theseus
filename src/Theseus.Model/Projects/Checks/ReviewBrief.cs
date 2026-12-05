@@ -37,7 +37,7 @@ public sealed record ReviewBrief(string Step, string RecordsFolder, string BaseB
         string.Empty,
         "The method's coding rules, which every change keeps:",
         string.Empty,
-        CodingRules.Text(),
+        new CodingRules().Text,
     ]);
 
     private IEnumerable<string> OpenLines()

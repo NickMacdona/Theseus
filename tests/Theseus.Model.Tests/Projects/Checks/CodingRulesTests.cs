@@ -41,7 +41,7 @@ public class CodingRulesTests
     [Test]
     public void TheBuild_ShipsTheRulesFileAsItIsInTheKit()
     {
-        Assert.That(CodingRules.Text(), Is.EqualTo(RulesFile.ReplaceLineEndings().Trim()));
+        Assert.That(new CodingRules().Text, Is.EqualTo(RulesFile.ReplaceLineEndings().Trim()));
     }
 
     [Test]
