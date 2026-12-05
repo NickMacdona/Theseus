@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
-using Theseus.Model.Copying;
+using Theseus.Model.Primitives;
 
 namespace Theseus.App.Controls.Selection;
 
@@ -22,9 +22,7 @@ internal abstract class TextPiece(FrameworkElement element)
     public PlacedText Placed(Visual pane, int start, int end)
     {
         Rect bounds = BoundsIn(pane);
-        string text = CopiedAs.GetText(Element) ?? Text[start..end];
-
-        return new PlacedText(text, bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
+        return new PlacedText(Text[start..end], bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
     }
 
     // A whole line is drawn as its box, and only a part line letter by letter, so selecting a long pane stays quick.

@@ -46,7 +46,7 @@ public class ProjectPaneCopyTests
             foreach (ObjectiveHeadingViewModel objective in phase.Objectives)
             {
                 expected.Add(objective.Heading);
-                expected.AddRange(objective.Criteria.Select(criterion => $"{criterion.TickText}  {criterion.Text}"));
+                expected.AddRange(objective.Criteria.Select(criterion => $"{(criterion.IsTicked ? "[x]" : "[ ]")}  {criterion.Text}"));
             }
         }
 
@@ -78,7 +78,7 @@ public class ProjectPaneCopyTests
 
         string copied = CopyAll(view, "Properties");
         List<string> expected = [properties.Heading, .. properties.Rows.Select(row => $"{row.Label}  {row.Value}")];
-        expected.AddRange(properties.Criteria.Select(criterion => $"{criterion.TickText}  {criterion.Text}"));
+        expected.AddRange(properties.Criteria.Select(criterion => $"{(criterion.IsTicked ? "[x]" : "[ ]")}  {criterion.Text}"));
 
         Assert.Multiple(() =>
         {
@@ -134,7 +134,7 @@ public class ProjectPaneCopyTests
 
         try
         {
-            PaneSelection selection = DocumentSelection.Of((FrameworkElement)control.FindName(pane))!;
+            PaneSelection selection = (PaneSelection)((FrameworkElement)control.FindName(pane)).GetValue(PaneSelection.SelectionProperty);
             selection.SelectAll();
 
             return selection.SelectedText();

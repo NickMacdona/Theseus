@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Theseus.App.Controls.Selection;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.Tests.Selection;
 
@@ -31,18 +32,24 @@ public class PaneSelectionTests
         }
     }
 
+    private static readonly Style CommandStyle = new(typeof(Button));
+
+    // A button in the shared command style, whose words are not copied.
+    private static Button CommandButton(string words) => new() { Content = words, Style = new Style(typeof(Button), CommandStyle) };
+
     private static TextBox Read(string text) => new() { Text = text, IsReadOnly = true, BorderThickness = new Thickness(0), TextWrapping = TextWrapping.Wrap };
 
     private static (Window Window, StackPanel Pane, PaneSelection Selection) Pane(params UIElement[] children)
     {
         StackPanel pane = new() { Background = Brushes.White };
+        pane.Resources["CommandButton"] = CommandStyle;
 
         foreach (UIElement child in children)
         {
             pane.Children.Add(child);
         }
 
-        DocumentSelection.SetIsPane(pane, true);
+        PaneSelection.SetIsPane(pane, true);
         Window window = new()
         {
             Content = pane, Width = 500, SizeToContent = SizeToContent.Height, Left = -30000, Top = 0, ShowActivated = false,
@@ -51,7 +58,7 @@ public class PaneSelectionTests
         window.Show();
         window.UpdateLayout();
 
-        return (window, pane, DocumentSelection.Of(pane)!);
+        return (window, pane, (PaneSelection)pane.GetValue(PaneSelection.SelectionProperty));
     }
 
     private static MouseButtonEventArgs Press(RoutedEvent routed) =>
@@ -105,8 +112,7 @@ public class PaneSelectionTests
     [Test]
     public void ACommandButtonsWords_AndAnEditableBox_AreNotCopied()
     {
-        Button button = new() { Content = "Open report" };
-        CopiedAs.SetIsLeftOut(button, true);
+        Button button = CommandButton("Open report");
         (Window window, _, PaneSelection selection) = Pane(new TextBlock { Text = "Shown" }, button, new TextBox { Text = "typed" });
 
         try
@@ -122,10 +128,9 @@ public class PaneSelectionTests
     }
 
     [Test]
-    public void AnElementsCopiedForm_IsCopied_InPlaceOfWhatItDraws()
+    public void ATickedBoxDrawnInTheIconFont_IsCopiedAsX()
     {
         TextBox tick = Read("\uE73A");
-        CopiedAs.SetText(tick, "[x]");
         (Window window, _, PaneSelection selection) = Pane(tick);
 
         try
@@ -160,6 +165,56 @@ public class PaneSelectionTests
     }
 
     [Test]
+    public void AHeadingsClick_RunsOnTheRelease_NotOnThePress()
+    {
+        int runs = 0;
+        TextBlock title = new() { Text = "Objective 4.16" };
+        Border heading = new() { Child = title, Background = Brushes.Transparent };
+        heading.InputBindings.Add(new MouseBinding(new Command(_ => runs++), new MouseGesture(MouseAction.LeftClick)));
+        (Window window, _, _) = Pane(heading);
+
+        try
+        {
+            // As the input manager does: the press tunnels, then the same press bubbles, handled if the tunnel handled it.
+            MouseButtonEventArgs press = Press(Mouse.PreviewMouseDownEvent);
+            title.RaiseEvent(press);
+            press.RoutedEvent = Mouse.MouseDownEvent;
+            title.RaiseEvent(press);
+            int onThePress = runs;
+            title.RaiseEvent(Press(Mouse.PreviewMouseUpEvent));
+
+            Assert.That((onThePress, runs), Is.EqualTo((0, 1)));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Test]
+    public void AHeadingsClick_DoesNotRun_WhenThePressStartedOnSomethingElse()
+    {
+        int runs = 0;
+        TextBlock title = new() { Text = "Objective 4.16" };
+        Border heading = new() { Child = title, Background = Brushes.Transparent };
+        heading.InputBindings.Add(new MouseBinding(new Command(_ => runs++), new MouseGesture(MouseAction.LeftClick)));
+        TextBlock other = new() { Text = "Elsewhere" };
+        (Window window, _, _) = Pane(other, heading);
+
+        try
+        {
+            other.RaiseEvent(Press(Mouse.PreviewMouseDownEvent));
+            title.RaiseEvent(Press(Mouse.PreviewMouseUpEvent));
+
+            Assert.That(runs, Is.Zero);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Test]
     public void APressOnAButton_IsLeftToTheButton()
     {
         Button button = new() { Content = "Open report" };
@@ -186,8 +241,7 @@ public class PaneSelectionTests
     [Test]
     public void SelectAllAndCopy_AreThePanes_WhenFocusIsOnAButtonInIt()
     {
-        Button button = new() { Content = "Open report" };
-        CopiedAs.SetIsLeftOut(button, true);
+        Button button = CommandButton("Open report");
         (Window window, _, PaneSelection selection) = Pane(new TextBlock { Text = "Shown" }, button);
 
         try
@@ -288,7 +342,7 @@ public class PaneSelectionTests
         }
 
         ScrollViewer scroller = new() { Content = lines, Height = 600 };
-        DocumentSelection.SetIsPane(lines, true);
+        PaneSelection.SetIsPane(lines, true);
         Window window = new()
         {
             Content = scroller, Width = 500, SizeToContent = SizeToContent.Height, Left = -30000, Top = 0, ShowActivated = false,
@@ -299,7 +353,7 @@ public class PaneSelectionTests
 
         try
         {
-            PaneSelection selection = DocumentSelection.Of(lines)!;
+            PaneSelection selection = (PaneSelection)lines.GetValue(PaneSelection.SelectionProperty);
             selection.SelectAll();
             Stopwatch timed = Stopwatch.StartNew();
             selection.SelectAll();

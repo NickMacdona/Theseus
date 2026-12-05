@@ -5,7 +5,7 @@ internal readonly record struct TextSpot(int Line, int Index) : IComparable<Text
 {
     public int CompareTo(TextSpot other) => Line != other.Line ? Line.CompareTo(other.Line) : Index.CompareTo(other.Index);
 
-    public static TextSpot Earlier(TextSpot first, TextSpot second) => first.CompareTo(second) <= 0 ? first : second;
+    public TextSpot EarlierOf(TextSpot other) => CompareTo(other) <= 0 ? this : other;
 
-    public static TextSpot Later(TextSpot first, TextSpot second) => first.CompareTo(second) <= 0 ? second : first;
+    public TextSpot LaterOf(TextSpot other) => CompareTo(other) <= 0 ? other : this;
 }

@@ -371,11 +371,8 @@ public sealed class ProjectPropertiesViewModel : ObservableObject
     /// <summary>Whether a holdout refusal is shown.</summary>
     public bool HasHoldoutError => _holdoutError is not null;
 
-    /// <summary>
-    /// Why a folder cannot be a project's holdout, or null (review of PR 7, finding 9): the guard protects neither a whole
-    /// drive nor a relative path.
-    /// </summary>
-    public static string? WhyNotHoldout(string folder) =>
+    // Why a folder cannot be a project's holdout, or null: the guard protects neither a whole drive nor a relative path.
+    private static string? WhyNotHoldout(string folder) =>
         string.IsNullOrWhiteSpace(folder) || !System.IO.Path.IsPathFullyQualified(folder)
             ? "Choose a full path, such as C:\\src\\Repo-holdout."
             : string.Equals(System.IO.Path.GetPathRoot(folder)?.TrimEnd('\\', '/'), folder.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase)

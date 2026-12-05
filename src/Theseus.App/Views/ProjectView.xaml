@@ -6,7 +6,6 @@
              xmlns:converters="clr-namespace:Theseus.App.Converters"
              xmlns:controls="clr-namespace:Theseus.App.Controls"
              xmlns:selection="clr-namespace:Theseus.App.Controls.Selection"
-             xmlns:behaviors="clr-namespace:Theseus.App.Behaviors"
              xmlns:projects="clr-namespace:Theseus.Model.Projects;assembly=Theseus.Model"
              xmlns:local="clr-namespace:Theseus.App.Views">
     <!--
@@ -370,9 +369,10 @@
                                             Visibility="{Binding HasTag, Converter={StaticResource Visible}}">
                                         <TextBlock Text="{Binding TagText}" FontSize="12" Foreground="{DynamicResource OnKindTextBrush}" />
                                     </Border>
-                                    <Border behaviors:ClickOnRelease.Command="{Binding SelectCommand}" x:Name="PieceHeader" Background="Transparent" Focusable="True" Cursor="Hand"
+                                    <Border x:Name="PieceHeader" Background="Transparent" Focusable="True" Cursor="Hand"
                                             AutomationProperties.Name="{Binding Title}">
                                         <Border.InputBindings>
+                                            <MouseBinding MouseAction="LeftClick" Command="{Binding SelectCommand}" />
                                             <KeyBinding Key="Enter" Command="{Binding SelectCommand}" />
                                             <KeyBinding Key="Space" Command="{Binding SelectCommand}" />
                                         </Border.InputBindings>
@@ -403,7 +403,10 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border behaviors:ClickOnRelease.Command="{Binding SelectCommand}" Background="Transparent" Padding="12,8" Cursor="Hand">
+                        <Border Background="Transparent" Padding="12,8" Cursor="Hand">
+                            <Border.InputBindings>
+                                <MouseBinding MouseAction="LeftClick" Command="{Binding SelectCommand}" />
+                            </Border.InputBindings>
                             <StackPanel>
                                 <TextBlock x:Name="Status" Text="{Binding StatusText}" ToolTip="{Binding StatusToolTip}"
                                            Style="{StaticResource StateForeground}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" />
@@ -437,8 +440,11 @@
                                     <ItemsControl.Resources>
                                         <DataTemplate DataType="{x:Type vm:StageNodeViewModel}">
                                             <!-- 24 high, as a chip in a line of text (WB1 D-1); its mark says the state, not its colour alone (E5). -->
-                                            <Grid behaviors:ClickOnRelease.Command="{Binding SelectCommand}" x:Name="Chip" Height="24" Margin="0,0,4,0" ToolTip="{Binding ToolTip}" Background="Transparent"
+                                            <Grid x:Name="Chip" Height="24" Margin="0,0,4,0" ToolTip="{Binding ToolTip}" Background="Transparent"
                                                   Cursor="Hand" AutomationProperties.Name="{Binding ToolTip}">
+                                                <Grid.InputBindings>
+                                                    <MouseBinding MouseAction="LeftClick" Command="{Binding SelectCommand}" />
+                                                </Grid.InputBindings>
                                                 <Rectangle Style="{StaticResource StripChip}" RadiusX="4" RadiusY="4" StrokeThickness="1" />
                                                 <TextBlock Text="{Binding ChipText}" FontSize="12" TextTrimming="CharacterEllipsis"
                                                            Style="{StaticResource StateForeground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -698,7 +704,7 @@
                         </StackPanel>
                     </DockPanel>
                 </Border>
-                <Border behaviors:ClickOnRelease.Command="{Binding ToggleCommand}" x:Name="RoundHeading" CornerRadius="4" Padding="8,4" Cursor="Hand" Focusable="True"
+                <Border x:Name="RoundHeading" CornerRadius="4" Padding="8,4" Cursor="Hand" Focusable="True"
                         AutomationProperties.Name="{Binding Title}">
                     <Border.Style>
                         <Style TargetType="Border">
@@ -718,6 +724,7 @@
                         </Style>
                     </Border.Style>
                     <Border.InputBindings>
+                        <MouseBinding MouseAction="LeftClick" Command="{Binding ToggleCommand}" />
                         <KeyBinding Key="Enter" Command="{Binding ToggleCommand}" />
                         <KeyBinding Key="Space" Command="{Binding ToggleCommand}" />
                     </Border.InputBindings>
@@ -764,10 +771,11 @@
                                       Grid.IsSharedSizeScope="True" Visibility="{Binding IsMeetOpen, Converter={StaticResource Visible}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:RoundObjectiveViewModel}">
-                                    <Border behaviors:ClickOnRelease.Command="{Binding OpenCommand}" x:Name="ObjectiveChip" CornerRadius="4" BorderThickness="1" Padding="8,4" Margin="0,0,0,2"
+                                    <Border x:Name="ObjectiveChip" CornerRadius="4" BorderThickness="1" Padding="8,4" Margin="0,0,0,2"
                                             ToolTip="{Binding ToolTip}" Cursor="Hand" AutomationProperties.Name="{Binding Text}" Focusable="True"
                                             MouseEnter="OnObjectiveChipEnter" MouseLeave="OnHoverLeave">
                                         <Border.InputBindings>
+                                            <MouseBinding MouseAction="LeftClick" Command="{Binding OpenCommand}" />
                                             <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
                                             <KeyBinding Key="Space" Command="{Binding OpenCommand}" />
                                         </Border.InputBindings>
@@ -853,7 +861,7 @@
         <DataTemplate x:Key="CriterionLine" DataType="{x:Type vm:CriterionViewModel}">
             <DockPanel Margin="0,0,0,4">
                 <TextBox x:Name="Tick" Style="{StaticResource ReadText}" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,0,8,0"
-                         FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16" Text="{Binding TickGlyph, Mode=OneWay}" selection:CopiedAs.Text="{Binding TickText}"
+                         FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16" Text="{Binding TickGlyph, Mode=OneWay}"
                          ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding AccessibleName}"
                          AutomationProperties.HelpText="{Binding ToolTip}" />
                 <StackPanel VerticalAlignment="Center">
@@ -939,7 +947,7 @@
                         <controls:StateBar x:Name="ObjectiveBar" DockPanel.Dock="Left" Mark="{Binding BarMark}" Margin="0,4,4,4" />
                         <Button x:Name="ObjectiveChevron" DockPanel.Dock="Left" Style="{StaticResource HeadingChevron}" Content="{Binding Chevron}"
                                 Command="{Binding ToggleCommand}" ToolTip="{Binding ChevronToolTip}" AutomationProperties.Name="{Binding ChevronToolTip}" />
-                        <Border behaviors:ClickOnRelease.Command="{Binding SelectCommand}" x:Name="ObjectiveHeader" Focusable="True" Padding="0,0,4,0" CornerRadius="4"
+                        <Border x:Name="ObjectiveHeader" Focusable="True" Padding="0,0,4,0" CornerRadius="4"
                                 AutomationProperties.Name="{Binding Title}">
                             <Border.Style>
                                 <Style TargetType="Border">
@@ -952,6 +960,7 @@
                                 </Style>
                             </Border.Style>
                             <Border.InputBindings>
+                                <MouseBinding MouseAction="LeftClick" Command="{Binding SelectCommand}" />
                                 <KeyBinding Key="Enter" Command="{Binding SelectCommand}" />
                                 <KeyBinding Key="Space" Command="{Binding SelectCommand}" />
                             </Border.InputBindings>
@@ -1051,9 +1060,10 @@
                         <controls:StateBar x:Name="PhaseBar" DockPanel.Dock="Left" Mark="{Binding BarMark}" Margin="0,4,4,4" />
                         <Button x:Name="PhaseChevron" DockPanel.Dock="Left" Style="{StaticResource HeadingChevron}" Content="{Binding Chevron}"
                                 Command="{Binding ToggleCommand}" ToolTip="{Binding ChevronToolTip}" AutomationProperties.Name="{Binding ChevronToolTip}" />
-                        <Border behaviors:ClickOnRelease.Command="{Binding SelectCommand}" x:Name="PhaseHeader" Background="Transparent" Focusable="True" Padding="0,0,4,0"
+                        <Border x:Name="PhaseHeader" Background="Transparent" Focusable="True" Padding="0,0,4,0"
                                 AutomationProperties.Name="{Binding Title}">
                             <Border.InputBindings>
+                                <MouseBinding MouseAction="LeftClick" Command="{Binding SelectCommand}" />
                                 <KeyBinding Key="Enter" Command="{Binding SelectCommand}" />
                                 <KeyBinding Key="Space" Command="{Binding SelectCommand}" />
                             </Border.InputBindings>
@@ -1123,7 +1133,7 @@
         <Border x:Name="Where" DockPanel.Dock="Top" BorderThickness="0,0,0,1"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
             <ScrollViewer x:Name="WhereScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-            <StackPanel x:Name="WherePane" selection:DocumentSelection.IsPane="True" Background="Transparent" Margin="24,16">
+            <StackPanel x:Name="WherePane" selection:PaneSelection.IsPane="True" Background="Transparent" Margin="24,16">
                 <WrapPanel>
                     <controls:StackedCardMark x:Name="SummaryMark" Style="{StaticResource ProjectMark}" Margin="0,0,12,0" />
                     <TextBlock x:Name="ProjectTitle" Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"
@@ -1338,7 +1348,7 @@
             </Grid.ColumnDefinitions>
 
             <ScrollViewer x:Name="Flow" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False">
-                <Border x:Name="FlowFrame" selection:DocumentSelection.IsPane="True" Background="Transparent" Padding="24" VerticalAlignment="Top" MaxWidth="{Binding ViewportWidth, ElementName=Flow}">
+                <Border x:Name="FlowFrame" selection:PaneSelection.IsPane="True" Background="Transparent" Padding="24" VerticalAlignment="Top" MaxWidth="{Binding ViewportWidth, ElementName=Flow}">
                     <StackPanel>
                         <!-- While "waiting on you" filters, the waits on no piece of work show here, so the chip's count is what
                              the filter shows, in either lens (git-22 for Nigel, 2026-11-24). -->
@@ -1414,7 +1424,7 @@
                             Style="{StaticResource ToolIcon}" FontSize="16"
                             Visibility="{Binding IsOverlayOpen, Converter={StaticResource Visible}}" />
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                        <StackPanel x:Name="Properties" selection:DocumentSelection.IsPane="True" Background="Transparent" Margin="16" DataContext="{Binding Properties}">
+                        <StackPanel x:Name="Properties" selection:PaneSelection.IsPane="True" Background="Transparent" Margin="16" DataContext="{Binding Properties}">
                             <TextBlock x:Name="PropertiesHeading" Text="{Binding Heading}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                                        Margin="0,0,0,4" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                             <TextBox Style="{StaticResource ReadText}" x:Name="PropertiesHint" Text="{Binding Hint, Mode=OneWay}" FontSize="14" TextWrapping="Wrap"

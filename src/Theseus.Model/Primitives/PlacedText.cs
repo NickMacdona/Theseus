@@ -1,4 +1,4 @@
-namespace Theseus.Model.Copying;
+namespace Theseus.Model.Primitives;
 
 /// <summary>Text as a pane shows it, with the box it is drawn in, in the pane's own units.</summary>
 /// <param name="Text">The text, as it is copied.</param>

@@ -14,8 +14,7 @@ public static class LooseXaml
     public static ResourceDictionary Dictionary(params string[] path)
     {
         string text = File.ReadAllText(SourceFile(path))
-            .Replace("\"clr-namespace:Theseus.App.Controls\"", "\"clr-namespace:Theseus.App.Controls;assembly=Theseus\"", StringComparison.Ordinal)
-            .Replace("\"clr-namespace:Theseus.App.Controls.Selection\"", "\"clr-namespace:Theseus.App.Controls.Selection;assembly=Theseus\"", StringComparison.Ordinal);
+            .Replace("\"clr-namespace:Theseus.App.Controls\"", "\"clr-namespace:Theseus.App.Controls;assembly=Theseus\"", StringComparison.Ordinal);
 
         return (ResourceDictionary)XamlReader.Parse(text);
     }
