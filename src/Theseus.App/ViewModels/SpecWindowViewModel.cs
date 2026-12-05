@@ -19,6 +19,7 @@ public sealed class SpecWindowViewModel : ObservableObject
     private string _note = string.Empty;
     private string? _rejectedVersion;
     private SpecAtGate _shown;
+    private string _diagramsNotDrawing = string.Empty;
     private bool _isSource;
     private string _notice = string.Empty;
     private string _search = string.Empty;
@@ -106,7 +107,21 @@ public sealed class SpecWindowViewModel : ObservableObject
     }
 
     /// <summary>The line at the foot while Accept waits for the end to be read; empty otherwise.</summary>
-    public string FootLine => CanAccept && !_hasReadToEnd ? "Scroll to the end to accept" : string.Empty;
+    public string FootLine => string.Join(". ", new[] { DiagramsNotDrawing, CanAccept && !_hasReadToEnd ? "Scroll to the end to accept" : string.Empty }
+        .Where(part => part.Length > 0));
+
+    /// <summary>Which of the spec's diagrams do not draw, as the window found them; empty when every one draws. Accept stays open.</summary>
+    public string DiagramsNotDrawing
+    {
+        get => _diagramsNotDrawing;
+        set
+        {
+            if (Set(ref _diagramsNotDrawing, value ?? string.Empty))
+            {
+                Raise(nameof(FootLine));
+            }
+        }
+    }
 
     /// <summary>Whether Accept spec… can run for the version on screen.</summary>
     public bool CanAccept => WhyNot is null;

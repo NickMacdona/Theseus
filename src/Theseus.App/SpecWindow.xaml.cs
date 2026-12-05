@@ -148,7 +148,28 @@ public partial class SpecWindow : Window
         _previewFrom = null;
         Title = _model.Title;
         SourceView.Text = _model.Text;
-        PreviewView.Document = MarkdownRenderer.Render(MarkdownParser.Blocks(_model.Text));
+        FlowDocument document = MarkdownRenderer.Render(MarkdownParser.Blocks(_model.Text));
+        List<DiagramView> diagrams = [.. document.Blocks.OfType<BlockUIContainer>().Select(container => container.Child).OfType<DiagramView>()];
+        _model.DiagramsNotDrawing = string.Empty;
+
+        foreach (DiagramView diagram in diagrams)
+        {
+            diagram.Resolved += (_, _) => _model.DiagramsNotDrawing = NotDrawing(diagrams);
+        }
+
+        PreviewView.Document = document;
+    }
+
+    private static string NotDrawing(List<DiagramView> diagrams)
+    {
+        List<int> lines = [.. diagrams.Where(diagram => diagram.Problem is not null).Select(diagram => diagram.Line)];
+
+        return lines.Count switch
+        {
+            0 => string.Empty,
+            1 => $"The diagram at line {lines[0]} does not draw",
+            _ => $"The diagrams at lines {string.Join(", ", lines)} do not draw",
+        };
     }
 
     private void ShowMode()

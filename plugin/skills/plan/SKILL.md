@@ -21,7 +21,8 @@ project file's Decisions table has the owner's explicit acceptance of this versi
   reads, order, locks held) and how the new path keeps each;
 - any criterion a live check cannot reach, named, so review knows where to look;
 - the diagrams the method's rule "Draw what prose explains poorly" asks for: the main flow, the design's parts and
-  the key interaction, each introduced by a sentence saying what it shows.
+  the key interaction, each introduced by a sentence saying what it shows. Check they draw with
+  `node "${CLAUDE_PLUGIN_ROOT}/plugin/scripts/diagrams.js" <file>` and fix any it names.
 
 **Gate:** evidence, inside a project. It passes when plan.md exists and the implement stage has been reached, and it
 does not block. Go on to `/agentic-factory:implement`.

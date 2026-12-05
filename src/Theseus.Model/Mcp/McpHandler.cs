@@ -6,6 +6,7 @@ using Theseus.Model.Attention;
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using Theseus.Model.Locks;
+using Theseus.Model.Markdown;
 using Theseus.Model.Projects;
 using Theseus.Model.Proposals;
 
@@ -231,6 +232,9 @@ public sealed partial class McpHandler
     /// 410 run, 0 failed", or null when it has none.
     /// </summary>
     public Func<string, string?>? ChecksSummaryOf { get; set; }
+
+    /// <summary>The diagrams in the document at a path that do not draw; null checks none.</summary>
+    public Func<string, Task<IReadOnlyList<DiagramFault>>>? DiagramFaultsOf { get; set; }
 
     /// <summary>Told the key of a card that has just reported back, on the server's thread; null for no one.</summary>
     public Action<string>? Reported { get; set; }
@@ -1276,7 +1280,31 @@ public sealed partial class McpHandler
 
         return Result($"Report recorded for {to}. The link shows Reported on the board and is not satisfied until it is accepted: "
                       + "by the user on the board, or, for a report between an objective's steps in a project, by Theseus once this "
-                      + "step's checks agree. Tell the user in this tab that it is recorded and who accepts it.");
+                      + "step's checks agree. Tell the user in this tab that it is recorded and who accepts it." + DiagramsNotDrawing(document));
+    }
+
+    // Blocking is safe here: the server answers on its own threads, and the drawing never needs the window's thread.
+    private string DiagramsNotDrawing(string document)
+    {
+        if (document.Length == 0 || DiagramFaultsOf is not { } faultsOf)
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            IReadOnlyList<DiagramFault> faults = faultsOf(document).GetAwaiter().GetResult();
+
+            return faults.Count == 0
+                ? string.Empty
+                : $" {string.Join(" ", faults.Select(fault => fault.Sentence))} Fix the document and report again: the user sees "
+                  + "code where the diagram should be, and Theseus does not accept a report between an objective's steps while a "
+                  + "diagram in it does not draw.";
+        }
+        catch (DiagramDrawingUnavailableException unavailable)
+        {
+            return $" Its diagrams were not checked: {unavailable.Message}";
+        }
     }
 
     private JsonObject StandupNote(McpSession session, JsonObject arguments)

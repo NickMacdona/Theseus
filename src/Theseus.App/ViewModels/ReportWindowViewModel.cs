@@ -21,6 +21,7 @@ public sealed class ReportWindowViewModel : ObservableObject
     private string _reason = string.Empty;
     private string _notice = string.Empty;
     private bool _namesNoCriteria;
+    private int _diagramsWaiting;
 
     /// <summary>Creates the window's model.</summary>
     /// <param name="report">The report.</param>
@@ -92,18 +93,37 @@ public sealed class ReportWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// How many of the report's diagrams are not yet drawn or shown as code. While any are, its end does not count as
+    /// reached, since a drawn diagram moves the end.
+    /// </summary>
+    public int DiagramsWaiting
+    {
+        get => _diagramsWaiting;
+        set
+        {
+            if (Set(ref _diagramsWaiting, Math.Max(0, value)))
+            {
+                Raise(nameof(FootLine));
+                Raise(nameof(CanAccept));
+            }
+        }
+    }
+
     /// <summary>Whether Accept and Send back are offered: the user decides this report, and has not yet.</summary>
     public bool CanDecide => Report.IsDecidedHere && !_isDecided;
 
     /// <summary>Whether Accept can be pressed: offered, read to the end, and not sending it back.</summary>
-    public bool CanAccept => CanDecide && _isLoaded && _hasReadToEnd && !_isSendingBack;
+    public bool CanAccept => CanDecide && _isLoaded && _hasReadToEnd && _diagramsWaiting == 0 && !_isSendingBack;
 
     /// <summary>The line at the foot: why Accept waits, or who decides this report.</summary>
     public string FootLine => !Report.IsDecidedHere
         ? Report.Gate!
-        : _isDecided || _hasReadToEnd
+        : _isDecided || (_hasReadToEnd && _diagramsWaiting == 0)
             ? string.Empty
-            : "Scroll to the end to accept";
+            : _diagramsWaiting > 0
+                ? "Accept waits for the diagrams to draw"
+                : "Scroll to the end to accept";
 
     /// <summary>Whether the reason box shows.</summary>
     public bool IsSendingBack
