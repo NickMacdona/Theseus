@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using Theseus.App;
 using Theseus.App.Controls.Selection;
 using Theseus.App.ViewModels;
 using Theseus.App.Views;
@@ -95,6 +96,36 @@ public class ProjectPaneCopyTests
         string copied = CopyAll(view, "WherePane");
 
         Assert.That(InOrder(copied, [view.Title, view.Sentence]), Is.True, copied);
+    }
+
+    [Test]
+    public void TheProjectPropertiesWindow_CopiesItsLabels_ButNotTheTitleBeingEdited()
+    {
+        ProjectPropertiesWindow window = new(new ProjectPropertiesViewModel("theseus", "Theseus bootstrap", "#5E4BB0", "project.md"))
+        {
+            Left = -30000, ShowActivated = false, ShowInTaskbar = false,
+        };
+        window.Show();
+        window.UpdateLayout();
+
+        try
+        {
+            TabItem general = (TabItem)window.FindName("GeneralTab");
+            StackPanel pane = (StackPanel)((ScrollViewer)general.Content).Content;
+            PaneSelection selection = (PaneSelection)pane.GetValue(PaneSelection.SelectionProperty);
+            selection.SelectAll();
+            string copied = selection.SelectedText();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(copied, Does.StartWith("Title").And.Contain("Colour"));
+                Assert.That(copied, Does.Not.Contain("Theseus bootstrap"), "the title is in a box he types in, which keeps its own selection");
+            });
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
