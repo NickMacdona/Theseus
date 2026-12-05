@@ -189,12 +189,26 @@ hidden: the window is too narrow**. Selecting something then opens Properties ov
 **×** or Esc, and what you selected stays selected. Make the window wider and the pane comes back beside the boxes, at
 the width you left it.
 
+## Selecting and copying text
+
+The page's text is selected as in a document. Press on any text, or beside it, and drag: the selection runs from that
+letter to the one under the pointer, across headings, criteria, chips and lines. Shift+click extends it, and a click
+clears it. A drag never presses a button, link or heading it starts on or passes over; a heading is selected or folded
+only by a click.
+
+The page has three parts for this: the summary at the top, the boxes or objectives, and the Properties pane. Click in a
+part, then press **Ctrl+A** to select all of it and **Ctrl+C** to copy it. Right-click text for **Copy** and **Select
+all**. The copy is plain text in reading order: text on one row is joined by two spaces, a gap between blocks is a blank
+line, indented text stays indented, and a criterion's box is `[x]` or `[ ]`. Icons and the words on command buttons are
+left out. Text folded away is not copied. Each tab of **Project properties** is selected and copied the same way.
+
 ## Keys
 
 | Keys | Does |
 |---|---|
 | Alt+Left | Back to the board |
-| Esc | Closes Properties when it is open over the view; otherwise clears the selection |
+| Esc | Clears selected text; otherwise closes Properties when it is open over the view; otherwise clears the selection |
+| Ctrl+A, Ctrl+C | Select all of the part last clicked, and copy it |
 | Tab | Moves through the chevrons, names, headings, stages and buttons in reading order |
 | Enter or Space on a name or heading | Selects that piece of work or heading |
 | Shift+F10, or the Menu key | A stage's or a heading's menu |

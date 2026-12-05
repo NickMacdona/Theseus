@@ -234,7 +234,7 @@ public sealed class PaneSelection
         }
     }
 
-    private IEnumerable<(TextPiece Line, int Start, int End)> Parts()
+    private IEnumerable<(int Index, TextPiece Line, int Start, int End)> Parts()
     {
         if (!HasSelection)
         {
@@ -251,7 +251,7 @@ public sealed class PaneSelection
 
             if (end > start)
             {
-                yield return (_lines[line], start, end);
+                yield return (line, _lines[line], start, end);
             }
         }
     }
@@ -301,7 +301,7 @@ public sealed class PaneSelection
         }
 
         Rect shown = Shown();
-        _highlight.Show([.. Parts().Where(part => _bounds[_lines.IndexOf(part.Line)].IntersectsWith(shown))
+        _highlight.Show([.. Parts().Where(part => _bounds[part.Index].IntersectsWith(shown))
             .SelectMany(part => part.Line.DrawnIn(_pane, part.Start, part.End))]);
     }
 
