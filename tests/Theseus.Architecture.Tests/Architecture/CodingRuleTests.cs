@@ -21,7 +21,7 @@ public sealed partial class CodingRuleTests
     public void EveryFile_DeclaresOneTopLevelType()
     {
         List<string> crowded = EveryFile
-            .Select(file => (file.RelativePath, Types: TopLevelType().Count(file.Code)))
+            .Select(file => (file.RelativePath, Types: TopLevelTypes(file.Code)))
             .Where(file => file.Types > 1)
             .Select(file => $"{file.RelativePath} declares {file.Types} types")
             .ToList();
@@ -30,19 +30,36 @@ public sealed partial class CodingRuleTests
     }
 
     [Test]
-    public void TheTopLevelTypeCount_FindsEachKindOfDeclaration()
+    public void TheTopLevelTypeCount_FindsEachKindOfDeclaration_AndNoNestedOne()
     {
         string code = string.Join("\n",
             "public sealed class A", "{", "    private sealed class Nested { }", "}",
             "internal record B(int Value);", "public interface IC { }", "public enum D { One }", "file static class E { }",
-            "public readonly record struct F(int Value);", "public delegate void G();");
+            "public readonly record struct F(int Value);", "public delegate void G();", "[Serializable] public class H { }");
 
-        Assert.That(TopLevelType().Count(code), Is.EqualTo(7));
+        Assert.That(TopLevelTypes(code), Is.EqualTo(8));
+    }
+
+    [Test]
+    public void TheTopLevelTypeCount_FindsTypesInABlockNamespace()
+    {
+        string code = string.Join("\n",
+            "namespace Sample", "{", "    public sealed class A", "    {", "        private sealed class Nested { }", "    }", "",
+            "    public sealed class B { }", "}");
+
+        Assert.That(TopLevelTypes(code), Is.EqualTo(2));
+    }
+
+    private static int TopLevelTypes(string code)
+    {
+        List<int> indents = TypeDeclaration().Matches(code).Select(match => match.Groups["indent"].Length).ToList();
+
+        return indents.Count == 0 ? 0 : indents.Count(indent => indent == indents.Min());
     }
 
     [GeneratedRegex(@"^[ \t]*#\s*region\b", RegexOptions.Multiline)]
     private static partial Regex Region();
 
-    [GeneratedRegex(@"^(?:(?:public|internal|file|sealed|static|abstract|readonly|partial|ref|unsafe)\s+)*(?:class|record|struct|interface|enum|delegate)\s", RegexOptions.Multiline)]
-    private static partial Regex TopLevelType();
+    [GeneratedRegex(@"^(?<indent>[ \t]*)(?:\[[^\]\r\n]*\][ \t]*)*(?:(?:public|internal|protected|private|file|sealed|static|abstract|readonly|partial|ref|unsafe|new)\s+)*(?:class|record|struct|interface|enum|delegate)\s", RegexOptions.Multiline)]
+    private static partial Regex TypeDeclaration();
 }
