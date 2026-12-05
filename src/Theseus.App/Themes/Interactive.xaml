@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:controls="clr-namespace:Theseus.App.Controls">
+                    xmlns:controls="clr-namespace:Theseus.App.Controls"
+                    xmlns:selection="clr-namespace:Theseus.App.Controls.Selection">
     <!--
         How everything clickable answers the pointer and the keyboard (1.1e AC 6b; Nigel, 2026-11-21: "buttons and links
         give feedback as the user mouses over them"), defined once so every window has it. Theme brushes are
@@ -110,6 +111,7 @@
         enabled face read as the same button, dimmer.
     -->
     <Style x:Key="CommandButton" TargetType="Button">
+        <Setter Property="selection:CopiedAs.IsLeftOut" Value="True" />
         <Setter Property="Padding" Value="12,4" />
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="MinWidth" Value="32" />
@@ -235,6 +237,7 @@
         with a badge, so it never reaches a label. At least 32 square (W38).
     -->
     <Style x:Key="ToolButton" TargetType="ButtonBase">
+        <Setter Property="selection:CopiedAs.IsLeftOut" Value="True" />
         <Setter Property="MinWidth" Value="32" />
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="Margin" Value="0" />
@@ -318,6 +321,7 @@
 
     <!-- The main toolbar's icon button: 20 is the glyph size for a bar (W22, G41). -->
     <Style x:Key="ToolIcon" TargetType="Button">
+        <Setter Property="selection:CopiedAs.IsLeftOut" Value="True" />
         <Setter Property="Template" Value="{StaticResource ToolIconTemplate}" />
         <Setter Property="FontFamily" Value="{DynamicResource SymbolThemeFontFamily}" />
         <Setter Property="controls:IconButtonMenu.UsesTextFont" Value="True" />

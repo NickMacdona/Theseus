@@ -13,6 +13,9 @@ public sealed record CriterionViewModel(string Text, bool IsTicked)
     /// <summary>The criterion's box as the file has it, in the icon font: E73A ticked, E739 not (baseline W25).</summary>
     public string TickGlyph => IsTicked ? "" : "";
 
+    /// <summary>The criterion's box as text, for a copy: <c>[x]</c> ticked, <c>[ ]</c> not.</summary>
+    public string TickText => IsTicked ? "[x]" : "[ ]";
+
     /// <summary>On whom an unticked criterion waits, from its Waiting line: "Waiting for you: …"; empty otherwise (item 6).</summary>
     public string Waiting { get; init; } = string.Empty;
 

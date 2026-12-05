@@ -7,8 +7,9 @@ namespace Theseus.Tests.Conventions;
 
 /// <summary>
 /// Every banner's text can be selected and copied: each banner is marked, draws its text with the
-/// shared SelectableText style and has a Copy button that puts its whole text on the clipboard. The markup tests are a
-/// ratchet: a banner added later without the style or the button fails here.
+/// shared SelectableText style and has a Copy button that puts its whole text on the clipboard, unless it sits in the
+/// project page, whose panes select and copy all their text. The markup tests are a ratchet: a banner added later without
+/// the style or the button fails here.
 /// </summary>
 [TestFixture]
 [Apartment(ApartmentState.STA)]
@@ -23,6 +24,7 @@ public class BannerTests
     // The dialogs take it as their other styles, dynamically, so a test that builds one without the app's resources still can.
     private const string SelectableStyleInADialog = "{DynamicResource SelectableText}";
     private const string CopyStyle = "{StaticResource BannerCopyButton}";
+    private const string ProjectPage = "Views/ProjectView.xaml";
 
     /// <summary>Every banner, information bar and notice strip in the app, as REPORT.md lists them.</summary>
     private static readonly (string File, string Name)[] KnownBanners =
@@ -129,8 +131,8 @@ public class BannerTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(banner.Descendants(Presentation + "Button").Count(button => (string?)button.Attribute("Style") == CopyStyle), Is.EqualTo(1),
-                    $"{file} {name}: one Copy button");
+                Assert.That(banner.Descendants(Presentation + "Button").Count(button => (string?)button.Attribute("Style") == CopyStyle),
+                    Is.EqualTo(file == ProjectPage ? 0 : 1), $"{file} {name}: one Copy button, or none in the project page");
                 Assert.That(outsideButtons.Where(element => element.Name == Presentation + "TextBlock" && !IsLabel(element)), Is.Empty,
                     $"{file} {name}: its text is in SelectableText boxes, not TextBlocks");
                 Assert.That(outsideButtons.Where(element => element.Name == Presentation + "TextBox")

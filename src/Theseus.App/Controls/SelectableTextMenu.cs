@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Theseus.App.Controls.Selection;
 
 namespace Theseus.App.Controls;
 
@@ -31,6 +32,20 @@ public static class SelectableTextMenu
         },
     };
 
+    // In a pane, Copy and Select all are the pane's, since a press there selects across the pane, not inside one box.
+    private static void OnMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is TextBox { ContextMenu: { } menu } box)
+        {
+            IInputElement target = DocumentSelection.PaneAround(box) ?? box;
+
+            foreach (MenuItem item in menu.Items.OfType<MenuItem>())
+            {
+                item.CommandTarget = target;
+            }
+        }
+    }
+
     private static void OnIsOfferedChanged(DependencyObject element, DependencyPropertyChangedEventArgs change)
     {
         if (element is not TextBox box)
@@ -40,10 +55,12 @@ public static class SelectableTextMenu
 
         box.ContextMenu = change.NewValue is true ? For(box) : null;
         box.RemoveHandler(UIElement.MouseDownEvent, (MouseButtonEventHandler)OnPress);
+        box.ContextMenuOpening -= OnMenuOpening;
 
         if (change.NewValue is true)
         {
             box.AddHandler(UIElement.MouseDownEvent, (MouseButtonEventHandler)OnPress, handledEventsToo: true);
+            box.ContextMenuOpening += OnMenuOpening;
         }
     }
 
