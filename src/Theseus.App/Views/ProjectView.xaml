@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:Theseus.App.ViewModels"
              xmlns:converters="clr-namespace:Theseus.App.Converters"
              xmlns:controls="clr-namespace:Theseus.App.Controls"
+             xmlns:selection="clr-namespace:Theseus.App.Controls.Selection"
              xmlns:projects="clr-namespace:Theseus.Model.Projects;assembly=Theseus.Model"
              xmlns:local="clr-namespace:Theseus.App.Views">
     <!--
@@ -695,7 +696,6 @@
                         BorderBrush="{DynamicResource ChangeBrush}" Background="{DynamicResource ChangeSoftBrush}"
                         Visibility="{Binding HasBanner, Converter={StaticResource Visible}}">
                     <DockPanel>
-                        <Button x:Name="CopyBanner" DockPanel.Dock="Right" Style="{StaticResource BannerCopyButton}" Margin="12,0,0,0" VerticalAlignment="Top" />
                         <StackPanel>
                             <TextBox x:Name="BannerText" Text="{Binding Banner, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="14" FontWeight="SemiBold"
                                      Foreground="{DynamicResource ChangeBrush}" />
@@ -1008,7 +1008,6 @@
                                 <Border x:Name="ObjectiveWarningsBlock" controls:Banner.IsBanner="True" Margin="0,4,0,0"
                                         Visibility="{Binding HasWarnings, Converter={StaticResource Visible}}">
                                     <DockPanel>
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource BannerCopyButton}" Margin="8,0,0,0" VerticalAlignment="Top" FontSize="12" />
                                         <ItemsControl x:Name="ObjectiveWarnings" ItemsSource="{Binding Warnings}" ItemContainerStyle="{StaticResource ItemNamedBySelf}" Focusable="False"
                                                       AutomationProperties.Name="Where project.md and the work disagree">
                                             <ItemsControl.ItemTemplate>
@@ -1083,7 +1082,6 @@
                                 <Border x:Name="PhaseWarningsBlock" controls:Banner.IsBanner="True" Margin="0,4,0,0"
                                         Visibility="{Binding HasWarnings, Converter={StaticResource Visible}}">
                                     <DockPanel>
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource BannerCopyButton}" Margin="8,0,0,0" VerticalAlignment="Top" FontSize="12" />
                                         <ItemsControl x:Name="PhaseWarnings" ItemsSource="{Binding Warnings}" ItemContainerStyle="{StaticResource ItemNamedBySelf}" Focusable="False"
                                                       AutomationProperties.Name="Where project.md and the work disagree">
                                             <ItemsControl.ItemTemplate>
@@ -1135,7 +1133,7 @@
         <Border x:Name="Where" DockPanel.Dock="Top" BorderThickness="0,0,0,1"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
             <ScrollViewer x:Name="WhereScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-            <StackPanel Margin="24,16">
+            <StackPanel x:Name="WherePane" selection:PaneSelection.IsPane="True" Background="Transparent" Margin="24,16">
                 <WrapPanel>
                     <controls:StackedCardMark x:Name="SummaryMark" Style="{StaticResource ProjectMark}" Margin="0,0,12,0" />
                     <TextBlock x:Name="ProjectTitle" Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"
@@ -1172,7 +1170,6 @@
                                 AutomationProperties.AcceleratorKey="Ctrl+Z" ToolTip="Undo the clear-up (Ctrl+Z).">
                             <AccessText Text="_Undo" />
                         </Button>
-                        <Button x:Name="CopyClearUp" Style="{StaticResource BannerCopyButton}" Margin="8,0,0,0" />
                         <Button x:Name="DismissClearUp" Command="{Binding DismissClearUpCommand}" Style="{StaticResource CommandButton}"
                                 Margin="8,0,0,0" AutomationProperties.Name="Dismiss"
                                 AutomationProperties.HelpText="Dismiss the clear-up notice; it can no longer be undone.">
@@ -1351,7 +1348,7 @@
             </Grid.ColumnDefinitions>
 
             <ScrollViewer x:Name="Flow" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False">
-                <Border x:Name="FlowFrame" Padding="24" VerticalAlignment="Top" MaxWidth="{Binding ViewportWidth, ElementName=Flow}">
+                <Border x:Name="FlowFrame" selection:PaneSelection.IsPane="True" Background="Transparent" Padding="24" VerticalAlignment="Top" MaxWidth="{Binding ViewportWidth, ElementName=Flow}">
                     <StackPanel>
                         <!-- While "waiting on you" filters, the waits on no piece of work show here, so the chip's count is what
                              the filter shows, in either lens (git-22 for Nigel, 2026-11-24). -->
@@ -1427,7 +1424,7 @@
                             Style="{StaticResource ToolIcon}" FontSize="16"
                             Visibility="{Binding IsOverlayOpen, Converter={StaticResource Visible}}" />
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                        <StackPanel x:Name="Properties" Margin="16" DataContext="{Binding Properties}">
+                        <StackPanel x:Name="Properties" selection:PaneSelection.IsPane="True" Background="Transparent" Margin="16" DataContext="{Binding Properties}">
                             <TextBlock x:Name="PropertiesHeading" Text="{Binding Heading}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                                        Margin="0,0,0,4" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                             <TextBox Style="{StaticResource ReadText}" x:Name="PropertiesHint" Text="{Binding Hint, Mode=OneWay}" FontSize="14" TextWrapping="Wrap"
