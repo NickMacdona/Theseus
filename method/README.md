@@ -103,6 +103,13 @@ Ad hoc work can be promoted to a project. Its handoff becomes the project's firs
   `[yyyy-MM-dd HH:mm:ss.fff] [<Level>] <<context>> <message>`, the level a full word (`Information`, `Warning`, `Error`).
 - **A live process is not a healthy build.** Watch the build's own log for its failure signatures, and report a step
   whose log has not grown for 90 seconds as a likely stall.
+- **Draw what prose explains poorly.** A spec, plan, brief, research note or report includes a Mermaid diagram of
+  each of these it describes: the main flow (a flowchart or state diagram), the design (its parts and what calls
+  what) and the key interaction across sessions, systems or people (a sequence diagram). Not one per paragraph, and
+  never a diagram of a list or of one box. Each diagram follows a sentence saying what it shows, uses the text's own
+  names, marks proposed parts as proposed, runs top to bottom where it can and holds one idea; a big picture is split
+  under an overview diagram, unless the diagram is itself the deliverable. The text is the authority, and the diagram
+  agrees with it. Handoffs, bug fixes and short reports are exempt.
 
 ## Branches, worktrees and merging
 

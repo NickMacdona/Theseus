@@ -33,6 +33,9 @@ Three to five lines: what was asked, what was done, what is left.
 ## What was done
 Each piece, with its evidence: commits, test figures, files, pull request URLs.
 
+## How it works
+Optional: the diagrams the method's rule asks for, each after a sentence saying what it shows.
+
 ## Decided without the owner
 | Decision | Option passed over | Why | Reversible by |
 |---|---|---|---|
@@ -47,6 +50,9 @@ In a project, the first line names each criterion the work met, by its objective
 `Delivers: 4.15.1, 4.15.2` is criteria 1 and 2 of objective 4.15. Accepting the report ticks exactly those, and an
 objective is Done only when every one of its criteria is ticked. Name only criteria that are met; a line with no numbers
 ticks nothing.
+
+Put the diagrams the method's rule "Draw what prose explains poorly" asks for (the main flow, the design's parts, the
+key interaction) under **How it works**; a short report needs none.
 
 Every choice taken on the "decide and record" rung of the ladder is listed under **Decided without the owner**, with
 the option passed over, so the owner can overturn it at review. Verdict `partial` when anything waits on the owner.

@@ -33,6 +33,9 @@ public enum FindingKind
     /// <summary>A comment that disagrees with the code, restates it, or records history, a decision or a plan.</summary>
     CommentDrift,
 
+    /// <summary>A diagram that disagrees with the text it illustrates or with the code it describes.</summary>
+    Diagram,
+
     /// <summary>Anything else.</summary>
     Other,
 }
