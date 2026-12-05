@@ -11,6 +11,7 @@
     -->
     <SolidColorBrush x:Key="StateDoneBrush" Color="{x:Static SystemColors.WindowTextColor}" />
     <SolidColorBrush x:Key="StateDoneSoftBrush" Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="StateDoneQuietBrush" Color="{x:Static SystemColors.WindowTextColor}" />
     <SolidColorBrush x:Key="StateWaitingBrush" Color="{x:Static SystemColors.WindowTextColor}" />
     <SolidColorBrush x:Key="StateWaitingSoftBrush" Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="StateBusyBrush" Color="{x:Static SystemColors.WindowTextColor}" />

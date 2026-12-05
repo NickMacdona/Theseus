@@ -108,6 +108,9 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
     /// <summary>Its mark: the state project.md writes, whether anything waits for the owner, and who works on it.</summary>
     public Rollup Rollup { get; private set; }
 
+    /// <summary>Its status bar, in the colour of its written state.</summary>
+    public RollupMark BarMark => Rollup.StateMark;
+
     /// <summary>"◆ Waiting for you · Theseus 1.1e" under its heading, or empty when nothing waits and nobody works on it.</summary>
     public string RollupText => string.Join(" · ", new[] { Rollup.IsWaitingForYou ? "◆ Waiting for you" : string.Empty, Rollup.Who }.Where(part => part.Length > 0));
 

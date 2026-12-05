@@ -1,5 +1,6 @@
 using System.IO;
 using Theseus.Model.Markdown;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -19,6 +20,7 @@ public sealed class ReportWindowViewModel : ObservableObject
     private bool _isSendingBack;
     private string _reason = string.Empty;
     private string _notice = string.Empty;
+    private bool _namesNoCriteria;
 
     /// <summary>Creates the window's model.</summary>
     /// <param name="report">The report.</param>
@@ -59,6 +61,16 @@ public sealed class ReportWindowViewModel : ObservableObject
 
     /// <summary>Whether there are checks to show.</summary>
     public bool HasChecks => Report.Checks.Count > 0;
+
+    /// <summary>Said before Accept when accepting would tick nothing, since its <c>Delivers:</c> line names no criterion.</summary>
+    public const string NoCriteriaWarning = "This report names no criteria, so accepting it ticks nothing.";
+
+    /// <summary>Whether it is an objective's finished report whose <c>Delivers:</c> line names no criterion.</summary>
+    public bool NamesNoCriteria
+    {
+        get => _namesNoCriteria;
+        private set => Set(ref _namesNoCriteria, value);
+    }
 
     /// <summary>Whether the report has been read from disk.</summary>
     public bool IsLoaded
@@ -136,9 +148,15 @@ public sealed class ReportWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(read);
 
         string path = Report.Document;
-        IReadOnlyList<MarkdownBlock> blocks = await Task.Run(() => MarkdownParser.Blocks(read(path)
-            ?? $"*The report cannot be read: {path}*")).ConfigureAwait(true);
+        (IReadOnlyList<MarkdownBlock> blocks, bool namesNone) = await Task.Run(() =>
+        {
+            string? text = read(path);
+
+            return (MarkdownParser.Blocks(text ?? $"*The report cannot be read: {path}*"),
+                text is not null && new DeliveredCriteria(text).Criteria.Count == 0);
+        }).ConfigureAwait(true);
         _blocks = blocks;
+        NamesNoCriteria = Report.TicksCriteria && namesNone;
         IsLoaded = true;
         Raise(nameof(Blocks));
         Raise(nameof(CanAccept));

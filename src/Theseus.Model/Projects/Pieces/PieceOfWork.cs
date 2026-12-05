@@ -57,7 +57,7 @@ public sealed record PieceOfWork(
     /// <summary>Its row's Repos, or null when no project file lists it.</summary>
     public string? Repos { get; init; }
 
-    /// <summary>Whether every criterion of its objective is ticked.</summary>
+    /// <summary>Whether project.md marks its objective Done and every one of its criteria is ticked.</summary>
     public bool IsObjectiveDone { get; init; }
 
     /// <summary>The title of the piece that handed it work, or null.</summary>
@@ -99,8 +99,11 @@ public sealed record PieceOfWork(
     /// <summary>Whether its spec (a bug's rule) is written and waits for the owner's acceptance.</summary>
     public bool AwaitsSpecAcceptance { get; init; }
 
-    /// <summary>Whether it was reported back and confirmed while its objective's criteria are not all ticked (1.1f E29).</summary>
-    public bool IsAnswered => IsReportConfirmed && !IsObjectiveDone && ObjectiveNumber is not null;
+    /// <summary>Whether a ticked criterion of its objective gives its report as evidence of acceptance.</summary>
+    public bool IsAcceptedByEvidence { get; init; }
+
+    /// <summary>Whether the user accepted its report, on its link or, for older cards, as a ticked criterion's evidence.</summary>
+    public bool IsAccepted => IsReportConfirmed || IsAcceptedByEvidence;
 
     /// <summary>Whether it is freeform: its pipeline is freeform or not chosen yet, so it has the one Work stage.</summary>
     public bool IsFreeform => Pipeline is null or PipelineKind.Freeform;

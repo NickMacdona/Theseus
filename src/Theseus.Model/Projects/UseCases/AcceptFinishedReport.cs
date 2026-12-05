@@ -2,7 +2,7 @@ namespace Theseus.Model.Projects.UseCases;
 
 /// <summary>
 /// The user accepted an objective's finished report: the criteria its <c>Delivers:</c> line names are ticked with the
-/// report as their evidence, and the objective's heading is marked Done.
+/// report as their evidence, and the objective's heading is marked Done once every one of its criteria is ticked.
 /// </summary>
 public sealed class AcceptFinishedReport
 {
@@ -21,28 +21,37 @@ public sealed class AcceptFinishedReport
         _ticks = new TickDeliveredCriteria(write, events);
     }
 
-    /// <summary>Ticks what the report delivered and marks its objective Done; what was ticked.</summary>
+    /// <summary>Ticks what the report delivered and marks its objective Done if nothing is left unticked; what it did.</summary>
     /// <param name="project">The project's name.</param>
     /// <param name="objective">The objective's number.</param>
     /// <param name="report">Where the report is.</param>
     /// <param name="text">The report's text.</param>
     /// <param name="acceptedOn">The day the user accepted it.</param>
-    public DeliveredTicks Accepted(string project, string objective, string report, string text, DateOnly acceptedOn)
+    public FinishedReportOutcome Accepted(string project, string objective, string report, string text, DateOnly acceptedOn)
     {
         ArgumentNullException.ThrowIfNull(objective);
 
         DeliveredTicks ticks = _ticks.Accepted(project, report, text, acceptedOn);
-        _write(project, current => MarkedDone(project, current, objective));
+        int open = 0;
+        bool done = false;
+        _write(project, current =>
+        {
+            ProjectObjective found = Find(project, current, objective);
+            open = found.Criteria.Count - found.TickedCount;
+            done = found.IsDone;
 
-        return ticks;
+            return done ? MarkedDone(current, found) : current;
+        });
+
+        return new FinishedReportOutcome(ticks, open, done);
     }
 
-    private static string MarkedDone(string project, string text, string number)
-    {
-        ProjectObjective objective = ProjectFileReader.Read(project, text).File?.Objectives
-                                         .FirstOrDefault(each => each.Number == number)
-                                     ?? throw new ProjectEditRefusedException($"project.md has no objective {number}");
+    private static ProjectObjective Find(string project, string text, string number) =>
+        ProjectFileReader.Read(project, text).File?.Objectives.FirstOrDefault(each => each.Number == number)
+        ?? throw new ProjectEditRefusedException($"project.md has no objective {number}");
 
+    private static string MarkedDone(string text, ProjectObjective objective)
+    {
         if (objective.State == PlanState.Done)
         {
             return text;

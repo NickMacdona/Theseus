@@ -17,6 +17,8 @@ A report is the workstream's result for whoever it reports to. It is a **claim u
 ## What it says
 
 ```markdown
+Delivers: <n>.<m>.<k>, <n>.<m>.<k>
+
 # Report: <workstream>
 
 **Verdict:** done | partial | go | needs-clarification | kill
@@ -40,6 +42,11 @@ Each parked question, its options and the recommendation.
 
 ## Not done, and why
 ```
+
+In a project, the first line names each criterion the work met, by its objective's number and its place under it:
+`Delivers: 4.15.1, 4.15.2` is criteria 1 and 2 of objective 4.15. Accepting the report ticks exactly those, and an
+objective is Done only when every one of its criteria is ticked. Name only criteria that are met; a line with no numbers
+ticks nothing.
 
 Every choice taken on the "decide and record" rung of the ladder is listed under **Decided without the owner**, with
 the option passed over, so the owner can overturn it at review. Verdict `partial` when anything waits on the owner.

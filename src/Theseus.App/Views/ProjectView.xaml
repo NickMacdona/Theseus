@@ -944,10 +944,21 @@
             <StackPanel Margin="0,0,0,12" Visibility="{Binding IsShown, Converter={StaticResource Visible}}">
                 <Grid>
                     <DockPanel>
+                        <controls:StateBar x:Name="ObjectiveBar" DockPanel.Dock="Left" Mark="{Binding BarMark}" Margin="0,4,4,4" />
                         <Button x:Name="ObjectiveChevron" DockPanel.Dock="Left" Style="{StaticResource HeadingChevron}" Content="{Binding Chevron}"
                                 Command="{Binding ToggleCommand}" ToolTip="{Binding ChevronToolTip}" AutomationProperties.Name="{Binding ChevronToolTip}" />
-                        <Border x:Name="ObjectiveHeader" Background="Transparent" Focusable="True" Padding="0,0,4,0"
+                        <Border x:Name="ObjectiveHeader" Focusable="True" Padding="0,0,4,0" CornerRadius="4"
                                 AutomationProperties.Name="{Binding Title}">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsTinted}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource StateWaitingSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <Border.InputBindings>
                                 <MouseBinding MouseAction="LeftClick" Command="{Binding SelectCommand}" />
                                 <KeyBinding Key="Enter" Command="{Binding SelectCommand}" />
@@ -1047,6 +1058,7 @@
             <StackPanel Margin="0,0,0,16" Visibility="{Binding IsShown, Converter={StaticResource Visible}}">
                 <Grid>
                     <DockPanel>
+                        <controls:StateBar x:Name="PhaseBar" DockPanel.Dock="Left" Mark="{Binding BarMark}" Margin="0,4,4,4" />
                         <Button x:Name="PhaseChevron" DockPanel.Dock="Left" Style="{StaticResource HeadingChevron}" Content="{Binding Chevron}"
                                 Command="{Binding ToggleCommand}" ToolTip="{Binding ChevronToolTip}" AutomationProperties.Name="{Binding ChevronToolTip}" />
                         <Border x:Name="PhaseHeader" Background="Transparent" Focusable="True" Padding="0,0,4,0"

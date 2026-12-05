@@ -117,6 +117,12 @@ public sealed class ObjectiveHeadingViewModel : ObservableObject, IFoldable
     /// <summary>Its rolled-up mark, shown even when folded; null for the heading of unlisted pieces.</summary>
     public Rollup? Rollup { get; private set; }
 
+    /// <summary>Its status bar: waiting for you when something here does, otherwise its written state.</summary>
+    public RollupMark BarMark => Rollup?.Mark ?? RollupMark.NoState;
+
+    /// <summary>Whether its row takes the faint attention tint: something under it waits for you.</summary>
+    public bool IsTinted => Rollup?.IsWaitingForYou == true;
+
     /// <summary>"◆ Waiting for you · Theseus 1.1g", or empty when nothing waits and nobody works on it.</summary>
     public string RollupText => Rollup is { } rollup
         ? string.Join(" · ", new[] { rollup.IsWaitingForYou ? "◆ Waiting for you" : string.Empty, rollup.Who }.Where(part => part.Length > 0))

@@ -9,7 +9,7 @@ namespace Theseus.App.ViewModels;
 /// <summary>
 /// Where reports are read and decided. Each opens in the Report window; the gate rule says whether the user decides it
 /// there or Theseus accepts it between steps. Accepting an objective's finished report ticks what it delivered and marks
-/// the objective Done; sending a report or a spec back needs a reason, which goes to the card as its next instruction.
+/// the objective Done once every criterion is ticked; sending a report or a spec back needs a reason, which goes to the card as its next instruction.
 /// On the UI thread.
 /// </summary>
 public sealed class ReportDesk
@@ -83,7 +83,10 @@ public sealed class ReportDesk
         }
     }
 
-    /// <summary>A report was accepted: an objective's finished report ticks what it delivered and marks the objective Done.</summary>
+    /// <summary>
+    /// A report was accepted: an objective's finished report ticks what it delivered, and marks the objective Done once
+    /// every criterion is ticked.
+    /// </summary>
     public void Confirmed(Link link)
     {
         ArgumentNullException.ThrowIfNull(link);
@@ -97,9 +100,12 @@ public sealed class ReportDesk
 
         try
         {
-            DeliveredTicks ticks = new AcceptFinishedReport(_shell.WriteProjectFile, _shell.PieceEvents())
+            FinishedReportOutcome outcome = new AcceptFinishedReport(_shell.WriteProjectFile, _shell.PieceEvents())
                 .Accepted(place.Project, objective.Number, report.Document, text, DateOnly.FromDateTime(_shell.Now().LocalDateTime));
-            _shell.Notice($"Objective {objective.Number} is Done; {ticks.Ticked.Count.ToString(CultureInfo.InvariantCulture)} of its criteria ticked from the report.");
+            string ticked = outcome.Ticks.Ticked.Count.ToString(CultureInfo.InvariantCulture);
+            _shell.Notice(outcome.IsDone
+                ? $"Objective {objective.Number} is Done; {ticked} of its criteria ticked from the report."
+                : $"{ticked} of objective {objective.Number}'s criteria ticked from the report; it is not marked Done while {outcome.NotTicked.ToString(CultureInfo.InvariantCulture)} {(outcome.NotTicked == 1 ? "is" : "are")} not ticked.");
         }
         catch (ProjectEditRefusedException refused)
         {
@@ -163,14 +169,17 @@ public sealed class ReportDesk
                     ReportGateKind.Theseus => "Theseus accepts it: a report between steps.",
                     _ => null,
                 };
-        IReadOnlyList<string> checks = link.Kind == LinkKind.ReportsBack && PlaceOf(link.From) is { Objective: { } objective }
-                                       && _gate.IsFinished(link, objective, _shell.Links())
-            ? [.. objective.Workstreams.Select(row => row.Workstream).Distinct(StringComparer.OrdinalIgnoreCase)
+        ProjectObjective? finished = link.Kind == LinkKind.ReportsBack && PlaceOf(link.From) is { Objective: { } objective }
+                                     && _gate.IsFinished(link, objective, _shell.Links())
+            ? objective
+            : null;
+        IReadOnlyList<string> checks = finished is null
+            ? []
+            : [.. finished.Workstreams.Select(row => row.Workstream).Distinct(StringComparer.OrdinalIgnoreCase)
                 .Select(step => _shell.ChecksSummaryOf(step) is { } summary ? $"{_shell.TitleOf(step)}: {summary}" : null)
-                .OfType<string>()]
-            : [];
+                .OfType<string>()];
 
-        return new ReportToRead(link.Id, title, report.Document, gate, checks);
+        return new ReportToRead(link.Id, title, report.Document, gate, checks) { TicksCriteria = finished is not null };
     }
 
     private ReportGateKind GateOf(Link link)

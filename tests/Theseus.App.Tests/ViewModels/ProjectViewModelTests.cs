@@ -44,7 +44,7 @@ public class ProjectViewModelTests
         Assert.That(view.Sentence, Is.EqualTo("Nothing is moving. Three things wait for you."), "1.1f G33, replacing 1.1d AC 8");
         Assert.That(view.Counts.Select(chip => chip.Text), Is.EqualTo(new[]
         {
-            "✓ 7 done", "● 0 busy", "◆ 3 waiting on you", "◐ 0 not yet checked", "⚠ 0 stuck", "2 to do",
+            "✓ 7 done", "● 0 busy", "◆ 3 waiting on you", "◐ 0 being checked", "⚠ 0 stuck", "2 to do",
         }));
         Assert.That(view.Counts.Select(chip => chip.Count), Is.EqualTo(view.Counts.Select(chip => view.Summary.CountOf(chip.State))),
             "the counts are the model's, not worked out again (AC 10)");

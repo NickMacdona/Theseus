@@ -28,7 +28,7 @@ public static class KanbanPlacement
     {
         ArgumentNullException.ThrowIfNull(stages);
 
-        if (status is StageNodeState.Done or StageNodeState.Answered)
+        if (status is StageNodeState.Done)
         {
             return KanbanColumn.Done;
         }

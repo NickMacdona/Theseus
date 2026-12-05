@@ -39,9 +39,9 @@ public sealed record PieceStatus(StageNodeState State, string Text)
     public string Meaning => StageNodeStates.Meaning(State);
 
     /// <summary>
-    /// Works out a piece's status, the first that applies of: a session asking, stuck, busy on a stage it named, a gate
-    /// waiting, built and not checked, busy with nothing said, kept elsewhere, answered, finished, not in the project,
-    /// not started, and otherwise the next stage.
+    /// Works out a piece's status, the first that applies of: a session asking, accepted or under a done objective, stuck,
+    /// busy on a stage it named, a gate waiting, being checked, busy with nothing said, kept elsewhere, finished, not in the
+    /// project, not started, and otherwise the next stage.
     /// </summary>
     public static PieceStatus For(PieceOfWork piece)
     {
@@ -85,10 +85,19 @@ public sealed record PieceStatus(StageNodeState State, string Text)
                 };
         }
 
+        bool blocked = piece.IsCurrentPiece && card is { IsBlocked: true };
+
+        // What the user has accepted is done, whatever its old records lack; a session or a check still at it, or a block, is not.
+        bool settled = piece.IsObjectiveDone
+                       || (piece.IsAccepted && !stages.Any(stage => stage.State is StageNodeState.Checking or StageNodeState.Stuck));
+
+        if (settled && !isWorking && !blocked && !piece.CheckCards.Any(check => check.HasSession))
+        {
+            return Settled(piece, stages);
+        }
+
         if (stages.FirstOrDefault(stage => stage.State == StageNodeState.Stuck) is { } stuck)
         {
-            bool blocked = piece.IsCurrentPiece && card is { IsBlocked: true };
-
             if (piece.Checks.HasGivenUp)
             {
                 return new PieceStatus(StageNodeState.Stuck,
@@ -172,22 +181,13 @@ public sealed record PieceStatus(StageNodeState State, string Text)
 
         if (stages.Count == 1 && stages[0].State == StageNodeState.RecordsElsewhere)
         {
-            return new PieceStatus(StageNodeState.RecordsElsewhere,
-                piece.IsReportConfirmed ? "Reported back; you confirmed it." : "Reported back; waiting for your confirmation on the board.")
+            return new PieceStatus(StageNodeState.RecordsElsewhere, "Reported back; waiting for your confirmation on the board.")
             {
                 WhoActs = "No action needed. Its records are kept outside the project.",
             };
         }
 
         bool finished = stages.All(stage => StageNodeStates.IsFinished(stage.State));
-
-        if (piece.IsAnswered && (finished || piece.IsFreeform))
-        {
-            return new PieceStatus(StageNodeState.Answered, "Reported back; you confirmed it.")
-            {
-                WhoActs = $"The {piece.ParentTitle ?? "parent"} session ticks objective {piece.ObjectiveNumber}'s criteria; nothing for you.",
-            };
-        }
 
         bool noSpecHere = stages.Any(stage => stage.Reason == PiecesOfWork.NoSpecHere);
 
@@ -204,17 +204,6 @@ public sealed record PieceStatus(StageNodeState State, string Text)
         if (finished)
         {
             return new PieceStatus(StageNodeState.Done, Finished(piece))
-            {
-                Action = piece.RecordsFolder is null ? PieceAction.None : PieceAction.OpenRecords,
-            };
-        }
-
-        if (piece.IsBeforeKit && piece.IsObjectiveDone)
-        {
-            List<string> missing = stages.Where(stage => stage.State == StageNodeState.ToDo).Select(stage => stage.Name.ToLowerInvariant()).ToList();
-
-            return new PieceStatus(StageNodeState.Done,
-                $"{(piece.Pipeline == PipelineKind.Bug ? "Fixed and checked" : "Done")} before method-v0.2; no {Join(missing)} {(missing.Count == 1 ? "was" : "were")} written.")
             {
                 Action = piece.RecordsFolder is null ? PieceAction.None : PieceAction.OpenRecords,
             };
@@ -261,6 +250,21 @@ public sealed record PieceStatus(StageNodeState State, string Text)
         {
             WhoActs = startable ? $"{piece.Workstream}, once you start it." : $"{piece.Workstream}, when it gets there.",
             Action = startable ? PieceAction.Start : PieceAction.None,
+        };
+    }
+
+    private static PieceStatus Settled(PieceOfWork piece, IReadOnlyList<StageNode> stages)
+    {
+        List<string> missing = [.. stages.Where(stage => !StageNodeStates.IsFinished(stage.State)).Select(stage => stage.Name.ToLowerInvariant())];
+        string text = missing.Count == 0 ? Finished(piece)
+            : piece.IsBeforeKit && piece.IsObjectiveDone
+                ? $"{(piece.Pipeline == PipelineKind.Bug ? "Fixed and checked" : "Done")} before method-v0.2; no {Join(missing)} {(missing.Count == 1 ? "was" : "were")} written."
+            : piece.IsObjectiveDone ? $"Done: objective {piece.ObjectiveNumber} is done."
+            : "Done: you accepted its report.";
+
+        return new PieceStatus(StageNodeState.Done, text)
+        {
+            Action = piece.RecordsFolder is null ? PieceAction.None : PieceAction.OpenRecords,
         };
     }
 

@@ -33,7 +33,7 @@ public class PieceStatusTests
 
     [TestCase("bym-mcp-identity", "Being checked: review and tests start once its builder says it is ready.")]
     [TestCase(RedirectAnchoring, "Not started; it is not listed in project.md.")]
-    [TestCase("bym-mcp-preconditions", "Reported back; you confirmed it.")]
+    [TestCase("bym-mcp-preconditions", "Done: you accepted its report.")]
     [TestCase(ServerSpec, "Done: handed on to 7 pieces of work.")]
     public void OnTheBuildYourMarketFixture(string piece, string text)
     {
@@ -258,13 +258,11 @@ public class PieceStatusTests
     }
 
     [Test]
-    public void AnAnsweredPiece_SaysTheParentSessionTicksItsCriteria()
+    public void APieceWhoseReportYouAccepted_IsDone_ThoughItsObjectiveIsNot()
     {
         PieceStatus status = StatusOf(BuildYourMarketPieces(_folder), "bym-mcp-preconditions");
 
-        Assert.That(status.State, Is.EqualTo(StageNodeState.Answered));
-        Assert.That(status.WhoActs, Is.EqualTo(
-            "The Specify the BuildYourMarket MCP server session ticks objective 1.1's criteria; nothing for you."));
+        Assert.That(status.State, Is.EqualTo(StageNodeState.Done));
         Assert.That(status.WaitsForYou, Is.False);
     }
 

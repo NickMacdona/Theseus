@@ -92,7 +92,7 @@ public class ProjectViewGroupingLayoutTests
         Assert.That(words, Has.Member("0 of 1 criteria met"));
         Assert.That(words, Has.Member(FoldGlyph.Folded).Or.Member(FoldGlyph.Open), "its chevron says the criteria are listed by opening it (walkthrough row 20)");
         Assert.That(AllNamed<ItemsControl>(objectives, "ObjectiveCounts").First().Items.Cast<StateCountViewModel>().Single().Text,
-            Is.EqualTo("✓ 1 answered"), "W0 reported back and you confirmed it (1.1f E29)");
+            Is.EqualTo("✓ 1 done"), "W0 reported back and you accepted it");
     }
 
     [Test]

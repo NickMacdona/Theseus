@@ -148,6 +148,6 @@ public class ClarityViewTests
         Assert.That(Box(view, Spec2).Status.State, Is.Not.EqualTo(StageNodeState.Stuck), "a spec kept outside its records is not Stuck");
         Assert.That(Box(view, Spec2).Gate!.ToolTip, Does.StartWith("Not passed here: no spec.md in its records"));
         Assert.That(Box(view, "bym-mcp-identity").HasPrimaryAction, Is.False, "Theseus runs its review and tests itself: nothing for you");
-        Assert.That(Box(view, "bym-mcp-preconditions").HasPrimaryAction, Is.False, "answered: nothing for you");
+        Assert.That(Box(view, "bym-mcp-preconditions").HasPrimaryAction, Is.True, "done: its one action opens its records");
     }
 }

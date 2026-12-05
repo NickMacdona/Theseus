@@ -8,6 +8,7 @@
     -->
     <SolidColorBrush x:Key="StateDoneBrush" Color="#1e6b40" />
     <SolidColorBrush x:Key="StateDoneSoftBrush" Color="#e3f3ea" />
+    <SolidColorBrush x:Key="StateDoneQuietBrush" Color="#5f8c71" />
     <SolidColorBrush x:Key="StateWaitingBrush" Color="#8a5a10" />
     <SolidColorBrush x:Key="StateWaitingSoftBrush" Color="#fbf0dc" />
     <SolidColorBrush x:Key="StateBusyBrush" Color="#2563c9" />

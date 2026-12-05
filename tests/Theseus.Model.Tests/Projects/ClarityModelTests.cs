@@ -190,18 +190,16 @@ public class ClarityModelTests
         PieceOfWork fixes = Named(BymPieces(_folder), "identityserver-client-api-and-cli-fixes");
 
         Assert.That(States(fixes), Is.EqualTo(new[] { StageNodeState.RecordsElsewhere }));
-        Assert.That(fixes.Status.WhoActs, Is.EqualTo("No action needed. Its records are kept outside the project."));
+        Assert.That(fixes.Status.State, Is.EqualTo(StageNodeState.Done), "you accepted its report");
     }
 
     [Test]
-    public void W0AndW8_AreAnswered_CriteriaNotTicked()
+    public void W0AndW8_WhoseReportsYouAccepted_AreDone()
     {
         IReadOnlyList<PieceOfWork> pieces = BymPieces(_folder);
 
         Assert.That(new[] { "bym-mcp-preconditions", "bym-mcp-search-blob-access" }.Select(name => Named(pieces, name).Status.State),
-            Has.All.EqualTo(StageNodeState.Answered));
-        Assert.That(Named(pieces, "bym-mcp-search-blob-access").Status.WhoActs,
-            Is.EqualTo("The Specify the GUI-parity tools session ticks objective 1.9's criteria; nothing for you."));
+            Has.All.EqualTo(StageNodeState.Done));
     }
 
     [Test]

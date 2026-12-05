@@ -22,6 +22,19 @@ public sealed record Rollup(PlanState? State, bool IsWaitingForYou, IReadOnlyLis
     /// <summary>Who is working on it, at most two names: "A, B and 3 more"; empty when nobody is.</summary>
     public string Who => Join(Workers, ", ");
 
+    /// <summary>The bar of its written state alone.</summary>
+    public RollupMark StateMark => State switch
+    {
+        null => RollupMark.NoState,
+        { } state when state == PlanState.Done => RollupMark.Done,
+        { } state when state == PlanState.UnderWay => RollupMark.UnderWay,
+        { } state when state == PlanState.Next => RollupMark.Next,
+        _ => RollupMark.Later,
+    };
+
+    /// <summary>Its bar: waiting for the user when something does, otherwise its written state.</summary>
+    public RollupMark Mark => IsWaitingForYou ? RollupMark.WaitingForYou : StateMark;
+
     /// <summary>Whether the file and the facts disagree.</summary>
     public bool HasWarnings => Warnings.Count > 0;
 
@@ -46,7 +59,7 @@ public sealed record Rollup(PlanState? State, bool IsWaitingForYou, IReadOnlyLis
         bool waiting = ObjectiveWaits.For(objective.Number, serving, waits).Count > 0;
 
         return new Rollup(objective.State, waiting, waiting ? [.. asking.Union(working)] : working,
-            new PlanWarnings().Of(objective, working));
+            new PlanWarnings().Of(objective, [.. working.Union(asking, StringComparer.OrdinalIgnoreCase)]));
     }
 
     /// <summary>A phase's mark from its heading and its objectives' marks, in the same order as its objectives.</summary>

@@ -20,13 +20,13 @@ public sealed record StateCountViewModel(StageNodeState State, int Count, string
     private static readonly (StageNodeState State, string Words)[] Order =
     [
         (StageNodeState.Done, "done"), (StageNodeState.Busy, "busy"), (StageNodeState.WaitingOnYou, "waiting on you"),
-        (StageNodeState.Checking, "not yet checked"), (StageNodeState.Stuck, "stuck"), (StageNodeState.ToDo, "to do"),
+        (StageNodeState.Checking, "being checked"), (StageNodeState.Stuck, "stuck"), (StageNodeState.ToDo, "to do"),
     ];
 
-    // The states 1.1f added (E26 to E29) are counted only when there are some, so the six chips stay as AC 19 has them.
+    // The states 1.1f added (E26 to E28) are counted only when there are some, so the six chips stay as AC 19 has them.
     private static readonly (StageNodeState State, string Words)[] Added =
     [
-        (StageNodeState.Answered, "answered"), (StageNodeState.HandedOn, "handed on"),
+        (StageNodeState.HandedOn, "handed on"),
         (StageNodeState.RecordsElsewhere, "records elsewhere"), (StageNodeState.NotInProject, "not in project.md"),
     ];
 
@@ -39,7 +39,7 @@ public sealed record StateCountViewModel(StageNodeState State, int Count, string
     /// <summary>Every state in the chips' order: AC 19's six, then those 1.1f added.</summary>
     public static IReadOnlyList<StageNodeState> States { get; } = [.. Order.Concat(Added).Select(entry => entry.State)];
 
-    /// <summary>What a chip for this many in this state says, such as "◐ 4 not yet checked".</summary>
+    /// <summary>What a chip for this many in this state says, such as "◐ 4 being checked".</summary>
     public static string TextOf(StageNodeState state, int count) =>
         new StateCountViewModel(state, count, Order.Concat(Added).Single(entry => entry.State == state).Words).Text;
 

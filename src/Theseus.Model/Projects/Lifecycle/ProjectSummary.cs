@@ -12,7 +12,7 @@ public sealed class ProjectSummary
     private static readonly StageNodeState[] PartOrder =
     [
         StageNodeState.Done, StageNodeState.Busy, StageNodeState.WaitingOnYou, StageNodeState.Checking,
-        StageNodeState.Stuck, StageNodeState.ToDo, StageNodeState.Answered, StageNodeState.HandedOn,
+        StageNodeState.Stuck, StageNodeState.ToDo, StageNodeState.HandedOn,
         StageNodeState.RecordsElsewhere, StageNodeState.NotInProject,
     ];
 
@@ -61,7 +61,6 @@ public sealed class ProjectSummary
         StageNodeState.WaitingOnYou => "waiting on you",
         StageNodeState.Checking => "being checked",
         StageNodeState.Stuck => "stuck",
-        StageNodeState.Answered => "answered, criteria not ticked",
         StageNodeState.HandedOn => "handed on",
         StageNodeState.RecordsElsewhere => "with records kept elsewhere",
         StageNodeState.NotInProject => "not in project.md",
