@@ -1,3 +1,4 @@
+using System.IO;
 using Theseus.Model.Markdown;
 using Theseus.Model.Mcp;
 
@@ -42,9 +43,9 @@ public sealed class DiagramCheckedSpecGates : ISpecGates
                 ? gates
                 : $"{gates}{Environment.NewLine}In the spec: {string.Join(" ", faults.Select(fault => fault.Sentence))} The user can still accept it.";
         }
-        catch (DiagramDrawingUnavailableException unavailable)
+        catch (Exception notChecked) when (notChecked is DiagramDrawingUnavailableException or IOException or UnauthorizedAccessException)
         {
-            return $"{gates}{Environment.NewLine}The spec's diagrams were not checked: {unavailable.Message}";
+            return $"{gates}{Environment.NewLine}The spec's diagrams were not checked: {notChecked.Message}";
         }
     }
 

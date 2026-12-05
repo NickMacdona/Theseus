@@ -96,7 +96,7 @@ public sealed class ReportDesk
         }
     }
 
-    // A broken diagram never blocks the user, but Theseus does not accept on his behalf a report whose diagrams do not draw;
+    // A broken diagram never blocks the user, but Theseus does not accept on the user's behalf a report whose diagrams do not draw;
     // when they cannot be checked here, the report is accepted as if it had none.
     private async Task AcceptWhenDiagramsDrawAsync(string cardKey, Link link, Task<IReadOnlyList<DiagramFault>> checking)
     {

@@ -88,7 +88,7 @@ public sealed class EdgeDiagramDrawing : IDiagramDrawing
 
         using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         limit.CancelAfter(_timeout);
-        using Process process = Process.Start(start) ?? throw new DiagramDrawingUnavailableException("Microsoft Edge did not start.");
+        using Process process = Started(start);
         Task<string> output = process.StandardOutput.ReadToEndAsync(limit.Token);
         Task<string> errors = process.StandardError.ReadToEndAsync(limit.Token);
 
@@ -117,6 +117,18 @@ public sealed class EdgeDiagramDrawing : IDiagramDrawing
     }
 
     // Only the Edge this drawing started, with its own throwaway profile, is stopped.
+    private static Process Started(ProcessStartInfo start)
+    {
+        try
+        {
+            return Process.Start(start) ?? throw new DiagramDrawingUnavailableException("Microsoft Edge did not start.");
+        }
+        catch (System.ComponentModel.Win32Exception refused)
+        {
+            throw new DiagramDrawingUnavailableException($"Microsoft Edge did not start: {refused.Message}");
+        }
+    }
+
     private static void Stop(Process process)
     {
         try

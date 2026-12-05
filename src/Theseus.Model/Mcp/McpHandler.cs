@@ -1301,9 +1301,9 @@ public sealed partial class McpHandler
                   + "code where the diagram should be, and Theseus does not accept a report between an objective's steps while a "
                   + "diagram in it does not draw.";
         }
-        catch (DiagramDrawingUnavailableException unavailable)
+        catch (Exception notChecked) when (notChecked is DiagramDrawingUnavailableException or IOException or UnauthorizedAccessException)
         {
-            return $" Its diagrams were not checked: {unavailable.Message}";
+            return $" Its diagrams were not checked: {notChecked.Message}";
         }
     }
 
