@@ -13,6 +13,11 @@ namespace Theseus.App.ViewModels;
 /// </summary>
 public sealed class ProjectViewModel : ObservableObject
 {
+    private const string NotReadYet = "This project has not been read yet";
+    private const string NoLeadToAsk = "This project has no lead card to ask";
+    private OverviewRequest? _overviewRequest;
+    private ICommand _makeOverview = new UnavailableCommand(NotReadYet);
+    private ICommand _askOverviewProse = new UnavailableCommand(NoLeadToAsk);
     internal const string AcceptSpecToolTip = "Pass this gate: asks first, naming the piece of work and the commit.";
 
     internal const string ViewSpecToolTip = "Read the spec, drawn, in its window; Accept spec… or Reject… there decides on the version on screen";
@@ -77,6 +82,25 @@ public sealed class ProjectViewModel : ObservableObject
     public ICommand CloseProjectCommand => CommandFor(ProjectCommand.CloseProject, () => Actions.CloseProject(Name));
 
     public ICommand ArchiveProjectCommand => CommandFor(ProjectCommand.ArchiveProject, () => Actions.ArchiveProject(Name));
+
+    public ICommand MakeOverviewCommand => _makeOverview;
+
+    public ICommand AskOverviewProseCommand => _askOverviewProse;
+
+    internal OverviewRequest? OverviewRequest
+    {
+        get => _overviewRequest;
+        set
+        {
+            _overviewRequest = value;
+            _makeOverview = value is { } request
+                ? CommandFor(ProjectCommand.MakeOverview, () => Actions.MakeOverview(request))
+                : new UnavailableCommand(NotReadYet);
+            _askOverviewProse = value is { } asked && LeadKey is { } lead
+                ? CommandFor(ProjectCommand.AskOverviewProse, () => Actions.AskOverviewProse(asked, lead))
+                : new UnavailableCommand(NoLeadToAsk);
+        }
+    }
 
     public string LeadText { get; internal set; } = string.Empty;
 

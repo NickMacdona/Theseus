@@ -93,6 +93,13 @@
       "AllocatedKilobytes": 101,
       "AllowedUnits": 1.51392,
       "AllowedKilobytes": 186
+    },
+    "overview of a Theseus-sized project": {
+      "Milliseconds": 48.096,
+      "Units": 16.4937,
+      "AllocatedKilobytes": 7572,
+      "AllowedUnits": 19.79244,
+      "AllowedKilobytes": 9151
     }
   }
 }

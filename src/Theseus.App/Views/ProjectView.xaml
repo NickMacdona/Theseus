@@ -1155,6 +1155,20 @@
                         </StackPanel>
                     </Button>
                 </WrapPanel>
+                <WrapPanel x:Name="OverviewLine" Margin="0,8,0,0">
+                    <Button x:Name="MakeOverview" Command="{Binding MakeOverviewCommand}" Style="{StaticResource CommandButton}"
+                            ToolTip="Make the project's overview report, for a reader new to it, and open it"
+                            ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Overview report">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:GlyphText Text="&#xE8A5;" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16" Margin="0,0,8,0"
+                                                VerticalAlignment="Center" />
+                            <AccessText Text="_Overview report" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="AskOverviewProse" Command="{Binding AskOverviewProseCommand}" Style="{StaticResource CommandButton}"
+                            ToolTip="Ask the lead session to write the report's prose: how the project fits in, and its decisions in short"
+                            ToolTipService.ShowOnDisabled="True" Margin="8,0,0,0" Content="Ask the lead to write its prose" />
+                </WrapPanel>
                 <TextBlock x:Name="Sentence" local:LinkedText.Text="{Binding Sentence}" FontSize="18" TextWrapping="Wrap" Margin="0,12,0,0"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 <!-- A clear-up's notice: it asks nothing of him, so it is not under Waits for you, and lapses with its Undo (Nigel, 2026-11-23). -->

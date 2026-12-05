@@ -61,6 +61,9 @@
             <TextBox x:Name="FootLineText" DockPanel.Dock="Left" Text="{Binding FootLine, Mode=OneWay}" Margin="16,0,0,0" VerticalAlignment="Center"
                      Style="{DynamicResource ReadText}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="SaveAsPdfButton" Content="Save as _PDF" Style="{DynamicResource DialogButton}" Margin="0,0,8,0"
+                        Command="{Binding SaveAsPdfCommand}" ToolTip="Save the report as a PDF beside it, with its diagrams drawn"
+                        Visibility="{Binding HasSaveAsPdf, Converter={StaticResource Visible}}" />
                 <Button x:Name="AcceptButton" Content="_Accept" Style="{DynamicResource AccentButton}"
                         Command="{Binding AcceptCommand}" ToolTip="Accept the report: it counts as delivered"
                         ToolTipService.ShowOnDisabled="True"

@@ -84,4 +84,8 @@ public interface IProjectCommands
     void ArchiveProject(string project);
 
     void KeepInProject(string card, string project);
+
+    void MakeOverview(OverviewRequest request);
+
+    void AskOverviewProse(OverviewRequest request, string lead);
 }

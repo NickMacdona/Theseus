@@ -46,6 +46,11 @@ internal sealed class ProjectViewBuilder
         _view.Title = file.Title;
         _view.Summary = ProjectSummary.For(source.Pieces);
         FillLead(file, source);
+        _view.OverviewRequest = new OverviewRequest(source.Reading, source.Pieces, source.Links.Links, source.Overview.Sentence,
+            [.. source.Overview.Waits.Select(wait => wait.Text)])
+        {
+            ForTheLead = source.Overview.ForTheLead,
+        };
 
         Dictionary<string, SpecAtGate> specs = new ProjectRecordsAtHand(source.Reading).Specs(file.Name, source.Pieces);
         FillBoxes(source, tree, specs);

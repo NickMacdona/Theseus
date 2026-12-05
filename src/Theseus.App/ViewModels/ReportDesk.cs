@@ -30,6 +30,9 @@ public sealed class ReportDesk
     /// <summary>Shows a Report window. Set by the app; null leaves the report opened in its editor.</summary>
     public Action<ReportWindowViewModel>? Show { get; set; }
 
+    /// <summary>Where projects' overview reports are made and shown; set by the app.</summary>
+    public OverviewDesk? Overviews { get; set; }
+
     /// <summary>What a card shows until it reports again, or null.</summary>
     public string? SentBackLine(string cardKey) => _sentBack.Of(cardKey)?.CardLine;
 

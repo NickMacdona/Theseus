@@ -208,6 +208,19 @@ public sealed record ProjectCommands(
 
     void IProjectCommands.KeepInProject(string card, string project) => KeepInProject?.Invoke(card, project);
 
+    /// <summary>Makes and shows overview reports, and writes the brief for their prose; null where the view cannot.</summary>
+    public OverviewDesk? Overviews { get; init; }
+
+    void IProjectCommands.MakeOverview(OverviewRequest request) => _ = Overviews?.OpenAsync(request);
+
+    void IProjectCommands.AskOverviewProse(OverviewRequest request, string lead)
+    {
+        if (Overviews is { } overviews && TellCard is { } tell)
+        {
+            tell(lead, overviews.BriefFor(request));
+        }
+    }
+
     private bool Offers(ProjectCommand command) => command switch
     {
         ProjectCommand.AddToProject => AddToProject is not null,
@@ -231,6 +244,8 @@ public sealed record ProjectCommands(
         ProjectCommand.CloseProject => CloseProject is not null,
         ProjectCommand.ArchiveProject => ArchiveProject is not null,
         ProjectCommand.KeepInProject => KeepInProject is not null,
+        ProjectCommand.MakeOverview => Overviews is not null,
+        ProjectCommand.AskOverviewProse => Overviews is not null && TellCard is not null,
         _ => false,
     };
 }

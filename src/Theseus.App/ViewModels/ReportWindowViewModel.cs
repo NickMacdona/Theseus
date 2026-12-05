@@ -43,7 +43,18 @@ public sealed class ReportWindowViewModel : ObservableObject
             Reason = string.Empty;
         }, _ => _isSendingBack, this);
         OpenInEditorCommand = new Command(_ => _openInEditor(report.Document), _ => File.Exists(report.Document), this);
+        SaveAsPdfCommand = new Theseus.ViewModels.Primitives.AsyncCommand(_ => SavePdfAsync(), failed => Notice = $"The PDF was not saved: {failed.Message}",
+            _ => SaveAsPdf is not null && _isLoaded, this);
     }
+
+    /// <summary>Saves the document as PDF beside it and returns the PDF's path; null where the window offers no PDF.</summary>
+    public Func<Task<string>>? SaveAsPdf { get; init; }
+
+    /// <summary>Whether Save as PDF is offered.</summary>
+    public bool HasSaveAsPdf => SaveAsPdf is not null;
+
+    /// <summary>Saves the document as PDF.</summary>
+    public Theseus.ViewModels.Primitives.AsyncCommand SaveAsPdfCommand { get; }
 
     /// <summary>The report shown.</summary>
     public ReportToRead Report { get; }
@@ -180,6 +191,21 @@ public sealed class ReportWindowViewModel : ObservableObject
         IsLoaded = true;
         Raise(nameof(Blocks));
         Raise(nameof(CanAccept));
+    }
+
+    private async Task SavePdfAsync()
+    {
+        Notice = "Saving as PDF…";
+
+        try
+        {
+            string path = await SaveAsPdf!().ConfigureAwait(true);
+            Notice = $"Saved as PDF: {path}";
+        }
+        catch (PdfPrintingUnavailableException refused)
+        {
+            Notice = $"The PDF was not saved: {refused.Message}";
+        }
     }
 
     private void Accept()

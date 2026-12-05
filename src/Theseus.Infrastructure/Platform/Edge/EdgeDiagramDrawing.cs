@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Theseus.Model.Markdown;
 
 namespace Theseus.Infrastructure.Platform.Edge;
@@ -12,7 +11,7 @@ public sealed class EdgeDiagramDrawing : IDiagramDrawing
 {
     private readonly string _folder;
     private readonly Func<string?> _edge;
-    private readonly TimeSpan _timeout;
+    private readonly HeadlessEdge _run;
     private readonly DiagramPage _page;
     private readonly DiagramResults _results = new();
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
@@ -26,7 +25,7 @@ public sealed class EdgeDiagramDrawing : IDiagramDrawing
     {
         _folder = folder ?? throw new ArgumentNullException(nameof(folder));
         _edge = edge ?? throw new ArgumentNullException(nameof(edge));
-        _timeout = timeout;
+        _run = new HeadlessEdge(folder, timeout, "to draw the diagrams", reason => new DiagramDrawingUnavailableException(reason));
         _page = new DiagramPage(folder);
         _profile = Path.Combine(folder, "profiles", Guid.NewGuid().ToString("N"));
     }
@@ -49,7 +48,7 @@ public sealed class EdgeDiagramDrawing : IDiagramDrawing
         {
             RemoveLeftOverProfiles();
             page = _page.Write(diagrams, style);
-            string dump = await RunAsync(edge, page, _profile, cancellation).ConfigureAwait(false);
+            string dump = await _run.RunAsync(edge, ArgumentsFor(page, _profile), cancellation).ConfigureAwait(false);
 
             return _results.Read(dump, diagrams.Count);
         }
@@ -62,83 +61,7 @@ public sealed class EdgeDiagramDrawing : IDiagramDrawing
 
     /// <summary>The arguments Edge is run with for a page and a profile.</summary>
     public IReadOnlyList<string> ArgumentsFor(string page, string profile) =>
-    [
-        "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-sync",
-        "--disable-background-networking", "--disable-component-update", "--disable-extensions", "--disable-default-apps",
-        "--host-resolver-rules=MAP * ~NOTFOUND", "--proxy-server=127.0.0.1:9", "--proxy-bypass-list=<-loopback>",
-        $"--user-data-dir={profile}", "--allow-file-access-from-files", "--virtual-time-budget=30000", "--dump-dom",
-        new Uri(page).AbsoluteUri,
-    ];
-
-    private async Task<string> RunAsync(string edge, string page, string profile, CancellationToken cancellation)
-    {
-        ProcessStartInfo start = new(edge)
-        {
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-            WorkingDirectory = _folder,
-        };
-
-        foreach (string argument in ArgumentsFor(page, profile))
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        limit.CancelAfter(_timeout);
-        using Process process = Started(start);
-        Task<string> output = process.StandardOutput.ReadToEndAsync(limit.Token);
-        Task<string> errors = process.StandardError.ReadToEndAsync(limit.Token);
-
-        try
-        {
-            await process.WaitForExitAsync(limit.Token).ConfigureAwait(false);
-
-            return await output.ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
-        {
-            Stop(process);
-
-            throw new DiagramDrawingUnavailableException($"Edge took longer than {_timeout.TotalSeconds:0} seconds to draw the diagrams.");
-        }
-        catch (OperationCanceledException)
-        {
-            Stop(process);
-
-            throw;
-        }
-        finally
-        {
-            _ = errors.ContinueWith(_ => { }, TaskScheduler.Default);
-        }
-    }
-
-    // Only the Edge this drawing started, with its own throwaway profile, is stopped.
-    private static Process Started(ProcessStartInfo start)
-    {
-        try
-        {
-            return Process.Start(start) ?? throw new DiagramDrawingUnavailableException("Microsoft Edge did not start.");
-        }
-        catch (System.ComponentModel.Win32Exception refused)
-        {
-            throw new DiagramDrawingUnavailableException($"Microsoft Edge did not start: {refused.Message}");
-        }
-    }
-
-    private static void Stop(Process process)
-    {
-        try
-        {
-            process.Kill(entireProcessTree: true);
-        }
-        catch (InvalidOperationException)
-        {
-        }
-    }
+        [.. _run.LockedDown(profile), "--allow-file-access-from-files", "--virtual-time-budget=30000", "--dump-dom", new Uri(page).AbsoluteUri];
 
     // Profiles an earlier start of Theseus left are removed, once they are surely no longer in use.
     private void RemoveLeftOverProfiles()

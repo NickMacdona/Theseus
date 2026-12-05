@@ -37,6 +37,7 @@ internal sealed class PerformanceMeasures : IDisposable
     private int _changes;
     private ProjectsStepMeasure? _projectsStep;
     private DiagramReportMeasure? _diagramReport;
+    private OverviewReportMeasure? _overviewReport;
 
     public PerformanceMeasures(DataFolderPaths paths)
     {
@@ -88,12 +89,14 @@ internal sealed class PerformanceMeasures : IDisposable
         (_projectsStep ??= new ProjectsStepMeasure(_paths)).Measure("projects step"),
         new("start-up snapshot", () => new DataSnapshots(_paths.Root).Take("start-up")),
         (_diagramReport ??= new DiagramReportMeasure()).Measure("report with three diagrams"),
+        (_overviewReport ??= new OverviewReportMeasure()).Measure("overview of a Theseus-sized project"),
     ];
 
     public void Dispose()
     {
         _projectsStep?.Dispose();
         _diagramReport?.Dispose();
+        _overviewReport?.Dispose();
     }
 
     /// <summary>

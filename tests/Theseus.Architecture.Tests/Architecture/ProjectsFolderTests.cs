@@ -3,7 +3,7 @@ namespace Theseus.Tests.Architecture;
 /// <summary>Model/Projects keeps each type in the sub-folder for its job, so the feature is not one long list.</summary>
 public sealed class ProjectsFolderTests
 {
-    private static readonly string[] Folders = ["File", "Pieces", "Gates", "Lifecycle", "Checks", "Holdouts", "UseCases"];
+    private static readonly string[] Folders = ["File", "Pieces", "Gates", "Lifecycle", "Checks", "Holdouts", "UseCases", "OverviewReports"];
 
     [Test]
     public void EveryProjectsType_SitsInOneOfItsSubFolders_OrTheRoot()

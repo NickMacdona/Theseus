@@ -1427,7 +1427,6 @@ public sealed partial class ShellViewModel
             // A renamed project keeps its card, its selection and its focus, and shows the new title (1.1e AC 12a).
             projectCard.Title = file.Title;
             string name = reading.Name;
-
             projectCard.OpenCommand ??= new Command(_ => OpenProject(name));
             projectCard.OpenFileCommand ??= new Command(_ => OpenFile(Path.Combine(reading.Folder!, ProjectFile.FileName)));
             projectCard.AddObjectiveCommand ??= new Command(_ =>
@@ -1677,6 +1676,7 @@ public sealed partial class ShellViewModel
                     _stores.ReportsOpened.Open(link, at);
                     Refresh();
                 },
+                Overviews = Reports?.Overviews,
                 ProposalsOf = key => [.. Chains?.Proposals?.Pending.Where(row =>
                     string.Equals(row.Proposal.RequesterKey, key, StringComparison.OrdinalIgnoreCase)) ?? []],
             },

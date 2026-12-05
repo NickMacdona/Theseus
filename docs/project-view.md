@@ -48,6 +48,21 @@ apply says why on hover. **Select all** (Ctrl+A) and **Clear** tick and untick e
 With the "waiting on you" chip on, the view shows as many things as the chip says: the waits that have no piece of
 work yet are listed at the top, and in **Objectives only** every objective a wait concerns is shown.
 
+## The overview report
+
+**Overview report** (Alt+O), above the sentence, writes one document a reader new to the project can follow, made from
+its records and the board as they stand: what it is for, how it fits in, where the code is, the plan at a glance as two
+diagrams, every phase and objective with its criteria and each workstream's report, the design decisions, the diagrams
+the workstreams wrote, what blocks it, what was built and learnt, what is next, the words it uses, and every file it read.
+It is written as `overview\OVERVIEW.md` in the project's home folder and opens in the Report window, with nothing to
+accept. **Save as PDF** there prints it to `overview\OVERVIEW.pdf` beside it, with the diagrams drawn, using the Edge on
+this machine with no network. A project whose home has no remote is marked confidential.
+
+Two parts of the report are a session's prose rather than facts read from the records: how the project fits in, and its
+design decisions in short. **Ask the lead to write its prose** gives the project's lead session a brief to write them in
+`overview\notes.md`. That file keeps a snapshot of the records it was written from, so a later report says what has
+moved since and asks for a refresh.
+
 ## The marks
 
 Every stage says where it is in a mark and a word, so nothing depends on colour alone:
@@ -222,6 +237,7 @@ left out. Text folded away is not copied. Each tab of **Project properties** is 
 | Keys | Does |
 |---|---|
 | Alt+Left | Back to the board |
+| Alt+O | Makes the project's overview report and opens it |
 | Esc | Clears selected text; otherwise closes Properties when it is open over the view; otherwise clears the selection |
 | Ctrl+A, Ctrl+C | Select all of the part last clicked, and copy it |
 | Tab | Moves through the chevrons, names, headings, stages and buttons in reading order |
