@@ -1,7 +1,7 @@
 using System.Windows.Threading;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Usage;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Usage;
 
 namespace Theseus.App.ViewModels;
 
@@ -14,7 +14,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
 {
     private readonly IUsageClient _client;
     private readonly UsagePollSchedule _schedule;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
     private readonly DispatcherTimer _timer;
     private readonly CancellationTokenSource _stopping = new();
 
@@ -23,13 +23,13 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
     private bool _isReading;
 
     /// <summary>Creates the status bar's usage reading and begins polling.</summary>
-    public UsageViewModel(IUsageClient client, UsagePollSchedule schedule, ISystemClock clock)
+    public UsageViewModel(IUsageClient client, UsagePollSchedule schedule, IClock clock)
     {
         _client = client;
         _schedule = schedule;
         _clock = clock;
 
-        RefreshCommand = new RelayCommand(_ => _ = PollAsync(), _ => _schedule.MayPollNow && !_isReading);
+        RefreshCommand = new Command(_ => _ = PollAsync(), _ => _schedule.MayPollNow && !_isReading, this);
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         _timer.Tick += (_, _) => _ = PollAsync();
@@ -39,7 +39,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Reads usage now, if the schedule allows it.</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand { get; }
 
     /// <summary>The five-hour window, or empty while there is no reading.</summary>
     public string SessionText => Describe(_usage.Session);
@@ -55,7 +55,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
     {
         get
         {
-            var binding = _usage.Binding;
+            UsageLimit? binding = _usage.Binding;
 
             if (binding is null || binding.Kind is "session" or "weekly_all")
             {
@@ -89,7 +89,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
                 return string.Empty;
             }
 
-            var elapsed = _clock.UtcNow - _usage.RetrievedUtc;
+            TimeSpan elapsed = _clock.UtcNow - _usage.RetrievedUtc;
 
             return elapsed < TimeSpan.FromMinutes(1) ? "just now" : $"{(int)elapsed.TotalMinutes}m ago";
         }
@@ -113,10 +113,11 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         }
 
         _isReading = true;
+        RefreshCommand.RaiseCanExecuteChanged();
 
         try
         {
-            var result = await _client.FetchAsync(_stopping.Token);
+            UsageFetchResult result = await _client.FetchAsync(_stopping.Token);
 
             if (result.WasThrottled)
             {

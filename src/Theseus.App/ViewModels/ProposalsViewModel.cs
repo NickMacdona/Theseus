@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using Theseus.Core.Proposals;
+using Theseus.Model.Proposals;
 
 namespace Theseus.App.ViewModels;
 
@@ -29,7 +29,7 @@ public sealed class ProposalsViewModel : ObservableObject
     /// <summary>The pending proposals, oldest first.</summary>
     public ObservableCollection<ProposalRowViewModel> Pending { get; } = [];
 
-    /// <summary>Shows a proposal's brief in Theseus's Markdown view (Nigel, 2026-11-22). Set by the app.</summary>
+    /// <summary>Shows a proposal's brief in Theseus's Markdown view. Set by the app.</summary>
     public Action<string>? ShowBrief { get; set; }
 
     /// <summary>Told, in words, when a proposal arrives that the board has not shown before.</summary>
@@ -41,14 +41,14 @@ public sealed class ProposalsViewModel : ObservableObject
     /// <summary>Rebuilds the rows from the book. Proposals already waiting at start-up are not announced.</summary>
     public void Update()
     {
-        var cards = _cards();
-        var pending = _book.Pending;
+        IReadOnlyList<WorkstreamCardViewModel> cards = _cards();
+        IReadOnlyList<WorkstreamProposal> pending = _book.Pending;
 
         Pending.Clear();
 
-        foreach (var proposal in pending)
+        foreach (WorkstreamProposal proposal in pending)
         {
-            var requester = cards.FirstOrDefault(card => string.Equals(card.Key, proposal.RequesterKey, StringComparison.OrdinalIgnoreCase));
+            WorkstreamCardViewModel? requester = cards.FirstOrDefault(card => string.Equals(card.Key, proposal.RequesterKey, StringComparison.OrdinalIgnoreCase));
 
             Pending.Add(new ProposalRowViewModel(proposal, requester?.Title ?? proposal.RequesterKey, requester?.ColorHex ?? "#808080",
                 _review, Reject, ShowBrief));
@@ -95,7 +95,7 @@ public sealed class ProposalsViewModel : ObservableObject
     /// <summary>Rejects a proposal with the owner's note and tells its proposer; why not, or null when it was rejected.</summary>
     public string? Reject(string id, string? note)
     {
-        var outcome = _book.Reject(id, note);
+        ProposalOutcome outcome = _book.Reject(id, note);
 
         if (outcome.Refusal is null)
         {

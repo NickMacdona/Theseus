@@ -19,7 +19,15 @@
     project two wrong diagnoses; a size is the only thing that catches it.
   -->
   <ItemGroup>
-    <InternalsVisibleTo Include="Theseus.Tests" />
+    <InternalsVisibleTo Include="Theseus.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Theseus.ViewModels.Primitives" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -27,9 +35,18 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Theseus.Core\Theseus.Core.csproj" />
-    <ProjectReference Include="..\Theseus.Launcher\Theseus.Launcher.csproj" />
-    <ProjectReference Include="..\Theseus.Hook\Theseus.Hook.csproj" />
+    <ProjectReference Include="..\Theseus.Contracts\Theseus.Contracts.csproj" />
+    <ProjectReference Include="..\Theseus.Model\Theseus.Model.csproj" />
+    <ProjectReference Include="..\Theseus.ViewModels\Theseus.ViewModels.csproj" />
+    <!-- Infrastructure and Server are for App/Composition alone; a placement test refuses any other use. -->
+    <ProjectReference Include="..\Theseus.Infrastructure\Theseus.Infrastructure.csproj" />
+    <ProjectReference Include="..\Theseus.Server\Theseus.Server.csproj" />
+    <!-- App uses none of their types, but each .exe is only a starter for its .dll: both must be published beside the
+         app, or every Stop hook and every session launch fails. -->
+    <ProjectReference Include="..\Theseus.Launcher\Theseus.Launcher.csproj" ReferenceOutputAssembly="false"
+                      OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <ProjectReference Include="..\Theseus.Hook\Theseus.Hook.csproj" ReferenceOutputAssembly="false"
+                      OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--

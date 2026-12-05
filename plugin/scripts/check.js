@@ -98,8 +98,12 @@ function decision(guard, input, env) {
     if (result.status !== 0) {
         return `exit ${result.status}`;
     }
-    const match = `${result.stdout}`.match(/"permissionDecision":"([a-z]+)"/);
-    return match ? match[1] : 'allow';
+    try {
+        const said = JSON.parse(`${result.stdout}`.trim() || '{}').hookSpecificOutput?.permissionDecision;
+        return said === 'deny' || said === 'ask' ? said : 'allow';
+    } catch {
+        return 'allow';
+    }
 }
 
 function checkGuards() {

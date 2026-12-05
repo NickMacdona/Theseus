@@ -71,15 +71,34 @@ folder's scenarios never judge work they were not written for.
 
 ## Verifying a change
 
-In a project, Theseus runs the checks itself. When a build waits for its independent check and a scenario names it, and
-its own session has stopped, Theseus makes its verifier and starts it. When some waiting build is named by no scenario
-and the project has no scenario writer, Theseus makes one and starts it. Meanwhile a line under **Waits for you** says
-what Theseus is doing itself, such as "Writing scenarios for 7 builds…" or "Checking 3 builds…", with nothing to press;
-it is not counted as waiting for you. A project you stopped starts
-nothing until you start it. You need not start a check: if Theseus could not start one, its line in **Waits for you**
-says why, with **Start again**. What waits for you is the report each check files, to confirm or reject.
+In a project, every coding step is reviewed and tested by Theseus itself. When the step's session says its change is
+ready (it moves to Verify or Review, or reports back), Theseus makes two cards beneath it, **Review: <step>** and
+**Tests: <step>**, and starts both. Nobody writes them and nobody starts them.
 
-1. To check one card by hand all the same, choose **Independent check…** from the card's menu, or tick the card and use
+- The **Review** card is a session that did not write the code. It reads the branch's diff against the step's brief,
+  its spec and the reviewer rubric, and always checks readability: clear names and structure, small classes, no class
+  split into partial files to shorten it, minimal comments, and any comment that disagrees with the code, restates it
+  or records a plan. Each finding has its kind.
+- The **Tests** card runs the full suite, then the hidden scenarios whose Checks line names the step. It reads the
+  scenarios as a verifier does, writes its details to the holdout's `results` folder, and reports only each scenario's
+  name, pass or fail, and one line. It also has a throwaway worktree of the step's code, at a detached commit in
+  Theseus's own scratch folder, where it may break the change in a copy to show the tests catch it, or add a scratch
+  test. That worktree is the only new place it may write; it is removed when the pass is in.
+
+When both have recorded a pass, the step is told the result. If the pass found nothing to fix and every test passed,
+the step finishes by itself: it merges and reports, and its report carries the checks, for example "Review: 3 passes,
+7 findings, all fixed · Tests: 4,612 run, 0 failed". Otherwise the step is told each finding and failure, fixes them and
+asks for the next pass. After five passes that do not settle, the step is paused and one line in **Waits for you** names
+what it cannot get past, with **Let it run again** and **Open its card**.
+
+The step's box and its card on the projects kanban show the same line, and the **Checks** section of its Properties
+lists every pass: the commit checked, each finding with its kind and whether it was fixed, the tests run and failed,
+each hidden scenario's verdict, and the reviewer's comments in full. The passes are kept in `checks.jsonl` in the
+step's records folder.
+
+**Independent check…** is still on the card menu for a card in no project:
+
+1. Choose **Independent check…** from the card's menu, or tick the card and use
    **Workstream ▸ Independent check…**.
 2. A new card, **Verify: <card title>**, appears beside it, linked both ways. It runs in the checked card's folder, so
    it can build and run the change, with the holdout folder in reach for reading the scenarios. Theseus starts it at

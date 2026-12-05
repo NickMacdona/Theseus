@@ -1,5 +1,6 @@
 using System.Windows.Input;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
+using Theseus.Model.Projects.UseCases;
 
 namespace Theseus.App.ViewModels;
 
@@ -19,7 +20,6 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     private string _objectivesText = string.Empty;
     private IReadOnlyList<string> _waiting = [];
     private bool _isDimmed;
-    private string? _warning;
     private string? _problem;
     private string _colourHex = NoColour;
     private string _sentence = string.Empty;
@@ -31,7 +31,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     private ProjectStop? _stopPlan;
     private IReadOnlyList<string> _tags = [];
     private bool _isSearchDimmed;
-    private IReadOnlyList<Theseus.Core.Finding.TextSpan> _titleHighlights = [];
+    private IReadOnlyList<Theseus.Model.Primitives.TextSpan> _titleHighlights = [];
     private int _matchesInside;
     private IReadOnlyList<TagChipViewModel> _tagChips = [];
     private string _moreTags = string.Empty;
@@ -108,7 +108,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Where the search's words fall in the title (item 3).</summary>
-    public IReadOnlyList<Theseus.Core.Finding.TextSpan> TitleHighlights
+    public IReadOnlyList<Theseus.Model.Primitives.TextSpan> TitleHighlights
     {
         get => _titleHighlights;
         private set => Set(ref _titleHighlights, value);
@@ -183,7 +183,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>Shows what the board's search makes of the project card.</summary>
-    internal void ShowSearch(bool dimmed, IReadOnlyList<Theseus.Core.Finding.TextSpan> highlights, IReadOnlyList<string> matchingKeys)
+    internal void ShowSearch(bool dimmed, IReadOnlyList<Theseus.Model.Primitives.TextSpan> highlights, IReadOnlyList<string> matchingKeys)
     {
         IsSearchDimmed = dimmed;
         MatchingKeys = matchingKeys;
@@ -209,7 +209,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     public bool ShowsRunButtons => !_isDimmed && _closure is null;
 
     /// <summary>
-    /// How the owner put the project away, or null while it is open (archive-a-project, 2026-11-26): a put-away project is
+    /// How the owner put the project away, or null while it is open: a put-away project is
     /// shown only under Archived, starts and stops nothing, and offers Reopen.
     /// </summary>
     public ProjectClosure? Closure
@@ -333,24 +333,8 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
         Raise(nameof(CountText));
     }
 
-    /// <summary>
-    /// What is wrong with what its file says that the owner should know, such as a card it names that another project
-    /// names too (1.1c AC 2), or null.
-    /// </summary>
-    public string? Warning
-    {
-        get => _warning;
-        set
-        {
-            if (Set(ref _warning, value))
-            {
-                Raise(nameof(ToolTipText));
-            }
-        }
-    }
-
-    /// <summary>The card's tooltip: its title, why its file does not read, and its warning, when it has them.</summary>
-    public string ToolTipText => string.Join(Environment.NewLine, new[] { Title, _problem, _warning }.OfType<string>());
+    /// <summary>The card's tooltip: its title, and why its file does not read when it does not.</summary>
+    public string ToolTipText => string.Join(Environment.NewLine, new[] { Title, _problem }.OfType<string>());
 
     /// <summary>
     /// Why its project.md does not read, for the session that updates it: in the tooltip and Project properties, never on
@@ -402,7 +386,7 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     }
 
     /// <summary>The session-state column it sits in while the columns show session state, from its cards (1.1e AC 4).</summary>
-    public string StateColumn { get; set; } = Theseus.Core.Domain.BoardView.NotRunning;
+    public string StateColumn { get; set; } = Theseus.Model.Domain.BoardView.NotRunning;
 
     /// <summary>The key of its first card, whose row it sits in while the rows show folders or chains (1.1e AC 4); null with none.</summary>
     public string? FirstCardKey { get; set; }
@@ -428,6 +412,9 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
     /// <summary>Whether it is stopped, which its card shows as ⏸ Project stopped (1.1e AC 8).</summary>
     public bool IsStopped => _runState is not null;
 
+    /// <summary>The project as its start, stop and close see it.</summary>
+    public ProjectOnBoard OnBoard => new(Name, Title, StartPlan, StopPlan, MemberKeys, IsStopped);
+
     /// <summary>The keys of the cards its pieces of work name, so a selection acts on each card once (1.1e AC 11).</summary>
     public IReadOnlyList<string> MemberKeys { get; set; } = [];
 
@@ -446,6 +433,16 @@ public sealed class ProjectCardViewModel : ObservableObject, IBoardCard
             }
         }
     }
+
+    /// <summary>
+    /// Why its Start cannot run: still being read, the reason its start plan gives, or <paramref name="impediment"/>, what
+    /// stops any terminal opening.
+    /// </summary>
+    public string WhyStartCannotRun(string? impediment) =>
+        StartPlan is not { } plan ? $"{Title}'s project.md is still being read; Start is offered once it is"
+        : !plan.CanStart ? plan.ToolTip
+        : impediment is not null ? $"No session can start: {impediment}"
+        : $"Nothing of {Title} is stopped or waiting to start";
 
     /// <summary>What its Stop would ask, or null for a dimmed card.</summary>
     public ProjectStop? StopPlan

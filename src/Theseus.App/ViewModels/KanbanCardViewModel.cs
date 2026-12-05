@@ -1,6 +1,6 @@
 using System.Windows.Input;
-using Theseus.Core.Kanban;
-using Theseus.Core.Projects;
+using Theseus.Model.Kanban;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -9,8 +9,12 @@ namespace Theseus.App.ViewModels;
 /// with the links of its board card (projects-kanban spec AC 16 to 19). It works out no state; its button and menu are
 /// the box's.
 /// </summary>
-public sealed class KanbanCardViewModel
+public sealed class KanbanCardViewModel : ObservableObject
 {
+    private bool _isRealised;
+    private bool _isShown = true;
+    private int _drawnVersion;
+
     internal KanbanCardViewModel(PieceNodeViewModel box, KanbanColumn column, string projectTitle, KanbanCardLinks links,
         Action open)
     {
@@ -18,26 +22,50 @@ public sealed class KanbanCardViewModel
         Column = column;
         ProjectTitle = projectTitle;
         Links = links;
-        OpenCommand = new RelayCommand(_ => open());
+        OpenCommand = new Command(_ => open());
+        _drawnVersion = box.Version;
     }
 
     /// <summary>The project view's box for the piece.</summary>
-    public PieceNodeViewModel Box { get; }
+    public PieceNodeViewModel Box { get; private set; }
 
     /// <summary>The column it sits in.</summary>
-    public KanbanColumn Column { get; }
+    public KanbanColumn Column { get; private set; }
 
     /// <summary>Its project's title.</summary>
-    public string ProjectTitle { get; }
+    public string ProjectTitle { get; private set; }
 
     /// <summary>Its board card's links.</summary>
-    public KanbanCardLinks Links { get; }
+    public KanbanCardLinks Links { get; private set; }
 
     /// <summary>Its title.</summary>
     public string Title => Box.Title.Length > 0 ? Box.Title : Box.Name;
 
     /// <summary>Its state, which orders the cards in a cell (AC 20).</summary>
     public StageNodeState State => Box.State;
+
+    /// <summary>Its kind, which the filter chooses by.</summary>
+    public PieceKind Kind => Box.Kind;
+
+    /// <summary>Whether a session is working on it now: what Running only shows.</summary>
+    public bool IsRunning => State == StageNodeState.Busy;
+
+    /// <summary>
+    /// Whether it is drawn in full. A card stands as a plain frame of its size until it comes near the view, since every
+    /// card drawn in full costs layout time; once drawn it stays drawn.
+    /// </summary>
+    public bool IsRealised
+    {
+        get => _isRealised;
+        set => Set(ref _isRealised, value || _isRealised);
+    }
+
+    /// <summary>Whether the filter shows it.</summary>
+    public bool IsShown
+    {
+        get => _isShown;
+        internal set => Set(ref _isShown, value);
+    }
 
     /// <summary>"⑂ nigel/feature", or empty: the piece's branch, else its board card's branch line.</summary>
     public string BranchText => PieceBranch is { } branch ? $"⑂ {branch}" : Links.Branch.Length > 0 ? $"⑂ {Links.Branch}" : string.Empty;
@@ -73,27 +101,10 @@ public sealed class KanbanCardViewModel
     /// <summary>Whether ▤ Records shows.</summary>
     public bool HasRecords => Records is not null;
 
-    /// <summary>
-    /// The verifiers checking it, on its card rather than as cards of their own (2.4d): "✓ verifier: name · state", or
-    /// "✓ checked by name" once one has reported; empty with none.
-    /// </summary>
-    public string VerifierText
-    {
-        get
-        {
-            var piece = Box.Piece;
+    /// <summary>Its review and tests, pass by pass, on its card: "Review: 3 passes, 7 findings, all fixed · Tests: …"; empty with none.</summary>
+    public string VerifierText => Box.Piece.Checks.HasAny ? Box.Piece.Checks.Summary : string.Empty;
 
-            if (piece.PendingVerifiers.Count > 0)
-            {
-                return string.Join(Environment.NewLine, piece.PendingVerifiers.Select(verifier =>
-                    $"✓ verifier: {verifier.Title} · {(verifier.HasSession ? Theseus.Core.Domain.SessionMark.Of(verifier.Lifecycle) : "not started")}"));
-            }
-
-            return piece.CheckReported is { } checker ? $"✓ checked by {checker.Title}" : string.Empty;
-        }
-    }
-
-    /// <summary>Whether a verifier line shows.</summary>
+    /// <summary>Whether its review and tests line shows.</summary>
     public bool HasVerifier => VerifierText.Length > 0;
 
     /// <summary>Its button: the folded box's primary action (AC 19).</summary>
@@ -108,8 +119,23 @@ public sealed class KanbanCardViewModel
     /// <summary>What a screen reader says (AC 24): "title, state word, in column, project".</summary>
     public string AutomationName => $"{Title}, {Box.Status.Word}, in {KanbanColumns.Name(Column)}, {ProjectTitle}";
 
-    /// <summary>Its text, for the kanban's signature.</summary>
-    internal string Signature => string.Join("|", Box.Name, Title, BranchText, Column, Box.StatusText, Box.WhoActs, Box.SessionMark, Box.ReportBackText,
-        VerifierText, PrimaryAction?.Label, PrimaryAction?.IsEnabled, Links.Signature,
-        string.Join(",", Box.Actions.Select(action => action.Label + action.IsEnabled)));
+    /// <summary>
+    /// Takes a new drawing of the same piece, keeping this card on screen; it redraws only when its box, column or links
+    /// changed.
+    /// </summary>
+    internal void Refresh(KanbanCardViewModel next)
+    {
+        bool changed = !ReferenceEquals(Box, next.Box) || next.Box.Version != _drawnVersion || Column != next.Column
+                       || ProjectTitle != next.ProjectTitle || !Links.ShowsSameAs(next.Links);
+        Box = next.Box;
+        Column = next.Column;
+        ProjectTitle = next.ProjectTitle;
+        Links = next.Links;
+        _drawnVersion = Box.Version;
+
+        if (changed)
+        {
+            Raise(string.Empty);
+        }
+    }
 }

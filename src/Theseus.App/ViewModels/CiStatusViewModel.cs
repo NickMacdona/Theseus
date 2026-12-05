@@ -1,6 +1,6 @@
 using System.Windows.Threading;
-using Theseus.Core.CiStatus;
-using Theseus.Core.Diagnostics;
+using Theseus.Model.CiStatus;
+using Theseus.Model.Diagnostics;
 
 namespace Theseus.App.ViewModels;
 
@@ -77,7 +77,7 @@ public sealed class CiStatusViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var due = _book.Due(_repos, _now(), refresh);
+        IReadOnlyList<GitHubRepoRef> due = _book.Due(_repos, _now(), refresh);
 
         if (due.Count == 0)
         {
@@ -90,7 +90,7 @@ public sealed class CiStatusViewModel : ObservableObject, IDisposable
 
         try
         {
-            foreach (var repo in due)
+            foreach (GitHubRepoRef repo in due)
             {
                 GitHubRead read;
 

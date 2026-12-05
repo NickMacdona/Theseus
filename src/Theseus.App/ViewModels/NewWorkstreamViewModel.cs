@@ -1,22 +1,23 @@
 using System.Collections.ObjectModel;
 using System.IO;
-using Theseus.Core.Colour;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Proposals;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Board;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Proposals;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>Creates a workstream from scratch and optionally starts it straight away.</summary>
 public sealed class NewWorkstreamViewModel : ObservableObject
 {
-    private readonly IPlanStore _plans;
+    private readonly ISessionPlanFiles _plans;
     private readonly ITabColourAllocator _colours;
     private readonly Func<IReadOnlyList<string>> _stages;
     private readonly Func<IReadOnlyList<string>> _areas;
     private readonly Action<NewWorkstream> _created;
     private readonly Func<IReadOnlyCollection<string>> _takenKeys;
+    private IReadOnlyList<string> _taken = [];
     private readonly Func<string> _briefFolderName;
 
     private string _title = string.Empty;
@@ -42,7 +43,7 @@ public sealed class NewWorkstreamViewModel : ObservableObject
     /// </param>
     /// <param name="briefFolderName">The board's brief folder, relative to the working directory.</param>
     public NewWorkstreamViewModel(
-        IPlanStore plans,
+        ISessionPlanFiles plans,
         ITabColourAllocator colours,
         Func<IReadOnlyList<string>> stages,
         Func<IReadOnlyList<string>> areas,
@@ -58,19 +59,19 @@ public sealed class NewWorkstreamViewModel : ObservableObject
         _areas = areas;
         _created = created;
 
-        OpenCommand = new RelayCommand(_ => Open(), _ => !IsOpen);
-        CloseCommand = new RelayCommand(_ => IsOpen = false);
-        CreateCommand = new RelayCommand(_ => Create(), _ => CanCreate);
+        OpenCommand = new Command(_ => Open(), _ => !IsOpen, this);
+        CloseCommand = new Command(_ => IsOpen = false);
+        CreateCommand = new Command(_ => Create(), _ => CanCreate, this);
     }
 
     /// <summary>Shows the composer with a fresh, empty workstream.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>Hides the composer without creating anything.</summary>
-    public RelayCommand CloseCommand { get; }
+    public Command CloseCommand { get; }
 
     /// <summary>Writes the plan file and closes.</summary>
-    public RelayCommand CreateCommand { get; }
+    public Command CreateCommand { get; }
 
     /// <summary>Whether the composer is showing.</summary>
     public bool IsOpen
@@ -95,7 +96,7 @@ public sealed class NewWorkstreamViewModel : ObservableObject
     }
 
     /// <summary>The key this title will produce, shown so the plan file is never a surprise.</summary>
-    public string Key => WorkstreamKey.Unique(_title, [.. _plans.Keys(), .. _takenKeys()]);
+    public string Key => WorkstreamKey.Unique(_title, _taken);
 
     /// <summary>Whether this is a follow-on spawned from another card.</summary>
     public bool IsFollowOn => _parent is not null;
@@ -230,14 +231,14 @@ public sealed class NewWorkstreamViewModel : ObservableObject
             return ProposalApproval.Refused($"{parent.WorkingDirectory}, {parent.Title}'s working directory, is not there, so the card cannot be made.");
         }
 
-        var key = WorkstreamKey.Unique(proposal.Request.Title, [.. _plans.Keys(), .. _takenKeys()]);
-        var stages = _stages();
-        var areas = _areas();
-        var area = parent.Area is { } own && areas.Contains(own) ? own : areas.FirstOrDefault() ?? string.Empty;
-        var reportTo = proposal.Request.ReportBack
+        string key = WorkstreamKey.Unique(proposal.Request.Title, TakenKeys());
+        IReadOnlyList<string> stages = _stages();
+        IReadOnlyList<string> areas = _areas();
+        string area = parent.Area is { } own && areas.Contains(own) ? own : areas.FirstOrDefault() ?? string.Empty;
+        string? reportTo = proposal.Request.ReportBack
             ? proposal.Request.ExpectedOutput ?? BriefFolder.ReportPath(parent.WorkingDirectory, _briefFolderName(), key)
             : null;
-        var plan = new SessionPlan(_plans.Keys().Count + 1, proposal.Request.Title.Trim(),
+        SessionPlan plan = new SessionPlan(_plans.NextOrder(), proposal.Request.Title.Trim(),
             _colours.Allocate(new ColourAllocationState(ColoursInUse(), [])), parent.WorkingDirectory, [], null,
             DateTimeOffset.Now.ToString("s"), ProposalPrompt.For(proposal.Request));
 
@@ -250,6 +251,7 @@ public sealed class NewWorkstreamViewModel : ObservableObject
     private void Open()
     {
         _parent = null;
+        _taken = TakenKeys();
         Raise(nameof(CanCreate));
         Raise(nameof(IsFollowOn));
         Raise(nameof(ParentTitle));
@@ -272,7 +274,7 @@ public sealed class NewWorkstreamViewModel : ObservableObject
     {
         collection.Clear();
 
-        foreach (var value in values)
+        foreach (string value in values)
         {
             collection.Add(value);
         }
@@ -280,7 +282,7 @@ public sealed class NewWorkstreamViewModel : ObservableObject
 
     private string SuggestedWorkingDirectory()
     {
-        var existing = _plans.Keys()
+        IGrouping<string, string?>? existing = _plans.Keys()
             .Select(key => _plans.TryRead(key)?.Cwd)
             .Where(cwd => !string.IsNullOrWhiteSpace(cwd))
             .GroupBy(cwd => cwd!, StringComparer.OrdinalIgnoreCase)
@@ -293,9 +295,10 @@ public sealed class NewWorkstreamViewModel : ObservableObject
 
     private void Create()
     {
-        var key = Key;
-        var reportTo = _parent is not null && ReportBack ? ReportPath : null;
-        var plan = new SessionPlan(_plans.Keys().Count + 1, Title.Trim(), ColourHex,
+        _taken = TakenKeys();
+        string key = Key;
+        string? reportTo = _parent is not null && ReportBack ? ReportPath : null;
+        SessionPlan plan = new SessionPlan(_plans.NextOrder(), Title.Trim(), ColourHex,
             WorkingDirectory.Trim(), [], null, DateTimeOffset.Now.ToString("s"), Prompt.Trim());
 
         // The report path is read before the plan is written: afterwards the key counts its own plan
@@ -305,6 +308,8 @@ public sealed class NewWorkstreamViewModel : ObservableObject
         IsOpen = false;
         _created(new NewWorkstream(key, Stage, Area, StartNow, _parent?.Key, reportTo, null));
     }
+
+    private IReadOnlyList<string> TakenKeys() => [.. _plans.Keys(), .. _takenKeys()];
 
     private IReadOnlyList<string> ColoursInUse() =>
         [.. _plans.Keys()

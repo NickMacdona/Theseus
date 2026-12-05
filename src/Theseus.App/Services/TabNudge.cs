@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
-using Theseus.Core.Diagnostics;
+using Theseus.Model.Diagnostics;
 
 namespace Theseus.App.Services;
 
@@ -55,7 +55,7 @@ public static class TabNudge
         // load-bears is a diagnostic somebody deletes.
         Thread.Sleep(SettlingTime);
 
-        var foreground = GetForegroundWindow();
+        nint foreground = GetForegroundWindow();
 
         if (!TerminalIsInFront())
         {
@@ -97,14 +97,14 @@ public static class TabNudge
     /// </summary>
     private static bool TerminalIsInFront()
     {
-        var foreground = GetForegroundWindow();
+        nint foreground = GetForegroundWindow();
 
         if (foreground == IntPtr.Zero)
         {
             return false;
         }
 
-        var name = new StringBuilder(64);
+        StringBuilder name = new StringBuilder(64);
 
         return GetClassName(foreground, name, name.Capacity) > 0
                && string.Equals(name.ToString(), TerminalWindowClass, StringComparison.Ordinal);
@@ -119,8 +119,8 @@ public static class TabNudge
     /// </summary>
     private static bool Interrupt()
     {
-        var inputs = new List<Input> { Key(Escape, up: false), Key(Escape, up: true) };
-        var sent = SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Input>());
+        List<Input> inputs = new List<Input> { Key(Escape, up: false), Key(Escape, up: true) };
+        uint sent = SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Input>());
 
         if (sent != inputs.Count)
         {
@@ -137,9 +137,9 @@ public static class TabNudge
 
     private static NudgeOutcome Send(string marker)
     {
-        var inputs = new List<Input>();
+        List<Input> inputs = new List<Input>();
 
-        foreach (var character in marker)
+        foreach (char character in marker)
         {
             inputs.Add(Character(character, up: false));
             inputs.Add(Character(character, up: true));
@@ -148,14 +148,14 @@ public static class TabNudge
         inputs.Add(Key(Return, up: false));
         inputs.Add(Key(Return, up: true));
 
-        var sent = SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Input>());
+        uint sent = SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Input>());
 
         if (sent == inputs.Count)
         {
             return NudgeOutcome.Sent;
         }
 
-        var error = Marshal.GetLastWin32Error();
+        int error = Marshal.GetLastWin32Error();
 
         // Windows refuses input from a process to a window of higher integrity, and says so with
         // access denied. A terminal started as administrator is out of reach of a Theseus that was

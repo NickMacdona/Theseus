@@ -2,7 +2,7 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// One fold of the locks panel: a lock, its queue, or a section around them, open or folded, kept by its key in
-/// <see cref="LockFolds"/> so it is remembered between runs (Nigel, 2026-11-26).
+/// <see cref="LockFolds"/> so it is remembered between runs.
 /// </summary>
 public sealed class FoldState : ObservableObject
 {

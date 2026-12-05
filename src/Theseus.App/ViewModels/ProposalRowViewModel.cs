@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.IO;
-using Theseus.Core.Proposals;
+using Theseus.Model.Proposals;
 
 namespace Theseus.App.ViewModels;
 
@@ -31,15 +31,15 @@ public sealed class ProposalRowViewModel : ObservableObject
         ColorHex = colorHex;
         _reject = reject;
 
-        ReviewCommand = new RelayCommand(_ => review(proposal));
-        OpenBriefCommand = new RelayCommand(_ => (showBrief ?? Open)(proposal.Request.Brief), _ => File.Exists(proposal.Request.Brief));
-        AskRejectCommand = new RelayCommand(_ => IsRejecting = true);
-        CancelRejectCommand = new RelayCommand(_ =>
+        ReviewCommand = new Command(_ => review(proposal));
+        OpenBriefCommand = new Command(_ => (showBrief ?? Open)(proposal.Request.Brief), _ => File.Exists(proposal.Request.Brief), this);
+        AskRejectCommand = new Command(_ => IsRejecting = true);
+        CancelRejectCommand = new Command(_ =>
         {
             IsRejecting = false;
             Note = string.Empty;
         });
-        RejectCommand = new RelayCommand(_ => Refusal = _reject(proposal.Id, Note) ?? string.Empty);
+        RejectCommand = new Command(_ => Refusal = _reject(proposal.Id, Note) ?? string.Empty);
     }
 
     /// <summary>The proposal shown.</summary>
@@ -72,19 +72,19 @@ public sealed class ProposalRowViewModel : ObservableObject
         $"Agent-originated: session {Proposal.SessionId}, {Proposal.CreatedUtc.ToLocalTime():ddd HH:mm}. Brief {Proposal.Request.Brief}";
 
     /// <summary>Opens the proposal window.</summary>
-    public RelayCommand ReviewCommand { get; }
+    public Command ReviewCommand { get; }
 
     /// <summary>Opens the brief.</summary>
-    public RelayCommand OpenBriefCommand { get; }
+    public Command OpenBriefCommand { get; }
 
     /// <summary>Shows the note box.</summary>
-    public RelayCommand AskRejectCommand { get; }
+    public Command AskRejectCommand { get; }
 
     /// <summary>Hides the note box.</summary>
-    public RelayCommand CancelRejectCommand { get; }
+    public Command CancelRejectCommand { get; }
 
     /// <summary>Rejects it with the note.</summary>
-    public RelayCommand RejectCommand { get; }
+    public Command RejectCommand { get; }
 
     /// <summary>Whether the note box is showing.</summary>
     public bool IsRejecting

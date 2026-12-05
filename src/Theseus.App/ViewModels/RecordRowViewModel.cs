@@ -1,9 +1,9 @@
 using System.Windows.Input;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
-/// <summary>A row of the Records panel in Properties: a click opens the Records window on its document (Nigel, 2026-11-22).</summary>
+/// <summary>A row of the Records panel in Properties: a click opens the Records window on its document.</summary>
 public sealed class RecordRowViewModel
 {
     internal RecordRowViewModel(RecordEntry entry, ICommand open)

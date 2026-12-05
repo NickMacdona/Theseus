@@ -9,6 +9,9 @@
 
     <!-- The Fluent theme's icon font key, defined here too so icons still draw with the theme off (baseline W24). -->
     <FontFamily x:Key="SymbolThemeFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <!-- The words' font, for a button whose style draws icons: the Fluent theme has no such key, and a missing one
+         leaves the icon font in place, drawing every letter as a box. -->
+    <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI</FontFamily>
 
     <!-- The keyboard-focus ring every clickable control shows when reached with Tab. -->
     <Style x:Key="FocusRing">
@@ -236,6 +239,7 @@
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="Margin" Value="0" />
         <Setter Property="FontFamily" Value="{DynamicResource SymbolThemeFontFamily}" />
+        <Setter Property="controls:IconButtonMenu.UsesTextFont" Value="True" />
         <Setter Property="FontSize" Value="16" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -316,6 +320,7 @@
     <Style x:Key="ToolIcon" TargetType="Button">
         <Setter Property="Template" Value="{StaticResource ToolIconTemplate}" />
         <Setter Property="FontFamily" Value="{DynamicResource SymbolThemeFontFamily}" />
+        <Setter Property="controls:IconButtonMenu.UsesTextFont" Value="True" />
         <Setter Property="FontSize" Value="20" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="MinWidth" Value="32" />
@@ -330,6 +335,34 @@
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!--
+        A section heading that folds its section: its arrow says whether it is open, so being open is not lit as a
+        toolbar toggle's is (1.6b follow-up: Later showed in the accent colour when open).
+    -->
+    <Style x:Key="FoldHeading" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Face" CornerRadius="4" Padding="{TemplateBinding Padding}" Background="Transparent">
+                        <ContentPresenter RecognizesAccessKey="True" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style x:Key="ToolIconToggle" TargetType="ToggleButton">
@@ -592,5 +625,78 @@
     </Style>
     <Style x:Key="ItemNamedByToolTip" TargetType="ContentPresenter">
         <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip}" />
+    </Style>
+
+    <!--
+        A banner's or notice's text, drawn as a TextBlock would draw it but selectable with the mouse and the keyboard, copied
+        with Ctrl+C, and with Copy and Select all on its right-click menu (Nigel, 2026-11-27, 1.3e). Read-only, borderless and
+        transparent; its font is inherited and its brush is its parent's text brush unless the banner sets its own, so it looks
+        as the TextBlock it replaced, under every theme. The template is the bare text host: the theme's box, border and
+        hover would draw an input field.
+    -->
+    <Style x:Key="SelectableText" TargetType="TextBox">
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="IsReadOnlyCaretVisible" Value="False" />
+        <Setter Property="IsUndoEnabled" Value="False" />
+        <!-- As the spec and proposal viewers: a selection stays shown while the window is not in front, ready to copy. -->
+        <Setter Property="IsInactiveSelectionHighlightEnabled" Value="True" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Foreground" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=FrameworkElement}}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="controls:SelectableTextMenu.IsOffered" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <!-- A text box insets its text two pixels each side; the margin takes them back, so lines break where a TextBlock's do. -->
+                    <ScrollViewer x:Name="PART_ContentHost" Focusable="False" Padding="{TemplateBinding Padding}" Margin="-2,0"
+                                  Background="{TemplateBinding Background}"
+                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <!-- Nothing to select, so Tab passes it by. -->
+            <Trigger Property="Text" Value="">
+                <Setter Property="IsTabStop" Value="False" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--
+        Text that is there to be read, in a list row, a property page or a drawer tab: selectable and copied as a banner's
+        is, but Tab passes it by, so the keyboard moves between the things that act rather than stopping on every line.
+    -->
+    <Style x:Key="ReadText" TargetType="TextBox" BasedOn="{StaticResource SelectableText}">
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+    </Style>
+
+    <!--
+        A banner's Copy: its whole text, every line, as plain text, in one press (1.3e). The Windows Copy glyph and the word,
+        as the clear-up notice's Dismiss carries its own; no access key, since banners share a window with the search's Clear.
+    -->
+    <Style x:Key="BannerCopyButton" TargetType="Button" BasedOn="{StaticResource CommandButton}">
+        <Setter Property="controls:Banner.Copies" Value="True" />
+        <Setter Property="Content" Value="Copy" />
+        <Setter Property="AutomationProperties.Name" Value="Copy" />
+        <Setter Property="AutomationProperties.HelpText" Value="Copy all of this banner's text, to paste elsewhere." />
+        <Setter Property="ToolTip" Value="Copy all of this text, to paste elsewhere." />
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal">
+                        <controls:GlyphText Text="&#xE8C8;" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="12" Margin="0,0,8,0"
+                                            VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 </ResourceDictionary>

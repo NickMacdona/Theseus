@@ -1,11 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
-using Theseus.Core.Sessions;
-using Theseus.Core.Stopping;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
+using Theseus.Model.Sessions;
+using Theseus.Model.Stopping;
 
 namespace Theseus.App.ViewModels;
 
@@ -14,14 +14,14 @@ namespace Theseus.App.ViewModels;
 /// writes goes back to <c>sessions\&lt;key&gt;.json</c>, which the Claude Code sessions also write,
 /// so edits made here and edits made by a session are the same kind of change.
 ///
-/// It is a slim panel in tabs (Nigel, 2026-10-22). What is going on with the card - its title, Blocked,
+/// It is a slim panel in tabs. What is going on with the card - its title, Blocked,
 /// Reopen tomorrow, Jira issues and links - applies the moment it changes, so the panel has no Save.
 /// How its sessions start is edited in a dialog of its own, with Save and Cancel side by side. One
 /// Save for everything, which also closed the drawer, once lost a half-made link without a word.
 /// </summary>
 public sealed class DetailDrawerViewModel : ObservableObject
 {
-    private readonly IPlanStore _plans;
+    private readonly ISessionPlanFiles _plans;
     private readonly IRunLog _runs;
     private readonly IWorkflowRunReader _workflows;
     private readonly Action<WorkstreamCardViewModel> _saved;
@@ -50,7 +50,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
     /// <summary>Creates the drawer over the stores it reads and writes.</summary>
     /// <param name="archived">Puts the workstream away, or brings it back.</param>
     /// <param name="removed">Destroys the workstream.</param>
-    public DetailDrawerViewModel(IPlanStore plans, IRunLog runs, IWorkflowRunReader workflows,
+    public DetailDrawerViewModel(ISessionPlanFiles plans, IRunLog runs, IWorkflowRunReader workflows,
         Action<WorkstreamCardViewModel> saved,
         Action<WorkstreamCardViewModel, bool>? archived = null,
         Action<WorkstreamCardViewModel>? removed = null)
@@ -62,19 +62,19 @@ public sealed class DetailDrawerViewModel : ObservableObject
         _archived = archived;
         _removed = removed;
 
-        ArchiveCommand = new RelayCommand(_ => Archive(), _ => _card is not null && !IsLive);
-        DeleteCommand = new RelayCommand(_ => IsConfirmingDelete = true, _ => _card is not null && !IsLive);
-        CancelDeleteCommand = new RelayCommand(_ => IsConfirmingDelete = false);
-        ConfirmDeleteCommand = new RelayCommand(_ => Delete(), _ => _card is not null && !IsLive);
+        ArchiveCommand = new Command(_ => Archive(), _ => _card is not null && !IsLive, this);
+        DeleteCommand = new Command(_ => IsConfirmingDelete = true, _ => _card is not null && !IsLive, this);
+        CancelDeleteCommand = new Command(_ => IsConfirmingDelete = false);
+        ConfirmDeleteCommand = new Command(_ => Delete(), _ => _card is not null && !IsLive, this);
 
-        CloseCommand = new RelayCommand(_ => IsOpen = false);
-        EditSetupCommand = new RelayCommand(_ => IsEditingSetup = true, _ => _card is not null);
-        SaveCommand = new RelayCommand(_ =>
+        CloseCommand = new Command(_ => IsOpen = false);
+        EditSetupCommand = new Command(_ => IsEditingSetup = true, _ => _card is not null, this);
+        SaveCommand = new Command(_ =>
         {
             SaveSetup();
             IsEditingSetup = false;
-        }, _ => _card is not null && IsSetupDirty);
-        CancelSetupCommand = new RelayCommand(_ =>
+        }, _ => _card is not null && IsSetupDirty, this);
+        CancelSetupCommand = new Command(_ =>
         {
             if (_card is not null)
             {
@@ -83,14 +83,14 @@ public sealed class DetailDrawerViewModel : ObservableObject
 
             IsEditingSetup = false;
         });
-        ShowLinksCommand = new RelayCommand(_ => SelectedTab = DrawerTab.Links);
-        AddDirectoryCommand = new RelayCommand(_ => AddDirectory(), _ => CanAddDirectory);
-        RemoveDirectoryCommand = new RelayCommand(RemoveDirectory, parameter => parameter is string);
-        OpenWorkingDirectoryCommand = new RelayCommand(_ => Reveal(WorkingDirectory), _ => Directory.Exists(WorkingDirectory));
-        OpenStatusDocumentCommand = new RelayCommand(_ => Reveal(HandoffDestination), _ => File.Exists(HandoffDestination));
-        AddJiraKeyCommand = new RelayCommand(_ => AddJiraKey(), _ => CanAddJiraKey);
-        RemoveJiraKeyCommand = new RelayCommand(RemoveJiraKey, parameter => parameter is string);
-        RescanPromptCommand = new RelayCommand(_ => RescanPrompt(), _ => UnclaimedKeys.Count > 0);
+        ShowLinksCommand = new Command(_ => SelectedTab = DrawerTab.Links);
+        AddDirectoryCommand = new Command(_ => AddDirectory(), _ => CanAddDirectory, this);
+        RemoveDirectoryCommand = new Command(RemoveDirectory, parameter => parameter is string, this);
+        OpenWorkingDirectoryCommand = new Command(_ => Reveal(WorkingDirectory), _ => Directory.Exists(WorkingDirectory), this);
+        OpenStatusDocumentCommand = new Command(_ => Reveal(HandoffDestination), _ => File.Exists(HandoffDestination), this);
+        AddJiraKeyCommand = new Command(_ => AddJiraKey(), _ => CanAddJiraKey, this);
+        RemoveJiraKeyCommand = new Command(RemoveJiraKey, parameter => parameter is string, this);
+        RescanPromptCommand = new Command(_ => RescanPrompt(), _ => UnclaimedKeys.Count > 0, this);
         TagEditor = new TagEditorViewModel(() => [.. (TagsInUse?.Invoke() ?? []).Select(use => use.Tag)], ApplyOverview);
     }
 
@@ -98,19 +98,19 @@ public sealed class DetailDrawerViewModel : ObservableObject
     public TagEditorViewModel TagEditor { get; }
 
     /// <summary>The tags in use on the board, offered as a tag is typed. Set by the shell.</summary>
-    public Func<IReadOnlyList<Theseus.Core.Finding.TagCount>>? TagsInUse { get; set; }
+    public Func<IReadOnlyList<Theseus.Model.Board.TagCount>>? TagsInUse { get; set; }
 
     /// <summary>Puts this workstream away, or brings it back when it is already away.</summary>
-    public RelayCommand ArchiveCommand { get; }
+    public Command ArchiveCommand { get; }
 
     /// <summary>Asks whether this workstream should really be destroyed.</summary>
-    public RelayCommand DeleteCommand { get; }
+    public Command DeleteCommand { get; }
 
     /// <summary>Destroys it.</summary>
-    public RelayCommand ConfirmDeleteCommand { get; }
+    public Command ConfirmDeleteCommand { get; }
 
     /// <summary>Thinks better of it.</summary>
-    public RelayCommand CancelDeleteCommand { get; }
+    public Command CancelDeleteCommand { get; }
 
     /// <summary>Whether the delete confirmation is showing.</summary>
     public bool IsConfirmingDelete
@@ -168,13 +168,13 @@ public sealed class DetailDrawerViewModel : ObservableObject
     }
 
     /// <summary>Opens the setup dialog.</summary>
-    public RelayCommand EditSetupCommand { get; }
+    public Command EditSetupCommand { get; }
 
     /// <summary>Closes the setup dialog, putting back what was there.</summary>
-    public RelayCommand CancelSetupCommand { get; }
+    public Command CancelSetupCommand { get; }
 
     /// <summary>Shows the Links tab, from the chain line on Overview.</summary>
-    public RelayCommand ShowLinksCommand { get; }
+    public Command ShowLinksCommand { get; }
 
     /// <summary>Whether this workstream is put away.</summary>
     public bool IsArchived => _card?.Workstream.IsArchived ?? false;
@@ -182,41 +182,41 @@ public sealed class DetailDrawerViewModel : ObservableObject
     /// <summary>Whether a session is running, which is what stops either from being possible.</summary>
     public bool IsLive => _card?.IsLive ?? false;
 
-    /// <summary>Beside the More button, why Archive is greyed, so it is not found only inside the menu (git-22, 2026-11-23).</summary>
+    /// <summary>Beside the More button, why Archive is greyed, so it is not found only inside the menu.</summary>
     public string ArchiveWhyNot => IsLive ? "Stop its session first" : string.Empty;
 
     /// <summary>What deleting will destroy, said before it is done.</summary>
     public string DeleteConsequence => WorkstreamRemoval.Consequence(Key);
 
     /// <summary>Hides the drawer.</summary>
-    public RelayCommand CloseCommand { get; }
+    public Command CloseCommand { get; }
 
     /// <summary>The card the drawer is showing, for the commands that act on it from the board.</summary>
     public WorkstreamCardViewModel? Card => _card;
 
     /// <summary>Writes the setup back to the plan and board files and closes the setup dialog.</summary>
-    public RelayCommand SaveCommand { get; }
+    public Command SaveCommand { get; }
 
     /// <summary>Adds the typed directory to the session's scope.</summary>
-    public RelayCommand AddDirectoryCommand { get; }
+    public Command AddDirectoryCommand { get; }
 
     /// <summary>Removes one directory from the session's scope.</summary>
-    public RelayCommand RemoveDirectoryCommand { get; }
+    public Command RemoveDirectoryCommand { get; }
 
     /// <summary>Opens the working directory in Explorer.</summary>
-    public RelayCommand OpenWorkingDirectoryCommand { get; }
+    public Command OpenWorkingDirectoryCommand { get; }
 
     /// <summary>Opens the handover document.</summary>
-    public RelayCommand OpenStatusDocumentCommand { get; }
+    public Command OpenStatusDocumentCommand { get; }
 
     /// <summary>Adds the typed Jira key to the workstream.</summary>
-    public RelayCommand AddJiraKeyCommand { get; }
+    public Command AddJiraKeyCommand { get; }
 
     /// <summary>Removes one Jira key from the workstream.</summary>
-    public RelayCommand RemoveJiraKeyCommand { get; }
+    public Command RemoveJiraKeyCommand { get; }
 
     /// <summary>Adds every key the prompt mentions that the workstream does not already have.</summary>
-    public RelayCommand RescanPromptCommand { get; }
+    public Command RescanPromptCommand { get; }
 
     /// <summary>The extra directories added to each session's scope.</summary>
     public ObservableCollection<string> AddDirectories { get; } = [];
@@ -231,7 +231,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
     public ObservableCollection<string> Events { get; } = [];
 
     /// <summary>A card's events, set by the shell; null shows none.</summary>
-    public Func<string, IReadOnlyList<Theseus.Core.Domain.CardEvent>>? EventsOf { get; set; }
+    public Func<string, IReadOnlyList<Theseus.Model.Domain.CardEvent>>? EventsOf { get; set; }
 
     /// <summary>The workflows this workstream's last session ran, newest first.</summary>
     public ObservableCollection<WorkflowRunViewModel> Workflows { get; } = [];
@@ -429,14 +429,14 @@ public sealed class DetailDrawerViewModel : ObservableObject
 
     /// <summary>
     /// Whether a card's project is running, and who starts it and when, by key: the box's answer (item 5), given to the
-    /// drawer too (Nigel, 2026-11-23: "Yes, same as the box"). Set by the shell; null keeps the plain Start.
+    /// drawer too. Set by the shell; null keeps the plain Start.
     /// </summary>
     public Func<string, ProjectRunStart?>? WhoStarts { get; set; }
 
     /// <summary>The Start button's words: Start anyway… for a card its running project starts, else the card's own.</summary>
     public string StartLabel => _card is null
         ? string.Empty
-        : WhoStarts?.Invoke(_card.Key) is not null ? Theseus.Core.Projects.WhoStarts.StartAnywayLabel : _card.PrimaryAction;
+        : WhoStarts?.Invoke(_card.Key) is not null ? Theseus.Model.Projects.WhoStarts.StartAnywayLabel : _card.PrimaryAction;
 
     /// <summary>Who starts it and when, while its project is running and starting it is the project's; null otherwise.</summary>
     public string? StartedBy => _card is null ? null : WhoStarts?.Invoke(_card.Key)?.Line;
@@ -451,6 +451,10 @@ public sealed class DetailDrawerViewModel : ObservableObject
             or nameof(WorkstreamCardViewModel.IsLive))
         {
             RefreshStart();
+        }
+        else if (e.PropertyName is nameof(WorkstreamCardViewModel.Workstream))
+        {
+            Raise(nameof(IsSetupDirty));
         }
     }
 
@@ -509,7 +513,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
         _card.PropertyChanged += OnCardChanged;
         Raise(nameof(Card));
         RefreshStart();
-        var workstream = card.Workstream;
+        Workstream workstream = card.Workstream;
 
         Title = workstream.Title;
         IsBlocked = workstream.IsBlocked;
@@ -519,7 +523,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
         IsEditingSetup = false;
 
         JiraKeys.Clear();
-        foreach (var key in workstream.JiraKeys)
+        foreach (string key in workstream.JiraKeys)
         {
             JiraKeys.Add(key);
         }
@@ -534,7 +538,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
         Raise(nameof(DeleteConsequence));
 
         Runs.Clear();
-        foreach (var run in _runs.Read()
+        foreach (SessionRun? run in _runs.Read()
                      .Where(run => string.Equals(run.WorkstreamKey, card.Key, StringComparison.OrdinalIgnoreCase))
                      .OrderByDescending(run => run.StartedUtc))
         {
@@ -542,13 +546,13 @@ public sealed class DetailDrawerViewModel : ObservableObject
         }
 
         Events.Clear();
-        foreach (var cardEvent in (EventsOf?.Invoke(card.Key) ?? []).OrderByDescending(each => each.AtUtc))
+        foreach (CardEvent? cardEvent in (EventsOf?.Invoke(card.Key) ?? []).OrderByDescending(each => each.AtUtc))
         {
             Events.Add($"{cardEvent.AtUtc.ToLocalTime():ddd d MMM HH:mm}  {cardEvent.Text}");
         }
 
         Workflows.Clear();
-        foreach (var workflow in _workflows.Read(workstream.LastSessionId))
+        foreach (WorkflowRun workflow in _workflows.Read(workstream.LastSessionId))
         {
             Workflows.Add(new WorkflowRunViewModel(workflow));
         }
@@ -577,7 +581,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
         NewDirectory = string.Empty;
 
         AddDirectories.Clear();
-        foreach (var directory in workstream.AddDirectories)
+        foreach (string directory in workstream.AddDirectories)
         {
             AddDirectories.Add(directory);
         }
@@ -606,7 +610,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
 
     private void RescanPrompt()
     {
-        foreach (var key in UnclaimedKeys)
+        foreach (string key in UnclaimedKeys)
         {
             JiraKeys.Add(key);
         }
@@ -639,18 +643,19 @@ public sealed class DetailDrawerViewModel : ObservableObject
             return;
         }
 
-        var key = _card.Key;
+        string key = _card.Key;
 
         if (_plans.TryRead(key) is { } plan && !string.Equals(plan.Title, Title, StringComparison.Ordinal))
         {
             _plans.Write(key, plan with { Title = Title, WrittenAt = DateTimeOffset.Now.ToString("s") });
         }
 
-        _card.Workstream = _card.Workstream with
+        Workstream held = IsPaused ? _card.Workstream.Pause() : _card.Workstream.Resume();
+
+        _card.Workstream = held with
         {
             Title = Title,
             IsBlocked = IsBlocked,
-            IsPaused = IsPaused,
             ReopenTomorrow = ReopenTomorrow,
             JiraKeys = [.. JiraKeys],
             RemovedJiraKeys = JiraKeySelection.Removed(
@@ -668,15 +673,14 @@ public sealed class DetailDrawerViewModel : ObservableObject
             return;
         }
 
-        var key = _card.Key;
+        string key = _card.Key;
 
-        var plan = _plans.TryRead(key)
+        SessionPlan plan = _plans.TryRead(key)
                    ?? new SessionPlan(BoardOrder, Title, ColorHex, WorkingDirectory, [],
                        _card.Workstream.LastSessionId, DateTimeOffset.Now.ToString("s"), Prompt);
 
         _plans.Write(key, plan with
         {
-            Order = BoardOrder,
             Cwd = WorkingDirectory,
             AddDirs = [.. AddDirectories],
             Prompt = Prompt,
@@ -717,7 +721,7 @@ public sealed class DetailDrawerViewModel : ObservableObject
             return;
         }
 
-        var archived = !IsArchived;
+        bool archived = !IsArchived;
 
         _card = null;
         IsOpen = false;

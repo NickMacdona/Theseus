@@ -61,16 +61,18 @@ What this part of the work must achieve.
 | `**Kit:** <version>` | Under the title. The kit version the file follows. A file at `method-v0.1` is shown as pinned to it and not read further |
 | `**Before method-v0.2:** <slug>, <slug>` | Optional, under the title. Workstreams finished before the project moved to `method-v0.2`, shown at their stage with no gate markers |
 | `**Primary branch:** <branch>` | Under the title. The project's long-lived branch, off the trunk: workstream branches come off it and merge back into it, and one pull request takes it into the trunk |
-| `## Phase <n>: <name>` | A phase. Phases are numbered from 0 in order. Any other `## ` heading ends the phase |
+| `## Phase <n>: <name> (<state>)` | A phase. Phases are numbered from 0 or 1, in order. Any other `## ` heading ends the phase, so notes on how to read the plan are a section of their own, such as `## How to read this plan`, not a phase |
+| `(Done)`, `(Under way)`, `(Next)`, `(Later)` | At the end of a phase or objective heading: where it stands. Theseus shows the state the file writes and never works one out; where the file and the work disagree, it says so in words. A note may follow the word, as `(Later, optional)` |
 | `**Exit gate:**` | The phase's exit gate. More than one line under a phase are read together, in order |
-| `### Objective <n>.<m>: <title>` | Every objective is a heading of this form, numbered within its phase (`<n>` is the phase's number) |
+| `### Objective <n>.<m>: <title> (<state>)` | Every objective is a heading of this form, numbered within its phase (`<n>` is the phase's number). Top to bottom is the order of work |
 | `## Rounds` | Optional, after Acceptance criteria. One row per round, numbered from 1: when the owner changed the requirements and work went back to research, its name, the date it began, why in one sentence, and who. No table: the file reads as one round, "Round 1" |
 | `**Round:** <n>` | Optional, directly under an objective's heading: the round that added or reopened it. No line: round 1. A round not in the table makes the file need updating |
 | `- [ ]` and `- [x]` | Under an objective: its criteria, ticked when met. A criterion may run onto indented lines below it |
 | `Waiting: owner: <what>`, `Waiting: work: <what>`, `Waiting: on <who>: <what>` | Optional, an indented line under an unticked criterion: who it waits on, in plain words. An owner line puts it in the owner's "Waits for you"; `on <who>` names anyone else, such as the lead or another team, and is shown as theirs; no line means it waits on work. One line may list several, separated by `; `, as `Waiting: owner: A; work: B` |
 | `Evidence: <pointer>` | Optional, an indented line under a ticked criterion: a one-line pointer to what shows it is met |
+| `Delivers: <n>.<m>.<k>, …` | In a report, not in this file: the criteria the report delivered, each as its objective's number and its place, such as `Delivers: 4.1.1, 4.1.3`. They are what is ticked, with the report as their evidence, when the owner accepts it |
 | `**Pipeline:** <name>` | Under every objective, once: `feature`, `bug` or `freeform`. An objective whose workstreams run different pipelines names them, `feature or bug`; each workstream's is then read from its artefacts (`reproduction.md` or `fix.md` means bug). `[to be chosen]` while no workstream serves the objective yet |
-| `\| Workstream \| Slug \| Branch \| Repos \|` | Under every objective, once, after its pipeline: one row per workstream slug, and no rows while no workstream serves it. An optional fifth column, `What`, says in a few words what each piece achieves; it is the title its box shows. A What cell may be empty |
+| `\| Workstream \| Slug \| Branch \| Repos \|` | Under every objective, once, after its pipeline: one row per workstream slug, and no rows while no workstream serves it. An optional fifth column, `What`, says in a few words what each piece achieves; it is the title its box shows. A What cell may be empty. One beginning `Added <yyyy-MM-dd>: ` marks work added after the plan was written, and one beginning `Rework of <what>: ` a fix to something built; the box shows an "Added" or "Rework" tag and the words after the colon |
 
 In the workstreams table:
 
@@ -139,7 +141,7 @@ so a session cannot leave the file unreadable:
 | Tool | Writes |
 |---|---|
 | `record_round(name, why, objectives)` | A row of the Rounds table (making the table, with round 1, when there is none) and a Round line on each objective the round adds or reopens. It asks the owner in the tab first |
-| `add_objective(phase, title, criteria, pipeline, waiting)` | An objective at the end of a phase, with its criteria, its pipeline line and an empty workstreams table. It asks the owner in the tab first |
+| `add_objective(phase, after, title, criteria, pipeline, state, waiting)` | An objective where it belongs: after the objective `after`, taking the next number, with every later objective of the phase moved down one (its heading, and its number in the Waiting, Evidence and Round lines and the Rounds table) and the move recorded as a decision; at the end of the phase when `after` is left out. Its state is the one given, else Later in a phase marked Later, else Next. It asks the owner in the tab first |
 | `set_criteria(objective, criteria, waiting)` | Criteria in an existing objective: in place of its `[criteria to be written]` line, or after the criteria it has. No existing line is changed, so ticks and Evidence are kept; a criterion it has already is refused. It asks the owner in the tab first |
 | `tick_criterion(objective, criterion, text, ticked, evidence)` | A tick, with its Evidence line; unticking removes the Evidence line |
 | `set_waiting(objective, criterion, text, who, what)` | A criterion's `Waiting:` line: `who` is `owner`, `work`, a name (written `on <who>:`), or `none` to remove it |

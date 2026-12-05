@@ -1,0 +1,2 @@
+# The project's files that still call a banned API (BannedSymbols.txt). This list may only shrink: move the call
+# behind a port and delete the file's section. A ratchet in the architecture tests pins the number of sections.

@@ -1,14 +1,13 @@
-using System.Diagnostics;
 using System.IO;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
-using Theseus.Core.Messaging;
-using Theseus.Core.Running;
-using Theseus.Core.Settings;
-using Theseus.Core.Stopping;
-using Theseus.Core.Terminal;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
+using Theseus.Model.Messaging;
+using Theseus.Model.Running;
+using Theseus.Model.Settings;
+using Theseus.Model.Stopping;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.Services;
 
@@ -27,7 +26,8 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     private readonly string _pipeName;
     private readonly string _launcherPath;
     private readonly ISettingsStore _settings;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
+    private readonly IProcessRunner _processes;
     private readonly Action<string, string, Guid>? _ticketIssued;
 
     /// <summary>Creates the coordinator and starts listening for shims.</summary>
@@ -37,10 +37,11 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         IClaudeLocator claude,
         ISessionIdFactory sessionIds,
         IRunLog runs,
-        ISystemClock clock,
+        IClock clock,
         string pipeName,
         string launcherPath,
         ISettingsStore settings,
+        IProcessRunner processes,
         Action<string, string, Guid>? ticketIssued = null)
     {
         _sink = sink;
@@ -52,6 +53,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         _launcherPath = launcherPath;
         _settings = settings;
         _clock = clock;
+        _processes = processes;
         _ticketIssued = ticketIssued;
 
         _pipe = new LaunchPipeServer(pipeName, sink, clock);
@@ -111,14 +113,14 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     /// Whether a session was launched as an unattended card's, known before its process starts: its run is recorded only
     /// once the terminal has started, which can be after the session first asks the MCP server for its instructions.
     /// </summary>
-    public bool LaunchedUnattended(string sessionId) => _unattendedSessions.TryGetValue(sessionId, out var unattended) && unattended;
+    public bool LaunchedUnattended(string sessionId) => _unattendedSessions.TryGetValue(sessionId, out bool unattended) && unattended;
 
-    private string? SettingsFor(Workstream workstream, string sessionId)
+    private string? SettingsFor(Workstream workstream, string sessionId, string? memory)
     {
-        var unattended = UnattendedSessionSettings is not null && UnattendedFor?.Invoke(workstream) == true;
+        bool unattended = UnattendedSessionSettings is not null && UnattendedFor?.Invoke(workstream) == true;
         _unattendedSessions[sessionId] = unattended;
 
-        return unattended ? UnattendedSessionSettings : SessionSettings;
+        return SessionMemorySettings.With(unattended ? UnattendedSessionSettings : SessionSettings, memory);
     }
 
     /// <summary>Marks a session as Theseus's at launch, so its hook tells it when Theseus stops or restarts.</summary>
@@ -135,6 +137,12 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     /// asked at each start, so turning the grant off changes the next start.
     /// </summary>
     public Func<Workstream, string?>? BranchRulesFor { get; set; }
+
+    /// <summary>
+    /// Trusts the folders a tab is about to start in and add, as they were arranged, so a launch or resume under a base
+    /// folder is never asked to trust them (objective 1.3g).
+    /// </summary>
+    public Action<IReadOnlyList<string>>? TrustFolders { get; set; }
 
     /// <summary>
     /// The projects that read now, asked at each start, so a card that joined a project mid-session opens in the
@@ -167,7 +175,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         LastBlock = null;
 
         // A tab waiting at Claude Code's question about trusting its folder has registered no session yet, so the board's
-        // own check would start the card again (git-22, 2026-11-23).
+        // own check would start the card again.
         if (InFlight.IsInFlight(workstream.Key))
         {
             LastRefusal = $"{workstream.Title} is already starting: its tab is open, perhaps asking whether to trust its folder. Answer it there.";
@@ -181,9 +189,9 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             return null;
         }
 
-        var settings = _settings.Read();
-        var headless = Headless is not null && RunModeChoice.For(workstream, settings.ProjectRunModes) == RunMode.Headless;
-        var terminal = headless ? null : _terminals.Resolve();
+        TheseusSettings settings = _settings.Read();
+        bool headless = Headless is not null && RunModeChoice.For(workstream, settings.ProjectRunModes) == RunMode.Headless;
+        TerminalResolution? terminal = headless ? null : _terminals.Resolve();
 
         if (!headless && terminal is not { Source: not TerminalSource.None })
         {
@@ -198,16 +206,32 @@ public sealed class LaunchCoordinator : IAsyncDisposable
 
             return null;
         }
-        var requested = startMode ?? settings.DefaultStartMode;
+        StartMode requested = startMode ?? settings.DefaultStartMode;
 
-        var mode = StartModeChoice.For(requested,
+        LaunchMode mode = StartModeChoice.For(requested,
             !string.IsNullOrWhiteSpace(workstream.LastSessionId) && TranscriptExists(workstream.LastSessionId),
             workstream.Role, chosenOnTheCard);
-        var resume = mode == LaunchMode.Resume;
-        var sessionId = resume ? workstream.LastSessionId! : _sessionIds.Create();
+        bool resume = mode == LaunchMode.Resume;
+        string sessionId = resume ? workstream.LastSessionId! : _sessionIds.Create();
 
-        var handoff = HandoffPath.For(workstream);
-        var fullOpening = SessionOpening.For(
+        // A card with worktrees starts in its workstream folder, so Claude Code does not ask to trust them (objective 1.3f).
+        StartArrangement arranged = StartFolders.Arrange(workstream, settings.WorktreesFolder,
+            resume && TranscriptLocator.Find(sessionId) is { } transcript ? Path.GetFileName(Path.GetDirectoryName(transcript)) : null,
+            TranscriptLocator.ProjectsRoot);
+
+        if (!ReferenceEquals(arranged.Workstream, workstream))
+        {
+            TheseusLog.Information("{Workstream} starts in {Folder}, adding {Added}", workstream.Key, arranged.Workstream.WorkingDirectory,
+                string.Join(", ", arranged.Workstream.AddDirectories));
+        }
+
+        // Only the launch itself moves: the handoff, window and project are still worked out from the card's own folder.
+        Workstream launching = arranged.Workstream;
+        workstream = workstream with { StartInstruction = launching.StartInstruction };
+        string? memory = arranged.MemoryDirectory;
+
+        string handoff = HandoffPath.For(workstream);
+        string fullOpening = SessionOpening.For(
             settings.SessionPreamble,
             settings.ContinuePrompt,
             workstream,
@@ -218,45 +242,48 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             settings.IdentityPrompt,
             RelatedFor?.Invoke(workstream.Key));
 
-        var rules = BranchRulesFor?.Invoke(workstream);
-        var toldBefore = settings.CardsToldBranchRules.Contains(workstream.Key, StringComparer.OrdinalIgnoreCase);
+        string? rules = BranchRulesFor?.Invoke(workstream);
+        bool toldBefore = settings.CardsToldBranchRules.Contains(workstream.Key, StringComparer.OrdinalIgnoreCase);
 
         // A resume keeps its conversation, so it opens with one line. The full opening still
         // travels with it, for the shim to use if the resume dies at once and is reminted fresh.
         string opening;
-        (fullOpening, opening) = Theseus.Core.Projects.ProjectBranchRules.Openings(fullOpening,
+        (fullOpening, opening) = Theseus.Model.Projects.ProjectBranchRules.Openings(fullOpening,
             resume ? SessionOpening.ForResume(workstream, _clock.UtcNow, handoff, RelatedSinceLastRun(workstream.Key)) : null,
             rules, toldBefore);
 
         // Which cards were given the rules, so a later resume without them is told they are withdrawn (1.1e AC 12b).
         if ((rules is not null) != toldBefore)
         {
-            var told = settings.CardsToldBranchRules.Where(key => !string.Equals(key, workstream.Key, StringComparison.OrdinalIgnoreCase));
+            IEnumerable<string> told = settings.CardsToldBranchRules.Where(key => !string.Equals(key, workstream.Key, StringComparison.OrdinalIgnoreCase));
             _settings.Write(_settings.Read() with { CardsToldBranchRules = rules is null ? [.. told] : [.. told, workstream.Key] });
         }
 
         if (headless)
         {
-            return LaunchHeadless(workstream, sessionId, mode, claudePath, opening, resume ? fullOpening : null, handoff, settings, reason);
+            return LaunchHeadless(workstream, launching, sessionId, mode, claudePath, opening, resume ? fullOpening : null, handoff, settings, reason, memory);
         }
 
         // Which window this tab joins is the whole of grouping: same name, same window; a name
         // nothing is using yet makes a new one. Nothing else has to exist for sessions to be grouped.
-        var windowName = WindowGroupName.For(settings.TerminalWindowName, workstream, settings.AreaWindows, ReadableProjects?.Invoke());
+        string windowName = WindowGroupName.For(settings.TerminalWindowName, workstream, settings.AreaWindows, ReadableProjects?.Invoke());
 
-        var request = new WorkstreamLaunchRequest(workstream, Guid.NewGuid().ToString("N"), sessionId,
+        TrustFolders?.Invoke([launching.WorkingDirectory, .. launching.AddDirectories]);
+
+        WorkstreamLaunchRequest request = new WorkstreamLaunchRequest(launching, Guid.NewGuid().ToString("N"), sessionId,
             mode, claudePath, terminal!.ExecutablePath, _launcherPath, _pipeName,
             windowName, opening, McpConfigFor?.Invoke(sessionId), resume ? fullOpening : null)
         {
-            Settings = SettingsFor(workstream, sessionId),
+            Settings = SettingsFor(workstream, sessionId, memory),
+            ScratchFolder = ScratchFolder,
         };
 
-        var plan = WorkstreamLaunchPlanner.Plan(request, DateTimeOffset.UtcNow.AddMinutes(2));
+        WorkstreamLaunchPlan plan = WorkstreamLaunchPlanner.Plan(request, _clock.UtcNow.AddMinutes(2));
 
-        var runId = Guid.NewGuid();
+        Guid runId = Guid.NewGuid();
 
         // Every launch, said out loud. The run log records that one happened but not what asked for
-        // it, and on 2026-09-08 one press of Restart produced two launches forty seconds apart with
+        // it, and one press of Restart produced two launches forty seconds apart with
         // nothing to show which caller made either. One line here turns that from a mystery into a
         // reading.
         TheseusLog.Information(
@@ -286,9 +313,9 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         Launched?.Invoke(sessionId);
         LaunchedCard?.Invoke(workstream.Key);
 
-        _runs.Append(new SessionRun(runId, sessionId, workstream.Key, workstream.WorkingDirectory,
+        _runs.Append(new SessionRun(runId, sessionId, workstream.Key, launching.WorkingDirectory,
             null, resume ? SessionLaunchMode.Resume : SessionLaunchMode.FirstRun, workstream.Prompt,
-            workstream.Title, workstream.ColorHex, DateTimeOffset.UtcNow, null, null, null, null,
+            workstream.Title, workstream.ColorHex, _clock.UtcNow, null, null, null, null,
             SessionExitReason.Unknown)
         {
             WindowName = windowName,
@@ -298,39 +325,44 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     }
 
     /// <summary>
-    /// Runs headless the cards whose mode says so (Nigel, 2026-11-24); null runs every card in a tab, as before.
+    /// Runs headless the cards whose mode says so; null runs every card in a tab, as before.
     /// </summary>
     public HeadlessRunner? Headless { get; set; }
 
     /// <summary>The project's current piece of work for a card, recorded with its headless runs, or null.</summary>
     public Func<Workstream, string?>? PieceFor { get; set; }
 
+    /// <summary>The folder the steps' scratch worktrees are made in, given to each Tests card's session; null gives none.</summary>
+    public string? ScratchFolder { get; set; }
+
+
     /// <inheritdoc />
     public ValueTask DisposeAsync() => _pipe.DisposeAsync();
 
     // Built exactly as a tab's launch is, so a headless run keeps the Theseus tools, its folders, its resume and its
     // handoff; only the process differs.
-    private string LaunchHeadless(Workstream workstream, string sessionId, LaunchMode mode, string claudePath, string opening,
-        string? openingIfReminted, string handoff, TheseusSettings settings, RunReason reason)
+    private string LaunchHeadless(Workstream workstream, Workstream launching, string sessionId, LaunchMode mode, string claudePath, string opening,
+        string? openingIfReminted, string handoff, TheseusSettings settings, RunReason reason, string? memory)
     {
-        var request = new WorkstreamLaunchRequest(workstream, Guid.NewGuid().ToString("N"), sessionId, mode, claudePath,
+        WorkstreamLaunchRequest request = new WorkstreamLaunchRequest(launching, Guid.NewGuid().ToString("N"), sessionId, mode, claudePath,
             string.Empty, _launcherPath, _pipeName, string.Empty, opening, McpConfigFor?.Invoke(sessionId), openingIfReminted)
         {
-            Settings = SettingsFor(workstream, sessionId),
+            Settings = SettingsFor(workstream, sessionId, memory),
+            ScratchFolder = ScratchFolder,
         };
 
-        var spec = WorkstreamLaunchPlanner.Plan(request, DateTimeOffset.UtcNow).Ticket.Spec;
-        var stopText = StopRequest.For(settings.StopPrompt, new StopTarget(workstream.Title, handoff));
-        var runId = Guid.NewGuid();
+        LaunchSpec spec = WorkstreamLaunchPlanner.Plan(request, _clock.UtcNow).Ticket.Spec;
+        string stopText = StopRequest.For(settings.StopPrompt, new StopTarget(workstream.Title, handoff));
+        Guid runId = Guid.NewGuid();
 
         TheseusLog.Information("Launching {Workstream} headless as {Mode}: run {Run}, session {Session}", workstream.Key, mode, runId, sessionId);
 
         Launched?.Invoke(sessionId);
         LaunchedCard?.Invoke(workstream.Key);
 
-        _runs.Append(new SessionRun(runId, sessionId, workstream.Key, workstream.WorkingDirectory,
+        _runs.Append(new SessionRun(runId, sessionId, workstream.Key, launching.WorkingDirectory,
             null, mode == LaunchMode.Resume ? SessionLaunchMode.Resume : SessionLaunchMode.FirstRun, workstream.Prompt,
-            workstream.Title, workstream.ColorHex, DateTimeOffset.UtcNow, null, null, null, null,
+            workstream.Title, workstream.ColorHex, _clock.UtcNow, null, null, null, null,
             SessionExitReason.Unknown));
 
         Headless!.Submit(new HeadlessSubmission(workstream, spec, reason, stopText) { Piece = PieceFor?.Invoke(workstream) });
@@ -345,7 +377,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             return null;
         }
 
-        var last = _runs.Read()
+        DateTimeOffset? last = _runs.Read()
             .Where(run => string.Equals(run.WorkstreamKey, key, StringComparison.OrdinalIgnoreCase))
             .Select(run => (DateTimeOffset?)run.StartedUtc)
             .Max();
@@ -382,29 +414,18 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             RefusedTerminals.Shared.Add(plan.TerminalExecutablePath);
             (_terminals as CachedTerminalResolver)?.Forget();
 
-            var retry = plan with { TerminalExecutablePath = TerminalResolver.AliasPath };
+            WorkstreamLaunchPlan retry = plan with { TerminalExecutablePath = TerminalResolver.AliasPath };
             Start(retry);
 
             return retry;
         }
     }
 
-    private static void Start(WorkstreamLaunchPlan plan)
+    private void Start(WorkstreamLaunchPlan plan)
     {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = plan.TerminalExecutablePath,
-            UseShellExecute = false,
-        };
-
-        foreach (var argument in plan.TerminalArguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        var terminal = Process.Start(startInfo);
+        using IProcessHandle terminal = _processes.Start(new ProcessStartRequest(plan.TerminalExecutablePath, plan.TerminalArguments, string.Empty));
 
         TheseusLog.Debug("Started {Terminal} (process {Process}) with {Arguments}", plan.TerminalExecutablePath,
-            terminal?.Id, string.Join(" | ", plan.TerminalArguments));
+            terminal.ProcessId, string.Join(" | ", plan.TerminalArguments));
     }
 }

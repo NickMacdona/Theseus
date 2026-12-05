@@ -1,6 +1,6 @@
 using System.IO;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
 
 namespace Theseus.App.ViewModels;
 
@@ -11,16 +11,9 @@ namespace Theseus.App.ViewModels;
 /// </summary>
 public sealed class HoldoutChecks
 {
-    private readonly Dictionary<string, (HoldoutLocation Location, bool HasScenarios)> _byProject = new(StringComparer.OrdinalIgnoreCase);
-
-    // The work each project's scenarios name in their Checks lines (A2), read with the folders at each refresh.
-    private readonly Dictionary<string, IReadOnlySet<string>> _checkedWork = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _beingWritten = new(StringComparer.OrdinalIgnoreCase);
-
-    // Projects whose folder could not be read this refresh: whether a build is named there is unknown, not "no".
-    private readonly HashSet<string> _unread = new(StringComparer.OrdinalIgnoreCase);
     private readonly string? _localAppData;
-    private IReadOnlyDictionary<string, string> _chosenByProject = new Dictionary<string, string>();
+    private readonly Lock _namesGate = new();
+    private HoldoutReading _read = HoldoutReading.Empty;
     private Func<string, HoldoutConvention> _convention = _ => HoldoutConvention.None;
 
     /// <summary>Creates the checks.</summary>
@@ -36,36 +29,63 @@ public sealed class HoldoutChecks
     /// <param name="convention">A project's home clone and recorded holdout repository.</param>
     /// <param name="cards">The board's cards, whose projects are looked up.</param>
     public void Refresh(IReadOnlyDictionary<string, string> chosenByProject, Func<string, HoldoutConvention> convention,
+        IEnumerable<Workstream> cards) =>
+        Apply(Read(chosenByProject, convention, cards), convention);
+
+    /// <summary>
+    /// What <see cref="Refresh"/> finds, read from disk and kept nowhere, so it can run off the window's thread; the
+    /// convention must be safe to ask from there.
+    /// </summary>
+    /// <param name="chosenByProject">The folders chosen per project.</param>
+    /// <param name="convention">A project's home clone and recorded holdout repository.</param>
+    /// <param name="cards">The board's cards, whose projects are looked up.</param>
+    public HoldoutReading Read(IReadOnlyDictionary<string, string> chosenByProject, Func<string, HoldoutConvention> convention,
         IEnumerable<Workstream> cards)
     {
         ArgumentNullException.ThrowIfNull(cards);
+        ArgumentNullException.ThrowIfNull(convention);
 
-        var all = cards.ToList();
-        _chosenByProject = new Dictionary<string, string>(chosenByProject, StringComparer.OrdinalIgnoreCase);
-        _convention = convention;
-        _byProject.Clear();
-        _checkedWork.Clear();
-        _beingWritten.Clear();
-        _unread.Clear();
+        List<Workstream> all = cards.ToList();
+        Dictionary<string, string> chosen = new(chosenByProject, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, (HoldoutLocation Location, bool HasScenarios)> byProject = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, IReadOnlySet<string>> checkedWork = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> unread = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string?> beside = new(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var project in all.Select(card => card.Project ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (string? project in all.Select(card => card.Project ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            var location = Locate(project);
-            _byProject[project] = (location, location.HasScenarios);
-            var named = location.IsMissing ? null : _byProject[project].HasScenarios ? Checked(location) : new HashSet<string>();
+            HoldoutLocation location = Locate(project, chosen, convention);
+            byProject[project] = (location, location.HasScenarios);
+            IReadOnlySet<string>? named = location.IsMissing ? null : location.HasScenarios ? Checked(location) : new HashSet<string>();
 
             if (named is null)
             {
-                _unread.Add(project);
+                unread.Add(project);
             }
 
-            _checkedWork[project] = named ?? new HashSet<string>();
+            checkedWork[project] = named ?? new HashSet<string>();
+
+            if (project.Length > 0)
+            {
+                beside[project] = convention(project).BesideRepo;
+            }
         }
 
-        foreach (var writer in all.Where(card => card is { Role: WorkstreamRole.ScenarioWriter, IsArchived: false }))
-        {
-            _beingWritten.Add(Path.TrimEndingDirectorySeparator(writer.WorkingDirectory));
-        }
+        HashSet<string> beingWritten = new(all.Where(card => card is { Role: WorkstreamRole.ScenarioWriter, IsArchived: false })
+            .Select(writer => Path.TrimEndingDirectorySeparator(writer.WorkingDirectory)), StringComparer.OrdinalIgnoreCase);
+
+        return new HoldoutReading(chosen, byProject, checkedWork, beingWritten, unread, beside);
+    }
+
+    /// <summary>Takes a reading as the folders in force, on the window's thread.</summary>
+    /// <param name="reading">What <see cref="Read"/> found.</param>
+    /// <param name="convention">Asked later for a project the reading did not cover.</param>
+    public void Apply(HoldoutReading reading, Func<string, HoldoutConvention> convention)
+    {
+        ArgumentNullException.ThrowIfNull(reading);
+
+        _read = reading;
+        _convention = convention;
     }
 
     /// <summary>A card's holdout folder.</summary>
@@ -73,12 +93,12 @@ public sealed class HoldoutChecks
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        return _byProject.TryGetValue(card.Project ?? string.Empty, out var known) ? known.Location : Locate(card.Project);
+        return _read.ByProject.TryGetValue(card.Project ?? string.Empty, out (HoldoutLocation Location, bool HasScenarios) known) ? known.Location : Locate(card.Project);
     }
 
     /// <summary>A project's holdout folder, by its folder name, as last refreshed.</summary>
     public HoldoutLocation LocationOfProject(string project) =>
-        _byProject.TryGetValue(project, out var known) ? known.Location : Locate(project);
+        _read.ByProject.TryGetValue(project, out (HoldoutLocation Location, bool HasScenarios) known) ? known.Location : Locate(project);
 
     /// <summary>Why Independent check cannot run for this card, or null when it can.</summary>
     public string? WhyCannotVerify(Workstream card, string title)
@@ -95,7 +115,7 @@ public sealed class HoldoutChecks
             return $"{title} checks or writes holdout scenarios itself";
         }
 
-        var (location, hasScenarios) = Known(card);
+        (HoldoutLocation? location, bool hasScenarios) = Known(card);
 
         if (location.IsMissing)
         {
@@ -127,12 +147,12 @@ public sealed class HoldoutChecks
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        return _unread.Contains(card.Project ?? string.Empty) || !_checkedWork.ContainsKey(card.Project ?? string.Empty) ? null : IsNamed(card);
+        return _read.Unread.Contains(card.Project ?? string.Empty) || !_read.CheckedWork.ContainsKey(card.Project ?? string.Empty) ? null : IsNamed(card);
     }
 
     /// <summary>Whether a scenario's Checks line names this card's work, from the folders as last refreshed.</summary>
     public bool IsNamed(Workstream card) =>
-        _checkedWork.TryGetValue(card.Project ?? string.Empty, out var named)
+        _read.CheckedWork.TryGetValue(card.Project ?? string.Empty, out IReadOnlySet<string>? named)
         && new[] { card.Slug, card.Key }.OfType<string>().Any(named.Contains);
 
     // The names read last time from each folder, kept while its scenarios are unchanged: a refresh comes on every change
@@ -143,15 +163,22 @@ public sealed class HoldoutChecks
     {
         try
         {
-            var stamp = location.ScenariosStamp();
+            string stamp = location.ScenariosStamp();
 
-            if (_namesRead.TryGetValue(location.Folder, out var read) && read.Stamp == stamp)
+            lock (_namesGate)
             {
-                return read.Named;
+                if (_namesRead.TryGetValue(location.Folder, out (string Stamp, IReadOnlySet<string> Named) read) && read.Stamp == stamp)
+                {
+                    return read.Named;
+                }
             }
 
-            var named = location.CheckedWork();
-            _namesRead[location.Folder] = (stamp, named);
+            IReadOnlySet<string> named = location.CheckedWork();
+
+            lock (_namesGate)
+            {
+                _namesRead[location.Folder] = (stamp, named);
+            }
 
             return named;
         }
@@ -171,24 +198,24 @@ public sealed class HoldoutChecks
             return HoldoutWayOn.None;
         }
 
-        var (location, hasScenarios) = Known(card);
+        (HoldoutLocation? location, bool hasScenarios) = Known(card);
 
         if (location.IsMissing)
         {
             return HoldoutWayOn.SetFolder;
         }
 
-        return (hasScenarios && IsNamed(card)) || _beingWritten.Contains(Path.TrimEndingDirectorySeparator(location.Folder))
+        return (hasScenarios && IsNamed(card)) || _read.BeingWritten.Contains(Path.TrimEndingDirectorySeparator(location.Folder))
             ? HoldoutWayOn.None
             : HoldoutWayOn.WriteScenarios;
     }
 
     private (HoldoutLocation Location, bool HasScenarios) Known(Workstream card) =>
-        _byProject.TryGetValue(card.Project ?? string.Empty, out var known) ? known : (Locate(card.Project), false);
+        _read.ByProject.TryGetValue(card.Project ?? string.Empty, out (HoldoutLocation Location, bool HasScenarios) known) ? known : (Locate(card.Project), false);
 
     /// <summary>The folders in force, one per project on the board and one for ad hoc cards, as the guard is to cover them.</summary>
     public IReadOnlyList<HoldoutFolderEntry> Entries =>
-        [.. _byProject.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+        [.. _read.ByProject.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
             .Select(pair => new HoldoutFolderEntry(pair.Key.Length == 0 ? HoldoutLocation.AdHocFolder : pair.Key, pair.Value.Location.Folder,
                 pair.Value.Location.Source))];
 
@@ -198,15 +225,15 @@ public sealed class HoldoutChecks
     /// </summary>
     public IReadOnlyList<HoldoutFolderEntry> GuardedEntries =>
         [.. Entries.Where(entry => entry.Folder.Length > 0),
-            .. _byProject.Keys.Where(project => project.Length > 0)
-                .Select(project => (project, beside: _convention(project).BesideRepo))
-                .Where(each => each.beside is not null
-                               && !string.Equals(each.beside, _byProject[each.project].Location.Folder, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(each => each.project, StringComparer.OrdinalIgnoreCase)
-                .Select(each => new HoldoutFolderEntry(each.project, each.beside!, HoldoutSource.BesideRepo))];
+            .. _read.BesideRepo.Where(each => each.Value is not null
+                                              && !string.Equals(each.Value, _read.ByProject[each.Key].Location.Folder, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(each => each.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(each => new HoldoutFolderEntry(each.Key, each.Value!, HoldoutSource.BesideRepo))];
 
-    private HoldoutLocation Locate(string? project) =>
+    private HoldoutLocation Locate(string? project) => Locate(project, _read.ChosenByProject, _convention);
+
+    private HoldoutLocation Locate(string? project, IReadOnlyDictionary<string, string> chosenByProject, Func<string, HoldoutConvention> convention) =>
         string.IsNullOrEmpty(project)
             ? HoldoutLocation.Find(null, null, null, _localAppData)
-            : HoldoutLocation.Find(project, _chosenByProject.GetValueOrDefault(project), _convention(project), _localAppData);
+            : HoldoutLocation.Find(project, chosenByProject.GetValueOrDefault(project), convention(project), _localAppData);
 }

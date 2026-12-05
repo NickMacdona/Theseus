@@ -1,4 +1,4 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -24,8 +24,8 @@ public static class ProjectCardFace
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(pieces);
 
-        var summary = ProjectSummary.For(pieces);
-        var could = (card.StartPlan?.CanStart, card.StopPlan?.CanStop);
+        ProjectSummary summary = ProjectSummary.For(pieces);
+        (bool? CanStart, bool? CanStop) could = (card.StartPlan?.CanStart, card.StopPlan?.CanStop);
 
         // The card and the view say the same sentence, from the one overview (1.1f G33).
         card.Sentence = overview?.Sentence ?? summary.Sentence;
@@ -52,7 +52,7 @@ public static class ProjectCardFace
         card.IsLive = false;
         card.RunState = null;
         card.MemberKeys = [];
-        card.StateColumn = Theseus.Core.Domain.BoardView.NotRunning;
+        card.StateColumn = Theseus.Model.Domain.BoardView.NotRunning;
         card.FirstCardKey = null;
         card.StartPlan = null;
         card.StopPlan = null;

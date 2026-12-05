@@ -61,7 +61,7 @@
                      AutomationProperties.LabeledBy="{x:Reference DataLabel}" />
 
             <TextBlock Text="Stop hook" Style="{StaticResource Label}" />
-            <TextBlock Text="{Binding Help.HookStatus}" Style="{DynamicResource BodyText}" TextWrapping="Wrap" />
+            <TextBox Style="{DynamicResource ReadText}" FontSize="14" Text="{Binding Help.HookStatus, Mode=OneWay}" TextWrapping="Wrap" />
 
             <!-- Each link's address is its tooltip, so it says where it goes (W54, G156). -->
             <TextBlock x:Name="Links" Margin="0,16,0,0" Style="{DynamicResource BodyText}" TextWrapping="Wrap">

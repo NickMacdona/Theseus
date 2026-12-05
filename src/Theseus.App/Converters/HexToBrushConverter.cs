@@ -19,7 +19,7 @@ public sealed class HexToBrushConverter : IValueConverter
     /// <inheritdoc />
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        var brush = _colour.Convert(value, targetType, parameter, culture);
+        object brush = _colour.Convert(value, targetType, parameter, culture);
 
         return brush != Brushes.Transparent && ThemeApplier.IsHighContrast() ? SystemColors.WindowTextBrush : brush;
     }

@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Automation;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Sessions;
-using Theseus.Core.Terminal;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Sessions;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.Services;
 
@@ -38,9 +38,9 @@ public static class TerminalFocus
     /// <returns>What was achieved, so the caller can say so honestly.</returns>
     public static FocusOutcome FocusSession(int claudeProcessId, string? tabTitle = null)
     {
-        var snapshot = ProcessSnapshot.Capture();
-        var terminal = ProcessAncestry.TerminalOf(snapshot, claudeProcessId);
-        var likeliest = terminal is { } processId ? FindWindow(processId) : null;
+        IReadOnlyList<ProcessSnapshotEntry> snapshot = ProcessSnapshot.Capture();
+        int? terminal = ProcessAncestry.TerminalOf(snapshot, claudeProcessId);
+        nint? likeliest = terminal is { } processId ? FindWindow(processId) : null;
 
         // Search by what a window contains rather than by whose process it belongs to. One terminal
         // process hosts every window, so the process points at an arbitrary one - right while there
@@ -48,7 +48,7 @@ public static class TerminalFocus
         // is tried first, so the ordinary case still costs one look.
         if (!string.IsNullOrWhiteSpace(tabTitle))
         {
-            foreach (var candidate in WindowSearchOrder.PreferringFirst(likeliest, Terminals()))
+            foreach (nint candidate in WindowSearchOrder.PreferringFirst(likeliest, Terminals()))
             {
                 if (SelectTab(candidate, tabTitle!) && Raise(candidate))
                 {
@@ -79,13 +79,13 @@ public static class TerminalFocus
     {
         try
         {
-            var root = AutomationElement.FromHandle(window);
+            AutomationElement? root = AutomationElement.FromHandle(window);
             if (root is null)
             {
                 return false;
             }
 
-            var tabs = root.FindAll(
+            AutomationElementCollection tabs = root.FindAll(
                 TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem));
 
@@ -96,7 +96,7 @@ public static class TerminalFocus
                     continue;
                 }
 
-                if (tab.TryGetCurrentPattern(SelectionItemPattern.Pattern, out var pattern)
+                if (tab.TryGetCurrentPattern(SelectionItemPattern.Pattern, out object? pattern)
                     && pattern is SelectionItemPattern selection)
                 {
                     selection.Select();
@@ -150,7 +150,7 @@ public static class TerminalFocus
                 return false;
             }
 
-            var candidates = root.FindAll(
+            AutomationElementCollection candidates = root.FindAll(
                 TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text));
 
@@ -223,7 +223,7 @@ public static class TerminalFocus
     /// </summary>
     private static IReadOnlyList<nint> Terminals()
     {
-        var found = new List<nint>();
+        List<nint> found = new List<nint>();
 
         EnumWindows((handle, _) =>
         {
@@ -249,7 +249,7 @@ public static class TerminalFocus
                 return true;
             }
 
-            GetWindowThreadProcessId(handle, out var owner);
+            GetWindowThreadProcessId(handle, out int owner);
             if (owner != processId || ClassNameOf(handle) != TerminalWindowClass)
             {
                 return true;
@@ -270,10 +270,10 @@ public static class TerminalFocus
             ShowWindow(window, SwRestore);
         }
 
-        var foreground = GetForegroundWindow();
-        var foregroundThread = GetWindowThreadProcessId(foreground, out _);
-        var currentThread = GetCurrentThreadId();
-        var attached = foregroundThread != currentThread
+        nint foreground = GetForegroundWindow();
+        uint foregroundThread = GetWindowThreadProcessId(foreground, out _);
+        uint currentThread = GetCurrentThreadId();
+        bool attached = foregroundThread != currentThread
                        && AttachThreadInput(currentThread, foregroundThread, true);
 
         try
@@ -293,8 +293,8 @@ public static class TerminalFocus
 
     private static string ClassNameOf(IntPtr window)
     {
-        var buffer = new StringBuilder(256);
-        var length = GetClassName(window, buffer, buffer.Capacity);
+        StringBuilder buffer = new StringBuilder(256);
+        int length = GetClassName(window, buffer, buffer.Capacity);
 
         return length > 0 ? buffer.ToString(0, length) : string.Empty;
     }

@@ -1,12 +1,12 @@
 using System.IO;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Persistence;
-using Theseus.Core.Projects;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Persistence;
+using Theseus.Model.Projects;
 using Theseus.App.Services;
-using Theseus.Core.Stopping;
-using Theseus.Core.Terminal;
+using Theseus.Model.Stopping;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.ViewModels;
 
@@ -33,7 +33,7 @@ public sealed partial class ShellViewModel
     /// </summary>
     private ConsoleTypingOutcome Wake(StopStep step, string marker)
     {
-        var outcome = ConsoleTyping.TypeLine(step.Pid, marker);
+        ConsoleTypingOutcome outcome = ConsoleTyping.TypeLine(step.Pid, marker);
 
         TheseusLog.Information("Woke {Workstream} by typing {Marker} into its console: {Outcome}", step.WorkstreamKey, marker, outcome);
 
@@ -63,9 +63,9 @@ public sealed partial class ShellViewModel
             return $"{card.Title} has no session to hand it to.";
         }
 
-        var from = Board.Card(caller)?.Title ?? caller;
+        string from = Board.Card(caller)?.Title ?? caller;
 
-        if (!Tells.Queue(card.Key, card.Title, step.SessionId, $"{from} hands you more work: {instruction}", DateTimeOffset.UtcNow))
+        if (!Tells.Queue(card.Key, card.Title, step.SessionId, $"{from} hands you more work: {instruction}", _clock.UtcNow))
         {
             return $"{card.Title}'s instruction could not be left for it; nothing was handed in.";
         }
@@ -89,11 +89,11 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var links = Chains?.AllLinks ?? [];
-        var leads = ProjectLeadKeys();
-        var unattended = _settings.Read().UnattendedProjects;
+        IReadOnlyList<Link> links = Chains?.AllLinks ?? [];
+        HashSet<string> leads = ProjectLeadKeys();
+        IReadOnlyList<string> unattended = _settings.Read().UnattendedProjects;
 
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
             if (card.Lifecycle != SessionLifecycle.Idle
                 || card.Workstream.LastSessionId is not { } sessionId
@@ -105,10 +105,10 @@ public sealed partial class ShellViewModel
                 continue;
             }
 
-            var facts = new CardEndingFacts(card.Key, card.Workstream.Role, card.Lifecycle, session.StatusSinceUtc, session.StartedUtc, links)
+            CardEndingFacts facts = new CardEndingFacts(card.Key, card.Workstream.Role, card.Lifecycle, session.StatusSinceUtc, session.StartedUtc, links)
             {
-                LastHandInUtc = _cardEvents.For(card.Key).Where(each => each.Instruction is not null).Select(each => (DateTimeOffset?)each.AtUtc).Max(),
-                SomethingWaits = _stopRequests.Waiting(sessionId) is not null || _stopRequests.Delivered(sessionId) is not null
+                LastHandInUtc = _stores.CardEvents.For(card.Key).Where(each => each.Instruction is not null).Select(each => (DateTimeOffset?)each.AtUtc).Max(),
+                SomethingWaits = _stores.StopRequests.Waiting(sessionId) is not null || _stores.StopRequests.Delivered(sessionId) is not null
                                  || Tells.Waiting.Waiting(sessionId) is not null,
                 QuestionOpen = Questions.Read(sessionId) is not null,
                 IsLead = leads.Contains(card.Key),
@@ -136,8 +136,8 @@ public sealed partial class ShellViewModel
             Ask(step);
             Wake(step, StopRouting.NudgeMarker);
 
-            var said = CardEnding.Text(reason);
-            _cardEvents.Append(new CardEvent(now, card.Key, said));
+            string said = CardEnding.Text(reason);
+            _stores.CardEvents.Append(new CardEvent(now, card.Key, said) { Kind = CardEventKind.AskedToEnd });
             TheseusLog.Information("{Workstream}: {Ending}", card.Key, said);
         }
     }
@@ -154,9 +154,9 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var unattended = _settings.Read().UnattendedProjects;
+        IReadOnlyList<string> unattended = _settings.Read().UnattendedProjects;
 
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
             if (!UnattendedProjects.IsOn(card.Workstream.Project, unattended)
                 || card.Lifecycle != SessionLifecycle.Idle
@@ -165,21 +165,21 @@ public sealed partial class ShellViewModel
                 || !string.Equals(session.Status, "idle", StringComparison.OrdinalIgnoreCase)
                 || _unconfirmed.Contains(sessionId)
                 || Headless?.Holds(card.Key) == true
-                || _stopRequests.Waiting(sessionId) is not null || _stopRequests.Delivered(sessionId) is not null
+                || _stores.StopRequests.Waiting(sessionId) is not null || _stores.StopRequests.Delivered(sessionId) is not null
                 || Tells.Waiting.Waiting(sessionId) is not null)
             {
                 continue;
             }
 
-            if (TransportError.EndedOn(Theseus.Core.Questions.TranscriptTail.Read(TranscriptLocator.Find(sessionId))) is not { } errorUtc)
+            if (TransportError.EndedOn(Theseus.Model.Questions.TranscriptTail.Read(TranscriptLocator.Find(sessionId))) is not { } errorUtc)
             {
                 _transportTries.Remove(sessionId);
 
                 continue;
             }
 
-            (DateTimeOffset TriedForUtc, int Tries)? streak = _transportTries.TryGetValue(sessionId, out var held) ? held : null;
-            var tries = streak?.Tries ?? 0;
+            (DateTimeOffset TriedForUtc, int Tries)? streak = _transportTries.TryGetValue(sessionId, out (DateTimeOffset TriedForUtc, int Tries) held) ? held : null;
+            int tries = streak?.Tries ?? 0;
 
             if (TransportResume.NextTryUtc(errorUtc, streak) is not { } due)
             {
@@ -202,10 +202,10 @@ public sealed partial class ShellViewModel
             _transportTries[sessionId] = (errorUtc, tries + 1);
             Wake(step, HandInMarker);
 
-            var said = tries + 1 == TransportResume.Cap
+            string said = tries + 1 == TransportResume.Cap
                 ? $"Told to carry on after a network error, the last of {TransportResume.Cap} tries; after this it waits for you"
                 : $"Told to carry on after a network error, try {tries + 1} of {TransportResume.Cap}";
-            _cardEvents.Append(new CardEvent(now, card.Key, said));
+            _stores.CardEvents.Append(new CardEvent(now, card.Key, said) { Kind = CardEventKind.ToldToCarryOn });
             TheseusLog.Information("{Workstream}: {Resume}", card.Key, said);
         }
     }
@@ -224,7 +224,7 @@ public sealed partial class ShellViewModel
 
     private HashSet<string> ProjectLeadKeys()
     {
-        var chosen = _settings.Read().ProjectLeads;
+        IReadOnlyDictionary<string, string> chosen = _settings.Read().ProjectLeads;
 
         return
         [

@@ -1,4 +1,4 @@
-using Theseus.Core.Finding;
+using Theseus.Model.Board;
 
 namespace Theseus.App.ViewModels;
 
@@ -19,7 +19,7 @@ public static class SearchCarry
         ArgumentNullException.ThrowIfNull(cardMatches);
         ArgumentNullException.ThrowIfNull(filter);
 
-        if (node.Piece.PendingVerifiers.Any(verifier => cardMatches(verifier.Key) == true))
+        if (node.Piece.CheckCards.Any(check => cardMatches(check.Key) == true))
         {
             return true;
         }

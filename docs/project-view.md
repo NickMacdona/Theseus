@@ -107,9 +107,11 @@ instead, the session reports it, and the box shows **You accepted this in <card>
 on the board accepts it. **Properties** shows the record: the version, when, by whom, and how ("on the board", or "said in
 <card>'s tab, confirmed on the board").
 The window follows its file: a spec changed on disk is drawn again and says so, and one changed since it was drawn is
-drawn again before it can be accepted. **Reject…** beside Accept asks what to change, optionally, then sends the version on
-screen back with your note: a running session is told with its next turn, a stopped card when it next starts, and
-nothing is started. The gate waits for its next version; **Don't reject** puts the note away. A bug's
+drawn again before it can be accepted. **Accept spec…** stays disabled until you have scrolled to the end of the version
+on screen; the foot says so. **Send back…** beside Accept asks for your reason, which is required, then sends the version
+on screen back with it: the reason is the card's next instruction, a running session is told with its next turn, and a
+stopped card is started with it unless you paused or held it. The card shows **Sent back: <reason>** until it reports
+again, and the send-back is in `events`. The gate waits for its next version; **Don't send it back** puts the reason away. A bug's
 rule has the same window and buttons. **Open in editor** opens the file itself; **Close** or **Esc** closes the window.
 
 A session in a project creates a new workstream naming the objective it serves, its records folder, its branch and its
@@ -132,26 +134,32 @@ The two tabs over the page, **Rounds and work | Objectives only** (the arrow key
 how the boxes are laid out.
 Each project keeps its own choice, across restarts.
 
-- **Rounds and work** shows each round, and in it the pieces of work under a heading for each state, named as the counts
-  name them: **✓ done**, **● busy**, **◆ waiting on you**, **◐ not yet checked**, **⚠ stuck** and **– to do**, then any
-  answered, handed on, kept elsewhere or not in project.md. What asks nothing of you starts folded, naming what it
-  holds: done, handed on and kept elsewhere; the rest start open. A piece another handed work to sits under its own state, not beneath the piece that handed it on; its Properties
-  say who handed it work and what it handed on.
-- **Objectives only** shows every phase of the project's file as a heading, in file order, with its exit gate and how many
-  of its objectives are done. Under each phase, every objective is a heading: its number and title, how many of its
-  criteria are ticked (such as 0/6), and the counts of its pieces of work; one that nothing works on yet says
-  **nothing yet**. Under each objective are its pieces of work, as the same boxes, with the same stages, buttons and
+- **Rounds and work** shows each round, and in it the pieces of work in the order of the plan: phase by phase, and
+  under each phase a heading for each objective, such as **3.5 The layers exist · Under way**. An objective project.md
+  marks Done starts folded, naming what it holds; the rest start open. Each box says its state in words on a line of its
+  own. A piece another handed work to sits under its own objective, not beneath the piece that handed it on; its
+  Properties say who handed it work and what it handed on.
+- **Objectives only** shows every phase of the project's file as a heading, in file order, such as **Phase 3: Sound
+  architecture · Under way · 4 of 7 done**, with its exit gate. Under each phase, every objective is a heading: its
+  number, title and state, such as **3.5 The layers exist · Under way**, how many of its criteria are met, and the counts
+  of its pieces of work; one with no card in its workstreams table says **No work started yet**. The state is the one project.md writes at
+  the end of the heading: **Done**, **Under way**, **Next** or **Later**. Theseus never works one out. Where the file
+  and the work disagree, the heading says so in words: an objective marked Later that a session is working on, or one
+  marked Done with criteria not ticked. Under each objective are its pieces of work, as the same boxes, with the same stages, buttons and
   Properties. Pieces linked into the project but listed in no project file come last, under **Not in project.md**;
   each of their boxes, and its Properties, offers **Add to project…**, which opens the board's window with this project
   chosen, and once added the box moves under its objective.
 
-Headings fold and open with their chevron; a phase whose objectives are all done starts folded. No line is drawn
+Headings fold and open with their chevron; a phase or objective project.md marks Done starts folded, and the view opens
+at the first phase that is not Done. A box whose row in project.md begins **Added &lt;date&gt;** shows an **Added**
+tag with the date, and one beginning **Rework of &lt;what&gt;** a **Rework** tag, with what it reworks on hover. No line is drawn
 between boxes, so a box says what lines would: **← handed on from …**, **→ handed on to …**, and,
 where the same workstream moved on to another objective, **┈ worked on after …** and **┈ then worked on …**.
 
-Click an objective heading to show it in Properties: its pieces of work, its criteria to tick with ☐ or ☑, and **Rename
+Click an objective heading to show it in Properties: its pieces of work, its criteria with ☐ or ☑, and **Rename
 objective…**, which changes its title. Click a phase heading to see its exit gate and objectives, with **Add objective…**, which adds one at the
-end of that phase. Right-click a heading, or press Shift+F10 or the Menu key on it, for the same.
+end of that phase. Sessions add work where it belongs instead: after the objective it follows, with the rest of the
+phase renumbered and the move recorded in the Decisions table. Right-click a heading, or press Shift+F10 or the Menu key on it, for the same.
 
 ## The links
 
@@ -169,8 +177,8 @@ holdout folder…**.
 Click a box's name or status line to select the piece of work, or a stage to select the stage; from the keyboard, Tab
 to a box's name or a stage and press Enter. The pane on the right shows its state in words, where its records are, its
 workstream, its links with their state, and what you can do. For a piece of work in an objective, the pane also lists
-the objective's criteria: click the ☐ or ☑ beside a criterion to tick or untick it in the project's file, and
-**Rename objective…** to change the objective's title. Its criteria's wording is edited in project.md itself.
+the objective's criteria, ☑ met and ☐ not yet. A tick cannot be clicked: a criterion is ticked when you accept the
+report that delivers it, and hovering says so. **Rename objective…** changes the objective's title. Its criteria's wording is edited in project.md itself.
 
 Drag the splitter to resize the pane, or double-click it to put it back to its first width. The width is kept across
 restarts and for every project.

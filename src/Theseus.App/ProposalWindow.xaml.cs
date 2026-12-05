@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Documents;
 using Theseus.App.Markdown;
 using Theseus.App.ViewModels;
+using Theseus.Model.Markdown;
 
 namespace Theseus.App;
 
@@ -18,7 +19,7 @@ public partial class ProposalWindow : Window
 
         InitializeComponent();
         DataContext = model;
-        BriefView.Document = MarkdownRenderer.Render(model.Brief ?? $"*The brief cannot be read: {model.Proposal.Request.Brief}*");
+        BriefView.Document = MarkdownRenderer.Render(MarkdownParser.Blocks(model.Brief ?? $"*The brief cannot be read: {model.Proposal.Request.Brief}*"));
         BriefView.AddHandler(Hyperlink.RequestNavigateEvent, new RoutedEventHandler((_, e) =>
         {
             if (e is System.Windows.Navigation.RequestNavigateEventArgs navigate)

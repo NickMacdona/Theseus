@@ -12,8 +12,8 @@
         <BooleanToVisibilityConverter x:Key="Shown" />
     </Window.Resources>
     <StackPanel Margin="{DynamicResource DialogGutter}">
-        <TextBlock x:Name="QuestionText" Text="{Binding Question}" Style="{DynamicResource BodyStrongText}" TextWrapping="Wrap" />
-        <TextBlock Text="{Binding Why}" Style="{DynamicResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
+        <TextBox Style="{DynamicResource ReadText}" FontWeight="SemiBold" FontSize="14" x:Name="QuestionText" Text="{Binding Question, Mode=OneWay}" TextWrapping="Wrap" />
+        <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Why, Mode=OneWay}" TextWrapping="Wrap" Margin="0,4,0,0"
                    Visibility="{Binding HasWhy, Converter={StaticResource Shown}}" />
         <!-- Each of the session's own answers is a button that gives it at once (2.4e). -->
         <ItemsControl ItemsSource="{Binding Options}" Margin="0,16,0,0" Focusable="False"
@@ -38,7 +38,7 @@
         <TextBox x:Name="OwnWords" Text="{Binding OwnWords, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0"
                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" VerticalScrollBarVisibility="Auto"
                  AutomationProperties.LabeledBy="{Binding ElementName=OwnWordsLabel}" />
-        <TextBlock Text="{Binding ReachesWhen}" Style="{DynamicResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+        <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding ReachesWhen, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0" />
         <!-- The action on the left, Cancel on the right (W9). -->
         <StackPanel x:Name="Footer" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
             <Button x:Name="SendButton" Command="{Binding SendCommand}" IsDefault="True" Style="{DynamicResource AccentButton}" ToolTipService.ShowOnDisabled="True"

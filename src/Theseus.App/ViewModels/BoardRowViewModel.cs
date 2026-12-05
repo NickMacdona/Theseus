@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -24,7 +25,7 @@ public sealed class BoardRowViewModel : ObservableObject
         Area = area;
         Cells.CollectionChanged += (_, e) =>
         {
-            foreach (var cell in e.NewItems?.OfType<ColumnViewModel>() ?? [])
+            foreach (ColumnViewModel cell in e.NewItems?.OfType<ColumnViewModel>() ?? [])
             {
                 cell.PropertyChanged += OnCellChanged;
             }
@@ -50,7 +51,7 @@ public sealed class BoardRowViewModel : ObservableObject
     }
 
     /// <summary>Folds the row away, or opens it again.</summary>
-    public RelayCommand? ToggleCommand { get; set; }
+    public System.Windows.Input.ICommand? ToggleCommand { get; set; }
 
     /// <summary>Whether the row is folded away. Remembered between runs.</summary>
     public bool IsCollapsed

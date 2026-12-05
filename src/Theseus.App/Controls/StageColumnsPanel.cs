@@ -40,13 +40,13 @@ public sealed class StageColumnsPanel : Panel
     /// <inheritdoc />
     protected override Size MeasureOverride(Size availableSize)
     {
-        var widths = Widths(availableSize.Width);
-        var height = 0.0;
-        var total = 0.0;
+        double[] widths = Widths(availableSize.Width);
+        double height = 0.0;
+        double total = 0.0;
 
-        for (var index = 0; index < InternalChildren.Count; index++)
+        for (int index = 0; index < InternalChildren.Count; index++)
         {
-            var child = InternalChildren[index];
+            UIElement child = InternalChildren[index];
 
             child.Measure(new Size(widths[index], availableSize.Height));
             height = Math.Max(height, child.DesiredSize.Height);
@@ -59,13 +59,13 @@ public sealed class StageColumnsPanel : Panel
     /// <inheritdoc />
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var widths = Widths(finalSize.Width);
-        var left = 0.0;
+        double[] widths = Widths(finalSize.Width);
+        double left = 0.0;
 
-        for (var index = 0; index < InternalChildren.Count; index++)
+        for (int index = 0; index < InternalChildren.Count; index++)
         {
-            var child = InternalChildren[index];
-            var width = double.IsInfinity(widths[index]) ? child.DesiredSize.Width : widths[index];
+            UIElement child = InternalChildren[index];
+            double width = double.IsInfinity(widths[index]) ? child.DesiredSize.Width : widths[index];
 
             child.Arrange(new Rect(left, 0, width, finalSize.Height));
             left += width;
@@ -76,19 +76,19 @@ public sealed class StageColumnsPanel : Panel
 
     private double[] Widths(double available)
     {
-        var count = InternalChildren.Count;
-        var folded = Enumerable.Range(0, count).Count(index => GetIsFolded(InternalChildren[index]));
-        var weights = Enumerable.Range(0, count)
+        int count = InternalChildren.Count;
+        int folded = Enumerable.Range(0, count).Count(index => GetIsFolded(InternalChildren[index]));
+        double[] weights = Enumerable.Range(0, count)
             .Select(index => GetIsFolded(InternalChildren[index]) ? 0 : Math.Max(0.05, GetWeight(InternalChildren[index])))
             .ToArray();
-        var total = weights.Sum();
+        double total = weights.Sum();
 
         if (double.IsInfinity(available) || total <= 0)
         {
             return [.. Enumerable.Range(0, count).Select(index => GetIsFolded(InternalChildren[index]) ? FoldedWidth : double.PositiveInfinity)];
         }
 
-        var open = Math.Max(0, available - (folded * FoldedWidth));
+        double open = Math.Max(0, available - (folded * FoldedWidth));
 
         return [.. Enumerable.Range(0, count).Select(index => GetIsFolded(InternalChildren[index]) ? FoldedWidth : open * weights[index] / total)];
     }

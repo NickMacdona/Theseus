@@ -7,12 +7,12 @@ public sealed class LockRulingViewModel
     {
         Name = name;
         Text = text;
-        OverturnCommand = new RelayCommand(_ => overturn(Name));
+        OverturnCommand = new Command(_ => overturn(Name));
     }
 
     public string Name { get; }
 
     public string Text { get; }
 
-    public RelayCommand OverturnCommand { get; }
+    public Command OverturnCommand { get; }
 }

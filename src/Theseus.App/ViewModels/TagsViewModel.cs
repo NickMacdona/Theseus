@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Theseus.Model.Board;
 
 namespace Theseus.App.ViewModels;
 
@@ -25,7 +26,7 @@ public sealed class TagsViewModel : ObservableObject
     {
         Rows.Clear();
 
-        foreach (var use in _tags.InUse())
+        foreach (TagCount use in _tags.InUse())
         {
             Rows.Add(new TagRowViewModel(use, _tags, Load));
         }

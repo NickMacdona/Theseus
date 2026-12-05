@@ -1,11 +1,12 @@
 using System.Windows.Input;
-using Theseus.Core.Kanban;
-using Theseus.Core.Settings;
+using Theseus.Model.Kanban;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The projects kanban, the All projects tab of the project view (projects-kanban spec, accepted 2026-11-26): a row per
+/// The projects kanban, the All projects tab of the project view: a row per
 /// project and a column per pipeline stage, each card a piece of work in the column of its current stage. Its cards are
 /// the projects' own view boxes; it adds only where each sits and how the board is laid out.
 /// </summary>
@@ -13,14 +14,72 @@ public sealed class KanbanViewModel : ObservableObject
 {
     private readonly ISettingsStore _settings;
     private KanbanLayout _layout;
+    private KanbanFilter _filter;
 
-    private KanbanViewModel(ISettingsStore settings, KanbanLayout layout)
+    private KanbanViewModel(ISettingsStore settings, KanbanLayout layout, KanbanFilter filter)
     {
         _settings = settings;
         _layout = layout;
-        FoldAllCommand = new RelayCommand(_ => SetFolds(true));
-        UnfoldAllCommand = new RelayCommand(_ => SetFolds(false));
+        _filter = filter;
+        FoldAllCommand = new Command(_ => SetFolds(true));
+        UnfoldAllCommand = new Command(_ => SetFolds(false));
+        KindFilters = [.. Enum.GetValues<PieceKind>().Select(kind => new KanbanKindFilterViewModel(kind, this))];
     }
+
+    /// <summary>Which cards show, remembered between runs.</summary>
+    public KanbanFilter Filter
+    {
+        get => _filter;
+        set
+        {
+            if (value.RunningOnly == _filter.RunningOnly && value.Kinds.SetEquals(_filter.Kinds))
+            {
+                return;
+            }
+
+            _filter = value;
+            _settings.Write(_filter.Into(_settings.Read()));
+            ApplyFilter();
+        }
+    }
+
+    /// <summary>A toggle per kind of card, every kind there is, in the order the kinds are declared.</summary>
+    public IReadOnlyList<KanbanKindFilterViewModel> KindFilters { get; }
+
+    /// <summary>Show all: on while nothing is filtered; turning it on clears the filter.</summary>
+    public bool ShowsAll
+    {
+        get => _filter.IsAll;
+        set
+        {
+            if (value)
+            {
+                Filter = KanbanFilter.All;
+            }
+            else
+            {
+                Raise();
+            }
+        }
+    }
+
+    /// <summary>Running only: only the cards a session is working on now.</summary>
+    public bool RunningOnly
+    {
+        get => _filter.RunningOnly;
+        set => Filter = _filter.WithRunningOnly(value);
+    }
+
+    /// <summary>"Show all (133)".</summary>
+    public string ShowAllLabel => $"Show all ({FilterCards.Count})";
+
+    /// <summary>"● Running only (4)": the running cards of the kinds chosen.</summary>
+    public string RunningOnlyLabel => $"● Running only ({_filter.RunningCount(FilterCards)})";
+
+    /// <summary>Whether Running only can be pressed: there is a running card, or it is on and must be able to go off.</summary>
+    public bool CanRunningOnly => _filter.RunningOnly || _filter.RunningCount(FilterCards) > 0;
+
+    internal IReadOnlyList<(PieceKind Kind, bool Running)> FilterCards { get; private set; } = [];
 
     /// <summary>A column per stage, in order (AC 8).</summary>
     public IReadOnlyList<KanbanColumnViewModel> Columns { get; private set; } = [];
@@ -41,12 +100,6 @@ public sealed class KanbanViewModel : ObservableObject
     public ICommand UnfoldAllCommand { get; }
 
     /// <summary>
-    /// What it draws, as text: the shell replaces it only when this changes (AC 21), so a refresh that changes nothing
-    /// costs no layout.
-    /// </summary>
-    public string Signature { get; private set; } = string.Empty;
-
-    /// <summary>
     /// Builds the kanban.
     /// </summary>
     /// <param name="sources">Every project, in the order of the tabs; put-away ones are left out unless shown.</param>
@@ -63,12 +116,12 @@ public sealed class KanbanViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(openProject);
         ArgumentNullException.ThrowIfNull(openPiece);
 
-        var stored = settings.Read();
-        var view = new KanbanViewModel(settings, KanbanLayout.From(stored)) { ShowsClosed = stored.KanbanShowsClosed };
-        var shown = sources.Where(source => source.PutAway is null || view.ShowsClosed)
+        TheseusSettings stored = settings.Read();
+        KanbanViewModel view = new KanbanViewModel(settings, KanbanLayout.From(stored), KanbanFilter.From(stored)) { ShowsClosed = stored.KanbanShowsClosed };
+        List<KanbanProjectSource> shown = sources.Where(source => source.PutAway is null || view.ShowsClosed)
             .OrderBy(source => source.PutAway is null ? 0 : 1).ToList();
 
-        var cards = shown.ToDictionary(source => source, source => source.View is null
+        Dictionary<KanbanProjectSource, List<KanbanCardViewModel>> cards = shown.ToDictionary(source => source, source => source.View is null
             ? []
             : source.View.AllNodes.Select(box => new KanbanCardViewModel(box, KanbanPlacement.ColumnOf(box.Piece), source.Title,
                 linksOf(box.Piece.CardKey) ?? KanbanCardLinks.None, () => openPiece(source.Name, box.Name))).ToList());
@@ -78,10 +131,33 @@ public sealed class KanbanViewModel : ObservableObject
         view.Rows = [.. shown.Select(source => new KanbanRowViewModel(source,
             [.. view.Columns.Select(column => new KanbanCellViewModel(column, cards[source].Where(card => card.Column == column.Column)))],
             view._layout.FoldedRows.Contains(source.Name), view.RowChanged, openProject))];
-        view.Signature = string.Join("\n", view.Rows.Select(row => string.Join("|", row.Name, row.Title, row.WaitsText, row.CountsText,
-            row.PutAwayText, row.ColourHex, string.Join(";", row.Cards.Select(card => card.Signature)))));
+        view.ApplyFilter();
 
         return view;
+    }
+
+    /// <summary>
+    /// Takes a new drawing of the same projects in place: every card still there stays, and redraws only if it changed.
+    /// False, and nothing changed, when the rows differ: the shell then shows the new drawing instead.
+    /// </summary>
+    public bool TryUpdate(KanbanViewModel next)
+    {
+        ArgumentNullException.ThrowIfNull(next);
+
+        if (next.ShowsClosed != ShowsClosed
+            || !Rows.Select(row => row.Name).SequenceEqual(next.Rows.Select(row => row.Name), StringComparer.Ordinal))
+        {
+            return false;
+        }
+
+        for (int index = 0; index < Rows.Count; index++)
+        {
+            Rows[index].Update(next.Rows[index]);
+        }
+
+        ApplyFilter();
+
+        return true;
     }
 
     /// <summary>Fits every open column to its widest card (Ctrl+Plus, AC 13), given each column's widest as measured.</summary>
@@ -89,7 +165,7 @@ public sealed class KanbanViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(widestOf);
 
-        foreach (var column in Columns.Where(column => column.IsOpen))
+        foreach (KanbanColumnViewModel? column in Columns.Where(column => column.IsOpen))
         {
             column.Fit(widestOf(column));
         }
@@ -103,9 +179,42 @@ public sealed class KanbanViewModel : ObservableObject
         Raise(nameof(ShowsClosed));
     }
 
+    private void ApplyFilter()
+    {
+        FilterCards = [.. Cards.Select(card => (card.Kind, card.IsRunning))];
+
+        foreach (KanbanCardViewModel card in Cards)
+        {
+            card.IsShown = _filter.Shows(card.Kind, card.IsRunning);
+        }
+
+        foreach (KanbanColumnViewModel column in Columns)
+        {
+            List<KanbanCardViewModel> cards = Cards.Where(card => card.Column == column.Column).ToList();
+            column.SetCounts(cards.Count, cards.Count(card => card.IsShown), !_filter.IsAll);
+        }
+
+        foreach (KanbanRowViewModel row in Rows)
+        {
+            row.Refiltered(!_filter.IsAll);
+        }
+
+        foreach (KanbanKindFilterViewModel kind in KindFilters)
+        {
+            kind.Refresh();
+        }
+
+        Raise(nameof(Filter));
+        Raise(nameof(ShowsAll));
+        Raise(nameof(RunningOnly));
+        Raise(nameof(ShowAllLabel));
+        Raise(nameof(RunningOnlyLabel));
+        Raise(nameof(CanRunningOnly));
+    }
+
     private void SetFolds(bool folded)
     {
-        foreach (var row in Rows)
+        foreach (KanbanRowViewModel row in Rows)
         {
             row.IsFolded = folded;
         }

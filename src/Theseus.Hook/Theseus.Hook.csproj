@@ -11,7 +11,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Theseus.Core\Theseus.Core.csproj" />
+    <ProjectReference Include="..\Theseus.Contracts\Theseus.Contracts.csproj" />
+    <ProjectReference Include="..\Theseus.Model\Theseus.Model.csproj" />
   </ItemGroup>
 
 </Project>

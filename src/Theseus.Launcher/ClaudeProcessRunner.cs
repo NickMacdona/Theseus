@@ -1,6 +1,6 @@
-using Theseus.Core.Abstractions;
-using Theseus.Core.Launching;
-using Theseus.Core.Terminal;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Launching;
+using Theseus.Model.Terminal;
 
 namespace Theseus.Launcher;
 
@@ -14,12 +14,12 @@ public sealed class ClaudeProcessRunner
     /// <summary>How quickly a resume must fail to be treated as an unusable identifier rather than a real session ending.</summary>
     public static readonly TimeSpan RemintWindow = TimeSpan.FromSeconds(5);
 
-    private readonly IProcessLauncher _launcher;
+    private readonly IProcessRunner _launcher;
     private readonly ISessionIdFactory _sessionIds;
-    private readonly ISystemClock _clock;
+    private readonly IClock _clock;
 
     /// <summary>Creates the runner.</summary>
-    public ClaudeProcessRunner(IProcessLauncher launcher, ISessionIdFactory sessionIds, ISystemClock clock)
+    public ClaudeProcessRunner(IProcessRunner launcher, ISessionIdFactory sessionIds, IClock clock)
     {
         _launcher = launcher;
         _sessionIds = sessionIds;
@@ -32,12 +32,12 @@ public sealed class ClaudeProcessRunner
         ArgumentNullException.ThrowIfNull(spec);
         ArgumentNullException.ThrowIfNull(reporter);
 
-        var (exitCode, elapsed) = RunOnce(spec, reporter);
-        var duration = elapsed;
+        (int exitCode, TimeSpan elapsed) = RunOnce(spec, reporter);
+        TimeSpan duration = elapsed;
 
         if (spec.Mode == LaunchMode.Resume && exitCode != 0 && elapsed < RemintWindow)
         {
-            var reminted = spec with
+            LaunchSpec reminted = spec with
             {
                 SessionId = _sessionIds.Create(),
                 Mode = LaunchMode.FirstRun,
@@ -60,7 +60,7 @@ public sealed class ClaudeProcessRunner
 
     private (int ExitCode, TimeSpan Elapsed) RunOnce(LaunchSpec spec, ILaunchReporter reporter)
     {
-        var request = new ProcessStartRequest(
+        ProcessStartRequest request = new ProcessStartRequest(
             spec.ClaudeExecutablePath,
             ClaudeArgumentBuilder.Build(spec),
             spec.WorkingDirectory)
@@ -68,12 +68,12 @@ public sealed class ClaudeProcessRunner
             Environment = new Dictionary<string, string>(spec.Environment) { [SessionEnvironment.SessionVariable] = spec.SessionId },
         };
 
-        var startedUtc = _clock.UtcNow;
+        DateTimeOffset startedUtc = _clock.UtcNow;
 
-        using var handle = _launcher.Start(request);
+        using IProcessHandle handle = _launcher.Start(request);
         reporter.Started(spec.SessionId, handle.ProcessId);
 
-        var exitCode = handle.WaitForExit();
+        int exitCode = handle.WaitForExit();
 
         return (exitCode, _clock.UtcNow - startedUtc);
     }

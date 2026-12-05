@@ -1,6 +1,6 @@
 using System.Windows.Input;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -44,7 +44,7 @@ public sealed class PropertiesViewModel
     /// <summary>The label and value rows.</summary>
     public IReadOnlyList<PropertyRowViewModel> Rows { get; private init; } = [];
 
-    /// <summary>A piece's Records panel: one row per stage, then its other records; empty for anything else (Nigel, 2026-11-22).</summary>
+    /// <summary>A piece's Records panel: one row per stage, then its other records; empty for anything else.</summary>
     public IReadOnlyList<RecordRowViewModel> Records { get; private init; } = [];
 
     /// <summary>What the Records panel says when there are no rows, or null.</summary>
@@ -58,6 +58,15 @@ public sealed class PropertiesViewModel
 
     /// <summary>Whether it has a Links section.</summary>
     public bool HasLinks => Links.Count > 0;
+
+    /// <summary>"Review: 3 passes, 7 findings, all fixed · Tests: 4,612 run, 0 failed", or empty for a piece never checked.</summary>
+    public string ChecksSummary { get; private init; } = string.Empty;
+
+    /// <summary>Each pass of its review and tests, latest first.</summary>
+    public IReadOnlyList<CheckPassViewModel> Checks { get; private init; } = [];
+
+    /// <summary>Whether it has a Checks section.</summary>
+    public bool HasChecks => ChecksSummary.Length > 0;
 
     /// <summary>View spec and Accept spec… while it waits, then Open &lt;record&gt; or Open records.</summary>
     public IReadOnlyList<PieceActionViewModel> Buttons { get; private init; } = [];
@@ -78,11 +87,11 @@ public sealed class PropertiesViewModel
     public bool CanEditObjective => EditObjectiveCommand is not null;
 
     /// <summary>The pane for a piece of work.</summary>
-    internal static PropertiesViewModel ForPiece(PieceNodeViewModel node, ProjectViewActions actions, ProjectViewEdits? edits,
+    internal static PropertiesViewModel ForPiece(PieceNodeViewModel node, IProjectCommands actions, ProjectViewEdits? edits,
         IReadOnlyCollection<string>? ownerNames = null)
     {
-        var piece = node.Piece;
-        var status = node.Status;
+        PieceOfWork piece = node.Piece;
+        PieceStatus status = node.Status;
 
         // Properties carries what the box leaves out (1.1f H40): never a path or a folder name; Open records opens them.
         return new PropertiesViewModel(node.Title)
@@ -111,11 +120,13 @@ public sealed class PropertiesViewModel
                     $"{stage.Mark} {stage.Word}{(stage.Node.Reason is { } why ? $": {why}" : string.Empty)}. {StageNodeStates.Meaning(stage.State)}")),
             ],
             Links = node.LinkLines,
-            Records = [.. PieceRecords.For(piece).Select(entry => new RecordRowViewModel(entry, new RelayCommand(_ =>
+            ChecksSummary = piece.Checks.HasAny ? piece.Checks.Summary : string.Empty,
+            Checks = [.. piece.Checks.Passes.Reverse().Select(pass => new CheckPassViewModel(piece.Checks, pass))],
+            Records = [.. PieceRecords.For(piece).Select(entry => new RecordRowViewModel(entry, new Command(_ =>
             {
-                if (actions.ShowRecords is { } show)
+                if (actions.WhyNot(ProjectCommand.ShowRecords) is null)
                 {
-                    show(piece, entry.IsOther ? null : entry.Stage);
+                    actions.ShowRecords(piece, entry.IsOther ? null : entry.Stage);
                 }
                 else if (entry.File is { } file)
                 {
@@ -125,7 +136,7 @@ public sealed class PropertiesViewModel
             RecordsNone = PieceRecords.NoneText(piece),
             Buttons = [.. ButtonsOf(node, null, actions)],
             ObjectiveHeading = ObjectiveHeadingOf(node),
-            Criteria = CriteriaOf(node, edits, ownerNames),
+            Criteria = CriteriaOf(node, ownerNames),
             EditObjectiveCommand = EditOf(node, edits),
         };
     }
@@ -134,19 +145,19 @@ public sealed class PropertiesViewModel
     {
         null => "not on the board",
         { IsWorking: true } => "its session is busy",
-        { Lifecycle: SessionLifecycle.NeedsAttention, Question: { } question } => Theseus.Core.Questions.QuestionWords.Detail(question),
+        { Lifecycle: SessionLifecycle.NeedsAttention, Question: { } question } => Theseus.Model.Questions.QuestionWords.Detail(question),
         { Lifecycle: SessionLifecycle.NeedsAttention } => "its session asks you something",
         { HasSession: true } => "its session is idle",
         _ => "no session",
     };
 
     /// <summary>The pane for one stage of a piece of work.</summary>
-    internal static PropertiesViewModel ForStage(StageNodeViewModel stage, ProjectViewActions actions, ProjectViewEdits? edits,
+    internal static PropertiesViewModel ForStage(StageNodeViewModel stage, IProjectCommands actions, ProjectViewEdits? edits,
         IReadOnlyCollection<string>? ownerNames = null)
     {
-        var node = stage.Piece;
-        var piece = node.Piece;
-        var rows = new List<PropertyRowViewModel>
+        PieceNodeViewModel node = stage.Piece;
+        PieceOfWork piece = node.Piece;
+        List<PropertyRowViewModel> rows = new List<PropertyRowViewModel>
         {
             new("Stage", stage.Name),
             new("State", $"{stage.Mark} {stage.Word}"),
@@ -175,7 +186,7 @@ public sealed class PropertiesViewModel
             Links = node.LinkLines,
             Buttons = [.. ButtonsOf(node, stage, actions)],
             ObjectiveHeading = ObjectiveHeadingOf(node),
-            Criteria = CriteriaOf(node, edits, ownerNames),
+            Criteria = CriteriaOf(node, ownerNames),
             EditObjectiveCommand = EditOf(node, edits),
         };
     }
@@ -187,8 +198,8 @@ public sealed class PropertiesViewModel
     /// </summary>
     internal static PropertiesViewModel ForObjective(ObjectiveHeadingViewModel heading)
     {
-        var pieces = heading.IsEmpty ? "nothing yet" : string.Join(", ", heading.Pieces.Select(piece => piece.Name));
-        var counts = heading.Counts.Count == 0 ? "nothing yet" : string.Join("  ", heading.Counts.Select(chip => chip.Text));
+        string pieces = heading.IsEmpty ? "no work started yet" : string.Join(", ", heading.Pieces.Select(piece => piece.Name));
+        string counts = heading.Counts.Count == 0 ? "no work started yet" : string.Join("  ", heading.Counts.Select(chip => chip.Text));
 
         if (heading.Objective is not { } objective)
         {
@@ -234,7 +245,7 @@ public sealed class PropertiesViewModel
     // When, by whom and how its spec was accepted, and whether a session reported more since (1.1e AC 29).
     private static string AcceptedText(PieceOfWork piece)
     {
-        var accepted = piece.Acceptance?.Describe(TimeZoneInfo.Local) ?? "not yet";
+        string accepted = piece.Acceptance?.Describe(TimeZoneInfo.Local) ?? "not yet";
 
         // Said when the record is of an earlier version (review of PR 6, finding 15).
         if (piece.Acceptance is not null && piece.Stages.OfType<SpecStageNode>().Any(spec => spec.IsChangedSinceAccepted))
@@ -251,9 +262,9 @@ public sealed class PropertiesViewModel
         piece.ObjectiveNumber is { } number ? $"{number} {piece.ObjectiveTitle}" : "not in project.md";
 
     private static IEnumerable<PieceActionViewModel> ButtonsOf(PieceNodeViewModel node, StageNodeViewModel? stage,
-        ProjectViewActions actions)
+        IProjectCommands actions)
     {
-        var waits = stage is null
+        bool waits = stage is null
             ? node.Piece.Stages.OfType<SpecStageNode>().Any(spec => spec.AwaitsAcceptance)
             : stage.Node is SpecStageNode { AwaitsAcceptance: true };
 
@@ -270,7 +281,7 @@ public sealed class PropertiesViewModel
         }
         else
         {
-            yield return ProjectViewModel.OpenRecords(node.Piece, actions);
+            yield return new PieceActions(actions).OpenRecords(node.Piece);
         }
 
         if (stage is null && node.AddToProject is { } add)
@@ -282,12 +293,11 @@ public sealed class PropertiesViewModel
     private static string ObjectiveHeadingOf(PieceNodeViewModel node) =>
         node.Objective is { } objective ? $"Objective {objective.Number}: {objective.Title}" : string.Empty;
 
-    private static IReadOnlyList<CriterionViewModel> CriteriaOf(PieceNodeViewModel node, ProjectViewEdits? edits,
-        IReadOnlyCollection<string>? ownerNames) =>
-        node.Objective is { } objective ? CriterionViewModel.Of(objective, edits, ownerNames) : [];
+    private static IReadOnlyList<CriterionViewModel> CriteriaOf(PieceNodeViewModel node, IReadOnlyCollection<string>? ownerNames) =>
+        node.Objective is { } objective ? CriterionViewModel.Of(objective, ownerNames) : [];
 
     private static ICommand? EditOf(PieceNodeViewModel node, ProjectViewEdits? edits) =>
         node.Objective is { } objective && edits is not null
-            ? new RelayCommand(_ => edits.EditObjective(objective))
+            ? new Command(_ => edits.EditObjective(objective))
             : null;
 }

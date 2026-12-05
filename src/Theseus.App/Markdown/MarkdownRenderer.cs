@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Theseus.App.Text;
-using Theseus.Core.Markdown;
+using Theseus.Model.Markdown;
 
 namespace Theseus.App.Markdown;
 
@@ -16,10 +16,12 @@ public static class MarkdownRenderer
     /// <summary>The monospace face for code.</summary>
     public static readonly FontFamily Mono = new("Cascadia Mono, Consolas, Courier New");
 
-    /// <summary>A document of the text's blocks.</summary>
-    public static FlowDocument Render(string? text)
+    /// <summary>A document of blocks <see cref="MarkdownParser.Blocks"/> parsed, which a window may do off its own thread.</summary>
+    public static FlowDocument Render(IReadOnlyList<MarkdownBlock> blocks)
     {
-        var document = new FlowDocument
+        ArgumentNullException.ThrowIfNull(blocks);
+
+        FlowDocument document = new FlowDocument
         {
             PagePadding = new Thickness(4),
             MaxPageWidth = 640,
@@ -29,12 +31,12 @@ public static class MarkdownRenderer
         };
         document.SetResourceReference(TextElement.ForegroundProperty, "TextFillColorPrimaryBrush");
         List? list = null;
-        var listKind = (MarkdownBlockKind?)null;
-        var listDepth = -1;
+        MarkdownBlockKind? listKind = (MarkdownBlockKind?)null;
+        int listDepth = -1;
 
-        foreach (var block in MarkdownParser.Blocks(text))
+        foreach (MarkdownBlock block in blocks)
         {
-            var isItem = block.Kind is MarkdownBlockKind.Bullet or MarkdownBlockKind.Numbered or MarkdownBlockKind.Task;
+            bool isItem = block.Kind is MarkdownBlockKind.Bullet or MarkdownBlockKind.Numbered or MarkdownBlockKind.Task;
 
             if (!isItem)
             {
@@ -46,7 +48,7 @@ public static class MarkdownRenderer
                 continue;
             }
 
-            var kind = block.Kind == MarkdownBlockKind.Task ? MarkdownBlockKind.Bullet : block.Kind;
+            MarkdownBlockKind kind = block.Kind == MarkdownBlockKind.Task ? MarkdownBlockKind.Bullet : block.Kind;
 
             if (list is null || listKind != kind || listDepth != block.Depth)
             {
@@ -161,25 +163,25 @@ public static class MarkdownRenderer
 
     private static Table TableOf(MarkdownBlock block)
     {
-        var table = new Table { CellSpacing = 0, Margin = new Thickness(0, 4, 0, 8), BorderThickness = new Thickness(1, 1, 0, 0) };
+        Table table = new Table { CellSpacing = 0, Margin = new Thickness(0, 4, 0, 8), BorderThickness = new Thickness(1, 1, 0, 0) };
         table.SetResourceReference(Block.BorderBrushProperty, "CardStrokeColorDefaultBrush");
-        var columns = block.Rows.Max(row => row.Count);
+        int columns = block.Rows.Max(row => row.Count);
 
-        for (var column = 0; column < columns; column++)
+        for (int column = 0; column < columns; column++)
         {
             table.Columns.Add(new TableColumn { Width = GridLength.Auto });
         }
 
-        var group = new TableRowGroup();
+        TableRowGroup group = new TableRowGroup();
         table.RowGroups.Add(group);
 
-        foreach (var (cells, index) in block.Rows.Select((row, index) => (row, index)))
+        foreach ((IReadOnlyList<string>? cells, int index) in block.Rows.Select((row, index) => (row, index)))
         {
-            var row = new TableRow();
+            TableRow row = new TableRow();
 
-            for (var column = 0; column < columns; column++)
+            for (int column = 0; column < columns; column++)
             {
-                var paragraph = new Paragraph { Margin = new Thickness(0) };
+                Paragraph paragraph = new Paragraph { Margin = new Thickness(0) };
                 AddInlines(paragraph.Inlines, column < cells.Count ? cells[column] : string.Empty);
                 TableCell cell = new(paragraph) { Padding = new Thickness(8, 4, 8, 4), BorderThickness = new Thickness(0, 0, 1, 1) };
                 cell.SetResourceReference(TableCell.BorderBrushProperty, "CardStrokeColorDefaultBrush");
@@ -201,14 +203,14 @@ public static class MarkdownRenderer
 
     private static void AddInlines(InlineCollection inlines, string text)
     {
-        foreach (var span in MarkdownParser.Inlines(text))
+        foreach (MarkdownInline span in MarkdownParser.Inlines(text))
         {
             switch (span.Kind)
             {
                 case MarkdownInlineKind.Strong:
                 {
-                    // What is inside bold or italic is read again, so code or a link in it is drawn (review of PR 5, 7).
-                    var bold = new Bold();
+                        // What is inside bold or italic is read again, so code or a link in it is drawn (review of PR 5, 7).
+                        Bold bold = new Bold();
                     AddInlines(bold.Inlines, span.Text);
                     inlines.Add(bold);
 
@@ -217,7 +219,7 @@ public static class MarkdownRenderer
 
                 case MarkdownInlineKind.Emphasis:
                 {
-                    var italic = new Italic();
+                        Italic italic = new Italic();
                     AddInlines(italic.Inlines, span.Text);
                     inlines.Add(italic);
 
@@ -234,9 +236,9 @@ public static class MarkdownRenderer
 
                 case MarkdownInlineKind.Link:
                 {
-                    var link = new Hyperlink(new Run(span.Text)) { ToolTip = span.Url };
+                        Hyperlink link = new Hyperlink(new Run(span.Text)) { ToolTip = span.Url };
 
-                    if (Uri.TryCreate(span.Url, UriKind.Absolute, out var address))
+                    if (Uri.TryCreate(span.Url, UriKind.Absolute, out Uri? address))
                     {
                         link.NavigateUri = address;
                     }

@@ -5,22 +5,33 @@ using Theseus.App.ViewModels;
 
 namespace Theseus.App;
 
-/// <summary>The waits checklist: every wait of a project, ticked or not, and the actions on what is ticked.</summary>
+/// <summary>The Waits window: each question with its answers on its row, then Later, then what waits on others (1.6b).</summary>
 public partial class WaitsWindow : Window
 {
-    /// <summary>Creates the dialog over its model; the keyboard starts on the first row (W43).</summary>
-    public WaitsWindow(WaitsChecklistViewModel model)
+    /// <summary>Creates the dialog over its model; the keyboard starts on the first question's first answer.</summary>
+    public WaitsWindow(WaitsViewModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         InitializeComponent();
         DataContext = model;
-        model.Finished += (_, _) => Close();
-        Loaded += (_, _) => FirstRow.Focus(Rows);
+        Loaded += (_, _) =>
+        {
+            if (!FirstRow.Focus(Today))
+            {
+                CloseButton.Focus();
+            }
+        };
     }
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 
     // The click is raised before the button's command runs, so the command still runs after the dialog closes, and what it
-    // brings forward comes to the front.
-    private void OnRowButton(object sender, RoutedEventArgs e) => Close();
+    // opens comes to the front.
+    private void OnAnswer(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is Button { Name: "AnswerButton" or "OwnWordsLink" })
+        {
+            Close();
+        }
+    }
 }

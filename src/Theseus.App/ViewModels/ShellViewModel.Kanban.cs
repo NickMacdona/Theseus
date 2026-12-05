@@ -1,45 +1,46 @@
 using System.Diagnostics;
 using System.Windows.Threading;
-using System.Windows.Input;
-using Theseus.Core.Colour;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Projects;
+using Theseus.Model.Board;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// The projects kanban in the All projects tab (projects-kanban spec AC 1 to 4, 21). Each refresh keeps what it read of
-/// every project; the kanban is built from that only while the tab is open, since it builds a project view per project,
-/// and is replaced only when what it draws changed.
+/// every project; the kanban is built from that only while the tab is open, from one project view per project that is
+/// updated in place, and its cards are updated in place too.
 /// </summary>
 public sealed partial class ShellViewModel
 {
     private IReadOnlyList<KanbanProjectRead> _kanbanReads = [];
-    private RelayCommand? _kanbanShowsClosed;
-    private RelayCommand? _kanbanFoldAll;
-    private RelayCommand? _kanbanUnfoldAll;
+    private Dictionary<string, ProjectViewModel> _kanbanViews = new Dictionary<string, ProjectViewModel>(StringComparer.OrdinalIgnoreCase);
+    private Command? _kanbanShowsClosed;
+    private Command? _kanbanFoldAll;
+    private Command? _kanbanUnfoldAll;
 
     /// <summary>View › Show closed projects: closed and archived projects get rows of their own on All projects.</summary>
-    public RelayCommand KanbanShowsClosedCommand => _kanbanShowsClosed ??= new RelayCommand(_ =>
+    public Command KanbanShowsClosedCommand => _kanbanShowsClosed ??= _commands.Track(new Command(_ =>
         {
-            if (AllProjectsView is KanbanViewModel kanban)
+            if (AllProjectsView is { } kanban)
             {
                 kanban.SetShowsClosed(!kanban.ShowsClosed);
                 Raise(nameof(KanbanShowsClosed));
                 BuildKanban(force: true);
             }
-        }, _ => IsAllProjectsOpen);
+        }, _ => IsAllProjectsOpen, this));
 
     /// <summary>Whether All projects shows closed and archived projects, for the menu item's tick.</summary>
     public bool KanbanShowsClosed => _settings.Read().KanbanShowsClosed;
 
     /// <summary>View › Fold all rows, on All projects.</summary>
-    public RelayCommand KanbanFoldAllCommand => _kanbanFoldAll ??= new RelayCommand(
-        _ => (AllProjectsView as KanbanViewModel)?.FoldAllCommand.Execute(null), _ => IsAllProjectsOpen);
+    public Command KanbanFoldAllCommand => _kanbanFoldAll ??= _commands.Track(new Command(
+        _ => AllProjectsView?.FoldAllCommand.Execute(null), _ => IsAllProjectsOpen, this));
 
     /// <summary>View › Unfold all rows, on All projects.</summary>
-    public RelayCommand KanbanUnfoldAllCommand => _kanbanUnfoldAll ??= new RelayCommand(
-        _ => (AllProjectsView as KanbanViewModel)?.UnfoldAllCommand.Execute(null), _ => IsAllProjectsOpen);
+    public Command KanbanUnfoldAllCommand => _kanbanUnfoldAll ??= _commands.Track(new Command(
+        _ => AllProjectsView?.UnfoldAllCommand.Execute(null), _ => IsAllProjectsOpen, this));
 
     /// <summary>Keeps this refresh's reading of every project, and redraws the kanban if its tab is open.</summary>
     private void RefreshKanban(IReadOnlyList<KanbanProjectRead> reads)
@@ -58,9 +59,9 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var watch = Stopwatch.StartNew();
-        var sources = _isAllProjectsOpen ? KanbanSources() : [];
-        var kanban = KanbanViewModel.Build(sources, _settings,
+        Stopwatch watch = Stopwatch.StartNew();
+        List<KanbanProjectSource> sources = _isAllProjectsOpen ? KanbanSources() : [];
+        KanbanViewModel kanban = KanbanViewModel.Build(sources, _settings,
             key => Board.Card(key) is { } card ? KanbanCardLinks.Of(card) : null,
             project =>
             {
@@ -78,18 +79,25 @@ public sealed partial class ShellViewModel
                 }
             });
 
-        if (force || _allProjectsView is not KanbanViewModel shown || shown.Signature != kanban.Signature)
-        {
-            var built = watch.ElapsedMilliseconds;
-            ShowKanban(kanban);
+        KanbanViewModel? shown = _allProjectsView;
+        long built = watch.ElapsedMilliseconds;
+        string how = "changed in place";
 
-            // The spec's measure is refresh to laid out (AC 26): this runs once the redraw has been laid out.
-            if (_isAllProjectsOpen)
-            {
-                Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
-                    TheseusLog.Information("All projects drawn: {Rows} rows, {Cards} cards; built in {Built} ms, laid out in {Total} ms",
-                        kanban.Rows.Count, kanban.Rows.Sum(row => row.Cards.Count()), built, watch.ElapsedMilliseconds));
-            }
+        // In place, only the cards that changed are drawn again; a new set of rows is drawn whole.
+        if (force || shown is null || !_isAllProjectsOpen || shown.Rows.Count == 0 || !shown.TryUpdate(kanban))
+        {
+            ShowKanban(kanban);
+            shown = kanban;
+            how = "drawn whole";
+        }
+
+        // The spec's measure is refresh to laid out (AC 26): this runs once the redraw has been laid out.
+        if (_isAllProjectsOpen)
+        {
+            KanbanViewModel drawn = shown;
+            _dispatcher.PostAfterLayout(() =>
+                TheseusLog.Information("All projects drawn: {Rows} rows, {Cards} cards, {How}; built in {Built} ms, laid out in {Total} ms",
+                    drawn.Rows.Count, drawn.Cards.Count(), how, built, watch.ElapsedMilliseconds));
         }
     }
 
@@ -108,10 +116,10 @@ public sealed partial class ShellViewModel
 
         if (kanban is null && _isAllProjectsOpen)
         {
-            Dispatcher.CurrentDispatcher.BeginInvoke(CloseProject);
+            _dispatcher.Post(CloseProject);
         }
 
-        CommandManager.InvalidateRequerySuggested();
+        _commands.RaiseAll();
     }
 
     // A closed project has no tab to open until it is reopened.
@@ -129,22 +137,24 @@ public sealed partial class ShellViewModel
 
     private List<KanbanProjectSource> KanbanSources()
     {
-        var settings = _settings.Read();
-        var colours = ProjectColoursFor([.. _kanbanReads.Select(read => read.Reading.Name)]);
+        TheseusSettings settings = _settings.Read();
+        IReadOnlyDictionary<string, string> colours = ProjectColoursFor([.. _kanbanReads.Select(read => read.Reading.Name)]);
 
-        return [.. _kanbanReads.Select(read =>
+        List<KanbanProjectSource> sources = [.. _kanbanReads.Select(read =>
         {
-            var name = read.Reading.Name;
-            var colour = ProjectColours.Of(colours, name);
+            string name = read.Reading.Name;
+            string? colour = ProjectColours.Of(colours, name);
 
             if (read.Pieces is not { } pieces || read.Overview is not { } overview)
             {
                 return new KanbanProjectSource(name, name, null) { ColourHex = colour, Problem = ProblemOf(read.Reading) };
             }
 
-            var putAway = ProjectClosures.Of(settings, name)?.Word.ToLowerInvariant();
+            string? putAway = ProjectClosures.Of(settings, name)?.Word.ToLowerInvariant();
             // A put-away project the kanban does not show needs no view built.
-            var view = putAway is null || settings.KanbanShowsClosed ? BuildView(read.Reading, pieces, [], overview, read.Lead, null) : null;
+            ProjectViewModel? view = putAway is null || settings.KanbanShowsClosed
+                ? BuildView(read.Reading, pieces, [], overview, read.Lead, _kanbanViews.GetValueOrDefault(name))
+                : null;
 
             return new KanbanProjectSource(name, read.Reading.File!.Title, view)
             {
@@ -153,5 +163,9 @@ public sealed partial class ShellViewModel
                 PutAway = putAway,
             };
         })];
+        _kanbanViews = sources.Where(source => source.View is not null)
+            .ToDictionary(source => source.Name, source => source.View!, StringComparer.OrdinalIgnoreCase);
+
+        return sources;
     }
 }

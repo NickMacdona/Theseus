@@ -1,7 +1,7 @@
 <Window x:Class="Theseus.App.WaitsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:views="clr-namespace:Theseus.App.Views"
+        xmlns:vm="clr-namespace:Theseus.App.ViewModels"
         Title="{Binding Title}"
         Width="880" Height="640" MinWidth="560" MinHeight="360"
         WindowStartupLocation="CenterOwner"
@@ -10,121 +10,103 @@
         Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
-        <Style x:Key="BarButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Margin" Value="0,0,8,8" />
-            <Setter Property="MinHeight" Value="32" />
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
-        </Style>
+
+        <!-- One question: what is asked, why it matters, and its answers as buttons labelled with their outcome; what an
+             answer does next is its tooltip and help text (1.6b, Nigel 2026-11-27). No ticks: each question has its own answer. -->
+        <DataTemplate x:Key="QuestionRow" DataType="{x:Type vm:WaitItemViewModel}">
+            <Border Margin="0,0,0,12" Padding="16,12" CornerRadius="4" BorderThickness="1"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                <StackPanel>
+                    <TextBox x:Name="QuestionText" Text="{Binding Question, Mode=OneWay}" Style="{DynamicResource SelectableText}" FontSize="14"
+                             FontWeight="SemiBold" AutomationProperties.Name="{Binding Question}" />
+                    <TextBox x:Name="AskedByText" Text="{Binding AskedBy, Mode=OneWay}" Style="{DynamicResource SelectableText}" FontSize="12"
+                             Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                             Visibility="{Binding HasAskedBy, Converter={StaticResource Visible}}" />
+                    <TextBox x:Name="WhyText" Text="{Binding Why, Mode=OneWay}" Style="{DynamicResource SelectableText}" FontSize="12" Margin="0,4,0,0"
+                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                             Visibility="{Binding HasWhy, Converter={StaticResource Visible}}" />
+                    <ItemsControl x:Name="Answers" ItemsSource="{Binding Choices}" Margin="0,8,0,0" Focusable="False" ItemContainerStyle="{DynamicResource ItemNamedByLabel}"
+                                  AutomationProperties.Name="{Binding Question, StringFormat='Answers to: {0}'}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:WaitAnswerViewModel}">
+                                <Button x:Name="AnswerButton" Style="{DynamicResource CommandButton}" Margin="0,4,8,0" MinHeight="32" Padding="12,0"
+                                        Command="{Binding Command}" ToolTip="{Binding Then}" ToolTipService.ShowOnDisabled="True"
+                                        AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Then}">
+                                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <!-- His own words are a last resort, so a smaller link under the choices (Nigel, 2026-12-02). -->
+                    <Button x:Name="OwnWordsLink" Style="{DynamicResource LinkButton}" HorizontalAlignment="Left" Margin="0,8,0,0" FontSize="12"
+                            Command="{Binding OwnWords.Command}" ToolTip="{Binding OwnWords.Then}"
+                            AutomationProperties.Name="{Binding OwnWords.Label}" AutomationProperties.HelpText="{Binding OwnWords.Then}"
+                            Visibility="{Binding HasOwnWords, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding OwnWords.Label}" TextWrapping="Wrap" />
+                    </Button>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
     </Window.Resources>
-    <Window.InputBindings>
-        <KeyBinding Key="A" Modifiers="Control" Command="{Binding SelectAllCommand}" />
-    </Window.InputBindings>
-    <!-- A checklist (Nigel's rule for lists of items): a command bar over ticked rows grouped by what is asked, and the count
-         at the foot (git-22 for Nigel, 2026-11-24). An action that cannot apply to the ticked rows is disabled and says why. -->
+
     <Grid Margin="24">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock x:Name="Intro" Text="{Binding Intro}" Style="{DynamicResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,12" />
+        <TextBlock x:Name="Intro" Text="{Binding Intro}" Style="{DynamicResource BodyStrongText}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
-        <WrapPanel x:Name="CommandBar" Grid.Row="1" Margin="0,0,0,4" AutomationProperties.Name="Actions on the ticked waits">
-            <Button x:Name="AnswerButton" Style="{StaticResource BarButton}" Command="{Binding AnswerCommand}" ToolTip="{Binding AnswerToolTip}"
-                    AutomationProperties.Name="Answer…">
-                <AccessText Text="_Answer…" />
-            </Button>
-            <Button x:Name="DoneButton" Style="{StaticResource BarButton}" Command="{Binding DoneCommand}" ToolTip="{Binding DoneToolTip}"
-                    AutomationProperties.Name="Mark done">
-                <AccessText Text="_Mark done" />
-            </Button>
-            <Button x:Name="AskLeadButton" Style="{StaticResource BarButton}" Command="{Binding AskLeadCommand}" ToolTip="{Binding AskLeadToolTip}"
-                    AutomationProperties.Name="Ask the lead">
-                <AccessText Text="Ask the _lead" />
-            </Button>
-            <Button x:Name="GoToObjectiveButton" Style="{StaticResource BarButton}" Command="{Binding GoToObjectiveCommand}"
-                    ToolTip="{Binding GoToObjectiveToolTip}" AutomationProperties.Name="Go to objective">
-                <AccessText Text="_Go to objective" />
-            </Button>
-            <Button x:Name="ReassignButton" Style="{StaticResource BarButton}" Command="{Binding ReassignCommand}" ToolTip="{Binding ReassignToolTip}"
-                    AutomationProperties.Name="Reassign to…">
-                <AccessText Text="_Reassign to…" />
-            </Button>
-            <Button x:Name="SelectAllButton" Style="{StaticResource BarButton}" Command="{Binding SelectAllCommand}" ToolTip="Tick every wait (Ctrl+A)"
-                    AutomationProperties.Name="Select all" AutomationProperties.AcceleratorKey="Ctrl+A">
-                <AccessText Text="_Select all" />
-            </Button>
-            <Button x:Name="ClearButton" Style="{StaticResource BarButton}" Command="{Binding ClearCommand}" ToolTip="Untick every wait"
-                    ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Clear">
-                <AccessText Text="Cl_ear" />
-            </Button>
-        </WrapPanel>
+        <!-- Pressing any answer closes the window: the view is rebuilt from what the answer wrote. -->
+        <ScrollViewer x:Name="RowsScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Focusable="False" ButtonBase.Click="OnAnswer">
+            <StackPanel>
+                <ItemsControl x:Name="Today" ItemsSource="{Binding Today}" ItemTemplate="{StaticResource QuestionRow}" Focusable="False"
+                              ItemContainerStyle="{DynamicResource ItemNamedByText}"
+                              AutomationProperties.Name="Questions for you now"
+                              Visibility="{Binding HasToday, Converter={StaticResource Visible}}" />
 
-        <Border Grid.Row="2" BorderThickness="1" CornerRadius="4" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-            <ScrollViewer x:Name="RowsScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                <!-- One Tab stop; the arrow keys move between the rows and stop at either end; Space ticks (B-m5, W42). -->
-                <ItemsControl x:Name="Rows" ItemsSource="{Binding Groups}" Margin="12,8" Focusable="False"
-                              KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
-                              AutomationProperties.Name="Waits">
-                    <ItemsControl.ItemContainerStyle>
-                        <Style TargetType="ContentPresenter">
-                            <Setter Property="AutomationProperties.Name" Value="{Binding Text}" />
-                        </Style>
-                    </ItemsControl.ItemContainerStyle>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Margin="0,8">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <CheckBox x:Name="GroupBox" IsChecked="{Binding IsTicked, Mode=TwoWay}" IsThreeState="False"
-                                              AutomationProperties.Name="{Binding Text}" AutomationProperties.HelpText="{Binding Detail}">
-                                        <StackPanel>
-                                            <TextBlock x:Name="RowText" views:LinkedText.Text="{Binding Text}" Style="{DynamicResource BodyStrongText}"
-                                                       TextWrapping="Wrap" />
-                                            <TextBlock x:Name="RowDetail" Text="{Binding Detail}" Style="{DynamicResource CaptionText}" TextWrapping="Wrap"
-                                                       Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        </StackPanel>
-                                    </CheckBox>
-                                    <!-- A wait Theseus acts on itself keeps its own button; the bar acts on criteria's asks. -->
-                                    <Button x:Name="RowButton" Grid.Column="1" Command="{Binding Line.Command}" Margin="12,0,0,0"
-                                            VerticalAlignment="Top" Click="OnRowButton" ToolTip="{Binding Line.ToolTip}"
-                                            AutomationProperties.Name="{Binding Line.Button}" AutomationProperties.HelpText="{Binding Text}">
-                                        <Button.Visibility>
-                                            <MultiBinding Converter="{x:Static views:WaitsWindowRowButton.Visibility}">
-                                                <Binding Path="Line.HasButton" />
-                                                <Binding Path="IsCriterionWait" />
-                                            </MultiBinding>
-                                        </Button.Visibility>
-                                        <TextBlock Text="{Binding Line.Button}" />
-                                    </Button>
-                                </Grid>
-                                <ItemsControl x:Name="Members" ItemsSource="{Binding Members}" ItemContainerStyle="{DynamicResource ItemNamedByLabel}" Margin="28,4,0,0" Focusable="False"
-                                              Visibility="{Binding HasMembers, Converter={StaticResource Visible}}"
-                                              AutomationProperties.Name="Criteria it covers">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay}" Margin="0,2" AutomationProperties.Name="{Binding Label}">
-                                                <TextBlock Text="{Binding Label}" Style="{DynamicResource CaptionText}" TextWrapping="Wrap" />
-                                            </CheckBox>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-        </Border>
+                <!-- Asked for a later phase: folded, never counted with today's, each still answerable early (1.6b). -->
+                <ToggleButton x:Name="LaterToggle" IsChecked="{Binding IsLaterOpen, Mode=OneTime}" HorizontalAlignment="Left" Margin="0,8,0,8" Padding="8,4" FontSize="14" FontWeight="SemiBold"
+                              Style="{DynamicResource FoldHeading}" AutomationProperties.Name="{Binding LaterHeading}"
+                              Visibility="{Binding HasLater, Converter={StaticResource Visible}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="LaterChevron" FontFamily="Segoe UI Symbol" Margin="0,0,8,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="▸" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                                            <Setter Property="Text" Value="▾" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding LaterHeading}" />
+                    </StackPanel>
+                </ToggleButton>
+                <ItemsControl x:Name="Later" ItemsSource="{Binding Later}" ItemTemplate="{StaticResource QuestionRow}" Focusable="False"
+                              ItemContainerStyle="{DynamicResource ItemNamedByText}"
+                              AutomationProperties.Name="Asked for later"
+                              Visibility="{Binding IsChecked, ElementName=LaterToggle, Converter={StaticResource Visible}}" />
 
-        <DockPanel x:Name="Footer" Grid.Row="3" Margin="0,16,0,0" LastChildFill="False">
-            <TextBlock x:Name="Count" DockPanel.Dock="Left" Text="{Binding CountText}" Style="{DynamicResource BodyStrongText}" VerticalAlignment="Center" />
+                <TextBlock x:Name="OthersHeading" Text="{Binding OthersHeading}" Style="{DynamicResource BodyStrongText}" Margin="0,16,0,8"
+                           Visibility="{Binding HasOthers, Converter={StaticResource Visible}}" />
+                <ItemsControl x:Name="Others" ItemsSource="{Binding Others}" ItemTemplate="{StaticResource QuestionRow}" Focusable="False"
+                              ItemContainerStyle="{DynamicResource ItemNamedByText}"
+                              AutomationProperties.Name="Waiting on others"
+                              Visibility="{Binding HasOthers, Converter={StaticResource Visible}}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel x:Name="Footer" Grid.Row="2" Margin="0,16,0,0" LastChildFill="False">
             <!-- Close, so the window closes the way every other does, and Esc closes it (A17, B14, G8, G13). -->
             <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close" IsCancel="True" IsDefault="True"
                     Style="{DynamicResource DialogButton}" Click="OnClose" />

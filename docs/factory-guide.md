@@ -567,8 +567,8 @@ Customers pay in one step on any device.
 | `# <title>` | The first heading of the file |
 | `**Kit:** <version>` | The method version the file follows. A file at `method-v0.1` is shown as pinned to it and not read further |
 | `**Primary branch:** <branch>` | The project's long-lived branch, off the trunk. Workstream branches come off it and merge back; one pull request takes it into the trunk |
-| `## Phase <n>: <name>` and `**Exit gate:**` | A phase, numbered from 0, and who decides it is done, on what evidence |
-| `### Objective <n>.<m>: <title>` | A derived objective, numbered within its phase |
+| `## Phase <n>: <name> (<state>)` and `**Exit gate:**` | A phase, numbered from 0 or 1, where it stands, and who decides it is done, on what evidence |
+| `### Objective <n>.<m>: <title> (<state>)` | A derived objective, numbered within its phase, with its state: Done, Under way, Next or Later |
 | `**Round:** <n>` | Optional: the round that added or reopened the objective |
 | `- [ ]` and `- [x]` | Criteria, ticked when met |
 | `Waiting: owner: …`, `Waiting: work: …`, `Waiting: on <who>: …` | Optional, under an unticked criterion: who it waits on, in plain words |
@@ -626,7 +626,7 @@ Figure 16. Structured lines go through Theseus's tools; prose is written by hand
 | Tool | Writes |
 |---|---|
 | `record_round(name, why, objectives)` | A row of the Rounds table and a Round line on each objective the round adds or reopens. Asks the owner first |
-| `add_objective(phase, title, criteria, pipeline, waiting)` | An objective at the end of a phase, with its criteria, pipeline line and an empty workstreams table. Asks the owner first |
+| `add_objective(phase, after, title, criteria, pipeline, state, waiting)` | An objective where it belongs, after the objective named, with the rest of the phase renumbered and the move recorded as a decision; or at the end of a phase. Asks the owner first |
 | `set_criteria(objective, criteria, waiting)` | Criteria in an existing objective, in place of its `[criteria to be written]` line or after those it has; existing lines are never changed. Asks the owner first |
 | `tick_criterion(objective, criterion, text, ticked, evidence)` | A tick with its Evidence line; unticking removes the Evidence line |
 | `set_waiting(objective, criterion, text, who, what)` | A criterion's Waiting line, or removes it |
@@ -741,17 +741,20 @@ session can forge or carry across to a changed spec.
 
 ## The independent check and holdouts
 
-The verify stage must be run by someone other than the implementer. In a project, that someone is a **verifier card**:
-a fresh session, started by Theseus rather than by the builder, that can read the holdout scenarios and writes only its
-report.
+The verify stage must be run by someone other than the implementer. In a project, every coding step gets two such
+cards, made and started by Theseus when the step says its change is ready: a **Review** card, which reads the diff
+against the brief and the rubric and always checks readability, and a **Tests** card, which runs the full suite and the
+holdout scenarios that name the step. The Tests card reads the scenarios as a verifier does and writes only its report
+and in its own throwaway worktree. Theseus repeats the pair, pass by pass, until a pass finds nothing to fix, and pauses
+the step after five passes that do not settle.
 
 ```mermaid
 flowchart LR
-  SPEC[("spec.md names<br/>scenarios by name")] --> VC["Verifier card"]
+  SPEC[("spec.md names<br/>scenarios by name")] --> VC["Tests card"]
   BR[("Builder's branch")] --> VC
   HO[("Holdout repository<br/>private")] --> VC
   VC --> RES[("Dated results file<br/>in the holdout repo")]
-  VC --> RB["report_back:<br/>name, pass or fail,<br/>one line each"]
+  VC --> RB["record_tests:<br/>name, pass or fail,<br/>one line each"]
   RB --> B["Builder's card"]
   RES -.details stay here.-x B
 ```
@@ -759,7 +762,7 @@ flowchart LR
 Figure 20. The independent check. Details stay in the holdout repository; the builder learns only the verdict.
 
 Scenarios are tied to work by a line in each scenario, such as `Checks: payment-step`, naming the slugs it checks. A
-verifier is made only for a build some scenario names, so one folder's scenarios never judge work they were not written
+Tests card runs only the scenarios that name its step, so one folder's scenarios never judge work they were not written
 for. Scenarios are written by a **scenario writer** card, the one kind of session allowed to write in the holdout
 folder, which writes scenarios and never code.
 
@@ -1024,7 +1027,7 @@ flowchart TB
   PV --> SUM["Where it is: one sentence,<br/>six counts"]
   PV --> WFY["Waits for you band"]
   PV --> LENS{"Group by"}
-  LENS --> RW["Rounds and work:<br/>pieces under their state"]
+  LENS --> RW["Rounds and work:<br/>pieces phase by phase,<br/>objective by objective"]
   LENS --> OO["Objectives only:<br/>phases, objectives,<br/>criteria counts"]
   RW --> BOX["A box per piece of work"]
   OO --> BOX
@@ -1162,10 +1165,15 @@ asking; tools that act on other cards ask for permission unless the session runs
 
 **Asking the owner.** A session that needs an answer asks with Claude Code's question tool **and** calls `ask_owner`
 with the same question, so it shows on its card and in Waits for you. A turn that ends with a question written only as
-prose looks finished on the board.
+prose looks finished on the board. `ask_owner` takes two to four options, each naming an action and its outcome, and
+tells the session to name every card, file or setting by its title or full path and to say which project a card is in.
+A question whose answers cannot be listed is split until they can.
 
 **Answering on the board.** **Answer it** on a question asked with `ask_owner` opens it in Theseus: the question, why it
-is asked, each of its options as a button, and a box for your own words. Your answer goes to the session as its next
+is asked, each of its options as a button, and a box for your own words. In Waits for you, each question says which
+card asked it and in which project; a card code in it, such as W1, is a link only when it is the whole title of a card in
+that project, and following it opens that project at the card. Its options are its buttons, and **Answer in my own
+words…** is a smaller link below them. Your answer goes to the session as its next
 turn: typed into its tab, given to a headless run when its turn ends, or given with the start that resumes a session that
 has ended. A card you stopped or paused keeps the answer until it next runs, and the wait says "answered, waiting to be
 delivered" until the answer has reached it. **Go to its tab** is still there for a session open in a tab. A session
@@ -1437,7 +1445,8 @@ Figure 40. A night run. By morning the owner's decisions are gathered in one lis
 | Projects, project card, lead card, project view, rounds, Waits for you | <span class="status built">Built</span> |
 | Links, hand-overs, reports, proposals, sessions acting on cards | <span class="status built">Built</span> |
 | The spec gate recorded on the board | <span class="status built">Built</span> |
-| Verifier cards, scenario writers, the holdout guard, automatic checks in a project | <span class="status built">Built</span> |
+| Verifier cards, scenario writers, the holdout guard | <span class="status built">Built</span> |
+| Review and tests on every coding step, pass by pass, with a scratch worktree for the Tests card | <span class="status built">Built</span> |
 | Locks, with the Locks panel | <span class="status built">Built</span> |
 | Worktrees per repository made at start | <span class="status built">Built</span> |
 | Headless runs, budgets, circuit breakers | <span class="status built">Built</span>, merged 25 November 2026 |
@@ -1517,7 +1526,7 @@ flowchart TB
   A["Install Theseus<br/>from the latest release"] --> B["Run install.ps1 once<br/>for the stop hook entry,<br/>or add it as printed"]
   B --> C["Tools, Options:<br/>projects, worktrees<br/>and clones folders"]
   C --> D["Options, Guards:<br/>install the three guards,<br/>write auto mode's environment"]
-  D --> E["Options, Folder trust:<br/>trust the folders cards use"]
+  D --> E["Options, Folders:<br/>base folders kept trusted"]
   E --> F["File, New project:<br/>title, objective,<br/>primary branch"]
   F --> G["Start the project:<br/>its lead card starts first"]
 ```
@@ -1538,7 +1547,8 @@ Figure 41. First steps on a new machine.
    and auto mode's environment from your source-control hosts, internal domains and production words. Keep each
    project's scenarios in a private repository of your own, cloned beside the project's home repository as
    `<repo>-holdout`.
-5. **Trust your folders** once in **Options > Folder trust**: switch on **Trust the folders my cards use**, so sessions, new worktrees included, do not stop on Claude Code's trust question.
+5. **Check your base folders** in **Options > Folders**. Theseus keeps them trusted, so no session under them, new
+   worktrees included, stops on Claude Code's trust question.
 6. **Make a project** with **File > New project…**, or convert an existing card with **Convert to project…**. Start it:
    the lead card starts first.
 

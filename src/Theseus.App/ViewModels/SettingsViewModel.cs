@@ -1,16 +1,16 @@
 using System.IO;
-using Theseus.Core.Domain;
-using Theseus.Core.Launching;
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
-using Theseus.Core.Terminal;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// The settings panel. Each path shows what it resolves to right now, because "blank means find it
 /// automatically" is only reassuring if you can see what was found. Every row writes the settings file the moment its
-/// value changes, and there is no Save: a settings page applies what it shows (W6, checklist G138, 2026-11-24). The board
+/// value changes, and there is no Save: a settings page applies what it shows. The board
 /// is told once, when Options closes, so it re-reads stages and areas a single time however many rows changed.
 /// </summary>
 public sealed class SettingsViewModel : ObservableObject
@@ -49,8 +49,8 @@ public sealed class SettingsViewModel : ObservableObject
         _changedAndClosed = changedAndClosed;
         Duties = new DutyOptionsViewModel(store);
 
-        OpenCommand = new RelayCommand(_ => Open());
-        OpenProjectPropertiesCommand = new RelayCommand(parameter =>
+        OpenCommand = new Command(_ => Open());
+        OpenProjectPropertiesCommand = new Command(parameter =>
             {
                 if (parameter is HoldoutRowViewModel row)
                 {
@@ -60,26 +60,26 @@ public sealed class SettingsViewModel : ObservableObject
                 }
             },
             parameter => parameter is HoldoutRowViewModel { IsAdHoc: false } row && OpenProjectHoldouts is not null
-                         && (HasProjectCard?.Invoke(row.Project) ?? true));
-        ResetTerminalCommand = new RelayCommand(_ => TerminalExecutablePath = string.Empty, _ => !string.IsNullOrWhiteSpace(TerminalExecutablePath));
-        ResetClaudeCommand = new RelayCommand(_ => ClaudeExecutablePath = string.Empty, _ => !string.IsNullOrWhiteSpace(ClaudeExecutablePath));
-        ResetHoldoutRemoteCommand = new RelayCommand(_ => HoldoutRemote = string.Empty, _ => !string.IsNullOrWhiteSpace(HoldoutRemote));
-        ShowProjectFolderCommand = new RelayCommand(parameter =>
+                         && (HasProjectCard?.Invoke(row.Project) ?? true), this);
+        ResetTerminalCommand = new Command(_ => TerminalExecutablePath = string.Empty, _ => !string.IsNullOrWhiteSpace(TerminalExecutablePath), this);
+        ResetClaudeCommand = new Command(_ => ClaudeExecutablePath = string.Empty, _ => !string.IsNullOrWhiteSpace(ClaudeExecutablePath), this);
+        ResetHoldoutRemoteCommand = new Command(_ => HoldoutRemote = string.Empty, _ => !string.IsNullOrWhiteSpace(HoldoutRemote), this);
+        ShowProjectFolderCommand = new Command(parameter =>
         {
             if (parameter is string name && HiddenProjectFolders.Remove(name))
             {
                 Write(settings => settings with { HiddenProjectFolders = [.. settings.HiddenProjectFolders.Where(folder => folder != name)] });
             }
         });
-        CloseCommand = new RelayCommand(_ => IsOpen = false);
-        ResetIdentityPromptCommand = new RelayCommand(_ => IdentityPrompt = WorkstreamIdentity.DefaultTemplate,
-            _ => IdentityPrompt != WorkstreamIdentity.DefaultTemplate);
+        CloseCommand = new Command(_ => IsOpen = false);
+        ResetIdentityPromptCommand = new Command(_ => IdentityPrompt = WorkstreamIdentity.DefaultTemplate,
+            _ => IdentityPrompt != WorkstreamIdentity.DefaultTemplate, this);
 
         Load(store.Read());
     }
 
     /// <summary>Shows the panel, read afresh from the settings file.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>The themes to choose between, each named in words.</summary>
     public IReadOnlyList<ThemeChoice> ThemeChoices { get; } =
@@ -114,10 +114,10 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     /// <summary>Close: every change is already written.</summary>
-    public RelayCommand CloseCommand { get; }
+    public Command CloseCommand { get; }
 
     /// <summary>Puts the built-in identity wording back.</summary>
-    public RelayCommand ResetIdentityPromptCommand { get; }
+    public Command ResetIdentityPromptCommand { get; }
 
     /// <summary>Whether the panel is showing.</summary>
     public bool IsOpen
@@ -171,10 +171,10 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     /// <summary>Reset beside Windows Terminal: found automatically again.</summary>
-    public RelayCommand ResetTerminalCommand { get; }
+    public Command ResetTerminalCommand { get; }
 
     /// <summary>Reset beside Claude Code: found automatically again.</summary>
-    public RelayCommand ResetClaudeCommand { get; }
+    public Command ResetClaudeCommand { get; }
 
     /// <summary>Windows Terminal as Options shows it: the one chosen, or what is found.</summary>
     public string TerminalValue => string.IsNullOrWhiteSpace(_terminalExecutablePath)
@@ -207,7 +207,7 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get
         {
-            var resolved = new TerminalResolver(_terminalExecutablePath).Resolve();
+            TerminalResolution resolved = new TerminalResolver(_terminalExecutablePath).Resolve();
 
             return resolved.Source switch
             {
@@ -249,12 +249,12 @@ public sealed class SettingsViewModel : ObservableObject
     public IReadOnlyList<HoldoutRowViewModel> HoldoutRows =>
         [.. _holdoutEntries.Select(entry => new HoldoutRowViewModel(entry.Project, entry.Folder, entry.Source)
         {
-            IsMissing = entry.Source is Theseus.Core.Links.HoldoutSource.Chosen or Theseus.Core.Links.HoldoutSource.Recorded
+            IsMissing = entry.Source is Theseus.Model.Links.HoldoutSource.Chosen or Theseus.Model.Links.HoldoutSource.Recorded
                         && (entry.Folder.Length == 0 || !Directory.Exists(entry.Folder)),
         })];
 
     /// <summary>The folders in force, set by the board each time it looks.</summary>
-    public IReadOnlyList<Theseus.Core.Links.HoldoutFolderEntry> HoldoutEntries
+    public IReadOnlyList<Theseus.Model.Links.HoldoutFolderEntry> HoldoutEntries
     {
         get => _holdoutEntries;
         set
@@ -264,7 +264,7 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    private IReadOnlyList<Theseus.Core.Links.HoldoutFolderEntry> _holdoutEntries = [];
+    private IReadOnlyList<Theseus.Model.Links.HoldoutFolderEntry> _holdoutEntries = [];
 
     /// <summary>Opens a project's Project properties at its Holdouts tab, by project folder name. Set by the shell.</summary>
     public Action<string>? OpenProjectHoldouts { get; set; }
@@ -273,13 +273,13 @@ public sealed class SettingsViewModel : ObservableObject
     public Func<string, bool>? HasProjectCard { get; set; }
 
     /// <summary>Project properties… beside a project's holdout row.</summary>
-    public RelayCommand OpenProjectPropertiesCommand { get; }
+    public Command OpenProjectPropertiesCommand { get; }
 
     /// <summary>The folders said not to be projects (1.1e AC 20), each to be shown again.</summary>
     public System.Collections.ObjectModel.ObservableCollection<string> HiddenProjectFolders { get; } = [];
 
     /// <summary>Show again: a folder said not to be a project is shown as a project card again.</summary>
-    public RelayCommand ShowProjectFolderCommand { get; }
+    public Command ShowProjectFolderCommand { get; }
 
     /// <summary>The holdout's remote address, which the guard also keeps from implementing sessions.</summary>
     public string HoldoutRemote
@@ -299,7 +299,7 @@ public sealed class SettingsViewModel : ObservableObject
     public string HoldoutRemoteValue => string.IsNullOrWhiteSpace(_holdoutRemote) ? "None" : _holdoutRemote.Trim();
 
     /// <summary>Reset beside the holdout remote address: none.</summary>
-    public RelayCommand ResetHoldoutRemoteCommand { get; }
+    public Command ResetHoldoutRemoteCommand { get; }
 
     /// <summary>The folder of project homes, as typed (1.1b AC 1).</summary>
     public string ProjectsFolder
@@ -536,7 +536,7 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get
         {
-            var lanes = Lanes;
+            IReadOnlyList<string> lanes = Lanes;
 
             return $"{lanes.Count} lanes. Cards in a lane you remove move to the first lane. "
                    + "No lane is treated as special: what a bulk Start or Stop acts on is what you "
@@ -568,7 +568,7 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get
         {
-            var areas = Areas;
+            IReadOnlyList<string> areas = Areas;
 
             return $"{areas.Count} areas. Sessions in \"{areas[0]}\" start in a window called "
                    + $"\"{WindowGroupName.Sanitise(TerminalWindowName)}-{WindowGroupName.Sanitise(areas[0])}\". "
@@ -610,17 +610,17 @@ public sealed class SettingsViewModel : ObservableObject
             return whenEmpty;
         }
 
-        var lines = text.Trim().Split('\n');
-        var first = lines[0].Trim();
+        string[] lines = text.Trim().Split('\n');
+        string first = lines[0].Trim();
 
         return $"Your own wording, {lines.Length} {(lines.Length == 1 ? "line" : "lines")}: \"{(first.Length > 60 ? first[..60] + "…" : first)}\"";
     }
 
     private IReadOnlyList<string> Lanes =>
-        BoardLanes.Sanitise(_laneList.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+        BoardAxis.Stages.Sanitise(_laneList.Split('\n', StringSplitOptions.RemoveEmptyEntries));
 
     private IReadOnlyList<string> Areas =>
-        BoardAreas.Sanitise(_areaList.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+        BoardAxis.Areas.Sanitise(_areaList.Split('\n', StringSplitOptions.RemoveEmptyEntries));
 
     private void SetStartMode(StartMode mode)
     {
@@ -642,7 +642,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// </summary>
     public Func<string, string, string, string?>? AskValue { get; set; }
 
-    /// <summary>Options, Headless: the limits headless runs work inside, and the thresholds of the breakers (Nigel, 2026-11-24).</summary>
+    /// <summary>Options, Headless: the limits headless runs work inside, and the thresholds of the breakers.</summary>
     public IReadOnlyList<LimitSettingViewModel> HeadlessLimits => _headlessLimits ??= [.. HeadlessLimitSettings.All.Select(setting =>
         new LimitSettingViewModel(setting, _store, (title, label, current) => AskValue?.Invoke(title, label, current)))];
 
@@ -650,13 +650,13 @@ public sealed class SettingsViewModel : ObservableObject
     {
         Load(_store.Read());
 
-        foreach (var limit in HeadlessLimits)
+        foreach (LimitSettingViewModel limit in HeadlessLimits)
         {
             limit.Reload();
         }
 
         Tags?.Load();
-        foreach (var guard in Guards)
+        foreach (GuardViewModel guard in Guards)
         {
             guard.Load();
         }
@@ -664,6 +664,7 @@ public sealed class SettingsViewModel : ObservableObject
         AutoMode?.Load();
         LockTools?.Load();
         FolderTrust?.Load();
+        Snapshots?.Load();
         IsOpen = true;
     }
 
@@ -682,8 +683,11 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Options, Duties: the limits for duties and the overnight queue; each change is saved at once.</summary>
     public DutyOptionsViewModel Duties { get; }
 
-    /// <summary>Options, Folder trust: Claude Code's trust of the folders sessions start in; acts at once. Set by the shell.</summary>
+    /// <summary>Options › Folders, the base folders Theseus keeps trusted in Claude Code; acts at once. Set by the shell.</summary>
     public FolderTrustViewModel? FolderTrust { get; set; }
+
+    /// <summary>Options › Advanced, Restore from snapshot. Set by the application.</summary>
+    public SnapshotsViewModel? Snapshots { get; set; }
 
     private void Load(TheseusSettings settings)
     {
@@ -698,7 +702,7 @@ public sealed class SettingsViewModel : ObservableObject
             JiraBaseUrl = settings.JiraBaseUrl;
             HiddenProjectFolders.Clear();
 
-            foreach (var folder in settings.HiddenProjectFolders)
+            foreach (string folder in settings.HiddenProjectFolders)
             {
                 HiddenProjectFolders.Add(folder);
             }

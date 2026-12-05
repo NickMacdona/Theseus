@@ -5,7 +5,7 @@ using System.Windows.Input;
 namespace Theseus.App.Controls;
 
 /// <summary>
-/// A fold's header line on the locks panel, checked when open (Nigel, 2026-11-26). Right unfolds and Left folds, as in a
+/// A fold's header line on the locks panel, checked when open. Right unfolds and Left folds, as in a
 /// tree, and a screen reader hears expanded or collapsed (1.9's conventions), as the Chains panel's rows are heard.
 /// </summary>
 public class FoldToggle : ToggleButton

@@ -78,10 +78,10 @@ public partial class FirstRunWindow : Window
         }
     }
 
-    // Nothing is chosen for the developer: the step only suggests (Nigel, 2026-11-20, question 1), as Options does.
+    // Nothing is chosen for the developer: the step only suggests, as Options does.
     private string? Choose(string title, string current)
     {
-        var dialog = new OpenFolderDialog
+        OpenFolderDialog dialog = new OpenFolderDialog
         {
             Title = title,
             InitialDirectory = !string.IsNullOrWhiteSpace(current) && Directory.Exists(current)

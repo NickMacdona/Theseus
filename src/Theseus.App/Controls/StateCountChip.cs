@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using Theseus.App.ViewModels;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.Controls;
 
@@ -34,16 +34,15 @@ public sealed class StateCountChip : Border
         StageNodeState.WaitingOnYou => "StateWaitingBrush",
         StageNodeState.Busy => "StateBusyBrush",
         StageNodeState.Stuck => "StateStuckBrush",
-        StageNodeState.HoldoutsNotRun => "StateHoldoutsBrush",
+        StageNodeState.Checking => "StateHoldoutsBrush",
         _ => "StateToDoBrush",
     };
 
-    /// <summary>The resource key of a state's soft fill.</summary>
-    public static string SoftBrushKey(StageNodeState state) => BrushKey(state).Replace("Brush", "SoftBrush", StringComparison.Ordinal);
+    private static string SoftBrushKey(StageNodeState state) => BrushKey(state).Replace("Brush", "SoftBrush", StringComparison.Ordinal);
 
     private void Colour()
     {
-        var state = (DataContext as StateCountViewModel)?.State ?? StageNodeState.ToDo;
+        StageNodeState state = (DataContext as StateCountViewModel)?.State ?? StageNodeState.ToDo;
 
         SetResourceReference(BackgroundProperty, SoftBrushKey(state));
         _label.SetResourceReference(TextBlock.ForegroundProperty, BrushKey(state));

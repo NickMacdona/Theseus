@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 using Theseus.App.Services;
-using Theseus.Core.Layout;
+using Theseus.Model.Layout;
 
 namespace Theseus.App.ViewModels;
 
@@ -22,35 +22,35 @@ public sealed class ArrangeViewModel : ObservableObject
     /// <summary>Creates the chooser.</summary>
     public ArrangeViewModel()
     {
-        OpenCommand = new RelayCommand(_ =>
+        OpenCommand = new Command(_ =>
         {
             Look();
             IsOpen = true;
         });
 
-        CloseCommand = new RelayCommand(_ => IsOpen = false);
-        RefreshCommand = new RelayCommand(_ => Look());
-        ApplyCommand = new RelayCommand(_ => Apply(), _ => Chosen().Count > 0);
-        RestoreCommand = new RelayCommand(_ => Restore(), _ => _arranger.CanRestore);
+        CloseCommand = new Command(_ => IsOpen = false);
+        RefreshCommand = new Command(_ => Look());
+        ApplyCommand = new Command(_ => Apply(), _ => Chosen().Count > 0, this);
+        RestoreCommand = new Command(_ => Restore(), _ => _arranger.CanRestore, this);
     }
 
     /// <summary>The terminal windows on the desktop, each tickable.</summary>
     public ObservableCollection<ArrangeGroupViewModel> Groups { get; } = [];
 
     /// <summary>Shows the chooser, having looked at the desktop first.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>Hides it.</summary>
-    public RelayCommand CloseCommand { get; }
+    public Command CloseCommand { get; }
 
     /// <summary>Looks at the desktop again.</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand { get; }
 
     /// <summary>Places the ticked windows.</summary>
-    public RelayCommand ApplyCommand { get; }
+    public Command ApplyCommand { get; }
 
     /// <summary>Puts everything back where it was.</summary>
-    public RelayCommand RestoreCommand { get; }
+    public Command RestoreCommand { get; }
 
     /// <summary>Whether the chooser is showing.</summary>
     public bool IsOpen
@@ -80,23 +80,23 @@ public sealed class ArrangeViewModel : ObservableObject
     {
         get
         {
-            var chosen = Chosen();
+            IReadOnlyList<ArrangeGroupViewModel> chosen = Chosen();
 
             if (chosen.Count == 0)
             {
                 return "Nothing ticked.";
             }
 
-            var area = TerminalWindows.WorkAreaFor(chosen[0].Window.Handle);
+            LayoutRect area = TerminalWindows.WorkAreaFor(chosen[0].Window.Handle);
 
             if (area.Width <= 0)
             {
                 return "The monitor could not be measured.";
             }
 
-            var plan = LayoutPlanner.Plan(Kind, area, chosen.Count);
-            var narrowest = plan.Min(rect => rect.Width);
-            var windows = chosen.Count == 1 ? "1 window" : $"{chosen.Count} windows";
+            IReadOnlyList<LayoutRect> plan = LayoutPlanner.Plan(Kind, area, chosen.Count);
+            int narrowest = plan.Min(rect => rect.Width);
+            string windows = chosen.Count == 1 ? "1 window" : $"{chosen.Count} windows";
 
             if (Kind is not ArrangementKind.Tile)
             {
@@ -104,7 +104,7 @@ public sealed class ArrangeViewModel : ObservableObject
                        + $"{narrowest}px wide — {ReadableWidth.Describe(narrowest)}";
             }
 
-            var (columns, rows) = TileShape.For(chosen.Count, area);
+            (int columns, int rows) = TileShape.For(chosen.Count, area);
 
             return $"{windows} in a {columns}×{rows}, {narrowest}px wide — "
                    + ReadableWidth.Describe(narrowest);
@@ -116,14 +116,14 @@ public sealed class ArrangeViewModel : ObservableObject
     {
         get
         {
-            var chosen = Chosen();
+            IReadOnlyList<ArrangeGroupViewModel> chosen = Chosen();
 
             if (chosen.Count == 0)
             {
                 return false;
             }
 
-            var area = TerminalWindows.WorkAreaFor(chosen[0].Window.Handle);
+            LayoutRect area = TerminalWindows.WorkAreaFor(chosen[0].Window.Handle);
 
             return area.Width > 0
                    && LayoutPlanner.Plan(Kind, area, chosen.Count).Min(rect => rect.Width) is var narrowest
@@ -143,16 +143,16 @@ public sealed class ArrangeViewModel : ObservableObject
     {
         // Two sets, not one. Knowing which windows were ticked is not enough to tell a window that
         // was deliberately unticked from one nobody has seen before, and those want opposite answers.
-        var known = Groups.Select(group => group.Window.Handle).ToHashSet();
-        var ticked = Groups.Where(group => group.IsIncluded).Select(group => group.Window.Handle).ToHashSet();
+        HashSet<nint> known = Groups.Select(group => group.Window.Handle).ToHashSet();
+        HashSet<nint> ticked = Groups.Where(group => group.IsIncluded).Select(group => group.Window.Handle).ToHashSet();
 
         Groups.Clear();
 
-        foreach (var window in TerminalWindows.All())
+        foreach (TerminalWindow window in TerminalWindows.All())
         {
             // A window seen before keeps whatever was decided about it. A new one starts ticked:
             // somebody who has just opened a terminal probably wants it arranged with the rest.
-            var group = new ArrangeGroupViewModel(window)
+            ArrangeGroupViewModel group = new ArrangeGroupViewModel(window)
             {
                 IsIncluded = !known.Contains(window.Handle) || ticked.Contains(window.Handle),
             };
@@ -175,11 +175,11 @@ public sealed class ArrangeViewModel : ObservableObject
 
     private void Apply()
     {
-        var chosen = Chosen();
-        var area = TerminalWindows.WorkAreaFor(chosen[0].Window.Handle);
-        var plan = LayoutPlanner.Plan(Kind, area, chosen.Count);
+        IReadOnlyList<ArrangeGroupViewModel> chosen = Chosen();
+        LayoutRect area = TerminalWindows.WorkAreaFor(chosen[0].Window.Handle);
+        IReadOnlyList<LayoutRect> plan = LayoutPlanner.Plan(Kind, area, chosen.Count);
 
-        var (moved, refused) = _arranger.Apply(
+        (int moved, int refused) = _arranger.Apply(
             [.. chosen.Select((group, index) => (group.Window, plan[index]))]);
 
         Outcome = refused == 0
@@ -191,7 +191,7 @@ public sealed class ArrangeViewModel : ObservableObject
 
     private void Restore()
     {
-        var restored = _arranger.RestoreAll();
+        int restored = _arranger.RestoreAll();
 
         Outcome = restored == 0
             ? "There was nothing to put back."

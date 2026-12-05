@@ -1,0 +1,69 @@
+<Window x:Class="Theseus.App.ReportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title}"
+        Width="900" Height="760" MinWidth="480" MinHeight="320"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </Window.Resources>
+    <Grid Margin="16,12,16,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBox x:Name="PathText" Text="{Binding Path, Mode=OneWay}" Style="{DynamicResource SelectableText}" FontSize="12"
+                 Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.Name="The report's full path" />
+
+        <TextBox x:Name="ChecksText" Grid.Row="1" Text="{Binding Checks, Mode=OneWay}" Style="{DynamicResource SelectableText}"
+                 FontSize="12" Margin="0,8,0,0" AutomationProperties.Name="Review and tests of each step"
+                 Visibility="{Binding HasChecks, Converter={StaticResource Visible}}" />
+
+        <FlowDocumentScrollViewer x:Name="ReportView" Grid.Row="2" Margin="0,8,0,0" IsToolBarVisible="False"
+                                  VerticalScrollBarVisibility="Auto" IsInactiveSelectionHighlightEnabled="True"
+                                  AutomationProperties.Name="The report, drawn" />
+
+        <TextBox x:Name="NoticeText" Grid.Row="3" Text="{Binding Notice, Mode=OneWay}" Margin="0,8,0,0" AutomationProperties.Name="Notice"
+                 Style="{DynamicResource SelectableText}" FontSize="14" Foreground="{DynamicResource CautionTextBrush}" />
+
+        <StackPanel x:Name="SendBackPanel" Grid.Row="4" Margin="0,12,0,0"
+                    Visibility="{Binding IsSendingBack, Converter={StaticResource Visible}}">
+            <TextBlock x:Name="ReasonLabel" Text="Why it goes back (required): the card is given it as its next instruction"
+                       Style="{DynamicResource CaptionText}" />
+            <TextBox x:Name="ReasonBox" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0"
+                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" AutomationProperties.LabeledBy="{x:Reference ReasonLabel}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                <Button x:Name="ConfirmSendBackButton" Content="_Send it back" Style="{DynamicResource DialogButton}"
+                        Command="{Binding SendBackCommand}" />
+                <Button x:Name="CancelSendBackButton" Content="Do_n't send it back" Style="{DynamicResource DialogButton}" Margin="8,0,0,0"
+                        Command="{Binding CancelSendBackCommand}" />
+            </StackPanel>
+        </StackPanel>
+
+        <DockPanel x:Name="Footer" Grid.Row="5" Margin="0,12,0,0" LastChildFill="False">
+            <Button x:Name="EditorButton" DockPanel.Dock="Left" Content="Open in editor" Style="{DynamicResource LinkButton}"
+                    VerticalAlignment="Center" ToolTip="Open the report's file in its editor"
+                    Command="{Binding OpenInEditorCommand}" />
+            <TextBox x:Name="FootLineText" DockPanel.Dock="Left" Text="{Binding FootLine, Mode=OneWay}" Margin="16,0,0,0" VerticalAlignment="Center"
+                     Style="{DynamicResource ReadText}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="AcceptButton" Content="_Accept" Style="{DynamicResource AccentButton}"
+                        Command="{Binding AcceptCommand}" ToolTip="Accept the report: it counts as delivered"
+                        ToolTipService.ShowOnDisabled="True"
+                        Visibility="{Binding CanDecide, Converter={StaticResource Visible}}" />
+                <Button x:Name="SendBackButton" Content="Send _back…" Style="{DynamicResource DialogButton}" Margin="8,0,0,0"
+                        Command="{Binding AskSendBackCommand}" ToolTip="Send it back to its card with your reason, and the step runs again"
+                        Visibility="{Binding CanDecide, Converter={StaticResource Visible}}" />
+                <Button x:Name="CloseButton" Content="Close" IsCancel="True" Style="{DynamicResource DialogButton}" Margin="8,0,0,0"
+                        Click="OnClose" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

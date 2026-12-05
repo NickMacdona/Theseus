@@ -1,0 +1,47 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Theseus.Contracts\Theseus.Contracts.csproj" />
+  </ItemGroup>
+
+  <!--
+    The model does no I/O. BannedSymbols.txt names what it may not call; BannedApiSuppressions.editorconfig lists the
+    files that still do, one section each. That list may only shrink: a ratchet pins its length.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="BannedSymbols.txt" />
+    <EditorConfigFiles Include="BannedApiSuppressions.editorconfig" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Time window's Excel export (7.4). MIT licensed; EPPlus is not, for commercial use. -->
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
+    <PackageReference Include="Serilog" Version="4.2.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The kit's starter files ship inside Theseus, so a new project gets the kit this build reads (1.1b AC 8). -->
+    <EmbeddedResource Include="..\..\method\starter\project.md" LogicalName="Theseus.Model.Starter.project.md" />
+    <!-- The kit's description of project.md, which an updater is given (1.1e AC 19). -->
+    <EmbeddedResource Include="..\..\method\project.md" LogicalName="Theseus.Model.Method.project.md" />
+    <!-- The holdout guard Options installs, so the installed guard is the one this build's board agrees with. -->
+    <EmbeddedResource Include="..\..\tools\holdout\holdout-guard.js" LogicalName="Theseus.Model.Holdout.holdout-guard.js" />
+    <!-- The trunk and tests-lock guards and the lock script, installed from Options the same way, so a new machine gets every guard. -->
+    <EmbeddedResource Include="..\..\tools\guards\trunk-guard.js" LogicalName="Theseus.Model.Guards.trunk-guard.js" />
+    <EmbeddedResource Include="..\..\tools\locks\ndc-test-lock-guard.js" LogicalName="Theseus.Model.Locks.ndc-test-lock-guard.js" />
+    <EmbeddedResource Include="..\..\tools\locks\ndc-test-lock.sh" LogicalName="Theseus.Model.Locks.ndc-test-lock.sh" />
+    <!-- The command classes the tests-lock guard and Theseus both read, installed beside the guard. -->
+    <EmbeddedResource Include="..\..\tools\locks\command-classes.json" LogicalName="Theseus.Model.Locks.command-classes.json" />
+    <!-- Auto mode's environment template; the owner's own hosts and domains are entered in Options, never kept here. -->
+    <EmbeddedResource Include="..\..\tools\automode\environment.template.txt" LogicalName="Theseus.Model.AutoMode.environment.template.txt" />
+  </ItemGroup>
+
+</Project>

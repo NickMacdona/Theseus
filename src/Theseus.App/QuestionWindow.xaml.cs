@@ -6,7 +6,7 @@ namespace Theseus.App;
 /// <summary>
 /// A question whose buttons name their actions, such as Stop / Cancel before stopping a card of a running project
 /// (1.1e AC 10), or Allow and start / Refuse / Decide later; or, in its information form, a statement with one Close
-/// (baseline W10, 2026-11-23: no MessageBox, whose buttons cannot be renamed and whose Yes/No cannot be closed with Esc).
+/// .
 /// Cancel is the default, so Enter does nothing the owner did not choose.
 /// </summary>
 public partial class QuestionWindow : Window

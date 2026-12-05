@@ -1,9 +1,9 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// A checklist confirmation (Nigel, 2026-11-23): its rows, all ticked to begin with, and a foot recounted as ticks change.
+/// A checklist confirmation: its rows, all ticked to begin with, and a foot recounted as ticks change.
 /// </summary>
 public sealed class ChecklistViewModel : ObservableObject
 {

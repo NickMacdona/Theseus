@@ -1,5 +1,3 @@
-using System.Windows.Input;
-
 namespace Theseus.App.ViewModels;
 
 /// <summary>One request waiting for a lock, as the board's lock strip shows it.</summary>
@@ -17,9 +15,9 @@ public sealed class LockWaiterViewModel : ObservableObject
     public LockWaiterViewModel(string token, Action<LockWaiterViewModel> moveUp, Action<LockWaiterViewModel> moveDown, Action<LockWaiterViewModel> cancel)
     {
         Token = token;
-        MoveUpCommand = new RelayCommand(_ => moveUp(this), _ => Position > 1);
-        MoveDownCommand = new RelayCommand(_ => moveDown(this), _ => !IsLast);
-        CancelCommand = new RelayCommand(_ => cancel(this));
+        MoveUpCommand = new Command(_ => moveUp(this), _ => Position > 1, this);
+        MoveDownCommand = new Command(_ => moveDown(this), _ => !IsLast, this);
+        CancelCommand = new Command(_ => cancel(this));
     }
 
     /// <summary>The ticket, which the board never shows.</summary>
@@ -35,26 +33,14 @@ public sealed class LockWaiterViewModel : ObservableObject
     public int Position
     {
         get => _position;
-        set
-        {
-            if (Set(ref _position, value))
-            {
-                CommandManager.InvalidateRequerySuggested();
-            }
-        }
+        set => Set(ref _position, value);
     }
 
     /// <summary>Whether it is last in the queue, so it cannot move down.</summary>
     public bool IsLast
     {
         get => _isLast;
-        set
-        {
-            if (Set(ref _isLast, value))
-            {
-                CommandManager.InvalidateRequerySuggested();
-            }
-        }
+        set => Set(ref _isLast, value);
     }
 
     /// <summary>Who asked.</summary>
@@ -93,11 +79,11 @@ public sealed class LockWaiterViewModel : ObservableObject
     }
 
     /// <summary>Moves it one place towards the front.</summary>
-    public RelayCommand MoveUpCommand { get; }
+    public Command MoveUpCommand { get; }
 
     /// <summary>Moves it one place back.</summary>
-    public RelayCommand MoveDownCommand { get; }
+    public Command MoveDownCommand { get; }
 
     /// <summary>Takes it out of the queue; its script is told it was cancelled.</summary>
-    public RelayCommand CancelCommand { get; }
+    public Command CancelCommand { get; }
 }

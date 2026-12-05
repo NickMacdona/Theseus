@@ -1,5 +1,5 @@
 using System.Windows.Threading;
-using Theseus.Core.Mcp;
+using Theseus.Model.Mcp;
 
 namespace Theseus.App.Services;
 
@@ -37,7 +37,7 @@ public sealed class DispatchedWorkstreamControl : IWorkstreamControl
 
     private string? OnBoard(Func<string?> call)
     {
-        var operation = _dispatcher.InvokeAsync(call);
+        DispatcherOperation<string?> operation = _dispatcher.InvokeAsync(call);
 
         if (operation.Wait(Wait) == DispatcherOperationStatus.Completed)
         {

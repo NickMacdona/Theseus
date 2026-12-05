@@ -1,5 +1,5 @@
 using System.IO;
-using Theseus.Core.Diagnostics;
+using Theseus.Model.Diagnostics;
 
 namespace Theseus.App.Services;
 
@@ -27,7 +27,7 @@ public static class DayReportFile
     /// <returns>Where it was written, or null if it could not be.</returns>
     public static string? Write(DateOnly day, string markdown)
     {
-        var path = PathFor(day);
+        string path = PathFor(day);
 
         try
         {
@@ -60,7 +60,7 @@ public static class DayReportFile
             [
                 .. Directory.EnumerateFiles(Folder, "*.md")
                     .Select(file => DateOnly.TryParseExact(
-                        Path.GetFileNameWithoutExtension(file), "yyyy-MM-dd", out var day) ? day : (DateOnly?)null)
+                        Path.GetFileNameWithoutExtension(file), "yyyy-MM-dd", out DateOnly day) ? day : (DateOnly?)null)
                     .OfType<DateOnly>()
                     .OrderByDescending(day => day)
             ];

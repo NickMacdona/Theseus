@@ -96,7 +96,7 @@
                         <!-- Headless runs (Nigel, 2026-11-24): a section here, not a tab of its own, so Options keeps its seven tabs (W7). -->
                         <TextBlock Text="Headless runs" Style="{DynamicResource BodyStrongText}" Margin="0,24,0,8" />
                         <TextBlock Style="{StaticResource PageNote}"
-                                   Text="The limits headless runs work inside, measured from each run's own output, and when a card's breaker trips. A project's own limits replace these for its cards." />
+                                   Text="The limits headless runs work inside, measured from each run's own output, and when Theseus pauses a card after failing runs. A project's own limits replace these for its cards." />
                         <ItemsControl ItemsSource="{Binding HeadlessLimits}" ItemContainerStyle="{DynamicResource ItemNamedByLabel}" Focusable="False" AutomationProperties.Name="Headless limits">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -229,29 +229,19 @@
                                     AutomationProperties.Name="Change the clones folder" />
                         </controls:SettingRow>
 
-                        <!-- Claude Code's trust of the folders sessions start in, set from here and never by a session (project-view-usability item 7). -->
+                        <!-- The base folders Theseus keeps trusted in Claude Code, set once; no switch and no list to click (objective 1.3f). -->
                         <StackPanel x:Name="FolderTrustSection" DataContext="{Binding FolderTrust}">
-                            <controls:SettingRow Label="Trust the folders my cards use" Value="{Binding StandingLine}"
-                                                 Explanation="Your one consent: Theseus trusts each card's folders before it starts, by the key Claude Code looks up (a worktree by its main clone), only inside the projects and clones folders, never your home folder, a drive's root or a holdout. Undo takes back what Theseus set and switches this off."
-                                                 Visibility="{Binding OffersStanding, Converter={StaticResource BoolToVisibility}}">
-                                <Button Content="Switch o_ff" Style="{StaticResource Action}" Command="{Binding SwitchOffCommand}"
-                                        AutomationProperties.Name="Switch off folder trust" ToolTipService.ShowOnDisabled="True"
-                                        ToolTip="Stop trusting new folders. What Theseus trusted stays until Undo." />
-                                <Button Content="_Switch on…" Style="{StaticResource Action}" Command="{Binding SwitchOnCommand}"
-                                        AutomationProperties.Name="Switch on folder trust" ToolTipService.ShowOnDisabled="True"
-                                        ToolTip="Shows exactly what Theseus will write and why first, and switches it on only if you agree." />
-                            </controls:SettingRow>
-                            <controls:SettingRow Label="Folder trust" Value="{Binding Line}"
-                                                 Explanation="Claude Code asks to trust each folder a session starts in or adds, and its answer for an added folder lasts one session. Trusting a repository covers every worktree of it.">
+                            <controls:SettingRow Label="Base folders kept trusted" Value="{Binding Folders}" Explanation="{Binding Explanation}">
                                 <Button Content="_Undo" Style="{StaticResource Action}" Command="{Binding UndoCommand}"
                                         AutomationProperties.Name="Undo folder trust" ToolTipService.ShowOnDisabled="True"
-                                        ToolTip="Take back the trust records Theseus set. Offered only after Theseus has set some." />
-                                <Button Content="_Trust these…" Style="{StaticResource Action}" Command="{Binding TrustCommand}"
-                                        AutomationProperties.Name="Trust these folders" ToolTipService.ShowOnDisabled="True"
-                                        ToolTip="Shows the exact change to Claude Code's configuration first, and makes it only if you agree." />
+                                        ToolTip="Take back every trust record Theseus set, and empty the base folders." />
+                                <Button Content="_Reset" Style="{StaticResource Action}" Command="{Binding ResetCommand}"
+                                        AutomationProperties.Name="Reset the base folders"
+                                        ToolTip="Put the base folders back to the projects folder's root and the worktrees folder." />
+                                <Button Content="_Add…" Style="{StaticResource Action}" Command="{Binding AddCommand}"
+                                        AutomationProperties.Name="Add a base folder"
+                                        ToolTip="Choose another folder to keep trusted. A home folder, a drive's root, a holdout or a folder inside a repository is refused." />
                             </controls:SettingRow>
-                            <TextBlock x:Name="FolderTrustFolders" Text="{Binding Folders}" Style="{StaticResource PageNote}" Margin="0,-12,0,8"
-                                       Visibility="{Binding HasNeeds, Converter={StaticResource BoolToVisibility}}" />
                             <TextBlock Text="{Binding Result}" Style="{StaticResource PageNote}" Margin="0,-8,0,8" />
                         </StackPanel>
                     </StackPanel>
@@ -523,6 +513,23 @@
                             <Button Content="Change…" Style="{StaticResource Action}" Click="OnChangeHoldoutRemote"
                                     AutomationProperties.Name="Change the holdout remote address" />
                         </controls:SettingRow>
+
+                        <!-- The data folder is zipped at each start and before each update; one is restored at the next start (Nigel, 2026-12-01). -->
+                        <StackPanel DataContext="{Binding Snapshots}">
+                            <controls:SettingRow Label="Restore from snapshot" Value="{Binding Described}"
+                                                 Explanation="Theseus keeps a copy of its data folder from each start and each update, the newest fourteen. Restoring one puts the board, links, locks and everything else back as they were then, and restarts Theseus.">
+                                <ComboBox x:Name="SnapshotBox" ItemsSource="{Binding All}" SelectedItem="{Binding Chosen, Mode=TwoWay}"
+                                          DisplayMemberPath="Label" Width="300" AutomationProperties.Name="Snapshot to restore">
+                                    <ComboBox.ItemContainerStyle>
+                                        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                                        </Style>
+                                    </ComboBox.ItemContainerStyle>
+                                </ComboBox>
+                                <Button Content="_Restore and restart…" Style="{StaticResource Action}" Command="{Binding RestoreCommand}"
+                                        AutomationProperties.Name="Restore the chosen snapshot and restart" />
+                            </controls:SettingRow>
+                        </StackPanel>
 
                         <!-- About, at the foot of the last tab rather than an eighth one (W7, W53, G143). -->
                         <StackPanel x:Name="AboutSection" Margin="0,8,0,0">

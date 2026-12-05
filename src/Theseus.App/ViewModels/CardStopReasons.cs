@@ -1,5 +1,6 @@
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -26,14 +27,18 @@ public static class CardStopReasons
         ArgumentNullException.ThrowIfNull(stoppedByOwner);
         ArgumentNullException.ThrowIfNull(links);
 
-        var confirmed = links
+        DateTimeOffset? confirmed = links
             .Where(link => link is { IsActive: true, Kind: LinkKind.ReportsBack, SatisfiedBy: LinkBook.ConfirmedReport, SatisfiedUtc: not null }
                            && string.Equals(link.From, card.Key, StringComparison.OrdinalIgnoreCase))
             .Max(link => link.SatisfiedUtc);
-        var stoppedIn = runStates.FirstOrDefault(state => state.Value.Contains(card.Key, StringComparer.OrdinalIgnoreCase)).Key;
+        string? stoppedIn = runStates.FirstOrDefault(state => state.Value.Contains(card.Key, StringComparer.OrdinalIgnoreCase)).Key;
+        BreakerTrip? failing = string.Equals(card.Workstream.PausedBy, ShellViewModel.BreakerPauser, StringComparison.Ordinal)
+            ? card.Workstream.Breaker
+            : null;
 
         return WhyStopped.For(card.IsLive, card.IsInLastStage, confirmed, stoppedIn is null ? null : projectTitle(stoppedIn),
             stoppedByOwner.Contains(card.Key, StringComparer.OrdinalIgnoreCase),
-            card.Workstream.PausedBy is { } by ? cardTitle?.Invoke(by) ?? by : null, card.Workstream.PauseReason);
+            failing is not null ? BreakerTrip.PausedBy : card.Workstream.PausedBy is { } by ? cardTitle?.Invoke(by) ?? by : null,
+            failing is not null ? failing.Reason : card.Workstream.PauseReason);
     }
 }

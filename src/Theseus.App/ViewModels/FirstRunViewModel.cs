@@ -1,7 +1,8 @@
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
-using Theseus.Core.Setup;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Guards;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
+using Theseus.Model.Setup;
 
 namespace Theseus.App.ViewModels;
 
@@ -39,12 +40,12 @@ public sealed class FirstRunViewModel : ObservableObject
         _changed = changed;
         IsGuardReady = () => Guards.All(guard => guard.IsReady);
 
-        OpenCommand = new RelayCommand(_ => Open());
-        BackCommand = new RelayCommand(_ => Move(-1), _ => _isOpen && _index > 0);
-        NextCommand = new RelayCommand(_ => Move(1), _ => _isOpen && !IsLast);
-        SkipCommand = new RelayCommand(_ => Close());
-        FinishCommand = new RelayCommand(_ => Close());
-        ForwardCommand = new RelayCommand(_ =>
+        OpenCommand = new Command(_ => Open());
+        BackCommand = new Command(_ => Move(-1), _ => _isOpen && _index > 0, this);
+        NextCommand = new Command(_ => Move(1), _ => _isOpen && !IsLast, this);
+        SkipCommand = new Command(_ => Close());
+        FinishCommand = new Command(_ => Close());
+        ForwardCommand = new Command(_ =>
         {
             if (IsLast)
             {
@@ -55,7 +56,7 @@ public sealed class FirstRunViewModel : ObservableObject
                 Move(1);
             }
         });
-        AddHookCommand = new RelayCommand(_ => AddHook(), _ => !HookIsRegistered);
+        AddHookCommand = new Command(_ => AddHook(), _ => !HookIsRegistered, this);
     }
 
     /// <summary>Shows the setup's window; set by the app. The window closes itself when <see cref="IsOpen"/> turns false.</summary>
@@ -68,8 +69,8 @@ public sealed class FirstRunViewModel : ObservableObject
     public Func<bool> IsGuardReady { get; set; }
 
     /// <summary>
-    /// Options › Folder trust, whose Switch on… the folder trust step offers, so the consent is given and shown the same way
-    /// in both. Set by the shell; null leaves the step out.
+    /// Options › Folders' base folders, which the folder trust step sets, so they are chosen and explained the same way in
+    /// both. Set by the shell; null leaves the step out.
     /// </summary>
     public FolderTrustViewModel? FolderTrust { get; set; }
 
@@ -77,28 +78,28 @@ public sealed class FirstRunViewModel : ObservableObject
     public IReadOnlyList<GuardViewModel> Guards { get; }
 
     /// <summary>Tools › Set up Theseus…: opens on the steps still missing.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>Back to the step before.</summary>
-    public RelayCommand BackCommand { get; }
+    public Command BackCommand { get; }
 
     /// <summary>On to the next step, whether or not this one was done.</summary>
-    public RelayCommand NextCommand { get; }
+    public Command NextCommand { get; }
 
     /// <summary>Closes the setup, remembered so it does not open by itself again.</summary>
-    public RelayCommand SkipCommand { get; }
+    public Command SkipCommand { get; }
 
     /// <summary>Closes the setup from its last step, remembered as Skip is.</summary>
-    public RelayCommand FinishCommand { get; }
+    public Command FinishCommand { get; }
 
     /// <summary>The footer's default button: Next, and Finish on the last step, as a Windows wizard's is.</summary>
-    public RelayCommand ForwardCommand { get; }
+    public Command ForwardCommand { get; }
 
     /// <summary>The default button's label, with its access key.</summary>
     public string ForwardLabel => IsLast ? "_Finish" : "_Next";
 
     /// <summary>Registers the stop hook, after showing the exact change and only on the owner's consent.</summary>
-    public RelayCommand AddHookCommand { get; }
+    public Command AddHookCommand { get; }
 
     /// <summary>Whether the setup is showing.</summary>
     public bool IsOpen
@@ -231,13 +232,13 @@ public sealed class FirstRunViewModel : ObservableObject
     {
         _tools = _checkTools();
 
-        foreach (var guard in Guards)
+        foreach (GuardViewModel guard in Guards)
         {
             guard.Load();
         }
 
         _steps = FirstRunSetup.Steps(new SetupFacts(!string.IsNullOrWhiteSpace(ProjectsFolder), _hook.IsRegistered, IsGuardReady(), _tools,
-            FolderTrust is not { OffersStanding: true } trust || trust.IsStandingOn), first);
+            FolderTrust?.IsSet ?? true), first);
         FolderTrust?.Load();
         _index = 0;
         HookResult = string.Empty;
@@ -266,8 +267,6 @@ public sealed class FirstRunViewModel : ObservableObject
         _index = Math.Clamp(_index + by, 0, Math.Max(0, _steps.Count - 1));
         RaiseAll();
 
-        // Back and Next are enabled by step; WPF asks again only on input, which a key or click on Next may not yet have given.
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
     private void Choose(string typed, Func<TheseusSettings, string, TheseusSettings> change)
@@ -304,7 +303,7 @@ public sealed class FirstRunViewModel : ObservableObject
             return;
         }
 
-        var outcome = _hook.Add();
+        GuardOutcome outcome = _hook.Add();
         HookResult = outcome.Message;
         TheseusLog.Information("Stop hook: {Result}", outcome.Message);
         Raise(nameof(HookIsRegistered));

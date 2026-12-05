@@ -5,7 +5,7 @@
              xmlns:vm="clr-namespace:Theseus.App.ViewModels"
              xmlns:converters="clr-namespace:Theseus.App.Converters"
              xmlns:controls="clr-namespace:Theseus.App.Controls"
-             xmlns:projects="clr-namespace:Theseus.Core.Projects;assembly=Theseus.Core"
+             xmlns:projects="clr-namespace:Theseus.Model.Projects;assembly=Theseus.Model"
              xmlns:local="clr-namespace:Theseus.App.Views">
     <!--
         The project view (1.1d AC 15 to 54; Nigel accepted the mockup, 2026-11-20): time runs down the page. Every
@@ -99,7 +99,7 @@
                 <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Stuck}">
                     <Setter Property="Foreground" Value="{DynamicResource StateStuckBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.HoldoutsNotRun}">
+                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Checking}">
                     <Setter Property="Foreground" Value="{DynamicResource StateHoldoutsBrush}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -120,7 +120,7 @@
                 <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Stuck}">
                     <Setter Property="Background" Value="{DynamicResource StateStuckSoftBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.HoldoutsNotRun}">
+                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Checking}">
                     <Setter Property="Background" Value="{DynamicResource StateHoldoutsSoftBrush}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -146,7 +146,7 @@
                     <Setter Property="Background" Value="{DynamicResource StateStuckSoftBrush}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource StateStuckBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.HoldoutsNotRun}">
+                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Checking}">
                     <Setter Property="Background" Value="{DynamicResource StateHoldoutsSoftBrush}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource StateHoldoutsBrush}" />
                 </DataTrigger>
@@ -168,7 +168,7 @@
                 <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Stuck}">
                     <Setter Property="Fill" Value="{DynamicResource StateStuckBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.HoldoutsNotRun}">
+                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Checking}">
                     <Setter Property="Fill" Value="{DynamicResource StateHoldoutsBrush}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -205,7 +205,7 @@
                     <Setter Property="Stroke" Value="{DynamicResource StateStuckBrush}" />
                     <Setter Property="StrokeDashArray" Value="{x:Null}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.HoldoutsNotRun}">
+                <DataTrigger Binding="{Binding State}" Value="{x:Static projects:StageNodeState.Checking}">
                     <Setter Property="Fill" Value="{DynamicResource StateHoldoutsSoftBrush}" />
                     <Setter Property="Stroke" Value="{DynamicResource StateHoldoutsBrush}" />
                     <Setter Property="StrokeDashArray" Value="{x:Null}" />
@@ -360,6 +360,13 @@
                                             Padding="4,0" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{Binding KindToolTip}"
                                             AutomationProperties.Name="{Binding KindLabel}">
                                         <TextBlock Text="{Binding KindLabel}" FontSize="12" Foreground="{DynamicResource OnKindTextBrush}" />
+                                    </Border>
+                                    <!-- Late work and rework, as the row's What cell marks them. -->
+                                    <Border x:Name="PlanTag" DockPanel.Dock="Left" CornerRadius="4" Background="{DynamicResource KindWordWashBrush}"
+                                            Padding="4,0" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{Binding TagToolTip}"
+                                            AutomationProperties.Name="{Binding TagText}" AutomationProperties.HelpText="{Binding TagToolTip}"
+                                            Visibility="{Binding HasTag, Converter={StaticResource Visible}}">
+                                        <TextBlock Text="{Binding TagText}" FontSize="12" Foreground="{DynamicResource OnKindTextBrush}" />
                                     </Border>
                                     <Border x:Name="PieceHeader" Background="Transparent" Focusable="True" Cursor="Hand"
                                             AutomationProperties.Name="{Binding Title}">
@@ -597,9 +604,9 @@
                                 <StackPanel Margin="12,8">
                                     <TextBlock Text="◆ Proposed: waiting for you" FontSize="14" FontWeight="SemiBold"
                                                Foreground="{DynamicResource StateWaitingBrush}" />
-                                    <TextBlock x:Name="ProposalTitle" Text="{Binding Proposal.Request.Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                    <TextBox Style="{StaticResource ReadText}" x:Name="ProposalTitle" Text="{Binding Proposal.Request.Title, Mode=OneWay}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
                                                Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                    <TextBlock Text="{Binding DoneCriteria}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,8"
+                                    <TextBox Style="{StaticResource ReadText}" Text="{Binding DoneCriteria, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,8"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                     <!-- Review…, as on the board's Proposed row (W17, A24); no access keys in a repeated row (W26). -->
                                     <WrapPanel>
@@ -619,7 +626,7 @@
                                             <Button Content="Cancel" Command="{Binding CancelRejectCommand}" Style="{StaticResource CommandButton}"
                                                     AutomationProperties.Name="Cancel the rejection" />
                                         </WrapPanel>
-                                        <TextBlock Text="{Binding Refusal}" TextWrapping="Wrap" Foreground="{DynamicResource StateStuckBrush}"
+                                        <TextBox Style="{StaticResource ReadText}" Text="{Binding Refusal, Mode=OneWay}" TextWrapping="Wrap" Foreground="{DynamicResource StateStuckBrush}"
                                                    Visibility="{Binding Refusal, Converter={StaticResource NotEmpty}}" />
                                     </StackPanel>
                                 </StackPanel>
@@ -684,15 +691,18 @@
         <!-- A round (1.1f C10 to C13): the change banner before it, its heading, then what it set out to meet and its work. -->
         <DataTemplate DataType="{x:Type vm:RoundViewModel}">
             <StackPanel Margin="0,0,0,16" Visibility="{Binding IsShown, Converter={StaticResource Visible}}">
-                <Border x:Name="ChangeBanner" BorderThickness="4,0,0,0" CornerRadius="0,4,4,0" Padding="12,8" Margin="0,0,0,12"
+                <Border x:Name="ChangeBanner" BorderThickness="4,0,0,0" CornerRadius="0,4,4,0" Padding="12,8" Margin="0,0,0,12" controls:Banner.IsBanner="True"
                         BorderBrush="{DynamicResource ChangeBrush}" Background="{DynamicResource ChangeSoftBrush}"
                         Visibility="{Binding HasBanner, Converter={StaticResource Visible}}">
-                    <StackPanel>
-                        <TextBlock x:Name="BannerText" Text="{Binding Banner}" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource ChangeBrush}" />
-                        <TextBlock x:Name="BannerObjectives" Text="{Binding BannerObjectives}" FontSize="14" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                    </StackPanel>
+                    <DockPanel>
+                        <Button x:Name="CopyBanner" DockPanel.Dock="Right" Style="{StaticResource BannerCopyButton}" Margin="12,0,0,0" VerticalAlignment="Top" />
+                        <StackPanel>
+                            <TextBox x:Name="BannerText" Text="{Binding Banner, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="14" FontWeight="SemiBold"
+                                     Foreground="{DynamicResource ChangeBrush}" />
+                            <TextBox x:Name="BannerObjectives" Text="{Binding BannerObjectives, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="14"
+                                     Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
                 <Border x:Name="RoundHeading" CornerRadius="4" Padding="8,4" Cursor="Hand" Focusable="True"
                         AutomationProperties.Name="{Binding Title}">
@@ -816,14 +826,17 @@
         </DataTemplate>
 
         <!--
-            A round's pieces in one state, under a heading in the chip's words that folds (G117, G135): what asks nothing of
-            him folded at first, naming what it holds; the rest open.
+            A round's pieces serving one objective, under a heading that folds, in the plan's order; the first of each phase
+            carries the phase's title above it.
         -->
-        <DataTemplate DataType="{x:Type vm:RoundStateGroupViewModel}">
+        <DataTemplate DataType="{x:Type vm:RoundWorkGroupViewModel}">
             <StackPanel Margin="0,0,0,16" Visibility="{Binding IsShown, Converter={StaticResource Visible}}">
+                <TextBlock x:Name="WorkPhase" Text="{Binding PhaseTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Visibility="{Binding StartsPhase, Converter={StaticResource Visible}}" />
                 <WrapPanel>
                     <!-- A heading that folds, with the fold chevron: no link look, since it navigates nowhere (W15, W25). -->
-                    <Button x:Name="StateHeading" Command="{Binding ToggleCommand}" Template="{StaticResource PlainSurface}"
+                    <Button x:Name="WorkHeading" Command="{Binding ToggleCommand}" Template="{StaticResource PlainSurface}"
                             Cursor="Hand" FontSize="14" FontWeight="SemiBold" Margin="0,0,12,0" Padding="4,0" MinHeight="32"
                             FocusVisualStyle="{StaticResource FocusRing}" ToolTip="{Binding ChevronToolTip}"
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.Name="{Binding Text}">
@@ -833,26 +846,28 @@
                             <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                    <TextBlock x:Name="StateTitles" Text="{Binding Titles}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                    <TextBlock x:Name="WorkTitles" Text="{Binding Titles}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                Visibility="{Binding IsFolded, Converter={StaticResource Visible}}" />
                 </WrapPanel>
-                <ItemsControl x:Name="StateBoxes" ItemsSource="{Binding Boxes}" Margin="0,12,0,0" Focusable="False"
+                <ItemsControl x:Name="WorkBoxes" ItemsSource="{Binding Boxes}" Margin="0,12,0,0" Focusable="False"
                               ItemContainerStyle="{StaticResource ItemNamedByTitle}" AutomationProperties.Name="{Binding Text}"
                               Visibility="{Binding IsOpen, Converter={StaticResource Visible}}" />
             </StackPanel>
         </DataTemplate>
 
-        <!-- One criterion, ticked or not as project.md has it, and on whom it waits: in Properties and under its objective. -->
+        <!-- One criterion, ticked or not as project.md has it, and on whom it waits: in Properties and under its objective.
+             Its box is drawn, never pressed: a criterion is ticked by accepting the report that delivered it. -->
         <DataTemplate x:Key="CriterionLine" DataType="{x:Type vm:CriterionViewModel}">
             <DockPanel Margin="0,0,0,4">
-                <Button x:Name="Tick" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,0,8,0" Style="{StaticResource ToolIcon}"
-                        FontSize="16" Content="{Binding TickGlyph}" Command="{Binding ToggleCommand}" ToolTip="{Binding ToolTip}"
-                        AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding ToolTip}" />
+                <TextBox x:Name="Tick" Style="{StaticResource ReadText}" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,0,8,0"
+                         FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16" Text="{Binding TickGlyph, Mode=OneWay}"
+                         ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding AccessibleName}"
+                         AutomationProperties.HelpText="{Binding ToolTip}" />
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Text}" FontSize="14" TextWrapping="Wrap"
+                    <TextBox Style="{StaticResource ReadText}" Text="{Binding Text, Mode=OneWay}" FontSize="14" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                    <TextBlock Text="{Binding Waiting}" FontSize="12" TextWrapping="Wrap" Margin="0,1,0,0"
+                    <TextBox Style="{StaticResource ReadText}" Text="{Binding Waiting, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,1,0,0"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                Visibility="{Binding HasWaiting, Converter={StaticResource Visible}}" />
                 </StackPanel>
@@ -875,24 +890,43 @@
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
-                <DockPanel>
-                    <!-- View spec, then the line's own button, in reading order, so Tab meets them so (B2; board-small-changes item 4). -->
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                        <Button x:Name="WaitSecondButton" Content="{Binding SecondButton, Converter={StaticResource AccessKeyEscape}}"
-                                Command="{Binding SecondCommand}" Style="{StaticResource CommandButton}" Margin="12,0,0,0" FontSize="14"
-                                ToolTip="{Binding SecondToolTip}" ToolTipService.ShowOnDisabled="True"
-                                AutomationProperties.Name="{Binding SecondButton}"
-                                Visibility="{Binding HasSecondButton, Converter={StaticResource Visible}}" />
-                        <Button x:Name="WaitButton" Content="{Binding Button, Converter={StaticResource AccessKeyEscape}}"
-                                Command="{Binding Command}" Style="{StaticResource CommandButton}" Margin="12,0,0,0" FontSize="14"
-                                ToolTip="{Binding ToolTip}" ToolTipService.ShowOnDisabled="True"
-                                AutomationProperties.Name="{Binding Button}"
-                                Visibility="{Binding HasButton, Converter={StaticResource Visible}}" />
-                    </StackPanel>
-                    <TextBlock x:Name="WaitText" local:LinkedText.Text="{Binding Text}" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}"
+                <!-- The wait as its question, then a button per answer, each labelled with its outcome, with what happens next as
+                     its tooltip: amber means you can act on this now, so nothing here is without its action (1.6b points 2, 3c). -->
+                <StackPanel>
+                    <TextBlock x:Name="WaitText" local:LinkedText.Text="{Binding Question}" FontSize="14" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                </DockPanel>
+                    <!-- Who asked, and in which project: a code in the question means nothing without them (Nigel, 2026-12-02). -->
+                    <TextBox Style="{StaticResource ReadText}" x:Name="WaitAskedBy" Text="{Binding AskedBy, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Visibility="{Binding HasAskedBy, Converter={StaticResource Visible}}" />
+                    <TextBox Style="{StaticResource ReadText}" x:Name="WaitWhy" Text="{Binding Why, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Visibility="{Binding HasWhy, Converter={StaticResource Visible}}" />
+                    <ItemsControl x:Name="WaitAnswers" ItemsSource="{Binding Choices}" Focusable="False" Margin="0,2,0,0"
+                                  ItemContainerStyle="{StaticResource ItemNamedByLabel}"
+                                  AutomationProperties.Name="{Binding Question, StringFormat='Answers to: {0}'}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:WaitAnswerViewModel}">
+                                <Button x:Name="WaitButton" Content="{Binding Label, Converter={StaticResource AccessKeyEscape}}"
+                                        Command="{Binding Command}" Style="{StaticResource CommandButton}" Margin="0,4,12,0" FontSize="14"
+                                        ToolTip="{Binding Then}" ToolTipService.ShowOnDisabled="True"
+                                        AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Then}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <!-- His own words are a last resort, so a smaller link under the choices (Nigel, 2026-12-02). -->
+                    <Button x:Name="OwnWordsLink" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,8,0,0" FontSize="12"
+                            Command="{Binding OwnWords.Command}" ToolTip="{Binding OwnWords.Then}"
+                            AutomationProperties.Name="{Binding OwnWords.Label}" AutomationProperties.HelpText="{Binding OwnWords.Then}"
+                            Visibility="{Binding HasOwnWords, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding OwnWords.Label}" TextWrapping="Wrap" />
+                    </Button>
+                </StackPanel>
             </Border>
         </DataTemplate>
 
@@ -924,12 +958,13 @@
                                              FontFamily="{x:Static SystemFonts.MessageFontFamily}" />
                             </Border.ContextMenu>
                             <StackPanel>
-                                <TextBlock x:Name="ObjectiveTitle" Text="{Binding Title}" ToolTip="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                <TextBlock x:Name="ObjectiveTitle" Text="{Binding Heading}" ToolTip="{Binding Rollup.ToolTip}" FontSize="14" FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                 <WrapPanel Margin="0,4,0,0">
-                                    <TextBlock x:Name="ObjectiveRollup" Text="{Binding RollupText}" ToolTip="{Binding Rollup.ToolTip}"
+                                    <TextBox Style="{StaticResource ReadText}" x:Name="ObjectiveRollup" Text="{Binding RollupText, Mode=OneWay}" ToolTip="{Binding Rollup.ToolTip}"
                                                FontSize="14" FontWeight="SemiBold" Margin="0,0,12,0" TextWrapping="Wrap" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                               Visibility="{Binding RollupText, Converter={StaticResource NotEmpty}}" />
                                     <Button x:Name="ObjectiveCriteria" Command="{Binding ToggleCommand}"
                                             Style="{StaticResource ChipButton}" FontSize="12" Margin="0,0,12,4" VerticalAlignment="Center"
                                             ToolTip="{Binding ChevronToolTip}" AutomationProperties.HelpText="{Binding CriteriaToolTip}"
@@ -954,10 +989,28 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock x:Name="NothingYet" Text="Nothing yet" FontSize="12" Margin="0,0,0,4"
+                                    <TextBlock x:Name="NothingYet" Text="No work started yet" FontSize="12" Margin="0,0,0,4"
                                                VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" />
                                 </WrapPanel>
+                                <!-- Where project.md's state and what Theseus sees disagree, said in words, copied whole with its Copy. -->
+                                <Border x:Name="ObjectiveWarningsBlock" controls:Banner.IsBanner="True" Margin="0,4,0,0"
+                                        Visibility="{Binding HasWarnings, Converter={StaticResource Visible}}">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource BannerCopyButton}" Margin="8,0,0,0" VerticalAlignment="Top" FontSize="12" />
+                                        <ItemsControl x:Name="ObjectiveWarnings" ItemsSource="{Binding Warnings}" ItemContainerStyle="{StaticResource ItemNamedBySelf}" Focusable="False"
+                                                      AutomationProperties.Name="Where project.md and the work disagree">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderThickness="3,0,0,0" BorderBrush="{DynamicResource StateWaitingBrush}" Padding="8,0,0,0" Margin="0,0,0,2">
+                                                        <TextBox Style="{StaticResource ReadText}" Text="{Binding Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DockPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
                     </DockPanel>
@@ -978,12 +1031,6 @@
                         <ItemsControl ItemsSource="{Binding Waits}" ItemTemplate="{StaticResource WaitLine}" Focusable="False"
                                       ItemContainerStyle="{StaticResource ItemNamedByText}"
                                       AutomationProperties.Name="Waits for you under this objective" />
-                        <!-- The objective's waits in the checklist, ticked: the same actions as the band and the dialog. -->
-                        <Button x:Name="RespondToObjective" Command="{Binding RespondCommand}" Style="{StaticResource CommandButton}"
-                                HorizontalAlignment="Left" Margin="0,0,0,8" FontSize="14"
-                                ToolTip="Open the waits checklist with this objective's waits ticked" AutomationProperties.Name="Respond to this objective's waits">
-                            <TextBlock Text="Respond to these…" />
-                        </Button>
                     </StackPanel>
                 </Border>
                 <Border x:Name="ObjectiveBranch" Margin="16,12,0,0" Padding="16,0,0,0" BorderThickness="2,0,0,0"
@@ -1014,24 +1061,41 @@
                                              FontFamily="{x:Static SystemFonts.MessageFontFamily}" />
                             </Border.ContextMenu>
                             <StackPanel>
-                                <TextBlock x:Name="PhaseTitle" Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                                <TextBlock x:Name="PhaseTitle" Text="{Binding Heading}" ToolTip="{Binding Rollup.ToolTip}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <TextBlock x:Name="PhaseRollup" Text="{Binding RollupText}" ToolTip="{Binding Rollup.ToolTip}" FontSize="14"
+                                <TextBox Style="{StaticResource ReadText}" x:Name="PhaseRollup" Text="{Binding RollupText, Mode=OneWay}" ToolTip="{Binding Rollup.ToolTip}" FontSize="14"
                                            FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"
-                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <TextBlock x:Name="PhaseExitGate" Text="{Binding ExitGate}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                           Visibility="{Binding RollupText, Converter={StaticResource NotEmpty}}" />
+                                <!-- Where project.md's state and what Theseus sees disagree, said in words, copied whole with its Copy. -->
+                                <Border x:Name="PhaseWarningsBlock" controls:Banner.IsBanner="True" Margin="0,4,0,0"
+                                        Visibility="{Binding HasWarnings, Converter={StaticResource Visible}}">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource BannerCopyButton}" Margin="8,0,0,0" VerticalAlignment="Top" FontSize="12" />
+                                        <ItemsControl x:Name="PhaseWarnings" ItemsSource="{Binding Warnings}" ItemContainerStyle="{StaticResource ItemNamedBySelf}" Focusable="False"
+                                                      AutomationProperties.Name="Where project.md and the work disagree">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderThickness="3,0,0,0" BorderBrush="{DynamicResource StateWaitingBrush}" Padding="8,0,0,0" Margin="0,0,0,2">
+                                                        <TextBox Style="{StaticResource ReadText}" Text="{Binding Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DockPanel>
+                                </Border>
+                                <TextBox Style="{StaticResource ReadText}" x:Name="PhaseExitGate" Text="{Binding ExitGate, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                            Visibility="{Binding HasExitGate, Converter={StaticResource Visible}}" />
-                                <TextBlock x:Name="PhaseDone" Text="{Binding DoneText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
-                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 <!-- A phase not yet started holds its criteria's asks here, out of the band (git-22 for Nigel, 2026-11-24). -->
                                 <WrapPanel x:Name="PhaseHeld" Margin="0,4,0,0" Visibility="{Binding HasHeld, Converter={StaticResource Visible}}">
-                                    <TextBlock x:Name="PhaseHeldText" Text="{Binding HeldText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0"
+                                    <TextBox Style="{StaticResource ReadText}" x:Name="PhaseHeldText" Text="{Binding HeldText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0"
                                                VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                     <Button x:Name="RespondToHeld" Command="{Binding RespondCommand}" Style="{StaticResource CommandButton}" FontSize="12"
-                                            ToolTip="Open the waits checklist with this phase's waits ticked"
-                                            AutomationProperties.Name="Respond to this phase's waits">
-                                        <TextBlock Text="Respond…" />
+                                            ToolTip="Open Waits, where each question asked for this phase has its answers"
+                                            AutomationProperties.Name="Show this phase's questions in Waits">
+                                        <TextBlock Text="Show in Waits…" />
                                     </Button>
                                 </WrapPanel>
                             </StackPanel>
@@ -1084,7 +1148,7 @@
                 <TextBlock x:Name="Sentence" local:LinkedText.Text="{Binding Sentence}" FontSize="18" TextWrapping="Wrap" Margin="0,12,0,0"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 <!-- A clear-up's notice: it asks nothing of him, so it is not under Waits for you, and lapses with its Undo (Nigel, 2026-11-23). -->
-                <DockPanel x:Name="ClearUpNoticeLine" Margin="0,8,0,0"
+                <DockPanel x:Name="ClearUpNoticeLine" Margin="0,8,0,0" controls:Banner.IsBanner="True"
                            Visibility="{Binding ClearUpNotice, Converter={StaticResource NotEmpty}}">
                     <!-- An information mark in the secondary brush: the accent is for actions and selection (W49, E14). -->
                     <controls:GlyphText DockPanel.Dock="Left" Text="&#xE946;" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16"
@@ -1096,6 +1160,7 @@
                                 AutomationProperties.AcceleratorKey="Ctrl+Z" ToolTip="Undo the clear-up (Ctrl+Z).">
                             <AccessText Text="_Undo" />
                         </Button>
+                        <Button x:Name="CopyClearUp" Style="{StaticResource BannerCopyButton}" Margin="8,0,0,0" />
                         <Button x:Name="DismissClearUp" Command="{Binding DismissClearUpCommand}" Style="{StaticResource CommandButton}"
                                 Margin="8,0,0,0" AutomationProperties.Name="Dismiss"
                                 AutomationProperties.HelpText="Dismiss the clear-up notice; it can no longer be undone.">
@@ -1106,8 +1171,8 @@
                             </StackPanel>
                         </Button>
                     </StackPanel>
-                    <TextBlock x:Name="ClearUpNoticeText" Text="{Binding ClearUpNotice}" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBox x:Name="ClearUpNoticeText" Text="{Binding ClearUpNotice, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="14" VerticalAlignment="Center"
+                             Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </DockPanel>
                 <!-- What waits for you, the most prominent block, in place even when empty (1.1f G36, G37a). -->
                 <Border x:Name="WaitingBand" Margin="0,12,0,0" Padding="12,8" CornerRadius="4" BorderThickness="1"
@@ -1131,12 +1196,12 @@
                         </Button>
                     </StackPanel>
                 </Border>
-                <!-- What waits on others: said, with Respond…, never counted as his (git-22 for Nigel, 2026-11-24). -->
+                <!-- What waits on others: said, with Show in Waits…, never counted as his (git-22 for Nigel, 2026-11-24). -->
                 <DockPanel x:Name="OthersLine" Margin="0,8,0,0" Visibility="{Binding OthersText, Converter={StaticResource NotEmpty}}">
                     <Button x:Name="RespondToOthers" DockPanel.Dock="Right" Command="{Binding RespondToOthersCommand}" Style="{StaticResource CommandButton}"
-                            Margin="12,0,0,0" FontSize="14" ToolTip="Open the waits checklist with the waits on others ticked"
-                            AutomationProperties.Name="Respond to the waits on others">
-                        <TextBlock Text="Respond…" />
+                            Margin="12,0,0,0" FontSize="14" ToolTip="Open Waits, where what others settle is listed under Waiting on others"
+                            AutomationProperties.Name="Show what waits on others in Waits">
+                        <TextBlock Text="Show in Waits…" />
                     </Button>
                     <TextBlock x:Name="OthersText" Text="{Binding OthersText}" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -1146,7 +1211,7 @@
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Visibility="{Binding LeadWaitsText, Converter={StaticResource NotEmpty}}" />
                 <!-- What Theseus is doing itself asks nothing of him, so it is said under the band and not counted in it (git-22, 2026-11-24). -->
-                <TextBlock x:Name="UnderwayLine" Text="{Binding UnderwayText}" FontSize="14" TextWrapping="Wrap" Margin="0,8,0,0"
+                <TextBox Style="{StaticResource ReadText}" x:Name="UnderwayLine" Text="{Binding UnderwayText, Mode=OneWay}" FontSize="14" TextWrapping="Wrap" Margin="0,8,0,0"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Visibility="{Binding UnderwayText, Converter={StaticResource NotEmpty}}" />
                 <!-- The phase strip (G34), one line however many phases: it scrolls across rather than wrapping onto a second
@@ -1353,7 +1418,7 @@
                         <StackPanel x:Name="Properties" Margin="16" DataContext="{Binding Properties}">
                             <TextBlock x:Name="PropertiesHeading" Text="{Binding Heading}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                                        Margin="0,0,0,4" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            <TextBlock x:Name="PropertiesHint" Text="{Binding Hint}" FontSize="14" TextWrapping="Wrap"
+                            <TextBox Style="{StaticResource ReadText}" x:Name="PropertiesHint" Text="{Binding Hint, Mode=OneWay}" FontSize="14" TextWrapping="Wrap"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" />
                             <Border Visibility="{Binding HasStatus, Converter={StaticResource Visible}}">
@@ -1395,9 +1460,9 @@
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
                                             <!-- Labels in Body Strong, so the eye finds Where, Who acts next and the rest (walkthrough row 33; W18). -->
-                                            <TextBlock Text="{Binding Label}" FontSize="14" FontWeight="SemiBold" Margin="0,0,12,0" TextWrapping="Wrap"
+                                            <TextBox Style="{StaticResource ReadText}" Text="{Binding Label, Mode=OneWay}" FontSize="14" FontWeight="SemiBold" Margin="0,0,12,0" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="14" TextWrapping="Wrap"
+                                            <TextBox Style="{StaticResource ReadText}" Grid.Column="1" Text="{Binding Value, Mode=OneWay}" FontSize="14" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                         </Grid>
                                     </DataTemplate>
@@ -1409,8 +1474,38 @@
                                               AutomationProperties.Name="Links">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding StringFormat='• {0}'}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,2"
+                                            <TextBox Style="{StaticResource ReadText}" Text="{Binding StringFormat='• {0}', Mode=OneWay}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,2"
                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <!-- Its review and tests, pass by pass, with the reviewer's comments in full. -->
+                            <StackPanel x:Name="ChecksSection" Margin="0,0,0,8" Visibility="{Binding HasChecks, Converter={StaticResource Visible}}">
+                                <TextBlock Text="Checks" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock x:Name="ChecksSummary" Text="{Binding ChecksSummary}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ItemsControl x:Name="CheckPasses" ItemsSource="{Binding Checks}" Focusable="False" AutomationProperties.Name="Checks"
+                                              ItemContainerStyle="{StaticResource ItemNamedByHeading}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:CheckPassViewModel}">
+                                            <StackPanel Margin="0,8,0,0">
+                                                <TextBox Style="{StaticResource ReadText}" Text="{Binding Heading, Mode=OneWay}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                <ItemsControl ItemsSource="{Binding Findings}" Focusable="False" Margin="8,4,0,0" AutomationProperties.Name="Findings"
+                                                              ItemContainerStyle="{StaticResource ItemNamedBySelf}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBox Style="{StaticResource ReadText}" Text="{Binding StringFormat='• {0}', Mode=OneWay}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,2"
+                                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBox Text="{Binding Comments, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontSize="12"
+                                                         Margin="8,4,0,0" BorderThickness="0" Background="Transparent" AutomationProperties.Name="Reviewer's comments"
+                                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                         Visibility="{Binding HasComments, Converter={StaticResource Visible}}" />
+                                            </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -1431,7 +1526,7 @@
                                                     ToolTipService.ShowOnDisabled="True" Margin="0,0,8,8" FontSize="14">
                                                 <TextBlock Text="{Binding SpokenLabel}" TextTrimming="CharacterEllipsis" />
                                             </Button>
-                                            <TextBlock Text="{Binding Note}" FontSize="12" Margin="0,-4,8,8"
+                                            <TextBox Style="{StaticResource ReadText}" Text="{Binding Note, Mode=OneWay}" FontSize="12" Margin="0,-4,8,8"
                                                        TextWrapping="Wrap" MaxWidth="300" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        Visibility="{Binding Note, Converter={StaticResource NotEmpty}}" />
                                         </StackPanel>
@@ -1442,7 +1537,7 @@
                             <!-- The piece's objective: its criteria ticked in project.md, and Rename objective… (1.1c AC 8; Question 3). -->
                             <StackPanel x:Name="ObjectiveSection" Margin="0,12,0,0"
                                         Visibility="{Binding HasObjective, Converter={StaticResource Visible}}">
-                                <TextBlock Text="{Binding ObjectiveHeading}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"
+                                <TextBox Style="{StaticResource ReadText}" Text="{Binding ObjectiveHeading, Mode=OneWay}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                 <ItemsControl x:Name="Criteria" ItemsSource="{Binding Criteria}" ItemTemplate="{StaticResource CriterionLine}" Focusable="False"
                                               ItemContainerStyle="{StaticResource ItemNamedByAccessibleName}" AutomationProperties.Name="Criteria" />

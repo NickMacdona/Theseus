@@ -1,8 +1,9 @@
 using System.IO;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Projects;
-using Theseus.Core.Worktrees;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
+using Theseus.Model.Worktrees;
 
 namespace Theseus.App.ViewModels;
 
@@ -13,6 +14,7 @@ namespace Theseus.App.ViewModels;
 public sealed partial class ShellViewModel
 {
     private IGit? _git;
+    private StartRefusals? _startRefusals;
 
     /// <summary>The git every worktree is made and removed with; settable so a test can watch it.</summary>
     internal IGit Git
@@ -32,15 +34,18 @@ public sealed partial class ShellViewModel
             return workstream;
         }
 
-        var prepared = new WorktreePreparer(Git).Prepare(request);
+        WorktreePreparation prepared = new WorktreePreparer(Git).Prepare(request);
 
         if (!prepared.MayStart)
         {
             TheseusLog.Information("Refused to start {Workstream}: {Reason}", workstream.Key, prepared.Refusal);
             refusals.Add($"{workstream.Title} did not start: {prepared.Refusal}");
+            StartRefusals.Refused(workstream, prepared.Refusal ?? "its worktrees could not be made");
 
             return null;
         }
+
+        StartRefusals.Forget(workstream.Key);
 
         if (prepared.Repos.Count == 0)
         {
@@ -52,10 +57,10 @@ public sealed partial class ShellViewModel
             notes.Add($"{workstream.Title} {notice}.");
         }
 
-        var added = prepared.Folders
+        List<string> added = prepared.Folders
             .Where(folder => !workstream.AddDirectories.Any(existing => SameFolder(existing, folder)))
             .ToList();
-        var ready = workstream with
+        Workstream ready = workstream with
         {
             AddDirectories = [.. workstream.AddDirectories, .. added],
             StartInstruction = string.IsNullOrWhiteSpace(workstream.StartInstruction)
@@ -83,6 +88,10 @@ public sealed partial class ShellViewModel
         return ready;
     }
 
+    private StartRefusals StartRefusals => _startRefusals ??= new StartRefusals(rows => Chains?.WaitingForYou.SetStartRefusals(rows),
+        project => Readable(project)?.Folder is { } folder ? Path.Combine(folder, ProjectFile.FileName) : null, OpenFile,
+        key => StartMany(Board.Card(key) is { } card ? [card.Workstream] : []), key => ShowCard(Board.Card(key)));
+
     /// <summary>What a start needs to prepare a card's worktrees, or null when it is in no readable project or has no row.</summary>
     private WorktreeRequest? WorktreeRequestFor(Workstream workstream)
     {
@@ -91,14 +100,14 @@ public sealed partial class ShellViewModel
             return null;
         }
 
-        var row = file.Workstreams.LastOrDefault(each => string.Equals(each.Slug, slug, StringComparison.OrdinalIgnoreCase));
+        ProjectWorkstreamRow? row = file.Workstreams.LastOrDefault(each => string.Equals(each.Slug, slug, StringComparison.OrdinalIgnoreCase));
 
         if (row is null)
         {
             return null;
         }
 
-        var settings = _settings.Read();
+        TheseusSettings settings = _settings.Read();
 
         return new WorktreeRequest(row.Slug, row.Branch, row.Repos, reading.Text ?? ProjectText(reading.Folder), project,
             file.PrimaryBranch, settings.ClonesFolder, settings.WorktreesFolder);
@@ -114,8 +123,8 @@ public sealed partial class ShellViewModel
 
         try
         {
-            var a = ListedWorktree.Normal(other) + Path.DirectorySeparatorChar;
-            var b = ListedWorktree.Normal(worktree) + Path.DirectorySeparatorChar;
+            string a = ListedWorktree.Normal(other) + Path.DirectorySeparatorChar;
+            string b = ListedWorktree.Normal(worktree) + Path.DirectorySeparatorChar;
 
             return a.StartsWith(b, StringComparison.OrdinalIgnoreCase) || b.StartsWith(a, StringComparison.OrdinalIgnoreCase);
         }
@@ -144,29 +153,29 @@ public sealed partial class ShellViewModel
     /// </summary>
     private string? OfferWorktreeRemoval(IReadOnlyList<WorkstreamCardViewModel> archived)
     {
-        var settings = _settings.Read();
+        TheseusSettings settings = _settings.Read();
 
         if (string.IsNullOrWhiteSpace(settings.WorktreesFolder) || AskChecklist is not { } ask)
         {
             return null;
         }
 
-        var archivedKeys = archived.Select(card => card.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var others = Board.Cards.Where(card => !card.Workstream.IsArchived && !archivedKeys.Contains(card.Key))
+        HashSet<string> archivedKeys = archived.Select(card => card.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        List<string> others = Board.Cards.Where(card => !card.Workstream.IsArchived && !archivedKeys.Contains(card.Key))
             .SelectMany(card => card.Workstream.AddDirectories.Append(card.Workstream.WorkingDirectory))
             .ToList();
-        var clearUp = new WorktreeClearUp(Git);
-        var clean = new List<RemovableWorktree>();
-        var kept = new List<RemovableWorktree>();
+        WorktreeClearUp clearUp = new WorktreeClearUp(Git);
+        List<RemovableWorktree> clean = new List<RemovableWorktree>();
+        List<RemovableWorktree> kept = new List<RemovableWorktree>();
 
-        foreach (var card in archived)
+        foreach (WorkstreamCardViewModel card in archived)
         {
             if (WorktreeRequestFor(card.Workstream) is not { } request)
             {
                 continue;
             }
 
-            var found = clearUp.Find(settings.WorktreesFolder, request.Slug, request.Branch,
+            WorktreeClearUpList found = clearUp.Find(settings.WorktreesFolder, request.Slug, request.Branch,
                 folder => others.Any(other => Overlaps(other, folder)));
             clean.AddRange(found.Clean);
             kept.AddRange(found.Kept);
@@ -177,17 +186,17 @@ public sealed partial class ShellViewModel
             return kept.Count == 0 ? null : $" Kept {Checklists.Folders(kept)}: uncommitted changes or ignored files.";
         }
 
-        var ticked = ask(new ChecklistViewModel(Checklists.RemoveWorktrees(clean, kept)));
+        IReadOnlyList<string>? ticked = ask(new ChecklistViewModel(Checklists.RemoveWorktrees(clean, kept)));
 
         if (ticked is not { Count: > 0 })
         {
             return " No worktrees were removed.";
         }
 
-        var removed = new List<string>();
-        var refused = new List<string>();
+        List<string> removed = new List<string>();
+        List<string> refused = new List<string>();
 
-        foreach (var worktree in clean.Where(each => ticked.Contains(each.Folder, StringComparer.OrdinalIgnoreCase)))
+        foreach (RemovableWorktree? worktree in clean.Where(each => ticked.Contains(each.Folder, StringComparer.OrdinalIgnoreCase)))
         {
             if (clearUp.Remove(worktree) is { } why)
             {

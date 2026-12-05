@@ -32,7 +32,7 @@ public partial class ProjectTabStrip : UserControl
             return;
         }
 
-        var refocus = _hadFocus;
+        bool refocus = _hadFocus;
         _hadFocus = false;
         Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
         {
@@ -66,7 +66,7 @@ public partial class ProjectTabStrip : UserControl
     // ‹ and › show only while the tabs do not fit, and each is off at its end.
     private void UpdateScrollButtons()
     {
-        var overflows = TabScroller.ScrollableWidth > 0;
+        bool overflows = TabScroller.ScrollableWidth > 0;
         ScrollLeft.Visibility = ScrollRight.Visibility = overflows ? Visibility.Visible : Visibility.Collapsed;
         ScrollLeft.IsEnabled = TabScroller.HorizontalOffset > 0;
         ScrollRight.IsEnabled = TabScroller.HorizontalOffset < TabScroller.ScrollableWidth;

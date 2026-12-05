@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.Services;
 
@@ -17,8 +17,8 @@ public static class OwnerAccount
     // An account with no full name set, or one the call cannot resolve, gives none; the account's name still counts.
     private static string? DisplayName()
     {
-        var size = 256;
-        var buffer = new StringBuilder(size);
+        int size = 256;
+        StringBuilder buffer = new StringBuilder(size);
 
         return GetUserNameEx(NameDisplay, buffer, ref size) ? buffer.ToString() : null;
     }

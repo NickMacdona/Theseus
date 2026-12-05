@@ -1,12 +1,12 @@
 using System.IO;
 using System.Globalization;
 using System.Windows.Threading;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Duties;
-using Theseus.Core.Projects;
-using Theseus.Core.Settings;
-using Theseus.Core.Terminal;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Duties;
+using Theseus.Model.Projects;
+using Theseus.Model.Settings;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.ViewModels;
 
@@ -14,13 +14,15 @@ namespace Theseus.App.ViewModels;
 /// Duties and the overnight queue on the board: a timer and every board refresh look at each duty, give the card its run
 /// in the way its state allows, and keep every run, wait, skip and end in the card's History and the Theseus log.
 /// </summary>
-public sealed partial class ShellViewModel : IDutyDelivery
+public sealed partial class ShellViewModel
 {
     private static readonly TimeSpan DutyLook = TimeSpan.FromSeconds(30);
     private DutyBook? _duties;
     private DispatcherTimer? _dutyTimer;
     private bool _dutyTicking;
     private IReadOnlyList<QueueCandidate> _queueCandidates = [];
+    private readonly QueueReasons _queueReasons = new();
+    private bool? _queueOn;
 
     /// <summary>The board's duties, set once at start-up; the timer starts with it.</summary>
     public DutyBook? Duties
@@ -38,7 +40,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
             _dutyTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = DutyLook };
             _dutyTimer.Tick += (_, _) => TickDuties();
             _dutyTimer.Start();
-            value.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(ShowDuties);
+            value.Changed += (_, _) => _dispatcher.Post(ShowDuties);
         }
     }
 
@@ -52,10 +54,10 @@ public sealed partial class ShellViewModel : IDutyDelivery
     public Func<string, bool>? ConfirmDutyDelete { get; set; }
 
     /// <summary>Tools › Duties…: every duty on the board.</summary>
-    public RelayCommand OpenDutiesCommand => _openDuties ??= new RelayCommand(_ => OpenDuties("the board", _ => true, null),
-        _ => _duties is not null);
+    public Command OpenDutiesCommand => _openDuties ??= _commands.Track(new Command(_ => OpenDuties("the board", _ => true, null),
+        _ => _duties is not null, this));
 
-    private RelayCommand? _openDuties;
+    private Command? _openDuties;
 
     /// <summary>Opens the duties checklist over the duties <paramref name="shows"/> picks.</summary>
     private void OpenDuties(string scope, Func<Duty, bool> shows, string? card)
@@ -69,9 +71,9 @@ public sealed partial class ShellViewModel : IDutyDelivery
             .Where(each => !each.Workstream.IsArchived && (card is null || string.Equals(each.Key, card, StringComparison.OrdinalIgnoreCase)))
             .Select(each => (each.Key, each.Title))
             .OrderBy(each => each.Title, StringComparer.CurrentCultureIgnoreCase)];
-        var actions = new DutiesActions(book, TitleOf, RecordDutyEvent, model => AskDuty?.Invoke(model) == true,
+        DutiesActions actions = new DutiesActions(book, TitleOf, RecordDutyEvent, model => AskDuty?.Invoke(model) == true,
             text => ConfirmDutyDelete?.Invoke(text) == true, cards, TickDuties,
-            (key, name) => [.. _cardEvents.For(key)
+            (key, name) => [.. _stores.CardEvents.For(key)
                 .Where(each => each.Text.StartsWith($"Duty \"{name}\"", StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(each => each.AtUtc)
                 .Take(20)
@@ -83,7 +85,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
     /// <summary>Keeps a change to a card's duties in its History and in the log, as an MCP call or a window makes it.</summary>
     public void RecordDutyEvent(string card, string text)
     {
-        _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, card, text));
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card, text) { Kind = CardEventKind.Duty });
         TheseusLog.Information("Duty on {Card}: {What}", card, text);
     }
 
@@ -102,18 +104,18 @@ public sealed partial class ShellViewModel : IDutyDelivery
 
         try
         {
-            var board = _settings.Read();
-            var settings = board.Duties;
-            var cards = Board.Cards.ToDictionary(card => card.Key, card => DutyCardOf(card, board), StringComparer.OrdinalIgnoreCase);
+            TheseusSettings board = _settings.Read();
+            DutySettings settings = board.Duties;
+            Dictionary<string, DutyCard> cards = Board.Cards.ToDictionary(card => card.Key, card => DutyCardOf(card, board), StringComparer.OrdinalIgnoreCase);
 
             FollowRuns(book, cards, settings.FailureLimit);
 
             // A card given a run in this look is busy for the rest of it: a second duty, or the queue, waits for the next.
             // So is one whose run was given at an earlier look and not yet taken up: it is still about to start that turn.
-            var given = book.Live.Where(duty => duty.State is { DeliveredUtc: not null, SeenWorking: false })
+            HashSet<string> given = book.Live.Where(duty => duty.State is { DeliveredUtc: not null, SeenWorking: false })
                 .Select(duty => duty.Card).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var decision in DutyScheduler.Decide(book.Live, cards, settings, DateTimeOffset.UtcNow, TimeZoneInfo.Local, CriterionTicked))
+            foreach (DutyDecision decision in DutyScheduler.Decide(book.Live, cards, settings, _clock.UtcNow, TimeZoneInfo.Local, CriterionTicked))
             {
                 if (decision.Action == DutyAction.Run && !given.Add(decision.Duty.Card))
                 {
@@ -166,9 +168,9 @@ public sealed partial class ShellViewModel : IDutyDelivery
 
     private void FollowRuns(DutyBook book, IReadOnlyDictionary<string, DutyCard> cards, int failureLimit)
     {
-        foreach (var duty in book.Live.Where(duty => duty.State.DeliveredUtc is not null))
+        foreach (Duty? duty in book.Live.Where(duty => duty.State.DeliveredUtc is not null))
         {
-            var (outcome, detail, seen) = DutyScheduler.Observe(duty, cards.GetValueOrDefault(duty.Card), DateTimeOffset.UtcNow);
+            (DutyOutcome? outcome, string? detail, bool seen) = DutyScheduler.Observe(duty, cards.GetValueOrDefault(duty.Card), _clock.UtcNow);
 
             if (outcome is null)
             {
@@ -180,7 +182,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
                 continue;
             }
 
-            var (_, paused) = book.Outcome(duty.Id, outcome.Value, detail, failureLimit);
+            (_, bool paused) = book.Outcome(duty.Id, outcome.Value, detail, failureLimit);
             Record(duty, $"run {duty.State.RunCount} {DutyPrompt.Word(outcome)}{(detail is null ? string.Empty : $": {detail}")}");
 
             if (paused)
@@ -193,7 +195,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
 
     private void Act(DutyBook book, DutyDecision decision)
     {
-        var duty = decision.Duty;
+        Duty duty = decision.Duty;
 
         switch (decision.Action)
         {
@@ -221,15 +223,15 @@ public sealed partial class ShellViewModel : IDutyDelivery
 
     private void Run(DutyBook book, Duty duty, int missed)
     {
-        var since = duty.State.LastRunUtc ?? duty.SetUtc;
-        IReadOnlyList<string> changes = [.. _cardEvents.For(duty.Card)
+        DateTimeOffset since = duty.State.LastRunUtc ?? duty.SetUtc;
+        IReadOnlyList<string> changes = [.. _stores.CardEvents.For(duty.Card)
             .Where(each => each.AtUtc > since && !each.Text.StartsWith("Duty ", StringComparison.Ordinal))
             .Select(each => $"{each.AtUtc.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)} {each.Text}")];
-        var text = DutyPrompt.For(duty, changes, missed, TimeZoneInfo.Local);
+        string text = DutyPrompt.For(duty, changes, missed, TimeZoneInfo.Local);
 
         // Recorded before it is given, so a delivery that throws is a failed run, not one tried again at every look.
         book.Ran(duty.Id);
-        var delivery = SafeDeliver(duty.Card, DutyRunReason.Duty, text);
+        DutyDelivery delivery = SafeDeliver(duty.Card, DutyRunReason.Duty, text);
 
         if (delivery.Kind == DutyDeliveryKind.Delivered)
         {
@@ -238,7 +240,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
             return;
         }
 
-        var (_, paused) = book.Outcome(duty.Id, DutyOutcome.NotDelivered, delivery.Detail, _settings.Read().Duties.FailureLimit);
+        (_, bool paused) = book.Outcome(duty.Id, DutyOutcome.NotDelivered, delivery.Detail, _settings.Read().Duties.FailureLimit);
         Record(duty, $"run {duty.State.RunCount + 1} not delivered: {delivery.Detail}");
 
         if (paused)
@@ -249,9 +251,16 @@ public sealed partial class ShellViewModel : IDutyDelivery
 
     private void ResumeFromQueue(DutyBook book, TheseusSettings board, IReadOnlyDictionary<string, DutyCard> cards, HashSet<string> given)
     {
-        var settings = board.Duties;
+        DutySettings settings = board.Duties;
+        bool on = settings.QueueProjects.Count > 0;
 
-        if (settings.QueueProjects.Count == 0)
+        if (_queueOn != on)
+        {
+            _queueOn = on;
+            TheseusLog.Information("Overnight queue: {State}", on ? $"on for {string.Join(", ", settings.QueueProjects)}" : "off for every project");
+        }
+
+        if (!on)
         {
             return;
         }
@@ -262,10 +271,18 @@ public sealed partial class ShellViewModel : IDutyDelivery
             .Where(candidate => !given.Contains(candidate.Card.Key) && cards.ContainsKey(candidate.Card.Key))
             .Select(candidate => candidate with { Card = cards[candidate.Card.Key], StatusSinceUtc = cards[candidate.Card.Key].StatusSinceUtc })];
 
-        foreach (var resume in OvernightQueue.Choose(fresh, book.QueueRecordFor, settings, DateTimeOffset.UtcNow, TimeZoneInfo.Local))
+        DateOnly today = DateOnly.FromDateTime(_clock.UtcNow.LocalDateTime);
+
+        foreach ((string? card, string? why) in _queueReasons.Changed([.. fresh.Select(candidate => (candidate.Card.Key,
+                     OvernightQueue.Refusal(candidate, book.QueueRecordFor(candidate.Card.Key), settings, _clock.UtcNow, today)))]))
         {
-            var delivery = SafeDeliver(resume.Card, DutyRunReason.Queue, resume.Instruction);
-            var said = delivery.Kind == DutyDeliveryKind.Delivered
+            TheseusLog.Information("Overnight queue: {Card}: {Why}", card, why);
+        }
+
+        foreach (QueueResume resume in OvernightQueue.Choose(fresh, book.QueueRecordFor, settings, _clock.UtcNow, TimeZoneInfo.Local))
+        {
+            DutyDelivery delivery = SafeDeliver(resume.Card, DutyRunReason.Queue, resume.Instruction);
+            string said = delivery.Kind == DutyDeliveryKind.Delivered
                 ? $"Resumed by the overnight queue at {resume.Status}"
                 : $"The overnight queue could not resume it: {delivery.Detail}";
 
@@ -283,16 +300,16 @@ public sealed partial class ShellViewModel : IDutyDelivery
             return;
         }
 
-        var projectRunning = !settings.ProjectRunStates.ContainsKey(project);
+        bool projectRunning = !settings.ProjectRunStates.ContainsKey(project);
 
-        foreach (var piece in pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null))
+        foreach (PieceOfWork? piece in pieces.Where(piece => piece.IsCurrentPiece && piece.Card is not null))
         {
             if (Board.Card(piece.CardKey) is not { } card)
             {
                 continue;
             }
 
-            var status = piece.Status;
+            PieceStatus status = piece.Status;
 
             into.Add(new QueueCandidate(DutyCardOf(card, settings), project)
             {
@@ -323,8 +340,8 @@ public sealed partial class ShellViewModel : IDutyDelivery
 
     private DutyCard DutyCardOf(WorkstreamCardViewModel card, TheseusSettings settings)
     {
-        var workstream = card.Workstream;
-        var step = card.IsLive ? StepsFor([card]).FirstOrDefault() : null;
+        Workstream workstream = card.Workstream;
+        StopStep? step = card.IsLive ? StepsFor([card]).FirstOrDefault() : null;
 
         return new DutyCard(card.Key, card.Title, card.Lifecycle, card.IsLive || card.Lifecycle == SessionLifecycle.Ghost)
         {
@@ -335,7 +352,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
             StoppedByOwner = settings.CardsStoppedByOwner.Contains(card.Key, StringComparer.OrdinalIgnoreCase)
                              || (workstream.Project is { } project && settings.ProjectRunStates.ContainsKey(project)),
             IsAsking = card.Question is not null,
-            IsStopping = step is not null && _stopRequests.Waiting(step.SessionId) is not null,
+            IsStopping = step is not null && _stores.StopRequests.Waiting(step.SessionId) is not null,
             StatusSinceUtc = card.LifecycleSinceUtc,
             TellWaiting = step is not null && Tells.Waiting.Waiting(step.SessionId) is not null,
         };
@@ -361,25 +378,25 @@ public sealed partial class ShellViewModel : IDutyDelivery
             return;
         }
 
-        var live = book.Live;
+        IReadOnlyList<Duty> live = book.Live;
 
-        foreach (var card in Board.Cards)
+        foreach (WorkstreamCardViewModel card in Board.Cards)
         {
-            var mine = live.Where(duty => string.Equals(duty.Card, card.Key, StringComparison.OrdinalIgnoreCase)).ToList();
+            List<Duty> mine = live.Where(duty => string.Equals(duty.Card, card.Key, StringComparison.OrdinalIgnoreCase)).ToList();
             card.DutyText = string.Join(Environment.NewLine, DutyFace.Lines(mine, TimeZoneInfo.Local));
             card.DutyToolTip = DutyFace.ToolTip(mine, key => TitleOf(key));
-            var key = card.Key;
-            var title = card.Title;
-            card.DutiesCommand ??= new RelayCommand(_ =>
+            string key = card.Key;
+            string title = card.Title;
+            card.DutiesCommand ??= new Command(_ =>
                 OpenDuties(title, duty => string.Equals(duty.Card, key, StringComparison.OrdinalIgnoreCase), key));
         }
 
         MirrorDutiesToProjects(live);
 
-        foreach (var project in Board.ProjectCards)
+        foreach (ProjectCardViewModel project in Board.ProjectCards)
         {
-            var name = project.Name;
-            project.DutiesCommand ??= new RelayCommand(_ => OpenDuties(name, duty =>
+            string name = project.Name;
+            project.DutiesCommand ??= new Command(_ => OpenDuties(name, duty =>
                 string.Equals(Board.Card(duty.Card)?.Workstream.Project, name, StringComparison.OrdinalIgnoreCase), null));
         }
     }
@@ -390,13 +407,13 @@ public sealed partial class ShellViewModel : IDutyDelivery
     /// </summary>
     private void MirrorDutiesToProjects(IReadOnlyList<Duty> live)
     {
-        foreach (var reading in _projectReads.Current.Where(reading => reading.IsReadable && reading.File is not null && reading.Text is not null))
+        foreach (ProjectFileReading? reading in _projectReads.Current.Where(reading => reading.IsReadable && reading.File is not null && reading.Text is not null))
         {
-            var byObjective = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+            Dictionary<string, IReadOnlyList<string>> byObjective = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
 
-            foreach (var objective in reading.File!.Objectives)
+            foreach (ProjectObjective objective in reading.File!.Objectives)
             {
-                var cards = objective.Workstreams.Select(row => row.Workstream).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                HashSet<string> cards = objective.Workstreams.Select(row => row.Workstream).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 IReadOnlyList<string> lines = [.. live.Where(duty => cards.Contains(duty.Card))
                     .OrderBy(duty => TitleOf(duty.Card)).ThenBy(duty => duty.Name)
                     .Select(duty => ProjectDutyLines.Line(duty, TitleOf(duty.Card)))];
@@ -407,7 +424,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
                 }
             }
 
-            var text = reading.Text!;
+            string text = reading.Text!;
 
             if (byObjective.Count == 0 && !text.Contains(ProjectDutyLines.Prefix, StringComparison.Ordinal))
             {
@@ -433,7 +450,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
 
     private void Record(Duty duty, string what)
     {
-        _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, duty.Card, $"Duty \"{duty.Name}\" {what}"));
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, duty.Card, $"Duty \"{duty.Name}\" {what}") { Kind = CardEventKind.Duty });
         TheseusLog.Information("Duty {Id} \"{Name}\" on {Card}: {What}", duty.Id, duty.Name, duty.Card, what);
     }
 
@@ -445,7 +462,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
     /// </summary>
     private string? HandInFromTheseus(WorkstreamCardViewModel card, string instruction)
     {
-        if (!Theseus.Core.Stopping.HookInstallation.IsInstalled(SettingsFile()))
+        if (!Theseus.Model.Stopping.HookInstallation.IsInstalled(SettingsFile()))
         {
             return "Theseus's stop hook is not installed, so it cannot hand work to an open session";
         }
@@ -455,7 +472,7 @@ public sealed partial class ShellViewModel : IDutyDelivery
             return "it has no session to hand it to";
         }
 
-        if (!Tells.Queue(card.Key, card.Title, step.SessionId, instruction, DateTimeOffset.UtcNow))
+        if (!Tells.Queue(card.Key, card.Title, step.SessionId, instruction, _clock.UtcNow))
         {
             return "its instruction could not be left for it";
         }

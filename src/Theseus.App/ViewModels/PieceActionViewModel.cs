@@ -8,6 +8,8 @@ namespace Theseus.App.ViewModels;
 /// </summary>
 public sealed class PieceActionViewModel
 {
+    private Action _run;
+
     /// <summary>Creates an action.</summary>
     /// <param name="label">What it says.</param>
     /// <param name="run">What it runs.</param>
@@ -22,7 +24,8 @@ public sealed class PieceActionViewModel
         IsEnabled = isEnabled;
         ToolTip = toolTip;
         IsDefault = isDefault;
-        Command = new RelayCommand(_ => run(), _ => isEnabled);
+        _run = run;
+        Command = new Command(_ => _run(), _ => isEnabled);
     }
 
     /// <summary>What it says.</summary>
@@ -42,7 +45,7 @@ public sealed class PieceActionViewModel
 
     /// <summary>
     /// Why it cannot run, drawn beside the disabled button, not only as its tooltip: Independent check's reason
-    /// (Nigel, 2026-11-23: a refusal seen nowhere but the status line read as "nothing happens"). Null otherwise.
+    /// . Null otherwise.
     /// </summary>
     public string? Note { get; init; }
 
@@ -58,4 +61,11 @@ public sealed class PieceActionViewModel
     /// </summary>
     public string IconToolTip => string.Join(Environment.NewLine,
         new[] { ActionGlyph.Name(Label), Note ?? ToolTip }.Where(text => !string.IsNullOrWhiteSpace(text)).Distinct());
+
+    /// <summary>Whether it shows as another does: the same words, state and tooltip.</summary>
+    internal bool ShowsSameAs(PieceActionViewModel other) =>
+        Label == other.Label && IsEnabled == other.IsEnabled && ToolTip == other.ToolTip && Note == other.Note && IsDefault == other.IsDefault;
+
+    /// <summary>Runs what another runs from now on, so a kept button acts on what was read last.</summary>
+    internal void TakeRunOf(PieceActionViewModel other) => _run = other._run;
 }

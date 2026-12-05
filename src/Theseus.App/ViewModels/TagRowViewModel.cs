@@ -1,4 +1,4 @@
-using Theseus.Core.Finding;
+using Theseus.Model.Board;
 
 namespace Theseus.App.ViewModels;
 
@@ -23,10 +23,10 @@ public sealed class TagRowViewModel : ObservableObject
         _reload = reload;
         _newName = use.Tag;
         _swatches = Choices();
-        RenameCommand = new RelayCommand(_ => Rename(), _ => CanRename);
-        DeleteCommand = new RelayCommand(_ => IsConfirmingDelete = true);
-        ConfirmDeleteCommand = new RelayCommand(_ => Delete());
-        CancelDeleteCommand = new RelayCommand(_ => IsConfirmingDelete = false);
+        RenameCommand = new Command(_ => Rename(), _ => CanRename, this);
+        DeleteCommand = new Command(_ => IsConfirmingDelete = true);
+        ConfirmDeleteCommand = new Command(_ => Delete());
+        CancelDeleteCommand = new Command(_ => IsConfirmingDelete = false);
     }
 
     /// <summary>The tag.</summary>
@@ -77,16 +77,16 @@ public sealed class TagRowViewModel : ObservableObject
     public string RenameToolTip => WhyNotRename ?? $"Rename #{Tag} to #{TagNames.Normalise(_newName)} on {CountText}";
 
     /// <summary>Renames the tag on every card.</summary>
-    public RelayCommand RenameCommand { get; }
+    public Command RenameCommand { get; }
 
     /// <summary>Asks before deleting.</summary>
-    public RelayCommand DeleteCommand { get; }
+    public Command DeleteCommand { get; }
 
     /// <summary>Deletes the tag from every card.</summary>
-    public RelayCommand ConfirmDeleteCommand { get; }
+    public Command ConfirmDeleteCommand { get; }
 
     /// <summary>Keeps the tag.</summary>
-    public RelayCommand CancelDeleteCommand { get; }
+    public Command CancelDeleteCommand { get; }
 
     /// <summary>Whether the delete is waiting for its confirmation.</summary>
     public bool IsConfirmingDelete
@@ -107,9 +107,9 @@ public sealed class TagRowViewModel : ObservableObject
 
     private IReadOnlyList<TagColourChoice> Choices()
     {
-        var current = _tags.ColourOf(Tag);
+        string current = _tags.ColourOf(Tag);
 
-        return [.. TagPalette.Colours.Select(colour => new TagColourChoice(colour, new RelayCommand(_ => SetColour(colour)),
+        return [.. TagPalette.Colours.Select(colour => new TagColourChoice(colour, new Command(_ => SetColour(colour)),
             string.Equals(colour, current, StringComparison.OrdinalIgnoreCase)))];
     }
 

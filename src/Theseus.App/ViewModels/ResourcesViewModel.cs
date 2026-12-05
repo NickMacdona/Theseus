@@ -1,7 +1,7 @@
 using System.Windows.Threading;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Resources;
-using Theseus.Core.Sessions;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Resources;
+using Theseus.Model.Sessions;
 
 namespace Theseus.App.ViewModels;
 
@@ -45,11 +45,11 @@ public sealed class ResourcesViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <param name="clamp">The figures for the cores-held-back warning, from the settings file.</param>
     public ResourcesViewModel(Func<IReadOnlyList<WorkstreamCardViewModel>> cards, Func<string?, int?> processFor,
-        Theseus.Core.Settings.CoreClampSettings? clamp = null)
+        Theseus.Model.Settings.CoreClampSettings? clamp = null)
     {
         _cards = cards;
         _processFor = processFor;
-        _clamp = new CoreClampWatch(clamp ?? new Theseus.Core.Settings.CoreClampSettings());
+        _clamp = new CoreClampWatch(clamp ?? new Theseus.Model.Settings.CoreClampSettings());
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = Interval };
         _timer.Tick += async (_, _) => await SampleAsync();
         _timer.Start();
@@ -67,7 +67,7 @@ public sealed class ResourcesViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// The cores-held-back warning, for example "Cores held back: 16 of 20 parked under load", or empty when there is
-    /// none (parked-cores, 2026-11-19).
+    /// none.
     /// </summary>
     public string ClampText
     {
@@ -101,19 +101,19 @@ public sealed class ResourcesViewModel : ObservableObject, IDisposable
 
         try
         {
-            var cards = _cards();
-            var targets = cards
+            IReadOnlyList<WorkstreamCardViewModel> cards = _cards();
+            List<(WorkstreamCardViewModel Card, string? SessionId, int? Process)> targets = cards
                 .Where(card => card.IsLive)
                 .Select(card => (Card: card, SessionId: card.Workstream.LastSessionId,
                     Process: _processFor(card.Workstream.LastSessionId)))
                 .ToList();
 
-            var (reading, agents, cores) = await Task.Run(() =>
+            (ResourceReading? reading, Dictionary<WorkstreamCardViewModel, int>? agents, CoreSample? cores) = await Task.Run(() =>
             {
-                var now = DateTimeOffset.UtcNow;
-                var taken = _sampler.Take(SystemProcessTable.Capture(),
+                DateTimeOffset now = DateTimeOffset.UtcNow;
+                ResourceReading taken = _sampler.Take(SystemProcessTable.Capture(),
                     targets.Select(target => target.Process).OfType<int>());
-                var running = targets.ToDictionary(target => target.Card, target => Agents(target.SessionId, now));
+                Dictionary<WorkstreamCardViewModel, int> running = targets.ToDictionary(target => target.Card, target => Agents(target.SessionId, now));
 
                 return (taken, running, _cores.Read());
             });
@@ -123,10 +123,10 @@ public sealed class ResourcesViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            foreach (var card in cards)
+            foreach (WorkstreamCardViewModel card in cards)
             {
-                var target = targets.FirstOrDefault(candidate => ReferenceEquals(candidate.Card, card));
-                var session = target.Card is null ? null : reading.Session(target.Process);
+                (WorkstreamCardViewModel Card, string? SessionId, int? Process) target = targets.FirstOrDefault(candidate => ReferenceEquals(candidate.Card, card));
+                SessionResources? session = target.Card is null ? null : reading.Session(target.Process);
 
                 card.Resources = session is null ? string.Empty : ResourceText.Card(session, reading.HasRates, agents[card]);
                 card.ResourcesTooltip = session is null ? string.Empty : ResourceText.Tooltip(session, reading.HasRates);
@@ -147,7 +147,7 @@ public sealed class ResourcesViewModel : ObservableObject, IDisposable
 
     private void ShowClamp(CoreSample? cores)
     {
-        var state = _clamp.Observe(cores);
+        CoreClampState state = _clamp.Observe(cores);
 
         if (state.Started && cores is not null)
         {
@@ -164,7 +164,7 @@ public sealed class ResourcesViewModel : ObservableObject, IDisposable
 
     private int Agents(string? sessionId, DateTimeOffset now)
     {
-        var workflow = _workflows.Read(sessionId) is { } activity && activity.IsRunning(now)
+        int workflow = _workflows.Read(sessionId) is { } activity && activity.IsRunning(now)
             ? activity.Started - activity.Finished
             : 0;
 

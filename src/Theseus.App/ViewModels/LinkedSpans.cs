@@ -9,7 +9,10 @@ namespace Theseus.App.ViewModels;
 public static partial class LinkedSpans
 {
     /// <summary>The runs of a text, with links where <paramref name="resolve"/> finds a target.</summary>
-    public static IReadOnlyList<LinkedSpan> Of(string? text, Func<string, (Action Follow, string ToolTip)?> resolve)
+    /// <param name="text">The text.</param>
+    /// <param name="resolve">Where a token leads, or null.</param>
+    /// <param name="tokens">The words that may be links; objective numbers and W-codes when null.</param>
+    public static IReadOnlyList<LinkedSpan> Of(string? text, Func<string, (Action Follow, string ToolTip)?> resolve, Regex? tokens = null)
     {
         ArgumentNullException.ThrowIfNull(resolve);
 
@@ -18,10 +21,10 @@ public static partial class LinkedSpans
             return [];
         }
 
-        var spans = new List<LinkedSpan>();
-        var at = 0;
+        List<LinkedSpan> spans = new List<LinkedSpan>();
+        int at = 0;
 
-        foreach (Match match in Token().Matches(text))
+        foreach (Match match in (tokens ?? Token()).Matches(text))
         {
             if (resolve(match.Value) is not { } target)
             {

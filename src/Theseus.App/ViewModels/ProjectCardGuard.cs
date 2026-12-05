@@ -26,7 +26,7 @@ public static class ProjectCardGuard
         ArgumentNullException.ThrowIfNull(cards);
         ArgumentNullException.ThrowIfNull(projects);
 
-        var caught = cards
+        List<(WorkstreamCardViewModel Card, ProjectCardViewModel? Project)> caught = cards
             .Select(card => (Card: card, Project: RunningProjectOf(card, projects)))
             .Where(each => each.Project is not null)
             .ToList();

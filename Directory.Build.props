@@ -20,6 +20,7 @@
     <Product>Theseus</Product>
     <Copyright>Nigel Basel</Copyright>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release' or '$(TheseusStampVersion)' == 'true'">

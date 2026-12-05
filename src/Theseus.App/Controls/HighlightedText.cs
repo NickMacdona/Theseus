@@ -1,7 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
-using Theseus.Core.Finding;
+using Theseus.Model.Board;
+using Theseus.Model.Primitives;
 
 namespace Theseus.App.Controls;
 
@@ -39,8 +40,8 @@ public static class HighlightedText
             return;
         }
 
-        var text = GetText(block) ?? string.Empty;
-        var spans = GetSpans(block) ?? [];
+        string text = GetText(block) ?? string.Empty;
+        IReadOnlyList<TextSpan> spans = GetSpans(block) ?? [];
 
         // Plain text when nothing is highlighted, so Text reads as it always has; runs alone leave Text empty.
         if (spans.Count == 0)
@@ -53,16 +54,16 @@ public static class HighlightedText
 
         System.Windows.Automation.AutomationProperties.SetName(block, text);
         block.Inlines.Clear();
-        var at = 0;
+        int at = 0;
 
-        foreach (var span in spans.Where(span => span.Start >= at && span.Start + span.Length <= text.Length))
+        foreach (TextSpan? span in spans.Where(span => span.Start >= at && span.Start + span.Length <= text.Length))
         {
             if (span.Start > at)
             {
                 block.Inlines.Add(new Run(text[at..span.Start]));
             }
 
-            var match = new Run(text.Substring(span.Start, span.Length));
+            Run match = new Run(text.Substring(span.Start, span.Length));
             match.SetResourceReference(TextElement.BackgroundProperty, "SearchHighlightBrush");
             match.SetResourceReference(TextElement.ForegroundProperty, "SearchHighlightTextBrush");
             block.Inlines.Add(match);

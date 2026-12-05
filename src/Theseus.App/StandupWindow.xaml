@@ -1,0 +1,186 @@
+<Window x:Class="Theseus.App.StandupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Theseus.App.Controls"
+        xmlns:vm="clr-namespace:Theseus.App.ViewModels"
+        Title="Morning standup"
+        Width="900"
+        Height="760"
+        MinWidth="520"
+        MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        ResizeMode="CanResize"
+        Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}">
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+    </Window.InputBindings>
+    <Window.Resources>
+        <!-- Each row is drawn by what it is; its tooltip is the record it came from (1.10, criterion 16). -->
+        <Style x:Key="RowText" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="ToolTip" Value="{Binding Source}" />
+            <Setter Property="Margin" Value="20,0,0,4" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static vm:StandupRowKind.Notice}">
+                    <Setter Property="Margin" Value="0,0,0,8" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static vm:StandupRowKind.Project}">
+                    <Setter Property="Margin" Value="0,16,0,4" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="FontSize" Value="18" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static vm:StandupRowKind.Section}">
+                    <Setter Property="Margin" Value="0,12,0,4" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static vm:StandupRowKind.Item}">
+                    <Setter Property="Margin" Value="0,12,0,4" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static vm:StandupRowKind.Status}">
+                    <Setter Property="Margin" Value="0,0,0,4" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static vm:StandupRowKind.Summary}">
+                    <Setter Property="Margin" Value="0,0,0,4" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <!-- Rows in reading order: the day and its buttons, the tabs and commands, the report, the footer (B2, W43). -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Padding="24,16,24,12"
+                Background="{DynamicResource LayerFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0" Text="{Binding Day}" Style="{DynamicResource BodyLargeText}" FontWeight="SemiBold"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button x:Name="PreviousDayButton" Content="&#xE76B;" Style="{DynamicResource ToolButton}" Margin="0,0,4,0"
+                                ToolTip="Previous working day" AutomationProperties.Name="Previous working day"
+                                Command="{Binding PreviousCommand}" />
+                        <Button x:Name="NextDayButton" Content="&#xE76C;" Style="{DynamicResource ToolButton}" Margin="0,0,8,0"
+                                ToolTip="Next working day, up to today" AutomationProperties.Name="Next working day"
+                                Command="{Binding NextCommand}" ToolTipService.ShowOnDisabled="True" />
+                        <Button x:Name="RefreshButton" Content="_Refresh" Style="{DynamicResource CommandButton}"
+                                ToolTip="Refresh (F5): read the records again, since today's span runs until now."
+                                Command="{Binding RefreshCommand}" />
+                    </StackPanel>
+                </Grid>
+
+                <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Since, Mode=OneWay}" Margin="0,8,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Status, Mode=OneWay}" Margin="0,4,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.LiveSetting="Polite"
+                           AutomationProperties.Name="Status" />
+            </StackPanel>
+        </Border>
+
+        <!-- The tabs as a selector bar, then the window's commands, icon and word (G38, G42, G125; W15). -->
+        <DockPanel Grid.Row="1" Margin="24,8,24,4" LastChildFill="False">
+            <ItemsControl x:Name="TabChoice" DockPanel.Dock="Left" ItemsSource="{Binding Tabs}" Focusable="False" AutomationProperties.Name="Projects shown"
+                          KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <controls:SelectorGroup Orientation="Horizontal" AutomationProperties.Name="Projects shown" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="ContentPresenter">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <RadioButton Content="{Binding Label}" GroupName="StandupTab" controls:SelectorBar.SelectsOnFocus="True"
+                                     Style="{DynamicResource SelectorBarItem}" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                     Command="{Binding DataContext.SelectTabCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                     CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label}"
+                                     ToolTip="{Binding Label, StringFormat='Show {0}'}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="CopyButton" Style="{DynamicResource ToolIcon}" FontFamily="{DynamicResource ContentControlThemeFontFamily}"
+                        Height="32" Padding="8,0" Margin="0,0,4,0" Command="{Binding CopyCommand}" ToolTipService.ShowOnDisabled="True"
+                        ToolTip="Copy as text: the tab shown, as plain text to read aloud or paste into a chat" AutomationProperties.Name="Copy as text">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:GlyphText Text="&#xE8C8;" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <AccessText Text="_Copy as text" VerticalAlignment="Center" FontSize="14" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="ExportButton" Style="{DynamicResource ToolIcon}" FontFamily="{DynamicResource ContentControlThemeFontFamily}"
+                        Height="32" Padding="8,0" Command="{Binding ExportCommand}" ToolTipService.ShowOnDisabled="True"
+                        ToolTip="Export: save the whole report as Markdown, or as text, where you choose" AutomationProperties.Name="Export">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:GlyphText Text="&#xEDE1;" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <AccessText Text="_Export…" VerticalAlignment="Center" FontSize="14" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </DockPanel>
+
+        <ScrollViewer x:Name="ReportView" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Padding="24,4,24,16" Focusable="True" AutomationProperties.Name="Morning standup report">
+            <ItemsControl ItemsSource="{Binding Rows}" Focusable="False" AutomationProperties.Name="Report lines">
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="ContentPresenter">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:StandupRow}">
+                        <Grid>
+                            <TextBlock Style="{StaticResource RowText}" Text="{Binding Text}" x:Name="Plain" />
+                            <TextBlock Style="{StaticResource RowText}" x:Name="Linked" Visibility="Collapsed">
+                                <Hyperlink Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                           CommandParameter="{Binding Url}" ToolTip="{Binding Url}"
+                                           AutomationProperties.Name="{Binding LinkText}"><Run Text="{Binding LinkText, Mode=OneWay}" /></Hyperlink><Run Text="{Binding Text, Mode=OneWay}" />
+                            </TextBlock>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding HasLink}" Value="True">
+                                <Setter TargetName="Plain" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Linked" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Open folder goes outside Theseus, so it is a link at the footer's left (W12). -->
+        <Border Grid.Row="3" Padding="24,16"
+                Background="{DynamicResource LayerFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0">
+            <DockPanel x:Name="Footer" LastChildFill="False">
+                <Button x:Name="OpenFolderButton" DockPanel.Dock="Left" Content="Open folder" Style="{DynamicResource LinkButton}"
+                        VerticalAlignment="Center"
+                        ToolTip="Open folder: where exports are saved by default, beside the day reports."
+                        Command="{Binding OpenFolderCommand}" />
+                <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close" Style="{DynamicResource DialogButton}"
+                        IsCancel="True" IsDefault="True"
+                        Command="{Binding CloseCommand}" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

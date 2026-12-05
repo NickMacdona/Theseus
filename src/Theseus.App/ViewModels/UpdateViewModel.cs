@@ -1,7 +1,7 @@
 using System.IO;
 using System.Net.Http;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Updates;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Updates;
 
 namespace Theseus.App.ViewModels;
 
@@ -17,6 +17,7 @@ public sealed class UpdateViewModel : ObservableObject
     private readonly string _currentVersion;
     private readonly string _downloadDirectory;
     private readonly Action<string> _install;
+    private readonly IInstallerSignature _signature;
     private AvailableRelease? _offer;
     private string? _putAside;
     private string _status = string.Empty;
@@ -30,27 +31,37 @@ public sealed class UpdateViewModel : ObservableObject
     /// <param name="currentVersion">The running build's stamp.</param>
     /// <param name="downloadDirectory">Where a verified installer is saved before it runs.</param>
     /// <param name="install">Runs a verified installer and closes Theseus, given its path.</param>
-    public UpdateViewModel(IReleaseFeed feed, string currentVersion, string downloadDirectory, Action<string> install)
+    /// <param name="signature">
+    /// Checks the installer's signature before it runs. None by default until releases are signed; then
+    /// <c>new AuthenticodeSignature(AuthenticodeSignature.TheseusPublisher)</c>.
+    /// </param>
+    public UpdateViewModel(IReleaseFeed feed, string currentVersion, string downloadDirectory, Action<string> install,
+        IInstallerSignature? signature = null)
     {
+        _signature = signature ?? new NoSignatureCheck();
         _feed = feed;
         _currentVersion = currentVersion;
         _downloadDirectory = downloadDirectory;
         _install = install;
 
-        UpdateCommand = new RelayCommand(async _ => await UpdateAsync(), _ => _offer is not null && !_isBusy);
-        LaterCommand = new RelayCommand(_ =>
+        UpdateCommand = new Command(async _ => await UpdateAsync(), _ => _offer is not null && !_isBusy, this);
+        LaterCommand = new Command(_ =>
         {
             _putAside = _offer?.Version;
             Offer = null;
             Status = string.Empty;
             Severity = NoticeSeverity.Information;
-        }, _ => _offer is not null && !_isBusy);
-        CheckNowCommand = new RelayCommand(async _ => await CheckNowAsync(), _ => !_isBusy);
-        CancelDownloadCommand = new RelayCommand(_ => _download?.Cancel(), _ => _download is { IsCancellationRequested: false });
+        }, _ => _offer is not null && !_isBusy, this);
+        CheckNowCommand = new Command(async _ => await CheckNowAsync(), _ => !_isBusy, this);
+        CancelDownloadCommand = new Command(_ =>
+        {
+            _download?.Cancel();
+            CancelDownloadCommand!.RaiseCanExecuteChanged();
+        }, _ => _download is { IsCancellationRequested: false }, this);
     }
 
     /// <summary>Stops the download. Nothing has been installed, and the offer stays.</summary>
-    public RelayCommand CancelDownloadCommand { get; }
+    public Command CancelDownloadCommand { get; }
 
     /// <summary>Whether the installer is downloading, which shows the progress bar and Cancel.</summary>
     public bool IsDownloading => _download is not null;
@@ -83,7 +94,7 @@ public sealed class UpdateViewModel : ObservableObject
     }
 
     /// <summary>Asks the feed now, from Help, and says what it found whatever that was.</summary>
-    public RelayCommand CheckNowCommand { get; }
+    public Command CheckNowCommand { get; }
 
     /// <summary>Where a check asked for by hand reports: up to date, an update, or that it failed.</summary>
     public Action<string>? Said { get; set; }
@@ -119,10 +130,10 @@ public sealed class UpdateViewModel : ObservableObject
     }
 
     /// <summary>Downloads, verifies and installs the offered build, then restarts Theseus.</summary>
-    public RelayCommand UpdateCommand { get; }
+    public Command UpdateCommand { get; }
 
     /// <summary>Skip this version: puts the offered version aside until a newer one is published.</summary>
-    public RelayCommand LaterCommand { get; }
+    public Command LaterCommand { get; }
 
     /// <summary>Asks the feed for the newest release, and offers it when it is newer and not put aside.</summary>
     public async Task CheckAsync(CancellationToken cancellationToken = default)
@@ -219,7 +230,7 @@ public sealed class UpdateViewModel : ObservableObject
 
         try
         {
-            var latest = await _feed.LatestAsync(cancellationToken);
+            AvailableRelease? latest = await _feed.LatestAsync(cancellationToken);
 
             if (latest is null)
             {
@@ -266,7 +277,7 @@ public sealed class UpdateViewModel : ObservableObject
 
         try
         {
-            string path = await UpdateDownloader.FetchAsync(_feed, release, _downloadDirectory, download.Token, new Reporter(this));
+            string path = await UpdateDownloader.FetchAsync(_feed, release, _downloadDirectory, _signature, download.Token, new Reporter(this));
 
             EndDownload();
             Status = "Installing: Windows will ask for permission, then Theseus restarts.";
@@ -317,7 +328,9 @@ public sealed class UpdateViewModel : ObservableObject
     private void SetBusy(bool busy)
     {
         _isBusy = busy;
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        UpdateCommand.RaiseCanExecuteChanged();
+        LaterCommand.RaiseCanExecuteChanged();
+        CheckNowCommand.RaiseCanExecuteChanged();
     }
 
     // Reports at once, on whatever thread the download reads on: Progress<T> would post to the dispatcher, and a bound

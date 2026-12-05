@@ -1,12 +1,12 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
-using Theseus.Core.Duties;
+using Theseus.Model.Duties;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// The duties checklist: every duty of the board, a project or a card, ticked or not, and a command bar acting on what is
-/// ticked: Run now, Pause, Resume, Edit…, Delete…, and Add… for a new one (Nigel's rule for lists of items, 2026-11-24).
+/// ticked: Run now, Pause, Resume, Edit…, Delete…, and Add… for a new one.
 /// </summary>
 public sealed class DutiesViewModel : ObservableObject
 {
@@ -28,14 +28,14 @@ public sealed class DutiesViewModel : ObservableObject
         _shows = shows;
         _card = card;
         Title = $"Duties: {scope}";
-        RunNowCommand = new RelayCommand(_ => RunNow(), _ => Ticked.Count > 0);
-        PauseCommand = new RelayCommand(_ => Pause(), _ => Ticked.Any(row => !row.Duty.IsPaused));
-        ResumeCommand = new RelayCommand(_ => Resume(), _ => Ticked.Any(row => row.Duty.IsPaused));
-        EditCommand = new RelayCommand(_ => Edit(Ticked.Single().Duty), _ => Ticked.Count == 1);
-        DeleteCommand = new RelayCommand(_ => Delete(), _ => Ticked.Count > 0);
-        AddCommand = new RelayCommand(_ => Edit(null), _ => _card is not null || actions.Cards.Count > 0);
-        SelectAllCommand = new RelayCommand(_ => TickAll(true), _ => Rows.Count > 0);
-        ClearCommand = new RelayCommand(_ => TickAll(false), _ => Ticked.Count > 0);
+        RunNowCommand = new Command(_ => RunNow(), _ => Ticked.Count > 0, this);
+        PauseCommand = new Command(_ => Pause(), _ => Ticked.Any(row => !row.Duty.IsPaused), this);
+        ResumeCommand = new Command(_ => Resume(), _ => Ticked.Any(row => row.Duty.IsPaused), this);
+        EditCommand = new Command(_ => Edit(Ticked.Single().Duty), _ => Ticked.Count == 1, this);
+        DeleteCommand = new Command(_ => Delete(), _ => Ticked.Count > 0, this);
+        AddCommand = new Command(_ => Edit(null), _ => _card is not null || actions.Cards.Count > 0, this);
+        SelectAllCommand = new Command(_ => TickAll(true), _ => Rows.Count > 0, this);
+        ClearCommand = new Command(_ => TickAll(false), _ => Ticked.Count > 0, this);
         Reload([]);
     }
 
@@ -96,7 +96,7 @@ public sealed class DutiesViewModel : ObservableObject
     {
         Rows.Clear();
 
-        foreach (var duty in _actions.Book.Live.Where(_shows).OrderBy(duty => _actions.TitleOf(duty.Card)).ThenBy(duty => duty.Name))
+        foreach (Duty? duty in _actions.Book.Live.Where(_shows).OrderBy(duty => _actions.TitleOf(duty.Card)).ThenBy(duty => duty.Name))
         {
             Rows.Add(new DutyRowViewModel(duty, _actions.TitleOf(duty.Card), duty.SetBy is { } by ? _actions.TitleOf(by) : "you",
                 ticked.Contains(duty.Id), Recount));
@@ -107,7 +107,7 @@ public sealed class DutiesViewModel : ObservableObject
 
     private void RunNow()
     {
-        foreach (var row in Ticked)
+        foreach (DutyRowViewModel row in Ticked)
         {
             _actions.Book.RunNow(row.Duty.Id);
             _actions.Record(row.Duty.Card, $"Duty \"{row.Duty.Name}\" run now by you");
@@ -124,7 +124,7 @@ public sealed class DutiesViewModel : ObservableObject
 
     private void Pause()
     {
-        foreach (var row in Ticked.Where(row => !row.Duty.IsPaused))
+        foreach (DutyRowViewModel? row in Ticked.Where(row => !row.Duty.IsPaused))
         {
             _actions.Book.Pause(row.Duty.Id, Duty.Owner, null);
             _actions.Record(row.Duty.Card, $"Duty \"{row.Duty.Name}\" paused by you");
@@ -136,7 +136,7 @@ public sealed class DutiesViewModel : ObservableObject
 
     private void Resume()
     {
-        foreach (var row in Ticked.Where(row => row.Duty.IsPaused))
+        foreach (DutyRowViewModel? row in Ticked.Where(row => row.Duty.IsPaused))
         {
             _actions.Book.Resume(row.Duty.Id);
             _actions.Record(row.Duty.Card, $"Duty \"{row.Duty.Name}\" resumed by you");
@@ -148,15 +148,15 @@ public sealed class DutiesViewModel : ObservableObject
 
     private void Delete()
     {
-        var ticked = Ticked;
-        var names = string.Join(", ", ticked.Select(row => $"\"{row.Duty.Name}\" on {_actions.TitleOf(row.Duty.Card)}"));
+        List<DutyRowViewModel> ticked = Ticked;
+        string names = string.Join(", ", ticked.Select(row => $"\"{row.Duty.Name}\" on {_actions.TitleOf(row.Duty.Card)}"));
 
         if (!_actions.ConfirmDelete($"Delete {names}? It stops running and its run history goes."))
         {
             return;
         }
 
-        foreach (var row in ticked)
+        foreach (DutyRowViewModel row in ticked)
         {
             _actions.Book.Delete(row.Duty.Id);
             _actions.Record(row.Duty.Card, $"Duty \"{row.Duty.Name}\" deleted by you");
@@ -168,7 +168,7 @@ public sealed class DutiesViewModel : ObservableObject
 
     private void Edit(Duty? duty)
     {
-        var model = new DutyEditViewModel(duty, _card ?? duty?.Card, _actions.Cards, _actions.Book,
+        DutyEditViewModel model = new DutyEditViewModel(duty, _card ?? duty?.Card, _actions.Cards, _actions.Book,
             duty is null ? [] : _actions.History(duty.Card, duty.Name));
 
         if (!_actions.Edit(model) || model.Saved is not { } saved)
@@ -186,7 +186,7 @@ public sealed class DutiesViewModel : ObservableObject
 
     private void TickAll(bool ticked)
     {
-        foreach (var row in Rows)
+        foreach (DutyRowViewModel row in Rows)
         {
             row.IsTicked = ticked;
         }
@@ -196,6 +196,5 @@ public sealed class DutiesViewModel : ObservableObject
     {
         Raise(nameof(CountText));
         Raise(nameof(EditToolTip));
-        CommandManager.InvalidateRequerySuggested();
     }
 }

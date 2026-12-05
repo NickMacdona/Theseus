@@ -14,12 +14,13 @@ development; the method kit is in [`method/`](method/README.md).
 
 | Path | What it is | Rule |
 |---|---|---|
-| `src/Theseus.Core` | All behaviour: domain, launching, stopping, links, proposals, locks, MCP server, attention, reporting, persistence. Targets `net11.0` with no WPF | Logic goes here, so it can be tested without a window |
+| `src/Theseus.Model` | All behaviour: domain, launching, stopping, links, proposals, locks, MCP server, attention, reporting, persistence. Targets `net11.0` with no WPF | Logic goes here, so it can be tested without a window |
 | `src/Theseus.App` | The WPF Desk: windows, XAML, view models, services that wire Core to Windows | Thin. Views bind to view models; view models call Core |
 | `src/Theseus.Launcher` | The shim a terminal tab runs: collects its launch spec over a named pipe and starts Claude Code | Nothing in a launch spec ever reaches a command line the terminal parses |
 | `src/Theseus.Hook` | The hook a session runs to learn Theseus has stopped or restarted | Must work while Theseus is down |
-| `tests/Theseus.Tests` | NUnit tests for all of the above | One test project |
-| `tools/locks` | `ndc-test-lock.sh`, the wrapper script that asks Theseus for a lock | Tested from `tests/Theseus.Tests/Locks` |
+| `tests/Theseus.<Layer>.Tests` | NUnit tests, one project per layer: Model, ViewModels, Infrastructure, Server, App (WPF, and the Hook and Launcher), Architecture | A test goes in its subject's layer, in the subject's feature folder. Namespaces stay `Theseus.Tests.<Feature>` |
+| `tests/Theseus.Tests.Support` | Helpers more than one test project uses: `SourceTree`, fixtures, fakes | No tests in it |
+| `tools/locks` | `ndc-test-lock.sh`, the wrapper script that asks Theseus for a lock | Tested from `tests/Theseus.App.Tests/Locks` |
 | `docs/` | The user help, published as the GitHub Pages site | User-facing only. Nothing internal, no work artefacts |
 | `method/` | Method kit v0, generic: pipelines, project format, rules, and `starter/`, the files a new project begins with | Changes to it are reviewed like code. Nothing Theseus-specific |
 | `.agents/` | This repo's own method files: the reviewer rubric | |
@@ -42,10 +43,13 @@ dotnet test Theseus.slnx
 ## Conventions
 
 - **One type per file**, the file named after the type. Private nested types stay with their parent.
-- **XML doc comments on types and members say why**, and cite the decision they come from, dated:
-  "(Nigel, 2026-10-06)" or "(decision 10, 2026-10-21)". Inline `//` comments are allowed where the code
-  cannot say why on its own.
-- `var` is used. Braces on every control structure.
+- **Naming and structure carry the meaning.** Prefer a better name, a small extracted method or class, or a type
+  that makes a mistake impossible, over a comment. Small classes; never split a class into `partial` files to shorten it.
+- **Comments are minimal.** A comment says only intent the code cannot show, in a line or two at the code it guards.
+  Never restate the code, and never record history, dates, decisions, plans or ticket keys: history is in git and
+  decisions are in the project's decision log. Doc comments (`///`) only for documentation a consumer reads.
+- **Explicit types, never `var`** (the build refuses it). Braces on every control structure. No `#region`.
+- **Every executable has a `Program` class with a static `Main`**, never top-level statements (a test refuses them).
 - **Tests are named as sentences**: `Subject_Behaviour_Qualification`, for example
   `TheFirstReading_HasNoRates_ButCountsProcessesAndMemory`. A test proves one behaviour.
 - **Write the test first** for a bug: a failing test that reproduces it, then the fix.

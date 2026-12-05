@@ -6,7 +6,7 @@ namespace Theseus.App.ViewModels;
 /// One item of a project-view context menu: an action with the access key its menu gave it. The key lives here, not in
 /// the action's label, so a button showing the same action shows no underscore (baseline W26, finding C9). A disabled
 /// action's note is a second, dimmer line, so the header never changes with the state (W30, C10) and the reason stays in
-/// plain view (Nigel, 2026-11-23).
+/// plain view.
 /// </summary>
 /// <param name="Header">The label with its access key marked, any underscore of its own doubled.</param>
 /// <param name="Action">The action it runs.</param>

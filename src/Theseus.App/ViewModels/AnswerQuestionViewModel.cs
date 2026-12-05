@@ -1,10 +1,10 @@
 using System.Windows.Input;
-using Theseus.Core.Questions;
+using Theseus.Model.Questions;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// A session's question, answered in Theseus (2.4e, Nigel 2026-11-26: "there is nothing to answer in those sessions"):
+/// A session's question, answered in Theseus:
 /// the question, why it is asked, each option as a button, and an answer in the owner's own words. Go to its tab stays for
 /// a session that has one.
 /// </summary>
@@ -23,11 +23,11 @@ public sealed class AnswerQuestionViewModel : ObservableObject
         CardTitle = cardTitle;
         Question = question.Text;
         Why = string.IsNullOrWhiteSpace(question.Why) ? null : question.Why;
-        Options = [.. question.Options.Select(option => new AnswerOptionViewModel(option, new RelayCommand(_ => Choose(option))))];
+        Options = [.. question.Options.Select(option => new AnswerOptionViewModel(option, new Command(_ => Choose(option))))];
         HasTab = hasTab;
         ReachesWhen = reachesWhen;
-        SendCommand = new RelayCommand(_ => Choose(OwnWords.Trim()), _ => OwnWords.Trim().Length > 0);
-        GoToTabCommand = new RelayCommand(_ => Finish(goToTab: true), _ => HasTab);
+        SendCommand = new Command(_ => Choose(OwnWords.Trim()), _ => OwnWords.Trim().Length > 0, this);
+        GoToTabCommand = new Command(_ => Finish(goToTab: true), _ => HasTab, this);
     }
 
     /// <summary>Raised when an answer is chosen or Go to its tab is pressed, so the window closes.</summary>

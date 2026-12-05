@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using Theseus.Core.Finding;
-using Theseus.Core.Links;
+using Theseus.Model.Board;
+using Theseus.Model.Links;
+using Theseus.Model.Primitives;
+using Theseus.ViewModels.Primitives;
 
 namespace Theseus.App.ViewModels;
 
@@ -25,10 +27,10 @@ public sealed record ChainNodeViewModel(
     bool IsReady,
     string WaitsOn,
     string ReportsBack,
-    RelayCommand Show) : INotifyPropertyChanged
+    System.Windows.Input.ICommand Show) : INotifyPropertyChanged
 {
     private string _session = string.Empty;
-    private RelayCommand? _focus;
+    private System.Windows.Input.ICommand? _focus;
     private bool _isExpanded = true;
     private ChainRowState _rowState = ChainRowState.Stopped;
     private bool _isShown = true;
@@ -73,7 +75,7 @@ public sealed record ChainNodeViewModel(
     }
 
     /// <summary>⌖ Focus: brings its tab forward in one click, while it has a session to focus; null otherwise (item 8).</summary>
-    public RelayCommand? Focus
+    public System.Windows.Input.ICommand? Focus
     {
         get => _focus;
         set
@@ -95,7 +97,7 @@ public sealed record ChainNodeViewModel(
 
     /// <summary>
     /// Whether it is a project's header rather than a card: shown only when the chains span two or more projects, with
-    /// no state and no Focus (chains-panel-at-scale criterion 18, Nigel 2026-11-25).
+    /// no state and no Focus.
     /// </summary>
     public bool IsGroup { get; init; }
 
@@ -170,7 +172,7 @@ public sealed record ChainNodeViewModel(
 
     private void Notify(params string[] names)
     {
-        foreach (var name in names)
+        foreach (string name in names)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         }

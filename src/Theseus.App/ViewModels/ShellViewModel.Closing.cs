@@ -1,10 +1,11 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Duties.UseCases;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// Close, Archive and Reopen of a project, on its board card's menu, its tab's menu and the project view's More menu
-/// (archive-a-project, Nigel 2026-11-26: "there is no way to archive or close a project"). The owner's alone: no session
+/// . The owner's alone: no session
 /// tool reaches them, and a session starts none of a closed project's cards.
 /// </summary>
 public sealed partial class ShellViewModel
@@ -15,15 +16,15 @@ public sealed partial class ShellViewModel
     /// </summary>
     public Func<string, string, string, bool>? ConfirmProjectClose { get; set; }
 
-    private ProjectCloser Closer => new(_settings, Board.Card, project => Runner.Stop(project), Duties,
-        card => Board.SetArchived(card, true), keys => Board.Restore(keys),
+    private ProjectClosing Closer => new(_settings, Board.OnBoard, project => Runner.Stop(project), Duties,
+        key => Board.SetArchived(Board.Card(key)!, true), keys => Board.Restore(keys),
         (caption, question, action) => ConfirmProjectClose?.Invoke(caption, question, action) == true,
-        text => Notice = text, () => DateTimeOffset.UtcNow)
+        text => Notice = text, () => _clock.UtcNow)
     {
         Changed = Refresh,
         OthersOf = name => [.. Board.Cards.Where(card => string.Equals(card.Workstream.Project, name, StringComparison.OrdinalIgnoreCase))
             .Select(card => card.Key)],
-        StopCards = cards => BeginStop(StepsFor(cards)),
+        StopCards = keys => BeginStop(StepsFor(Board.CardsOf(keys))),
     };
 
     private bool IsProjectClosed(string project) => ProjectClosures.IsClosed(_settings.Read(), project);
@@ -37,9 +38,9 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var wasOpen = string.Equals(_openProjectName, name, StringComparison.OrdinalIgnoreCase);
+        bool wasOpen = string.Equals(_openProjectName, name, StringComparison.OrdinalIgnoreCase);
 
-        if (Closer.Close(project, kind) && wasOpen)
+        if (Closer.Close(project.OnBoard, kind) && wasOpen)
         {
             CloseProject();
         }
@@ -51,9 +52,9 @@ public sealed partial class ShellViewModel
     /// </summary>
     private bool WireClosure(ProjectCardViewModel card, string name)
     {
-        card.CloseCommand ??= new RelayCommand(_ => PutProjectAway(name, ProjectClosureKind.Closed), _ => card.IsOpenProject);
-        card.ArchiveCommand ??= new RelayCommand(_ => PutProjectAway(name, ProjectClosureKind.Archived), _ => card.IsOpenProject);
-        card.ReopenCommand ??= new RelayCommand(_ => Closer.Reopen(name, card.Title), _ => card.IsPutAway);
+        card.CloseCommand ??= _commands.Track(new Command(_ => PutProjectAway(name, ProjectClosureKind.Closed), _ => card.IsOpenProject, card));
+        card.ArchiveCommand ??= _commands.Track(new Command(_ => PutProjectAway(name, ProjectClosureKind.Archived), _ => card.IsOpenProject, card));
+        card.ReopenCommand ??= _commands.Track(new Command(_ => Closer.Reopen(name, card.Title), _ => card.IsPutAway, card));
         card.Closure = ProjectClosures.Of(_settings.Read(), name);
 
         if (card.Closure is null)
@@ -72,7 +73,7 @@ public sealed partial class ShellViewModel
     /// <summary>Archives the cards of each archived project whose sessions have ended since the last refresh.</summary>
     private void ArchiveDueCards(IReadOnlyList<ProjectCardViewModel> projects)
     {
-        foreach (var project in projects.Where(project => project.Closure is { Kind: ProjectClosureKind.Archived }))
+        foreach (ProjectCardViewModel? project in projects.Where(project => project.Closure is { Kind: ProjectClosureKind.Archived }))
         {
             Closer.ArchiveDue(project.Name, project.MemberKeys);
         }

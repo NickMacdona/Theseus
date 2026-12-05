@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App;
 
@@ -14,13 +14,21 @@ public partial class NewProjectWindow : Window
     private bool _nameFollowsTitle = true;
     private bool _primaryFollowsName = true;
 
-    /// <summary>Creates the window, optionally filled in.</summary>
-    public NewProjectWindow(string name = "", string title = "")
+    private readonly bool _asksForTheCardsRow;
+
+    /// <summary>Creates the window, optionally filled in, and for a card made into a project, with what its row says about its code.</summary>
+    public NewProjectWindow(string name = "", string title = "", CardRowGuess? row = null)
     {
         InitializeComponent();
         TitleBox.Text = title;
         NameBox.Text = name.Length == 0 ? ProjectMembership.SlugFrom(title) : name;
         PrimaryBox.Text = Suggested();
+        _asksForTheCardsRow = row is not null;
+        if (row is not null)
+        {
+            ShowTheCardsRow(row);
+        }
+
         Loaded += (_, _) =>
         {
             TitleBox.Focus();
@@ -33,7 +41,24 @@ public partial class NewProjectWindow : Window
         new(NameBox.Text.Trim(), TitleBox.Text.Trim(), ObjectiveBox.Text.Trim(), PrimaryBox.Text.Trim())
         {
             GrantBranchRules = GrantBox.IsChecked == true,
+            RowRepos = _asksForTheCardsRow ? RowReposBox.Text.Trim() : null,
+            RowBranch = _asksForTheCardsRow ? RowBranchBox.Text.Trim() : null,
         };
+
+    private void ShowTheCardsRow(CardRowGuess row)
+    {
+        CardRow.Visibility = Visibility.Visible;
+        RowReposBox.Text = row.Repos;
+        RowBranchBox.Text = row.Branch ?? string.Empty;
+        RowReposHint.Text = row.FoundNone
+            ? "No repo was found from the card's worktrees, so none is filled in. Name each repo it changes, as host/owner/repo, "
+              + "separated by commas. Left empty, its row is read-only and its start makes no worktree."
+            : "Read from the card's worktrees: each repo as its place in the clones folder. Change it if you like.";
+        RowReposHint.SetResourceReference(TextBlock.ForegroundProperty, row.FoundNone ? "CautionTextBrush" : "TextFillColorSecondaryBrush");
+        RowBranchHint.Text = row.Branch is null
+            ? "Left empty, it is named as the project's other workstream branches are."
+            : "The branch the card's worktrees are on now. Left empty, it is named as the project's other workstream branches are.";
+    }
 
     private string Suggested() => NewProjectDefaults.SuggestedPrimary(Environment.UserName, NameBox.Text);
 

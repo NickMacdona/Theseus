@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using Theseus.App.Services;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Reporting;
-using Theseus.Core.Stopping;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Domain;
+using Theseus.Model.Reporting;
+using Theseus.Model.Stopping;
 
 namespace Theseus.App.ViewModels;
 
@@ -33,37 +33,37 @@ public sealed class DayReportViewModel : ObservableObject
         _workstreams = workstreams;
         _isLive = isLive;
 
-        OpenCommand = new RelayCommand(_ =>
+        OpenCommand = new Command(_ =>
         {
             Build(DateOnly.FromDateTime(DateTime.Now));
             IsOpen = true;
         });
 
-        CloseCommand = new RelayCommand(_ => IsOpen = false);
-        RefreshCommand = new RelayCommand(_ => Build(_day));
-        YesterdayCommand = new RelayCommand(_ => Build(_day.AddDays(-1)));
-        TomorrowCommand = new RelayCommand(_ => Build(_day.AddDays(1)),
-            _ => _day < DateOnly.FromDateTime(DateTime.Now));
-        OpenFolderCommand = new RelayCommand(_ => Reveal(DayReportFile.Folder));
+        CloseCommand = new Command(_ => IsOpen = false);
+        RefreshCommand = new Command(_ => Build(_day));
+        YesterdayCommand = new Command(_ => Build(_day.AddDays(-1)));
+        TomorrowCommand = new Command(_ => Build(_day.AddDays(1)),
+            _ => _day < DateOnly.FromDateTime(DateTime.Now), this);
+        OpenFolderCommand = new Command(_ => Reveal(DayReportFile.Folder));
     }
 
     /// <summary>Builds today's report and shows it.</summary>
-    public RelayCommand OpenCommand { get; }
+    public Command OpenCommand { get; }
 
     /// <summary>Hides it.</summary>
-    public RelayCommand CloseCommand { get; }
+    public Command CloseCommand { get; }
 
     /// <summary>Builds the shown day again, for a day still in progress.</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand { get; }
 
     /// <summary>Looks at the day before.</summary>
-    public RelayCommand YesterdayCommand { get; }
+    public Command YesterdayCommand { get; }
 
     /// <summary>Looks at the day after, up to today.</summary>
-    public RelayCommand TomorrowCommand { get; }
+    public Command TomorrowCommand { get; }
 
     /// <summary>Opens the folder the reports are kept in.</summary>
-    public RelayCommand OpenFolderCommand { get; }
+    public Command OpenFolderCommand { get; }
 
     /// <summary>Whether the report is showing.</summary>
     public bool IsOpen
@@ -98,7 +98,7 @@ public sealed class DayReportViewModel : ObservableObject
     {
         _day = day;
 
-        var entries = DayReport.For(
+        IReadOnlyList<DayReportEntry> entries = DayReport.For(
             day, _runs.Read(), _workstreams(), HandedOverToday, _isLive, DateTimeOffset.Now);
 
         Markdown = DayReportMarkdown.For(day, entries);
@@ -113,7 +113,7 @@ public sealed class DayReportViewModel : ObservableObject
     /// </summary>
     private bool HandedOverToday(string key)
     {
-        var workstream = _workstreams().FirstOrDefault(candidate =>
+        Workstream? workstream = _workstreams().FirstOrDefault(candidate =>
             string.Equals(candidate.Key, key, StringComparison.OrdinalIgnoreCase));
 
         if (workstream is null || HandoffPath.For(workstream) is not { } path)

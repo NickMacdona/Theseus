@@ -2,7 +2,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Threading;
-using Theseus.Core.Running;
+using Theseus.Model.Running;
 
 namespace Theseus.App;
 
@@ -13,11 +13,15 @@ public partial class RunOutputWindow : Window
     private readonly DispatcherTimer _timer;
     private long _read;
 
+    /// <summary>The title of the card whose run it follows, so time at this window is attended time on that card (7.3).</summary>
+    public string CardTitle { get; private set; } = string.Empty;
+
     /// <summary>Opens the window on one run's log.</summary>
     public RunOutputWindow(string title, string log)
     {
         InitializeComponent();
         _log = log;
+        CardTitle = title;
         Title = $"Output: {title}";
         Intro.Text = $"What {title}'s headless run has written, newest at the end. It is followed while the run goes.";
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Follow(), Dispatcher);
@@ -31,7 +35,7 @@ public partial class RunOutputWindow : Window
 
         try
         {
-            using var stream = new FileStream(_log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using FileStream stream = new FileStream(_log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
             if (stream.Length <= _read)
             {
@@ -39,7 +43,7 @@ public partial class RunOutputWindow : Window
             }
 
             stream.Seek(_read, SeekOrigin.Begin);
-            using var reader = new StreamReader(stream, Encoding.UTF8);
+            using StreamReader reader = new StreamReader(stream, Encoding.UTF8);
             added = reader.ReadToEnd();
         }
         catch (IOException)
@@ -47,7 +51,7 @@ public partial class RunOutputWindow : Window
             return;
         }
 
-        var complete = added.LastIndexOf('\n');
+        int complete = added.LastIndexOf('\n');
 
         if (complete < 0)
         {
@@ -56,7 +60,7 @@ public partial class RunOutputWindow : Window
 
         _read += Encoding.UTF8.GetByteCount(added[..(complete + 1)]);
 
-        var lines = added[..complete].Split('\n').Select(RunOutputText.Render).OfType<string>().ToList();
+        List<string> lines = added[..complete].Split('\n').Select(RunOutputText.Render).OfType<string>().ToList();
 
         if (lines.Count == 0)
         {

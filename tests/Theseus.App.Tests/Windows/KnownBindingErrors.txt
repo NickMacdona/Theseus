@@ -1,0 +1,154 @@
+# Binding errors the window tests raised on 2026-12-01, when a binding error began to fail its test.
+# A test fails on any binding error not listed here. Take an entry off when its cause is put right; never add one:
+# fix the binding, or give the fake the property the real view model has.
+# 'missing | T.P': property P not found on an object of type T. Nearly all are test fakes lacking what the real
+# view model has. The last six are the application's own markup: the standup's link name bound to text that can
+# be null, and five ancestor lookups made while their element is out of the tree. Those five depend on timing, so a
+# test may raise them on one run and not the next.
+
+missing | FakeChains.AddLinkCommand
+missing | FakeChains.AllHiddenText
+missing | FakeChains.BadgeCount
+missing | FakeChains.BeginAddLinkCommand
+missing | FakeChains.ButtonText
+missing | FakeChains.CancelAddLinkCommand
+missing | FakeChains.Children
+missing | FakeChains.ClearFiltersCommand
+missing | FakeChains.ClearSearchCommand
+missing | FakeChains.FilterButtonText
+missing | FakeChains.FilterHelpText
+missing | FakeChains.FoldAllCommand
+missing | FakeChains.HasNoChains
+missing | FakeChains.HasNoLinks
+missing | FakeChains.HiddenSummary
+missing | FakeChains.Inputs
+missing | FakeChains.IsAddingLink
+missing | FakeChains.IsUrgent
+missing | FakeChains.Kind
+missing | FakeChains.Kinds
+missing | FakeChains.LinkRefusal
+missing | FakeChains.NeedsYou
+missing | FakeChains.NoMatchText
+missing | FakeChains.OpenCommand
+missing | FakeChains.Output
+missing | FakeChains.Outputs
+missing | FakeChains.Parents
+missing | FakeChains.Proposals
+missing | FakeChains.SearchText
+missing | FakeChains.ShownReady
+missing | FakeChains.Target
+missing | FakeChains.Targets
+missing | FakeChains.UnfoldAllCommand
+missing | FakePanel.Busy
+missing | FakePanel.ButtonText
+missing | FakePanel.CollapseAllCommand
+missing | FakePanel.DeadlocksFold
+missing | FakePanel.ExpandAllCommand
+missing | FakePanel.HasLongHold
+missing | FakePanel.IsUrgent
+missing | FakePanel.NeedsRuling
+missing | FakePanel.NeedsRulingFold
+missing | FakePanel.OpenCommand
+missing | FakePanel.Rows
+missing | FakePanel.Rulings
+missing | FakePanel.RulingsFold
+missing | FakePanel.StoppedDeadlocks
+missing | FakePanel.Summary
+missing | FakePanel.Unowned
+missing | FakePanel.UnownedFold
+missing | FakeSessions.FocusCommand
+missing | FakeShell.AbandonStopsCommand
+missing | FakeShell.AcceptSpecChoices
+missing | FakeShell.Account
+missing | FakeShell.ArchiveCardCommand
+missing | FakeShell.Arrange
+missing | FakeShell.BringProjectWindowForwardCommand
+missing | FakeShell.CiStatus
+missing | FakeShell.ClearSelectedMarksCommand
+missing | FakeShell.ClearSelectionCommand
+missing | FakeShell.CloseProjectCommand
+missing | FakeShell.CollapseInactiveCommand
+missing | FakeShell.ConfirmStopsCommand
+missing | FakeShell.ExpandAllCommand
+missing | FakeShell.FirstRun
+missing | FakeShell.FocusCardCommand
+missing | FakeShell.FocusLeadCommand
+missing | FakeShell.FocusLeadToolTip
+missing | FakeShell.FoldAllCommand
+missing | FakeShell.GoBackCommand
+missing | FakeShell.GoForwardCommand
+missing | FakeShell.HasHeldForInputs
+missing | FakeShell.HasOpenProjectChoices
+missing | FakeShell.HasSpecChoices
+missing | FakeShell.HasUnconfirmedStops
+missing | FakeShell.HeadlessCounts
+missing | FakeShell.HeldForInputsSummary
+missing | FakeShell.Help
+missing | FakeShell.IncludeArchivedCommand
+missing | FakeShell.Instructions
+missing | FakeShell.InvertSelectionCommand
+missing | FakeShell.KanbanShowsClosed
+missing | FakeShell.KanbanShowsClosedCommand
+missing | FakeShell.KanbanUnfoldAllCommand
+missing | FakeShell.MakeLanesEvenCommand
+missing | FakeShell.MarkSelectedBlockedCommand
+missing | FakeShell.MarkSelectedPausedCommand
+missing | FakeShell.NewInContextCommand
+missing | FakeShell.NewInContextToolTip
+missing | FakeShell.NewProjectCommand
+missing | FakeShell.NewWorkstream
+missing | FakeShell.NextMatchCommand
+missing | FakeShell.Notices
+missing | FakeShell.OpenAllProjectsCommand
+missing | FakeShell.OpenDataFolderCommand
+missing | FakeShell.OpenDutiesCommand
+missing | FakeShell.OpenLogsFolderCommand
+missing | FakeShell.OpenProjectChoices
+missing | FakeShell.OpenReleaseNotesCommand
+missing | FakeShell.OpenSpecChoices
+missing | FakeShell.PreviousMatchCommand
+missing | FakeShell.ProjectArchiveCommand
+missing | FakeShell.ProjectCloseCommand
+missing | FakeShell.ProjectFocusLeadCommand
+missing | FakeShell.ProjectFoldAllCommand
+missing | FakeShell.ProjectNewWorkstreamCommand
+missing | FakeShell.ProjectPropertiesCommand
+missing | FakeShell.ProjectStartCommand
+missing | FakeShell.ProjectStopCommand
+missing | FakeShell.ProjectUnfoldAllCommand
+missing | FakeShell.ProjectView
+missing | FakeShell.ProjectWindowTooltip
+missing | FakeShell.PropertiesCommand
+missing | FakeShell.PropertiesToolTip
+missing | FakeShell.Resources
+missing | FakeShell.RestoreSelectedCommand
+missing | FakeShell.SelectAllCommand
+missing | FakeShell.SelectLiveCommand
+missing | FakeShell.SelectionSummary
+missing | FakeShell.Settings
+missing | FakeShell.ShowCardLinksCommand
+missing | FakeShell.SkipWaitingCommand
+missing | FakeShell.SpawnFollowOnCommand
+missing | FakeShell.StartCardCommand
+missing | FakeShell.StartWithoutInputsCommand
+missing | FakeShell.StopCardCommand
+missing | FakeShell.ToggleViewGlyph
+missing | FakeShell.TrippedBreakersCommand
+missing | FakeShell.UnconfirmedStopsSummary
+missing | FakeShell.UnfoldGridCommand
+missing | FakeShell.Updates
+missing | FakeShell.Usage
+missing | FakeShell.VerifySelectedOffReason
+missing | FakeShell.VerifySelectedToolTip
+missing | FakeShell.VerifySelectedWithHoldoutsCommand
+missing | FakeShell.Version
+missing | FakeShell.VersionDescribed
+missing | LocksPaneContext.Chains
+missing | LocksPaneContext.Help
+missing | RecordingCommand.WhyNot
+invalid value | StandupRow.LinkText -> Name
+no source | MenuItem.HorizontalContentAlignment
+no source | MenuItem.VerticalContentAlignment
+no source | TextBox.(TextElement.Foreground)
+no source | KeyBinding.DataContext.Board.KeySelectCommand
+no source | KeyBinding.DataContext.Board.KeyToggleSelectCommand

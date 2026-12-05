@@ -7,8 +7,9 @@
 //
 // By role, from the session's environment, which its own commands cannot change (verifier-card, Nigel 2026-11-19):
 //   no role                    a tool naming the holdout is refused;
-//   THESEUS_ROLE=verifier      may read, search and list the holdout, and write only in its results folder; may not
-//                              write anywhere else, nor run a shell command naming the holdout;
+//   THESEUS_ROLE=verifier      may read, search and list the holdout, and write only in its results folder and in the
+//                              scratch worktree THESEUS_SCRATCH names, when that is inside Theseus's own scratch
+//                              folder; may not write anywhere else, nor run a shell command naming the holdout;
 //   THESEUS_HOLDOUT_AUTHOR=1   may do anything in the holdout; not write Theseus's files, the guard or its hook.
 //
 // For every role but author, no shell command runs with its working directory inside the holdout, and no file tool
@@ -41,6 +42,20 @@ function theseusFolder() {
     }
     const local = process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local');
     return path.join(local, 'Theseus');
+}
+
+// A checking session's scratch worktree, from its environment: honoured only inside Theseus's own scratch folder and
+// outside every holdout, so the variable cannot open the branch under test, a holdout or Theseus's own files.
+function inScratch(target, holdouts) {
+    const scratch = process.env.THESEUS_SCRATCH;
+    if (!scratch) {
+        return false;
+    }
+    const root = path.win32.join(theseusFolder(), 'scratch');
+    const folder = path.win32.resolve(scratch);
+    return under(folder, root) && normalise(folder) !== normalise(root)
+        && !holdouts.some(holdout => holdout && (under(folder, holdout) || under(holdout, folder)))
+        && under(target, folder);
 }
 
 function settingsPath() {
@@ -398,9 +413,12 @@ process.stdin.on('end', () => {
 
     if (WRITING.has(tool)) {
         const target = input.file_path || input.notebook_path || '';
+        if (target && inScratch(resolve(target, cwd), folders)) {
+            process.exit(0);
+        }
         if (!target || !inResults(resolve(target, cwd))) {
-            deny('A verifier writes only its report, in the holdout\'s results folder. It changes no scenario and '
-                + 'nothing in the code it checks.');
+            deny('A verifier writes only its report, in the holdout\'s results folder, and in its scratch worktree. It '
+                + 'changes no scenario and nothing in the code it checks.');
         }
         process.exit(0);
     }

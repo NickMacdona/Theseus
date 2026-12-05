@@ -1,17 +1,19 @@
 using System.Collections.ObjectModel;
-using Theseus.Core.Abstractions;
-using Theseus.Core.Domain;
-using Theseus.Core.Finding;
-using Theseus.Core.Settings;
-using Theseus.Core.Stopping;
+using Theseus.Model.Abstractions;
+using Theseus.Model.Board;
+using Theseus.Model.Domain;
+using Theseus.Model.Projects.UseCases;
+using Theseus.Model.Settings;
+using Theseus.Model.Stopping;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>The board: lanes of cards, rebuilt from the plans on disk.</summary>
 public sealed class BoardViewModel : ObservableObject
 {
-    private readonly IPlanStore _plans;
-    private readonly IBoardStore _board;
+    private readonly ISessionPlanFiles _plans;
+    private readonly IBoardRepository _board;
+    private readonly CardDocument _documents = new();
     private readonly ISettingsStore _settings;
     private string _status = string.Empty;
     private WorkstreamCardViewModel? _selectedCard;
@@ -19,7 +21,7 @@ public sealed class BoardViewModel : ObservableObject
     private BoardShows _shows;
     private bool _activeOnly;
     private string _activeOnlyNote = string.Empty;
-    private RelayCommand? _toggleActiveOnly;
+    private Command? _toggleActiveOnly;
     private BoardColumnsBy _columnsBy;
     private BoardRowsBy _rowsBy;
     private List<WorkstreamCardViewModel> _all = [];
@@ -32,7 +34,7 @@ public sealed class BoardViewModel : ObservableObject
     private IBoardCard? _current;
 
     /// <summary>Creates the board over its stores.</summary>
-    public BoardViewModel(IPlanStore plans, IBoardStore board, ISettingsStore settings)
+    public BoardViewModel(ISessionPlanFiles plans, IBoardRepository board, ISettingsStore settings)
     {
         _plans = plans;
         _board = board;
@@ -48,7 +50,7 @@ public sealed class BoardViewModel : ObservableObject
         SyncConfigured(ConfiguredLanes(), ConfiguredAreas());
         Place();
 
-        RefreshCommand = new RelayCommand(_ => Refresh());
+        RefreshCommand = new Command(_ => Refresh());
     }
 
     /// <summary>The search box and tag filter (card-search-and-tags): applied on every placing of the cards.</summary>
@@ -74,8 +76,8 @@ public sealed class BoardViewModel : ObservableObject
             return null;
         }
 
-        var current = CurrentMatch is { } item ? IndexOf(item) : -1;
-        var next = MatchCursor.Step(_matches.Count, current, forward);
+        int current = CurrentMatch is { } item ? IndexOf(item) : -1;
+        int next = MatchCursor.Step(_matches.Count, current, forward);
 
         if (next < 0)
         {
@@ -95,7 +97,7 @@ public sealed class BoardViewModel : ObservableObject
 
     private int IndexOf(IBoardCard item)
     {
-        for (var index = 0; index < _matches.Count; index++)
+        for (int index = 0; index < _matches.Count; index++)
         {
             if (ReferenceEquals(_matches[index], item))
             {
@@ -111,6 +113,12 @@ public sealed class BoardViewModel : ObservableObject
     /// card would. The board shows the archive in place of what is being worked on, as View › Archive always has.
     /// </summary>
     public void IncludeArchived() => ShowArchived = true;
+
+    /// <summary>
+    /// The archived workstreams the board holds back while it does not show them, so a card archived from the board is
+    /// still seen as archived (7.3: a piece whose card is archived before it finishes is recorded as abandoned).
+    /// </summary>
+    public IReadOnlyList<Workstream> ArchivedWorkstreams => _archived;
 
     private void OnSearchChanged()
     {
@@ -128,7 +136,7 @@ public sealed class BoardViewModel : ObservableObject
     /// </summary>
     private void Evaluate()
     {
-        var filter = Search.Filter;
+        CardFilter filter = Search.Filter;
 
         if (!filter.IsOn)
         {
@@ -137,9 +145,9 @@ public sealed class BoardViewModel : ObservableObject
             return;
         }
 
-        var matching = new HashSet<IBoardCard>(_all.Where(card => filter.Admits(card.Searchable)));
+        HashSet<IBoardCard> matching = new HashSet<IBoardCard>(_all.Where(card => filter.Admits(card.Searchable)));
 
-        foreach (var project in _projects)
+        foreach (ProjectCardViewModel project in _projects)
         {
             if (filter.Admits(SearchableOf(project)) || KeysIn(project).Any(key => Card(key) is { } member && matching.Contains(member)))
             {
@@ -153,7 +161,7 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>
     /// The cards a project holds for the search: those its pieces name, and any card the project claims, such as a verifier
     /// of one of them, which leaves the grid with them (project-view-usability item 4: "Verify: Theseus" found 0 of 69), or
-    /// its scenario writer (Nigel, 2026-11-26: "nothing shows when I search for write holdout").
+    /// its scenario writer.
     /// </summary>
     private IEnumerable<string> KeysIn(ProjectCardViewModel project) =>
         project.MemberKeys.Concat(_all
@@ -170,50 +178,50 @@ public sealed class BoardViewModel : ObservableObject
     /// </summary>
     private void ShowSearch()
     {
-        var filter = Search.Filter;
-        var on = filter.IsOn;
-        var words = on ? filter.Query.Words : [];
+        CardFilter filter = Search.Filter;
+        bool on = filter.IsOn;
+        IReadOnlyList<string> words = on ? filter.Query.Words : [];
 
-        foreach (var card in _all)
+        foreach (WorkstreamCardViewModel card in _all)
         {
             // Only a match is highlighted: a dimmed card can hold a word yet fail the tags (item 3).
-            var matched = on && _matching.Contains(card);
+            bool matched = on && _matching.Contains(card);
             card.ShowSearch(on && !matched, matched ? CardSearch.Highlights(card.Title, words) : []);
         }
 
-        foreach (var project in _projects)
+        foreach (ProjectCardViewModel project in _projects)
         {
-            var inside = on
+            List<string> inside = on
                 ? KeysIn(project).Where(key => Card(key) is { } member && _matching.Contains(member)).ToList()
                 : [];
-            var projectMatched = on && _matching.Contains(project);
+            bool projectMatched = on && _matching.Contains(project);
             project.ShowSearch(on && !projectMatched, projectMatched ? CardSearch.Highlights(project.Title, words) : [], inside);
         }
 
-        var colours = _settings.Read().TagColours;
+        IReadOnlyDictionary<string, string> colours = _settings.Read().TagColours;
         string ColourOf(string tag) => colours.GetValueOrDefault(tag) ?? TagPalette.Colours[0];
         IReadOnlyList<TagChipViewModel> Chips(IReadOnlyList<string> tags) =>
             [.. TagDisplay.Visible(tags).Select(tag => new TagChipViewModel(tag, ColourOf(tag), Search.FilterByTagCommand))];
 
-        foreach (var card in _all)
+        foreach (WorkstreamCardViewModel card in _all)
         {
             card.ShowTags(Chips(card.Tags), TagDisplay.More(card.Tags), TagDisplay.Rest(card.Tags));
         }
 
-        foreach (var project in _projects)
+        foreach (ProjectCardViewModel project in _projects)
         {
             project.ShowTags(Chips(project.Tags), TagDisplay.More(project.Tags), TagDisplay.Rest(project.Tags));
         }
 
-        var matches = new List<IBoardCard>();
+        List<IBoardCard> matches = new List<IBoardCard>();
 
-        foreach (var row in Rows)
+        foreach (BoardRowViewModel row in Rows)
         {
-            var inRow = new List<IBoardCard>();
+            List<IBoardCard> inRow = new List<IBoardCard>();
 
-            foreach (var cell in row.Cells)
+            foreach (ColumnViewModel cell in row.Cells)
             {
-                var inCell = on
+                List<IBoardCard> inCell = on
                     ? cell.Projects.Cast<IBoardCard>().Concat(cell.Cards).Where(_matching.Contains).ToList()
                     : [];
                 cell.MatchCount = inCell.Count;
@@ -226,16 +234,16 @@ public sealed class BoardViewModel : ObservableObject
 
         _matches = matches;
 
-        var cardsOnGrid = _all.Where(card => KeepOutOfGrid?.Invoke(card) != true).Cast<IBoardCard>().ToList();
+        List<IBoardCard> cardsOnGrid = _all.Where(card => KeepOutOfGrid?.Invoke(card) != true).Cast<IBoardCard>().ToList();
         IReadOnlyList<IBoardCard> projects = [.. _projects.Where(project => project.IsPutAway == ShowArchived)];
-        var hiddenKind = Kept(BoardShows.Projects) ? cardsOnGrid : Kept(BoardShows.Workstreams) ? [.. projects] : [];
-        var shownKinds = cardsOnGrid.Concat(projects).Except(hiddenKind).ToList();
-        var onBoard = shownKinds.Where(item => !HiddenByActiveOnly(item)).ToList();
-        var onScreen = onBoard.Count(item => !HiddenBySearch(item));
+        List<IBoardCard> hiddenKind = Kept(BoardShows.Projects) ? cardsOnGrid : Kept(BoardShows.Workstreams) ? [.. projects] : [];
+        List<IBoardCard> shownKinds = cardsOnGrid.Concat(projects).Except(hiddenKind).ToList();
+        List<IBoardCard> onBoard = shownKinds.Where(item => !HiddenByActiveOnly(item)).ToList();
+        int onScreen = onBoard.Count(item => !HiddenBySearch(item));
         Search.HiddenByShows = on ? hiddenKind.Count(_matching.Contains) : 0;
         Search.HiddenByActiveOnly = on ? shownKinds.Except(onBoard).Count(_matching.Contains) : 0;
         ActiveOnlyNote = _activeOnly && !ShowArchived ? $"Showing {onScreen} of {shownKinds.Count} cards · active only" : string.Empty;
-        var archivedWouldMatch = on && !ShowArchived && _archived.Any(workstream => filter.Admits(new SearchableCard(
+        bool archivedWouldMatch = on && !ShowArchived && _archived.Any(workstream => filter.Admits(new SearchableCard(
             workstream.Key, workstream.Title, workstream.Project ?? string.Empty, workstream.Area ?? string.Empty,
             workstream.JiraKeys, workstream.Tags, [], [])));
         Search.Counted(on ? onBoard.Count(_matching.Contains) : 0, onBoard.Count, archivedWouldMatch);
@@ -283,7 +291,7 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Ticks or unticks everything shown.</summary>
     public void ChooseShown(bool chosen)
     {
-        foreach (var item in ShownItems)
+        foreach (IBoardCard item in ShownItems)
         {
             item.IsSelected = chosen;
         }
@@ -292,7 +300,7 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Turns over every tick on what is shown.</summary>
     public void InvertShown()
     {
-        foreach (var item in ShownItems)
+        foreach (IBoardCard item in ShownItems)
         {
             item.IsSelected = !item.IsSelected;
         }
@@ -304,7 +312,7 @@ public sealed class BoardViewModel : ObservableObject
     /// </summary>
     public void SelectLiveShown()
     {
-        foreach (var item in ShownItems)
+        foreach (IBoardCard item in ShownItems)
         {
             item.IsSelected = item.IsLive;
         }
@@ -316,9 +324,9 @@ public sealed class BoardViewModel : ObservableObject
     /// </summary>
     public void DeselectUnshown()
     {
-        var shown = ShownItems.ToHashSet();
+        HashSet<IBoardCard> shown = ShownItems.ToHashSet();
 
-        foreach (var item in AllItems.Where(item => item.IsSelected && !shown.Contains(item)).ToList())
+        foreach (IBoardCard? item in AllItems.Where(item => item.IsSelected && !shown.Contains(item)).ToList())
         {
             item.IsSelected = false;
         }
@@ -341,9 +349,9 @@ public sealed class BoardViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(projects);
 
-        var folded = _settings.Read().CollapsedProjects;
+        IReadOnlyList<string> folded = _settings.Read().CollapsedProjects;
 
-        foreach (var project in projects)
+        foreach (ProjectCardViewModel project in projects)
         {
             project.Tags = Tags.OfProject(project.Name);
             project.IsCollapsed = folded.Contains(project.Name, StringComparer.OrdinalIgnoreCase);
@@ -365,19 +373,19 @@ public sealed class BoardViewModel : ObservableObject
             return null;
         }
 
-        var settings = _settings.Read();
-        var kept = settings.ProjectCardPlaces.FirstOrDefault(entry => string.Equals(entry.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
-        var shownIn = Cells.FirstOrDefault(cell => cell.Projects.Contains(moved));
-        var notice = DerivedAxisNotice(
+        TheseusSettings settings = _settings.Read();
+        ProjectCardPlace? kept = settings.ProjectCardPlaces.FirstOrDefault(entry => string.Equals(entry.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
+        ColumnViewModel? shownIn = Cells.FirstOrDefault(cell => cell.Projects.Contains(moved));
+        string? notice = DerivedAxisNotice(
             !CanMoveColumns && shownIn is not null && !string.Equals(shownIn.Column, column, StringComparison.Ordinal),
-            !CanMoveRows && shownIn is not null && !BoardAreas.Same(shownIn.Area, area));
-        var place = new ProjectCardPlace(
+            !CanMoveRows && shownIn is not null && !BoardAxis.Areas.Same(shownIn.Area, area));
+        ProjectCardPlace place = new ProjectCardPlace(
             CanMoveColumns ? column : kept?.Column ?? string.Empty,
             CanMoveRows ? area : kept?.Area ?? string.Empty);
 
         if (place != kept)
         {
-            var places = new Dictionary<string, ProjectCardPlace>(settings.ProjectCardPlaces, StringComparer.OrdinalIgnoreCase)
+            Dictionary<string, ProjectCardPlace> places = new Dictionary<string, ProjectCardPlace>(settings.ProjectCardPlaces, StringComparer.OrdinalIgnoreCase)
             {
                 [name] = place,
             };
@@ -397,7 +405,7 @@ public sealed class BoardViewModel : ObservableObject
     public event EventHandler? LanesChanged;
 
     /// <summary>Re-reads the plans and rebuilds every column.</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand { get; }
 
     /// <summary>What the strip under the title bar says.</summary>
     public string Status
@@ -497,9 +505,9 @@ public sealed class BoardViewModel : ObservableObject
     /// </summary>
     public IReadOnlyList<Workstream> AllWorkstreams()
     {
-        var plans = new Dictionary<string, SessionPlan>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, SessionPlan> plans = new Dictionary<string, SessionPlan>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var key in _plans.Keys())
+        foreach (string key in _plans.Keys())
         {
             if (_plans.TryRead(key) is { } plan)
             {
@@ -510,13 +518,28 @@ public sealed class BoardViewModel : ObservableObject
         return WorkstreamAssembler.Assemble(plans, _board.Read());
     }
 
-    /// <summary>Reads the plans and sidecars and rebuilds the board from them.</summary>
-    public void Refresh()
-    {
-        var plans = new Dictionary<string, SessionPlan>(StringComparer.OrdinalIgnoreCase);
-        var unreadable = 0;
+    /// <summary>Every workstream, archived or not, from the plans as last read for the board, or read now if they never were.</summary>
+    public IReadOnlyList<Workstream> AllWorkstreamsAsRead() =>
+        LastPlans is { } plans ? WorkstreamAssembler.Assemble(plans.Plans, _board.Read()) : AllWorkstreams();
 
-        foreach (var key in _plans.Keys())
+    /// <summary>Reads the plans and sidecars and rebuilds the board from them.</summary>
+    public void Refresh() => Apply(ReadPlans());
+
+    /// <summary>The reading of the plans, which runs on any thread and gives their apply, which runs here.</summary>
+    public Func<Action> Reading() => () =>
+    {
+        PlanReading plans = ReadPlans();
+
+        return () => Apply(plans);
+    };
+
+    /// <summary>Reads every plan file; touches nothing on screen, so runs on any thread.</summary>
+    public PlanReading ReadPlans()
+    {
+        Dictionary<string, SessionPlan> plans = new Dictionary<string, SessionPlan>(StringComparer.OrdinalIgnoreCase);
+        int unreadable = 0;
+
+        foreach (string key in _plans.Keys())
         {
             if (_plans.TryRead(key) is { } plan)
             {
@@ -528,12 +551,25 @@ public sealed class BoardViewModel : ObservableObject
             }
         }
 
-        var assembled = WorkstreamAssembler.Assemble(plans, _board.Read());
-        var workstreams = assembled.Where(workstream => workstream.IsArchived == ShowArchived).ToList();
+        return new PlanReading(plans, unreadable);
+    }
+
+    /// <summary>The plans as last read for the board.</summary>
+    public PlanReading? LastPlans { get; private set; }
+
+    /// <summary>Rebuilds the board from a reading of the plans and the sidecars.</summary>
+    public void Apply(PlanReading reading)
+    {
+        ArgumentNullException.ThrowIfNull(reading);
+
+        LastPlans = reading;
+        int unreadable = reading.Unreadable;
+        IReadOnlyList<Workstream> assembled = WorkstreamAssembler.Assemble(reading.Plans, _board.Read());
+        List<Workstream> workstreams = assembled.Where(workstream => workstream.IsArchived == ShowArchived).ToList();
         _archived = ShowArchived ? [] : [.. assembled.Where(workstream => workstream.IsArchived)];
 
-        var lanes = ConfiguredLanes();
-        var areas = ConfiguredAreas();
+        IReadOnlyList<string> lanes = ConfiguredLanes();
+        IReadOnlyList<string> areas = ConfiguredAreas();
         SyncConfigured(lanes, areas);
 
         // The cards already on the board are kept and brought up to date, not thrown away and made
@@ -542,25 +578,25 @@ public sealed class BoardViewModel : ObservableObject
         // the machine, waiting while it does. On 2026-09-15 a dump of the frozen board had the UI
         // thread stuck in exactly that report. Keeping the objects also keeps what the user set on
         // them - ticks, folds - without having to carry it across by key.
-        var existing = new Dictionary<string, WorkstreamCardViewModel>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, WorkstreamCardViewModel> existing = new Dictionary<string, WorkstreamCardViewModel>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var card in _all)
+        foreach (WorkstreamCardViewModel card in _all)
         {
             existing.TryAdd(card.Key, card);
         }
 
         IReadOnlyList<string>? folded = null;
-        var next = new List<WorkstreamCardViewModel>();
+        List<WorkstreamCardViewModel> next = new List<WorkstreamCardViewModel>();
 
-        foreach (var workstream in workstreams)
+        foreach (Workstream? workstream in workstreams)
         {
-            var placed = workstream with
+            Workstream placed = workstream with
             {
-                Column = BoardLanes.Resolve(workstream.Column, lanes),
-                Area = BoardAreas.Resolve(workstream.Area, areas),
+                Column = BoardAxis.Stages.Resolve(workstream.Column, lanes),
+                Area = BoardAxis.Areas.Resolve(workstream.Area, areas),
             };
 
-            if (existing.TryGetValue(workstream.Key, out var card))
+            if (existing.TryGetValue(workstream.Key, out WorkstreamCardViewModel? card))
             {
                 card.Workstream = placed;
             }
@@ -593,21 +629,21 @@ public sealed class BoardViewModel : ObservableObject
 
     private void Place()
     {
-        var (columns, rows) = ViewAxes();
+        (IReadOnlyList<string>? columns, IReadOnlyList<string>? rows) = ViewAxes();
         SyncGrid(columns, rows);
         Evaluate();
 
-        var wanted = Cells.ToDictionary(cell => cell, _ => new List<WorkstreamCardViewModel>());
-        var byPlace = Cells.ToDictionary(cell => (cell.Column, cell.Area));
+        Dictionary<ColumnViewModel, List<WorkstreamCardViewModel>> wanted = Cells.ToDictionary(cell => cell, _ => new List<WorkstreamCardViewModel>());
+        Dictionary<(string Column, string Area), ColumnViewModel> byPlace = Cells.ToDictionary(cell => (cell.Column, cell.Area));
 
-        foreach (var card in _all)
+        foreach (WorkstreamCardViewModel card in _all)
         {
             if (KeepOutOfGrid?.Invoke(card) == true || HiddenBySearch(card) || Kept(BoardShows.Projects) || HiddenByActiveOnly(card))
             {
                 continue;
             }
 
-            if (byPlace.TryGetValue((ColumnOf(card), RowOf(card)), out var cell))
+            if (byPlace.TryGetValue((ColumnOf(card), RowOf(card)), out ColumnViewModel? cell))
             {
                 wanted[cell].Add(card);
             }
@@ -617,9 +653,9 @@ public sealed class BoardViewModel : ObservableObject
 
         // Everything leaving a cell goes before anything arrives, so a card moving between cells is
         // never in two at once.
-        foreach (var cell in Cells)
+        foreach (ColumnViewModel cell in Cells)
         {
-            for (var index = cell.Cards.Count - 1; index >= 0; index--)
+            for (int index = cell.Cards.Count - 1; index >= 0; index--)
             {
                 if (!wanted[cell].Contains(cell.Cards[index]))
                 {
@@ -628,13 +664,13 @@ public sealed class BoardViewModel : ObservableObject
             }
         }
 
-        foreach (var cell in Cells)
+        foreach (ColumnViewModel cell in Cells)
         {
-            var order = wanted[cell];
+            List<WorkstreamCardViewModel> order = wanted[cell];
 
-            for (var index = 0; index < order.Count; index++)
+            for (int index = 0; index < order.Count; index++)
             {
-                var current = cell.Cards.IndexOf(order[index]);
+                int current = cell.Cards.IndexOf(order[index]);
 
                 if (current == index)
                 {
@@ -657,7 +693,7 @@ public sealed class BoardViewModel : ObservableObject
             SelectedCard = null;
         }
 
-        foreach (var row in Rows)
+        foreach (BoardRowViewModel row in Rows)
         {
             row.RaiseCounts();
         }
@@ -691,18 +727,18 @@ public sealed class BoardViewModel : ObservableObject
         }
 
         // Read once: Place runs on every refresh, and only a drag here changes the places.
-        var places = _projectPlaces ??= _settings.Read().ProjectCardPlaces;
-        var first = Cells.FirstOrDefault();
+        IReadOnlyDictionary<string, ProjectCardPlace> places = _projectPlaces ??= _settings.Read().ProjectCardPlaces;
+        ColumnViewModel? first = Cells.FirstOrDefault();
 
-        foreach (var cell in Cells)
+        foreach (ColumnViewModel cell in Cells)
         {
-            var wanted = _projects
+            List<ProjectCardViewModel> wanted = _projects
                 .Where(project => project.IsPutAway == ShowArchived && !HiddenBySearch(project) && !Kept(BoardShows.Workstreams) && !HiddenByActiveOnly(project))
                 .Where(project =>
                 {
-                    var place = places.FirstOrDefault(entry => string.Equals(entry.Key, project.Name, StringComparison.OrdinalIgnoreCase)).Value;
-                    var column = CanMoveColumns ? place?.Column : project.StateColumn;
-                    var row = RowsBy switch
+                    ProjectCardPlace? place = places.FirstOrDefault(entry => string.Equals(entry.Key, project.Name, StringComparison.OrdinalIgnoreCase)).Value;
+                    string? column = CanMoveColumns ? place?.Column : project.StateColumn;
+                    string? row = RowsBy switch
                     {
                         BoardRowsBy.Area => place?.Area,
                         BoardRowsBy.Project or BoardRowsBy.Chain => project.FirstCardKey is { } key && Card(key) is { } firstCard
@@ -711,7 +747,7 @@ public sealed class BoardViewModel : ObservableObject
                         _ => null,
                     };
                     bool InColumn(ColumnViewModel candidate) => string.IsNullOrEmpty(column) || candidate.Column == column;
-                    var target = Cells.FirstOrDefault(candidate => InColumn(candidate) && (string.IsNullOrEmpty(row) || BoardAreas.Same(candidate.Area, row)))
+                    ColumnViewModel? target = Cells.FirstOrDefault(candidate => InColumn(candidate) && (string.IsNullOrEmpty(row) || BoardAxis.Areas.Same(candidate.Area, row)))
                                  ?? Cells.FirstOrDefault(InColumn)
                                  ?? first;
 
@@ -723,7 +759,7 @@ public sealed class BoardViewModel : ObservableObject
             {
                 cell.Projects.Clear();
 
-                foreach (var project in wanted)
+                foreach (ProjectCardViewModel? project in wanted)
                 {
                     cell.Projects.Add(project);
                 }
@@ -768,10 +804,10 @@ public sealed class BoardViewModel : ObservableObject
     }
 
     /// <summary>The configured stages, cleaned up.</summary>
-    private IReadOnlyList<string> ConfiguredLanes() => BoardLanes.Sanitise(_settings.Read().Lanes);
+    private IReadOnlyList<string> ConfiguredLanes() => BoardAxis.Stages.Sanitise(_settings.Read().Lanes);
 
     /// <summary>The configured areas, cleaned up.</summary>
-    private IReadOnlyList<string> ConfiguredAreas() => BoardAreas.Sanitise(_settings.Read().Areas);
+    private IReadOnlyList<string> ConfiguredAreas() => BoardAxis.Areas.Sanitise(_settings.Read().Areas);
 
     private void SyncConfigured(IReadOnlyList<string> lanes, IReadOnlyList<string> areas)
     {
@@ -790,7 +826,7 @@ public sealed class BoardViewModel : ObservableObject
     {
         target.Clear();
 
-        foreach (var value in values)
+        foreach (string value in values)
         {
             target.Add(value);
         }
@@ -803,7 +839,7 @@ public sealed class BoardViewModel : ObservableObject
     /// </summary>
     private void SyncGrid(IReadOnlyList<string> columns, IReadOnlyList<string> rows)
     {
-        var same = StageHeaders.Select(header => header.Stage).SequenceEqual(columns, StringComparer.Ordinal)
+        bool same = StageHeaders.Select(header => header.Stage).SequenceEqual(columns, StringComparer.Ordinal)
                    && Rows.Select(row => row.Area).SequenceEqual(rows, StringComparer.Ordinal);
 
         if (!same)
@@ -815,23 +851,23 @@ public sealed class BoardViewModel : ObservableObject
 
     private void Rebuild(IReadOnlyList<string> columns, IReadOnlyList<string> rows)
     {
-        var foldedRows = FoldedRows();
-        var foldedColumns = FoldedColumns();
-        var weights = _settings.Read().ColumnWeights;
-        var heights = _settings.Read().RowHeights;
+        IReadOnlyList<string> foldedRows = FoldedRows();
+        IReadOnlyList<string> foldedColumns = FoldedColumns();
+        IReadOnlyDictionary<string, double> weights = _settings.Read().ColumnWeights;
+        IReadOnlyDictionary<string, double> heights = _settings.Read().RowHeights;
 
         StageHeaders.Clear();
         Rows.Clear();
 
-        foreach (var name in rows)
+        foreach (string name in rows)
         {
-            var row = new BoardRowViewModel(name)
+            BoardRowViewModel row = new BoardRowViewModel(name)
             {
-                IsCollapsed = foldedRows.Any(folded => BoardAreas.Same(name, folded)),
-                Height = heights.TryGetValue(RowSizeKey(name), out var height) ? height : double.NaN,
+                IsCollapsed = foldedRows.Any(folded => BoardAxis.Areas.Same(name, folded)),
+                Height = heights.TryGetValue(RowSizeKey(name), out double height) ? height : double.NaN,
             };
 
-            foreach (var column in columns)
+            foreach (string column in columns)
             {
                 row.Cells.Add(new ColumnViewModel(column, name));
             }
@@ -839,15 +875,15 @@ public sealed class BoardViewModel : ObservableObject
             Rows.Add(row);
         }
 
-        foreach (var column in columns)
+        foreach (string column in columns)
         {
-            var header = new StageHeaderViewModel(column, [.. Rows.Select(row => row.Cells.First(cell => cell.Column == column))])
+            StageHeaderViewModel header = new StageHeaderViewModel(column, [.. Rows.Select(row => row.Cells.First(cell => cell.Column == column))])
             {
                 IsCollapsed = foldedColumns.Contains(column, StringComparer.OrdinalIgnoreCase),
-                Weight = weights.TryGetValue(ColumnSizeKey(column), out var weight) ? weight : 1,
+                Weight = weights.TryGetValue(ColumnSizeKey(column), out double weight) ? weight : 1,
             };
 
-            header.ToggleCommand = new RelayCommand(_ => ToggleStage(header));
+            header.ToggleCommand = new Command(_ => ToggleStage(header));
             StageHeaders.Add(header);
         }
     }
@@ -860,8 +896,8 @@ public sealed class BoardViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(left);
 
-        var index = StageHeaders.IndexOf(left);
-        var right = StageHeaders.Skip(index + 1).FirstOrDefault(header => !header.IsCollapsed);
+        int index = StageHeaders.IndexOf(left);
+        StageHeaderViewModel? right = StageHeaders.Skip(index + 1).FirstOrDefault(header => !header.IsCollapsed);
 
         if (index < 0 || right is null || left.IsCollapsed)
         {
@@ -869,7 +905,7 @@ public sealed class BoardViewModel : ObservableObject
         }
 
         const double least = 0.2;
-        var moved = Math.Clamp(shareMoved, least - left.Weight, right.Weight - least);
+        double moved = Math.Clamp(shareMoved, least - left.Weight, right.Weight - least);
 
         left.Weight += moved;
         right.Weight -= moved;
@@ -881,7 +917,7 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Sets every column back to the even share.</summary>
     public void ResetColumnWidths()
     {
-        foreach (var header in StageHeaders)
+        foreach (StageHeaderViewModel header in StageHeaders)
         {
             header.Weight = 1;
         }
@@ -912,11 +948,11 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Writes down this view's column widths and row heights, after a drag ends.</summary>
     public void RememberSizes()
     {
-        var settings = _settings.Read();
-        var weights = new Dictionary<string, double>(settings.ColumnWeights);
-        var heights = new Dictionary<string, double>(settings.RowHeights);
+        TheseusSettings settings = _settings.Read();
+        Dictionary<string, double> weights = new Dictionary<string, double>(settings.ColumnWeights);
+        Dictionary<string, double> heights = new Dictionary<string, double>(settings.RowHeights);
 
-        foreach (var header in StageHeaders)
+        foreach (StageHeaderViewModel header in StageHeaders)
         {
             if (Math.Abs(header.Weight - 1) < 0.001)
             {
@@ -928,7 +964,7 @@ public sealed class BoardViewModel : ObservableObject
             }
         }
 
-        foreach (var row in Rows)
+        foreach (BoardRowViewModel row in Rows)
         {
             if (double.IsNaN(row.Height))
             {
@@ -962,10 +998,10 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Writes down what is folded in this view, in the setting that view keeps it in.</summary>
     private void RememberGridFolds()
     {
-        var rows = (IReadOnlyList<string>)[.. Rows.Where(row => row.IsCollapsed).Select(row => row.Area)];
-        var columns = (IReadOnlyList<string>)[.. StageHeaders.Where(header => header.IsCollapsed).Select(header => header.Stage)];
-        var settings = _settings.Read();
-        var views = new Dictionary<string, IReadOnlyList<string>>(settings.ViewFolds);
+        IReadOnlyList<string> rows = (IReadOnlyList<string>)[.. Rows.Where(row => row.IsCollapsed).Select(row => row.Area)];
+        IReadOnlyList<string> columns = (IReadOnlyList<string>)[.. StageHeaders.Where(header => header.IsCollapsed).Select(header => header.Stage)];
+        TheseusSettings settings = _settings.Read();
+        Dictionary<string, IReadOnlyList<string>> views = new Dictionary<string, IReadOnlyList<string>>(settings.ViewFolds);
 
         if (RowsBy != BoardRowsBy.Area)
         {
@@ -997,12 +1033,12 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Opens every folded row and column in this view, and remembers that nothing is folded.</summary>
     public void UnfoldGrid()
     {
-        foreach (var row in Rows)
+        foreach (BoardRowViewModel row in Rows)
         {
             row.IsCollapsed = false;
         }
 
-        foreach (var header in StageHeaders)
+        foreach (StageHeaderViewModel header in StageHeaders)
         {
             header.IsCollapsed = false;
         }
@@ -1059,12 +1095,12 @@ public sealed class BoardViewModel : ObservableObject
 
     private void SetFolds(Func<IBoardCard, bool> folded)
     {
-        foreach (var card in Cards)
+        foreach (WorkstreamCardViewModel card in Cards)
         {
             card.IsCollapsed = folded(card);
         }
 
-        foreach (var project in _projects)
+        foreach (ProjectCardViewModel project in _projects)
         {
             project.IsCollapsed = folded(project);
         }
@@ -1089,8 +1125,8 @@ public sealed class BoardViewModel : ObservableObject
     /// </summary>
     public void RememberFolds()
     {
-        var shown = Cards.Select(card => card.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var settings = _settings.Read();
+        HashSet<string> shown = Cards.Select(card => card.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        TheseusSettings settings = _settings.Read();
 
         _settings.Write(settings with
         {
@@ -1121,8 +1157,8 @@ public sealed class BoardViewModel : ObservableObject
 
         card.Workstream = card.Workstream with
         {
-            Column = BoardLanes.Resolve(stage ?? string.Empty, [.. Stages]),
-            Area = BoardAreas.Resolve(area ?? string.Empty, [.. Areas]),
+            Column = BoardAxis.Stages.Resolve(stage ?? string.Empty, [.. Stages]),
+            Area = BoardAxis.Areas.Resolve(area ?? string.Empty, [.. Areas]),
         };
 
         Persist(card);
@@ -1156,38 +1192,38 @@ public sealed class BoardViewModel : ObservableObject
     /// </param>
     public string? Move(string key, string destination, string? area = null, int? index = null)
     {
-        var card = Card(key);
+        WorkstreamCardViewModel? card = Card(key);
 
         if (card is null || !CanDrag)
         {
             return null;
         }
 
-        var notice = DerivedAxisNotice(
+        string? notice = DerivedAxisNotice(
             !CanMoveColumns && !string.Equals(destination, ColumnOf(card), StringComparison.Ordinal),
             !CanMoveRows && area is not null && !string.Equals(area, RowOf(card), StringComparison.Ordinal));
-        var column = CanMoveColumns ? destination : card.Column;
-        var newArea = CanMoveRows && area is not null ? area : card.Area;
-        var targetColumn = CanMoveColumns ? destination : ColumnOf(card);
-        var targetRow = CanMoveRows ? newArea : RowOf(card);
-        var cell = Cells.FirstOrDefault(candidate =>
-            candidate.Column == targetColumn && BoardAreas.Same(candidate.Area, targetRow));
-        var placeChanged = !string.Equals(column, card.Column, StringComparison.Ordinal) || !BoardAreas.Same(newArea, card.Area);
+        string column = CanMoveColumns ? destination : card.Column;
+        string newArea = CanMoveRows && area is not null ? area : card.Area;
+        string targetColumn = CanMoveColumns ? destination : ColumnOf(card);
+        string targetRow = CanMoveRows ? newArea : RowOf(card);
+        ColumnViewModel? cell = Cells.FirstOrDefault(candidate =>
+            candidate.Column == targetColumn && BoardAxis.Areas.Same(candidate.Area, targetRow));
+        bool placeChanged = !string.Equals(column, card.Column, StringComparison.Ordinal) || !BoardAxis.Areas.Same(newArea, card.Area);
 
         if (cell is null || (!placeChanged && (notice is not null || !CanMoveColumns)))
         {
             return notice;
         }
 
-        var cameFrom = cell.Cards.IndexOf(card) is var found && found >= 0 ? found : (int?)null;
+        int? cameFrom = cell.Cards.IndexOf(card) is var found && found >= 0 ? found : (int?)null;
 
-        foreach (var other in Cells)
+        foreach (ColumnViewModel other in Cells)
         {
             other.Cards.Remove(card);
         }
 
-        var at = LaneInsertion.At(notice is null && CanMoveColumns ? index ?? cell.Cards.Count + 1 : cell.Cards.Count + 1, cameFrom, cell.Cards.Count);
-        var stayed = cameFrom == at && !placeChanged;
+        int at = LaneInsertion.At(notice is null && CanMoveColumns ? index ?? cell.Cards.Count + 1 : cell.Cards.Count + 1, cameFrom, cell.Cards.Count);
+        bool stayed = cameFrom == at && !placeChanged;
 
         cell.Cards.Insert(at, card);
 
@@ -1209,17 +1245,15 @@ public sealed class BoardViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Writes each card's position in the lane back to its plan file, so the order survives a
-    /// restart and the morning's tabs open in it. Only the cards whose number actually changed are
-    /// written: these files are authored by the sessions themselves, and rewriting one that did not
-    /// move would put Theseus in a session's file for no reason.
+    /// Keeps each card's position in the lane on the board, so the order survives a restart and the morning's tabs open
+    /// in it. Plan files are the sessions' own, so the order is never written into one.
     /// </summary>
     private void Renumber(ColumnViewModel lane)
     {
-        for (var position = 0; position < lane.Cards.Count; position++)
+        for (int position = 0; position < lane.Cards.Count; position++)
         {
-            var card = lane.Cards[position];
-            var order = position + 1;
+            WorkstreamCardViewModel card = lane.Cards[position];
+            int order = position + 1;
 
             if (card.Workstream.BoardOrder == order)
             {
@@ -1227,11 +1261,7 @@ public sealed class BoardViewModel : ObservableObject
             }
 
             card.Workstream = card.Workstream with { BoardOrder = order };
-
-            if (_plans.TryRead(card.Key) is { } plan)
-            {
-                _plans.Write(card.Key, plan with { Order = order });
-            }
+            Persist(card);
         }
     }
 
@@ -1254,19 +1284,19 @@ public sealed class BoardViewModel : ObservableObject
         [.. Rows.Where(row => !row.IsCollapsed).SelectMany(row => row.Cells.Where(cell => !cell.IsCollapsed))
             .SelectMany(cell => cell.Projects.Cast<IBoardCard>().Concat(cell.Cards))];
 
-    private RelayCommand? _keySelect;
-    private RelayCommand? _keyToggleSelect;
+    private Command? _keySelect;
+    private Command? _keyToggleSelect;
 
     /// <summary>Space on a focused card or project card: selects it alone, as a click does (baseline W44, G64, G69).</summary>
-    public RelayCommand KeySelectCommand => _keySelect ??= new RelayCommand(
-        item => ClickSelect((IBoardCard)item!, toggle: false, extend: false), item => item is IBoardCard);
+    public Command KeySelectCommand => _keySelect ??= new Command(
+        item => ClickSelect((IBoardCard)item!, toggle: false, extend: false), item => item is IBoardCard, this);
 
     /// <summary>Ctrl+Space on a focused card or project card: adds it to the selection or takes it out, as Ctrl+click does.</summary>
-    public RelayCommand KeyToggleSelectCommand => _keyToggleSelect ??= new RelayCommand(
-        item => ClickSelect((IBoardCard)item!, toggle: true, extend: false), item => item is IBoardCard);
+    public Command KeyToggleSelectCommand => _keyToggleSelect ??= new Command(
+        item => ClickSelect((IBoardCard)item!, toggle: true, extend: false), item => item is IBoardCard, this);
 
     /// <summary>
-    /// Selects as a click does everywhere in Windows (Nigel, 2026-10-30): a click selects that card
+    /// Selects as a click does everywhere in Windows: a click selects that card
     /// alone, Ctrl+click adds or removes it, and Shift+click selects the run from the last card
     /// clicked to this one, added to the rest when Ctrl is held too. A project card is selected the same way, in the
     /// same reading order (1.1d AC 41).
@@ -1276,18 +1306,18 @@ public sealed class BoardViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(card);
 
         IReadOnlyList<IBoardCard> order = SelectionOrder?.Invoke() is { } inView ? inView : VisibleItems;
-        var visible = order.ToList();
+        List<IBoardCard> visible = order.ToList();
 
         if (extend && _anchor is not null && visible.Contains(_anchor) && visible.Contains(card))
         {
-            var from = visible.IndexOf(_anchor);
-            var to = visible.IndexOf(card);
-            var (low, high) = from <= to ? (from, to) : (to, from);
+            int from = visible.IndexOf(_anchor);
+            int to = visible.IndexOf(card);
+            (int low, int high) = from <= to ? (from, to) : (to, from);
 
-            foreach (var other in AllItems)
+            foreach (IBoardCard other in AllItems)
             {
-                var index = visible.IndexOf(other);
-                var inRun = index >= low && index <= high;
+                int index = visible.IndexOf(other);
+                bool inRun = index >= low && index <= high;
 
                 if (inRun || !toggle)
                 {
@@ -1304,7 +1334,7 @@ public sealed class BoardViewModel : ObservableObject
         }
         else
         {
-            foreach (var other in AllItems)
+            foreach (IBoardCard other in AllItems)
             {
                 other.IsSelected = ReferenceEquals(other, card);
             }
@@ -1318,7 +1348,7 @@ public sealed class BoardViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(cards);
 
-        foreach (var card in AllItems)
+        foreach (IBoardCard card in AllItems)
         {
             if (cards.Contains(card))
             {
@@ -1336,7 +1366,7 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Clears the selection, as a click on empty board does.</summary>
     public void ClearSelection()
     {
-        foreach (var card in AllItems)
+        foreach (IBoardCard card in AllItems)
         {
             card.IsSelected = false;
         }
@@ -1345,7 +1375,7 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Selects one card and clears any other selection.</summary>
     public void Select(WorkstreamCardViewModel? card)
     {
-        foreach (var other in Cards)
+        foreach (WorkstreamCardViewModel other in Cards)
         {
             other.IsAdoptTarget = ReferenceEquals(other, card);
         }
@@ -1356,7 +1386,7 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Records which session a workstream now follows, so Focus and resume can find it.</summary>
     public void RememberSession(string key, string sessionId)
     {
-        var card = Card(key);
+        WorkstreamCardViewModel? card = Card(key);
         if (card is null)
         {
             return;
@@ -1366,7 +1396,7 @@ public sealed class BoardViewModel : ObservableObject
         Persist(card);
     }
 
-    /// <summary>Which cards the board shows (Nigel, 2026-11-23): all, only project cards, or only workstreams. Remembered.</summary>
+    /// <summary>Which cards the board shows: all, only project cards, or only workstreams. Remembered.</summary>
     public BoardShows Shows
     {
         get => _shows;
@@ -1418,7 +1448,7 @@ public sealed class BoardViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Show active only (Nigel, 2026-11-24): the board keeps only what is active, a card with a session or with something
+    /// Show active only: the board keeps only what is active, a card with a session or with something
     /// waiting on the owner, and a project when any of its cards is or something in it waits on the owner. Remembered.
     /// </summary>
     public bool ShowsActiveOnly
@@ -1435,7 +1465,7 @@ public sealed class BoardViewModel : ObservableObject
     }
 
     /// <summary>Turns Show active only on or off.</summary>
-    public RelayCommand ToggleActiveOnlyCommand => _toggleActiveOnly ??= new RelayCommand(_ => ShowsActiveOnly = !ShowsActiveOnly);
+    public Command ToggleActiveOnlyCommand => _toggleActiveOnly ??= new Command(_ => ShowsActiveOnly = !ShowsActiveOnly);
 
     /// <summary>Whether something on a card waits on the owner, by key, such as a report to confirm. Set by the shell.</summary>
     public Func<string, bool>? WaitsOnOwner { get; set; }
@@ -1499,23 +1529,23 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Puts a workstream away, or brings it back.</summary>
     public void SetArchived(WorkstreamCardViewModel card, bool archived)
     {
-        card.Workstream = card.Workstream with { IsArchived = archived };
-        PersistArchived(card, archived);
+        card.Workstream = archived ? card.Workstream.Archive() : card.Workstream.Unarchive();
+        Persist(card);
         Refresh();
     }
 
     /// <summary>
     /// Brings archived workstreams back by key, whether or not the archive is showing: Reopen of an archived project
-    /// restores the cards its archive put away (archive-a-project, 2026-11-26). True when any was archived.
+    /// restores the cards its archive put away. True when any was archived.
     /// </summary>
     public bool Restore(IReadOnlyCollection<string> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
 
-        var sidecars = _board.Read().ToList();
-        var changed = false;
+        List<WorkstreamSidecar> sidecars = _board.Read().ToList();
+        bool changed = false;
 
-        for (var index = 0; index < sidecars.Count; index++)
+        for (int index = 0; index < sidecars.Count; index++)
         {
             if (sidecars[index].IsArchived && keys.Contains(sidecars[index].Key, StringComparer.OrdinalIgnoreCase))
             {
@@ -1547,36 +1577,13 @@ public sealed class BoardViewModel : ObservableObject
         Refresh();
     }
 
-    private void PersistArchived(WorkstreamCardViewModel card, bool archived)
-    {
-        var sidecars = _board.Read().ToList();
-        var index = sidecars.FindIndex(s => string.Equals(s.Key, card.Key, StringComparison.OrdinalIgnoreCase));
-        var now = DateTimeOffset.UtcNow;
-
-        if (index >= 0)
-        {
-            sidecars[index] = sidecars[index] with { IsArchived = archived, UpdatedUtc = now };
-        }
-        else
-        {
-            sidecars.Add(new WorkstreamSidecar(card.Key, card.Column, card.Workstream.IsBlocked, archived,
-                ColorIsManual: true, card.Workstream.ReopenTomorrow, card.JiraKeys,
-                card.Workstream.StatusDocumentPath, card.Workstream.LastSessionId, now, now)
-            {
-                Tags = card.Workstream.Tags,
-            });
-        }
-
-        _board.Write(sidecars);
-    }
-
     /// <summary>
     /// Settles where a workstream's handover notes go and writes that down, so every later launch
     /// and every stop names the same file rather than working one out again.
     /// </summary>
     public Workstream Pin(Workstream workstream)
     {
-        var pinned = HandoffPin.Pin(workstream);
+        Workstream pinned = HandoffPin.Pin(workstream);
 
         if (ReferenceEquals(pinned, workstream) || Card(workstream.Key) is not { } card)
         {
@@ -1593,53 +1600,29 @@ public sealed class BoardViewModel : ObservableObject
     public WorkstreamCardViewModel? Card(string key) =>
         Cards.FirstOrDefault(card => string.Equals(card.Key, key, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Finds a card by its workstream key, as a project's start, stop and close see it.</summary>
+    public CardOnBoard? OnBoard(string key) => Card(key)?.OnBoard;
+
+    /// <summary>The cards with these keys that are on the board.</summary>
+    public IReadOnlyList<WorkstreamCardViewModel> CardsOf(IEnumerable<string> keys) => [.. keys.Select(Card).OfType<WorkstreamCardViewModel>()];
+
     /// <summary>Writes one card back to the board file.</summary>
     public void Persist(WorkstreamCardViewModel card)
     {
-        var sidecars = _board.Read().ToList();
-        var index = sidecars.FindIndex(s => string.Equals(s.Key, card.Key, StringComparison.OrdinalIgnoreCase));
-        var now = DateTimeOffset.UtcNow;
+        List<WorkstreamSidecar> sidecars = _board.Read().ToList();
+        int index = sidecars.FindIndex(s => string.Equals(s.Key, card.Key, StringComparison.OrdinalIgnoreCase));
+        WorkstreamSidecar? stored = index >= 0 ? sidecars[index] : null;
+        DateTimeOffset now = DateTimeOffset.UtcNow;
 
-        var updated = index >= 0
-            ? sidecars[index] with
-              {
-                  Column = card.Column,
-                  IsBlocked = card.Workstream.IsBlocked,
-                  IsPaused = card.Workstream.IsPaused,
-                  PausedBy = card.Workstream.IsPaused ? card.Workstream.PausedBy : null,
-                  PauseReason = card.Workstream.IsPaused ? card.Workstream.PauseReason : null,
-                  ReopenTomorrow = card.Workstream.ReopenTomorrow,
-                  JiraKeys = card.JiraKeys,
-                  RemovedJiraKeys = card.Workstream.RemovedJiraKeys,
-                  WindowGroup = card.Workstream.WindowGroup,
-                  Area = card.Workstream.Area,
-                  StatusDocumentPath = card.Workstream.StatusDocumentPath,
-                  LastSessionId = card.Workstream.LastSessionId,
-                  EveryStartPrompt = card.Workstream.EveryStartPrompt,
-                  Role = card.Workstream.Role,
-                  Tags = card.Workstream.Tags,
-                  RunMode = card.Workstream.RunMode,
-                  Breaker = card.Workstream.Breaker,
-                  BreakerResetUtc = card.Workstream.BreakerResetUtc,
-                  UpdatedUtc = now,
-              }
-            : new WorkstreamSidecar(card.Key, card.Column, card.Workstream.IsBlocked, IsArchived: false,
-                ColorIsManual: true, card.Workstream.ReopenTomorrow, card.JiraKeys,
-                card.Workstream.StatusDocumentPath, card.Workstream.LastSessionId, now, now)
-              {
-                  RemovedJiraKeys = card.Workstream.RemovedJiraKeys,
-                  WindowGroup = card.Workstream.WindowGroup,
-                  Area = card.Workstream.Area,
-                  EveryStartPrompt = card.Workstream.EveryStartPrompt,
-                  IsPaused = card.Workstream.IsPaused,
-                  PausedBy = card.Workstream.IsPaused ? card.Workstream.PausedBy : null,
-                  PauseReason = card.Workstream.IsPaused ? card.Workstream.PauseReason : null,
-                  Role = card.Workstream.Role,
-                  Tags = card.Workstream.Tags,
-                  RunMode = card.Workstream.RunMode,
-                  Breaker = card.Workstream.Breaker,
-                  BreakerResetUtc = card.Workstream.BreakerResetUtc,
-              };
+        // Every pause is saved here, so its start is stamped here: "Leave it paused" holds until the card is paused again.
+        Workstream stamped = card.Workstream.PausedSince(stored is { IsPaused: true, PausedUtc: { } since } ? since : now);
+
+        if (!ReferenceEquals(stamped, card.Workstream))
+        {
+            card.Workstream = stamped;
+        }
+
+        WorkstreamSidecar updated = _documents.Write(card.Workstream, card.Column, card.JiraKeys, stored, now);
 
         if (index >= 0)
         {

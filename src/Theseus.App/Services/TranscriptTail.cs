@@ -1,5 +1,5 @@
 using System.IO;
-using Theseus.Core.Diagnostics;
+using Theseus.Model.Diagnostics;
 
 namespace Theseus.App.Services;
 
@@ -36,17 +36,17 @@ public static class TranscriptTail
 
         try
         {
-            var length = new FileInfo(path).Length;
+            long length = new FileInfo(path).Length;
 
             lock (Gate)
             {
-                if (Measured.TryGetValue(path, out var cached) && cached.Length == length)
+                if (Measured.TryGetValue(path, out (long Length, long Tail) cached) && cached.Length == length)
                 {
                     return new Measurement(cached.Tail, length);
                 }
             }
 
-            var tail = TailOf(path, length);
+            long tail = TailOf(path, length);
 
             lock (Gate)
             {
@@ -70,9 +70,9 @@ public static class TranscriptTail
     /// </summary>
     private static long TailOf(string path, long length)
     {
-        using var file = new FileStream(path, FileMode.Open, FileAccess.Read,
+        using FileStream file = new FileStream(path, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete);
-        using var reader = new StreamReader(file);
+        using StreamReader reader = new StreamReader(file);
 
         long consumed = 0;
         long afterBoundary = 0;

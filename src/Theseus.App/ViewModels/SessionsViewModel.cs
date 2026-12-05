@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Collections.ObjectModel;
 using Theseus.App.Services;
-using Theseus.Core.Sessions;
-using Theseus.Core.Diagnostics;
+using Theseus.Model.Sessions;
+using Theseus.Model.Diagnostics;
 
 namespace Theseus.App.ViewModels;
 
@@ -14,28 +14,28 @@ public sealed class SessionsViewModel : ObservableObject
 {
     private static readonly TimeSpan SlowTitle = TimeSpan.FromSeconds(1);
 
-    private readonly ISessionRegistryReader _registry;
+    private readonly IClaudeSessionRegistry _registry;
     private readonly IConsoleTitleReader _titles;
     private int _corpses = -1;
     private string _status = string.Empty;
 
     /// <summary>Creates the panel over the session registry.</summary>
-    public SessionsViewModel(ISessionRegistryReader registry, IConsoleTitleReader titles)
+    public SessionsViewModel(IClaudeSessionRegistry registry, IConsoleTitleReader titles)
     {
         _registry = registry;
         _titles = titles;
-        RefreshCommand = new RelayCommand(_ => Refresh());
-        FocusCommand = new RelayCommand(Focus, parameter => parameter is LiveSessionViewModel);
+        RefreshCommand = new Command(_ => Refresh());
+        FocusCommand = new Command(Focus, parameter => parameter is LiveSessionViewModel, this);
     }
 
     /// <summary>The live sessions, newest first.</summary>
     public ObservableCollection<LiveSessionViewModel> Sessions { get; } = [];
 
     /// <summary>Re-reads the registry.</summary>
-    public RelayCommand RefreshCommand { get; }
+    public Command RefreshCommand { get; }
 
     /// <summary>Brings a session's terminal window to the front.</summary>
-    public RelayCommand FocusCommand { get; }
+    public Command FocusCommand { get; }
 
     /// <summary>What the panel header says.</summary>
     public string Status
@@ -48,9 +48,43 @@ public sealed class SessionsViewModel : ObservableObject
     public SessionRegistrySnapshot Snapshot { get; private set; } = SessionRegistrySnapshot.Empty;
 
     /// <summary>Reads the registry and rebuilds the list.</summary>
-    public void Refresh()
+    public void Refresh() => Apply(Read());
+
+    /// <summary>The reading of the registry and the tab titles, which runs on any thread and gives their apply, which runs here.</summary>
+    public Func<Action> Reading() => () =>
     {
-        var snapshot = _registry.Read();
+        SessionsReading sessions = Read();
+
+        return () => Apply(sessions);
+    };
+
+    /// <summary>Reads the registry and the sessions' console titles; touches nothing on screen, so runs on any thread.</summary>
+    public SessionsReading Read()
+    {
+        SessionRegistrySnapshot snapshot = _registry.Read();
+        Dictionary<int, string?> titles = [];
+
+        foreach (LiveSession session in snapshot.Live.Where(session => session.IsAdoptable))
+        {
+            Stopwatch watch = Stopwatch.StartNew();
+            titles[session.Pid] = _titles.Read(session.Pid);
+
+            if (watch.Elapsed > SlowTitle)
+            {
+                TheseusLog.Information("Reading the console title of process {Pid} took {Seconds:0.0}s",
+                    session.Pid, watch.Elapsed.TotalSeconds);
+            }
+        }
+
+        return new SessionsReading(snapshot, titles);
+    }
+
+    /// <summary>Brings the list up to date with a reading.</summary>
+    public void Apply(SessionsReading reading)
+    {
+        ArgumentNullException.ThrowIfNull(reading);
+
+        SessionRegistrySnapshot snapshot = reading.Snapshot;
 
         // Entries whose process has gone. Counted on every read and, until 2026-09-07, thrown away —
         // which is why "three sessions were resumed into second tabs" took an hour to explain rather
@@ -69,24 +103,16 @@ public sealed class SessionsViewModel : ObservableObject
         // Rows are kept and brought up to date, not cleared and rebuilt. Clearing and refilling the
         // list on every refresh raised a change for every row each time, and something was listening
         // to each one: the taskbar jump list was committed on every change, a blocking call into the
-        // shell that froze the board on 2026-09-15. A row is matched on its process as well as its
+        // shell that froze the board. A row is matched on its process as well as its
         // session, because a forked transcript puts two live processes on one session id.
-        var rows = new List<LiveSessionViewModel>();
+        List<LiveSessionViewModel> rows = new List<LiveSessionViewModel>();
 
-        foreach (var session in snapshot.Live
+        foreach (LiveSession? session in snapshot.Live
                      .Where(session => session.IsAdoptable)
                      .OrderByDescending(session => session.StartedUtc))
         {
-            var watch = Stopwatch.StartNew();
-            var title = _titles.Read(session.Pid);
-
-            if (watch.Elapsed > SlowTitle)
-            {
-                TheseusLog.Information("Reading the console title of process {Pid} took {Seconds:0.0}s",
-                    session.Pid, watch.Elapsed.TotalSeconds);
-            }
-
-            var row = Sessions.FirstOrDefault(existing => existing.Pid == session.Pid
+            string? title = reading.Titles.GetValueOrDefault(session.Pid);
+            LiveSessionViewModel? row = Sessions.FirstOrDefault(existing => existing.Pid == session.Pid
                 && string.Equals(existing.SessionId, session.SessionId, StringComparison.OrdinalIgnoreCase));
 
             if (row is null)
@@ -101,7 +127,7 @@ public sealed class SessionsViewModel : ObservableObject
             rows.Add(row);
         }
 
-        for (var index = Sessions.Count - 1; index >= 0; index--)
+        for (int index = Sessions.Count - 1; index >= 0; index--)
         {
             if (!rows.Contains(Sessions[index]))
             {
@@ -109,9 +135,9 @@ public sealed class SessionsViewModel : ObservableObject
             }
         }
 
-        for (var index = 0; index < rows.Count; index++)
+        for (int index = 0; index < rows.Count; index++)
         {
-            var current = Sessions.IndexOf(rows[index]);
+            int current = Sessions.IndexOf(rows[index]);
 
             if (current == index)
             {
@@ -154,7 +180,7 @@ public sealed class SessionsViewModel : ObservableObject
             return;
         }
 
-        var outcome = TerminalFocus.FocusSession(session.Pid, session.Name);
+        FocusOutcome outcome = TerminalFocus.FocusSession(session.Pid, session.Name);
 
         Status = outcome == FocusOutcome.TabSelected
             ? $"Focused {session.Name}."

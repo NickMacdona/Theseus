@@ -1,9 +1,9 @@
 using System.IO;
 using System.Net;
 using System.Text;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Locks;
-using Theseus.Core.Mcp;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Locks;
+using Theseus.Model.Mcp;
 
 namespace Theseus.App.Services;
 
@@ -12,9 +12,9 @@ namespace Theseus.App.Services;
 /// <c>/mcp/&lt;session id&gt;</c>. POST carries every message and gets one JSON object back; there is no
 /// event stream, so GET is refused, which the transport allows.
 ///
-/// A request with an Origin from anywhere but this machine is refused, as the transport requires, so a
-/// web page cannot reach it by DNS rebinding. If the port cannot be had, Theseus carries on without it
-/// and sessions are started without the server rather than pointed at nothing.
+/// Every request passes the <see cref="LocalRequestGate"/> first, which refuses any Origin, so a web page cannot reach
+/// it by DNS rebinding or from localhost. If the port cannot be had, Theseus carries on without it and sessions are
+/// started without the server rather than pointed at nothing.
 /// </summary>
 public sealed class McpHttpServer : IAsyncDisposable
 {
@@ -24,6 +24,7 @@ public sealed class McpHttpServer : IAsyncDisposable
 
     private readonly McpHandler _handler;
     private readonly LockHttpApi? _locks;
+    private readonly LocalRequestGate _gate;
     private readonly HttpListener _listener = new();
     private Task? _loop;
 
@@ -31,9 +32,10 @@ public sealed class McpHttpServer : IAsyncDisposable
     /// Creates a server for a handler on one port, and, when given the lock API, the plain HTTP lock
     /// calls at <c>/locks/</c> that the wrapper script and the guard hook use.
     /// </summary>
-    public McpHttpServer(McpHandler handler, int port, LockHttpApi? locks = null)
+    public McpHttpServer(McpHandler handler, int port, LocalRequestGate gate, LockHttpApi? locks = null)
     {
         _handler = handler;
+        _gate = gate;
         _locks = locks;
         Port = port;
         _listener.Prefixes.Add($"http://localhost:{port}{Path}");
@@ -104,22 +106,24 @@ public sealed class McpHttpServer : IAsyncDisposable
 
     private async Task ServeAsync(HttpListenerContext context)
     {
-        var response = context.Response;
+        HttpListenerResponse response = context.Response;
 
         try
         {
-            var request = context.Request;
-            var path = request.Url?.AbsolutePath ?? string.Empty;
-            var sessionId = path.StartsWith(Path, StringComparison.Ordinal) ? Uri.UnescapeDataString(path[Path.Length..].Trim('/')) : string.Empty;
+            HttpListenerRequest request = context.Request;
+            string path = request.Url?.AbsolutePath ?? string.Empty;
+            string sessionId = path.StartsWith(Path, StringComparison.Ordinal) ? Uri.UnescapeDataString(path[Path.Length..].Trim('/')) : string.Empty;
 
-            if (!IsLocal(request.Headers["Origin"]))
-            {
-                response.StatusCode = 403;
-                return;
-            }
+            string? origin = request.Headers["Origin"];
 
             if (_locks is not null && path.StartsWith(LocksPath, StringComparison.Ordinal))
             {
+                if (_gate.For(origin) is { } lockRefusal)
+                {
+                    await WriteAsync(response, Refused(lockRefusal)).ConfigureAwait(false);
+                    return;
+                }
+
                 if (request.ContentLength64 > LargestBody)
                 {
                     response.StatusCode = 413;
@@ -137,6 +141,12 @@ public sealed class McpHttpServer : IAsyncDisposable
                 return;
             }
 
+            if (_gate.For(origin) is { } refusal)
+            {
+                await WriteAsync(response, Refused(refusal)).ConfigureAwait(false);
+                return;
+            }
+
             if (!string.Equals(request.HttpMethod, "POST", StringComparison.OrdinalIgnoreCase))
             {
                 response.StatusCode = 405;
@@ -150,7 +160,7 @@ public sealed class McpHttpServer : IAsyncDisposable
                 return;
             }
 
-            var body = await ReadAsync(request).ConfigureAwait(false);
+            string body = await ReadAsync(request).ConfigureAwait(false);
 
             await WriteAsync(response, _handler.Handle(sessionId, body, request.Headers["MCP-Protocol-Version"])).ConfigureAwait(false);
         }
@@ -173,7 +183,7 @@ public sealed class McpHttpServer : IAsyncDisposable
 
     private static async Task<string> ReadAsync(HttpListenerRequest request)
     {
-        using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
+        using StreamReader reader = new StreamReader(request.InputStream, Encoding.UTF8);
 
         return await reader.ReadToEndAsync().ConfigureAwait(false);
     }
@@ -184,7 +194,7 @@ public sealed class McpHttpServer : IAsyncDisposable
 
         if (answer.Body is { } json)
         {
-            var bytes = Encoding.UTF8.GetBytes(json);
+            byte[] bytes = Encoding.UTF8.GetBytes(json);
 
             response.ContentType = "application/json";
             response.ContentLength64 = bytes.Length;
@@ -192,13 +202,6 @@ public sealed class McpHttpServer : IAsyncDisposable
         }
     }
 
-    private static bool IsLocal(string? origin)
-    {
-        if (string.IsNullOrWhiteSpace(origin) || origin == "null")
-        {
-            return true;
-        }
-
-        return Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.IsLoopback;
-    }
+    private static McpResponse Refused(GateRefusal refusal) =>
+        new(refusal.StatusCode, new System.Text.Json.Nodes.JsonObject { ["status"] = "refused", ["detail"] = refusal.Detail }.ToJsonString());
 }

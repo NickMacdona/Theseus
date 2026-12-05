@@ -1,4 +1,5 @@
-using Theseus.Core.Domain;
+using Theseus.Model.Domain;
+using Theseus.Model.Repos;
 
 namespace Theseus.App.ViewModels;
 
@@ -12,13 +13,13 @@ public static class CardItemRows
     public static IReadOnlyList<CardItemRow> Jira(IReadOnlyList<string> keys, IReadOnlyList<WorkItem> recorded, string? jiraBaseUrl,
         Func<string, string?>? titleOf = null)
     {
-        var mine = recorded.Where(item => item.Kind == WorkItemKind.Jira)
+        Dictionary<string, WorkItem> mine = recorded.Where(item => item.Kind == WorkItemKind.Jira)
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
-        var all = keys.Concat(mine.Keys).Distinct(StringComparer.OrdinalIgnoreCase);
+        IEnumerable<string> all = keys.Concat(mine.Keys).Distinct(StringComparer.OrdinalIgnoreCase);
 
         return [.. all.Select(key =>
         {
-            var item = mine.GetValueOrDefault(key);
+            WorkItem? item = mine.GetValueOrDefault(key);
 
             string? url = item?.Url ?? JiraSite.IssueUrl(jiraBaseUrl, key);
 
@@ -34,17 +35,17 @@ public static class CardItemRows
     public static IReadOnlyList<CardItemRow> PullRequests(IReadOnlyList<PullRequestLink> mentioned, IReadOnlyList<WorkItem> recorded,
         Func<string, string?>? titleOf = null)
     {
-        var titles = recorded.Where(item => item.Kind == WorkItemKind.PullRequest)
+        Dictionary<string, WorkItem> titles = recorded.Where(item => item.Kind == WorkItemKind.PullRequest)
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
-        var rows = mentioned.Select(link =>
+        List<CardItemRow> rows = mentioned.Select(link =>
         {
-            var number = link.Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var item = titles.GetValueOrDefault(number);
+            string number = link.Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            WorkItem? item = titles.GetValueOrDefault(number);
 
             return new CardItemRow($"PR {link.Number}", item?.Title ?? titleOf?.Invoke(number), item?.Url ?? link.Url, link.Note);
         }).ToList();
 
-        var named = mentioned.Select(link => link.Number.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        HashSet<string> named = mentioned.Select(link => link.Number.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         rows.AddRange(titles.Values.Where(item => !named.Contains(item.Id))

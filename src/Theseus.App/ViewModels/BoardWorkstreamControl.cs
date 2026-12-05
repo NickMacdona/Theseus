@@ -1,6 +1,6 @@
-using Theseus.Core.Domain;
-using Theseus.Core.Mcp;
-using Theseus.Core.Persistence;
+using Theseus.Model.Domain;
+using Theseus.Model.Mcp;
+using Theseus.Model.Persistence;
 
 namespace Theseus.App.ViewModels;
 
@@ -47,7 +47,7 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
     }
 
     /// <summary>
-    /// Whether a project is closed or archived, by name (archive-a-project, 2026-11-26): a session then starts and resumes
+    /// Whether a project is closed or archived, by name: a session then starts and resumes
     /// none of its cards, since only the owner reopens it. Null treats every project as open.
     /// </summary>
     public Func<string, bool>? IsProjectClosed { get; set; }
@@ -60,21 +60,21 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return refusal;
         }
 
-        var card = _board.Card(key)!;
+        WorkstreamCardViewModel card = _board.Card(key)!;
 
         if (card.IsLive)
         {
             return HandIn(card, instruction!, caller);
         }
 
-        var verb = string.IsNullOrWhiteSpace(card.Workstream.LastSessionId) ? "Started" : "Restarted";
+        string verb = string.IsNullOrWhiteSpace(card.Workstream.LastSessionId) ? "Started" : "Restarted";
 
         if (_start([card.Workstream with { StartInstruction = Instruction(instruction) }], "StartedBySession") is { } notStarted)
         {
             return notStarted;
         }
 
-        Say(card, Said(verb, caller, instruction), caller, Instruction(instruction));
+        Say(card, CardEventKind.Started, Said(verb, caller, instruction), caller, Instruction(instruction));
 
         return null;
     }
@@ -87,14 +87,14 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return refusal;
         }
 
-        var card = _board.Card(key)!;
+        WorkstreamCardViewModel card = _board.Card(key)!;
 
         if (_stop(card) is { } notStopped)
         {
             return notStopped;
         }
 
-        Say(card, $"Asked to stop by {TitleOf(caller)}, waiting for it to hand over and close");
+        Say(card, CardEventKind.Stopped, $"Asked to stop by {TitleOf(caller)}, waiting for it to hand over and close");
 
         return null;
     }
@@ -107,20 +107,20 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return refusal;
         }
 
-        var card = _board.Card(key)!;
-        var live = card.IsLive;
-        card.Workstream = card.Workstream with { IsPaused = true, PausedBy = caller, PauseReason = Instruction(reason) };
+        WorkstreamCardViewModel card = _board.Card(key)!;
+        bool live = card.IsLive;
+        card.Workstream = card.Workstream.Pause(caller, Instruction(reason));
         _board.Persist(card);
 
         if (live && _stop(card) is { } notStopped)
         {
-            Say(card, Said("Paused", caller, reason));
+            Say(card, CardEventKind.Paused, Said("Paused", caller, reason));
             _refresh();
 
             return $"{card.Title} is marked paused, but its session was not asked to stop: {notStopped}";
         }
 
-        Say(card, Said("Paused", caller, reason));
+        Say(card, CardEventKind.Paused, Said("Paused", caller, reason));
         _refresh();
 
         return null;
@@ -134,16 +134,16 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return refusal;
         }
 
-        var card = _board.Card(key)!;
-        var paused = card.Workstream;
-        card.Workstream = paused with { IsPaused = false, PausedBy = null, PauseReason = null };
+        WorkstreamCardViewModel card = _board.Card(key)!;
+        Workstream paused = card.Workstream;
+        card.Workstream = paused.Resume();
         _board.Persist(card);
 
         if (card.IsLive)
         {
             if (HandIn(card, instruction!, caller) is { } notHanded)
             {
-                card.Workstream = card.Workstream with { IsPaused = true, PausedBy = paused.PausedBy, PauseReason = paused.PauseReason };
+                card.Workstream = card.Workstream.WithHold(paused.Hold);
                 _board.Persist(card);
                 _refresh();
 
@@ -158,14 +158,14 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
         if (_start([card.Workstream with { StartInstruction = Instruction(instruction) }], "ResumedBySession") is { } notStarted)
         {
             // Nothing launched, so the pause stands (review of PR 3, finding 5).
-            card.Workstream = card.Workstream with { IsPaused = true, PausedBy = paused.PausedBy, PauseReason = paused.PauseReason };
+            card.Workstream = card.Workstream.WithHold(paused.Hold);
             _board.Persist(card);
             _refresh();
 
             return notStarted;
         }
 
-        Say(card, Said("Resumed", caller, instruction), caller, Instruction(instruction));
+        Say(card, CardEventKind.Resumed, Said("Resumed", caller, instruction), caller, Instruction(instruction));
 
         return null;
     }
@@ -178,11 +178,11 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return $"{key} is not on the board just now (it may be archived, or the board is showing archived cards); ask again later.";
         }
 
-        var workstream = card.Workstream;
+        Workstream workstream = card.Workstream;
 
         // In a project any session's pause may be taken over or cleared (sessions-run-the-project item 9).
-        var callersProject = _board.Card(caller)?.Workstream.Project;
-        var inProject = callersProject is not null
+        string? callersProject = _board.Card(caller)?.Workstream.Project;
+        bool inProject = callersProject is not null
                         && string.Equals(workstream.Project, callersProject, StringComparison.OrdinalIgnoreCase);
 
         // A card that left the caller's project since the session looked is no longer its to act on (item 11).
@@ -218,7 +218,7 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
             return notHanded;
         }
 
-        Say(card, Said("Handed in", caller, instruction), caller, Instruction(instruction));
+        Say(card, CardEventKind.HandedIn, Said("Handed in", caller, instruction), caller, Instruction(instruction));
 
         return null;
     }
@@ -236,10 +236,10 @@ public sealed class BoardWorkstreamControl : IWorkstreamControl
     private static string? Instruction(string? instruction) => string.IsNullOrWhiteSpace(instruction) ? null : instruction.Trim();
 
     // A start or resume given an instruction keeps all of it, and who gave it: the project view shows it as a hand-in.
-    private void Say(WorkstreamCardViewModel card, string what, string? by = null, string? instruction = null)
+    private void Say(WorkstreamCardViewModel card, CardEventKind kind, string what, string? by = null, string? instruction = null)
     {
-        _events.Append(new CardEvent(_clock(), card.Key, what) { By = instruction is null ? null : by, Instruction = instruction });
-        Theseus.Core.Diagnostics.TheseusLog.Information("{Card}: {What}", card.Key, what);
+        _events.Append(new CardEvent(_clock(), card.Key, what) { By = instruction is null ? null : by, Instruction = instruction, Kind = kind });
+        Theseus.Model.Diagnostics.TheseusLog.Information("{Card}: {What}", card.Key, what);
         _notice($"{card.Title}: {what}.");
     }
 }

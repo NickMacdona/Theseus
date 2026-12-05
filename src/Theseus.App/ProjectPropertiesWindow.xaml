@@ -36,7 +36,7 @@
                         <TextBox x:Name="TitleBox" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Margin="0,8,0,0"
                                  AutomationProperties.Name="Title"
                                  ToolTip="The title in its project.md's first line; OK writes it there. The colour and the card's place stay." />
-                        <TextBlock x:Name="TitleError" Text="{Binding Error}" Margin="0,4,0,0" Style="{DynamicResource CaptionText}" TextWrapping="Wrap"
+                        <TextBox Style="{DynamicResource ReadText}" FontSize="12" x:Name="TitleError" Text="{Binding Error, Mode=OneWay}" Margin="0,4,0,0" TextWrapping="Wrap"
                                    Foreground="{DynamicResource CriticalTextBrush}"
                                    Visibility="{Binding HasError, Converter={StaticResource Visible}}" />
 
@@ -91,7 +91,7 @@
                                         <Border CornerRadius="8" Padding="8,0,4,0" Margin="0,0,4,4" BorderThickness="1"
                                                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding StringFormat=#{0}}" FontSize="12" VerticalAlignment="Center" />
+                                                <TextBox Style="{DynamicResource ReadText}" TextWrapping="NoWrap" Text="{Binding StringFormat=#{0}, Mode=OneWay}" FontSize="12" VerticalAlignment="Center" />
                                                 <Button Content="&#xE711;" Style="{DynamicResource ToolButton}" Margin="4,0,0,0"
                                                         ToolTip="{Binding Converter={StaticResource TagToolTip}, ConverterParameter=Take #{0} off}"
                                                         AutomationProperties.Name="{Binding StringFormat=Remove tag {0}}"
@@ -112,7 +112,7 @@
                                 <Button Content="_Add" Margin="8,0,0,0"
                                         Command="{Binding AddCommand}" ToolTip="{Binding AddToolTip}" ToolTipService.ShowOnDisabled="True" />
                             </StackPanel>
-                            <TextBlock Text="{Binding Refusal}" Style="{DynamicResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                            <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Refusal, Mode=OneWay}" Margin="0,4,0,0" TextWrapping="Wrap"
                                        Foreground="{DynamicResource CriticalTextBrush}" />
                             <ItemsControl AutomationProperties.Name="Suggested tags" ItemsSource="{Binding Suggestions}" Margin="0,4,0,0" Focusable="False">
                                 <ItemsControl.ItemsPanel>

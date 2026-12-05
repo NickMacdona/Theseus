@@ -1,0 +1,31 @@
+# Today's top-level folders that are neither a feature nor a structural folder, as 'Project | Folder'.
+# A new one fails FeatureFolderTests. A folder that has gone must be taken off this list in the same commit, so the
+# list only shrinks: wave 2 moves each folder's code into its feature.
+Model | Abstractions
+Model | Attention
+Model | Breakers
+Model | Budgets
+Model | CiStatus
+Model | Diagnostics
+Model | Domain
+Model | Instructions
+Model | Kanban
+Model | Launching
+Model | Layout
+Model | Markdown
+Model | Mcp
+Model | Messaging
+Model | Persistence
+Model | Reporting
+Model | Resources
+Model | Running
+Model | Setup
+Model | Status
+Model | Stopping
+Model | Terminal
+Model | Trust
+Model | Usage
+Model | Worktrees
+App | Services
+App | Text
+App | ViewModels

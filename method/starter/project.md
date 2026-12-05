@@ -17,11 +17,11 @@ One paragraph: the outcome the whole project exists for.
 |---|---|---|
 | <host>/<owner>/<repo> | changed by phase 0 | L0 |
 
-## Phase 0: Specify
+## Phase 0: Specify (Under way)
 
 **Exit gate:** who decides, on what evidence.
 
-### Objective 0.1: <title>
+### Objective 0.1: <title> (Under way)
 
 What this part of the work must achieve.
 

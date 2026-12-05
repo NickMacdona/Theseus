@@ -13,7 +13,7 @@ public sealed record ProjectOption(string Name, string Title, IReadOnlyList<(str
     {
         ArgumentNullException.ThrowIfNull(projects);
 
-        var index = chosen is null
+        int index = chosen is null
             ? -1
             : projects.ToList().FindIndex(project => string.Equals(project.Name, chosen, StringComparison.OrdinalIgnoreCase));
 

@@ -80,7 +80,7 @@ public static class BoardGesture
 
     /// <summary>
     /// The element above this one. A click on text made of runs reports the run, which is not a
-    /// visual, and asking the visual tree for its parent throws; on 2026-10-30 that closed the board.
+    /// visual, and asking the visual tree for its parent throws; that closed the board.
     /// </summary>
     public static DependencyObject? ParentOf(DependencyObject source) =>
         source is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D

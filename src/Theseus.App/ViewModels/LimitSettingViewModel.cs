@@ -1,4 +1,4 @@
-using Theseus.Core.Settings;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 
@@ -17,7 +17,7 @@ public sealed class LimitSettingViewModel : ObservableObject
     {
         _setting = setting;
         _store = store;
-        ChangeCommand = new RelayCommand(_ => Change(ask));
+        ChangeCommand = new Command(_ => Change(ask));
         Reload();
     }
 
@@ -38,14 +38,14 @@ public sealed class LimitSettingViewModel : ObservableObject
     public string ChangeName => $"Change {_setting.Label.ToLowerInvariant()}";
 
     /// <summary>Asks for a new value and keeps it if it is a valid one.</summary>
-    public RelayCommand ChangeCommand { get; }
+    public Command ChangeCommand { get; }
 
     /// <summary>Reads the value again from the settings.</summary>
     public void Reload() => Value = _setting.Show(_store.Read());
 
     private void Change(Func<string, string, string, string?> ask)
     {
-        var current = _store.Read();
+        TheseusSettings current = _store.Read();
 
         while (ask(_setting.Label, _setting.Explanation, _setting.Show(current)) is { } typed)
         {

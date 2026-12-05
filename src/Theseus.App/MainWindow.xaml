@@ -9,9 +9,9 @@
         xmlns:local="clr-namespace:Theseus.App"
         xmlns:views="clr-namespace:Theseus.App.Views"
         xmlns:behaviors="clr-namespace:Theseus.App.Behaviors"
-        xmlns:settings="clr-namespace:Theseus.Core.Settings;assembly=Theseus.Core"
-        xmlns:launching="clr-namespace:Theseus.Core.Launching;assembly=Theseus.Core"
-        xmlns:ci="clr-namespace:Theseus.Core.CiStatus;assembly=Theseus.Core"
+        xmlns:settings="clr-namespace:Theseus.Model.Settings;assembly=Theseus.Model"
+        xmlns:launching="clr-namespace:Theseus.Model.Launching;assembly=Theseus.Model"
+        xmlns:ci="clr-namespace:Theseus.Model.CiStatus;assembly=Theseus.Model"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:ShellViewModel}"
@@ -46,7 +46,8 @@
         <KeyBinding Gesture="Ctrl+B" Command="{Binding ToggleViewCommand}" />
         <KeyBinding Gesture="Ctrl+D0" Command="{Binding OpenAllProjectsCommand}" />
         <!-- Ctrl+J, not Ctrl+D, which is Delete's standard key (W27, B6). -->
-        <KeyBinding Gesture="Ctrl+J" Command="{Binding DayReport.OpenCommand}" />
+        <KeyBinding Gesture="Ctrl+J" Command="{Binding Time.OpenCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+J" Command="{Binding Standup.OpenCommand}" />
         <KeyBinding Gesture="Ctrl+A" Command="{Binding SelectAllCommand}" />
         <KeyBinding Gesture="Ctrl+I" Command="{Binding InvertSelectionCommand}" />
         <!-- The panels take F7 to F9, so that Ctrl+1 to Ctrl+9 mean the project tabs only, as in a browser (W27, B7). -->
@@ -542,7 +543,7 @@
                       ToolTip="Include this workstream when the whole board is started." />
             <Separator />
             <!-- Headless runs (Nigel, 2026-11-24): how the card runs, its output, a tab on its conversation, and its breaker. -->
-            <MenuItem Header="Headle_ss" ToolTip="How this card runs, its headless run's output, a tab on its conversation, and its breaker.">
+            <MenuItem Header="Headle_ss" ToolTip="How this card runs, its headless run's output, a tab on its conversation, and resuming it after failing runs.">
                 <MenuItem Header="Run _mode" ToolTip="Whether this card's session opens in a tab or runs headless, with no tab.">
                     <MenuItem Header="_Tab" IsChecked="{Binding RunsInTabByChoice, Mode=OneWay}"
                               Command="{Binding RunInTabCommand}" ToolTip="Open its session in a Windows Terminal tab, for work you are watching." />
@@ -557,8 +558,8 @@
                           ToolTip="What its headless run has written, followed while it goes." />
                 <MenuItem Header="Open in a _tab" Command="{Binding OpenInTabCommand}" ToolTipService.ShowOnDisabled="True"
                           ToolTip="End its headless run now and resume the same conversation in a tab. The card runs in a tab from then on." />
-                <MenuItem Header="Reset _breaker" Command="{Binding ResetBreakerCommand}" ToolTipService.ShowOnDisabled="True"
-                          ToolTip="Clear its tripped breaker: it is unpaused if the breaker paused it, and its count of failed runs starts again." />
+                <MenuItem Header="_Resume after failing runs" Command="{Binding ResetBreakerCommand}" ToolTipService.ShowOnDisabled="True"
+                          ToolTip="Unpause it, if Theseus paused it after failing runs, and start its count of failed runs again." />
             </MenuItem>
             <Separator />
             <MenuItem Header="_Tags" ItemsSource="{Binding TagMenu}" ItemContainerStyle="{StaticResource TagMenuItem}"
@@ -1699,8 +1700,16 @@
                     <MenuItem.Icon><controls:GlyphText Text="&#xE710;" Style="{StaticResource MenuGlyph}" /></MenuItem.Icon>
                 </MenuItem>
                 <Separator />
-                <MenuItem Header="_Day report" InputGestureText="Ctrl+J" Command="{Binding DayReport.OpenCommand}">
+                <MenuItem Header="_Time…" InputGestureText="Ctrl+J" Command="{Binding Time.OpenCommand}"
+                          ToolTip="Every recorded minute, by range, project, card and clock, with Export to Excel.">
+                    <MenuItem.Icon><controls:GlyphText Text="&#xE823;" Style="{StaticResource MenuGlyph}" /></MenuItem.Icon>
+                </MenuItem>
+                <!-- Kept beside Time for one increment, until Time's Today view has been checked against it (decision 2, 2026-11-27). -->
+                <MenuItem Header="_Day report" Command="{Binding DayReport.OpenCommand}">
                     <MenuItem.Icon><controls:GlyphText Text="&#xE9F9;" Style="{StaticResource MenuGlyph}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Morning _standup" InputGestureText="Ctrl+Shift+J" Command="{Binding Standup.OpenCommand}">
+                    <MenuItem.Icon><controls:GlyphText Text="&#xE716;" Style="{StaticResource MenuGlyph}" /></MenuItem.Icon>
                 </MenuItem>
                 <Separator />
                 <MenuItem Header="E_xit" InputGestureText="Alt+F4" Click="OnExit" />
@@ -1949,8 +1958,8 @@
                 <MenuItem Header="D_uties…" Command="{Binding OpenDutiesCommand}"
                           ToolTip="Every duty on the board: the instructions Theseus gives cards on a cadence." />
                 <Separator />
-                <MenuItem Header="Tripped _breakers…" Command="{Binding TrippedBreakersCommand}"
-                          ToolTip="Every card whose circuit breaker tripped, with Reset for those you tick." />
+                <MenuItem Header="Paused after _failing runs…" Command="{Binding TrippedBreakersCommand}"
+                          ToolTip="Every card Theseus paused after failing runs, with Resume for those you tick." />
                 <Separator />
                 <MenuItem Header="Open _logs folder" Command="{Binding OpenLogsFolderCommand}" />
                 <MenuItem Header="Open _data folder" Command="{Binding OpenDataFolderCommand}" />
@@ -2162,8 +2171,10 @@
 
                     <Separator />
 
-                    <Button Style="{StaticResource ToolIcon}" Content="&#xE9F9;" ToolTip="Day report (Ctrl+J)" AutomationProperties.Name="Day report"
-                            AutomationProperties.AcceleratorKey="Ctrl+J" Command="{Binding DayReport.OpenCommand}" />
+                    <Button Style="{StaticResource ToolIcon}" Content="&#xE823;" ToolTip="Time (Ctrl+J)" AutomationProperties.Name="Time"
+                            AutomationProperties.AcceleratorKey="Ctrl+J" Command="{Binding Time.OpenCommand}" />
+                    <Button Style="{StaticResource ToolIcon}" Content="&#xE716;" ToolTip="Morning standup (Ctrl+Shift+J)" AutomationProperties.Name="Morning standup"
+                            AutomationProperties.AcceleratorKey="Ctrl+Shift+J" Command="{Binding Standup.OpenCommand}" />
                     <Button Style="{StaticResource ToolIcon}" Content="&#xE8A9;" ToolTip="Arrange windows" AutomationProperties.Name="Arrange windows"
                             Command="{Binding Arrange.OpenCommand}" />
 
@@ -2306,12 +2317,19 @@
             </StackPanel>
         </Grid>
 
+        <!-- What the window is busy with, while something takes long enough to notice. -->
+        <StackPanel x:Name="BusyLine" DockPanel.Dock="Top" Margin="12,0,12,4"
+                    Visibility="{Binding BusyLine.Text, Converter={StaticResource NotEmptyToVisibility}}">
+            <ProgressBar IsIndeterminate="True" Height="2" AutomationProperties.Name="{Binding BusyLine.Text}" />
+            <TextBlock Text="{Binding BusyLine.Text}" Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+
         <!--
             The information bar, as in Visual Studio and Office: shown only while a newer build is
             on offer, which is the one message worth moving the board for. Offered, never installed
             until Update and restart is pressed.
         -->
-        <Border x:Name="UpdateBar" DockPanel.Dock="Top" Margin="12,0,12,8" Padding="12,8" CornerRadius="4"
+        <Border x:Name="UpdateBar" DockPanel.Dock="Top" Margin="12,0,12,8" Padding="12,8" CornerRadius="4" controls:Banner.IsBanner="True"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                 Visibility="{Binding Updates.IsOffered, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
             <!--
@@ -2351,6 +2369,9 @@
                             ToolTip="Stop the download. Nothing is installed, and the offer stays."
                             Command="{Binding Updates.CancelDownloadCommand}" />
                     </Border>
+                    <Border Margin="8,0,0,0" CornerRadius="4" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+                        <Button x:Name="CopyUpdate" Style="{StaticResource BannerCopyButton}" />
+                    </Border>
                 </StackPanel>
                 <controls:GlyphText DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center"
                                     FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="16">
@@ -2381,11 +2402,17 @@
                         </Style>
                     </ProgressBar.Style>
                 </ProgressBar>
-                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12"
-                           ToolTip="{Binding Updates.Offer.Page}">
-                    <Run Text="{Binding Updates.OfferText, Mode=OneWay}" />
-                    <Run Text="{Binding Updates.Status, Mode=OneWay}" />
-                </TextBlock>
+                <!-- Selected in the bar's own text colour, offer or error: the default is Highlight, which is the bar itself under a contrast theme. -->
+                <TextBox x:Name="UpdateText" Style="{StaticResource SelectableText}" VerticalAlignment="Center" FontSize="12"
+                         SelectionBrush="{Binding (TextElement.Foreground), ElementName=UpdateBar}"
+                         ToolTip="{Binding Updates.Offer.Page}">
+                    <TextBox.Text>
+                        <MultiBinding StringFormat="{}{0} {1}" Mode="OneWay">
+                            <Binding Path="Updates.OfferText" />
+                            <Binding Path="Updates.Status" />
+                        </MultiBinding>
+                    </TextBox.Text>
+                </TextBox>
             </DockPanel>
         </Border>
 
@@ -2433,17 +2460,24 @@
                 <controls:PaneResizeThumb AutomationProperties.Name="Resize the chains panel" DockPanel.Dock="Left" Style="{StaticResource PaneEdge}" Margin="-16,-12,0,-12" HorizontalAlignment="Left"
                                           Pane="{Binding ElementName=ChainsPane}" IsOnTheRight="True" />
                 <Grid DockPanel.Dock="Top" Margin="4,4,4,8">
-                    <!-- Locks and Chains are two views of the side panel: a selector bar (W15, D7, G125). -->
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <!-- Locks, Chains and Waiting for you are the views of the side panel: a selector bar. -->
                     <controls:SelectorGroup x:Name="ChainsPaneSwitch" Orientation="Horizontal" AutomationProperties.Name="Views of the side panel"
                                 KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
-                        <RadioButton Content="Locks" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsPaneSwitch"
+                        <RadioButton Content="{Binding Locks.TabText}" AutomationProperties.Name="{Binding Locks.TabText}" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsPaneSwitch"
                                      IsChecked="{Binding Locks.IsOpen, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
-                                     ToolTip="Show the locks panel." Command="{Binding Locks.OpenCommand}" />
-                        <RadioButton Content="Chains" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsPaneSwitch"
-                                     IsChecked="{Binding Chains.IsOpen, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
-                                     ToolTip="Show the chains panel." Command="{Binding Chains.OpenCommand}" />
+                                     ToolTip="The locks: who holds each, and who waits for it." Command="{Binding Locks.OpenCommand}" />
+                        <RadioButton x:Name="ChainsTab" Content="{Binding Chains.ChainsTabText, FallbackValue=Chains}" AutomationProperties.Name="{Binding Chains.ChainsTabText, FallbackValue=Chains}" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsPaneSwitch"
+                                     IsChecked="{Binding Chains.IsChainsTabShown, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
+                                     ToolTip="The chains of linked cards, and the cards ready to start." Command="{Binding Chains.ShowChainsTabCommand}" />
+                        <RadioButton x:Name="WaitingTab" Content="{Binding Chains.WaitingForYou.TabText, FallbackValue='Waiting for you'}" AutomationProperties.Name="{Binding Chains.WaitingForYou.TabText, FallbackValue='Waiting for you'}" Style="{StaticResource PanelSwitchItem}" GroupName="ChainsPaneSwitch"
+                                     IsChecked="{Binding Chains.IsWaitingTabShown, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
+                                     ToolTip="Everything a session is waiting on you for." Command="{Binding Chains.ShowWaitingTabCommand}" />
                     </controls:SelectorGroup>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                         <!-- Fold all and Unfold all the tree (walkthrough row 11), with the board's fold glyphs (W25). -->
                         <Button x:Name="ChainsFoldAll" Style="{StaticResource PanelIcon}" Content="&#xF165;" Margin="0,0,4,0"
                                 ToolTip="Fold all: show only the first card of each chain." AutomationProperties.Name="Fold all"
@@ -2466,7 +2500,8 @@
                     Find in chains and Filter (chains-panel-at-scale criteria 1 to 11, Nigel 2026-11-25): outside the scroll
                     viewer, so they stay in reach however far the chains are scrolled.
                 -->
-                <StackPanel x:Name="ChainsFinder" DockPanel.Dock="Top" Margin="4,0,4,8">
+                <StackPanel x:Name="ChainsFinder" DockPanel.Dock="Top" Margin="4,0,4,8"
+                            Visibility="{Binding Chains.IsChainsTabShown, Converter={StaticResource BoolToVisibility}}">
                     <!-- The box first and Filter after it, in Tab order as on screen (review should-fix 2). -->
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -2540,12 +2575,117 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                <ScrollViewer x:Name="ChainsTop" Grid.Row="0" MaxHeight="320" VerticalScrollBarVisibility="Auto" PreviewMouseWheel="OnChainsPanelMouseWheel">
+                <ScrollViewer x:Name="ChainsTop" Grid.Row="0" VerticalScrollBarVisibility="Auto" PreviewMouseWheel="OnChainsPanelMouseWheel">
+                    <ScrollViewer.Style>
+                        <Style TargetType="ScrollViewer">
+                            <Setter Property="MaxHeight" Value="320" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Chains.IsWaitingTabShown}" Value="True">
+                                    <Setter Property="MaxHeight" Value="Infinity" />
+                                    <Setter Property="Grid.RowSpan" Value="2" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ScrollViewer.Style>
                     <StackPanel>
+                    <StackPanel x:Name="WaitingList" Visibility="{Binding Chains.IsWaitingTabShown, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock FontSize="12" TextWrapping="Wrap" Margin="4,0,4,8"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Text="No links yet. Open a card's details and use Link to, or Spawn follow-on."
-                                   Visibility="{Binding Chains.HasNoChains, Converter={StaticResource BoolToVisibility}}" />
+                                   Text="Nothing is waiting for you."
+                                   Visibility="{Binding Chains.WaitingForYou.IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+
+                        <!-- Starts that were refused, with why and what corrects it, kept until the card starts or is dismissed. -->
+                        <StackPanel x:Name="StartRefusals" Visibility="{Binding Chains.WaitingForYou.StartRefusals.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Text="Did not start" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />
+                            <ItemsControl AutomationProperties.Name="Did not start" ItemContainerStyle="{StaticResource ItemNamedByTitle}"
+                                          ItemsSource="{Binding Chains.WaitingForYou.StartRefusals}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:WaitingStartRefusalRow}">
+                                        <Border Margin="0,0,0,8" Padding="8,8" CornerRadius="4"
+                                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                            <StackPanel>
+                                                <TextBox Text="{Binding Title, Mode=OneWay}" Style="{StaticResource ReadText}" FontWeight="SemiBold" />
+                                                <TextBox Text="{Binding Reason, Mode=OneWay}" Style="{StaticResource ReadText}" FontSize="12" Margin="0,4,0,4"
+                                                         Foreground="{DynamicResource CautionTextBrush}" AutomationProperties.Name="Why it did not start" />
+                                                <WrapPanel Margin="0,4,0,0">
+                                                    <Button Style="{StaticResource CommandButton}" Content="Open project.md" FontSize="12" Margin="0,0,8,0"
+                                                            ToolTip="Correct its row's repos or branch there, then start it again."
+                                                            AutomationProperties.HelpText="Correct its row's repos or branch there, then start it again."
+                                                            Command="{Binding OpenProjectFile}"
+                                                            Visibility="{Binding HasProjectFile, Converter={StaticResource BoolToVisibility}}" />
+                                                    <Button Style="{StaticResource CommandButton}" Content="Start again" FontSize="12" Margin="0,0,8,0"
+                                                            ToolTip="Start it again, once what refused it is corrected."
+                                                            AutomationProperties.HelpText="Start it again, once what refused it is corrected." Command="{Binding StartAgain}" />
+                                                    <Button Style="{StaticResource CommandButton}" Content="Open card" FontSize="12" Margin="0,0,8,0"
+                                                            ToolTip="Selects its card on the board." AutomationProperties.HelpText="Selects its card on the board."
+                                                            Command="{Binding Show}" />
+                                                    <Button Style="{StaticResource CommandButton}" Content="Dismiss" FontSize="12"
+                                                            ToolTip="Take it off this list. It comes back if a start is refused again."
+                                                            AutomationProperties.HelpText="Take it off this list. It comes back if a start is refused again."
+                                                            Command="{Binding Dismiss}" />
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Separator Margin="0,4,0,8" />
+                        </StackPanel>
+
+                        <!-- Questions sessions have asked, with the answers the project view gives each. -->
+                        <StackPanel Visibility="{Binding Chains.WaitingForYou.Questions.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Text="Questions" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />
+                            <ItemsControl AutomationProperties.Name="Questions" ItemContainerStyle="{StaticResource ItemNamedByTitle}" ItemsSource="{Binding Chains.WaitingForYou.Questions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,0,8" Padding="8,8" CornerRadius="4"
+                                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBox Style="{StaticResource ReadText}" Text="{Binding Text, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,4" />
+                                                <TextBlock Text="Guessed from the end of its last turn: it did not ask with the question tool."
+                                                           FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                           Visibility="{Binding IsGuess, Converter={StaticResource BoolToVisibility}}" />
+                                                <ItemsControl ItemsSource="{Binding Choices}" Focusable="False" ItemContainerStyle="{StaticResource ItemNamedByLabel}"
+                                                              AutomationProperties.Name="{Binding Title, StringFormat='Answers to {0}'}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:WaitAnswerViewModel}">
+                                                            <Button Content="{Binding Label, Converter={StaticResource AccessKeyEscape}}"
+                                                                    Command="{Binding Command}" Style="{StaticResource CommandButton}" Margin="0,4,8,0" FontSize="12"
+                                                                    ToolTip="{Binding Then}" AutomationProperties.Name="{Binding Label}"
+                                                                    AutomationProperties.HelpText="{Binding Then}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,8,0,0" FontSize="12"
+                                                        Command="{Binding OwnWords.Command}" ToolTip="{Binding OwnWords.Then}"
+                                                        AutomationProperties.Name="{Binding OwnWordsLabel}" AutomationProperties.HelpText="{Binding OwnWords.Then}"
+                                                        Visibility="{Binding OwnWordsLabel, Converter={StaticResource NotEmptyToVisibility}}">
+                                                    <TextBlock Text="{Binding OwnWordsLabel}" TextWrapping="Wrap" />
+                                                </Button>
+                                                <WrapPanel Margin="0,8,0,0">
+                                                    <Button Style="{StaticResource CommandButton}" Content="Not a question" FontSize="12" Margin="0,0,8,0"
+                                                            ToolTip="It was only a guess: it goes from this list and from its card."
+                                                            AutomationProperties.HelpText="It was only a guess: it goes from this list and from its card."
+                                                            Command="{Binding NotAQuestion}"
+                                                            Visibility="{Binding IsGuess, Converter={StaticResource BoolToVisibility}}" />
+                                                    <Button Style="{StaticResource CommandButton}" Content="_Open card" FontSize="12"
+                                                            ToolTip="Selects its card on the board."
+                                                            AutomationProperties.HelpText="Selects its card on the board." Command="{Binding Show}" />
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Separator Margin="0,4,0,8" />
+                        </StackPanel>
 
                         <!--
                             Workstreams sessions have proposed. Review opens the proposal window, and only
@@ -2561,15 +2701,15 @@
                                                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                                                 ToolTip="{Binding Evidence}">
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Heading}" FontSize="14" TextWrapping="Wrap"
+                                                <TextBox Style="{StaticResource ReadText}" Text="{Binding Heading, Mode=OneWay}" FontSize="14" TextWrapping="Wrap"
                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                                <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                <TextBox Style="{StaticResource ReadText}" Text="{Binding Detail, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                                <TextBlock Text="{Binding DoneCriteria}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                <TextBox Style="{StaticResource ReadText}" Text="{Binding DoneCriteria, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                                <TextBlock Text="{Binding Warnings}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
-                                                           Foreground="{DynamicResource CautionTextBrush}"
-                                                           Visibility="{Binding Warnings, Converter={StaticResource NotEmptyToVisibility}}" />
+                                                <TextBox Text="{Binding Warnings, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="12" Margin="0,2,0,0"
+                                                         AutomationProperties.Name="Warnings" Foreground="{DynamicResource CautionTextBrush}"
+                                                         Visibility="{Binding Warnings, Converter={StaticResource NotEmptyToVisibility}}" />
                                                 <WrapPanel Margin="0,8,0,0"
                                                            Visibility="{Binding IsRejecting, Converter={StaticResource NotBoolToVisibility}}">
                                                     <Button Style="{StaticResource CommandButton}" Content="Review…" FontSize="12" Margin="0,0,8,0"
@@ -2594,7 +2734,7 @@
                                                                 Command="{Binding CancelRejectCommand}" />
                                                     </StackPanel>
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding Refusal}" FontSize="12" TextWrapping="Wrap"
+                                                <TextBox Style="{StaticResource ReadText}" Text="{Binding Refusal, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
                                                            Foreground="{DynamicResource CautionTextBrush}"
                                                            Visibility="{Binding Refusal, Converter={StaticResource NotEmptyToVisibility}}" />
                                             </StackPanel>
@@ -2606,9 +2746,8 @@
                         </StackPanel>
 
                         <!--
-                            Reports waiting for Nigel, and reports lost. A report satisfies nothing on its
-                            own: Confirm is one press for a done or go verdict, and any other opens the
-                            reason box with the verdict in it. Not yet moves the row to the bottom.
+                            Reports waiting for the user, and reports lost. A report opens in the Report window,
+                            where it is accepted or sent back. Not yet moves the row to the bottom.
                         -->
                         <StackPanel Visibility="{Binding Chains.NeedsYou.Count, Converter={StaticResource CountToVisibility}}">
                             <TextBlock Text="Needs you" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />
@@ -2625,29 +2764,22 @@
                                                     <Run Text="{Binding Glyph, Mode=OneWay}" FontWeight="SemiBold" />
                                                     <Run Text="{Binding Heading, Mode=OneWay}" />
                                                 </TextBlock>
-                                                <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                <TextBox Style="{StaticResource ReadText}" Text="{Binding Detail, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                 <WrapPanel Margin="0,8,0,0"
                                                            Visibility="{Binding IsAskingReason, Converter={StaticResource NotBoolToVisibility}}">
-                                                    <Button Style="{StaticResource CommandButton}" Content="Open report" FontSize="12" Margin="0,0,8,0"
+                                                    <Button Style="{StaticResource CommandButton}" Content="Read the report…" FontSize="12" Margin="0,0,8,0"
+                                                            ToolTip="Opens the report. Accept it once you have read to its end, or send it back with your reason."
                                                             Command="{Binding OpenReportCommand}"
-                                                            Visibility="{Binding IsReported, Converter={StaticResource BoolToVisibility}}" />
-                                                    <Button Style="{StaticResource CommandButton}" Content="Confirm report…" FontSize="12" Margin="0,0,8,0"
-                                                            ToolTip="Accept the report, which satisfies the link."
-                                                            Command="{Binding ConfirmCommand}"
                                                             Visibility="{Binding IsReported, Converter={StaticResource BoolToVisibility}}" />
                                                     <Button Style="{StaticResource CommandButton}" Content="Not yet" FontSize="12" Margin="0,0,8,0"
                                                             ToolTip="Leave it reported and move it below the others. It stays unconfirmed."
                                                             ToolTipService.ShowOnDisabled="True"
                                                             Command="{Binding NotYetCommand}"
                                                             Visibility="{Binding IsReported, Converter={StaticResource BoolToVisibility}}" />
-                                                    <TextBlock Text="{Binding SetAsideText}" Style="{StaticResource CaptionText}" Margin="0,0,8,0"
+                                                    <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" FontSize="12" Text="{Binding SetAsideText, Mode=OneWay}" Margin="0,0,8,0"
                                                                VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                                Visibility="{Binding SetAsideText, Converter={StaticResource NotEmptyToVisibility}}" />
-                                                    <Button Style="{StaticResource CommandButton}" Content="Reject…" FontSize="12" Margin="0,0,8,0"
-                                                            ToolTip="Say why, then the report never satisfies the link and leaves this list; a new report can still be confirmed."
-                                                            Command="{Binding AskRejectCommand}"
-                                                            Visibility="{Binding IsReported, Converter={StaticResource BoolToVisibility}}" />
                                                     <Button Style="{StaticResource CommandButton}" Content="Open handoff" FontSize="12" Margin="0,0,8,0"
                                                             Command="{Binding OpenHandoffCommand}"
                                                             Visibility="{Binding IsLost, Converter={StaticResource BoolToVisibility}}" />
@@ -2664,16 +2796,12 @@
                                                              Margin="0,4,0,4" />
                                                     <StackPanel Orientation="Horizontal">
                                                         <Button Style="{StaticResource CommandButton}" Content="Mark satisfied" FontSize="12" Margin="0,0,8,0"
-                                                                Command="{Binding SatisfyCommand}"
-                                                                Visibility="{Binding IsRejecting, Converter={StaticResource NotBoolToVisibility}}" />
-                                                        <Button Style="{StaticResource CommandButton}" Content="Reject" FontSize="12" Margin="0,0,8,0"
-                                                                Command="{Binding RejectCommand}"
-                                                                Visibility="{Binding IsRejecting, Converter={StaticResource BoolToVisibility}}" />
+                                                                Command="{Binding SatisfyCommand}" />
                                                         <Button Style="{StaticResource CommandButton}" Content="Cancel" FontSize="12"
                                                                 Command="{Binding CancelReasonCommand}" />
                                                     </StackPanel>
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding Refusal}" FontSize="12" TextWrapping="Wrap"
+                                                <TextBox Style="{StaticResource ReadText}" Text="{Binding Refusal, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
                                                            Foreground="{DynamicResource CautionTextBrush}"
                                                            Visibility="{Binding Refusal, Converter={StaticResource NotEmptyToVisibility}}" />
                                             </StackPanel>
@@ -2683,6 +2811,35 @@
                             </ItemsControl>
                             <Separator Margin="0,4,0,8" />
                         </StackPanel>
+
+                        <!-- Projects with items waiting, such as a spec to accept: the project opens at them. -->
+                        <StackPanel Visibility="{Binding Chains.WaitingForYou.Projects.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Text="In projects" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />
+                            <ItemsControl AutomationProperties.Name="In projects" ItemContainerStyle="{StaticResource ItemNamedByTitle}" ItemsSource="{Binding Chains.WaitingForYou.Projects}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,0,8" Padding="8,8" CornerRadius="4"
+                                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                            <DockPanel>
+                                                <Button Style="{StaticResource CommandButton}" Content="Open" DockPanel.Dock="Right"
+                                                        AutomationProperties.HelpText="Open the project at what waits for you" Command="{Binding Open}" />
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" Text="{Binding Text, Mode=OneWay}" FontSize="12" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel x:Name="ChainsList" Visibility="{Binding Chains.IsChainsTabShown, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock FontSize="12" TextWrapping="Wrap" Margin="4,0,4,8"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="No links yet. Open a card's details and use Link to, or Spawn follow-on."
+                                   Visibility="{Binding Chains.HasNoChains, Converter={StaticResource BoolToVisibility}}" />
 
                         <StackPanel Visibility="{Binding Chains.ShownReady.Count, Converter={StaticResource CountToVisibility}}">
                             <TextBlock Text="Ready" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8" />
@@ -2707,7 +2864,7 @@
                                                     </Button.ToolTip>
                                                     <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                                                 </Button>
-                                                <TextBlock Text="{Binding WaitsOn}" FontSize="12" TextWrapping="Wrap"
+                                                <TextBox Style="{StaticResource ReadText}" Text="{Binding WaitsOn, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                             </StackPanel>
                                         </Border>
@@ -2719,22 +2876,24 @@
 
                         <TextBlock Text="Chains" Style="{StaticResource ListSectionHeader}" Margin="4,0,0,8"
                                    Visibility="{Binding Chains.Roots.Count, Converter={StaticResource CountToVisibility}}" />
-                        <TextBlock x:Name="ChainsNoMatch" Text="{Binding Chains.NoMatchText}" FontSize="12" TextWrapping="Wrap" Margin="4,0,4,8"
+                        <TextBox Style="{StaticResource ReadText}" x:Name="ChainsNoMatch" Text="{Binding Chains.NoMatchText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="4,0,4,8"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                    Visibility="{Binding Chains.NoMatchText, Converter={StaticResource NotEmptyToVisibility}}" />
                         <DockPanel Margin="4,0,4,8" Visibility="{Binding Chains.AllHiddenText, Converter={StaticResource NotEmptyToVisibility}}">
                             <Button Style="{StaticResource CommandButton}" Content="Clear filters" FontSize="12" DockPanel.Dock="Right"
                                     Margin="8,0,0,0" Command="{Binding Chains.ClearFiltersCommand}" />
-                            <TextBlock Text="{Binding Chains.AllHiddenText}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                            <TextBox Style="{StaticResource ReadText}" Text="{Binding Chains.AllHiddenText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </DockPanel>
+                    </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
                         <!--
                             No sideways scrolling: under the Fluent theme the tree's own horizontal bar was drawn over
                             its bottom row (links-tree-scrollbar, Nigel 2026-11-19). A long title trims instead.
                         -->
-                        <TreeView x:Name="ChainsTree" Grid.Row="1" ItemsSource="{Binding Chains.Roots}" BorderThickness="0" Background="Transparent"
+                        <Border Grid.Row="1" Visibility="{Binding Chains.IsChainsTabShown, Converter={StaticResource BoolToVisibility}}">
+                        <TreeView x:Name="ChainsTree" ItemsSource="{Binding Chains.Roots}" BorderThickness="0" Background="Transparent"
                                   AutomationProperties.Name="Chains"
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                   ScrollViewer.CanContentScroll="True"
@@ -2928,14 +3087,14 @@
                                                                TextTrimming="CharacterEllipsis" />
                                                 </Button>
                                             </DockPanel>
-                                            <TextBlock Text="{Binding Copy}" FontSize="12" FontFamily="Consolas"
+                                            <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" Text="{Binding Copy, Mode=OneWay}" FontSize="12" FontFamily="Consolas"
                                                        ToolTip="Another card has the same title: this is its key"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        Visibility="{Binding Copy, Converter={StaticResource NotEmptyToVisibility}}" />
-                                            <TextBlock Text="{Binding WaitsOn}" FontSize="12" TextWrapping="Wrap"
+                                            <TextBox Style="{StaticResource ReadText}" Text="{Binding WaitsOn, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        Visibility="{Binding WaitsOn, Converter={StaticResource NotEmptyToVisibility}}" />
-                                            <TextBlock Text="{Binding ReportsBack}" FontSize="12" TextWrapping="Wrap"
+                                            <TextBox Style="{StaticResource ReadText}" Text="{Binding ReportsBack, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        Visibility="{Binding ReportsBack, Converter={StaticResource NotEmptyToVisibility}}" />
                                         </StackPanel>
@@ -2943,6 +3102,7 @@
                                 </HierarchicalDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>
+                        </Border>
                 </Grid>
             </DockPanel>
         </Border>
@@ -2962,17 +3122,24 @@
                 <controls:PaneResizeThumb AutomationProperties.Name="Resize the locks panel" DockPanel.Dock="Left" Style="{StaticResource PaneEdge}" Margin="-16,-12,0,-12" HorizontalAlignment="Left"
                                           Pane="{Binding ElementName=LocksPane}" IsOnTheRight="True" />
                 <Grid DockPanel.Dock="Top" Margin="4,4,4,8">
-                    <!-- Locks and Chains are two views of the side panel: a selector bar (W15, D7, G125). -->
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <!-- Locks, Chains and Waiting for you are the views of the side panel: a selector bar. -->
                     <controls:SelectorGroup x:Name="LocksPaneSwitch" Orientation="Horizontal" AutomationProperties.Name="Views of the side panel"
                                 KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
-                        <RadioButton Content="Locks" Style="{StaticResource PanelSwitchItem}" GroupName="LocksPaneSwitch"
+                        <RadioButton Content="{Binding Locks.TabText}" AutomationProperties.Name="{Binding Locks.TabText}" Style="{StaticResource PanelSwitchItem}" GroupName="LocksPaneSwitch"
                                      IsChecked="{Binding Locks.IsOpen, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
-                                     ToolTip="Show the locks panel." Command="{Binding Locks.OpenCommand}" />
-                        <RadioButton Content="Chains" Style="{StaticResource PanelSwitchItem}" GroupName="LocksPaneSwitch"
-                                     IsChecked="{Binding Chains.IsOpen, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
-                                     ToolTip="Show the chains panel." Command="{Binding Chains.OpenCommand}" />
+                                     ToolTip="The locks: who holds each, and who waits for it." Command="{Binding Locks.OpenCommand}" />
+                        <RadioButton Content="{Binding Chains.ChainsTabText, FallbackValue=Chains}" AutomationProperties.Name="{Binding Chains.ChainsTabText, FallbackValue=Chains}" Style="{StaticResource PanelSwitchItem}" GroupName="LocksPaneSwitch"
+                                     IsChecked="{Binding Chains.IsChainsTabShown, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
+                                     ToolTip="The chains of linked cards, and the cards ready to start." Command="{Binding Chains.ShowChainsTabCommand}" />
+                        <RadioButton Content="{Binding Chains.WaitingForYou.TabText, FallbackValue='Waiting for you'}" AutomationProperties.Name="{Binding Chains.WaitingForYou.TabText, FallbackValue='Waiting for you'}" Style="{StaticResource PanelSwitchItem}" GroupName="LocksPaneSwitch"
+                                     IsChecked="{Binding Chains.IsWaitingTabShown, Mode=OneWay}" controls:SelectorBar.SelectsOnFocus="True"
+                                     ToolTip="Everything a session is waiting on you for." Command="{Binding Chains.ShowWaitingTabCommand}" />
                     </controls:SelectorGroup>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                         <!-- Expand all and Collapse all, with the Chains panel's glyphs (Nigel, 2026-11-26). -->
                         <Button x:Name="LocksCollapseAll" Style="{StaticResource PanelIcon}" Content="&#xF165;" Margin="0,0,4,0"
                                 ToolTip="Collapse all: show only the lock names." AutomationProperties.Name="Collapse all"
@@ -3339,18 +3506,22 @@
                 </ToggleButton>
                 <Popup x:Name="NoticePopup" PlacementTarget="{Binding ElementName=NoticeButton}" Placement="Top" StaysOpen="False"
                        AllowsTransparency="True" IsOpen="{Binding IsChecked, ElementName=NoticeButton, Mode=TwoWay}">
-                    <Border x:Name="NoticeFlyout" Padding="16" CornerRadius="8" MinWidth="320" MaxWidth="640" MaxHeight="420"
+                    <Border x:Name="NoticeFlyout" Padding="16" CornerRadius="8" MinWidth="320" MaxWidth="640" MaxHeight="420" controls:Banner.IsBanner="True"
                             Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
                             BorderBrush="{DynamicResource FlyoutBorderBrush}" BorderThickness="{DynamicResource FlyoutBorderThickness}"
                             PreviewKeyDown="OnNoticeFlyoutKeyDown">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="Recent notices" Style="{StaticResource BodyStrongText}" Margin="0,0,0,8" />
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button x:Name="CopyNotices" DockPanel.Dock="Right" Style="{StaticResource BannerCopyButton}" Margin="12,0,0,0"
+                                        ToolTip="Copy every recent notice, to paste elsewhere." />
+                                <TextBlock Text="Recent notices" Style="{StaticResource BodyStrongText}" VerticalAlignment="Center" />
+                            </DockPanel>
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemContainerStyle="{StaticResource ItemNamedByDisplay}" x:Name="NoticeHistory" ItemsSource="{Binding Notices.Entries}" Focusable="False"
                                               AutomationProperties.Name="Recent notices">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Display}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                            <TextBox Text="{Binding Display, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="12" Margin="0,0,0,8" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -3491,6 +3662,44 @@
         <Grid>
             <DockPanel Margin="8,0,8,8">
                 <!--
+                    A store whose file could not be read or saved (Nigel, 2026-12-01). It shows first and on the critical red,
+                    because until it is answered that store's changes are not being kept. Its view model is set by the
+                    application rather than read from the shell, so the shell does not grow.
+                -->
+                <Border x:Name="StoreHealthBar" DockPanel.Dock="Top" Margin="4,0,4,8" Padding="12,8" CornerRadius="4"
+                        controls:Banner.IsBanner="True"
+                        DataContext="{x:Null}"
+                        Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                        BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        Visibility="{Binding IsShown, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                                    VerticalAlignment="Center" Margin="12,0,0,0">
+                            <Button Style="{StaticResource CommandButton}" Content="Restart and _read again"
+                                    Margin="0,0,8,0"
+                                    Visibility="{Binding HasRecoverable, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="Restart Theseus, which reads each file again. Use this when something else had the file open."
+                                    Command="{Binding RestartCommand}" />
+                            <Button Style="{StaticResource CommandButton}" Content="Restore _backup"
+                                    Margin="0,0,8,0"
+                                    Visibility="{Binding HasRecoverable, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="Put back the version saved before the last one, keep the unreadable file aside, and restart."
+                                    Command="{Binding RestoreCommand}" />
+                            <Button Style="{StaticResource CommandButton}" Content="Start _empty…"
+                                    Visibility="{Binding HasRecoverable, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="After asking, start with nothing in it, keeping the unreadable file beside it, and restart."
+                                    Command="{Binding StartEmptyCommand}" />
+                            <Button Style="{StaticResource BannerCopyButton}" Margin="8,0,0,0" />
+                        </StackPanel>
+
+                        <TextBox Text="{Binding Summary, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="14"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    </DockPanel>
+                </Border>
+
+                <!--
                     Stops asked for before this Theseus opened wait for an answer here.
 
                     A request survives the board being closed on purpose - the session was asked to
@@ -3502,7 +3711,8 @@
                     the same way deleting asks. Nothing happens until one of the two is pressed, so
                     the board stays usable and the question cannot fire before it has been read.
                 -->
-                <Border DockPanel.Dock="Top" Margin="4,0,4,8" Padding="12,8" CornerRadius="4"
+                <Border x:Name="UnconfirmedStopsBar" DockPanel.Dock="Top" Margin="4,0,4,8" Padding="12,8" CornerRadius="4"
+                        controls:Banner.IsBanner="True"
                         Background="{DynamicResource LayerFillColorDefaultBrush}"
                         BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"
                         BorderThickness="1"
@@ -3517,11 +3727,12 @@
                             <Button Style="{StaticResource CommandButton}" Content="Leave them running"
                                     ToolTip="Drop the request and carry on."
                                     Command="{Binding AbandonStopsCommand}" />
+                            <Button Style="{StaticResource BannerCopyButton}" Margin="8,0,0,0" />
                         </StackPanel>
 
-                        <TextBlock Text="{Binding UnconfirmedStopsSummary}" FontSize="14"
-                                   TextWrapping="Wrap" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBox Text="{Binding UnconfirmedStopsSummary, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="14"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                     </DockPanel>
                 </Border>
 
@@ -3530,7 +3741,8 @@
                     fresh session with nothing to read only goes looking for a document that is not there
                     yet, so these are asked about, whether one card was pressed or a whole selection.
                 -->
-                <Border DockPanel.Dock="Top" Margin="4,0,4,8" Padding="12,8" CornerRadius="4"
+                <Border x:Name="HeldForInputsBar" DockPanel.Dock="Top" Margin="4,0,4,8" Padding="12,8" CornerRadius="4"
+                        controls:Banner.IsBanner="True"
                         Background="{DynamicResource LayerFillColorDefaultBrush}"
                         BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"
                         BorderThickness="1"
@@ -3545,11 +3757,12 @@
                             <Button Style="{StaticResource CommandButton}" Content="Skip them"
                                     ToolTip="Leave them unstarted until their inputs are accepted."
                                     Command="{Binding SkipWaitingCommand}" />
+                            <Button Style="{StaticResource BannerCopyButton}" Margin="8,0,0,0" />
                         </StackPanel>
 
-                        <TextBlock Text="{Binding HeldForInputsSummary}" FontSize="14"
-                                   TextWrapping="Wrap" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBox Text="{Binding HeldForInputsSummary, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="14"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                     </DockPanel>
                 </Border>
 
@@ -3559,11 +3772,9 @@
                         BorderBrush="{DynamicResource SearchHighlightBrush}" BorderThickness="1"
                         DataContext="{Binding Board.Search}"
                         Visibility="{Binding IsOn, Converter={StaticResource BoolToVisibility}}">
-                    <DockPanel>
-                        <TextBlock Text="{Binding FilteredLine}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding FilteredLine}" behaviors:TrimmedToolTip.IsEnabled="True"
-                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                    </DockPanel>
+                    <!-- Selectable but with no Copy: nothing in it is worth pasting elsewhere. Wrapped, since a selectable line cannot end in an ellipsis. -->
+                    <TextBox Text="{Binding FilteredLine, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="14" FontWeight="SemiBold"
+                             VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 </Border>
 
                 <!--
@@ -3745,7 +3956,7 @@
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding Drawer.Key, Converter={StaticResource TagToolTip}, ConverterParameter=Key: {0}}"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBlock Grid.Column="2" Text="{Binding Drawer.ArchiveWhyNot}" VerticalAlignment="Center" Margin="8,0,0,0"
+                        <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" Grid.Column="2" Text="{Binding Drawer.ArchiveWhyNot, Mode=OneWay}" VerticalAlignment="Center" Margin="8,0,0,0"
                                    FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                    Visibility="{Binding Drawer.IsLive, Converter={StaticResource BoolToVisibility}}" />
                         <!-- Archive and Delete are rare, and Delete cannot be undone, so they wait behind a menu. -->
@@ -3786,14 +3997,14 @@
                             <TabItem Header="Overview">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Drawer.Card.StatusLine}" FontSize="12" TextWrapping="Wrap"
+                                        <TextBox Style="{StaticResource ReadText}" Text="{Binding Drawer.Card.StatusLine, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Text="{Binding Drawer.Card.Model}" FontSize="12" Margin="0,2,0,0"
+                                        <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" Text="{Binding Drawer.Card.Model, Mode=OneWay}" FontSize="12" Margin="0,2,0,0"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                    Visibility="{Binding Drawer.Card.Model, Converter={StaticResource NotEmptyToVisibility}}" />
 
                                         <!-- Who starts it, as its box says, in a running project (item 5, for the drawer: Nigel 2026-11-23). -->
-                                        <TextBlock x:Name="DrawerStartedBy" Text="{Binding Drawer.StartedBy}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                        <TextBox Style="{StaticResource ReadText}" x:Name="DrawerStartedBy" Text="{Binding Drawer.StartedBy, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                    Visibility="{Binding Drawer.HasStartedBy, Converter={StaticResource BoolToVisibility}}" />
                                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
@@ -3859,7 +4070,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Grid Margin="0,0,0,4">
-                                                        <TextBlock Text="{Binding}" FontSize="12" Margin="0,0,72,0"
+                                                        <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" Text="{Binding Mode=OneWay}" FontSize="12" Margin="0,0,72,0"
                                                                    VerticalAlignment="Center"
                                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                         <Button Style="{StaticResource CommandButton}" Content="Remove" FontSize="12" Padding="8,0"
@@ -3899,7 +4110,7 @@
                                                         <Border CornerRadius="8" Padding="8,0,4,0" Margin="0,0,4,4" BorderThickness="1"
                                                                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                                                             <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="{Binding StringFormat=#{0}}" FontSize="12" VerticalAlignment="Center" />
+                                                                <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" Text="{Binding StringFormat=#{0}, Mode=OneWay}" FontSize="12" VerticalAlignment="Center" />
                                                                 <Button Content="&#xE711;" Style="{StaticResource PanelIcon}" Margin="4,0,0,0"
                                                                         ToolTip="{Binding Converter={StaticResource TagToolTip}, ConverterParameter=Take #{0} off}"
                                                                         AutomationProperties.Name="{Binding StringFormat=Remove tag {0}}"
@@ -3920,7 +4131,7 @@
                                                 <Button Content="Add" HorizontalAlignment="Right" Padding="12,4" Style="{StaticResource CommandButton}"
                                                         Command="{Binding AddCommand}" ToolTip="{Binding AddToolTip}" ToolTipService.ShowOnDisabled="True" />
                                             </Grid>
-                                            <TextBlock Text="{Binding Refusal}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
+                                            <TextBox Style="{StaticResource ReadText}" Text="{Binding Refusal, Mode=OneWay}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
                                             <ItemsControl AutomationProperties.Name="Suggested tags" ItemsSource="{Binding Suggestions}" Margin="0,4,0,0" Focusable="False">
                                                 <ItemsControl.ItemsPanel>
@@ -3961,7 +4172,7 @@
                                                         Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
                                                     <StackPanel>
                                                         <DockPanel>
-                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" FontSize="12"
+                                                            <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" DockPanel.Dock="Right" Text="{Binding StateText, Mode=OneWay}" FontSize="12"
                                                                        Margin="8,0,0,0" VerticalAlignment="Center"
                                                                        ToolTip="{Binding ReportSummary}"
                                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -3983,9 +4194,9 @@
                                                                      ToolTip="Why the input is accepted. It is kept with the link." />
                                                         </StackPanel>
                                                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                            <Button Style="{StaticResource CommandButton}" Content="Confirm report…" FontSize="12" Padding="8,0" Margin="0,0,8,0"
+                                                            <Button Style="{StaticResource CommandButton}" Content="Read the report…" FontSize="12" Padding="8,0" Margin="0,0,8,0"
                                                                     Command="{Binding ConfirmReportCommand}"
-                                                                    ToolTip="Accept the report: one press for done or go, otherwise the verdict goes in the reason box."
+                                                                    ToolTip="Opens the report. Accept it once you have read to its end, or send it back with your reason."
                                                                     Visibility="{Binding CanConfirm, Converter={StaticResource BoolToVisibility}}" />
                                                             <Button Style="{StaticResource CommandButton}" Content="Mark satisfied" FontSize="12" Padding="8,0" Margin="0,0,8,0"
                                                                     Command="{Binding SatisfyCommand}"
@@ -4004,7 +4215,7 @@
                                                                     Command="{Binding KeepCommand}"
                                                                     Visibility="{Binding IsConfirmingRemove, Converter={StaticResource BoolToVisibility}}" />
                                                         </StackPanel>
-                                                        <TextBlock Text="{Binding Refusal}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource CautionTextBrush}"
+                                                        <TextBox Style="{StaticResource ReadText}" Text="{Binding Refusal, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource CautionTextBrush}"
                                                                    Visibility="{Binding Refusal, Converter={StaticResource NotEmptyToVisibility}}" />
                                                     </StackPanel>
                                                 </Border>
@@ -4023,7 +4234,7 @@
                                         <Border Margin="0,4,0,8" Padding="8,4" CornerRadius="4" BorderThickness="4,0,0,0"
                                                 BorderBrush="{Binding Drawer.ColorHex, Converter={StaticResource HexToBrush}}"
                                                 Visibility="{Binding Chains.HasNoLinks, Converter={StaticResource NotBoolToVisibility}}">
-                                            <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Drawer.Title, StringFormat=● {0} (this card)}"
+                                            <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" FontSize="14" FontWeight="SemiBold" Text="{Binding Drawer.Title, StringFormat=● {0} (this card), Mode=OneWay}"
                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                         </Border>
 
@@ -4084,7 +4295,7 @@
                                                 <TextBox x:Name="LinkDocument" Text="{Binding Chains.Output, UpdateSourceTrigger=PropertyChanged}" FontSize="12"
                                                          AutomationProperties.LabeledBy="{x:Reference LinkDocumentLabel}"
                                                          ToolTip="The document one card writes and the other reads. On a hand-over, the next card waits until you accept it." />
-                                                <TextBlock Text="{Binding Chains.LinkRefusal}" FontSize="12" TextWrapping="Wrap"
+                                                <TextBox Style="{StaticResource ReadText}" Text="{Binding Chains.LinkRefusal, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
                                                            Foreground="{DynamicResource CautionTextBrush}" Margin="0,8,0,0"
                                                            Visibility="{Binding Chains.LinkRefusal, Converter={StaticResource NotEmptyToVisibility}}" />
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
@@ -4113,7 +4324,7 @@
                                                       Visibility="{Binding Drawer.Events.Count, Converter={StaticResource CountToVisibility}}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                                                    <TextBox Style="{StaticResource ReadText}" Text="{Binding Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
                                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -4126,7 +4337,7 @@
                                                             Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
                                                         <Grid>
                                                             <StackPanel>
-                                                                <TextBlock Text="{Binding Started}" FontSize="12"
+                                                                <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" Text="{Binding Started, Mode=OneWay}" FontSize="12"
                                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                                                 <TextBlock FontSize="12"
                                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}">
@@ -4135,7 +4346,7 @@
                                                                     <Run Text="{Binding Outcome, Mode=OneWay}" />
                                                                 </TextBlock>
                                                             </StackPanel>
-                                                            <TextBlock Text="{Binding Duration}" FontSize="12"
+                                                            <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" Text="{Binding Duration, Mode=OneWay}" FontSize="12"
                                                                        HorizontalAlignment="Right" VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                         </Grid>
@@ -4162,9 +4373,9 @@
                                                                    Visibility="{Binding Phases,
                                                                                 Converter={StaticResource NotEmptyToVisibility}}"
                                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                                        <TextBlock FontSize="12"
+                                                        <TextBox Style="{StaticResource ReadText}" TextWrapping="NoWrap" FontSize="12"
                                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                   Text="{Binding Timestamp, Converter={StaticResource RelativeTime}}" />
+                                                                   Text="{Binding Timestamp, Converter={StaticResource RelativeTime}, Mode=OneWay}" />
                                                     </StackPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -4190,7 +4401,7 @@
                                     <KeyBinding Key="Escape" Command="{Binding Drawer.CancelDeleteCommand}" />
                                 </Border.InputBindings>
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Drawer.DeleteConsequence}" TextWrapping="Wrap" Style="{StaticResource CaptionText}" />
+                                    <TextBox Style="{StaticResource ReadText}" FontSize="12" Text="{Binding Drawer.DeleteConsequence, Mode=OneWay}" TextWrapping="Wrap" />
                                     <!-- The action first and Keep last, and Keep focused, so a slip of Enter keeps the card (W9, W43). -->
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                                         <Button x:Name="DeleteForGood" Content="Delete for _good" Style="{StaticResource DialogButton}" Margin="0,0,8,0"

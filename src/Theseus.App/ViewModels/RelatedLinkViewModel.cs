@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.IO;
-using Theseus.Core.Links;
+using Theseus.Model.Links;
 
 namespace Theseus.App.ViewModels;
 
@@ -22,10 +22,10 @@ public sealed class RelatedLinkViewModel : ObservableObject
     /// <param name="otherKey">The card at the other end of the link.</param>
     /// <param name="otherTitle">That card's title.</param>
     /// <param name="showOther">Opens that card's details.</param>
-    /// <param name="confirm">Confirms the link's report, returning why not if it was refused.</param>
+    /// <param name="read">Opens the link's report in the Report window, where it is accepted or sent back.</param>
     public RelatedLinkViewModel(Link link, string description, LinkState state,
         Func<string, string, string?> satisfy, Func<string, string?> remove,
-        string otherKey, string otherTitle, RelayCommand showOther, Func<string, string?>? confirm = null)
+        string otherKey, string otherTitle, System.Windows.Input.ICommand showOther, Action<string>? read = null)
     {
         Link = link;
         Description = description;
@@ -36,27 +36,27 @@ public sealed class RelatedLinkViewModel : ObservableObject
         _satisfy = satisfy;
         _remove = remove;
 
-        OpenDocumentCommand = new RelayCommand(_ => Open(Document), _ => Document is { } path && File.Exists(path));
-        SatisfyCommand = new RelayCommand(_ => Refusal = _satisfy(link.Id, Reason) ?? string.Empty,
-            _ => CanSatisfy && !string.IsNullOrWhiteSpace(Reason));
-        AskRemoveCommand = new RelayCommand(_ => IsConfirmingRemove = true);
-        ConfirmRemoveCommand = new RelayCommand(_ =>
+        OpenDocumentCommand = new Command(_ =>
+        {
+            if (link.LatestReport is not null && read is not null)
+            {
+                read(link.Id);
+            }
+            else
+            {
+                Open(Document);
+            }
+        }, _ => Document is { } path && File.Exists(path), this);
+        SatisfyCommand = new Command(_ => Refusal = _satisfy(link.Id, Reason) ?? string.Empty,
+            _ => CanSatisfy && !string.IsNullOrWhiteSpace(Reason), this);
+        AskRemoveCommand = new Command(_ => IsConfirmingRemove = true);
+        ConfirmRemoveCommand = new Command(_ =>
         {
             IsConfirmingRemove = false;
             Refusal = _remove(link.Id) ?? string.Empty;
         });
-        KeepCommand = new RelayCommand(_ => IsConfirmingRemove = false);
-        ConfirmReportCommand = new RelayCommand(_ =>
-        {
-            if (ReportVerdicts.ConfirmsInOnePress(link.LatestReport?.Verdict) && confirm is not null)
-            {
-                Refusal = confirm(link.Id) ?? string.Empty;
-            }
-            else
-            {
-                Reason = link.LatestReport?.Verdict is { } verdict ? $"Report read; verdict {verdict}" : "Report read; no verdict given";
-            }
-        }, _ => State == LinkState.Reported);
+        KeepCommand = new Command(_ => IsConfirmingRemove = false);
+        ConfirmReportCommand = new Command(_ => read?.Invoke(link.Id), _ => State == LinkState.Reported && read is not null, this);
     }
 
     /// <summary>The link this row shows.</summary>
@@ -75,7 +75,7 @@ public sealed class RelatedLinkViewModel : ObservableObject
     public string OtherTitle { get; }
 
     /// <summary>Opens the other card's details.</summary>
-    public RelayCommand ShowOtherCommand { get; }
+    public System.Windows.Input.ICommand ShowOtherCommand { get; }
 
     /// <summary>The state in words.</summary>
     public string StateText => State switch
@@ -104,8 +104,8 @@ public sealed class RelatedLinkViewModel : ObservableObject
         ? $"Agent-originated, session {report.SessionId}, {report.AtUtc.ToLocalTime():yyyy-MM-dd HH:mm}:{Environment.NewLine}{report.Summary}"
         : string.Empty;
 
-    /// <summary>Confirms a done or go report; any other verdict puts it in the reason box for Mark satisfied.</summary>
-    public RelayCommand ConfirmReportCommand { get; }
+    /// <summary>Opens the report in the Report window, where it is read, then accepted or sent back.</summary>
+    public Command ConfirmReportCommand { get; }
 
     /// <summary>Why it is satisfied, kept with the link so a hand-satisfied link can be told apart later.</summary>
     public string Reason
@@ -138,19 +138,19 @@ public sealed class RelatedLinkViewModel : ObservableObject
     public bool CanAskRemove => !_isConfirmingRemove;
 
     /// <summary>Opens the document the link names.</summary>
-    public RelayCommand OpenDocumentCommand { get; }
+    public Command OpenDocumentCommand { get; }
 
     /// <summary>Accepts the input by hand.</summary>
-    public RelayCommand SatisfyCommand { get; }
+    public Command SatisfyCommand { get; }
 
     /// <summary>Asks to remove the link.</summary>
-    public RelayCommand AskRemoveCommand { get; }
+    public Command AskRemoveCommand { get; }
 
     /// <summary>Removes the link.</summary>
-    public RelayCommand ConfirmRemoveCommand { get; }
+    public Command ConfirmRemoveCommand { get; }
 
     /// <summary>Keeps it after all.</summary>
-    public RelayCommand KeepCommand { get; }
+    public Command KeepCommand { get; }
 
     private static void Open(string? path)
     {

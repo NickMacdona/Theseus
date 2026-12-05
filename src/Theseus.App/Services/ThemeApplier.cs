@@ -1,6 +1,7 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using Microsoft.Win32;
-using Theseus.Core.Settings;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.Services;
 
@@ -31,7 +32,7 @@ public static class ThemeApplier
     /// <summary>Applies a theme to the application and every open window.</summary>
     public static void Apply(AppTheme theme)
     {
-        var mode = ToThemeMode(theme);
+        ThemeMode mode = ToThemeMode(theme);
 
         if (Application.Current is not { } application)
         {
@@ -41,7 +42,7 @@ public static class ThemeApplier
         _theme = theme;
         application.ThemeMode = mode;
 
-        foreach (var window in application.Windows.OfType<Window>())
+        foreach (Window window in application.Windows.OfType<Window>())
         {
             window.ThemeMode = mode;
         }
@@ -76,9 +77,9 @@ public static class ThemeApplier
     /// </summary>
     public static void ApplyStateColours(ResourceDictionary resources, bool dark)
     {
-        var merged = resources.MergedDictionaries;
-        var wanted = IsHighContrast() ? HighContrastStates : dark ? DarkStates : LightStates;
-        var current = merged.FirstOrDefault(dictionary => AllStates.Any(file => IsStates(dictionary, file)));
+        Collection<ResourceDictionary> merged = resources.MergedDictionaries;
+        string wanted = IsHighContrast() ? HighContrastStates : dark ? DarkStates : LightStates;
+        ResourceDictionary? current = merged.FirstOrDefault(dictionary => AllStates.Any(file => IsStates(dictionary, file)));
 
         // The contrast dictionary is reloaded even when it is already merged: its brushes are read from the system
         // colours as it loads, and moving from one contrast theme to another changes those colours.

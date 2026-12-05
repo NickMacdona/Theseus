@@ -24,24 +24,24 @@
         <StackPanel Margin="0,0,0,8">
             <TextBlock x:Name="HeadingText" Text="{Binding Heading}" Style="{DynamicResource BodyLargeText}" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock x:Name="ObjectiveText" Text="{Binding Objective}" Style="{DynamicResource BodyText}" Margin="0,4,0,0" TextWrapping="Wrap" />
-            <TextBlock x:Name="WhereText" Text="{Binding Where}" Margin="0,4,0,0" TextWrapping="Wrap" Style="{DynamicResource CaptionText}"
+            <TextBox Style="{DynamicResource ReadText}" FontSize="12" x:Name="WhereText" Text="{Binding Where, Mode=OneWay}" Margin="0,4,0,0" TextWrapping="Wrap"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            <TextBlock Text="{Binding Detail}" Style="{DynamicResource BodyText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+            <TextBox Style="{DynamicResource ReadText}" FontSize="14" Text="{Binding Detail, Mode=OneWay}" Margin="0,8,0,0" TextWrapping="Wrap" />
             <TextBlock x:Name="DoneText" Text="{Binding DoneCriteria}" Margin="0,4,0,0" TextWrapping="Wrap" Style="{DynamicResource BodyStrongText}" />
-            <TextBlock Text="{Binding JiraKeys}" Margin="0,4,0,0" TextWrapping="Wrap" Style="{DynamicResource CaptionText}" />
-            <TextBlock x:Name="WarningsText" Text="{Binding Warnings}" Margin="0,4,0,0" TextWrapping="Wrap" Style="{DynamicResource CaptionText}"
-                       Foreground="{DynamicResource CautionTextBrush}" />
-            <TextBlock Text="{Binding Evidence}" Margin="0,4,0,0" TextWrapping="Wrap" Style="{DynamicResource CaptionText}"
+            <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding JiraKeys, Mode=OneWay}" Margin="0,4,0,0" TextWrapping="Wrap" />
+            <TextBox x:Name="WarningsText" Text="{Binding Warnings, Mode=OneWay}" Margin="0,4,0,0" Style="{DynamicResource SelectableText}" FontSize="12"
+                     AutomationProperties.Name="Warnings" Foreground="{DynamicResource CautionTextBrush}" />
+            <TextBox Style="{DynamicResource ReadText}" FontSize="12" Text="{Binding Evidence, Mode=OneWay}" Margin="0,4,0,0" TextWrapping="Wrap"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </StackPanel>
 
         <FlowDocumentScrollViewer x:Name="BriefView" Grid.Row="1" IsToolBarVisible="False" VerticalScrollBarVisibility="Auto"
                                   IsInactiveSelectionHighlightEnabled="True" AutomationProperties.Name="The brief, drawn" />
 
-        <TextBlock x:Name="BlockText" Grid.Row="2" Text="{Binding Block}" TextWrapping="Wrap" Margin="0,8,0,0"
-                   Style="{DynamicResource BodyStrongText}" Foreground="{DynamicResource CriticalTextBrush}" />
-        <TextBlock x:Name="NoticeText" Grid.Row="3" Text="{Binding Notice}" TextWrapping="Wrap" Margin="0,8,0,0"
-                   Style="{DynamicResource BodyText}" Foreground="{DynamicResource CriticalTextBrush}" />
+        <TextBox x:Name="BlockText" Grid.Row="2" Text="{Binding Block, Mode=OneWay}" Margin="0,8,0,0" AutomationProperties.Name="Why it cannot be approved"
+                 Style="{DynamicResource SelectableText}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource CriticalTextBrush}" />
+        <TextBox x:Name="NoticeText" Grid.Row="3" Text="{Binding Notice, Mode=OneWay}" Margin="0,8,0,0" AutomationProperties.Name="Notice"
+                 Style="{DynamicResource SelectableText}" FontSize="14" Foreground="{DynamicResource CriticalTextBrush}" />
 
         <StackPanel x:Name="RejectPanel" Grid.Row="4" Margin="0,12,0,0"
                     Visibility="{Binding IsRejecting, Converter={StaticResource Visible}}">

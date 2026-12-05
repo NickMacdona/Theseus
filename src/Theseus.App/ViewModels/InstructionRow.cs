@@ -1,5 +1,5 @@
 using System.Windows;
-using Theseus.Core.Instructions;
+using Theseus.Model.Instructions;
 
 namespace Theseus.App.ViewModels;
 
@@ -52,7 +52,7 @@ public sealed class InstructionRow
     {
         ArgumentNullException.ThrowIfNull(entry);
 
-        var where = entry.Origin switch
+        string where = entry.Origin switch
         {
             CommandOrigin.Personal => "personal",
             CommandOrigin.Project => "project",
@@ -61,7 +61,7 @@ public sealed class InstructionRow
             _ => "plugin",
         };
 
-        var description = entry.Description.Length > LongestDescription
+        string description = entry.Description.Length > LongestDescription
             ? entry.Description[..LongestDescription].TrimEnd() + "…"
             : entry.Description;
 

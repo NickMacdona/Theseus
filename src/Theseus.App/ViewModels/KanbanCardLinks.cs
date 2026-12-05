@@ -1,4 +1,4 @@
-using Theseus.Core.CiStatus;
+using Theseus.Model.CiStatus;
 
 namespace Theseus.App.ViewModels;
 
@@ -34,9 +34,11 @@ public sealed record KanbanCardLinks(
             card.PullRequestItems, card.JiraItems);
     }
 
-    /// <summary>Its text, for the kanban's signature: a change in any link redraws it.</summary>
-    public string Signature => string.Join("|", Branch, CiText, CiState,
-        string.Join(",", CiRows.Select(row => row.Display + row.Url)),
-        string.Join(",", PullRequests.Select(row => row.Display + row.Url)),
-        string.Join(",", Jira.Select(row => row.Display + row.Url)));
+    /// <summary>Whether another shows the same links, so a card keeps its drawing.</summary>
+    internal bool ShowsSameAs(KanbanCardLinks other) =>
+        Branch == other.Branch && BranchToolTip == other.BranchToolTip && CiText == other.CiText && CiState == other.CiState
+        && SameRows(CiRows, other.CiRows) && SameRows(PullRequests, other.PullRequests) && SameRows(Jira, other.Jira);
+
+    private static bool SameRows(IReadOnlyList<CardItemRow> rows, IReadOnlyList<CardItemRow> others) =>
+        rows.Select(row => (row.Display, row.Url)).SequenceEqual(others.Select(row => (row.Display, row.Url)));
 }

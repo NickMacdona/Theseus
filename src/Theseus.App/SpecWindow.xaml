@@ -50,20 +50,19 @@
                      FontSize="12" AutomationProperties.Name="The spec's Markdown" />
         </Grid>
 
-        <TextBlock x:Name="NoticeText" Grid.Row="2" Text="{Binding Notice}" TextWrapping="Wrap" Margin="0,8,0,0"
-                   Style="{DynamicResource BodyText}" Foreground="{DynamicResource CautionTextBrush}" />
+        <TextBox x:Name="NoticeText" Grid.Row="2" Text="{Binding Notice, Mode=OneWay}" Margin="0,8,0,0" AutomationProperties.Name="Notice"
+                 Style="{DynamicResource SelectableText}" FontSize="14" Foreground="{DynamicResource CautionTextBrush}" />
 
         <!-- The editor is outside Theseus, so a link at the footer's left; the commit and Close at the right (W9, W12; A4, A10). -->
-        <!-- Reject…'s note, as the proposal window asks for one (board-small-changes item 4, Nigel, 2026-11-26). -->
         <StackPanel x:Name="RejectPanel" Grid.Row="3" Margin="0,12,0,0"
                     Visibility="{Binding IsRejecting, Converter={StaticResource Visible}}">
-            <TextBlock x:Name="NoteLabel" Text="What to change (optional): its session is told" Style="{DynamicResource CaptionText}" />
+            <TextBlock x:Name="NoteLabel" Text="Why it goes back (required): the card is given it as its next instruction" Style="{DynamicResource CaptionText}" />
             <TextBox x:Name="NoteBox" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0"
                      AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" AutomationProperties.LabeledBy="{x:Reference NoteLabel}" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                <Button x:Name="ConfirmRejectButton" Content="Reject this _version" Style="{DynamicResource DialogButton}"
+                <Button x:Name="ConfirmRejectButton" Content="_Send this version back" Style="{DynamicResource DialogButton}"
                         Command="{Binding RejectCommand}" />
-                <Button x:Name="CancelRejectButton" Content="Do_n't reject" Style="{DynamicResource DialogButton}" Margin="8,0,0,0"
+                <Button x:Name="CancelRejectButton" Content="Do_n't send it back" Style="{DynamicResource DialogButton}" Margin="8,0,0,0"
                         Command="{Binding CancelRejectCommand}" />
             </StackPanel>
         </StackPanel>
@@ -73,11 +72,13 @@
                     VerticalAlignment="Center"
                     ToolTip="Open the spec's file in its editor; this window follows its changes."
                     ToolTipService.ShowOnDisabled="True" Command="{Binding OpenInEditorCommand}" />
+            <TextBox x:Name="FootLineText" DockPanel.Dock="Left" Text="{Binding FootLine, Mode=OneWay}" Margin="16,0,0,0" VerticalAlignment="Center"
+                     Style="{DynamicResource ReadText}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="AcceptButton" Content="_Accept spec…" Style="{DynamicResource AccentButton}" IsDefault="True"
                         Command="{Binding AcceptCommand}" ToolTip="{Binding AcceptToolTip}"
                         ToolTipService.ShowOnDisabled="True" />
-                <Button x:Name="RejectButton" Content="_Reject…" Style="{DynamicResource DialogButton}" Margin="8,0,0,0"
+                <Button x:Name="RejectButton" Content="Send _back…" Style="{DynamicResource DialogButton}" Margin="8,0,0,0"
                         Command="{Binding AskRejectCommand}" ToolTip="{Binding RejectToolTip}" ToolTipService.ShowOnDisabled="True"
                         Visibility="{Binding HasReject, Converter={StaticResource Visible}}" />
                 <Button x:Name="CloseButton" Content="Close" IsCancel="True" Style="{DynamicResource DialogButton}" Margin="8,0,0,0"

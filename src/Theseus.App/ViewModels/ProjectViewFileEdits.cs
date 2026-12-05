@@ -1,10 +1,10 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The project view's edits on project.md, wired to the questions they ask (1.1c AC 8; 1.1d AC 34, 49): tick or untick a
-/// criterion, rename an objective, and add an objective at the end of a phase. The shell's own <c>EditProject</c> writes
+/// The project view's edits on project.md, wired to the questions they ask (1.1c AC 8; 1.1d AC 34, 49): rename an
+/// objective, and add an objective at the end of a phase. The shell's own <c>EditProject</c> writes
 /// them; this type holds what each edit asks and what it writes, so a phase heading's Add objective… is tested as the
 /// shell wires it.
 /// </summary>
@@ -37,13 +37,6 @@ public static class ProjectViewFileEdits
         }
 
         return new ProjectViewEdits(
-            (objective, criterion, ticked) =>
-            {
-                var index = objective.Criteria.ToList().IndexOf(criterion);
-
-                Write(text => ProjectFileEditor.SetCriterion(text, objective.Number, index, criterion.Text, ticked),
-                    ticked ? $"Ticked a criterion of {project}." : $"Unticked a criterion of {project}.");
-            },
             objective =>
             {
                 if (askText("Rename objective", $"Objective {objective.Number}'s title", objective.Title) is { } title && title != objective.Title)

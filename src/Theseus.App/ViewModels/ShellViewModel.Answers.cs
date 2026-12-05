@@ -1,8 +1,9 @@
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Questions;
-using Theseus.Core.Stopping;
-using Theseus.Core.Terminal;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Questions;
+using Theseus.Model.Settings;
+using Theseus.Model.Stopping;
+using Theseus.Model.Terminal;
 
 namespace Theseus.App.ViewModels;
 
@@ -25,7 +26,9 @@ public sealed partial class ShellViewModel
     /// tab, or with nothing recorded, is brought forward as before, since only its tab can answer that, and a marker typed
     /// into an open dialog would answer it.
     /// </summary>
-    public void AnswerQuestion(string cardKey)
+    /// <param name="cardKey">The card asking.</param>
+    /// <param name="given">The option pressed on its row (1.6b); null asks for the answer in its window.</param>
+    public void AnswerQuestion(string cardKey, string? given = null)
     {
         if (Board.Card(cardKey) is not { } card)
         {
@@ -33,32 +36,49 @@ public sealed partial class ShellViewModel
         }
 
         if (card.Prompt is not null || card.Question is not { IsOpen: true } question || card.Workstream.LastSessionId is not { } sessionId
-            || AskAnswer is not { } ask
+            || (given is null && AskAnswer is null)
             || string.Equals(Sessions.Find(sessionId)?.Status, "waiting", StringComparison.OrdinalIgnoreCase))
         {
             FocusCardCommand.Execute(card);
 
-            return;
-        }
-
-        var reach = ReachOf(card);
-        var model = ask(new AnswerQuestionViewModel(card.Title, question, reach == AnswerReach.Tab, ReachesWhen(reach)));
-
-        if (model is null)
-        {
-            return;
-        }
-
-        if (model.GoToTab)
-        {
-            FocusCardCommand.Execute(card);
+            // An option pressed on its row was not given, so it is said rather than lost (review of 1.6b, nit 7).
+            if (given is not null)
+            {
+                Notice = $"\"{given}\" was not given: {card.Title} waits in its terminal, which is brought forward to answer there.";
+            }
 
             return;
         }
 
-        if (model.Answer is not { } answer)
+        AnswerReach reach = ReachOf(card);
+        string answer;
+
+        if (given is not null)
         {
-            return;
+            answer = given;
+        }
+        else
+        {
+            AnswerQuestionViewModel? model = AskAnswer!(new AnswerQuestionViewModel(card.Title, question, reach == AnswerReach.Tab, ReachesWhen(reach)));
+
+            if (model is null)
+            {
+                return;
+            }
+
+            if (model.GoToTab)
+            {
+                FocusCardCommand.Execute(card);
+
+                return;
+            }
+
+            if (model.Answer is not { } typed)
+            {
+                return;
+            }
+
+            answer = typed;
         }
 
         if (reach is AnswerReach.Tab or AnswerReach.Headless && !HookInstallation.IsInstalled(SettingsFile()))
@@ -68,7 +88,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        var outcome = Answering.Answer(new OwnerAnswerTarget(card.Key, card.Title, sessionId, reach), answer, DateTimeOffset.UtcNow,
+        OwnerAnswerOutcome outcome = Answering.Answer(new OwnerAnswerTarget(card.Key, card.Title, sessionId, reach), answer, _clock.UtcNow,
             wake: () => StepsFor([card]).FirstOrDefault() is { } step && Wake(step, HandInMarker) == ConsoleTypingOutcome.Sent,
             resume: () =>
             {
@@ -78,7 +98,7 @@ public sealed partial class ShellViewModel
             });
 
         TheseusLog.Information("Answered {Workstream}'s question on the board: {Route}", card.Key, outcome.Route);
-        _cardEvents.Append(new CardEvent(DateTimeOffset.UtcNow, card.Key, outcome.Said));
+        _stores.CardEvents.Append(new CardEvent(_clock.UtcNow, card.Key, outcome.Said) { Kind = CardEventKind.Answered });
         Notice = outcome.Said;
         SyncLifecycles();
     }
@@ -96,9 +116,9 @@ public sealed partial class ShellViewModel
             return AnswerReach.Tab;
         }
 
-        var settings = _settings.Read();
-        var workstream = card.Workstream;
-        var heldBack = workstream.IsPaused || workstream.IsBlocked || workstream.IsArchived
+        TheseusSettings settings = _settings.Read();
+        Workstream workstream = card.Workstream;
+        bool heldBack = workstream.IsPaused || workstream.IsBlocked || workstream.IsArchived
                        || settings.CardsStoppedByOwner.Contains(card.Key, StringComparer.OrdinalIgnoreCase)
                        || (workstream.Project is { } project && settings.ProjectRunStates.ContainsKey(project));
 

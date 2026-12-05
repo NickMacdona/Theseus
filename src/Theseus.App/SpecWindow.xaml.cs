@@ -8,8 +8,8 @@ using System.Windows.Threading;
 using Theseus.App.Markdown;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
-using Theseus.Core.Layout;
-using Theseus.Core.Markdown;
+using Theseus.Model.Layout;
+using Theseus.Model.Markdown;
 
 namespace Theseus.App;
 
@@ -56,6 +56,7 @@ public partial class SpecWindow : Window
         SourceInitialized += (_, _) => Restore();
         Activated += (_, _) => _model.Refresh();
         Closing += OnClosing;
+        AddHandler(System.Windows.Controls.ScrollViewer.ScrollChangedEvent, new System.Windows.Controls.ScrollChangedEventHandler(OnScrolled));
 
         // The keyboard starts in the spec, so the arrow keys scroll what is being read (W43).
         Loaded += (_, _) => (_model.IsSource ? (UIElement)SourceView : PreviewView).Focus();
@@ -70,13 +71,13 @@ public partial class SpecWindow : Window
     /// </summary>
     public void FindNext()
     {
-        var query = _model.Search;
+        string query = _model.Search;
 
         if (_model.IsSource)
         {
-            var count = TextFind.Count(SourceView.Text, query);
+            int count = TextFind.Count(SourceView.Text, query);
             Say(query, count);
-            var from = SourceView.SelectionLength > 0 ? SourceView.SelectionStart + 1 : SourceView.SelectionStart;
+            int from = SourceView.SelectionLength > 0 ? SourceView.SelectionStart + 1 : SourceView.SelectionStart;
 
             if (count > 0 && TextFind.Next(SourceView.Text, query, from) is var at and >= 0)
             {
@@ -92,8 +93,8 @@ public partial class SpecWindow : Window
             return;
         }
 
-        var drawn = new TextRange(document.ContentStart, document.ContentEnd).Text;
-        var matches = TextFind.Count(drawn, query);
+        string drawn = new TextRange(document.ContentStart, document.ContentEnd).Text;
+        int matches = TextFind.Count(drawn, query);
         Say(query, matches);
 
         if (matches == 0)
@@ -123,15 +124,15 @@ public partial class SpecWindow : Window
     // The next match in the drawn document from a point, run by run; a match never spans two runs.
     private static TextRange? FindIn(FlowDocument document, TextPointer from, string query)
     {
-        for (var at = from; at is not null && at.CompareTo(document.ContentEnd) < 0; at = at.GetNextContextPosition(LogicalDirection.Forward))
+        for (TextPointer? at = from; at is not null && at.CompareTo(document.ContentEnd) < 0; at = at.GetNextContextPosition(LogicalDirection.Forward))
         {
             if (at.GetPointerContext(LogicalDirection.Forward) != TextPointerContext.Text)
             {
                 continue;
             }
 
-            var run = at.GetTextInRun(LogicalDirection.Forward);
-            var index = run.IndexOf(query, StringComparison.OrdinalIgnoreCase);
+            string run = at.GetTextInRun(LogicalDirection.Forward);
+            int index = run.IndexOf(query, StringComparison.OrdinalIgnoreCase);
 
             if (index >= 0 && at.GetPositionAtOffset(index) is { } start && start.GetPositionAtOffset(query.Length) is { } end)
             {
@@ -147,7 +148,7 @@ public partial class SpecWindow : Window
         _previewFrom = null;
         Title = _model.Title;
         SourceView.Text = _model.Text;
-        PreviewView.Document = MarkdownRenderer.Render(_model.Text);
+        PreviewView.Document = MarkdownRenderer.Render(MarkdownParser.Blocks(_model.Text));
     }
 
     private void ShowMode()
@@ -244,6 +245,20 @@ public partial class SpecWindow : Window
             e.Handled = true;
         }
     }
+
+    // The end of what is shown has been in view: the drawn spec's or its Markdown's, whichever view scrolled.
+    private void OnScrolled(object sender, System.Windows.Controls.ScrollChangedEventArgs e)
+    {
+        if (e.OriginalSource is System.Windows.Controls.ScrollViewer scroller
+            && (IsWithin(scroller, PreviewView) || IsWithin(scroller, SourceView))
+            && scroller.ExtentHeight > 0 && scroller.VerticalOffset + scroller.ViewportHeight >= scroller.ExtentHeight - 1)
+        {
+            _model.HasReadToEnd = true;
+        }
+    }
+
+    private static bool IsWithin(DependencyObject inner, DependencyObject outer) =>
+        inner == outer || (inner is System.Windows.Media.Visual visual && visual.IsDescendantOf(outer));
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 }

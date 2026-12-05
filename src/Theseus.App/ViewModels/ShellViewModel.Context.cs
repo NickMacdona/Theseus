@@ -10,7 +10,7 @@ namespace Theseus.App.ViewModels;
 /// </summary>
 public sealed partial class ShellViewModel
 {
-    private object? _allProjectsView;
+    private KanbanViewModel? _allProjectsView;
     private bool _isAllProjectsOpen;
     private bool _lastWasAllProjects;
     private IReadOnlyList<ProjectTabViewModel> _projectTabs = [];
@@ -33,7 +33,7 @@ public sealed partial class ShellViewModel
     /// 1.5b's kanban, set by its code: while it is null there is no All projects tab. The main window shows it, through an
     /// implicit data template of 1.5b's, while <see cref="IsAllProjectsOpen"/>.
     /// </summary>
-    public object? AllProjectsView
+    public KanbanViewModel? AllProjectsView
     {
         get => _allProjectsView;
         set
@@ -46,7 +46,7 @@ public sealed partial class ShellViewModel
                 }
 
                 WireProjectChoices();
-                CommandManager.InvalidateRequerySuggested();
+                _commands.RaiseAll();
             }
         }
     }
@@ -84,14 +84,14 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>Opens the All projects tab (Ctrl+0); off while 1.5b's kanban is not there.</summary>
-    public ReasonedCommand OpenAllProjectsCommand => _openAllProjects ??= new ReasonedCommand(_ => OpenAllProjects(),
-        _ => _allProjectsView is null ? "There is no All projects view" : IsAllProjectsOpen ? "All projects is open" : null);
+    public ReasonedCommand OpenAllProjectsCommand => _openAllProjects ??= _commands.Track(new ReasonedCommand(_ => OpenAllProjects(),
+        _ => _allProjectsView is null ? "There is no All projects view" : IsAllProjectsOpen ? "All projects is open" : null, this));
 
     /// <summary>The toolbar's one Board / Projects toggle, and Ctrl+B.</summary>
-    public ReasonedCommand ToggleViewCommand => _toggleView ??= new ReasonedCommand(_ => ToggleView(),
+    public ReasonedCommand ToggleViewCommand => _toggleView ??= _commands.Track(new ReasonedCommand(_ => ToggleView(),
         _ => IsProjectViewShown || ToggleTarget() is not null
             ? null
-            : "No project can be opened. Projects are read from the projects folder set in Tools › Options.");
+            : "No project can be opened. Projects are read from the projects folder set in Tools › Options.", this));
 
     /// <summary>The toggle's words: Projects on the board, Board in the view.</summary>
     public string ToggleViewText => ViewToggle.Text(IsProjectViewShown);
@@ -103,12 +103,12 @@ public sealed partial class ShellViewModel
     public string ToggleViewToolTip => ViewToggle.ToolTip(IsProjectViewShown);
 
     /// <summary>New on the toolbar and Ctrl+N: a workstream, made in the open project when a project's tab is shown.</summary>
-    public ReasonedCommand NewInContextCommand => _newInContext ??= new ReasonedCommand(_ =>
+    public ReasonedCommand NewInContextCommand => _newInContext ??= _commands.Track(new ReasonedCommand(_ =>
         {
             _newOpening = IsProjectOpen ? _openProjectName : null;
             NewWorkstream.OpenCommand.Execute(null);
         },
-        _ => NewWorkstream.OpenCommand.CanExecute(null) ? null : "New workstream is open");
+        _ => NewWorkstream.OpenCommand.CanExecute(null) ? null : "New workstream is open", this));
 
     /// <summary>New's words on the toolbar.</summary>
     public string NewInContextToolTip => IsProjectOpen
@@ -116,8 +116,7 @@ public sealed partial class ShellViewModel
         : "New workstream (Ctrl+N)";
 
     /// <summary>Start the project, on the toolbar and the Project menu.</summary>
-    public ReasonedCommand ProjectStartCommand => _projectStart ??= ForOpenProject(card => card.StartCommand,
-        card => $"Nothing of {card.Title} is stopped or waiting to start");
+    public ReasonedCommand ProjectStartCommand => _projectStart ??= ForOpenProject(card => card.StartCommand, card => card.WhyStartCannotRun(_launcher.Impediment));
 
     /// <summary>Stop the project…, on the toolbar and the Project menu.</summary>
     public ReasonedCommand ProjectStopCommand => _projectStop ??= ForOpenProject(card => card.StopCommand,
@@ -140,17 +139,17 @@ public sealed partial class ShellViewModel
         card => card.FocusLeadToolTip);
 
     /// <summary>New workstream in this project…, on the Project menu.</summary>
-    public ReasonedCommand ProjectNewWorkstreamCommand => _projectNew ??= new ReasonedCommand(_ => NewInContextCommand.Execute(null),
+    public ReasonedCommand ProjectNewWorkstreamCommand => _projectNew ??= _commands.Track(new ReasonedCommand(_ => NewInContextCommand.Execute(null),
         _ => ViewToggle.WhyNoProject(IsProjectViewShown, IsAllProjectsOpen)
-             ?? (NewWorkstream.OpenCommand.CanExecute(null) ? null : "New workstream is open"));
+             ?? (NewWorkstream.OpenCommand.CanExecute(null) ? null : "New workstream is open"), this));
 
     /// <summary>Fold all, on the toolbar in a project: every piece of work and heading.</summary>
-    public ReasonedCommand ProjectFoldAllCommand => _projectFoldAll ??= new ReasonedCommand(_ => ProjectView?.CollapseAllCommand.Execute(null),
-        _ => ViewToggle.WhyNoProject(IsProjectViewShown, IsAllProjectsOpen));
+    public ReasonedCommand ProjectFoldAllCommand => _projectFoldAll ??= _commands.Track(new ReasonedCommand(_ => ProjectView?.CollapseAllCommand.Execute(null),
+        _ => ViewToggle.WhyNoProject(IsProjectViewShown, IsAllProjectsOpen), this));
 
     /// <summary>Unfold all, on the toolbar in a project.</summary>
-    public ReasonedCommand ProjectUnfoldAllCommand => _projectUnfoldAll ??= new ReasonedCommand(_ => ProjectView?.ExpandAllCommand.Execute(null),
-        _ => ViewToggle.WhyNoProject(IsProjectViewShown, IsAllProjectsOpen));
+    public ReasonedCommand ProjectUnfoldAllCommand => _projectUnfoldAll ??= _commands.Track(new ReasonedCommand(_ => ProjectView?.ExpandAllCommand.Execute(null),
+        _ => ViewToggle.WhyNoProject(IsProjectViewShown, IsAllProjectsOpen), this));
 
 
     /// <summary>The open project's card, or null on the board and on All projects.</summary>
@@ -160,7 +159,7 @@ public sealed partial class ShellViewModel
 
     /// <summary>A command that runs the open project's own command, and says why when there is no project or it cannot.</summary>
     private ReasonedCommand ForOpenProject(Func<ProjectCardViewModel, ICommand?> command, Func<ProjectCardViewModel, string> why) =>
-        new(_ =>
+        _commands.Track(new ReasonedCommand(_ =>
             {
                 if (OpenProjectCard is { } card && command(card) is { } run && run.CanExecute(null))
                 {
@@ -170,7 +169,7 @@ public sealed partial class ShellViewModel
             _ => ViewToggle.WhyNoProject(IsProjectViewShown, IsAllProjectsOpen)
                  ?? (OpenProjectCard is not { } card ? "The project is not on the board"
                      : command(card) is { } run && run.CanExecute(null) ? null
-                     : why(card)));
+                     : why(card)), this));
 
     private ViewTarget? ToggleTarget() =>
         ViewToggle.Target(TabNames().Where(name => !IsProjectClosed(name)).ToList(), _lastOpenedProject, _lastWasAllProjects,
@@ -240,19 +239,22 @@ public sealed partial class ShellViewModel
         Raise(nameof(ToggleViewToolTip));
         Raise(nameof(NewInContextToolTip));
         Raise(nameof(OpenProjectTab));
-        CommandManager.InvalidateRequerySuggested();
+        _commands.RaiseAll();
     }
 
     /// <summary>The strip's tabs from the project tabs just built, with All projects first when it exists.</summary>
-    private void SetProjectTabs(IReadOnlyList<ProjectTabViewModel> projects) =>
+    private void SetProjectTabs(IReadOnlyList<ProjectTabViewModel> projects)
+    {
         ProjectTabs = _allProjectsView is null
             ? projects
             : [ProjectTabViewModel.AllProjects(IsAllProjectsOpen, OpenAllProjectsCommand), .. projects];
+        Chains?.WaitingForYou.Show(Board.Cards, ProjectTabs);
+    }
 
     /// <summary>The project a New made from a project's tab goes into, taken once by the card it made.</summary>
     private string? TakeNewIntoProject()
     {
-        var project = _newIntoProject;
+        string? project = _newIntoProject;
         _newIntoProject = null;
 
         return project;

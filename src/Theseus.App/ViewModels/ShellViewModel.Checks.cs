@@ -1,72 +1,120 @@
-using System.Windows.Threading;
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Domain;
-using Theseus.Core.Links;
-using Theseus.Core.Projects;
-using Theseus.Core.Running;
+using System.IO;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Domain;
+using Theseus.Model.Launching;
+using Theseus.Model.Links;
+using Theseus.Model.Projects;
+using Theseus.Model.Running;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The independent check run without the owner's press (git-22, 2026-11-23: nothing Theseus makes waits on him): each
-/// project's waiting builds get their verifier, or their scenario writer, as <see cref="CheckSteps"/> decides, and the
-/// Waits line says what is under way. Clear up verifiers… stays a press: archiving is his.
+/// Review and tests on every coding step: when a step says it is ready, Theseus starts its Review and Tests cards itself,
+/// and when both have recorded a pass, tells the step to finish or what to fix.
 /// </summary>
-public sealed partial class ShellViewModel
+public sealed partial class ShellViewModel : Theseus.App.Services.ICheckLog
 {
-    // The dispatcher the view model was made on, the window's: the steps are queued there, after the board is drawn.
-    private readonly Dispatcher _checksDispatcher = Dispatcher.CurrentDispatcher;
+    private readonly StepCheckRecordBook _checkRecords = new();
+    private BoardCheckCards? _checkCards;
 
-    // Each step is tried once for a build's session, or a project's set of unnamed builds, so one that cannot be taken is not
-    // tried on every refresh, while a build reworked in a new session is checked again.
-    private readonly HashSet<string> _checksTried = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _checksQueued = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, CheckPlan> _checkPlans = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The run ledger, read with the project stores. Set by the app.</summary>
+    public IRunLedger? RunLedger { get; set; }
 
     /// <summary>
-    /// Whether Theseus makes and starts the checks itself, and ends finished sessions. Set by the app alone: a view model
-    /// built by a test or a tool that reads the window never starts or ends a session.
+    /// Whether Theseus starts review and tests itself, and ends finished sessions. Set by the app alone: a view model built
+    /// by a test or a tool that reads the window never starts or ends a session.
     /// </summary>
     public bool RunsChecksItself { get; set; }
 
     /// <summary>Shows a checklist confirmation, returning the keys ticked, or null when cancelled. Set by the app.</summary>
     public Func<ChecklistViewModel, IReadOnlyList<string>?>? AskChecklist { get; set; }
 
-    /// <summary>Each project's steps as last worked out, by project, whether or not they were taken: read by tools.</summary>
-    public IReadOnlyDictionary<string, CheckPlan> CheckPlans => _checkPlans;
+    /// <summary>Every step's check records, shared with the tools that write them.</summary>
+    public StepCheckRecordBook CheckRecords => _checkRecords;
 
-    /// <summary>The steps for a project's pieces, from the holdout folders and the board as last refreshed.</summary>
-    private CheckPlan CheckPlanOf(ProjectFileReading reading, IReadOnlyList<PieceOfWork> pieces)
+    /// <summary>The steps' Review and Tests cards on the board. On the UI thread.</summary>
+    public BoardCheckCards CheckCards => _checkCards ??= new BoardCheckCards(Board, _plans, () => [.. Chains?.TakenKeys ?? []], Refresh, Started,
+        workstream => StartMany([workstream], startMode: StartMode.Fresh, explain: false, trigger: "ReviewAndTests"),
+        TellStep, PauseStep, () => _clock.UtcNow);
+
+    /// <summary>A building card's coding step in a project that reads, or null. Safe to call from any thread.</summary>
+    public CheckStepFacts? CheckStepOf(Workstream builder)
     {
-        var writers = WritersOf(reading.Name);
-        var location = _holdouts.LocationOfProject(reading.Name);
-        var plan = CheckSteps.For(pieces, piece => Board.Card(piece.CardKey) is { } card && _holdouts.IsNamed(card.Workstream),
-            writerStands: writers.Count > 0,
-            writerRunning: writers.Any(card => card.IsLive || _launcher.InFlight.IsInFlight(card.Key)),
-            canWrite: !string.IsNullOrWhiteSpace(location.Folder) && !location.IsMissing,
-            idleWriter: writers.FirstOrDefault(card => !card.IsLive && !_launcher.InFlight.IsInFlight(card.Key) && !IsHeld(card))?.Key,
-            isChecked: piece => IsChecked(piece.CardKey),
-            isHeld: piece => Board.Card(piece.CardKey) is not { } card || IsHeld(card));
-        _checkPlans[reading.Name] = plan;
+        ArgumentNullException.ThrowIfNull(builder);
 
-        return plan;
+        if (builder.Role != WorkstreamRole.None || _projectReads.Members.Of(builder.Key) is not { } member
+            || ProjectReadingOf(member.Project) is not { IsReadable: true, Folder: { } home, File: { } file } reading
+            || file.ObjectiveOf(member.Slug) is not { } objective)
+        {
+            return null;
+        }
+
+        WorkstreamArtefacts artefacts = reading.Artefacts.GetValueOrDefault(member.Slug) ?? WorkstreamArtefacts.NotStarted(member.Slug);
+
+        return StageCalculator.PipelineFor(objective.Pipelines, artefacts.Files) is PipelineKind.Feature or PipelineKind.Bug
+            ? new CheckStepFacts(builder.Key, builder.Title, member.Slug, Path.Combine(home, WorkstreamArtefacts.WorkFolder, member.Slug),
+                file.PrimaryBranch ?? string.Empty, string.Empty, _clock.UtcNow)
+            : null;
     }
 
-    private List<WorkstreamCardViewModel> WritersOf(string project) =>
-    [
-        .. Board.Cards.Where(card => card.Workstream is { Role: WorkstreamRole.ScenarioWriter, IsArchived: false }
-                                     && string.Equals(WriterProject(card.Workstream), project, StringComparison.OrdinalIgnoreCase)),
-    ];
+    /// <summary>A card's checks as its report carries them, or null when it has none. Safe to call from any thread.</summary>
+    public string? ChecksSummaryOf(string cardKey) =>
+        _projectReads.Members.Of(cardKey) is { } member && ProjectReadingOf(member.Project) is { IsReadable: true, Folder: { } home }
+        && _checkRecords.Of(Path.Combine(home, WorkstreamArtefacts.WorkFolder, member.Slug)).Read() is { HasAny: true } checks
+            ? checks.Summary
+            : null;
 
-    // A build whose verifier reported has had its check: it waits for its own records, and is not checked again however
-    // often Theseus restarts (review of the follow-on, M1). A rejected report does not count.
-    private bool IsChecked(string build) =>
-        (Chains?.AllLinks ?? []).Any(link => link.IsActive && link.Kind == LinkKind.ReportsBack
-                                             && string.Equals(link.To, build, StringComparison.OrdinalIgnoreCase)
-                                             && link.LatestReport is not null && !link.ReportIsRejected
-                                             && Board.Card(link.From)?.Workstream.Role == WorkstreamRole.Verifier);
+    /// <summary>
+    /// Whether Theseus may start a building card's review and tests now: it runs checks itself, can launch, and neither
+    /// the owner nor its project holds the card. On the UI thread.
+    /// </summary>
+    public bool MayCheck(string builder) =>
+        RunsChecksItself && _launcher.CanLaunch && Board.Card(builder) is { } card && !IsHeld(card)
+        && card.Workstream.Project is { } project && !ProjectIsStopped(project);
 
-    // What the owner held is not started by Theseus: paused, blocked, archived or stopped by him (review of the follow-on, M3).
+    /// <summary>
+    /// A building card's project's holdout folder, by the card's key, for its Tests card: made when it is the default, or
+    /// empty when it has none. Off the UI thread, since making it runs git.
+    /// </summary>
+    public string HoldoutFolderOf(string builder)
+    {
+        if (_projectReads.Members.Of(builder) is not { } member)
+        {
+            return string.Empty;
+        }
+
+        HoldoutLocation location = _holdouts.LocationOfProject(member.Project);
+
+        if (string.IsNullOrWhiteSpace(location.Folder) || location.IsMissing || (location.IsDefault && !location.Ensure()))
+        {
+            return string.Empty;
+        }
+
+        return location.Folder;
+    }
+
+    // Told, and started with it when it is stopped and nobody holds it, so it acts on what it is told.
+    private void TellStep(WorkstreamCardViewModel card, string text, bool start)
+    {
+        bool running = Tell(card, text);
+
+        if (start && !running && !card.IsLive && !IsHeld(card) && RunsChecksItself)
+        {
+            StartForSession([card.Workstream], "ReviewAndTests");
+        }
+    }
+
+    private void PauseStep(WorkstreamCardViewModel card, string reason)
+    {
+        SetFlags(card, card.Workstream.Pause(BoardCheckCards.Pauser, reason));
+
+        if (card.IsLive)
+        {
+            BeginStop(CardSteps(card));
+        }
+    }
+
+    // What the owner held is not started by Theseus: paused, blocked, archived or stopped by him.
     private bool IsHeld(WorkstreamCardViewModel card) =>
         card.Workstream is { IsArchived: true } or { IsBlocked: true } or { IsPaused: true }
         || card.Workstream.PausedBy is not null
@@ -74,9 +122,8 @@ public sealed partial class ShellViewModel
 
     /// <summary>
     /// Whether a verifier cannot run under today's rules: its brief predates Checks lines, or no scenario names its build.
-    /// It neither stands nor asks for a start; Clear up verifiers… takes it (git-22, 2026-11-23).
+    /// Clear up verifiers… takes it.
     /// </summary>
-    // A running one is never obsolete: it still stands, so no second verifier is made beside it (review of the follow-ups, S1).
     private bool IsObsolete(WorkstreamCardViewModel card) =>
         card.Workstream.Role == WorkstreamRole.Verifier && !card.IsLive
         && (!card.Workstream.Prompt.Contains(VerifierBrief.ChecksMarker, StringComparison.Ordinal)
@@ -85,153 +132,57 @@ public sealed partial class ShellViewModel
     // The card a verifier checks: its latest active report-back link's other end.
     private string? SubjectOf(string verifier) =>
         (Chains?.AllLinks ?? []).Where(link => link.IsActive && link.Kind == LinkKind.ReportsBack
-                                                 && string.Equals(link.From, verifier, StringComparison.OrdinalIgnoreCase))
+                                               && string.Equals(link.From, verifier, StringComparison.OrdinalIgnoreCase))
             .OrderBy(link => link.CreatedUtc).LastOrDefault()?.To;
 
     private bool ProjectIsStopped(string project) => _settings.Read().ProjectRunStates.ContainsKey(project);
 
-    /// <summary>Queues a project's steps for after the board has been drawn, never while it is being built.</summary>
-    private void TakeCheckSteps(ProjectFileReading reading, IReadOnlyList<PieceOfWork> pieces, CheckPlan plan)
+    /// <summary>"Let it run again" on a card the owner paused that Theseus made: unpaused and started.</summary>
+    public void UnpauseAndStart(string cardKey)
     {
-        if (!RunsChecksItself || !_launcher.CanLaunch || ProjectIsStopped(reading.Name) || _checksQueued.Contains(reading.Name))
+        if (Board.Card(cardKey) is not { } card)
         {
             return;
         }
 
-        var verify = plan.VerifyKeys.Where(key => Board.Card(key) is { } card && !_checksTried.Contains(Tried(card))).ToList();
-        var unnamed = pieces.Where(piece => piece is { IsCurrentPiece: true, Card: not null } && piece.Status.State == StageNodeState.HoldoutsNotRun
-                                            && piece.PendingVerifiers.Count == 0 && !IsChecked(piece.CardKey)
-                                            && Board.Card(piece.CardKey) is { } card && !_holdouts.IsNamed(card.Workstream))
-            .Select(piece => piece.CardKey).ToList();
-        var writerTry = WriterTry(reading.Name, unnamed);
-        var writeBeside = plan.MakeWriter && !_checksTried.Contains(writerTry) ? unnamed.FirstOrDefault() : null;
-        var startWriter = plan.StartWriter is { } idle && !_checksTried.Contains(writerTry) ? idle : null;
+        PauseAll([card], pause: false);
 
-        if (verify.Count == 0 && writeBeside is null && startWriter is null)
+        if (Board.Card(cardKey) is { IsLive: false } unpaused)
         {
-            return;
+            StartMany([unpaused.Workstream], trigger: "LetItRunAgain");
         }
-
-        _checksQueued.Add(reading.Name);
-        _checksDispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-        {
-            _checksQueued.Remove(reading.Name);
-
-            // Looked at again: the owner may have stopped or paused something while this waited (review of the follow-on, M5).
-            if (!RunsChecksItself || !_launcher.CanLaunch || ProjectIsStopped(reading.Name))
-            {
-                return;
-            }
-
-            if ((startWriter ?? writeBeside) is not null)
-            {
-                _checksTried.Add(writerTry);
-            }
-
-            if (startWriter is not null && Board.Card(startWriter) is { IsLive: false } writer && !IsHeld(writer)
-                && !_launcher.InFlight.IsInFlight(writer.Key))
-            {
-                TheseusLog.Information("Starting the scenario writer {Writer} for {Project} itself: it stood and was not running", startWriter, reading.Name);
-                StartMany([writer.Workstream], explain: false);
-            }
-
-            if (writeBeside is not null && WritersOf(reading.Name).Count == 0 && Board.Card(writeBeside) is { } build)
-            {
-                TheseusLog.Information("Making the scenario writer for {Project} itself: no scenario names {Builds}", reading.Name, string.Join(", ", unnamed));
-                WriteScenarios(build, quietly: true);
-            }
-
-            var now = verify.Select(Board.Card).OfType<WorkstreamCardViewModel>()
-                .Where(card => !card.IsLive && !IsHeld(card) && !IsChecked(card.Key) && WhyCannotVerify(card) is null).ToList();
-
-            _checksTried.UnionWith(now.Select(Tried));
-
-            if (now.Count > 0)
-            {
-                TheseusLog.Information("Making and starting verifiers itself for {Project}: {Builds}", reading.Name, string.Join(", ", now.Select(card => card.Key)));
-                VerifyManyWithHoldouts([.. now.Select(card => card.Key)], quietly: true);
-            }
-        });
     }
 
-    private const string WriterTryPrefix = "writer:";
-
-    private static string WriterTry(string project, IEnumerable<string> unnamed) =>
-        $"{WriterTryPrefix}{project}:{string.Join(",", unnamed.Order(StringComparer.OrdinalIgnoreCase))}";
-
-    // A scenario writer whose breaker the owner reset is started again by Theseus, as the Waits line said it would be.
-    private void ForgetWriterTries() => _checksTried.RemoveWhere(tried => tried.StartsWith(WriterTryPrefix, StringComparison.Ordinal));
-
-    /// <summary>
-    /// The waiting builds whose check Theseus will not start, one line for each reason: the project stopped, its scenario
-    /// writer paused or stopped by its breaker, no holdout folder, no scenario naming them once the writer has had its go,
-    /// and the like. Without them a build stuck there said nothing at all (review of P1, blocker 1). A build still being
-    /// worked on, held by the owner, or about to be helped by a scenario writer Theseus is making or starting, is left out.
-    /// </summary>
-    private List<WaitItem> ChecksThatCannotRun(ProjectFileReading reading, IReadOnlyList<PieceOfWork> pieces, CheckPlan plan)
+    /// <summary>"Leave it paused" on a paused card's question: recorded, and the question is not asked again for this pause.</summary>
+    public void LeavePaused(string cardKey, DateTimeOffset pausedUtc)
     {
-        var waiting = pieces
-            .Where(piece => piece is { IsCurrentPiece: true, Card: not null, CheckReported: null }
-                            && piece.Status.State == StageNodeState.HoldoutsNotRun && piece.PendingVerifiers.Count == 0
-                            && !IsChecked(piece.CardKey)
-                            && Board.Card(piece.CardKey) is { IsLive: false } card && !IsHeld(card))
-            .ToList();
-        var writers = WritersOf(reading.Name);
-        var busy = writers.Any(card => card.IsLive || _launcher.InFlight.IsInFlight(card.Key));
-        var heldWriter = !busy && writers.Count > 0 && writers.All(IsHeld)
-            ? writers.FirstOrDefault(card => card.Workstream.Breaker is not null) ?? writers[0]
-            : null;
-        var hold = CheckHold.For(reading.Name, ProjectIsStopped(reading.Name), waiting,
-            piece => Board.Card(piece.CardKey) is { } card && _holdouts.IsNamed(card.Workstream), heldWriter?.Workstream, heldWriter is not null);
-        List<WaitItem> held = hold is null ? [] : [hold];
-
-        var stuck = waiting
-            .Where(piece => hold?.Pieces.Contains(piece.Name) != true)
-            .Select(piece => (Piece: piece, Card: Board.Card(piece.CardKey)!))
-            .Select(pair => (pair.Piece, pair.Card, Why: WhyCannotVerify(pair.Card)))
-            .Where(each => each.Why is not null)
-            .ToList();
-
-        if (stuck.Count == 0 || busy)
-        {
-            return held;
-        }
-
-        var unnamed = stuck.Where(each => !_holdouts.IsNamed(each.Card.Workstream)).Select(each => each.Card.Key);
-
-        if ((plan.MakeWriter || plan.StartWriter is not null) && !_checksTried.Contains(WriterTry(reading.Name, unnamed)))
-        {
-            return held;
-        }
-
-        return
-        [
-            .. held,
-            .. stuck.GroupBy(each => each.Why!, StringComparer.Ordinal).Select(group => new WaitItem(WaitKind.CheckCannotRun,
-                group.Count() == 1
-                    ? $"{group.First().Piece.Title}: its independent check cannot run. {Sentence(group.Key)}"
-                    : $"{group.Count()} builds cannot have their independent check, {string.Join(", ", group.Select(each => each.Piece.Title))}. {Sentence(group.Key)}",
-                [.. group.Select(each => each.Piece.Name)])
-            {
-                CardKey = group.First().Card.Key,
-            }),
-        ];
+        _stores.LeftPaused.Leave(cardKey, pausedUtc);
+        _stores.OwnerEvents.Add(new OwnerEvent(cardKey, "The owner chose to leave you paused.", _clock.UtcNow));
+        Notice = $"{Board.Card(cardKey)?.Title ?? cardKey} stays paused.";
+        Refresh();
     }
 
-    // A writer's tripped breaker said with the builds it holds up is not said a second time on its own.
-    private List<WaitItem> WaitsOnTheChecks(ProjectFileReading reading, IReadOnlyList<PieceOfWork> pieces, CheckPlan plan,
-        IEnumerable<WorkstreamCardViewModel> cards)
-    {
-        var cannotRun = ChecksThatCannotRun(reading, pieces, plan);
-        var headless = HeadlessWaits.ForProject(reading.Name, cards.Select(card => card.Workstream), _projectReads.Current,
-                key => Headless?.StateOf(key))
-            .Where(wait => !cannotRun.Any(each => each.Kind == wait.Kind && string.Equals(each.CardKey, wait.CardKey, StringComparison.OrdinalIgnoreCase)));
+    // What Theseus is checking itself, said apart from Waits for you since it asks nothing.
+    private static IReadOnlyList<string> ChecksUnderway(IReadOnlyList<PieceOfWork> pieces) =>
+        pieces.Where(piece => piece.Checks.IsUnderway).Select(piece => piece.Name).ToList() is [_, ..] names
+            ? [$"Reviewing and testing {string.Join(", ", names)}."]
+            : [];
 
-        return [.. cannotRun, .. headless];
-    }
+    // Whether a card's session is now starting, queued or running.
+    private bool Started(string key) =>
+        Board.Card(key) is { IsLive: true } || _launcher.InFlight.IsInFlight(key) || Headless?.Holds(key) == true;
 
-    private static string Sentence(string text) => text.EndsWith('.') ? text : text + ".";
+    // The headless runs' and paused cards' waits, less a pause the owner chose to leave.
+    private List<WaitItem> HeadlessWaitsOf(ProjectFileReading reading, IEnumerable<WorkstreamCardViewModel> cards) =>
+    [
+        .. HeadlessWaits.ForProject(reading.Name, cards.Select(card => card.Workstream), _projectReads.Current, key => Headless?.StateOf(key))
+            .Where(wait => !(wait is { Kind: WaitKind.ResetBreaker, CardKey: { } key, Since: { } since }
+                             && _stores.LeftPaused.IsLeft(key, since))),
+    ];
 
-    // A build's check is tried once for the session that built it: reworked in a new session, it is checked again.
-    private static string Tried(WorkstreamCardViewModel build) => $"verify:{build.Key}:{build.Workstream.LastSessionId}";
+    void Theseus.App.Services.ICheckLog.Did(string builder, string what) =>
+        TheseusLog.Information("Review and tests for {Builder}: {What}", builder, what);
+
+    void Theseus.App.Services.ICheckLog.Failed(string builder, Exception exception) =>
+        TheseusLog.Error(exception, "Review and tests for {Builder} could not go on", builder);
 }

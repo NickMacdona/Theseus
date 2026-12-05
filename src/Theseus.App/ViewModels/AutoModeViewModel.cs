@@ -1,13 +1,13 @@
-using Theseus.Core.Diagnostics;
-using Theseus.Core.Guards;
-using Theseus.Core.Settings;
+using Theseus.Model.Diagnostics;
+using Theseus.Model.Guards;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// Options, Guards, Auto mode's environment: what the owner enters once (his source-control hosts, internal domains and
 /// production words), kept in his Theseus settings, and the environment built from them, written to Claude Code's settings
-/// only at his click after the exact change is shown (guards-ship-with-theseus brief step 3, Nigel 2026-11-26).
+/// only at his click after the exact change is shown.
 /// </summary>
 public sealed class AutoModeViewModel : ObservableObject
 {
@@ -20,7 +20,7 @@ public sealed class AutoModeViewModel : ObservableObject
     {
         _store = store;
         _environment = environment;
-        WriteCommand = new RelayCommand(_ => WriteEnvironment());
+        WriteCommand = new Command(_ => WriteEnvironment());
     }
 
     /// <summary>Asks the owner to agree to a change, shown in full; true to make it. Set by the app.</summary>
@@ -31,7 +31,7 @@ public sealed class AutoModeViewModel : ObservableObject
     {
         get
         {
-            var settings = _store.Read();
+            TheseusSettings settings = _store.Read();
 
             return new AutoModeEntries(settings.AutoModeSourceControlHosts, settings.AutoModeInternalDomains, settings.AutoModeProductionPatterns);
         }
@@ -63,7 +63,7 @@ public sealed class AutoModeViewModel : ObservableObject
     }
 
     /// <summary>Writes the environment to Claude Code's settings, after showing the change.</summary>
-    public RelayCommand WriteCommand { get; }
+    public Command WriteCommand { get; }
 
     /// <summary>Saves the source-control hosts from a comma-separated list.</summary>
     public void SetSourceControlHosts(string text) => Save(settings => settings with { AutoModeSourceControlHosts = Split(text) });
@@ -99,7 +99,7 @@ public sealed class AutoModeViewModel : ObservableObject
 
     private void WriteEnvironment()
     {
-        var entries = Entries;
+        AutoModeEntries entries = Entries;
 
         if (_environment.Change(entries) is not { } change)
         {
@@ -118,7 +118,7 @@ public sealed class AutoModeViewModel : ObservableObject
             return;
         }
 
-        var outcome = _environment.Write(entries);
+        GuardOutcome outcome = _environment.Write(entries);
         TheseusLog.Information("Auto mode's environment: {Result}", outcome.Message);
         RaiseAll();
         Result = outcome.Message;

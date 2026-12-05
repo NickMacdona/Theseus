@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -34,17 +34,17 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
         Stages = stages;
         Actions = actions;
         _isOpen = isOpen;
-        ToggleCommand = new RelayCommand(_ => toggle(this));
-        SelectCommand = new RelayCommand(_ => select(this));
+        ToggleCommand = new Command(_ => toggle(this));
+        SelectCommand = new Command(_ => select(this));
 
-        foreach (var stage in stages)
+        foreach (StageNodeViewModel stage in stages)
         {
             stage.Piece = this;
         }
     }
 
     /// <summary>Its place in the tree.</summary>
-    public PieceNode Node { get; }
+    public PieceNode Node { get; private set; }
 
     /// <summary>The piece of work.</summary>
     public PieceOfWork Piece => Node.Piece;
@@ -65,7 +65,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     public string ObjectiveLabel => Piece.ObjectiveLabel;
 
     /// <summary>"project branch rules" while its card's project has them, else empty (1.1e AC 12b).</summary>
-    public string BranchRulesMark => Piece.Card?.BranchRulesSince is null ? string.Empty : Theseus.Core.Projects.ProjectBranchRules.Mark;
+    public string BranchRulesMark => Piece.Card?.BranchRulesSince is null ? string.Empty : Theseus.Model.Projects.ProjectBranchRules.Mark;
 
     /// <summary>The mark's tooltip, with the grant's date.</summary>
     public string BranchRulesToolTip => Piece.Card?.BranchRulesSince is { } since
@@ -76,7 +76,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     public string MetaText => $"{Workstream} · {KindWord} · {ObjectiveLabel}";
 
     /// <summary>Where it is (AC 7).</summary>
-    public PieceStatus Status { get; }
+    public PieceStatus Status { get; private set; }
 
     /// <summary>Its status's state, which colours its status line.</summary>
     public StageNodeState State => Status.State;
@@ -98,19 +98,19 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
         ReportBackText.Length == 0 ? string.Empty : char.ToUpperInvariant(ReportBackText[2]) + ReportBackText[3..];
 
     /// <summary>Its stages, in pipeline order.</summary>
-    public IReadOnlyList<StageNodeViewModel> Stages { get; }
+    public IReadOnlyList<StageNodeViewModel> Stages { get; private set; }
 
     /// <summary>The open box's actions, in the order AC 27 lists them, each only when it applies.</summary>
-    public IReadOnlyList<PieceActionViewModel> Actions { get; }
+    public IReadOnlyList<PieceActionViewModel> Actions { get; private set; }
 
     /// <summary>The pieces it hands work to, in file order.</summary>
-    public IReadOnlyList<PieceNodeViewModel> Children { get; }
+    public IReadOnlyList<PieceNodeViewModel> Children { get; private set; }
 
     /// <summary>
     /// "● running", "○ idle" or "◆ waiting" while its card's session works this piece; empty otherwise (item 8).
     /// </summary>
     public string SessionMark => Piece.IsCurrentPiece && Piece.Card is { } card && FocusAction is not null
-        ? Theseus.Core.Domain.SessionMark.Of(card.Lifecycle)
+        ? Theseus.Model.Domain.SessionMark.Of(card.Lifecycle)
         : string.Empty;
 
     /// <summary>Whether the mark and ⌖ Focus show on its title bar.</summary>
@@ -130,11 +130,11 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     /// <summary>Whether that line shows.</summary>
     public bool HasReportedAgain => ReportedAgain is not null;
 
-    /// <summary>The later report while the owner has not opened it; null once he has (Nigel, 2026-11-23). Set by the view.</summary>
-    public Theseus.Core.Links.LinkReport? LaterReport { get; init; }
+    /// <summary>The later report while the owner has not opened it; null once he has. Set by the view.</summary>
+    public Theseus.Model.Links.LinkReport? LaterReport { get; internal set; }
 
     /// <summary>Opens the later report; null with none. Set by the view.</summary>
-    public System.Windows.Input.ICommand? OpenLaterReport { get; init; }
+    public System.Windows.Input.ICommand? OpenLaterReport { get; internal set; }
 
     /// <summary>Whether it is open into its stages; folded by default.</summary>
     public bool IsOpen
@@ -190,25 +190,25 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     public ICommand SelectCommand { get; }
 
     /// <summary>The Links lines of its Properties, each with the link's state in words.</summary>
-    public IReadOnlyList<string> LinkLines { get; init; } = [];
+    public IReadOnlyList<string> LinkLines { get; internal set; } = [];
 
     /// <summary>Its Evidence row: the last block's result, "no block", or "none written".</summary>
-    public string Evidence { get; init; } = "none written";
+    public string Evidence { get; internal set; } = "none written";
 
     /// <summary>Its objective in the project file, or null for a piece no project file lists.</summary>
-    public ProjectObjective? Objective { get; init; }
+    public ProjectObjective? Objective { get; internal set; }
 
     /// <summary>
     /// The marks it carries in both lenses, since no line is drawn between boxes (1.1d AC 47): "← handed on
     /// from …", "→ handed on to …", "┈ worked on after …" and "┈ then worked on …".
     /// </summary>
-    public IReadOnlyList<string> CrossMarks { get; init; } = [];
+    public IReadOnlyList<string> CrossMarks { get; internal set; } = [];
 
     /// <summary>Add to project…, offered only on a piece no project file lists (1.1e AC 6); null otherwise.</summary>
-    public PieceActionViewModel? AddToProject { get; init; }
+    public PieceActionViewModel? AddToProject { get; internal set; }
 
     /// <summary>Its spec as read, when it waits at its gate, for View spec and Accept spec.</summary>
-    public SpecAtGate? Spec { get; init; }
+    public SpecAtGate? Spec { get; internal set; }
 
     /// <summary>Its kind, shown by its title bar (1.1f A1, A2).</summary>
     public PieceKind Kind => Piece.Kind;
@@ -225,6 +225,15 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     /// <summary>What the piece achieves, its box's title (A4).</summary>
     public string Title => Piece.Title;
 
+    /// <summary>"Added 2026-11-25" or "Rework", from its row's What cell; empty when it has neither.</summary>
+    public string TagText => Piece.Tag?.Text ?? string.Empty;
+
+    /// <summary>The tag's hover: when it was added, or what it reworks.</summary>
+    public string TagToolTip => Piece.Tag?.ToolTip ?? string.Empty;
+
+    /// <summary>Whether it carries a tag.</summary>
+    public bool HasTag => Piece.Tag is not null;
+
     /// <summary>Who acts next, and when, in the same words as its "Waits for you" item (F31, G37).</summary>
     public string WhoActs => StartedBy ?? Status.WhoActs;
 
@@ -237,7 +246,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     /// <summary>"08:41" today, else "23 Nov 08:41", in local time.</summary>
     internal static string When(DateTimeOffset atUtc)
     {
-        var local = atUtc.ToLocalTime();
+        DateTimeOffset local = atUtc.ToLocalTime();
 
         return local.Date == DateTime.Today
             ? local.ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)
@@ -248,7 +257,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     /// Who starts it while its project is running, and why it is not running yet; null where the owner starts it
     /// (project-view-usability item 5).
     /// </summary>
-    public string? StartedBy { get; init; }
+    public string? StartedBy { get; internal set; }
 
     /// <summary>The state's three answers, for the state line's hover.</summary>
     public string StatusToolTip => $"{Status.Word}: {Status.Meaning}\nWho acts next: {WhoActs}";
@@ -270,7 +279,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     {
         get
         {
-            var items = new List<object>(Stages);
+            List<object> items = new List<object>(Stages);
 
             if (Gate is { } gate && Stages.ToList().FindIndex(stage => stage.Node is SpecStageNode) is var at and >= 0)
             {
@@ -301,7 +310,7 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
     /// The proposals its card raised that wait for the owner, drawn as dashed nodes under it with Approve and Reject
     /// (1.1e item 30, placed by 1.1f's "What this replaces"); only on the card's current piece.
     /// </summary>
-    public IReadOnlyList<ProposalRowViewModel> Proposals { get; init; } = [];
+    public IReadOnlyList<ProposalRowViewModel> Proposals { get; internal set; } = [];
 
     /// <summary>Whether it has a proposal waiting.</summary>
     public bool HasProposals => Proposals.Count > 0;
@@ -325,4 +334,72 @@ public sealed class PieceNodeViewModel : ObservableObject, IFoldable
 
     /// <summary>Every box at and under this one, depth first.</summary>
     public IEnumerable<PieceNodeViewModel> SelfAndDescendants => Children.SelectMany(child => child.SelfAndDescendants).Prepend(this);
+
+    /// <summary>Takes a new reading of the same piece, keeping this box with its fold and focus; true when what it shows changed.</summary>
+    internal bool Refresh(PieceNodeViewModel fresh, IReadOnlyList<PieceNodeViewModel> children)
+    {
+        KeptList kept = new KeptList();
+        bool changed = !Face().SequenceEqual(fresh.Face());
+        IReadOnlyList<StageNodeViewModel> stages = Stages.Select(stage => stage.Name).SequenceEqual(fresh.Stages.Select(stage => stage.Name))
+            ? Stages
+            : fresh.Stages;
+
+        if (ReferenceEquals(stages, Stages))
+        {
+            foreach ((StageNodeViewModel stage, StageNodeViewModel next) in Stages.Zip(fresh.Stages))
+            {
+                changed |= stage.Refresh(next);
+            }
+        }
+
+        IReadOnlyList<PieceActionViewModel> actions = kept.Of(Actions, fresh.Actions);
+        IReadOnlyList<PieceNodeViewModel> keptChildren = kept.Of(Children, children);
+        changed |= !ReferenceEquals(stages, Stages) || !ReferenceEquals(actions, Actions) || !ReferenceEquals(keptChildren, Children);
+        Node = fresh.Node;
+        Status = fresh.Status;
+        Stages = stages;
+        Actions = actions;
+        Children = keptChildren;
+        TakeDetailsOf(fresh);
+
+        foreach (StageNodeViewModel stage in Stages)
+        {
+            stage.Piece = this;
+        }
+
+        if (changed)
+        {
+            Version++;
+            Raise(string.Empty);
+        }
+
+        return changed;
+    }
+
+    internal int Version { get; private set; }
+
+    private void TakeDetailsOf(PieceNodeViewModel fresh)
+    {
+        LinkLines = fresh.LinkLines;
+        Evidence = fresh.Evidence;
+        Objective = fresh.Objective;
+        CrossMarks = fresh.CrossMarks;
+        AddToProject = fresh.AddToProject;
+        Spec = fresh.Spec;
+        StartedBy = fresh.StartedBy;
+        Proposals = fresh.Proposals;
+        LaterReport = fresh.LaterReport;
+        OpenLaterReport = fresh.OpenLaterReport;
+        ServesCommand = fresh.ServesCommand;
+    }
+
+    // What the box and its Properties show, item by item, so a refresh redraws only a box whose face changed.
+    private IEnumerable<object?> Face() =>
+    [
+        StatusText, WhoActs, Title, TagText, ColourHex, SessionMark, ReportBackText, IsReportLost, HandInText, ReportedAgain, Gate?.ToolTip,
+        MetaText, KindLabel, BranchRulesToolTip, Evidence, Spec?.ContentHash, Piece.Card?.StopLine, Piece.RecordsFolder, Piece.Round,
+        Objective is { } objective ? string.Join(",", objective.Criteria.Select(criterion => $"{criterion.Text}={criterion.IsTicked}")) : null,
+        string.Join(";", LinkLines), string.Join(";", CrossMarks), string.Join(",", Proposals.Select(row => $"{row.Proposal.Id}:{row.Proposal.Status}")), StartedBy, AddToProject?.Label, Piece.Branch, Piece.Checks.Summary,
+        string.Join(",", Piece.CheckCards.Select(check => $"{check.Title}:{check.Lifecycle}:{check.HasSession}")),
+    ];
 }

@@ -1,4 +1,4 @@
-using Theseus.Core.Projects;
+using Theseus.Model.Projects;
 
 namespace Theseus.App.ViewModels;
 
@@ -20,7 +20,7 @@ public sealed record StateCountViewModel(StageNodeState State, int Count, string
     private static readonly (StageNodeState State, string Words)[] Order =
     [
         (StageNodeState.Done, "done"), (StageNodeState.Busy, "busy"), (StageNodeState.WaitingOnYou, "waiting on you"),
-        (StageNodeState.HoldoutsNotRun, "not yet checked"), (StageNodeState.Stuck, "stuck"), (StageNodeState.ToDo, "to do"),
+        (StageNodeState.Checking, "not yet checked"), (StageNodeState.Stuck, "stuck"), (StageNodeState.ToDo, "to do"),
     ];
 
     // The states 1.1f added (E26 to E29) are counted only when there are some, so the six chips stay as AC 19 has them.
@@ -30,8 +30,11 @@ public sealed record StateCountViewModel(StageNodeState State, int Count, string
         (StageNodeState.RecordsElsewhere, "records elsewhere"), (StageNodeState.NotInProject, "not in project.md"),
     ];
 
-    /// <summary>The chip's text: mark, number and words.</summary>
-    public string Text => $"{StageNodeStates.Mark(State)} {Count} {Words}";
+    /// <summary>The chip's text: mark, number and words; no mark where it would read as the number's sign.</summary>
+    public string Text => ReadsAsASign(StageNodeStates.Mark(State)) ? $"{Count} {Words}" : $"{StageNodeStates.Mark(State)} {Count} {Words}";
+
+    /// <summary>Whether a mark put in front of a number would be read as part of it, such as "– 1" read as minus one.</summary>
+    private static bool ReadsAsASign(string mark) => mark is "–" or "-" or "−" or "+" or "±";
 
     /// <summary>Every state in the chips' order: AC 19's six, then those 1.1f added.</summary>
     public static IReadOnlyList<StageNodeState> States { get; } = [.. Order.Concat(Added).Select(entry => entry.State)];
@@ -49,7 +52,7 @@ public sealed record StateCountViewModel(StageNodeState State, int Count, string
     /// <param name="waiting">
     /// How many items of Waits for you there are, which "waiting on you" counts in place of the pieces in that state: a
     /// report or a proposal waits on the owner from a box in another state, and the chip, the heading and the sentence
-    /// must agree (git-22, 2026-11-24). Null counts the pieces.
+    /// must agree. Null counts the pieces.
     /// </param>
     public static IReadOnlyList<StateCountViewModel> For(ProjectSummary summary, bool zeros, int? waiting = null)
     {
