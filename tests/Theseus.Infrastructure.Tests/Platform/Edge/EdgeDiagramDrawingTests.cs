@@ -61,7 +61,7 @@ public class EdgeDiagramDrawingTests
         DiagramDrawingUnavailableException? refused = Assert.ThrowsAsync<DiagramDrawingUnavailableException>(() =>
             drawing.DrawAsync(["flowchart TB\n  A --> B"], new DiagramStyle(DiagramTheme.Light, 1), CancellationToken.None));
 
-        Assert.That(refused?.Message, Is.EqualTo("Microsoft Edge is not installed, so diagrams are shown as code."));
+        Assert.That(refused?.Message, Is.EqualTo("Microsoft Edge is not installed."));
     }
 
     [Test]

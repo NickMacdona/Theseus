@@ -56,6 +56,20 @@ public class ReportWindowViewModelTests
     }
 
     [Test]
+    public async Task Accept_WaitsForEveryDiagram_ToDrawOrShowAsCode_WhichTheFootLineSays()
+    {
+        ReportWindowViewModel window = await Loaded(Window());
+        window.DiagramsWaiting = 2;
+        window.HasReadToEnd = true;
+
+        Assert.That((window.AcceptCommand.CanExecute(null), window.FootLine), Is.EqualTo((false, "Accept waits for the diagrams to draw")));
+
+        window.DiagramsWaiting -= 2;
+
+        Assert.That((window.AcceptCommand.CanExecute(null), window.FootLine), Is.EqualTo((true, string.Empty)));
+    }
+
+    [Test]
     public async Task TheReport_IsReadOffTheWindowsThread_IntoBlocks_AndTitledWithTheCard()
     {
         ReportWindowViewModel window = Window();

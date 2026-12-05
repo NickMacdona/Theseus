@@ -86,6 +86,13 @@
       "AllocatedKilobytes": 3825,
       "AllowedUnits": 168.90228,
       "AllowedKilobytes": 4654
+    },
+    "report with three diagrams": {
+      "Milliseconds": 3.86,
+      "Units": 1.2616,
+      "AllocatedKilobytes": 101,
+      "AllowedUnits": 1.51392,
+      "AllowedKilobytes": 186
     }
   }
 }

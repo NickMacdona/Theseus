@@ -2,7 +2,7 @@
 # is lowered to match in the same commit. Counted from the code with comments removed (RatchetMeasures.cs).
 # Measured at the merge base of nigel/guard-rail-tests, 2026-12-01.
 
-Process.Start calls = 31
+Process.Start calls = 29
 Refresh() call sites = 52
 Theseus.Model namespaces in a cycle = 23
 banned-API suppressions, Theseus.Model = 87

@@ -41,7 +41,7 @@ public sealed class EdgeDiagramDrawing : IDiagramDrawing
             return [];
         }
 
-        string edge = _edge() ?? throw new DiagramDrawingUnavailableException("Microsoft Edge is not installed, so diagrams are shown as code.");
+        string edge = _edge() ?? throw new DiagramDrawingUnavailableException("Microsoft Edge is not installed.");
         await _oneAtATime.WaitAsync(cancellation).ConfigureAwait(false);
         string page = string.Empty;
 

@@ -1,5 +1,6 @@
 using Theseus.App.ViewModels;
 using Theseus.Model.Links;
+using Theseus.Model.Markdown;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 
@@ -21,6 +22,8 @@ public class ReportDeskTests
     private List<Link> _links = [];
     private bool _coding;
     private bool _converged;
+    private readonly List<string> _notices = [];
+    private Func<string, Task<IReadOnlyList<DiagramFault>>>? _diagramFaults;
     private string _folder = string.Empty;
 
     [SetUp]
@@ -33,6 +36,8 @@ public class ReportDeskTests
         _links = [];
         _coding = false;
         _converged = false;
+        _notices.Clear();
+        _diagramFaults = null;
     }
 
     [TearDown]
@@ -50,7 +55,8 @@ public class ReportDeskTests
     {
         Links = () => _links,
         OpenFile = _ => { },
-        Notice = _ => { },
+        Notice = _notices.Add,
+        DiagramFaultsIn = _diagramFaults,
         TitleOf = key => key == "first" ? "First step" : key,
         AcceptBetweenSteps = id =>
         {
@@ -88,6 +94,44 @@ public class ReportDeskTests
 
         Assert.That(_acceptedBetween, Is.EqualTo(new[] { "lk-first" }));
         Assert.That(desk.IsOwnersToAccept(_links[0]), Is.False);
+    }
+
+    [Test]
+    public async Task AReportBetweenSteps_WithADiagramThatDoesNotDraw_IsNotAcceptedByTheseus_AndTheUserIsTold()
+    {
+        DiagramFault fault = new(5, new DiagramProblem(3, "an arrow with nothing after it", "Parse error on line 4"));
+        TaskCompletionSource<IReadOnlyList<DiagramFault>> checking = new();
+        _diagramFaults = _ => checking.Task;
+        _links = [ReportWithDiagram("first")];
+        ReportDesk desk = Desk();
+
+        desk.Reported("first");
+        checking.SetResult([fault]);
+        await Task.Yield();
+
+        Assert.That(_acceptedBetween, Is.Empty);
+        Assert.That(_notices, Is.EqualTo(new[] { $"First step's report was not accepted between steps: {fault.Sentence}" }));
+    }
+
+    [Test]
+    public async Task AReportBetweenSteps_WhoseDiagramsAllDraw_IsAcceptedByTheseus()
+    {
+        _diagramFaults = _ => Task.FromResult<IReadOnlyList<DiagramFault>>([]);
+        _links = [ReportWithDiagram("first")];
+        ReportDesk desk = Desk();
+
+        desk.Reported("first");
+        await Task.Yield();
+
+        Assert.That(_acceptedBetween, Is.EqualTo(new[] { "lk-first" }));
+    }
+
+    private Link ReportWithDiagram(string from)
+    {
+        string document = Path.Combine(_folder, $"{from}-REPORT.md");
+        File.WriteAllText(document, "# Report\n\nThe flow:\n\n```mermaid\nflowchart TB\n  A -->\n```\n");
+
+        return Report(from) with { LatestReport = Report(from).LatestReport! with { Document = document } };
     }
 
     [Test]

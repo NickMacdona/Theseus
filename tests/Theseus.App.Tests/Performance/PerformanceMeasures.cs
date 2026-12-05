@@ -36,6 +36,7 @@ internal sealed class PerformanceMeasures : IDisposable
     private readonly BoardViewModel _board;
     private int _changes;
     private ProjectsStepMeasure? _projectsStep;
+    private DiagramReportMeasure? _diagramReport;
 
     public PerformanceMeasures(DataFolderPaths paths)
     {
@@ -86,9 +87,14 @@ internal sealed class PerformanceMeasures : IDisposable
         new($"lock check x{LockChecksPerRun}", CheckTheLock),
         (_projectsStep ??= new ProjectsStepMeasure(_paths)).Measure("projects step"),
         new("start-up snapshot", () => new DataSnapshots(_paths.Root).Take("start-up")),
+        (_diagramReport ??= new DiagramReportMeasure()).Measure("report with three diagrams"),
     ];
 
-    public void Dispose() => _projectsStep?.Dispose();
+    public void Dispose()
+    {
+        _projectsStep?.Dispose();
+        _diagramReport?.Dispose();
+    }
 
     /// <summary>
     /// A fixed piece of work that budgets are expressed in units of: serialising and parsing runs in memory. It does no
