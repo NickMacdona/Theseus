@@ -168,6 +168,14 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void OnChooseMethodFolder(object sender, RoutedEventArgs e)
+    {
+        if (Settings is { } settings && ChooseFolder("Choose the folder that holds method and plugin", settings.MethodFolder) is { } folder)
+        {
+            settings.MethodFolder = folder;
+        }
+    }
+
     private void OnChoosePlanDirectory(object sender, RoutedEventArgs e)
     {
         if (Settings is { } settings && ChooseFolder("Choose the plan directory", settings.PlanDirectory) is { } folder)

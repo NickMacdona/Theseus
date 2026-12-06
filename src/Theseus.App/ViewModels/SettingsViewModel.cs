@@ -27,6 +27,7 @@ public sealed class SettingsViewModel : ObservableObject
     private string _projectsFolder = string.Empty;
     private string _worktreesFolder = string.Empty;
     private string _clonesFolder = string.Empty;
+    private string _methodFolder = string.Empty;
     private bool _showsProjectsIntro;
     private bool _includePreReleases;
     private string _sessionPreamble = string.Empty;
@@ -361,6 +362,23 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>The clones folder as Options shows it.</summary>
     public string ClonesFolderValue => string.IsNullOrWhiteSpace(_clonesFolder) ? "None chosen" : _clonesFolder.Trim();
+
+    /// <summary>The folder the Method window reads the method from, as typed; empty for the installed plugin's.</summary>
+    public string MethodFolder
+    {
+        get => _methodFolder;
+        set
+        {
+            if (Set(ref _methodFolder, value))
+            {
+                Write(settings => settings with { MethodFolder = ProjectsFolderPath.Normalize(value) });
+                Raise(nameof(MethodFolderValue));
+            }
+        }
+    }
+
+    /// <summary>The method folder as Options shows it.</summary>
+    public string MethodFolderValue => string.IsNullOrWhiteSpace(_methodFolder) ? "The installed agentic-factory plugin's" : _methodFolder.Trim();
 
     /// <summary>Whether Check for updates also offers the pre-releases built from a project's primary branch.</summary>
     public bool IncludePreReleases
@@ -710,6 +728,7 @@ public sealed class SettingsViewModel : ObservableObject
             ProjectsFolder = settings.ProjectsFolder;
             WorktreesFolder = settings.WorktreesFolder;
             ClonesFolder = settings.ClonesFolder;
+            MethodFolder = settings.MethodFolder;
             ShowsProjectsIntro = string.IsNullOrWhiteSpace(settings.ProjectsFolder);
             IncludePreReleases = settings.IncludePreReleases;
             SessionPreamble = settings.SessionPreamble;
