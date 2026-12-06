@@ -7,6 +7,7 @@
 | Alt, then the underlined letter | Opens a menu, then chooses an item in it |
 | Ctrl+N | New workstream |
 | Ctrl+J | Time |
+| Ctrl+Shift+M | The method |
 | Ctrl+A | Select all cards (in a text box, selects its text instead) |
 | Ctrl+I | Invert the selection |
 | Esc | Clear the selection; in a project's view, first closes Properties when it is open over the view |
