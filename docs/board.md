@@ -5,35 +5,51 @@
 ## While Theseus starts
 
 A small window with the Theseus name and icon shows at once, with one line saying what Theseus is doing, such as
-"Reading your cards and projects…". It closes when the board is drawn. If starting takes longer than about ten
-seconds, it also says how long it has been waiting on that step. A copy of your data is kept in the background once
-the board is open, so a large data folder never holds the board up.
+"Reading your cards and projects…". It closes when the board is drawn. If a step takes longer than ten seconds, it
+also says how long it has been waiting on that step. A copy of your data is kept in the background once the board is
+open, so a large data folder never holds the board up.
+
+The first time Theseus opens with no projects folder, **Set up Theseus** opens by itself. See
+[Getting started](getting-started.md#windows-theseus-and-the-plugin).
+
+## Board and projects
+
+The main area shows either the **board**, where every card sits in a grid, or the **project view**. The toolbar's
+**Projects** button, **View > Project view** or **Ctrl+B** opens the project view where you left it; in the project
+view the same button reads **Board**, and it, **View > Back to the board** or **Ctrl+B** goes back.
+
+Over the project view is a row of tabs: **All projects** first, then one tab per project. **Ctrl+0** opens All
+projects, **Ctrl+1** to **Ctrl+8** the project tab of that number, **Ctrl+9** the last tab, and **Ctrl+Tab** and
+**Ctrl+Shift+Tab** the next and previous. **Back** and **Forward** at the left of the tabs, **Alt+Left** and
+**Alt+Right**, or the mouse's back and forward buttons, move through the places you have been. See
+[The project view](project-view.md).
+
+The toolbar and the menus act on what is shown. On the board they act on the selected cards. On a project's tab
+they act on that project. On All projects the project commands are off and say to open a project's tab.
 
 ## Columns and rows
 
-The board is a grid. **Columns are stages**: how far along a piece of work is. **Rows are areas**: what
-kind of work it is. A new board starts with these, and you can change both in **Tools > Options**:
-
-| Columns | Rows |
-|---|---|
-| New, Planning, In progress, Review, Done | Research & spikes, Dev, Support & admin, Side projects |
+The board is a grid. **Columns are stages**: how far along a piece of work is. **Rows are areas**: what kind of
+work it is. A new board has the columns **Today**, **In flight**, **Parked** and **Done**, and one row, **Unfiled**.
+Name and order both in **Tools > Options > Board**, under **Stages** and **Areas**.
 
 Drag a card to move it to another cell. Where a card sits is remembered.
 
 ## Resizing columns and rows
 
-Drag the edge between two column headings to make one wider and the other narrower; the rest stay as
-they are. Double-click an edge to make every column even again.
+Drag the edge between two column headings to make one wider and the other narrower; the rest stay as they are.
+Double-click an edge to make every column even again.
 
-Drag the bottom edge of a row to give it a set height, and its cells scroll their cards inside it.
-Double-click the edge to let the row fit its cards again.
+Drag the bottom edge of a row to give it a set height, and its cells scroll their cards inside it. Double-click the
+edge to let the row fit its cards again.
 
-Sizes are remembered across restarts, separately for each view.
+**View > Make lanes even** does both from the keyboard: every column gets an even share of the width, and every row
+fits its cards. Sizes are remembered across restarts, separately for each view.
 
 ## Views
 
-The same cards can be laid out in different ways. Choose from **View > Columns by** and
-**View > Rows by**. Theseus remembers your choice, and what you folded in each view.
+The same cards can be laid out in different ways. Choose in **View > Group by**. Theseus remembers your choice, and
+what you folded in each view.
 
 | Columns by | Shows |
 |---|---|
@@ -43,18 +59,45 @@ The same cards can be laid out in different ways. Choose from **View > Columns b
 | Rows by | Shows |
 |---|---|
 | **Area** | The areas above. Drag cards between them. |
-| **Folder** | The folder each workstream works in, such as Theseus or TailHawk. (Its setting is still saved as Project, so a board left showing it opens showing it.) |
-| **Chain** | Each chain of hand-overs, named after the card it starts from, then the cards in no chain. See [chains](chains.md). |
-| **None** | One row holding everything. |
+| **Folder** | The folder each workstream works in. A card with no folder set is under **No folder**. |
+| **Chain** | Each chain of hand-overs, named after the card it starts from, then **Not in a chain**. See [chains](chains.md). |
+| **None** | One row, **All work**, holding everything. |
 
-Columns by session state and rows by area is a good view for the working day: the left column is
-everything waiting on you. Columns by stage is the view for planning.
+Columns by session state and rows by area is a good view for the working day: the left column is everything
+waiting on you. Columns by stage is the view for planning.
 
 A card is dragged only along what you place by hand: between columns while they show stages, and between rows while
 they show areas. With columns by session state and rows by area, cards move up and down between areas only; with
-neither, a card cannot be dragged. A card keeps its stage and its area whatever the board shows, so switching back shows
-it where you put it. Dropped across a column or row that follows the work, nothing moves that way and the status bar
-says so.
+neither, a card cannot be dragged. A card keeps its stage and its area whatever the board shows, so switching back
+shows it where you put it. Dropped across a column or row that follows the work, nothing moves that way and the status
+bar says so.
+
+## Showing fewer cards
+
+**Show** beside the toolbar chooses which cards the board shows:
+
+- **All**: every card.
+- **Projects**: only the project cards.
+- **Workstreams**: only the workstreams that are in no project.
+- **Active only** (**Ctrl+K**): hides every card that has no session and nothing waiting on you. A project stays while
+  any of its cards is active. It combines with the three above.
+
+The same choices are in the **View** menu. While Show hides some cards, a note beside it says so.
+
+### Finding cards
+
+**Find cards** (**Ctrl+F**, or **/** when you are not typing in a box) matches any part of a card's title, key,
+project, area, Jira key, tag, branch or repository. Type **#** and a tag to match only that tag. The cards it does not
+match are dimmed; **Hide the rest** hides them instead. **Enter** or **F3** goes to the next match, **Shift+F3** to
+the one before, **Ctrl+Enter** opens the match, and **Esc** or **Clear** clears the search. A folded column or row
+says how many of its cards match, so a fold never hides a match.
+
+**Tags ▾** beside the box lists every tag with how many cards have it. Tick tags to show only the cards that have
+them: **Any** shows cards with any of the ticked tags, **All** only cards with every one. Add tags to a card from its
+menu or its Properties; see [Cards](cards.md).
+
+While a search or a tag filter is on, a line over the board says so, so the board never looks complete when it is
+not. The status bar says how many cards match, and **Include archived** there searches the archive as well.
 
 ## Paused and Blocked
 
@@ -63,53 +106,102 @@ Paused and Blocked are **marks on a card**, not columns, so a card keeps its sta
 - **Paused**: set aside on purpose.
 - **Blocked**: waiting on something outside your control.
 
-Set either by right-clicking the card, from **Workstream > Mark as paused** or **Mark as blocked** for the selected cards, or in the card's Properties. The pause button on a card marks it paused too. A marked card says so in amber under its
-title. Starting a paused or blocked card asks first whether the mark still holds:
+Set either from the card's menu, from **Workstream > Mark as paused** or **Mark as blocked** for the selected cards,
+or in the card's Properties. **Workstream > Clear paused and blocked** takes both off. The pause button on a card
+marks it paused too. A marked card says so in amber under its title. Starting a paused or blocked card asks first
+whether the mark still holds:
 
 - **Yes** clears the mark and starts it.
-- **No** leaves it marked and does not start it. When you are starting several cards, the rest still
-  start.
+- **No** leaves it marked and does not start it. When you are starting several cards, the rest still start.
 - **Cancel** starts nothing.
 
 ## Folding
 
 Anything can be folded, and Theseus remembers what you folded when it restarts.
 
-- **A card**: the **⌃** button beside its status folds it to its title. The **⌄** opens it again. A
-  folded card keeps its status dot, which is lit while its session is running.
-- **A row**: the chevron beside the row's name. A folded row shows how many cards are in each stage,
-  and **● 2 live** when sessions are running in it.
-- **A column**: the **‹** beside the stage's name folds it to a narrow strip in every row. The strip
-  shows its card count and **● n** for running sessions. **›** opens it again.
+- **A card**: the chevron beside its status folds it to its title, and opens it again. A folded card keeps its status
+  dot, which is lit while its session is running.
+- **A row**: the chevron beside the row's name. A folded row shows how many cards are at each stage, and how many
+  are live when sessions are running in it.
+- **A column**: the chevron beside the stage's name folds it to a narrow strip in every row. The strip shows its card
+  count and how many have a session running; hover over it for both in words.
 
-**View > Fold cards with no session** folds every card that is not running, leaving live work full
-size. **View > Unfold all cards** and **View > Unfold all rows and columns** open everything again.
+**View > Fold cards with no session** folds every card that is not running, leaving live work full size. **View >
+Fold all cards** folds every card. **View > Unfold all cards** and **View > Unfold all rows and columns** open
+everything again. The first and third are also on the toolbar.
 
 ## The archive
 
-**View > Archive** shows what has been put away instead of the working cards. Archiving takes a
-workstream off the board without losing anything: its plan, notes and history stay.
+**View > Archive** shows what has been put away instead of the working cards. Archiving takes a workstream off the
+board without losing anything: its plan, notes and history stay. **Workstream > Restore selected** puts the selected
+cards back. A closed or archived project is listed under **Archived** as well; see
+[The project view](project-view.md).
+
+## The side panels
+
+Three panels open at the right of the board and the project view.
+
+| Panel | Opens with | Shows |
+|---|---|---|
+| **Live sessions** | **F7** | Every running session. |
+| **Locks** | **F8** | The machine's shared locks: who holds each, and who waits. See [Locks](locks.md). |
+| **Chains** and **Waiting for you** | **F9** | The chains of linked cards, or everything waiting on you. See [Chains and proposals](chains.md). |
+
+Locks, Chains and Waiting for you are three views of one panel, chosen by the bar at its top. **F9** opens it on
+Waiting for you when anything waits, otherwise on Chains. **Waiting for you** lists, in one place, the starts that
+were refused and why, the questions sessions have asked you, the proposals and reports waiting for you, and the
+projects with something waiting.
+
+The toolbar's three panel buttons stay pressed while their panel is open, and each shows a count. The locks count and
+the chains count turn amber with a **⚠** when something needs you: a lock held for more than 90 minutes or a test
+container nobody owns, or anything in Waiting for you.
+
+## Banners
+
+A banner shows over the board only while there is something to answer. Every banner's text can be selected, and its
+copy button copies all of it.
+
+| Banner | Shows when | What you can do |
+|---|---|---|
+| A newer version | A newer release is published | **Update and restart**, **Skip this version**, or **Cancel** a download under way. See [Updates](updates.md). |
+| A file could not be read or saved | One of Theseus's own files is unreadable, so its changes are not being kept | **Restart and read again**, **Restore backup**, or **Start empty…** |
+| Stops waiting to finish | Sessions were asked to stop before this Theseus opened and are still open | **Close them**, or **Leave them running** |
+| Cards held for their inputs | A start was held back because a card still waits on a document | **Start without their inputs**, or **Skip them** |
+
+While something takes long enough to notice, such as reading the board again, a thin line under the toolbar says
+what Theseus is busy with.
 
 ## The menus, toolbar and status bar
 
-Every command is in a menu. The ones you use most also have a toolbar button with the same icon.
-Hover over a toolbar button to see its name and shortcut. While **Refresh** (**F5**) reads the board again and checks for
-a new version, the pointer shows it is busy, the status bar says **Refreshing…** and then what it found, and Refresh is
-off until it ends.
+Every command is in a menu. The ones you use most also have a toolbar button. Hover over a toolbar button to see its
+name and shortcut. A command that cannot act now is greyed, never hidden, and its tooltip says why. Every key is
+listed in [Keyboard shortcuts](shortcuts.md).
 
 | Menu | What is in it |
 |---|---|
-| File | New workstream, Time, Day report, Morning standup, Exit |
-| Edit | Select all, Select live, Invert selection, Unselect all, Properties |
-| View | The three panels, the archive, folding, Project view, the toolbar and status bar, Refresh |
-| Workstream | Start, Stop and Archive the selected cards, and mark them paused or blocked |
-| Window | Arrange the terminal windows |
-| Tools | Options, Set up Theseus, Duties, Tripped breakers, and the logs and data folders |
-| Help | These pages, Check for updates, What's new, About |
+| File | New project, New workstream, Time, Day report, Morning standup, Exit |
+| Edit | Select all, Select live, Invert selection, Unselect all, Find cards, Find next, Find previous, Properties |
+| View | The three panels; Group by; Archive; Show all cards, only projects, only workstreams, or just active cards; Open project; Project view, Back to the board, Back and Forward; All projects layout; folding; Make lanes even; Toolbar and Status bar; Refresh |
+| Workstream | Start and Stop the selected cards, Focus lead session, mark them paused or blocked or clear the marks, Independent check, View spec and Accept spec, Archive and Restore the selected cards |
+| Project | Start the project, Stop the project, Focus lead session, New workstream in this project, Close project, Archive project, Properties: the open project's commands |
+| Window | Arrange windows (tile, cascade or stack the terminal windows), Bring project window forward |
+| Tools | Options, Set up Theseus, Duties, Paused after failing runs, Open logs folder, Open data folder |
+| Help | These pages, How your work is laid out, Check for updates, What's new in this version, About Theseus |
 
-The toolbar's three panel buttons (live sessions, locks, chains) stay pressed while their panel is
-open. Their count turns amber when something needs you: a lock held for over 90 minutes, a test
-container nobody owns, or a chain waiting on you.
+The toolbar has, from the left: **New** (a workstream; on a project's tab, a workstream in that project), **New
+project**, and **Projects** or **Board**. Then, on the board, **Start**, **Stop** and **Archive** for the selected
+cards, and **Fold cards with no session** and **Unfold all cards**. On a project's tab the same places hold **Start the
+project**, **Stop the project…**, a **More** menu with Close, Archive and Properties, and **Fold all** and **Unfold
+all**. Then the three panel buttons, **Time**, **Morning standup**, **Arrange windows** and **Refresh**. **Refresh**
+(**F5**) reads the board again and checks for a new version. While it runs, the pointer shows it is busy, the status
+bar says **Refreshing…** and then what it found, and Refresh is off until it ends.
 
-The **status bar** shows the latest notice at the left; click it to see earlier ones. On the right are
-the card counts, plan usage, the locks in use, the account sessions run as, and the version.
+**Start selected** and **Stop selected** start and stop the selected cards. A selected project starts and stops as a
+whole; see [Cards](cards.md#projects).
+
+The **status bar** shows the latest notice at the left; click it to see the recent ones, with a button to copy them
+all. Then, from left to right as they apply: how many cards the search matches, the headless runs going and waiting,
+the card counts and what is selected, how busy the machine is (processors used by the machine, by the sessions, by
+Microsoft Defender and by Docker; hover for what each means), the plan usage for the current session window and the
+week, when GitHub was last read for pull requests and CI, the locks in use, the Claude account sessions run as, and
+the version of Theseus.
