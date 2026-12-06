@@ -35,23 +35,18 @@
                 <Button Content="_Choose folder…" Style="{StaticResource BarButton}" Command="{Binding ChooseFolderCommand}"
                         ToolTip="Choose the folder that holds method and plugin, such as your clone of Theseus" />
             </StackPanel>
-            <TextBox x:Name="FolderLine" Text="{Binding FolderText, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                     Background="Transparent" TextWrapping="Wrap" VerticalAlignment="Center"
+            <TextBox x:Name="FolderLine" Style="{DynamicResource ReadText}" Text="{Binding FolderText, Mode=OneWay}" TextWrapping="Wrap"
+                     VerticalAlignment="Center"
                      Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                      AutomationProperties.Name="Where the method is read from" />
         </DockPanel>
 
-        <ListBox x:Name="PartList" Grid.Row="1" ItemsSource="{Binding Parts}" SelectedItem="{Binding Selected}"
+        <ListBox x:Name="PartList" Grid.Row="1" ItemsSource="{Binding Parts}" SelectedItem="{Binding Selected}" DisplayMemberPath="Title"
                  AutomationProperties.Name="Parts of the method" Margin="0,0,12,0">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <TextBlock Text="{Binding Title}" Margin="{Binding Indent}" TextTrimming="CharacterEllipsis"
-                               AutomationProperties.Name="{Binding Title}" />
-                </DataTemplate>
-            </ListBox.ItemTemplate>
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                     <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                    <Setter Property="Margin" Value="{Binding Indent}" />
                 </Style>
             </ListBox.ItemContainerStyle>
         </ListBox>
@@ -68,8 +63,8 @@
                     <Button Content="Show in fol_der" Style="{StaticResource BarButton}" Command="{Binding ShowInFolderCommand}"
                             ToolTip="Open the folder this part's file is in" />
                 </StackPanel>
-                <TextBox x:Name="FromLine" Text="{Binding Selected.FromText, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                         Background="Transparent" VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas, monospace"
+                <TextBox x:Name="FromLine" Style="{DynamicResource ReadText}" Text="{Binding Selected.FromText, Mode=OneWay}"
+                         VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas, monospace"
                          Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                          AutomationProperties.Name="The file this part is read from" />
             </DockPanel>
