@@ -121,7 +121,7 @@ public sealed class ReferencePages
 
         if (disagreements.Count == 0)
         {
-            page.Append("Nowhere: each pipeline file has the stages and gates Theseus runs.\n");
+            page.Append("Nowhere: each pipeline file has the stages and gates Theseus runs, some under the names given above.\n");
         }
         else
         {

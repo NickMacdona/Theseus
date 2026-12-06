@@ -54,7 +54,10 @@ public sealed class PipelinePages(TheseusEnforcement enforcement, MethodDiagrams
 
         if (disagreements.Count == 0)
         {
-            page.Append("Theseus runs the same stages as this file.\n\n");
+            IReadOnlyList<string> renamed = enforcement.Renamed(pipeline);
+            page.Append(renamed.Count == 0
+                ? "Theseus runs the same stages as this file.\n\n"
+                : $"Theseus runs the same stages as this file, naming some of them its own way on the board: {string.Join(", ", renamed)}.\n\n");
         }
         else
         {

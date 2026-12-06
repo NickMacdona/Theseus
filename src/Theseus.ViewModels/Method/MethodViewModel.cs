@@ -25,6 +25,7 @@ public sealed class MethodViewModel : INotifyPropertyChanged
     private MethodPartViewModel? _selected;
     private bool _isOpen;
     private bool _isReading;
+    private string? _trouble;
     private int _reads;
 
     /// <summary>Creates the window's model; nothing is read until it opens.</summary>
@@ -122,7 +123,7 @@ public sealed class MethodViewModel : INotifyPropertyChanged
 
     /// <summary>The window's top line: where the method is read from.</summary>
     public string FolderText => _location is { } location
-        ? $"Method folder: {location.Said}"
+        ? (_trouble is null ? $"Method folder: {location.Said}" : $"Method folder: {location.Folder}. {_trouble}")
         : "Theseus does not know where your method is. Choose the folder that holds method and plugin, such as your clone of Theseus, or install the agentic-factory plugin.";
 
     /// <summary>Shows the page a <c>theseus-method:</c> address names, or opens the file a <c>theseus-file:</c> one names.</summary>
@@ -154,7 +155,15 @@ public sealed class MethodViewModel : INotifyPropertyChanged
     public void ReadNow()
     {
         MethodLocation? location = _folder.Find();
-        Apply(location, location is null ? null : _pages.Of(_reading.Read(location.Folder)));
+        if (location is null)
+        {
+            ShowNoFolder();
+
+            return;
+        }
+
+        MethodBook book = _reading.Read(location.Folder);
+        Show(location, book, _pages.Of(book));
     }
 
     private void Read()
@@ -164,7 +173,7 @@ public sealed class MethodViewModel : INotifyPropertyChanged
 
         if (location is null)
         {
-            Apply(null, null);
+            ShowNoFolder();
 
             return;
         }
@@ -173,38 +182,64 @@ public sealed class MethodViewModel : INotifyPropertyChanged
         IsReading = true;
         _offThread(() =>
         {
-            IReadOnlyList<MethodPage> pages = _pages.Of(_reading.Read(location.Folder));
+            MethodBook book;
+            IReadOnlyList<MethodPage> pages;
+
+            try
+            {
+                book = _reading.Read(location.Folder);
+                pages = _pages.Of(book);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _ui.Post(() =>
+                {
+                    if (read == _reads)
+                    {
+                        Fail(location, exception.Message);
+                    }
+                });
+
+                return;
+            }
+
             _ui.Post(() =>
             {
                 if (read == _reads)
                 {
-                    Show(location, pages);
+                    Show(location, book, pages);
                 }
             });
         });
     }
 
-    private void Apply(MethodLocation? location, IReadOnlyList<MethodPage>? pages)
+    private void ShowNoFolder()
     {
-        if (location is null || pages is null)
-        {
-            _location = null;
-            Parts.Clear();
-            Selected = null;
-            IsReading = false;
-            Raise(nameof(HasFolder));
-            Raise(nameof(FolderText));
-
-            return;
-        }
-
-        Show(location, pages);
+        _location = null;
+        _trouble = null;
+        Parts.Clear();
+        Selected = null;
+        IsReading = false;
+        Raise(nameof(HasFolder));
+        Raise(nameof(FolderText));
     }
 
-    private void Show(MethodLocation location, IReadOnlyList<MethodPage> pages)
+    private void Fail(MethodLocation location, string reason)
+    {
+        _location = location;
+        _trouble = $"It could not be read: {reason} Press F5 to read it again.";
+        IsReading = false;
+        Raise(nameof(HasFolder));
+        Raise(nameof(FolderText));
+    }
+
+    private void Show(MethodLocation location, MethodBook book, IReadOnlyList<MethodPage> pages)
     {
         string? shown = Selected?.Id;
         _location = location;
+        _trouble = book.Files.Count == 0
+            ? "It holds no method: Theseus looks there for a method folder and a plugin folder. Choose the folder that holds them."
+            : null;
         Parts.Clear();
 
         foreach (MethodPage page in pages)

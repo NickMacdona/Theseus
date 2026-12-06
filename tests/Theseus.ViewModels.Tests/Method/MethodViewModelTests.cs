@@ -145,4 +145,30 @@ public class MethodViewModelTests
             Assert.That(fakes.Opened, Is.EqualTo(new[] { Path.Combine(@"C:\clone", "method", "README.md") }));
         });
     }
+
+    [Test]
+    public void AFolderWithNoMethodInIt_SaysSo()
+    {
+        MethodWindowFakes fakes = new MethodWindowFakes();
+        fakes.Files.Clear();
+
+        fakes.OpenAndRead();
+
+        Assert.That(fakes.Model.FolderText, Does.Contain("It holds no method"));
+    }
+
+    [Test]
+    public void AReadThatFails_SaysWhy_AndStopsReading()
+    {
+        MethodWindowFakes fakes = new MethodWindowFakes { Failure = new IOException("The folder went away.") };
+
+        fakes.OpenAndRead();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(fakes.Model.IsReading, Is.False);
+            Assert.That(fakes.Model.FolderText,
+                Is.EqualTo(@"Method folder: C:\clone. It could not be read: The folder went away. Press F5 to read it again."));
+        });
+    }
 }

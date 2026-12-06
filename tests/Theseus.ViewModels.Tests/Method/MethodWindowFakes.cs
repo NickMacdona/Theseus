@@ -43,9 +43,16 @@ internal sealed class MethodWindowFakes : IMethodFiles, IMethodFolderEvents, IUi
 
     public int Reads { get; private set; }
 
+    public Exception? Failure { get; set; }
+
     public IReadOnlyList<MethodFile> Read(string folder)
     {
         Reads++;
+
+        if (Failure is not null)
+        {
+            throw Failure;
+        }
 
         return [.. Files];
     }

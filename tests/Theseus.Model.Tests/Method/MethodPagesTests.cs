@@ -46,7 +46,7 @@ public class MethodPagesTests
         Assert.Multiple(() =>
         {
             Assert.That(bug, Does.Contain("```mermaid"));
-            Assert.That(bug, Does.Contain("Theseus runs the same stages as this file."));
+            Assert.That(bug, Does.Contain("Theseus runs the same stages as this file, naming some of them its own way on the board: reproduce is its research, rule is its spec, fix is its implement."));
             Assert.That(bug, Does.Contain("### 2. rule"));
             Assert.That(bug, Does.Contain("- Runs only when: the fix needs a rule"));
             Assert.That(bug, Does.Contain("[spec](theseus-method:skills)"));

@@ -35,6 +35,17 @@ public sealed class TheseusEnforcement
                && stage.Gate.IsGate;
     }
 
+    /// <summary>The file's stages that Theseus shows under another name, as "fix is its implement"; empty when none.</summary>
+    public IReadOnlyList<string> Renamed(MethodPipeline pipeline)
+    {
+        ArgumentNullException.ThrowIfNull(pipeline);
+
+        return [.. pipeline.Stages
+            .Select(stage => (stage.Id, Shown: SkippedStages.StageNamed(stage.Id)?.ToString().ToLowerInvariant()))
+            .Where(each => each.Shown is not null && each.Shown != each.Id)
+            .Select(each => $"{each.Id} is its {each.Shown}")];
+    }
+
     /// <summary>Where the file and what Theseus runs disagree, each in a sentence; empty when they agree.</summary>
     public IReadOnlyList<string> Disagreements(MethodPipeline pipeline)
     {
