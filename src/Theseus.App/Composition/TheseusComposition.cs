@@ -23,6 +23,7 @@ public sealed class TheseusComposition
     private readonly ProjectsModule _projects;
     private readonly DutiesModule _duties;
     private readonly TimeModule _time;
+    private readonly MethodModule _method;
     private readonly ServerModule _server;
     private readonly RunsModule _runs;
     private readonly UpdatesModule _updates;
@@ -44,6 +45,7 @@ public sealed class TheseusComposition
         _projects = new ProjectsModule(startup);
         _duties = new DutiesModule(startup);
         _time = new TimeModule(startup, _projects);
+        _method = new MethodModule(startup);
         _server = new ServerModule(startup, _time);
         _runs = new RunsModule(startup);
         _updates = new UpdatesModule(startup);
@@ -112,6 +114,7 @@ public sealed class TheseusComposition
         _sessions.ShowJumpList(services);
         _updates.Wire(services);
         _workstreams.WireCiStatus(services);
+        _method.Wire(services);
         _startup.Doing("Opening the board…");
         _frame.ShowWindow(services);
     }

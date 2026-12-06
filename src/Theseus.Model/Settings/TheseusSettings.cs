@@ -358,6 +358,9 @@ public sealed record TheseusSettings(
     /// <summary>Where the spec window was last left, so the next one opens there (1.1e AC 24a).</summary>
     public Layout.WindowPlacement? SpecWindow { get; init; }
 
+    /// <summary>Where the Method window was last left, so it opens there again.</summary>
+    public Layout.WindowPlacement? MethodWindow { get; init; }
+
 
     /// <summary>The limits headless runs work inside, unless their project has its own.</summary>
     public Budgets.BudgetSettings Budgets { get; init; } = Theseus.Model.Budgets.BudgetSettings.Default;
