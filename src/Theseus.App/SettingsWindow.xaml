@@ -229,6 +229,12 @@
                                     AutomationProperties.Name="Change the clones folder" />
                         </controls:SettingRow>
 
+                        <controls:SettingRow Label="Method folder" Value="{Binding MethodFolderValue}"
+                                             Explanation="Where Window, Method reads the method from: a folder holding method and plugin, such as your clone of Theseus, so an edit there shows at once. Left empty, the installed agentic-factory plugin's copy is read.">
+                            <Button Content="Change…" Style="{StaticResource Action}" Click="OnChooseMethodFolder"
+                                    AutomationProperties.Name="Change the method folder" />
+                        </controls:SettingRow>
+
                         <!-- The base folders Theseus keeps trusted in Claude Code, set once; no switch and no list to click (objective 1.3f). -->
                         <StackPanel x:Name="FolderTrustSection" DataContext="{Binding FolderTrust}">
                             <controls:SettingRow Label="Base folders kept trusted" Value="{Binding Folders}" Explanation="{Binding Explanation}">

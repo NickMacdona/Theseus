@@ -61,6 +61,7 @@ the gates yourself. See [Getting started: the plugin only](getting-started.md#ma
 | [Chains and proposals](chains.md) | Links between cards, reports, proposals, and what a session may do to other cards. |
 | [Verifying with holdouts](holdouts.md) | A verifier card that runs your private holdout scenarios and reports only a verdict. |
 | [Duties and the overnight queue](duties.md) | Instructions Theseus gives cards on a cadence, and waking idle cards with work to do. |
+| [The method](method-screen.md) | The method your workstreams follow, its rules and why, each pipeline drawn, and what Theseus enforces; open it with File › Method… (Ctrl+Shift+M). |
 | [Time](time.md) | The time Theseus recorded, by range, project, card and clock, exported to Excel. |
 | [Locks](locks.md) | The machine's shared locks for test runs, the docker stack and the local model server. |
 | [Updates](updates.md) | How Theseus finds and installs a newer version. |

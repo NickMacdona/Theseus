@@ -38,6 +38,7 @@
         <CommandBinding Command="{x:Static local:MainWindow.NextPaneCommand}" Executed="OnNextPane" />
         <CommandBinding Command="{x:Static local:MainWindow.PreviousPaneCommand}" Executed="OnPreviousPane" />
         <CommandBinding Command="{x:Static local:MainWindow.FindCardsCommand}" Executed="OnFindCards" />
+        <CommandBinding Command="{x:Static local:MainWindow.MethodCommand}" Executed="OnMethod" />
     </Window.CommandBindings>
 
     <Window.InputBindings>
@@ -1710,6 +1711,10 @@
                 </MenuItem>
                 <MenuItem Header="Morning _standup" InputGestureText="Ctrl+Shift+J" Command="{Binding Standup.OpenCommand}">
                     <MenuItem.Icon><controls:GlyphText Text="&#xE716;" Style="{StaticResource MenuGlyph}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="_Method…" InputGestureText="Ctrl+Shift+M" Command="{x:Static local:MainWindow.MethodCommand}"
+                          ToolTip="The method: its rules and why, each pipeline drawn, its gates, skills, templates and hooks, and what Theseus enforces.">
+                    <MenuItem.Icon><controls:GlyphText Text="&#xE82D;" Style="{StaticResource MenuGlyph}" /></MenuItem.Icon>
                 </MenuItem>
                 <Separator />
                 <MenuItem Header="E_xit" InputGestureText="Alt+F4" Click="OnExit" />

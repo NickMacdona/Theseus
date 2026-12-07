@@ -74,6 +74,7 @@ as its folder.
 - Projects
 - Duties
 - Guards
+- Method
 - Time
 - Board
 - Updates
@@ -99,6 +100,7 @@ Locks
 Projects
 Duties
 Guards
+Method
 Time
 Board
 Updates

@@ -144,6 +144,12 @@ public sealed record TheseusSettings(
     public string ClonesFolder { get; init; } = string.Empty;
 
     /// <summary>
+    /// The folder the Method window reads the method from: one holding <c>method/</c> and <c>plugin/</c>, such as a clone of
+    /// Theseus. Empty: the installed agentic-factory plugin's folder.
+    /// </summary>
+    public string MethodFolder { get; init; } = string.Empty;
+
+    /// <summary>
     /// The base folders Theseus keeps trusted in Claude Code, each as one plain-folder record that covers every folder under
     /// it (objective 1.3f, Nigel 2026-11-27: "We want to have the base directories, claude-hq, and work trusted, so that all
     /// subdirectories are also trusted"). Choosing them is the consent; there is no switch. Null until first set, when they
@@ -351,6 +357,9 @@ public sealed record TheseusSettings(
 
     /// <summary>Where the spec window was last left, so the next one opens there (1.1e AC 24a).</summary>
     public Layout.WindowPlacement? SpecWindow { get; init; }
+
+    /// <summary>Where the Method window was last left, so it opens there again.</summary>
+    public Layout.WindowPlacement? MethodWindow { get; init; }
 
 
     /// <summary>The limits headless runs work inside, unless their project has its own.</summary>

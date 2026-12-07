@@ -1,0 +1,86 @@
+<Window x:Class="Theseus.App.Method.MethodWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Method"
+        Width="1180" Height="820" MinWidth="720" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
+        Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <Style x:Key="BarButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        </Style>
+    </Window.Resources>
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+    </Window.InputBindings>
+    <Grid Margin="16,12,16,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,12" LastChildFill="True">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Button Content="_Choose folder…" Style="{StaticResource BarButton}" Command="{Binding ChooseFolderCommand}"
+                        ToolTip="Choose the folder that holds method and plugin, such as your clone of Theseus" />
+            </StackPanel>
+            <TextBox x:Name="FolderLine" Style="{DynamicResource ReadText}" Text="{Binding FolderText, Mode=OneWay}" TextWrapping="Wrap"
+                     VerticalAlignment="Center"
+                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                     AutomationProperties.Name="Where the method is read from" />
+        </DockPanel>
+
+        <ListBox x:Name="PartList" Grid.Row="1" ItemsSource="{Binding Parts}" SelectedItem="{Binding Selected}" DisplayMemberPath="Title"
+                 AutomationProperties.Name="Parts of the method" Margin="0,0,12,0">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                    <Setter Property="Margin" Value="{Binding Indent}" />
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
+
+        <Grid Grid.Row="1" Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,8" LastChildFill="True">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <Button Content="Open in _editor" Style="{StaticResource BarButton}" Command="{Binding OpenInEditorCommand}"
+                            ToolTip="Open this part's file in its editor; an edit you save shows here at once" />
+                    <Button Content="Show in fol_der" Style="{StaticResource BarButton}" Command="{Binding ShowInFolderCommand}"
+                            ToolTip="Open the folder this part's file is in" />
+                </StackPanel>
+                <TextBox x:Name="FromLine" Style="{DynamicResource ReadText}" Text="{Binding Selected.FromText, Mode=OneWay}"
+                         VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas, monospace"
+                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                         AutomationProperties.Name="The file this part is read from" />
+            </DockPanel>
+            <FlowDocumentScrollViewer x:Name="PageView" Grid.Row="1" IsToolBarVisible="False" VerticalScrollBarVisibility="Auto"
+                                      IsInactiveSelectionHighlightEnabled="True"
+                                      AutomationProperties.Name="The part shown" />
+            <TextBlock Grid.Row="1" Text="Reading the method…" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Visibility="{Binding IsReading, Converter={StaticResource Visible}}"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Grid>
+
+        <DockPanel x:Name="Footer" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,16,0,0" LastChildFill="False">
+            <Button x:Name="OpenFolderButton" DockPanel.Dock="Left" Content="Open method folder" Style="{DynamicResource LinkButton}"
+                    VerticalAlignment="Center" ToolTip="Open the method folder in Explorer" Command="{Binding OpenFolderCommand}" />
+            <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close" Style="{DynamicResource DialogButton}"
+                    IsCancel="True" IsDefault="True" Command="{Binding CloseCommand}" />
+        </DockPanel>
+    </Grid>
+</Window>

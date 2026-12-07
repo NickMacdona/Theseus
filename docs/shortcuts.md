@@ -14,6 +14,7 @@ opening the menu.
 | Ctrl+N | New workstream; on a project's tab, a new workstream in that project |
 | Ctrl+J | Time |
 | Ctrl+Shift+J | Morning standup |
+| Ctrl+Shift+M | The method |
 | Ctrl+B | Project view, or back to the board from it |
 | Ctrl+0 | The All projects tab |
 | Ctrl+1 to Ctrl+8 | The project tab of that number |
@@ -107,6 +108,7 @@ while Delete asks, and **Esc** keeps the card.
 | Time… | Alt+F, T, or Ctrl+J |
 | Day report | Alt+F, D |
 | Morning standup | Alt+F, S, or Ctrl+Shift+J |
+| Method… | Alt+F, M, or Ctrl+Shift+M |
 | Exit | Alt+F, X, or Alt+F4 |
 
 ### Edit (Alt+E)

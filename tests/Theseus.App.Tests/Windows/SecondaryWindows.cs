@@ -31,6 +31,7 @@ public static class SecondaryWindows
         ("DayReport", () => new DayReportWindow()),
         ("FirstRun", () => new FirstRunWindow { DataContext = FirstRun(scratchFolder) }),
         ("Instructions", () => new InstructionsWindow()),
+        ("Method", () => new Theseus.App.Method.MethodWindow(new MethodWindowModel().Model)),
         ("NewProject", () => new NewProjectWindow("my-project", "My project")),
         ("NewWorkstream", () => new NewWorkstreamWindow()),
         ("PromptEdit", () => new PromptEditWindow("Identity prompt", "What a session is told about itself when it starts.", "You are {title}.")),
