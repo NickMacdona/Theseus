@@ -112,6 +112,16 @@
                 <Setter Property="Margin" Value="0,0,4,0" />
             </Style>
 
+            <!-- A card's size switch: Collapsed, Expanded, All details; the pressed one is its size. -->
+            <Style x:Key="CardSizeToggle" TargetType="ToggleButton" BasedOn="{StaticResource ToolIconToggle}">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="MinWidth" Value="24" />
+                <Setter Property="MinHeight" Value="20" />
+                <Setter Property="Padding" Value="4,0" />
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="Foreground" Value="{DynamicResource OnKindTextBrush}" />
+            </Style>
+
             <!-- A state's words in its colour; the mark is in the text, so state is never colour alone (AC 25). -->
             <Style x:Key="KanbanStateText" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource StateToDoBrush}" />
@@ -270,27 +280,38 @@
                         ContextMenuOpening="OnCardMenuOpening">
                     <Border.InputBindings>
                         <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
-                        <KeyBinding Key="Space" Command="{Binding ToggleCommand}" />
+                        <KeyBinding Key="Space" Command="{Binding NextSizeCommand}" />
                     </Border.InputBindings>
                     <StackPanel>
-                        <Border DataContext="{Binding Box}" Style="{StaticResource KindStripe}" CornerRadius="3,3,0,0" Padding="8,4">
+                        <!-- Its title bar: its kind, or its title when collapsed; its session mark; its size switch. -->
+                        <Border Style="{StaticResource KindStripe}" CornerRadius="3,3,0,0" Padding="8,0,4,0">
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding SessionMark}" FontSize="12" Margin="8,0,0,0"
+                                <StackPanel x:Name="CardSizeSwitch" DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,0,0"
+                                            AutomationProperties.Name="Card size">
+                                    <ToggleButton x:Name="CardCollapsed" Style="{StaticResource CardSizeToggle}" Content="&#xE921;"
+                                                  IsChecked="{Binding IsCollapsed, Mode=TwoWay}" ToolTip="{Binding CollapseToolTip}"
+                                                  AutomationProperties.Name="Collapsed" />
+                                    <ToggleButton x:Name="CardExpanded" Style="{StaticResource CardSizeToggle}" Content="&#xE739;"
+                                                  IsChecked="{Binding IsExpanded, Mode=TwoWay}" ToolTip="{Binding ExpandToolTip}"
+                                                  AutomationProperties.Name="Expanded" />
+                                    <ToggleButton x:Name="CardAllDetails" Style="{StaticResource CardSizeToggle}" Content="&#xE8FD;"
+                                                  IsChecked="{Binding IsAllDetails, Mode=TwoWay}" ToolTip="{Binding AllDetailsToolTip}"
+                                                  AutomationProperties.Name="All details" />
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Box.SessionMark}" FontSize="12" Margin="8,0,0,0"
                                            Foreground="{DynamicResource OnKindTextBrush}" VerticalAlignment="Center"
-                                           Visibility="{Binding HasSessionMark, Converter={StaticResource Visible}}" />
-                                <TextBlock Text="{Binding KindLabel}" FontSize="12" Foreground="{DynamicResource OnKindTextBrush}"
-                                           ToolTip="{Binding KindToolTip}" VerticalAlignment="Center" />
+                                           Visibility="{Binding Box.HasSessionMark, Converter={StaticResource Visible}}" />
+                                <TextBlock Text="{Binding Box.KindLabel}" FontSize="12" Foreground="{DynamicResource OnKindTextBrush}"
+                                           ToolTip="{Binding Box.KindToolTip}" VerticalAlignment="Center"
+                                           Visibility="{Binding ShowsFace, Converter={StaticResource Visible}}" />
+                                <TextBox x:Name="CollapsedTitle" Style="{StaticResource ReadText}" Text="{Binding Title, Mode=OneWay}" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource OnKindTextBrush}" VerticalAlignment="Center"
+                                           ToolTip="{Binding Title}" Visibility="{Binding IsCollapsed, Converter={StaticResource Visible}}" />
                             </DockPanel>
                         </Border>
-                        <StackPanel Margin="8">
-                            <DockPanel>
-                                <Button x:Name="CardChevron" DockPanel.Dock="Left" Content="{Binding Chevron}" Command="{Binding ToggleCommand}" IsTabStop="False"
-                                        ToolTip="{Binding ChevronToolTip}" AutomationProperties.Name="{Binding ChevronToolTip}"
-                                        Style="{StaticResource ToolIcon}" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="12"
-                                        VerticalAlignment="Top" Margin="-4,0,4,0" />
-                                <TextBlock x:Name="CardTitle" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-                                           ToolTip="{Binding Box.MetaText}" />
-                            </DockPanel>
+                        <StackPanel x:Name="CardFace" Margin="8" Visibility="{Binding ShowsFace, Converter={StaticResource Visible}}">
+                            <TextBlock x:Name="CardTitle" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       ToolTip="{Binding Box.MetaText}" />
                             <TextBlock x:Name="CardStatus" Text="{Binding Box.StatusText}" ToolTip="{Binding Box.StatusToolTip}"
                                        Style="{StaticResource KanbanStateText}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Margin="0,2,0,0" />
                             <TextBlock Text="{Binding Box.WhoActs}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
@@ -331,8 +352,7 @@
                                         Command="{Binding Records.Command}" ToolTip="{Binding Records.ToolTip}" AutomationProperties.Name="Records"
                                         Visibility="{Binding HasRecords, Converter={StaticResource Visible}}" />
                             </WrapPanel>
-                            <!-- Opened, what the card holds back: its objective, its stages, what its session is doing and who acts next. -->
-                            <StackPanel x:Name="CardDetails" Margin="0,4,0,0" Visibility="{Binding IsExpanded, Converter={StaticResource Visible}}">
+                            <StackPanel x:Name="CardDetails" Margin="0,4,0,0" Visibility="{Binding ShowsDetails, Converter={StaticResource Visible}}">
                                 <Rectangle Height="1" Margin="0,0,0,4" Fill="{DynamicResource CardStrokeColorDefaultBrush}" />
                                 <TextBox Style="{StaticResource ReadText}" Text="{Binding ObjectiveText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" />
                                 <ItemsControl ItemsSource="{Binding StageLabels}" Focusable="False" Margin="0,2,0,0" AutomationProperties.Name="Stages"
@@ -556,6 +576,18 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <Rectangle Width="1" Height="20" Margin="4,0,8,0" Fill="{DynamicResource CardStrokeColorDefaultBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="Cards" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ToggleButton x:Name="AllCollapsedToggle" Style="{StaticResource FilterToggle}" Content="Collapsed"
+                          IsChecked="{Binding AllCollapsed, Mode=OneWay}" Command="{Binding CollapseAllCardsCommand}"
+                          ToolTip="Collapse every card to its title line" AutomationProperties.Name="Collapse all cards" />
+            <ToggleButton x:Name="AllExpandedToggle" Style="{StaticResource FilterToggle}" Content="Expanded"
+                          IsChecked="{Binding AllExpanded, Mode=OneWay}" Command="{Binding ExpandAllCardsCommand}"
+                          ToolTip="Expand every card, without its details" AutomationProperties.Name="Expand all cards" />
+            <ToggleButton x:Name="AllDetailsToggle" Style="{StaticResource FilterToggle}" Content="All details"
+                          IsChecked="{Binding AllShowDetails, Mode=OneWay}" Command="{Binding ShowAllDetailsCommand}"
+                          ToolTip="Show every card with its objective, stages, what it is doing and who it waits on"
+                          AutomationProperties.Name="Show all details on every card" />
         </WrapPanel>
 
         <Border Grid.Row="1" Grid.Column="0" Padding="8,4,8,4" BorderThickness="0,0,1,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"

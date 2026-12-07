@@ -71,18 +71,20 @@ public partial class MainWindowMenuTests
             "W26's map, with J for Show just active cards (2026-11-24), I for Project view, every letter of Projects being taken (2026-11-26), and Y for All projects layout, every letter of All projects being taken (2026-11-27)");
 
     [Test]
-    public void TheAllProjectsLayoutSubmenu_ShowsClosed_FoldsAndUnfoldsRows_AndResetsColumns()
+    public void TheAllProjectsLayoutSubmenu_ShowsClosed_FoldsAndUnfoldsRows_ResetsColumns_AndSizesEveryCard()
     {
         XElement layout = Items(TopLevel("_View")).Single(item => Label(item) == "All projects la_yout");
 
         Assert.Multiple(() =>
         {
-            Assert.That(Items(layout).Select(Label), Is.EqualTo(new[] { "Show _closed projects", "_Fold all rows", "_Unfold all rows", "_Reset columns" }));
+            Assert.That(Items(layout).Select(Label), Is.EqualTo(new[] { "Show _closed projects", "_Fold all rows", "_Unfold all rows", "_Reset columns", "Collapse _all cards", "_Expand all cards", "Show all _details" }));
             Assert.That(Items(layout).Select(item => (string?)item.Attribute("Command")),
                 Is.EqualTo(new[]
                 {
                     "{Binding KanbanShowsClosedCommand}", "{Binding AllProjectsView.FoldAllCommand}",
                     "{Binding AllProjectsView.UnfoldAllCommand}", "{Binding AllProjectsView.ResetColumnsCommand}",
+                    "{Binding AllProjectsView.CollapseAllCardsCommand}", "{Binding AllProjectsView.ExpandAllCardsCommand}",
+                    "{Binding AllProjectsView.ShowAllDetailsCommand}",
                 }));
         });
     }

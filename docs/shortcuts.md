@@ -91,7 +91,7 @@ while Delete asks, and **Esc** keeps the card.
 |---|---|
 | Arrow keys | Move between cards |
 | Enter | On a card: open its piece of work. On a row's header: open the project |
-| Space | On a card: open or close it in place. On a row's header: fold or open the row |
+| Space | On a card: step it Collapsed, Expanded, All details. On a row's header: fold or open the row |
 | Space or Enter on a column's header | Collapse or open the column |
 | Ctrl+Left, Ctrl+Right | Make the focused column narrower or wider |
 | Ctrl+Plus | Fit every open column to its cards |
@@ -152,6 +152,10 @@ while Delete asks, and **Esc** keeps the card.
 | All projects layout > Show closed projects | Alt+V, Y, C |
 | All projects layout > Fold all rows | Alt+V, Y, F |
 | All projects layout > Unfold all rows | Alt+V, Y, U |
+| All projects layout > Reset columns | Alt+V, Y, R |
+| All projects layout > Collapse all cards | Alt+V, Y, A |
+| All projects layout > Expand all cards | Alt+V, Y, E |
+| All projects layout > Show all details | Alt+V, Y, D |
 | Fold cards with no session | Alt+V, N |
 | Fold all cards | Alt+V, D |
 | Unfold all cards | Alt+V, U |

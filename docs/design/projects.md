@@ -711,7 +711,7 @@ classDiagram
         +PieceNodeViewModel Box
         +KanbanColumn Column
         +SessionCard
-        +IsExpanded
+        +Size
     }
     class ObjectiveTally {
         +States
@@ -751,8 +751,9 @@ The All projects view is a kanban: one row per project, one column per stage. Ea
 reuses the piece's view model from that project's view, so its actions are the same. `KanbanPlacement` in the model
 puts a piece in the column of its current stage; the implement stage shows as Build and the compound stage as Lessons.
 A row's header adds `ObjectiveTally`, where its objectives stand as project.md writes them. A card names the session
-doing its stage, `PieceOfWork.StageSession`, offers Focus for it, and opens in place to show its objective, stages,
-what its session is doing and who acts next. A collapsed column is a strip with its icon, name and count, and
+doing its stage, `PieceOfWork.StageSession`, offers Focus for it, and is Collapsed, Expanded or All details
+(`KanbanCardSize`), the last showing its objective, stages, what its session is doing and who acts next; each card's
+size is kept in `KanbanLayout` per project. A collapsed column is a strip with its icon, name and count, and
 **Reset columns** returns every column to the default layout.
 
 ### The overview report

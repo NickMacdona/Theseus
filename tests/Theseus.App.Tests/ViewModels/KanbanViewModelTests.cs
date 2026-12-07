@@ -189,16 +189,101 @@ public class KanbanViewModelTests
     }
 
     [Test]
-    public void OpeningACard_ShowsItsObjectiveStagesAndWhoActs()
+    public void ACardShowingAllDetails_ShowsItsObjectiveStagesAndWhoActs()
     {
         KanbanCardViewModel card = Kanban(BuildYourMarket()).Cards.First(each => each.Box.Piece.ObjectiveNumber is not null);
 
-        card.ToggleCommand.Execute(null);
+        card.IsAllDetails = true;
 
-        Assert.That(card.IsExpanded, Is.True);
+        Assert.That(card.ShowsDetails, Is.True);
+        Assert.That(card.ShowsFace, Is.True);
         Assert.That(card.ObjectiveText, Does.StartWith($"Objective {card.Box.Piece.ObjectiveNumber} "));
         Assert.That(card.StageLabels, Is.EqualTo(card.Box.Stages.Select(stage => stage.Label)));
         Assert.That(card.WaitsText, Is.EqualTo($"Waits on: {card.Box.WhoActs}"));
+    }
+
+    [Test]
+    public void ACard_StartsExpanded_AndSpaceStepsItCollapsedExpandedAllDetailsAndBack()
+    {
+        KanbanCardViewModel card = Kanban(Theseus()).Cards.First();
+        List<KanbanCardSize> seen = [card.Size];
+
+        for (int step = 0; step < 3; step++)
+        {
+            card.NextSizeCommand.Execute(null);
+            seen.Add(card.Size);
+        }
+
+        Assert.That(seen, Is.EqualTo(new[] { KanbanCardSize.Expanded, KanbanCardSize.AllDetails, KanbanCardSize.Collapsed, KanbanCardSize.Expanded }));
+    }
+
+    [Test]
+    public void ACollapsedCard_ShowsNeitherItsFaceNorItsDetails_AndItsSwitchPressesCollapsedAlone()
+    {
+        KanbanCardViewModel card = Kanban(Theseus()).Cards.First();
+
+        card.IsCollapsed = true;
+
+        Assert.That((card.ShowsFace, card.ShowsDetails), Is.EqualTo((false, false)));
+        Assert.That((card.IsCollapsed, card.IsExpanded, card.IsAllDetails), Is.EqualTo((true, false, false)));
+    }
+
+    [Test]
+    public void PressingTheSwitchesPressedButton_LeavesTheCardAsItIs()
+    {
+        KanbanCardViewModel card = Kanban(Theseus()).Cards.First();
+
+        card.IsExpanded = false;
+
+        Assert.That(card.Size, Is.EqualTo(KanbanCardSize.Expanded));
+    }
+
+    [Test]
+    public void EachCardsSize_IsRememberedPerProjectNextRun_AndOthersStayExpanded()
+    {
+        KanbanViewModel kanban = Kanban(Theseus(), BuildYourMarket());
+        KanbanCardViewModel first = kanban.Rows[0].Cards.First();
+        KanbanCardViewModel other = kanban.Rows[1].Cards.First();
+        first.IsCollapsed = true;
+        other.IsAllDetails = true;
+
+        KanbanViewModel again = Kanban(Theseus(), BuildYourMarket());
+
+        Assert.That(again.Rows[0].Cards.First().Size, Is.EqualTo(KanbanCardSize.Collapsed));
+        Assert.That(again.Rows[1].Cards.First().Size, Is.EqualTo(KanbanCardSize.AllDetails));
+        Assert.That(again.Cards.Skip(1).Where(card => card != again.Rows[1].Cards.First()).Select(card => card.Size),
+            Is.All.EqualTo(KanbanCardSize.Expanded));
+    }
+
+    [Test]
+    public void CardsCollapsedExpandedAndAllDetails_SetEveryCard_PressTheirOwnButton_AndAreRemembered()
+    {
+        KanbanViewModel kanban = Kanban(Theseus(), BuildYourMarket());
+
+        kanban.CollapseAllCardsCommand.Execute(null);
+        Assert.That(kanban.Cards.Select(card => card.Size), Is.All.EqualTo(KanbanCardSize.Collapsed));
+        Assert.That((kanban.AllCollapsed, kanban.AllExpanded, kanban.AllShowDetails), Is.EqualTo((true, false, false)));
+        Assert.That(Kanban(Theseus(), BuildYourMarket()).AllCollapsed, Is.True, "remembered next run");
+
+        kanban.ShowAllDetailsCommand.Execute(null);
+        Assert.That(kanban.AllShowDetails, Is.True);
+
+        kanban.Cards.First().IsCollapsed = true;
+        Assert.That((kanban.AllCollapsed, kanban.AllExpanded, kanban.AllShowDetails), Is.EqualTo((false, false, false)), "mixed presses none");
+
+        kanban.ExpandAllCardsCommand.Execute(null);
+        Assert.That(kanban.AllExpanded, Is.True);
+    }
+
+    [Test]
+    public void ResetColumns_LeavesCardSizesAlone()
+    {
+        KanbanViewModel kanban = Kanban(Theseus());
+        kanban.CollapseAllCardsCommand.Execute(null);
+
+        kanban.ResetColumnsCommand.Execute(null);
+
+        Assert.That(Kanban(Theseus()).AllCollapsed, Is.True);
     }
 
     [Test]

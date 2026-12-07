@@ -8,6 +8,7 @@ using System.Windows.Media;
 using Theseus.App.ViewModels;
 using Theseus.App.Views;
 using Theseus.Model.Domain;
+using Theseus.Model.Kanban;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using Theseus.Tests.ViewModels;
@@ -37,7 +38,7 @@ public class KanbanViewDrawingTests
     public void TearDown() => _folder.Dispose();
 
     [Test]
-    public void TheFilterBar_HasShowAll_RunningOnly_AndAToggleNamedForEachKind()
+    public void TheFilterBar_HasShowAll_RunningOnly_AToggleNamedForEachKind_AndTheThreeCardSizes()
     {
         (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
         FrameworkElement bar = (FrameworkElement)view.FindName("FilterBar");
@@ -46,7 +47,7 @@ public class KanbanViewDrawingTests
         Assert.Multiple(() =>
         {
             Assert.That(toggles.Select(toggle => toggle.Content), Is.EqualTo(new object[] { kanban.ShowAllLabel, kanban.RunningOnlyLabel }
-                .Concat(kanban.KindFilters.Select(kind => kind.Label))));
+                .Concat(kanban.KindFilters.Select(kind => kind.Label)).Concat(["Collapsed", "Expanded", "All details"])));
             Assert.That(toggles.Select(AutomationProperties.GetName), Has.None.Empty);
             Assert.That(toggles.All(toggle => toggle.Focusable && toggle.IsTabStop), Is.True, "every toggle is reached by Tab");
             Assert.That(toggles[0].IsChecked, Is.True, "Show all is on while nothing is filtered");
@@ -85,6 +86,28 @@ public class KanbanViewDrawingTests
 
         Assert.That(Descendants<Button>(view).Single(button => button.Name == "CollapsedIcon" && button.DataContext == spec).Visibility,
             Is.EqualTo(Visibility.Visible));
+    }
+
+    [Test]
+    public void ACardsCollapsedButton_LeavesItsTitleLine_AndAllDetailsShowsItsDetails()
+    {
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
+        Border frame = DrawnCards(view).First();
+        KanbanCardViewModel card = (KanbanCardViewModel)frame.DataContext;
+
+        Descendants<ToggleButton>(frame).Single(toggle => toggle.Name == "CardCollapsed").IsChecked = true;
+        Lay(view);
+
+        Assert.That(card.Size, Is.EqualTo(KanbanCardSize.Collapsed));
+        Assert.That(Named<FrameworkElement>(frame, "CollapsedTitle").Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(Named<FrameworkElement>(frame, "CardFace").Visibility, Is.EqualTo(Visibility.Collapsed));
+
+        Descendants<ToggleButton>(frame).Single(toggle => toggle.Name == "CardAllDetails").IsChecked = true;
+        Lay(view);
+
+        Assert.That(Named<FrameworkElement>(frame, "CardDetails").Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(Named<FrameworkElement>(frame, "CollapsedTitle").Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(kanban.Cards.Count(each => each.Size != KanbanCardSize.Expanded), Is.EqualTo(1), "one card at a time");
     }
 
     [Test]
@@ -165,6 +188,9 @@ public class KanbanViewDrawingTests
 
         return (view, kanban);
     }
+
+    private static T Named<T>(DependencyObject root, string name) where T : FrameworkElement =>
+        Descendants<T>(root).Single(element => element.Name == name);
 
     private static IEnumerable<Border> DrawnCards(DependencyObject root) => Descendants<Border>(root).Where(border => border.Name == "CardFrame");
 

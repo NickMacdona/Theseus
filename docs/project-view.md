@@ -44,8 +44,11 @@ in the column of the stage it has reached.
   requests, its Jira items and its records. **Focus** brings that session's terminal tab forward; beside it is the
   action that matters most now. **Enter** or a double-click opens the piece of work on its project's tab; right-click
   it for every action the piece has.
-- **The chevron by a card's title**, or **Space** on the card, opens it in place to show its objective, every stage
-  with its state, what its session last said it was doing, and who it waits on.
+- **Every card is Collapsed, Expanded or All details.** Collapsed shows its title line and session mark only;
+  Expanded, the default, shows the card as above; All details adds its objective, every stage with its state, what its
+  session last said it was doing, and who it waits on. The three buttons at the right of a card's title bar set it,
+  the pressed one being its size now, and **Space** on the card steps through them. Each card's size is remembered for
+  its project.
 - **A row's header** names the project, says if it is closed or archived and how much waits for you. Under that, a bar
   with a segment per objective in plan order, coloured by state (done, under way, next, later; its tooltip gives the
   counts), then the objectives in words, such as "Objectives 41 done · 2 under way · 3 next · 1 waits on you", the
@@ -57,11 +60,14 @@ in the column of the stage it has reached.
   double-click the edge to fit it to its cards. **Ctrl+Left** and **Ctrl+Right** on the header make it narrower or
   wider, and **Ctrl+Plus** fits every open column.
 - **Show** over the grid filters the cards: **All**, **Running only** (only the cards a session is working on now),
-  and a toggle per kind of work, each with its count. Running only and the kinds combine.
+  and a toggle per kind of work, each with its count. Running only and the kinds combine. Beside them, **Cards:
+  Collapsed, Expanded, All details** puts every card in that size at once; one shows pressed when every card is in
+  it.
 
 **View > All projects layout** has **Show closed projects**, which gives closed and archived projects rows of their
 own after the open ones, **Fold all rows** and **Unfold all rows**, and **Reset columns**, which opens every column at
-its default width and collapses Done again. The arrow keys move between cards.
+its default width and collapses Done again, then **Collapse all cards**, **Expand all cards** and **Show all
+details**, as the Cards buttons do. Reset columns leaves card sizes alone. The arrow keys move between cards.
 
 ## Where the project is
 

@@ -24,6 +24,9 @@ public sealed class KanbanViewModel : ObservableObject
         FoldAllCommand = new Command(_ => SetFolds(true));
         UnfoldAllCommand = new Command(_ => SetFolds(false));
         ResetColumnsCommand = new Command(_ => ResetColumns());
+        CollapseAllCardsCommand = new Command(_ => SizeEveryCard(KanbanCardSize.Collapsed));
+        ExpandAllCardsCommand = new Command(_ => SizeEveryCard(KanbanCardSize.Expanded));
+        ShowAllDetailsCommand = new Command(_ => SizeEveryCard(KanbanCardSize.AllDetails));
         KindFilters = [.. Enum.GetValues<PieceKind>().Select(kind => new KanbanKindFilterViewModel(kind, this))];
     }
 
@@ -103,6 +106,24 @@ public sealed class KanbanViewModel : ObservableObject
     /// <summary>View › All projects layout › Reset columns: every column open at its default width, Done collapsed.</summary>
     public ICommand ResetColumnsCommand { get; }
 
+    /// <summary>Cards: Collapsed, and View › Collapse all cards: every card to its title line.</summary>
+    public ICommand CollapseAllCardsCommand { get; }
+
+    /// <summary>Cards: Expanded, and View › Expand all cards: every card to its face.</summary>
+    public ICommand ExpandAllCardsCommand { get; }
+
+    /// <summary>Cards: All details, and View › Show all details: every card to its face and details.</summary>
+    public ICommand ShowAllDetailsCommand { get; }
+
+    /// <summary>Whether every card is collapsed, which presses Cards: Collapsed.</summary>
+    public bool AllCollapsed => EveryCardIs(KanbanCardSize.Collapsed);
+
+    /// <summary>Whether every card is expanded, which presses Cards: Expanded.</summary>
+    public bool AllExpanded => EveryCardIs(KanbanCardSize.Expanded);
+
+    /// <summary>Whether every card shows its details, which presses Cards: All details.</summary>
+    public bool AllShowDetails => EveryCardIs(KanbanCardSize.AllDetails);
+
     /// <summary>
     /// Builds the kanban.
     /// </summary>
@@ -130,7 +151,8 @@ public sealed class KanbanViewModel : ObservableObject
         Dictionary<KanbanProjectSource, List<KanbanCardViewModel>> cards = shown.ToDictionary(source => source, source => source.View is null
             ? []
             : source.View.AllNodes.Select(box => new KanbanCardViewModel(box, KanbanPlacement.ColumnOf(box.Piece), source.Title,
-                linksOf(box.Piece.CardKey) ?? KanbanCardLinks.None, () => openPiece(source.Name, box.Name), focusCard)).ToList());
+                linksOf(box.Piece.CardKey) ?? KanbanCardLinks.None, () => openPiece(source.Name, box.Name), focusCard,
+                view._layout.SizeOf(source.Name, box.Name), card => view.CardSized(source.Name, box.Name, card.Size))).ToList());
 
         view.Columns = [.. KanbanColumns.All.Select(column => new KanbanColumnViewModel(column,
             cards.Values.Sum(list => list.Count(card => card.Column == column)), view._layout, view.ColumnChanged))];
@@ -247,6 +269,37 @@ public sealed class KanbanViewModel : ObservableObject
     {
         _layout = _layout.WithFolded(row.Name, row.IsFolded);
         Save();
+    }
+
+    private bool EveryCardIs(KanbanCardSize size) => Cards.Any() && Cards.All(card => card.Size == size);
+
+    private void SizeEveryCard(KanbanCardSize size)
+    {
+        foreach (KanbanRowViewModel row in Rows)
+        {
+            foreach (KanbanCardViewModel card in row.Cards)
+            {
+                card.Take(size);
+                _layout = _layout.WithCardSize(row.Name, card.Box.Name, size);
+            }
+        }
+
+        Save();
+        RaiseCardSizes();
+    }
+
+    private void CardSized(string project, string piece, KanbanCardSize size)
+    {
+        _layout = _layout.WithCardSize(project, piece, size);
+        Save();
+        RaiseCardSizes();
+    }
+
+    private void RaiseCardSizes()
+    {
+        Raise(nameof(AllCollapsed));
+        Raise(nameof(AllExpanded));
+        Raise(nameof(AllShowDetails));
     }
 
     private void Save() => _settings.Write(_layout.Into(_settings.Read()));

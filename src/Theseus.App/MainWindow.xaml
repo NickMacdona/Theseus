@@ -1834,6 +1834,16 @@
                               Tag="Open every folded row again." controls:OffReason.Text="All projects is not open." />
                     <MenuItem Header="_Reset columns" Command="{Binding AllProjectsView.ResetColumnsCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
                               Style="{StaticResource ExplainsWhenOff}"
+                              Tag="Collapse every card to its title line." controls:OffReason.Text="All projects is not open." />
+                    <Separator />
+                    <MenuItem Header="Collapse _all cards" Command="{Binding AllProjectsView.CollapseAllCardsCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
+                              Tag="Expand every card, without its details." controls:OffReason.Text="All projects is not open." />
+                    <MenuItem Header="_Expand all cards" Command="{Binding AllProjectsView.ExpandAllCardsCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
+                              Tag="Show every card with its objective, stages, what it is doing and who it waits on." controls:OffReason.Text="All projects is not open." />
+                    <MenuItem Header="Show all _details" Command="{Binding AllProjectsView.ShowAllDetailsCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
                               Tag="Open every column at its default width, with Done collapsed again." controls:OffReason.Text="All projects is not open." />
                 </MenuItem>
                 <MenuItem Header="Fold cards with _no session" Command="{Binding CollapseInactiveCommand}" Style="{StaticResource BoardOnlyItem}"

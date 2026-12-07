@@ -41,6 +41,23 @@ public class KanbanLayoutTests
     }
 
     [Test]
+    public void CardSizes_RoundTripPerProject_AndAnExpandedCardIsNotKept()
+    {
+        KanbanLayout layout = KanbanLayout.Default
+            .WithCardSize("theseus", "piece-a", KanbanCardSize.Collapsed)
+            .WithCardSize("theseus", "piece-b", KanbanCardSize.AllDetails)
+            .WithCardSize("other", "piece-a", KanbanCardSize.AllDetails)
+            .WithCardSize("theseus", "piece-b", KanbanCardSize.Expanded);
+
+        KanbanLayout read = KanbanLayout.From(layout.Into(TheseusSettings.Default));
+
+        Assert.That(read.SizeOf("theseus", "piece-a"), Is.EqualTo(KanbanCardSize.Collapsed));
+        Assert.That(read.SizeOf("other", "piece-a"), Is.EqualTo(KanbanCardSize.AllDetails));
+        Assert.That(read.SizeOf("theseus", "piece-b"), Is.EqualTo(KanbanCardSize.Expanded));
+        Assert.That(read.CardSizes["theseus"].Keys, Is.EqualTo(new[] { "piece-a" }));
+    }
+
+    [Test]
     public void OpeningEveryColumn_IsRemembered_NotResetToTheDefault()
     {
         KanbanLayout read = KanbanLayout.From(KanbanLayout.Default.WithCollapsed(KanbanColumn.Done, false).Into(TheseusSettings.Default));

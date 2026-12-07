@@ -514,6 +514,9 @@ classDiagram
         +TryUpdate(next) bool
         +FitAll(widestOf)
         +ResetColumnsCommand
+        +CollapseAllCardsCommand
+        +ExpandAllCardsCommand
+        +ShowAllDetailsCommand
     }
     class KanbanRowViewModel {
         +Source
@@ -534,7 +537,8 @@ classDiagram
         +Links
         +SessionCard
         +FocusCommand
-        +IsExpanded
+        +Size
+        +NextSizeCommand
     }
     class ObjectiveTally {
         +States
@@ -569,6 +573,11 @@ A row's objectives come from `ObjectiveTally` in `Model/Kanban`, made by the she
 each objective's written state in plan order, how many wait on the owner, and the ones under way. A card's session is
 `PieceOfWork.StageSession`: in Verify and Review a running Review or Tests card, otherwise the piece's own card. Its
 Focus runs the shell's `FocusCardCommand` for that card's key, the delegate `Build` is given.
+
+A card's `Size` is a `KanbanCardSize`: Collapsed, Expanded or AllDetails. Its three switch buttons bind `IsCollapsed`,
+`IsExpanded` and `IsAllDetails`, which set it; a change reports to the kanban, which keeps it in `KanbanLayout.CardSizes`
+by project and piece and saves it. The Cards buttons and the View menu call `SizeEveryCard`, which sets every card with
+`Take`, so the layout is saved once, not once per card.
 
 ```mermaid
 sequenceDiagram

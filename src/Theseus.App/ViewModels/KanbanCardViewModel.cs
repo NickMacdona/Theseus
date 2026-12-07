@@ -12,22 +12,31 @@ namespace Theseus.App.ViewModels;
 public sealed class KanbanCardViewModel : ObservableObject
 {
     private readonly Action<string>? _focusCard;
+    private readonly Action<KanbanCardViewModel>? _sizeChanged;
     private bool _isRealised;
     private bool _isShown = true;
-    private bool _isExpanded;
+    private KanbanCardSize _size;
     private int _drawnVersion;
 
     internal KanbanCardViewModel(PieceNodeViewModel box, KanbanColumn column, string projectTitle, KanbanCardLinks links,
-        Action open, Action<string>? focusCard = null)
+        Action open, Action<string>? focusCard = null, KanbanCardSize size = KanbanCardSize.Expanded,
+        Action<KanbanCardViewModel>? sizeChanged = null)
     {
         Box = box;
         Column = column;
         ProjectTitle = projectTitle;
         Links = links;
         _focusCard = focusCard;
+        _size = size;
+        _sizeChanged = sizeChanged;
         OpenCommand = new Command(_ => open());
         FocusCommand = new Command(_ => Focus(), _ => HasFocus);
-        ToggleCommand = new Command(_ => IsExpanded = !IsExpanded);
+        NextSizeCommand = new Command(_ => Size = Size switch
+        {
+            KanbanCardSize.Collapsed => KanbanCardSize.Expanded,
+            KanbanCardSize.Expanded => KanbanCardSize.AllDetails,
+            _ => KanbanCardSize.Collapsed,
+        });
         _drawnVersion = box.Version;
     }
 
@@ -145,28 +154,57 @@ public sealed class KanbanCardViewModel : ObservableObject
     public bool ShowsPrimaryAction => Box.HasPrimaryAction
         && !(HasFocus && PrimaryAction?.Label.StartsWith("⧉ Focus", StringComparison.Ordinal) == true);
 
-    /// <summary>Whether it is open to show its objective, stages, what it is doing and what it waits on.</summary>
-    public bool IsExpanded
+    /// <summary>How much of it shows: its title line, its face, or its face with its details. Remembered per project.</summary>
+    public KanbanCardSize Size
     {
-        get => _isExpanded;
+        get => _size;
         set
         {
-            if (Set(ref _isExpanded, value))
+            if (Take(value))
             {
-                Raise(nameof(Chevron));
-                Raise(nameof(ChevronToolTip));
+                _sizeChanged?.Invoke(this);
             }
         }
     }
 
-    /// <summary>Opens or closes it.</summary>
-    public ICommand ToggleCommand { get; }
+    /// <summary>Whether it shows its title line only; set, it collapses.</summary>
+    public bool IsCollapsed
+    {
+        get => _size == KanbanCardSize.Collapsed;
+        set => Choose(KanbanCardSize.Collapsed, value);
+    }
 
-    /// <summary>The chevron's glyph.</summary>
-    public string Chevron => FoldGlyph.Of(_isExpanded);
+    /// <summary>Whether it shows its face without its details; set, it expands.</summary>
+    public bool IsExpanded
+    {
+        get => _size == KanbanCardSize.Expanded;
+        set => Choose(KanbanCardSize.Expanded, value);
+    }
 
-    /// <summary>What the chevron does.</summary>
-    public string ChevronToolTip => _isExpanded ? $"Close {Title}" : $"Open {Title} to see more";
+    /// <summary>Whether it shows its face and its details; set, it shows them.</summary>
+    public bool IsAllDetails
+    {
+        get => _size == KanbanCardSize.AllDetails;
+        set => Choose(KanbanCardSize.AllDetails, value);
+    }
+
+    /// <summary>Whether its face shows: not collapsed.</summary>
+    public bool ShowsFace => _size != KanbanCardSize.Collapsed;
+
+    /// <summary>Whether its details show.</summary>
+    public bool ShowsDetails => _size == KanbanCardSize.AllDetails;
+
+    /// <summary>Space on the card: Collapsed, then Expanded, then All details, then Collapsed again.</summary>
+    public ICommand NextSizeCommand { get; }
+
+    /// <summary>The switch's Collapsed button, said.</summary>
+    public string CollapseToolTip => $"Collapsed: {Title}'s title line only";
+
+    /// <summary>The switch's Expanded button, said.</summary>
+    public string ExpandToolTip => $"Expanded: {Title}'s card, without its details";
+
+    /// <summary>The switch's All details button, said.</summary>
+    public string AllDetailsToolTip => $"All details: {Title}'s card with its objective, stages, what it is doing and who it waits on";
 
     /// <summary>"Objective 4.20 Title", or that no project file lists it.</summary>
     public string ObjectiveText => Box.Piece.ObjectiveNumber is { } number
@@ -208,6 +246,36 @@ public sealed class KanbanCardViewModel : ObservableObject
         if (changed)
         {
             Raise(string.Empty);
+        }
+    }
+
+    /// <summary>Takes a size without reporting it, for a change made to every card at once; true when it changed.</summary>
+    internal bool Take(KanbanCardSize size)
+    {
+        if (!Set(ref _size, size, nameof(Size)))
+        {
+            return false;
+        }
+
+        Raise(nameof(IsCollapsed));
+        Raise(nameof(IsExpanded));
+        Raise(nameof(IsAllDetails));
+        Raise(nameof(ShowsFace));
+        Raise(nameof(ShowsDetails));
+        return true;
+    }
+
+    private void Choose(KanbanCardSize size, bool chosen)
+    {
+        if (chosen)
+        {
+            Size = size;
+        }
+        else
+        {
+            Raise(nameof(IsCollapsed));
+            Raise(nameof(IsExpanded));
+            Raise(nameof(IsAllDetails));
         }
     }
 
