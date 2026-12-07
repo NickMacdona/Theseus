@@ -332,6 +332,26 @@ public class PaneSelectionTests
     }
 
     [Test]
+    public void ALineARefreshTakesOutOfThePane_DrawsNoHighlight_AndDoesNotThrow()
+    {
+        TextBlock goes = new() { Text = "Objective 4.16" };
+        (Window window, StackPanel pane, PaneSelection _) = Pane(new TextBlock { Text = "Stays" }, goes);
+
+        try
+        {
+            TextPiece line = new PaneLines(pane).Lines.Single(piece => ReferenceEquals(piece.Element, goes));
+            pane.Children.Remove(goes);
+
+            Assert.That(line.DrawnIn(pane, 2, 6).ToList(), Is.Empty);
+            Assert.That(line.DrawnIn(pane, 0, goes.Text.Length).ToList(), Is.Empty);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Test]
     public void SelectingAndCopyingTwoThousandLines_TakesUnderHalfASecond()
     {
         StackPanel lines = new();
