@@ -1,7 +1,6 @@
 using Theseus.Model.Domain;
-using Theseus.Model.Links;
 
-namespace Theseus.Model.Stopping;
+namespace Theseus.Model.Links;
 
 /// <summary>What <see cref="CardEnding"/> decides from, for one card with a session open.</summary>
 /// <param name="Key">The card.</param>

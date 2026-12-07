@@ -1,4 +1,4 @@
-namespace Theseus.Model.Stopping;
+namespace Theseus.Model.Links;
 
 /// <summary>Why a card's session is ended without anyone pressing Stop.</summary>
 public enum CardEndingReason

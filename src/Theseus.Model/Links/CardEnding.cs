@@ -1,7 +1,6 @@
 using Theseus.Model.Domain;
-using Theseus.Model.Links;
 
-namespace Theseus.Model.Stopping;
+namespace Theseus.Model.Links;
 
 /// <summary>
 /// When a card whose work is finished is ended without anyone pressing Stop: it is asked to write its handover and exit,

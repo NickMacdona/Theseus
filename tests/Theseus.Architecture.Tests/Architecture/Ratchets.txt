@@ -4,7 +4,7 @@
 
 Process.Start calls = 29
 Refresh() call sites = 52
-Theseus.Model namespaces in a cycle = 8
+Theseus.Model namespaces in a cycle = 7
 banned-API suppressions, Theseus.Model = 87
 banned-API suppressions, Theseus.ViewModels = 0
 extension methods, Theseus.App = 0
