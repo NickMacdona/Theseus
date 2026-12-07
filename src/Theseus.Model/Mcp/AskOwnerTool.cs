@@ -123,8 +123,7 @@ public sealed class AskOwnerTool
             ? array.Select(OneLine).OfType<string>().ToList()
             : [];
 
-        // Every question offers actions to choose (Nigel, 2026-11-27: "it isn't obvious how to move forward"; Nigel,
-        // 2026-12-02: "Answer in your own words is generally a last resort").
+        // Every question offers actions to choose; answering in one's own words is a last resort.
         if (options.Count < MinOptions || options.Count > MaxOptions)
         {
             return (OptionsRefused, true);

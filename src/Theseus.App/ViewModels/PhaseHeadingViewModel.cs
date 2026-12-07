@@ -5,8 +5,8 @@ using Theseus.Model.Projects;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// A phase of project.md as a heading of the view grouped by objectives (1.1d AC 46, 49; Nigel's decision 5,
-/// 2026-11-21): "Phase n: name", its exit gate and how many objectives are done, then its objectives. It folds like a
+/// A phase of project.md as a heading of the view grouped by objectives (1.1d AC 46, 49;
+/// decision 5): "Phase n: name", its exit gate and how many objectives are done, then its objectives. It folds like a
 /// branch, and a done phase starts folded. Its menu has Add objective…, adding at the end of this phase.
 /// </summary>
 public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
@@ -48,8 +48,7 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
     public PhaseGroup Group { get; private set; }
 
     /// <summary>
-    /// The criteria's asks of this phase, held here while it has not started, each with Respond… (git-22 for Nigel,
-    /// 2026-11-24: "the band shows what blocks the current phase").
+    /// The criteria's asks of this phase, held here while it has not started, each with Respond….
     /// </summary>
     public IReadOnlyList<WaitItemViewModel> Held { get; internal set; } = [];
 

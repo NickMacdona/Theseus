@@ -104,7 +104,7 @@ public sealed class LinkStatus
         [.. Inputs(key).Where(link => link.SatisfiedUtc is null).Select(link => link.From)];
 
     /// <summary>
-    /// The hand-overs into a card that name a document, which it waits on until Nigel accepts them. A
+    /// The hand-overs into a card that name a document, which it waits on until the owner accepts them. A
     /// report back never holds its parent back, and a hand-over with no document has nothing to wait for.
     /// </summary>
     public IReadOnlyList<Link> Inputs(string key) =>

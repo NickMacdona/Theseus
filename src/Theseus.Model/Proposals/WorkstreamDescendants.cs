@@ -1,8 +1,7 @@
 namespace Theseus.Model.Proposals;
 
 /// <summary>
-/// The cards a session may start, stop, pause and resume (1.1e AC 14; Nigel, 2026-11-21: "we should also allow projects to
-/// stop and start and pause and restart existing workstreams that they have originally created"): those made from a
+/// The cards a session may start, stop, pause and resume (1.1e AC 14): those made from a
 /// proposal its card raised and the owner approved, and their descendants in turn. Worked out from Theseus's own proposal
 /// records, never from what the caller says. A card a project's session made itself is not counted: the owner never
 /// approved it, so an ad hoc card that was once its ancestor gains no hold on it (review of sessions-run-the-project PR 1,

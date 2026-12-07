@@ -73,8 +73,8 @@ public static class HandoffPath
         //
         // "One candidate is unambiguous" was the original rule and it is false: on a machine where
         // Theseus is new, the first workstream writes HANDOFF-first.md and that file is then the only
-        // candidate every later workstream finds. Nigel hit exactly that on a second computer -
-        // every workstream he created was handed the first one's notes. It never showed here because
+        // candidate every later workstream finds, so every workstream created there would be
+        // handed the first one's notes. It never showed here because
         // this machine's working directory holds dozens of them, so the count is never one.
         //
         // A file already carrying somebody's name is somebody's. Only a bare HANDOFF.md, NOTES.md or

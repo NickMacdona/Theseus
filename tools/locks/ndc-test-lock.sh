@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Machine-wide locks, held by Theseus (Nigel, 2026-10-06). This script is the client for anything that
+# Machine-wide locks, held by Theseus. This script is the client for anything that
 # runs as a command: container-backed test suites, compose builds and whole-solution builds. Theseus holds
 # each command for the resources it needs (SQL test containers, a build slot, its source tree, a compose
 # project), worked out from the command itself, so two commands that need different things run at once.
@@ -32,7 +32,7 @@
 #       Leave a queue without the token, from the directory you queued from. Never releases a held lock.
 #
 # Exit codes: 0 success (or the command's own code under "run"), 1 not granted within the wait,
-# 2 usage, 3 not Git Bash, 4 the ticket ended (cancelled by Nigel, dropped, or released), 5 the grant
+# 2 usage, 3 not Git Bash, 4 the ticket ended (cancelled by the owner, dropped, or released), 5 the grant
 # lapsed before "run --token" took it up.
 
 set -u

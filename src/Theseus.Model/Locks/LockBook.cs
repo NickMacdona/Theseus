@@ -6,11 +6,11 @@ namespace Theseus.Model.Locks;
 
 /// <summary>
 /// The machine's locks and their queues, held by Theseus. Sessions and scripts ask
-/// for a lock and wait their turn; only Nigel, from the board, reorders, cancels or releases someone
+/// for a lock and wait their turn; only the owner, from the board, reorders, cancels or releases someone
 /// else's. Every change is saved, so a restart picks up exactly where it stopped, and every grant and
 /// release is recorded, so what contention costs can be measured.
 ///
-/// A running holder is never interrupted by anything here except Nigel's own release. Stopping a test
+/// A running holder is never interrupted by anything here except the owner's own release. Stopping a test
 /// suite part way leaves its containers behind, which is the failure the lock exists to prevent.
 /// </summary>
 public sealed class LockBook
@@ -166,7 +166,7 @@ public sealed class LockBook
         });
     }
 
-    /// <summary>Takes a row out of the table, so the resource clashes with everything again. Nigel only, from the board.</summary>
+    /// <summary>Takes a row out of the table, so the resource clashes with everything again. The owner only, from the board.</summary>
     public bool Overturn(string resource) =>
         Change(now =>
         {
@@ -179,7 +179,7 @@ public sealed class LockBook
 
             _table = new ResourceTable(_table.Rules.Where(rule => rule.Name != name));
             _tableStore?.Save(_table);
-            _history.Append(new LockEvent(now, LockEventKind.Overturned, name, "Nigel", "overturned from the board"));
+            _history.Append(new LockEvent(now, LockEventKind.Overturned, name, "the owner", "overturned from the board"));
 
             return (true, true);
         });
@@ -469,7 +469,7 @@ public sealed class LockBook
     }
 
     /// <summary>
-    /// Moves a waiting ticket to a place in its lock's queue, counting from 0 among the waiters. Nigel
+    /// Moves a waiting ticket to a place in its lock's queue, counting from 0 among the waiters. The owner
     /// only, from the board; a holder cannot be moved.
     /// </summary>
     public bool Reorder(string token, int position) =>
@@ -498,8 +498,8 @@ public sealed class LockBook
         });
 
     /// <summary>
-    /// Moves a waiting ticket to just before or just after another waiting one, as Nigel's Move up and Move down
-    /// on a resource's queue do. Nigel only, from the board; a holder cannot be moved.
+    /// Moves a waiting ticket to just before or just after another waiting one, as the owner's Move up and Move down
+    /// on a resource's queue do. The owner only, from the board; a holder cannot be moved.
     /// </summary>
     public bool MoveNextTo(string token, string anchor, bool after) =>
         Change(now =>
@@ -522,7 +522,7 @@ public sealed class LockBook
             return (true, true);
         });
 
-    /// <summary>Takes one hold from its holder. Nigel only, from the board, and never automatic.</summary>
+    /// <summary>Takes one hold from its holder. The owner only, from the board, and never automatic.</summary>
     public bool ForceReleaseTicket(string token) =>
         Change(now =>
         {
@@ -533,13 +533,13 @@ public sealed class LockBook
                 return (false, false);
             }
 
-            End(index, now, LockEventKind.ForceReleased, "Released by Nigel from the board.", null);
+            End(index, now, LockEventKind.ForceReleased, "Released by the owner from the board.", null);
             Promote(now);
 
             return (true, true);
         });
 
-    /// <summary>Takes a waiting ticket out of the queue. Nigel only, from the board.</summary>
+    /// <summary>Takes a waiting ticket out of the queue. The owner only, from the board.</summary>
     public bool Cancel(string token) =>
         Change(now =>
         {
@@ -550,12 +550,12 @@ public sealed class LockBook
                 return (false, false);
             }
 
-            End(index, now, LockEventKind.Cancelled, "Cancelled by Nigel from the board.", null);
+            End(index, now, LockEventKind.Cancelled, "Cancelled by the owner from the board.", null);
 
             return (true, true);
         });
 
-    /// <summary>Takes a lock from its holder. Nigel only, from the board, and never automatic.</summary>
+    /// <summary>Takes a lock from its holder. The owner only, from the board, and never automatic.</summary>
     public bool ForceRelease(string lockName) =>
         Change(now =>
         {
@@ -566,7 +566,7 @@ public sealed class LockBook
                 return (false, false);
             }
 
-            End(index, now, LockEventKind.ForceReleased, "Released by Nigel from the board.", null);
+            End(index, now, LockEventKind.ForceReleased, "Released by the owner from the board.", null);
             Promote(now);
 
             return (true, true);

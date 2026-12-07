@@ -24,13 +24,13 @@ public enum LockEventKind
     /// <summary>A waiter stopped asking and was taken out of the queue.</summary>
     WaiterDropped,
 
-    /// <summary>Nigel moved it in the queue.</summary>
+    /// <summary>The owner moved it in the queue.</summary>
     Reordered,
 
-    /// <summary>Nigel cancelled it while it waited.</summary>
+    /// <summary>The owner cancelled it while it waited.</summary>
     Cancelled,
 
-    /// <summary>Nigel released it while it was held.</summary>
+    /// <summary>The owner released it while it was held.</summary>
     ForceReleased,
 
     DeadlockRefused,

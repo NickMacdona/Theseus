@@ -3,8 +3,7 @@ using System.Text.RegularExpressions;
 namespace Theseus.Model.Questions;
 
 /// <summary>
-/// Which card a code in a session's question names (Nigel, 2026-12-02: "W1 seems to be a hyperlink, but it just appears
-/// to flash some sort of border rectangle"): a card of the asking card's own project whose whole title is the code, or none.
+/// Which card a code in a session's question names: a card of the asking card's own project whose whole title is the code, or none.
 /// A code inside a longer title, or naming a card of the project that happens to be open, names nothing, so a link never
 /// leads somewhere the question did not mean.
 /// </summary>

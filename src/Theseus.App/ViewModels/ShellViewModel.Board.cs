@@ -233,8 +233,7 @@ public sealed partial class ShellViewModel
         _commands.RaiseAll();
     }
 
-    // With a project open, the main menu's selection commands act on the card of the box selected in the view (Nigel,
-    // 2026-11-22: two cards he could not archive from the view).
+    // With a project open, the main menu's selection commands act on the card of the box selected in the view.
     private IReadOnlyList<WorkstreamCardViewModel> Chosen() =>
         ProjectView?.Selection switch
         {

@@ -7,7 +7,7 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// What each session is using, shown on its card, and what the whole machine is doing, shown in the
-/// status bar: processor, memory, I/O, running agents, Defender's share and Docker's share. Nigel asked
+/// status bar: processor, memory, I/O, running agents, Defender's share and Docker's share. The owner asked
 /// on 2026-11-06 to see this on the board, so that a slow machine can be explained without running a
 /// Defender recording.
 ///

@@ -4,8 +4,8 @@ using Theseus.Model.Proposals;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The workstreams sessions have proposed and Nigel has not yet decided, at the top of the Chains tab.
-/// Nothing in here creates a card: Review opens the proposal window, and the card exists only when Nigel
+/// The workstreams sessions have proposed and the owner has not yet decided, at the top of the Chains tab.
+/// Nothing in here creates a card: Review opens the proposal window, and the card exists only when the owner
 /// presses Approve there.
 /// </summary>
 public sealed class ProposalsViewModel : ObservableObject

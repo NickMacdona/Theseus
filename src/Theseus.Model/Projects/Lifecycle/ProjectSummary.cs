@@ -3,7 +3,7 @@ using Theseus.Model.Domain;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// Where a whole project is, in counts and one sentence (1.1d AC 8 to 10): Nigel wants to see where a project is
+/// Where a whole project is, in counts and one sentence (1.1d AC 8 to 10): the owner wants to see where a project is
 /// without going in and asking the session. The view's summary and the project card both read this, and
 /// nothing else counts pieces.
 /// </summary>

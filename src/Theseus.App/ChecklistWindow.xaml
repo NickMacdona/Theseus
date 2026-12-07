@@ -7,7 +7,7 @@
         ShowInTaskbar="False"
         Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
         Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-    <!-- One row per item, sparse, each ticked to begin with; the foot says what the press will do (Nigel, 2026-11-23). -->
+    <!-- One row per item, sparse, each ticked to begin with; the foot says what the press will do. -->
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

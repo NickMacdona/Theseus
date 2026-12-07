@@ -1,8 +1,7 @@
 namespace Theseus.Model.Settings;
 
 /// <summary>
-/// Which cards the board shows: everything, only the project cards, or only the workstreams outside a project (Nigel,
-/// 2026-11-23: "a button to show only projects, or show only workstreams or show all"). Remembered with the board.
+/// Which cards the board shows: everything, only the project cards, or only the workstreams outside a project. Remembered with the board.
 /// </summary>
 public enum BoardShows
 {

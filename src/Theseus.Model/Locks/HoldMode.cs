@@ -11,7 +11,7 @@ public enum HoldMode
 
     /// <summary>
     /// A Claude session holds it across many commands. Released when the session releases it, when the
-    /// session's process exits, or when Nigel releases it from the board. No timer takes it away.
+    /// session's process exits, or when the owner releases it from the board. No timer takes it away.
     /// </summary>
     Session,
 }

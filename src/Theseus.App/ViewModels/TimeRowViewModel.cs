@@ -3,7 +3,7 @@ using Theseus.Model.Reporting.Time;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// One Summary row, as a checklist row (Nigel's rule for lists: ticked rows and a command bar). Ticking a group ticks
+/// One Summary row, as a checklist row (ticked rows and a command bar). Ticking a group ticks
 /// every row under it, and commands act on the intervals beneath the ticked rows; selecting a row only drives drill-down
 /// (SUGGESTIONS.md section 2, added by review).
 /// </summary>

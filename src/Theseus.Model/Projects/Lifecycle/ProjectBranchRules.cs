@@ -5,8 +5,8 @@ using Theseus.Model.Settings;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// The branch rules the owner grants a project (1.1e AC 12b; Nigel, 2026-11-21, after a project's card stopped for every
-/// push): while he has ticked the box for a project in Project properties, its cards are told at each start that they may
+/// The branch rules the owner grants a project (1.1e AC 12b), so a project's card does not stop
+/// for every push: while the owner has ticked the box for a project in Project properties, its cards are told at each start that they may
 /// branch off its primary branch, push, and merge back, in place of the brief's "authorises no … branch, push" line. The
 /// grant is kept in Theseus's settings, pinned to the primary branch he granted it for, never read from project.md, which
 /// sessions write.

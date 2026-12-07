@@ -5,7 +5,7 @@ using Theseus.Model.Terminal;
 namespace Theseus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// The one-off tidy of the board's grid that Nigel agreed ("Option A"): Paused stops
+/// The one-off tidy of the board's grid that the owner agreed ("Option A"): Paused stops
 /// being a column and becomes a mark on the card, Testing becomes Review, Done starts folded, and
 /// rows that held a card or two merge. Run once, recorded by <see cref="TheseusSettings.BoardRevision"/>,
 /// so a row added back later under an old name stays.

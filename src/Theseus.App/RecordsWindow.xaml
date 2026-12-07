@@ -22,7 +22,7 @@
             </Style.Triggers>
         </Style>
     </Window.Resources>
-    <!-- A piece's records (Nigel, 2026-11-22): its documents by stage, the chosen one formatted, the folder last. -->
+    <!-- A piece's records: its documents by stage, the chosen one formatted, the folder last. -->
     <Grid Margin="16,12,16,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

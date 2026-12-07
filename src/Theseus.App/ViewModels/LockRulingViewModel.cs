@@ -1,6 +1,6 @@
 namespace Theseus.App.ViewModels;
 
-/// <summary>A ruling on a resource, made by the arbiter or by Nigel, with Nigel's overturn.</summary>
+/// <summary>A ruling on a resource, made by the arbiter or by the owner, with the owner's overturn.</summary>
 public sealed class LockRulingViewModel
 {
     public LockRulingViewModel(string name, string text, Action<string> overturn)

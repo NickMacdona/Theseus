@@ -3,8 +3,7 @@ using Theseus.Model.Domain;
 namespace Theseus.Model.Launching;
 
 /// <summary>
-/// The environment a card's role gives its sessions: <c>THESEUS_ROLE</c>, read by the holdout guard (verifier-card D1,
-/// Nigel 2026-11-19). Nothing at all for a card with no role.
+/// The environment a card's role gives its sessions: <c>THESEUS_ROLE</c>, read by the holdout guard (verifier-card D1). Nothing at all for a card with no role.
 /// </summary>
 public static class RoleEnvironment
 {

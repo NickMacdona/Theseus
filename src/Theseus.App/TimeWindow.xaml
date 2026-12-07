@@ -29,7 +29,7 @@
         <KeyBinding Key="E" Modifiers="Control" Command="{Binding ExportExcelCommand}" />
     </Window.InputBindings>
     <!-- Rows in reading order, so Tab goes from the command bar through the filters and the list to the footer (B2, W43).
-         A checklist (Nigel's rule for lists): a command bar over ticked rows, and actions on ticked rows disabled when none are. -->
+         A checklist: a command bar over ticked rows, and actions on ticked rows disabled when none are. -->
     <Grid Margin="24,16,24,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

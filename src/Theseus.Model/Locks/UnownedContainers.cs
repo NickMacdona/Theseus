@@ -3,7 +3,7 @@ namespace Theseus.Model.Locks;
 /// <summary>
 /// Testcontainers containers no lock holder accounts for: left over from before the
 /// lock, or from a run that went around the guard, with nothing to reap them. One such SQL container
-/// cost a workstream a day. They are shown for Nigel to remove, never removed
+/// cost a workstream a day. They are shown for the owner to remove, never removed
 /// automatically, because a leftover cannot be told apart from a run in progress outside the lock.
 /// </summary>
 public static class UnownedContainers

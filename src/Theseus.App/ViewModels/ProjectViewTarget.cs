@@ -1,8 +1,7 @@
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// Which project the board's Project view opens (board-small-changes item 3, Nigel, 2026-11-26: "switch to the project
-/// board without having to click on an individual project"): the one last opened, or the first that reads. The view's
+/// Which project the board's Project view opens (board-small-changes item 3): the one last opened, or the first that reads. The view's
 /// tabs switch from there.
 /// </summary>
 public static class ProjectViewTarget

@@ -93,7 +93,7 @@
                                              controls:SelectorBar.SelectsOnFocus="True"
                                              AutomationProperties.Name="Start fresh from its handoff" />
         
-                        <!-- Headless runs (Nigel, 2026-11-24): a section here, not a tab of its own, so Options keeps its seven tabs (W7). -->
+                        <!-- Headless runs: a section here, not a tab of its own, so Options keeps its seven tabs (W7). -->
                         <TextBlock Text="Headless runs" Style="{DynamicResource BodyStrongText}" Margin="0,24,0,8" />
                         <TextBlock Style="{StaticResource PageNote}"
                                    Text="The limits headless runs work inside, measured from each run's own output, and when Theseus pauses a card after failing runs. A project's own limits replace these for its cards." />
@@ -520,7 +520,7 @@
                                     AutomationProperties.Name="Change the holdout remote address" />
                         </controls:SettingRow>
 
-                        <!-- The data folder is zipped at each start and before each update; one is restored at the next start (Nigel, 2026-12-01). -->
+                        <!-- The data folder is zipped at each start and before each update; one is restored at the next start. -->
                         <StackPanel DataContext="{Binding Snapshots}">
                             <controls:SettingRow Label="Restore from snapshot" Value="{Binding Described}"
                                                  Explanation="Theseus keeps a copy of its data folder from each start and each update, the newest fourteen. Restoring one puts the board, links, locks and everything else back as they were then, and restarts Theseus.">

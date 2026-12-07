@@ -9,13 +9,13 @@ public enum LinkKind
 {
     /// <summary>
     /// The parent hands its work over to the child, which carries it into the next stage. A child has
-    /// one parent. When the link names a document, the child waits until Nigel accepts it.
+    /// one parent. When the link names a document, the child waits until the owner accepts it.
     /// </summary>
     HandsOver,
 
     /// <summary>
     /// The child reports its own output back to the parent that handed over to it. It never holds the
-    /// parent back: the parent only runs again when Nigel starts it.
+    /// parent back: the parent only runs again when the owner starts it.
     /// </summary>
     ReportsBack,
 }

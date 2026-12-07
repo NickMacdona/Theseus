@@ -4,8 +4,7 @@ using System.Security.Cryptography.X509Certificates;
 namespace Theseus.Model.Updates;
 
 /// <summary>
-/// Checks an installer's Authenticode signature with Windows, and that its signer is the expected publisher (Nigel,
-/// 2026-12-01). The release's checksum proves the file arrived whole but not who made it: the checksum
+/// Checks an installer's Authenticode signature with Windows, and that its signer is the expected publisher. The release's checksum proves the file arrived whole but not who made it: the checksum
 /// comes from the same release, so whoever could replace one could replace both. The signature cannot be made without
 /// the publisher's certificate.
 /// </summary>
