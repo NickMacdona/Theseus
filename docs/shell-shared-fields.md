@@ -61,7 +61,6 @@ they merge. The project's primary branch integrates the others, so it is not che
 | nigel/text-and-card-to-project | Projects, Sessions, Settings |
 | nigel/reports-read-before-accepting | Links, Projects, Frame |
 | nigel/project-overview | Projects |
-| nigel/projects-board-at-a-glance | Projects |
 | nigel/verifier-card | Board, Projects, Questions, Proposals, Sessions |
 <!-- /branches -->
 
