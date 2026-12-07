@@ -1,4 +1,5 @@
 using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Projects;
 

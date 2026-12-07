@@ -1,4 +1,4 @@
-namespace Theseus.Model.Projects;
+namespace Theseus.Model.Settings;
 
 /// <summary>How a project was put away.</summary>
 public enum ProjectClosureKind

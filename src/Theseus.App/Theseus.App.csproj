@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <Using Include="Theseus.ViewModels.Primitives" />
+    <Using Include="Theseus.Model.Settings" />
   </ItemGroup>
 
   <ItemGroup>

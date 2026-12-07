@@ -1,4 +1,4 @@
-namespace Theseus.Model.Launching;
+namespace Theseus.Model.Domain;
 
 /// <summary>How a workstream that has run before is brought back.</summary>
 public enum StartMode

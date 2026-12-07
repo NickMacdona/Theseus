@@ -6,5 +6,4 @@ Model | Links -> Projects
 Model | Proposals -> Projects
 Model | Questions -> Projects
 Model | Settings -> Links
-Model | Settings -> Projects
 Model | Waits -> Projects

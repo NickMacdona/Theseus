@@ -1,4 +1,4 @@
-namespace Theseus.Model.Projects;
+namespace Theseus.Model.Settings;
 
 /// <summary>A row Clear up verifiers… took out of project.md, kept so Undo can put it back where it was.</summary>
 /// <param name="Card">The card it named.</param>

@@ -67,14 +67,14 @@ public class SettingsStoreTests
             },
             CardsToldBranchRules = ["git-25"],
             UnattendedProjects = ["bug-fixing"],
-            ClosedProjects = new Dictionary<string, Theseus.Model.Projects.ProjectClosure>
+            ClosedProjects = new Dictionary<string, Theseus.Model.Settings.ProjectClosure>
             {
-                ["old"] = new(Theseus.Model.Projects.ProjectClosureKind.Archived, new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero))
+                ["old"] = new(Theseus.Model.Settings.ProjectClosureKind.Archived, new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero))
                 {
                     QueueWasOn = true, PausedDuties = ["d-1"], ArchivedCards = ["git-26"],
                 },
             },
-            StoppedProjects = new Dictionary<string, Theseus.Model.Projects.ProjectStopping>
+            StoppedProjects = new Dictionary<string, Theseus.Model.Settings.ProjectStopping>
             {
                 ["bym"] = new(new DateTimeOffset(2026, 11, 26, 21, 0, 0, TimeSpan.Zero))
                 {
@@ -126,7 +126,7 @@ public class SettingsStoreTests
         Assert.That(read.UnattendedProjects, Is.EqualTo(new[] { "bug-fixing" }));
         Assert.That(read.HiddenProjectFolders, Is.EqualTo(new[] { "notes" }));
         Assert.That((read.ClosedProjects["old"].Kind, read.ClosedProjects["old"].QueueWasOn),
-            Is.EqualTo((Theseus.Model.Projects.ProjectClosureKind.Archived, true)));
+            Is.EqualTo((Theseus.Model.Settings.ProjectClosureKind.Archived, true)));
         Assert.That(read.ClosedProjects["old"].PausedDuties, Is.EqualTo(new[] { "d-1" }));
         Assert.That(read.ClosedProjects["old"].ArchivedCards, Is.EqualTo(new[] { "git-26" }));
         Assert.That((read.StoppedProjects["bym"].QueueWasOn, read.StoppedProjects["bym"].PausedDuties.Single(),

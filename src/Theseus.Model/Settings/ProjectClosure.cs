@@ -1,4 +1,4 @@
-namespace Theseus.Model.Projects;
+namespace Theseus.Model.Settings;
 
 /// <summary>
 /// A project the owner closed or archived, kept in Theseus's settings and never in project.md, which sessions write

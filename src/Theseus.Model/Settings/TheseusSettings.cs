@@ -64,7 +64,7 @@ public sealed record TheseusSettings(
     /// is asked for. Resume by default, because that is what every earlier build did: changing what a
     /// button does underneath somebody is worse than leaving the cheaper choice one menu away.
     /// </summary>
-    public Launching.StartMode DefaultStartMode { get; init; } = Launching.StartMode.Resume;
+    public Domain.StartMode DefaultStartMode { get; init; } = Domain.StartMode.Resume;
 
     /// <summary>
     /// What opens every session that starts without its conversation - a first run or a fresh
@@ -104,7 +104,7 @@ public sealed record TheseusSettings(
     public string HoldoutRemote { get; init; } = string.Empty;
 
     /// <summary>The clear-up of verifier cards under way or last made, so a restart neither loses its archives nor Undo.</summary>
-    public Theseus.Model.Projects.VerifierClearUpRecord? VerifierClearUp { get; init; }
+    public Theseus.Model.Settings.VerifierClearUpRecord? VerifierClearUp { get; init; }
 
     /// <summary>The guards' setup findings the board's notice was last given for, so the same ones are said once.</summary>
     public string? GuardNoticeFor { get; init; }
@@ -253,15 +253,15 @@ public sealed record TheseusSettings(
     /// The projects the owner closed or archived, by project name: each with what its
     /// close changed, so Reopen undoes exactly that. Kept here, never in project.md, whose records are never moved.
     /// </summary>
-    public IReadOnlyDictionary<string, Projects.ProjectClosure> ClosedProjects { get; init; } =
-        new Dictionary<string, Projects.ProjectClosure>();
+    public IReadOnlyDictionary<string, Settings.ProjectClosure> ClosedProjects { get; init; } =
+        new Dictionary<string, Settings.ProjectClosure>();
 
     /// <summary>
     /// The projects the owner stopped with Stop the project, by project name: what the
     /// stop paused, so Start resumes exactly that, and the cards whose locks are still to release once they have stopped.
     /// </summary>
-    public IReadOnlyDictionary<string, Projects.ProjectStopping> StoppedProjects { get; init; } =
-        new Dictionary<string, Projects.ProjectStopping>();
+    public IReadOnlyDictionary<string, Settings.ProjectStopping> StoppedProjects { get; init; } =
+        new Dictionary<string, Settings.ProjectStopping>();
 
     /// <summary>Each project's lead card, by project name, as chosen in Project properties.</summary>
     public IReadOnlyDictionary<string, string> ProjectLeads { get; init; } = new Dictionary<string, string>();

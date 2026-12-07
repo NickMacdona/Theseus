@@ -1,4 +1,4 @@
-namespace Theseus.Model.Projects;
+namespace Theseus.Model.Settings;
 
 /// <summary>
 /// A project the owner stopped with Stop the project (project-view-as-tabs AC 10, 11), kept in Theseus's settings: what the

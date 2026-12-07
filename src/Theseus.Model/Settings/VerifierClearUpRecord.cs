@@ -1,6 +1,6 @@
 using Theseus.Model.Links;
 
-namespace Theseus.Model.Projects;
+namespace Theseus.Model.Settings;
 
 /// <summary>
 /// A clear-up of verifier cards as Theseus's settings keep it, so a stop that lands after a restart is still followed by

@@ -102,11 +102,9 @@ Sessions -> Domain
 Settings -> Breakers
 Settings -> Budgets
 Settings -> Domain
-Settings -> Launching
 Settings -> Layout
 Settings -> Links
 Settings -> Persistence
-Settings -> Projects
 Setup -> Diagnostics
 Setup -> Domain
 Setup -> Guards
