@@ -472,8 +472,7 @@ public sealed class ProjectOverview
     private static string Count(int count, string one, string? many = null) =>
         $"{(count < Numbers.Length ? Numbers[count] : count.ToString(CultureInfo.InvariantCulture))} {(count == 1 ? one : many ?? one + "s")}";
 
-    // Titles are quoted after a lead-in, so each keeps its own capitals and none runs into the verb (Nigel's capture,
-    // 2026-11-22: "…obvious: build is being built and Every question…").
+    // Titles are quoted after a lead-in, so each keeps its own capitals and none runs into the verb.
     private static string Moving(IReadOnlyList<PieceOfWork> moving)
     {
         static string Quoted(IReadOnlyList<PieceOfWork> pieces)

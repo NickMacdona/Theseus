@@ -41,8 +41,8 @@ stages:
       will be verified. When code moves out of an existing sequence (a refresh, a pipeline, a lock), the plan
       lists what that sequence guaranteed (fresh reads, order, locks held) and how the new path keeps each
       (close-step P21).
-    # Inside a project the owner's gates are the spec and the primary's pull request into the trunk (decision 4A,
-    # Nigel 2026-11-20), so the plan passes on its artefact (method-v0.2).
+    # Inside a project the owner's gates are the spec and the primary's pull request into the trunk (decision 4A),
+    # so the plan passes on its artefact (method-v0.2).
     gate:
       kind: evidence
       passes_when: plan.md exists and the implement stage has been reached

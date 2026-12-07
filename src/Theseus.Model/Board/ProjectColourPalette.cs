@@ -3,8 +3,7 @@ namespace Theseus.Model.Board;
 /// <summary>
 /// The colours a project can be given: a palette of its own, none of them a workstream colour,
 /// so a project card never shares a colour with a card. Deeper than the workstream band, each reads as a stripe and a mark
-/// on the light and the dark board alike, and carries white words as a tab's fill. Sixteen (Nigel, 2026-11-29: "more
-/// colours"), so a board of many projects can still give each its own: the first eight, the widest apart, are given first,
+/// on the light and the dark board alike, and carries white words as a tab's fill. Sixteen, so a board of many projects can still give each its own: the first eight, the widest apart, are given first,
 /// and the second eight, each ordered by hue, fill between them.
 /// </summary>
 public static class ProjectColourPalette

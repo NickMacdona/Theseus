@@ -16,7 +16,7 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  # WiX 6.0.2 is what builds the installer on Nigel's machine; the runner uses the same.
+  # WiX 6.0.2 is what builds the installer locally; the runner uses the same.
   WIX_VERSION: 6.0.2
 
 jobs:
@@ -78,7 +78,7 @@ jobs:
   #   https://github.com/nigelbasel/Theseus/releases/latest/download/Theseus.msi
   #
   # A pull request builds and is never published. A push to the project's primary branch, nigel/theseus, that builds
-  # and tests green becomes a pre-release, offered only to an app with "Include pre-releases" set (Nigel, 2026-11-20).
+  # and tests green becomes a pre-release, offered only to an app with "Include pre-releases" set.
   release:
     needs: build
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/nigel/theseus')

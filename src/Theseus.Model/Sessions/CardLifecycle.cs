@@ -59,7 +59,7 @@ public static class CardLifecycle
 
     /// <summary>
     /// The card line for a workstream not started today. "Not started today" alone was correct and told
-    /// Nigel nothing he could use after closing a session that had run for days, so it says
+    /// the owner nothing they could use after closing a session that had run for days, so it says
     /// when the last run ended, or, where that ending was never recorded, when it began.
     /// </summary>
     public static string NotStartedLine(DateTimeOffset? lastExitedUtc, DateTimeOffset? lastStartedUtc, DateTimeOffset now)

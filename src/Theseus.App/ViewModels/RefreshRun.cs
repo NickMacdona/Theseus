@@ -1,8 +1,7 @@
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// Refresh, shown working (board-small-changes item 1, Nigel, 2026-11-26: "it doesnt appear to do anything while it does
-/// the check"): busy, with "Refreshing…" in the status bar, from the press until the board is read again and the update
+/// Refresh, shown working (board-small-changes item 1): busy, with "Refreshing…" in the status bar, from the press until the board is read again and the update
 /// check answers, then what it found. A press while busy does nothing, so presses never queue. The CI poll Refresh also
 /// starts is not waited for: nothing on screen waits on it.
 /// </summary>

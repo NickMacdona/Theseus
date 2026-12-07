@@ -4,8 +4,7 @@ using Theseus.Model.Settings;
 namespace Theseus.Model.Trust;
 
 /// <summary>
-/// The base folders Theseus keeps trusted, one plain-folder record each (objective 1.3f, Nigel 2026-11-27: "Having a setting
-/// that requires adding more and more trusted directories really does not work"). Claude Code walks up from a plain start
+/// The base folders Theseus keeps trusted, one plain-folder record each (objective 1.3f). Claude Code walks up from a plain start
 /// folder to the first trusted one, so a card that starts in a plain folder under a base folder is never asked; a card with
 /// worktrees starts in its workstream folder for that reason, and each repository a launch starts in or adds gets its own
 /// record (<see cref="KeepLaunch"/>). A base folder whose key is not the folder itself (one inside a repository, or a
@@ -175,7 +174,7 @@ public sealed class BaseFolderTrust
     /// clone or worktree under a base folder is not covered by the base folder's record (proven 2026-12-02 in 2.1.333 and
     /// 2.1.334; a child record set to false under a trusted plain folder makes no difference). Each such folder gets its own
     /// working tree's record, never its main clone's; a home folder, a drive's root and a holdout are never trusted, and Undo
-    /// takes these records back with the rest (Nigel's 1.3f decision: no new list or switch).
+    /// takes these records back with the rest (1.3f: no new list or switch).
     /// </summary>
     public BaseTrustOutcome KeepLaunch(IEnumerable<string> folders)
     {

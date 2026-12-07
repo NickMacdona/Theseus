@@ -4,8 +4,8 @@ using Theseus.Model.Links;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// Which verifier cards still stand for the card they check. A build with one gets no second (Nigel, 2026-11-23: a second
-/// press of Start the checks… made a duplicate of each). The project view and the shell both ask this, so they never
+/// Which verifier cards still stand for the card they check. A build with one gets no second, so a second
+/// press of Start the checks… makes no duplicate. The project view and the shell both ask this, so they never
 /// disagree (review, finding 4).
 /// </summary>
 public static class VerifierCards

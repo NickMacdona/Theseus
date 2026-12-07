@@ -5,7 +5,7 @@
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
         Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-    <!-- A headless run's output, followed as it is written (Nigel, 2026-11-24). Read-only: the run takes no input from here. -->
+    <!-- A headless run's output, followed as it is written. Read-only: the run takes no input from here. -->
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

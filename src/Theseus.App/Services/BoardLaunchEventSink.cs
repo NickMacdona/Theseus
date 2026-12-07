@@ -46,7 +46,7 @@ public sealed class BoardLaunchEventSink : ILaunchEventSink
     /// <inheritdoc />
     public void Started(string ticket, StartedPayload payload) => Set(ticket, SessionLifecycle.Running);
 
-    /// <summary>Told, by card and in words, when a start never reached its tab, so Nigel knows to start it again.</summary>
+    /// <summary>Told, by card and in words, when a start never reached its tab, so the owner knows to start it again.</summary>
     public Action<string, string>? StartLost { get; set; }
 
     /// <inheritdoc />

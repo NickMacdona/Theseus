@@ -110,27 +110,27 @@ The **current phase** is the first with an objective not done.
 ## The owner's gates in a project
 
 From `method-v0.2` the owner's gates inside a project are each workstream's **spec** (a bug's rule), and the primary
-branch's **pull request into the trunk**, which passes when he merges it (Nigel, 2026-11-20, decision 4A). Every other
+branch's **pull request into the trunk**, which passes when the owner merges it (decision 4A). Every other
 gate passes on its artefact or its evidence: plan and review are evidence gates inside a project
 (`pipelines/feature.yaml`, `pipelines/bug.yaml`). The owner's acceptance of a spec is recorded by Theseus on the board,
-by the content of the spec he accepted, not in a file a session can write.
+by the content of the spec they accepted, not in a file a session can write.
 
 **A session stops at its spec.** Once `spec.md` (a bug's rule) is written, the session says so and waits. Before it
 plans it calls Theseus's `gates()`, which gives this workstream's gate and whether the version on disk is accepted,
 with when, by whom and how, and it plans only when that version is accepted. The owner saying "accept" in the
-session's tab is not the gate: the session reports it with `accept_spec(slug, version, owner_words)`, quoting him, and
-Theseus asks him to confirm on the board; only then is it recorded, as said in that card's tab and confirmed on the
-board. Whichever way he accepts, Theseus tells the session: a stopped card is started with "Your spec (version <v>) was
+session's tab is not the gate: the session reports it with `accept_spec(slug, version, owner_words)`, quoting them, and
+Theseus asks them to confirm on the board; only then is it recorded, as said in that card's tab and confirmed on the
+board. Whichever way they accept, Theseus tells the session: a stopped card is started with "Your spec (version <v>) was
 accepted: carry on to the plan", and a running one is told with its next turn. Every other board action that concerns
-a session (a report to it confirmed, its request to start a card he paused allowed or refused) is told the same way, and
-`events()` lists them, so a session never asks the owner to do what he has already done. A session calls `events()`
-when it starts. Confirming a report to a stopped card of a project starts it, unless he paused, blocked or archived it.
+a session (a report to it confirmed, its request to start a card they paused allowed or refused) is told the same way, and
+`events()` lists them, so a session never asks the owner to do what they have already done. A session calls `events()`
+when it starts. Confirming a report to a stopped card of a project starts it, unless they paused, blocked or archived it.
 
 **Sessions run the project's cards; the owner reviews objectives.** In a project a session creates the cards the work
 needs with `propose_workstream`, naming an objective already in the file and a records folder; the card is made at once,
 starts only with `start_now`, and needs no approval. Any session starts, stops, pauses and resumes any card of the
 project but its own, with `start_workstream` and the rest; never another project's or an ad hoc card. A card the owner
-paused waits for his Allow: the start is filed as a request, and `events()` tells the answer.
+paused waits for their Allow: the start is filed as a request, and `events()` tells the answer.
 
 **Theseus writes the structured lines; sessions write the prose.** When a session in a project creates a card,
 Theseus adds the new card's row under the objective it names, with the branch and repos it names
@@ -153,7 +153,7 @@ Each is refused, with its reason, when the file changed since Theseus read it or
 ## Rounds
 
 When the owner changes the requirements and work goes back to research, a new **round** begins. The session that
-records the change calls `record_round` with the round's name, why the requirements changed in one sentence in his
+records the change calls `record_round` with the round's name, why the requirements changed in one sentence in their
 words, and the objectives the round adds or reopens. The project view lists rounds in order, each after a banner saying
 when, by whom and why the requirements changed.
 
@@ -173,7 +173,7 @@ shows as "done, no record".
 
 **Asking the owner.** A session that needs the owner's answer before it can go on asks with the question tool and
 calls `ask_owner(question, options, why)` with the same question, so it shows on its card, in Waits for you and in
-Needs you until he answers; once the question tool has his answer, it calls `ask_owner(answered: true)`. It never
+Needs you until they answer; once the question tool has their answer, it calls `ask_owner(answered: true)`. It never
 asks only in prose: prose may explain the question, but a turn that ends with a question written only as text looks
 finished on the board, and is shown only as a guess, "Probably asking you something".
 
@@ -215,7 +215,7 @@ the file is the current one.
 | `result` | `pass` only when every repo passes and every named scenario was run by an independent verifier and passed (P18); otherwise `fail` or `open` |
 | `repos[]` | One entry per repo the workstream changed: `build` (`pass` or `fail`), `tests` (passed and total, as numbers), `warnings` (a number) |
 | `scenarios[].result` | `pass`, `fail` or `not-run`. `by` names who ran it: `verifier card`, or the owner |
-| `gates` | Information only. A session can write this field, so it is a claim, never proof that a gate passed: the owner's acceptance is recorded on the board, and his merge of the primary's pull request into the trunk is the real gate (Nigel, 2026-11-20) |
+| `gates` | Information only. A session can write this field, so it is a claim, never proof that a gate passed: the owner's acceptance is recorded on the board, and the owner's merge of the primary's pull request into the trunk is the real gate |
 
 The `<n>` in the example are placeholders for measured figures: a block records what was measured, never an estimate.
 

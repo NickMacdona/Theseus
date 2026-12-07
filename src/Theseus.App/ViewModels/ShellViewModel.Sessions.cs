@@ -34,9 +34,8 @@ public sealed partial class ShellViewModel
     ///
     /// A request survives the board being closed on purpose: the session was asked to stop, wrote its
     /// handoff, and nothing ever typed the exit. But completing it silently on the next launch means
-    /// starting the board kills sessions within a second, with no chance to change your mind — which
-    /// is what happened to two of Nigel's, 0.8s after startup. So they wait here until
-    /// he says.
+    /// starting the board kills sessions within a second, with no chance to change your mind, 0.8s
+    /// after startup. So they wait here until the owner says.
     /// </summary>
     private readonly HashSet<string> _unconfirmed = new(StringComparer.OrdinalIgnoreCase);
 
@@ -1184,7 +1183,7 @@ public sealed partial class ShellViewModel
     /// <summary>
     /// Which of these already have a tab of their own name with nothing running in it.
     ///
-    /// Reading every terminal's tab titles is a UI Automation walk, measured at 120–340ms on Nigel's
+    /// Reading every terminal's tab titles is a UI Automation walk, measured at 120–340ms on a developer's
     /// machine — cheap enough for a Start press, and paid once for the whole batch rather than per
     /// workstream. A terminal running elevated cannot be read at all, so this finds what it can.
     /// </summary>
@@ -1232,8 +1231,8 @@ public sealed partial class ShellViewModel
 
     /// <summary>
     /// Starts what was asked for. Anything that already has a tab of its own name with nothing running in it starts too,
-    /// and the board says so: a second tab beside an abandoned one surprised Nigel, and asking first made
-    /// every Start two presses.
+    /// and the board says so: a second tab beside an abandoned one is a surprise, and asking first would
+    /// make every Start two presses.
     /// </summary>
     private void StartMany(IReadOnlyList<Workstream> workstreams,
         StartMode? startMode = null, bool evenIfWaiting = false, bool chosenOnTheCard = false, bool explain = true,
@@ -1410,7 +1409,7 @@ public sealed partial class ShellViewModel
             }
 
             // A request already handed over is finished with too. On 2026-10-07 a workstream was asked
-            // to stop, handed over, and was never closed; Nigel restarted it, and because the resumed
+            // to stop, handed over, and was never closed; it was restarted, and because the resumed
             // session kept the same identifier, the delivered request was still on disk. Two minutes
             // later the close step found it idle with a fresh handoff and typed /exit into the new one.
             PendingStopRequest? handed = _stores.StopRequests.Delivered(sessionId);
@@ -1458,8 +1457,8 @@ public sealed partial class ShellViewModel
     /// </summary>
     public Func<string, string, string, bool>? AskRefusedStart { get; set; }
 
-    // A start a breaker or limit refused says so at once where it was pressed, with what clears it: it was
-    // only a log Warning and Nigel saw "Start again did not do anything".
+    // A start a breaker or limit refused says so at once where it was pressed, with what clears it: a log Warning
+    // alone looks like "Start again did not do anything".
     private void ExplainBlocked(IReadOnlyList<(StartBlock Block, Workstream Asked)> blocks, StartMode? startMode, bool evenIfWaiting,
         bool chosenOnTheCard)
     {

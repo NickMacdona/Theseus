@@ -3,9 +3,7 @@ using System.Text.Json.Serialization;
 namespace Theseus.Model.Budgets;
 
 /// <summary>
-/// The limits a headless run works inside. Each is a setting, and a project can replace them with its own (Nigel,
-/// 2026-11-24). Every cost, token and time limit is off unless set (Nigel, 2026-11-25: "we dont want to have any limits
-/// turned on"). Each is stored under a newer name than its old default was, so <see cref="Settings.LimitUpgrade"/> can tell
+/// The limits a headless run works inside. Each is a setting, and a project can replace them with its own. Every cost, token and time limit is off unless set. Each is stored under a newer name than its old default was, so <see cref="Settings.LimitUpgrade"/> can tell
 /// a figure someone chose from one a file holds only because the whole budget is written back.
 /// </summary>
 /// <param name="RunCostLimitUsd">Cost per run, in US dollars, or null for none.</param>

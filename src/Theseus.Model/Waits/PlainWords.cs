@@ -3,8 +3,7 @@ using System.Text.RegularExpressions;
 namespace Theseus.Model.Waits;
 
 /// <summary>
-/// Theseus's own words and what each means in plain terms (1.6b point 3b, Nigel 2026-11-27: "it's not clear what a
-/// breaker is in this context"). None stands alone on a wait: where one appears its meaning is said beside it.
+/// Theseus's own words and what each means in plain terms (1.6b point 3b). None stands alone on a wait: where one appears its meaning is said beside it.
 /// </summary>
 public static class PlainWords
 {

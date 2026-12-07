@@ -2,7 +2,7 @@ namespace Theseus.Model.Links;
 
 /// <summary>
 /// What an upstream session said when its output was ready. A report is a claim, not a fact: it never
-/// satisfies the link by itself, and the link waits for Nigel's Confirm.
+/// satisfies the link by itself, and the link waits for the owner's Confirm.
 /// </summary>
 /// <param name="AtUtc">When it arrived.</param>
 /// <param name="SessionId">The session that sent it. Session ids are not secret, so this is evidence, not proof.</param>

@@ -28,7 +28,8 @@ internal abstract class TextPiece(FrameworkElement element)
     // A whole line is drawn as its box, and only a part line letter by letter, so selecting a long pane stays quick.
     public IEnumerable<Rect> DrawnIn(Visual pane, int start, int end)
     {
-        if (end <= start)
+        // A refresh can take a line out of the pane between a move and its drawing.
+        if (end <= start || !Element.IsDescendantOf(pane))
         {
             yield break;
         }

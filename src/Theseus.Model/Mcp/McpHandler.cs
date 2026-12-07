@@ -22,11 +22,10 @@ namespace Theseus.Model.Mcp;
 /// person logging decides which to use. Theseus still never writes to Jira.
 ///
 /// A linked session reads its links with <c>related</c> and files its output with <c>report_back</c>.
-/// A report changes nothing that matters: the link shows Reported until Nigel confirms it on the board.
+/// A report changes nothing that matters: the link shows Reported until the owner confirms it on the board.
 /// A session that wants part of its work carried on by another workstream proposes one with
-/// <c>propose_workstream</c>. On the ordinary board nothing exists until Nigel approves it; in a project the card is made
-/// at once under an objective of the project (sessions-run-the-project item 1; Nigel, 2026-11-22: "I only approve and
-/// review objectives, I dont need to keep approving the start of sessions or creation of cards").
+/// <c>propose_workstream</c>. On the ordinary board nothing exists until the owner approves it; in a project the card is made
+/// at once under an objective of the project (sessions-run-the-project item 1).
 /// No tool approves, confirms, satisfies or edits anything of the owner's. An ad hoc session starts, stops, pauses and
 /// resumes only its own descendants' cards (1.1e AC 14); a project's session any card of its project, never another
 /// project's or an ad hoc card (item 2). Each such call passes the person in the tab first, since it is not pre-approved.
@@ -151,7 +150,7 @@ public sealed partial class McpHandler
     /// <param name="control">Starts, stops, pauses and resumes a session's descendants on the board (1.1e AC 14), or null.</param>
     /// <param name="projectTools">now_at and the tools that write project.md (1.1f E24, B9), or null.</param>
     /// <param name="approve">
-    /// Creates the card for a proposal its session approves when Nigel asks, and whether to start it, or
+    /// Creates the card for a proposal its session approves when the owner asks, and whether to start it, or
     /// null when sessions cannot approve.
     /// </param>
     /// <param name="gates">Answers gates() and keeps accept_spec's reports (1.1e AC 28), or null.</param>
@@ -166,7 +165,7 @@ public sealed partial class McpHandler
     /// or null, when such a start is refused.
     /// </param>
     /// <param name="duties">set_duty, duties, pause_duty and end_duty, or null when Theseus keeps no duties.</param>
-    /// <param name="arbiter">The card Nigel named in Options to rule on resources, whose sessions alone get rule_resource.</param>
+    /// <param name="arbiter">The card the owner named in Options to rule on resources, whose sessions alone get rule_resource.</param>
     public McpHandler(
         WorkLog work,
         Func<IReadOnlyList<AttentionInterval>> attention,
@@ -332,13 +331,13 @@ public sealed partial class McpHandler
             ((JsonArray)tools["tools"]!).Add(Tool("rule_resource",
                 "Rule on a resource the lock table does not know, so requests for it stop clashing with everything. You are this machine's arbiter. "
                 + "Example: rule_resource(name: \"gpu\", capacity: 1, clashesWith: [\"llama\"], why: \"the model server uses the GPU\"). "
-                + "Nigel sees every ruling on the board and can overturn it.",
+                + "The user sees every ruling on the board and can overturn it.",
                 new JsonObject
                 {
                     ["name"] = Property("The resource, as requests name it: kind:value or a bare name. A name ending :* rules on a whole kind."),
                     ["capacity"] = new JsonObject { ["type"] = "integer", ["description"] = "How many holds of one slot it takes at once." },
                     ["clashesWith"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" }, ["description"] = "Resources it cannot be held beside." },
-                    ["why"] = Property("Why, shown to Nigel beside the ruling."),
+                    ["why"] = Property("Why, shown to the user beside the ruling."),
                 },
                 "name", "capacity", "why"));
         }
@@ -609,7 +608,7 @@ public sealed partial class McpHandler
                         ["items"] = new JsonObject { ["type"] = "string" },
                         ["description"] = "The objective numbers the round adds or reopens, such as 1.7.",
                     },
-                    ["by"] = Property("Optional: who changed them; Nigel when left out."),
+                    ["by"] = Property("Optional: who changed them; the owner when left out."),
                 },
                 "name", "why", "objectives"),
             Tool("tick_criterion",
@@ -1151,7 +1150,7 @@ public sealed partial class McpHandler
 
         if (!IsArbiter(session))
         {
-            return Result("Only the arbiter Nigel names in Options may rule on resources. Ask for the resource in your scope; it is granted alone until it is ruled on.", isError: true);
+            return Result("Only the arbiter the user names in Options may rule on resources. Ask for the resource in your scope; it is granted alone until it is ruled on.", isError: true);
         }
 
         string? name = Text(arguments["name"]);
@@ -1168,7 +1167,7 @@ public sealed partial class McpHandler
 
         _locks.Rule(new ResourceRule(name, capacity, clashes, why), session.WorkstreamTitle);
 
-        return Result($"Ruled: {ResourceClaim.Name(name)} has {capacity} slot(s) and clashes with {(clashes.Count == 0 ? "nothing" : string.Join(", ", clashes))}. It applies from now on; Nigel sees it on the board and may overturn it.");
+        return Result($"Ruled: {ResourceClaim.Name(name)} has {capacity} slot(s) and clashes with {(clashes.Count == 0 ? "nothing" : string.Join(", ", clashes))}. It applies from now on; the user sees it on the board and may overturn it.");
     }
 
     private JsonObject Related(McpSession session)

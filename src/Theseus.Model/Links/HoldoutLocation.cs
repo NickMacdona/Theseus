@@ -5,8 +5,7 @@ using Theseus.Model.Diagnostics;
 namespace Theseus.Model.Links;
 
 /// <summary>
-/// Where a project's holdout scenarios are (1.1e AC 6c, 6e; Nigel, 2026-11-22: "use convention to come up with a default
-/// so only a user who really understands the implications would change it"), found in this order: a folder the owner
+/// Where a project's holdout scenarios are (1.1e AC 6c, 6e), found in this order: a folder the owner
 /// chose for the project in its Project properties; the holdout repository its project.md records, beside the home repo's
 /// clone; a <c>&lt;repo&gt;-holdout</c> folder beside that clone; otherwise Theseus's own,
 /// <c>%LOCALAPPDATA%\Theseus\holdouts\&lt;project folder name&gt;\</c>, created on first use as a local git repository.

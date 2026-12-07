@@ -25,8 +25,7 @@ public sealed record ProjectTabViewModel(string Name, string Title, bool IsOpen,
     public ICommand? StopCommand { get; init; }
 
     /// <summary>
-    /// How many lines its project's Waits for you has: the count its amber dot stands for (board-small-changes item 2,
-    /// Nigel, 2026-11-26).
+    /// How many lines its project's Waits for you has: the count its amber dot stands for (board-small-changes item 2).
     /// </summary>
     public int WaitingCount { get; init; }
 

@@ -2,7 +2,7 @@ namespace Theseus.Model.Locks;
 
 /// <summary>A request for a lock, as a client sends it.</summary>
 /// <param name="Lock">A predefined scope, one of <see cref="LockNames.All"/>, or empty when <paramref name="Scope"/> says it.</param>
-/// <param name="Who">Who is asking: the session's name, so Nigel can see who holds it.</param>
+/// <param name="Who">Who is asking: the session's name, so the owner can see who holds it.</param>
 /// <param name="Purpose">What it is for: the suite, build or task.</param>
 /// <param name="Mode">Whether a process or a session will hold it.</param>
 /// <param name="WorkingDirectory">Where the work runs, which tells two requests from one session apart.</param>

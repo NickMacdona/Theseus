@@ -11,7 +11,7 @@ public sealed class LockWaiterViewModel : ObservableObject
     private string _waitingFor = string.Empty;
     private string _colorHex = string.Empty;
 
-    /// <summary>Creates the entry for a ticket, with what Nigel can do to it.</summary>
+    /// <summary>Creates the entry for a ticket, with what the owner can do to it.</summary>
     public LockWaiterViewModel(string token, Action<LockWaiterViewModel> moveUp, Action<LockWaiterViewModel> moveDown, Action<LockWaiterViewModel> cancel)
     {
         Token = token;

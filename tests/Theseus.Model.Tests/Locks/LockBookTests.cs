@@ -285,7 +285,7 @@ public class LockBookTests
 
         LockAnswer answer = _book.Check(waiter.Token!);
         Assert.That(answer.Status, Is.EqualTo(LockStatus.Ended));
-        Assert.That(answer.Detail, Does.Contain("Nigel"));
+        Assert.That(answer.Detail, Does.Contain("the owner"));
     }
 
     [Test]

@@ -9,7 +9,7 @@ namespace Theseus.App.ViewModels;
 /// <summary>
 /// The links between workstreams on the board: the Chains tab beside Locks, the
 /// link line on every card, and the Related section of the drawer. Links are made by hand here;
-/// sessions only report on them, and a report waits under Needs you for Nigel's Confirm. Ready is
+/// sessions only report on them, and a report waits under Needs you for the owner's Confirm. Ready is
 /// shown and counted, never acted on: nothing in here can start a session.
 /// </summary>
 public sealed class ChainsViewModel : ObservableObject
@@ -323,7 +323,7 @@ public sealed class ChainsViewModel : ObservableObject
     /// <summary>The cards whose every input has been accepted and which have not run since.</summary>
     public ObservableCollection<ChainNodeViewModel> Ready { get; } = [];
 
-    /// <summary>Reports waiting for Nigel's Confirm, and reports lost; set-aside ones last.</summary>
+    /// <summary>Reports waiting for the owner's Confirm, and reports lost; set-aside ones last.</summary>
     public ObservableCollection<NeedsYouRowViewModel> NeedsYou { get; } = [];
 
     /// <summary>Every link ever made, removed ones included, for what is read from links elsewhere, such as a verifier having ended.</summary>
@@ -518,7 +518,7 @@ public sealed class ChainsViewModel : ObservableObject
 
     /// <summary>
     /// Links a card just created as a follow-on to the card it came from: a hand-over with no document,
-    /// since the follow-on starts from what Nigel wrote for it, and a report back when one was asked for.
+    /// since the follow-on starts from what the owner wrote for it, and a report back when one was asked for.
     /// </summary>
     public void FollowedOn(string parentKey, string childKey, string? reportTo)
     {

@@ -3,8 +3,7 @@ using System.Windows.Input;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The toolbar and menus act on what is shown (project-view-as-tabs, Nigel 2026-11-26: "We need all the options to act on
-/// the currently viewed project"). On the board they act on the ticked cards. On a project's tab they act on that project.
+/// The toolbar and menus act on what is shown (project-view-as-tabs). On the board they act on the ticked cards. On a project's tab they act on that project.
 /// On 1.5b's All projects tab the project commands say "Open a project's tab to act on it". One Board / Projects toggle
 /// moves between the board and the project view, and the tab strip above the view holds All projects and each project.
 /// </summary>

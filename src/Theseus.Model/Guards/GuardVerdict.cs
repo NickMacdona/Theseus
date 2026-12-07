@@ -3,8 +3,7 @@ using System.Text.Json;
 namespace Theseus.Model.Guards;
 
 /// <summary>
-/// What a PreToolUse guard decided, read from the hook's JSON <c>hookSpecificOutput.permissionDecision</c> (Nigel,
-/// 2026-12-01). A reason may quote any word, so a word found in the output proves nothing. A guard that wrote no
+/// What a PreToolUse guard decided, read from the hook's JSON <c>hookSpecificOutput.permissionDecision</c>. A reason may quote any word, so a word found in the output proves nothing. A guard that wrote no
 /// decision decided nothing, and the call goes ahead.
 /// </summary>
 public sealed class GuardVerdict

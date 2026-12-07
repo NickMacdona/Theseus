@@ -1,8 +1,7 @@
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// Why a card with no session is stopped, when that is more than "never started" or "ended" (1.1e AC 12; Nigel,
-/// 2026-11-21: "some sort of indication that a particular card has completed its work"). Shown on its status line and
+/// Why a card with no session is stopped, when that is more than "never started" or "ended" (1.1e AC 12). Shown on its status line and
 /// in Properties; a done card is marked, not moved, since stage columns are the owner's to place.
 /// </summary>
 /// <param name="Kind">Which reason.</param>

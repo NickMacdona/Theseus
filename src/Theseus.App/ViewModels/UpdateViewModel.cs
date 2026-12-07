@@ -6,8 +6,7 @@ using Theseus.Model.Updates;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// Offers a newer published build (Nigel, 2026-10-28: "checks its version and offers the user a
-/// chance to upgrade"). It only ever offers: nothing downloads or installs until Update is pressed,
+/// Offers a newer published build. It only ever offers: nothing downloads or installs until Update is pressed,
 /// and Skip this version puts that version aside until a newer one appears. The download shows how far it has got and
 /// can be cancelled (baseline W52; finding C19), and a stopped update shows as an error, not as the offer (W46, C17).
 /// </summary>

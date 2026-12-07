@@ -1,8 +1,7 @@
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The question asked before one card of a running project is stopped or started by hand (1.1e AC 10; Nigel, 2026-11-21:
-/// "This card is part of &lt;project&gt;, which decides what runs. Stop it anyway?"). A running project is one with a
+/// The question asked before one card of a running project is stopped or started by hand (1.1e AC 10). A running project is one with a
 /// session open and no run state; cards of a stopped project, and ad hoc cards, are not asked about.
 /// </summary>
 public static class ProjectCardGuard

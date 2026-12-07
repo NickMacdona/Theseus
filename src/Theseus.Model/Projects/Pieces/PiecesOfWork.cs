@@ -429,8 +429,7 @@ public static class PiecesOfWork
                 return stage with { State = StageNodeState.ToDo, Reason = NoEvidenceYet };
             }
 
-            // Not Stuck: nothing is blocked, the spec is only not in this folder (Nigel, 2026-11-22: "saying stuck and not being
-            // stuck are unacceptable"). The stage says so, and its gate is not shown as passed.
+            // Not Stuck: nothing is blocked, the spec is only not in this folder. The stage says so, and its gate is not shown as passed.
             if (stage.Stage == PipelineStage.Spec && draft.Pipeline == PipelineKind.Feature && !draft.IsBeforeKit)
             {
                 return stage with { State = StageNodeState.RecordsElsewhere, Reason = NoSpecHere };

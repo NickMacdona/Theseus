@@ -1,6 +1,6 @@
 namespace Theseus.App.ViewModels;
 
-/// <summary>One hold on a resource row: who, how much of it, for how long, and Nigel's release, which asks first.</summary>
+/// <summary>One hold on a resource row: who, how much of it, for how long, and the owner's release, which asks first.</summary>
 public sealed class LockHolderViewModel : ObservableObject
 {
     private string _text = string.Empty;
@@ -56,7 +56,7 @@ public sealed class LockHolderViewModel : ObservableObject
         set => Set(ref _isLong, value);
     }
 
-    /// <summary>For a session hold whose session has been idle half an hour or has gone: how long, for Nigel to release.</summary>
+    /// <summary>For a session hold whose session has been idle half an hour or has gone: how long, for the owner to release.</summary>
     public string Idle
     {
         get => _idle;

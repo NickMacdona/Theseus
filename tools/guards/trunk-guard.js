@@ -1,5 +1,5 @@
 // PreToolUse guard for every tool: what only the owner does to a trunk and its pull requests, enforced in code rather
-// than left to a session's judgement or the auto-mode classifier (factory blockers, Nigel 2026-11-25).
+// than left to a session's judgement or the auto-mode classifier (factory blockers).
 //
 // Refused outright, whoever asks:
 //   completing, merging, approving, abandoning or auto-completing a pull request, or bypassing a branch policy

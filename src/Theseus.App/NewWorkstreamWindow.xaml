@@ -13,7 +13,7 @@
         ResizeMode="CanResize"
         Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}">
     <!--
-        New workstream as a dialog of its own (Nigel, 2026-11-03): it used to be a panel drawn over the
+        New workstream as a dialog of its own: it used to be a panel drawn over the
         board, and a long prompt pushed Create off the bottom of the screen with no way to close it.
         Escape or the close button is Cancel; Ctrl+Enter is Create, since Enter is a new line in the prompt (W45).
     -->
@@ -51,7 +51,7 @@
             <StackPanel>
 
                 <!--
-                    A follow-on (Nigel, 2026-10-21): the card it was opened on hands over to it, in its
+                    A follow-on: the card it was opened on hands over to it, in its
                     working directory. Ticking report back asks the follow-on for a report to the parent,
                     under the parent's working directory; the parent is never held back by it.
                 -->

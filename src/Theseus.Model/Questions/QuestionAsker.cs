@@ -1,8 +1,7 @@
 namespace Theseus.Model.Questions;
 
 /// <summary>
-/// The card that asked a question and the project it is in, shown beside the question wherever it is shown (Nigel,
-/// 2026-12-02: "I cant see them anywhere on any card").
+/// The card that asked a question and the project it is in, shown beside the question wherever it is shown.
 /// </summary>
 /// <param name="CardKey">The asking card's key, or null when the project file records the question without its card.</param>
 /// <param name="CardTitle">The asking card's title, or null with no card.</param>

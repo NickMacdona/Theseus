@@ -2,7 +2,7 @@ namespace Theseus.Model.Locks;
 
 /// <summary>
 /// One row of the resource table. A name ending in <c>:*</c> covers every resource of that kind, such as every
-/// compose project. <see cref="RuledBy"/> is empty for a seeded row and names the arbiter or Nigel otherwise.
+/// compose project. <see cref="RuledBy"/> is empty for a seeded row and names the arbiter or the owner otherwise.
 /// </summary>
 public sealed record ResourceRule(
     string Name,

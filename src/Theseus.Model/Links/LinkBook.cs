@@ -71,7 +71,7 @@ public sealed class LinkBook
     /// <param name="from">The card that hands over, or the child that reports back.</param>
     /// <param name="to">The card handed over to, or the parent reported back to.</param>
     /// <param name="output">The document the link names, or null.</param>
-    /// <param name="createdBy">Who made it: the board, or the session that made it when Nigel asked it to.</param>
+    /// <param name="createdBy">Who made it: the board, or the session that made it when the owner asked it to.</param>
     public LinkChange Add(LinkKind kind, string from, string to, string? output = null, string createdBy = Link.MadeOnTheBoard)
     {
         LinkChange change;
@@ -126,7 +126,7 @@ public sealed class LinkBook
         return Logged(id, "removed", string.Empty, change);
     }
 
-    /// <summary>Accepts a link's document by hand, for the reason Nigel gives.</summary>
+    /// <summary>Accepts a link's document by hand, for the reason the owner gives.</summary>
     public LinkChange Satisfy(string id, string reason) =>
         Logged(id, "satisfied", $" by hand: {reason}", Change(id, link =>
         {
@@ -148,7 +148,7 @@ public sealed class LinkBook
         }));
 
     /// <summary>
-    /// Confirms the report on a link, which satisfies it. Only Nigel does this, from the board:
+    /// Confirms the report on a link, which satisfies it. Only the owner does this, from the board:
     /// no session tool reaches it.
     /// </summary>
     public LinkChange Confirm(string id) =>
@@ -188,8 +188,8 @@ public sealed class LinkBook
         }));
 
     /// <summary>
-    /// Rejects the report on a link, for the reason Nigel gives: it never satisfies the link, cannot be confirmed, and leaves
-    /// NEEDS YOU. Only Nigel does this, from the board.
+    /// Rejects the report on a link, for the reason the owner gives: it never satisfies the link, cannot be confirmed, and leaves
+    /// NEEDS YOU. Only the owner does this, from the board.
     /// </summary>
     public LinkChange Reject(string id, string reason) =>
         Logged(id, "rejected", $": {reason}", Change(id, link =>
@@ -242,7 +242,7 @@ public sealed class LinkBook
     /// <summary>
     /// Records a report on one or more links: a hand-over from the parent, or a report back from the
     /// child. It replaces each link's latest report and changes nothing else: the link shows Reported
-    /// until Nigel confirms it.
+    /// until the owner confirms it.
     /// </summary>
     /// <param name="from">The reporting workstream, which must be the writing end of every link named.</param>
     /// <param name="sessionId">The session sending it, kept as evidence.</param>
@@ -466,7 +466,7 @@ public sealed class LinkBook
         {
             if (link.Output is null)
             {
-                return ReportOutcome.Refused($"Link {link.Id} names no output document. Nigel sets it on the board.");
+                return ReportOutcome.Refused($"Link {link.Id} names no output document. The user sets it on the board.");
             }
 
             if (!SamePath(link.Output, document))
