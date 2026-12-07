@@ -34,6 +34,12 @@
             <Style x:Key="ItemNamedByAutomationName" TargetType="ContentPresenter">
                 <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
             </Style>
+            <Style x:Key="ItemNamedByItsText" TargetType="ContentPresenter">
+                <Setter Property="AutomationProperties.Name" Value="{Binding}" />
+            </Style>
+            <Style x:Key="ItemNamedByItsWord" TargetType="ContentPresenter">
+                <Setter Property="AutomationProperties.Name" Value="{Binding Word}" />
+            </Style>
 
             <!-- A column's colour, for its icon and the band at its head: Stage...Brush in each theme's state colours. -->
             <Style x:Key="StageIcon" TargetType="controls:GlyphText">
@@ -233,9 +239,9 @@
                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <controls:GlyphText Text="{Binding Glyph}" Style="{StaticResource StageIcon}" FontSize="16"
                                                         HorizontalAlignment="Center" />
-                                    <TextBlock x:Name="CollapsedName" Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                    <TextBlock x:Name="CollapsedName" Text="{Binding Name}" FontFamily="{DynamicResource UiFont}" FontSize="12" FontWeight="SemiBold"
                                                HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="62" />
-                                    <TextBlock Text="{Binding CountText}" FontSize="12" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                    <TextBlock Text="{Binding CountText}" FontFamily="{DynamicResource UiFont}" FontSize="12" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                MaxWidth="62" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </Button>
@@ -285,7 +291,7 @@
                                 <TextBlock x:Name="CardTitle" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
                                            ToolTip="{Binding Box.MetaText}" />
                             </DockPanel>
-                            <TextBlock x:Name="CardStatus" DataContext="{Binding Box}" Text="{Binding StatusText}" ToolTip="{Binding StatusToolTip}"
+                            <TextBlock x:Name="CardStatus" Text="{Binding Box.StatusText}" ToolTip="{Binding Box.StatusToolTip}"
                                        Style="{StaticResource KanbanStateText}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Margin="0,2,0,0" />
                             <TextBlock Text="{Binding Box.WhoActs}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -329,7 +335,8 @@
                             <StackPanel x:Name="CardDetails" Margin="0,4,0,0" Visibility="{Binding IsExpanded, Converter={StaticResource Visible}}">
                                 <Rectangle Height="1" Margin="0,0,0,4" Fill="{DynamicResource CardStrokeColorDefaultBrush}" />
                                 <TextBox Style="{StaticResource ReadText}" Text="{Binding ObjectiveText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" />
-                                <ItemsControl ItemsSource="{Binding StageLabels}" Focusable="False" Margin="0,2,0,0" AutomationProperties.Name="Stages">
+                                <ItemsControl ItemsSource="{Binding StageLabels}" Focusable="False" Margin="0,2,0,0" AutomationProperties.Name="Stages"
+                                              ItemContainerStyle="{StaticResource ItemNamedByItsText}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <WrapPanel />
@@ -452,7 +459,8 @@
                                                Visibility="{Binding PutAwayText, Converter={StaticResource NotEmpty}}" />
                                     <TextBlock Text="{Binding WaitsText}" FontSize="12" Foreground="{DynamicResource StateWaitingBrush}"
                                                Visibility="{Binding HasWaits, Converter={StaticResource Visible}}" />
-                                    <ItemsControl x:Name="ObjectiveBar" ItemsSource="{Binding ObjectiveStates}" Focusable="False" Height="6" Margin="0,4,0,2"
+                                    <ItemsControl x:Name="ObjectiveBar" ItemsSource="{Binding ObjectiveStates}" Focusable="False" Height="6" Margin="0,4,0,4"
+                                                  ItemContainerStyle="{StaticResource ItemNamedByItsWord}"
                                                   ToolTip="{Binding ObjectivesToolTip}" AutomationProperties.Name="{Binding ObjectivesToolTip}"
                                                   Visibility="{Binding HasObjectives, Converter={StaticResource Visible}}">
                                         <ItemsControl.ItemsPanel>
@@ -462,7 +470,9 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Rectangle Style="{StaticResource ObjectiveSegment}" Margin="0,0,1,0" />
+                                                <Border BorderThickness="0,0,1,0" BorderBrush="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+                                                    <Rectangle Style="{StaticResource ObjectiveSegment}" />
+                                                </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
