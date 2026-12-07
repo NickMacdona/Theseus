@@ -105,6 +105,17 @@ public sealed record PieceOfWork(
     /// <summary>Whether the user accepted its report, on its link or, for older cards, as a ticked criterion's evidence.</summary>
     public bool IsAccepted => IsReportConfirmed || IsAcceptedByEvidence;
 
+    /// <summary>
+    /// The card whose session is doing its current stage: while it is in its checks, a running Review or Tests card of
+    /// the step; otherwise, or when none runs, its own card while its session works this piece. Null when no session is.
+    /// </summary>
+    public PieceCard? StageSession(bool inChecks)
+    {
+        PieceCard? own = IsCurrentPiece && Card is { HasSession: true } card ? card : null;
+
+        return inChecks ? CheckCards.FirstOrDefault(check => check.HasSession) ?? own : own;
+    }
+
     /// <summary>Whether it is freeform: its pipeline is freeform or not chosen yet, so it has the one Work stage.</summary>
     public bool IsFreeform => Pipeline is null or PipelineKind.Freeform;
 

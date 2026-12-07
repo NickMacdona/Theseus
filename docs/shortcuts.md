@@ -15,8 +15,8 @@ opening the menu.
 | Ctrl+J | Time |
 | Ctrl+Shift+J | Morning standup |
 | Ctrl+Shift+M | The method |
-| Ctrl+B | Project view, or back to the board from it |
-| Ctrl+0 | The All projects tab |
+| Ctrl+B | Back to the board |
+| Ctrl+0 | All projects |
 | Ctrl+1 to Ctrl+8 | The project tab of that number |
 | Ctrl+9 | The last project tab |
 | Ctrl+Tab, Ctrl+Shift+Tab | Next and previous tab, while a project is open |
@@ -91,7 +91,7 @@ while Delete asks, and **Esc** keeps the card.
 |---|---|
 | Arrow keys | Move between cards |
 | Enter | On a card: open its piece of work. On a row's header: open the project |
-| Space | On a row's header: fold or open the row |
+| Space | On a card: step it Collapsed, Expanded, All details. On a row's header: fold or open the row |
 | Space or Enter on a column's header | Collapse or open the column |
 | Ctrl+Left, Ctrl+Right | Make the focused column narrower or wider |
 | Ctrl+Plus | Fit every open column to its cards |
@@ -145,13 +145,17 @@ while Delete asks, and **Esc** keeps the card.
 | Show only workstreams | Alt+V, W |
 | Show just active cards | Alt+V, J, or Ctrl+K |
 | Open project > (a project) | Alt+V, O |
-| Project view | Alt+V, I, or Ctrl+B |
+| All projects view | Alt+V, I, or Ctrl+0 |
 | Back to the board | Alt+V, E, or Ctrl+B |
 | Back | Alt+V, K, or Alt+Left |
 | Forward | Alt+V, F, or Alt+Right |
 | All projects layout > Show closed projects | Alt+V, Y, C |
 | All projects layout > Fold all rows | Alt+V, Y, F |
 | All projects layout > Unfold all rows | Alt+V, Y, U |
+| All projects layout > Reset columns | Alt+V, Y, R |
+| All projects layout > Collapse all cards | Alt+V, Y, A |
+| All projects layout > Expand all cards | Alt+V, Y, E |
+| All projects layout > Show all details | Alt+V, Y, D |
 | Fold cards with no session | Alt+V, N |
 | Fold all cards | Alt+V, D |
 | Unfold all cards | Alt+V, U |

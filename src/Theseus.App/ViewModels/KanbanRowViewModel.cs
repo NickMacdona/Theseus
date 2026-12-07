@@ -91,8 +91,23 @@ public sealed class KanbanRowViewModel : ObservableObject
     /// <summary>Whether its waits show.</summary>
     public bool HasWaits => Source.WaitingCount > 0;
 
-    /// <summary>"12 open · 31 done", or why its file does not read (AC 7).</summary>
-    public string CountsText => Source.Problem ?? $"{Open} open · {Done} done";
+    /// <summary>"Cards 12 open · 31 done", or why its file does not read (AC 7).</summary>
+    public string CountsText => Source.Problem ?? $"Cards {Open} open · {Done} done";
+
+    /// <summary>Its objectives' states in plan order, a segment of the bar each.</summary>
+    public IReadOnlyList<PlanState> ObjectiveStates => Source.Objectives.States;
+
+    /// <summary>Whether the bar shows: it has objectives and its file reads.</summary>
+    public bool HasObjectives => Source.Problem is null && Source.Objectives.States.Count > 0;
+
+    /// <summary>"Objectives 41 done · 2 under way · 3 next · 1 waits on you"; empty when its file does not read.</summary>
+    public string ObjectivesText => Source.Problem is null ? Source.Objectives.Text : string.Empty;
+
+    /// <summary>Every state's count, for the bar's tooltip.</summary>
+    public string ObjectivesToolTip => Source.Objectives.ToolTip;
+
+    /// <summary>"Under way: 4.20 Title, 4.21 Title"; empty when none is.</summary>
+    public string UnderWayText => Source.Objectives.UnderWayText;
 
     /// <summary>"closed" or "archived" when shown on request; empty otherwise (AC 4).</summary>
     public string PutAwayText => Source.PutAway ?? string.Empty;
@@ -140,7 +155,7 @@ public sealed class KanbanRowViewModel : ObservableObject
     /// <summary>What a screen reader says of its header (AC 24).</summary>
     public string AutomationName => string.Join(", ", new[]
     {
-        Title, PutAwayText, HasWaits ? $"{Source.WaitingCount} waiting for you" : string.Empty, CountsText,
+        Title, PutAwayText, HasWaits ? $"{Source.WaitingCount} waiting for you" : string.Empty, ObjectivesText, UnderWayText, CountsText,
         _isFolded ? "folded" : string.Empty,
     }.Where(part => part.Length > 0));
 
@@ -165,6 +180,11 @@ public sealed class KanbanRowViewModel : ObservableObject
         Raise(nameof(WaitsText));
         Raise(nameof(HasWaits));
         Raise(nameof(CountsText));
+        Raise(nameof(ObjectiveStates));
+        Raise(nameof(HasObjectives));
+        Raise(nameof(ObjectivesText));
+        Raise(nameof(ObjectivesToolTip));
+        Raise(nameof(UnderWayText));
         Raise(nameof(PutAwayText));
         Raise(nameof(IsDimmed));
         Raise(nameof(ChevronToolTip));

@@ -17,8 +17,6 @@ public sealed partial class ShellViewModel
     private IReadOnlyList<KanbanProjectRead> _kanbanReads = [];
     private Dictionary<string, ProjectViewModel> _kanbanViews = new Dictionary<string, ProjectViewModel>(StringComparer.OrdinalIgnoreCase);
     private Command? _kanbanShowsClosed;
-    private Command? _kanbanFoldAll;
-    private Command? _kanbanUnfoldAll;
 
     /// <summary>View › Show closed projects: closed and archived projects get rows of their own on All projects.</summary>
     public Command KanbanShowsClosedCommand => _kanbanShowsClosed ??= _commands.Track(new Command(_ =>
@@ -33,14 +31,6 @@ public sealed partial class ShellViewModel
 
     /// <summary>Whether All projects shows closed and archived projects, for the menu item's tick.</summary>
     public bool KanbanShowsClosed => _settings.Read().KanbanShowsClosed;
-
-    /// <summary>View › Fold all rows, on All projects.</summary>
-    public Command KanbanFoldAllCommand => _kanbanFoldAll ??= _commands.Track(new Command(
-        _ => AllProjectsView?.FoldAllCommand.Execute(null), _ => IsAllProjectsOpen, this));
-
-    /// <summary>View › Unfold all rows, on All projects.</summary>
-    public Command KanbanUnfoldAllCommand => _kanbanUnfoldAll ??= _commands.Track(new Command(
-        _ => AllProjectsView?.UnfoldAllCommand.Execute(null), _ => IsAllProjectsOpen, this));
 
     /// <summary>Keeps this refresh's reading of every project, and redraws the kanban if its tab is open.</summary>
     private void RefreshKanban(IReadOnlyList<KanbanProjectRead> reads)
@@ -77,7 +67,8 @@ public sealed partial class ShellViewModel
                     OpenProject(project);
                     ProjectView?.GoToPiece(piece);
                 }
-            });
+            },
+            key => FocusCardCommand.Execute(Board.Card(key)));
 
         KanbanViewModel? shown = _allProjectsView;
         long built = watch.ElapsedMilliseconds;
@@ -160,6 +151,7 @@ public sealed partial class ShellViewModel
             {
                 ColourHex = colour,
                 WaitingCount = overview.Waits.Count,
+                Objectives = new Theseus.Model.Kanban.ObjectiveTally(read.Reading.File!, overview.Waits),
                 PutAway = putAway,
             };
         })];

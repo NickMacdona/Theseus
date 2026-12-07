@@ -92,6 +92,49 @@ public class KanbanViewLayoutTests
     }
 
     [Test]
+    public void TheLastColumnsHeader_CanBeClicked_WhenTheColumnsAreWiderThanTheWindowAndTheBodyIsScrolledToTheEnd()
+    {
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut(width: 700);
+        ScrollViewer body = (ScrollViewer)view.FindName("Body");
+
+        body.ScrollToHorizontalOffset(body.ScrollableWidth);
+        Lay(view);
+
+        Button done = Descendants<Button>(view).Single(button => button.Name == "CollapsedIcon"
+            && button.DataContext is KanbanColumnViewModel { Column: KanbanColumn.Done });
+        Point centre = done.TranslatePoint(new Point(done.ActualWidth / 2, done.ActualHeight / 2), view);
+        HitTestResult? hit = VisualTreeHelper.HitTest(view, centre);
+
+        Assert.That(centre.X, Is.LessThan(view.Width), "Done's header is inside the window");
+        Assert.That(hit?.VisualHit is DependencyObject reached && IsWithin(reached, done), Is.True,
+            "a click on Done's header reaches its button");
+        Assert.That(kanban.Columns.Single(column => column.Column == KanbanColumn.Done).IsCollapsed, Is.True);
+    }
+
+    [Test]
+    public void ACollapsedColumnsStrip_ShowsItsNameAndCount()
+    {
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
+        KanbanColumnViewModel done = kanban.Columns.Single(column => column.Column == KanbanColumn.Done);
+        Button strip = Descendants<Button>(view).Single(button => button.Name == "CollapsedIcon" && button.DataContext == done);
+
+        Assert.That(Descendants<TextBlock>(strip).Select(text => text.Text), Is.SupersetOf(new[] { "Done", done.CountText }));
+    }
+
+    private static bool IsWithin(DependencyObject element, DependencyObject ancestor)
+    {
+        for (DependencyObject? each = element; each is not null; each = VisualTreeHelper.GetParent(each))
+        {
+            if (ReferenceEquals(each, ancestor))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    [Test]
     public void ARedraw_KeepsWhereTheBodyWasScrolled()
     {
         (KanbanView? view, KanbanViewModel _) = LaidOut(width: 700);

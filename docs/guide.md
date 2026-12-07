@@ -192,7 +192,7 @@ current phase, how many objectives are met, one sentence saying where the projec
 on you, being checked, stuck and still to do. Its badge counts what waits on you.
 
 Double-click the project card, or press **Enter** on it, to open the **project view**: the project's own page, with
-every piece of work and every stage. **Ctrl+B** switches between the board and the project view.
+every piece of work and every stage. **Ctrl+B** goes back to the board, and **Ctrl+0** opens All projects.
 
 The status bar along the bottom says what just happened, and shows the locks in use, headless runs, how busy the
 machine is, your Claude plan usage, and the version of Theseus. When something you asked for did not happen, the status
@@ -274,11 +274,14 @@ status show as small drop-downs. [Cards](cards.md) explains every line.
 
 ## Open a project and see where it stands
 
-Open the project view with **Ctrl+B**, or by double-clicking a project card. Along the top are tabs: **All projects**,
-then one per project. A tab with an amber dot has something waiting on you.
+Open **All projects** with its toolbar button or **Ctrl+0**, and a project by double-clicking its card on the board or
+its name on All projects. Over a project's view are tabs, one per project, to move between them. A tab with an amber dot
+has something waiting on you.
 
 **All projects** is a grid, a row per project and a column per stage, so you can see at a glance where every piece of
-work is across everything you run.
+work is across everything you run. Each row says how its objectives stand, done, under way and next, and which are
+under way. Each card names the session doing its stage, with **Focus** to bring its tab forward, and its chevron opens
+it to show its objective, its stages and who it waits on.
 
 **A project's tab** reads from the top down:
 

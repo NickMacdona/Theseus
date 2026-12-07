@@ -11,18 +11,32 @@ namespace Theseus.App.ViewModels;
 /// </summary>
 public sealed class KanbanCardViewModel : ObservableObject
 {
+    private readonly Action<string>? _focusCard;
+    private readonly Action<KanbanCardViewModel>? _sizeChanged;
     private bool _isRealised;
     private bool _isShown = true;
+    private KanbanCardSize _size;
     private int _drawnVersion;
 
     internal KanbanCardViewModel(PieceNodeViewModel box, KanbanColumn column, string projectTitle, KanbanCardLinks links,
-        Action open)
+        Action open, Action<string>? focusCard = null, KanbanCardSize size = KanbanCardSize.Expanded,
+        Action<KanbanCardViewModel>? sizeChanged = null)
     {
         Box = box;
         Column = column;
         ProjectTitle = projectTitle;
         Links = links;
+        _focusCard = focusCard;
+        _size = size;
+        _sizeChanged = sizeChanged;
         OpenCommand = new Command(_ => open());
+        FocusCommand = new Command(_ => Focus(), _ => HasFocus);
+        NextSizeCommand = new Command(_ => Size = Size switch
+        {
+            KanbanCardSize.Collapsed => KanbanCardSize.Expanded,
+            KanbanCardSize.Expanded => KanbanCardSize.AllDetails,
+            _ => KanbanCardSize.Collapsed,
+        });
         _drawnVersion = box.Version;
     }
 
@@ -113,6 +127,102 @@ public sealed class KanbanCardViewModel : ObservableObject
     /// <summary>Its right-click menu: every action of the open box, in the same order (AC 19).</summary>
     public IReadOnlyList<MenuEntryViewModel> MenuEntries => MenuAccessKeys.For(Box.Actions);
 
+    /// <summary>The card whose session is doing its current stage, its checks' card in Verify and Review; null when none is.</summary>
+    public PieceCard? SessionCard => Box.Piece.StageSession(Column is KanbanColumn.Verify or KanbanColumn.Review);
+
+    /// <summary>"⧉ its session's card", "No session running", or empty for a card in Done.</summary>
+    public string SessionText => Column == KanbanColumn.Done
+        ? string.Empty
+        : SessionCard is { } card ? $"⧉ {card.Title}" : "No session running";
+
+    /// <summary>Whether its session line shows.</summary>
+    public bool HasSessionText => SessionText.Length > 0;
+
+    /// <summary>Whether a session is doing its stage now: its session line is then strong, and Focus shows.</summary>
+    public bool HasSession => SessionCard is not null;
+
+    /// <summary>Whether Focus can bring that session's tab forward.</summary>
+    public bool HasFocus => _focusCard is not null && SessionCard is not null;
+
+    /// <summary>Brings forward the tab of the session doing its stage.</summary>
+    public ICommand FocusCommand { get; }
+
+    /// <summary>What Focus does.</summary>
+    public string FocusToolTip => SessionCard is { } card ? $"Bring {card.Title}'s terminal forward" : "No session is running for it";
+
+    /// <summary>Whether its own button shows: the box's primary action, unless Focus already does what it does.</summary>
+    public bool ShowsPrimaryAction => Box.HasPrimaryAction
+        && !(HasFocus && PrimaryAction?.Label.StartsWith("⧉ Focus", StringComparison.Ordinal) == true);
+
+    /// <summary>How much of it shows: its title line, its face, or its face with its details. Remembered per project.</summary>
+    public KanbanCardSize Size
+    {
+        get => _size;
+        set
+        {
+            if (Take(value))
+            {
+                _sizeChanged?.Invoke(this);
+            }
+        }
+    }
+
+    /// <summary>Whether it shows its title line only; set, it collapses.</summary>
+    public bool IsCollapsed
+    {
+        get => _size == KanbanCardSize.Collapsed;
+        set => Choose(KanbanCardSize.Collapsed, value);
+    }
+
+    /// <summary>Whether it shows its face without its details; set, it expands.</summary>
+    public bool IsExpanded
+    {
+        get => _size == KanbanCardSize.Expanded;
+        set => Choose(KanbanCardSize.Expanded, value);
+    }
+
+    /// <summary>Whether it shows its face and its details; set, it shows them.</summary>
+    public bool IsAllDetails
+    {
+        get => _size == KanbanCardSize.AllDetails;
+        set => Choose(KanbanCardSize.AllDetails, value);
+    }
+
+    /// <summary>Whether its face shows: not collapsed.</summary>
+    public bool ShowsFace => _size != KanbanCardSize.Collapsed;
+
+    /// <summary>Whether its details show.</summary>
+    public bool ShowsDetails => _size == KanbanCardSize.AllDetails;
+
+    /// <summary>Space on the card: Collapsed, then Expanded, then All details, then Collapsed again.</summary>
+    public ICommand NextSizeCommand { get; }
+
+    /// <summary>The switch's Collapsed button, said.</summary>
+    public string CollapseToolTip => $"Collapsed: {Title}'s title line only";
+
+    /// <summary>The switch's Expanded button, said.</summary>
+    public string ExpandToolTip => $"Expanded: {Title}'s card, without its details";
+
+    /// <summary>The switch's All details button, said.</summary>
+    public string AllDetailsToolTip => $"All details: {Title}'s card with its objective, stages, what it is doing and who it waits on";
+
+    /// <summary>"Objective 4.20 Title", or that no project file lists it.</summary>
+    public string ObjectiveText => Box.Piece.ObjectiveNumber is { } number
+        ? $"Objective {number} {Box.Piece.ObjectiveTitle}"
+        : "No objective: no project file lists it";
+
+    /// <summary>Its stages, each with its state's mark, in pipeline order.</summary>
+    public IReadOnlyList<string> StageLabels => [.. Box.Stages.Select(stage => stage.Label)];
+
+    /// <summary>"Now: running the full suite", what its session last said it is doing; empty when it has said nothing.</summary>
+    public string NowText => Box.Piece.NowAt is { Doing.Length: > 0 } now ? $"Now: {now.Doing}" : string.Empty;
+
+    /// <summary>Whether its now line shows.</summary>
+    public bool HasNow => NowText.Length > 0;
+
+    /// <summary>"Waits on: …", who acts next.</summary>
+    public string WaitsText => $"Waits on: {Box.WhoActs}";
+
     /// <summary>Opens its project's tab with the piece selected (AC 3).</summary>
     public ICommand OpenCommand { get; }
 
@@ -136,6 +246,44 @@ public sealed class KanbanCardViewModel : ObservableObject
         if (changed)
         {
             Raise(string.Empty);
+        }
+    }
+
+    /// <summary>Takes a size without reporting it, for a change made to every card at once; true when it changed.</summary>
+    internal bool Take(KanbanCardSize size)
+    {
+        if (!Set(ref _size, size, nameof(Size)))
+        {
+            return false;
+        }
+
+        Raise(nameof(IsCollapsed));
+        Raise(nameof(IsExpanded));
+        Raise(nameof(IsAllDetails));
+        Raise(nameof(ShowsFace));
+        Raise(nameof(ShowsDetails));
+        return true;
+    }
+
+    private void Choose(KanbanCardSize size, bool chosen)
+    {
+        if (chosen)
+        {
+            Size = size;
+        }
+        else
+        {
+            Raise(nameof(IsCollapsed));
+            Raise(nameof(IsExpanded));
+            Raise(nameof(IsAllDetails));
+        }
+    }
+
+    private void Focus()
+    {
+        if (_focusCard is not null && SessionCard is { } card)
+        {
+            _focusCard(card.Key);
         }
     }
 }

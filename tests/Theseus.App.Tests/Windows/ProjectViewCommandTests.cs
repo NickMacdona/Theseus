@@ -3,44 +3,66 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using Theseus.App;
+using Theseus.App.ViewModels;
 
 namespace Theseus.Tests.Windows;
 
 /// <summary>
-/// The one Board / Projects toggle and the toolbar that acts on what is shown (project-view-as-tabs AC 5 to 7; Nigel,
-/// 2026-11-26: "the start, stop and archive toolbar buttons are not applicable ... we should have a single toolbar button
-/// that changes depending on context"). The toolbar's toggle, View's item and Ctrl+B are one command, and its words come
-/// from the shell. The board shows the card commands, and a project shows the project's own.
+/// The toolbar's view buttons and the commands that act on what is shown. The board offers All projects, All projects
+/// offers Board, and a project offers both; Board and All projects are also in View, with Ctrl+B and Ctrl+0. The board
+/// shows the card commands, and a project shows the project's own.
 /// </summary>
 [TestFixture]
 [NonParallelizable]
 public class ProjectViewCommandTests
 {
     [Test]
-    public void TheToolbarsToggle_RunsTheToggleCommand_AndTakesItsWordsFromTheShell() =>
+    public void OnTheBoard_TheToolbarOffersAllProjects_NotBoard() =>
         MainWindowFixture.Run((window, shell) =>
         {
-            Button toggle = (Button)window.FindName("ToggleViewButton");
+            Assert.That(Shown(window), Does.Contain("All projects").And.No.Contain("Board"));
 
-            toggle.Command.Execute(null);
+            ((Button)window.FindName("AllProjectsButton")).Command.Execute(null);
 
-            Assert.Multiple(() =>
-            {
-                Assert.That(shell.ToggleViewCommand.Runs, Has.Count.EqualTo(1));
-                Assert.That(AutomationProperties.GetName(toggle), Is.EqualTo("Projects"));
-                Assert.That(toggle.Tag, Is.EqualTo(shell.ToggleViewToolTip));
-            });
+            Assert.That(shell.OpenAllProjectsCommand.Runs, Has.Count.EqualTo(1));
         });
 
     [Test]
-    public void ViewsToggleItem_RunsTheSameCommand_WithCtrlB() =>
+    public void OnAllProjects_TheToolbarOffersBoard_NotAllProjects() =>
         MainWindowFixture.Run((window, shell) =>
         {
-            MenuItem item = (MenuItem)window.FindName("ProjectViewMenu");
+            shell.ShowAllProjects(KanbanViewModel.Build([], new Theseus.Tests.ViewModels.MemorySettingsStore(), _ => null, _ => { }, (_, _) => { }), []);
+            window.UpdateLayout();
 
-            item.Command.Execute(null);
+            Assert.That(Shown(window), Does.Contain("Board").And.No.Contain("All projects"));
 
-            Assert.That((item.Header, item.InputGestureText, shell.ToggleViewCommand.Runs.Count), Is.EqualTo(("Project v_iew", "Ctrl+B", 1)));
+            ((Button)window.FindName("BoardButton")).Command.Execute(null);
+
+            Assert.That(shell.CloseProjectCommand.Runs, Has.Count.EqualTo(1));
+        });
+
+    [Test]
+    public void InAProject_TheToolbarOffersBoardAndAllProjects() =>
+        MainWindowFixture.Run((window, shell) =>
+        {
+            shell.ShowProjectView();
+            window.UpdateLayout();
+
+            Assert.That(Shown(window), Is.SupersetOf(new[] { "Board", "All projects" }));
+        });
+
+    [Test]
+    public void ViewsBoardAndAllProjectsItems_RunTheSameCommands_WithCtrlBAndCtrl0() =>
+        MainWindowFixture.Run((window, shell) =>
+        {
+            MenuItem board = (MenuItem)window.FindName("BoardMenu");
+            MenuItem all = (MenuItem)window.FindName("AllProjectsMenu");
+
+            board.Command.Execute(null);
+            all.Command.Execute(null);
+
+            Assert.That((board.InputGestureText, all.InputGestureText), Is.EqualTo(("Ctrl+B", "Ctrl+0")));
+            Assert.That((shell.CloseProjectCommand.Runs.Count, shell.OpenAllProjectsCommand.Runs.Count), Is.EqualTo((1, 1)));
         });
 
     [Test]

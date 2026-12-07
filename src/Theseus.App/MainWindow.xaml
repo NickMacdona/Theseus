@@ -44,7 +44,7 @@
     <Window.InputBindings>
         <KeyBinding Gesture="Ctrl+N" Command="{Binding NewInContextCommand}" />
         <!-- The one Board / Projects toggle, and All projects before the projects' Ctrl+1 to Ctrl+9 (project-view-as-tabs AC 3, 5). -->
-        <KeyBinding Gesture="Ctrl+B" Command="{Binding ToggleViewCommand}" />
+        <KeyBinding Gesture="Ctrl+B" Command="{Binding CloseProjectCommand}" />
         <KeyBinding Gesture="Ctrl+D0" Command="{Binding OpenAllProjectsCommand}" />
         <!-- Ctrl+J, not Ctrl+D, which is Delete's standard key (W27, B6). -->
         <KeyBinding Gesture="Ctrl+J" Command="{Binding Time.OpenCommand}" />
@@ -1804,17 +1804,12 @@
                           IsEnabled="{Binding HasOpenProjectChoices}"
                           Tag="Fill the main area with a project: where it is, and its pieces of work as they run down the page."
                           controls:OffReason.Text="No project can be opened. Projects are read from the projects folder set in Tools › Options." />
-                <!--
-                    The toolbar's one toggle (project-view-as-tabs AC 5), as two items so the menu keeps its shape and keys (W26):
-                    Project view on the board, I from "view" since every letter of Projects is taken in View; Back to the board in
-                    the view, keeping its E. Each is greyed where it does not apply.
-                -->
-                <MenuItem x:Name="ProjectViewMenu" Header="Project v_iew" Command="{Binding ToggleViewCommand}" InputGestureText="Ctrl+B"
-                          IsEnabled="{Binding IsBoardShown}" Style="{StaticResource ExplainsWhenOff}"
-                          Tag="Open the project view where you left it: All projects, or the project you last opened."
-                          controls:OffReason.Text="The project view is open." />
-                <MenuItem Header="Back to th_e board" Command="{Binding CloseProjectCommand}" Style="{StaticResource ExplainsWhenOff}"
-                          Tag="Close the project view and show the board again (Ctrl+B)." controls:OffReason.Text="No project is open." />
+                <!-- I from "view", every letter of All projects being taken in View; Back to the board keeps its E. -->
+                <MenuItem x:Name="AllProjectsMenu" Header="All projects v_iew" Command="{Binding OpenAllProjectsCommand}" InputGestureText="Ctrl+0"
+                          Style="{StaticResource ExplainsWhenOff}" Tag="Show every project's pieces of work by stage."
+                          controls:OffReason.Text="{Binding OpenAllProjectsCommand.WhyNot}" />
+                <MenuItem x:Name="BoardMenu" Header="Back to th_e board" Command="{Binding CloseProjectCommand}" InputGestureText="Ctrl+B"
+                          Style="{StaticResource ExplainsWhenOff}" Tag="Show the main board." controls:OffReason.Text="The board is open." />
                 <MenuItem Header="Bac_k" InputGestureText="Alt+Left" Command="{Binding GoBackCommand}" Style="{StaticResource ExplainsWhenOff}"
                           Tag="Back to the place you were before." controls:OffReason.Text="Nowhere to go back to." />
                 <MenuItem Header="_Forward" InputGestureText="Alt+Right" Command="{Binding GoForwardCommand}" Style="{StaticResource ExplainsWhenOff}"
@@ -1826,10 +1821,25 @@
                               Command="{Binding KanbanShowsClosedCommand}" Style="{StaticResource ExplainsWhenOff}"
                               Tag="Give closed and archived projects rows of their own, after the open ones."
                               controls:OffReason.Text="All projects is not open." />
-                    <MenuItem Header="_Fold all rows" Command="{Binding KanbanFoldAllCommand}" Style="{StaticResource ExplainsWhenOff}"
+                    <MenuItem Header="_Fold all rows" Command="{Binding AllProjectsView.FoldAllCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
                               Tag="Fold every project's row down to its counts." controls:OffReason.Text="All projects is not open." />
-                    <MenuItem Header="_Unfold all rows" Command="{Binding KanbanUnfoldAllCommand}" Style="{StaticResource ExplainsWhenOff}"
+                    <MenuItem Header="_Unfold all rows" Command="{Binding AllProjectsView.UnfoldAllCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
                               Tag="Open every folded row again." controls:OffReason.Text="All projects is not open." />
+                    <MenuItem Header="_Reset columns" Command="{Binding AllProjectsView.ResetColumnsCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
+                              Tag="Collapse every card to its title line." controls:OffReason.Text="All projects is not open." />
+                    <Separator />
+                    <MenuItem Header="Collapse _all cards" Command="{Binding AllProjectsView.CollapseAllCardsCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
+                              Tag="Expand every card, without its details." controls:OffReason.Text="All projects is not open." />
+                    <MenuItem Header="_Expand all cards" Command="{Binding AllProjectsView.ExpandAllCardsCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
+                              Tag="Show every card with its objective, stages, what it is doing and who it waits on." controls:OffReason.Text="All projects is not open." />
+                    <MenuItem Header="Show all _details" Command="{Binding AllProjectsView.ShowAllDetailsCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
+                              Tag="Open every column at its default width, with Done collapsed again." controls:OffReason.Text="All projects is not open." />
                 </MenuItem>
                 <MenuItem Header="Fold cards with _no session" Command="{Binding CollapseInactiveCommand}" Style="{StaticResource BoardOnlyItem}"
                           Tag="Fold every card with no session down to its title."
@@ -2011,16 +2021,22 @@
                     </Button>
                     <Button Style="{StaticResource ExplainsWhenOffTool}" Content="&#xE8F4;" AutomationProperties.Name="New project"
                             Command="{Binding NewProjectCommand}" Tag="New project" />
-                    <!--
-                        One toggle between the board and the project view, its words and glyph following where you are
-                        (project-view-as-tabs AC 5).
-                    -->
-                    <Button x:Name="ToggleViewButton" Style="{StaticResource LabelledTool}" Command="{Binding ToggleViewCommand}"
-                            Tag="{Binding ToggleViewToolTip}" AutomationProperties.Name="{Binding ToggleViewText}" AutomationProperties.AcceleratorKey="Ctrl+B"
-                            controls:OffReason.Text="{Binding ToggleViewCommand.WhyNot}">
+                    <!-- The other top-level views, never the one shown: All projects on the board, Board on All projects, both on a project. -->
+                    <Button x:Name="BoardButton" Style="{StaticResource LabelledTool}" Command="{Binding CloseProjectCommand}"
+                            Tag="Show the main board (Ctrl+B)" AutomationProperties.Name="Board" AutomationProperties.AcceleratorKey="Ctrl+B"
+                            Visibility="{Binding IsProjectViewShown, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Orientation="Horizontal">
-                            <controls:GlyphText Text="{Binding ToggleViewGlyph}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding ToggleViewText}" Style="{StaticResource ToolLabel}" />
+                            <controls:GlyphText Text="&#xE80F;" VerticalAlignment="Center" />
+                            <TextBlock Text="Board" Style="{StaticResource ToolLabel}" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="AllProjectsButton" Style="{StaticResource LabelledTool}" Command="{Binding OpenAllProjectsCommand}"
+                            Tag="Show every project's pieces of work by stage (Ctrl+0)" AutomationProperties.Name="All projects"
+                            AutomationProperties.AcceleratorKey="Ctrl+0" controls:OffReason.Text="{Binding OpenAllProjectsCommand.WhyNot}"
+                            Visibility="{Binding IsAllProjectsOpen, Converter={StaticResource NotBoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:GlyphText Text="&#xF0E2;" VerticalAlignment="Center" />
+                            <TextBlock Text="All projects" Style="{StaticResource ToolLabel}" />
                         </StackPanel>
                     </Button>
 
@@ -3917,8 +3933,9 @@
                     </Canvas>
                 </Grid>
                 <DockPanel Visibility="{Binding IsProjectViewShown, Converter={StaticResource BoolToVisibility}}">
-                    <!-- The tab strip, outside any one project, so All projects has it too (project-view-as-tabs AC 1, 3). -->
-                    <views:ProjectTabStrip x:Name="ProjectTabStrip" DockPanel.Dock="Top" Margin="4,0,4,0" />
+                    <!-- The tab strip moves between projects, so it shows on a project's view only. -->
+                    <views:ProjectTabStrip x:Name="ProjectTabStrip" DockPanel.Dock="Top" Margin="4,0,4,0"
+                                           Visibility="{Binding IsProjectOpen, Converter={StaticResource BoolToVisibility}}" />
                     <Grid>
                         <views:ProjectView x:Name="ProjectPane" Margin="4,0,4,0" DataContext="{Binding ProjectView}"
                                            Visibility="{Binding DataContext.IsProjectOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
