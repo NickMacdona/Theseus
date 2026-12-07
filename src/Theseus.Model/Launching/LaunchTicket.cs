@@ -1,6 +1,4 @@
-using Theseus.Model.Launching;
-
-namespace Theseus.Model.Messaging;
+namespace Theseus.Model.Launching;
 
 /// <summary>
 /// A single-use, expiring claim on a launch specification. The ticket is the only thing that travels

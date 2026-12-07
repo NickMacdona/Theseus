@@ -1,4 +1,4 @@
-namespace Theseus.Model.Running;
+namespace Theseus.Model.Launching;
 
 /// <summary>Why a run was not started or queued.</summary>
 public enum RefusalReason

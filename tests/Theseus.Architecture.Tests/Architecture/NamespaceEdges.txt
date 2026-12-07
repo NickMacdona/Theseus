@@ -23,8 +23,6 @@ Kanban -> Settings
 Launching -> Abstractions
 Launching -> Diagnostics
 Launching -> Domain
-Launching -> Messaging
-Launching -> Running
 Launching -> Sessions
 Launching -> Terminal
 Launching -> Trust
