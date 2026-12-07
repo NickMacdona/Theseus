@@ -17,7 +17,8 @@
          belong to the window's thread. -->
     <StackPanel Margin="24">
         <StackPanel Orientation="Horizontal">
-            <Image Style="{x:Null}" Source="pack://application:,,,/Theseus;component/Assets/theseus.ico" Width="48" Height="48" Margin="0,0,16,0"
+            <Image Style="{x:Null}" Source="pack://application:,,,/Theseus;component/Assets/theseus.png" Width="48" Height="48" Margin="0,0,16,0"
+                   RenderOptions.BitmapScalingMode="HighQuality"
                    VerticalAlignment="Center" AutomationProperties.Name="Theseus icon" />
             <TextBlock Style="{x:Null}" Text="Theseus" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center"
                        Foreground="{x:Static SystemColors.WindowTextBrush}" />

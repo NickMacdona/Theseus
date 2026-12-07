@@ -35,7 +35,8 @@
 
         <StackPanel Margin="24,24,24,16">
             <StackPanel Orientation="Horizontal">
-                <Image x:Name="AppIcon" Source="pack://application:,,,/Theseus;component/Assets/theseus.ico" Width="48" Height="48"
+                <Image x:Name="AppIcon" Source="pack://application:,,,/Theseus;component/Assets/theseus.png" Width="48" Height="48"
+                       RenderOptions.BitmapScalingMode="HighQuality"
                        Margin="0,0,16,0" VerticalAlignment="Center" AutomationProperties.Name="Theseus icon" />
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Theseus" Style="{DynamicResource SubtitleText}" />
