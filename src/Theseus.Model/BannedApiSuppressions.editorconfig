@@ -79,7 +79,7 @@ dotnet_diagnostic.RS0030.severity = none
 [Links/HoldoutFolderFile.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[Links/HoldoutGuardProof.cs]
+[Guards/HoldoutGuardProof.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 [Links/HoldoutLocation.cs]

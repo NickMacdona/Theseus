@@ -32,7 +32,6 @@ Links -> Abstractions
 Links -> Diagnostics
 Links -> Domain
 Links -> Board
-Links -> Guards
 Links -> Persistence
 Links -> Projects
 Links -> Stopping
