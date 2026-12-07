@@ -1,6 +1,7 @@
+using Theseus.Model.Attention;
 using Theseus.Model.Running;
 
-namespace Theseus.Model.Attention;
+namespace Theseus.Model.Reporting.Time;
 
 /// <summary>
 /// Machine time with the ledger's headless runs merged in, overlaps removed (7.3). The sampler saw 5.9 h of the ledger's

@@ -1,6 +1,6 @@
-using Theseus.Model.Running;
+using Theseus.Model.Budgets;
 
-namespace Theseus.Model.Budgets;
+namespace Theseus.Model.Running;
 
 /// <summary>
 /// Decides whether a headless run may start, from what the ledger says its card and project have spent today, and

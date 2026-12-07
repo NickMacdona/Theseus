@@ -1,4 +1,5 @@
 using Theseus.Model.Attention;
+using Theseus.Model.Reporting.Time;
 using Theseus.Model.Running;
 
 namespace Theseus.Tests.Attention;

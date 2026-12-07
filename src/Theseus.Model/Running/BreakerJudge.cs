@@ -1,7 +1,7 @@
+using Theseus.Model.Breakers;
 using Theseus.Model.Domain;
-using Theseus.Model.Running;
 
-namespace Theseus.Model.Breakers;
+namespace Theseus.Model.Running;
 
 /// <summary>
 /// Reads a card's runs since its last reset and says whether a breaker trips. Only the owner's Reset clears a trip, and

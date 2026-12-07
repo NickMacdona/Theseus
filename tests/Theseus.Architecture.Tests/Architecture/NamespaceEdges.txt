@@ -7,10 +7,7 @@ Abstractions -> Domain
 Attention -> Domain
 Attention -> Locks
 Attention -> Persistence
-Attention -> Running
 Attention -> Sessions
-Breakers -> Running
-Budgets -> Running
 CiStatus -> Diagnostics
 Duties -> Abstractions
 Duties -> Domain
