@@ -1,6 +1,6 @@
-using System.Text.RegularExpressions;
 using Theseus.Model.Proposals;
 using Theseus.Model.Settings;
+using Theseus.Model.Worktrees;
 
 namespace Theseus.Model.Projects;
 
@@ -11,7 +11,7 @@ namespace Theseus.Model.Projects;
 /// grant is kept in Theseus's settings, pinned to the primary branch he granted it for, never read from project.md, which
 /// sessions write.
 /// </summary>
-public static partial class ProjectBranchRules
+public static class ProjectBranchRules
 {
     /// <summary>What a card's mark says.</summary>
     public const string Mark = "project branch rules";
@@ -23,24 +23,11 @@ public static partial class ProjectBranchRules
     /// <summary>What is added before rules that follow an opening, so an edited no-branch line does not contradict them.</summary>
     public const string Replaces = "The project branch rules below replace any earlier line saying you may not branch or push.";
 
-    private static readonly string[] Trunks = ["main", "master", "trunk", "develop", "HEAD"];
-
     /// <summary>
     /// Whether a primary branch can carry a grant: a plain branch name that is not a trunk. A file with none, <c>none</c>,
     /// a placeholder, a trunk, or anything git would not take as a branch name grants nothing (review, finding 2).
     /// </summary>
-    public static bool HasPrimary(string? primary)
-    {
-        string name = primary?.Trim() ?? string.Empty;
-
-        return name.Length > 0
-               && !string.Equals(name, "none", StringComparison.OrdinalIgnoreCase)
-               && !Trunks.Contains(name, StringComparer.OrdinalIgnoreCase)
-               && BranchName().IsMatch(name)
-               && !name.Contains("..", StringComparison.Ordinal)
-               && !name.Contains("//", StringComparison.Ordinal)
-               && !name.EndsWith(".lock", StringComparison.OrdinalIgnoreCase);
-    }
+    public static bool HasPrimary(string? primary) => RowRepos.MakesWorktrees(primary);
 
     /// <summary>
     /// The primary branch a card may work from, or null: only while the owner's grant for its project is in the settings
@@ -163,7 +150,4 @@ public static partial class ProjectBranchRules
 
         return (withRules, sent);
     }
-
-    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._/-]*[A-Za-z0-9_]$")]
-    private static partial Regex BranchName();
 }

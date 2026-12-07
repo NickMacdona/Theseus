@@ -126,4 +126,3 @@ Waits -> Diagnostics
 Waits -> Persistence
 Worktrees -> Diagnostics
 Worktrees -> Domain
-Worktrees -> Projects
