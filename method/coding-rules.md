@@ -33,6 +33,38 @@ code-behind, a source generator's half) are not a split.
 // Right: ShellViewModel holds a ProjectsPanel and a LocksPanel, each its own small class
 ```
 
+## Dependencies run one way, and never in a circle
+
+Why: when two namespaces use each other, neither can be understood, tested or changed alone, and the cycle only grows.
+
+- No cycle between namespaces (or packages, or modules): if A uses B, nothing in B uses A, directly or through others.
+- Layers depend inward only: the domain knows nothing of storage, the user interface or the outside world; those
+  depend on it, through interfaces the domain defines.
+- The repo's build checks both, with architecture tests that fail on a cycle or an upward reference. A new exception
+  is a decision in the repo's `AGENTS.md`, never a quiet entry in an allow-list.
+
+```csharp
+// Wrong: Orders uses Billing.Invoice, and Billing uses Orders.Order
+// Right: Billing defines what it needs (IBillable); Orders implements it, and Billing never names Orders
+```
+
+## Code reads at a glance
+
+Why: code is read far more often than it is written, and a reader who must hold a long method in their head misreads it.
+
+- A method does one thing and fits on a screen; nesting goes no deeper than two or three levels, using early returns
+  rather than an arrow of `if`s.
+- No magic numbers or strings: a named constant or a type says what the value means.
+- No dead code, unused parameters or commented-out code: source control keeps what was removed.
+
+```csharp
+// Wrong
+if (order != null) { if (order.Lines.Count > 0) { if (order.Total > 250) { ... } } }
+// Right
+if (order is null || order.Lines.Count == 0) { return; }
+if (order.Total > FreeDeliveryThreshold) { ... }
+```
+
 ## Behaviour lives with its state
 
 Why: a type switch, or a service that takes the object as its first argument, drops each case's behaviour from the

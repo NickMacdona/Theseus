@@ -16,6 +16,8 @@ public class CodingRulesTests
 
     [TestCase("Naming and structure")]
     [TestCase("never a partial split")]
+    [TestCase("never in a circle")]
+    [TestCase("reads at a glance")]
     [TestCase("Behaviour lives with its state")]
     [TestCase("One type per file")]
     [TestCase("Explicit types")]
