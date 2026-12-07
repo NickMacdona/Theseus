@@ -13,7 +13,6 @@ Duties -> Abstractions
 Duties -> Domain
 Duties -> Persistence
 Duties -> Settings
-Guards -> Links
 Instructions -> Diagnostics
 Kanban -> Projects
 Kanban -> Settings
@@ -28,7 +27,6 @@ Links -> Diagnostics
 Links -> Domain
 Links -> Board
 Links -> Persistence
-Links -> Projects
 Links -> Stopping
 Locks -> Abstractions
 Locks -> Diagnostics
@@ -66,10 +64,8 @@ Proposals -> Diagnostics
 Proposals -> Domain
 Proposals -> Links
 Proposals -> Persistence
-Proposals -> Projects
 Questions -> Diagnostics
 Questions -> Persistence
-Questions -> Projects
 Questions -> Stopping
 Reporting -> Attention
 Reporting -> Domain
@@ -128,7 +124,6 @@ Usage -> Abstractions
 Usage -> Diagnostics
 Waits -> Diagnostics
 Waits -> Persistence
-Waits -> Projects
 Worktrees -> Diagnostics
 Worktrees -> Domain
 Worktrees -> Projects

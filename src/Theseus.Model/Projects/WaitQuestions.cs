@@ -1,7 +1,7 @@
 using System.Globalization;
-using Theseus.Model.Projects;
+using Theseus.Model.Waits;
 
-namespace Theseus.Model.Waits;
+namespace Theseus.Model.Projects;
 
 /// <summary>
 /// Every kind of wait as a question with its answers: what is asked, why it matters,

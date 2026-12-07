@@ -902,7 +902,7 @@ public sealed partial class ShellViewModel
 
         try
         {
-            AddFirstRow(home, project, card, Theseus.Model.Proposals.ProposalRow.ReadOnlyRepos, null);
+            AddFirstRow(home, project, card, Theseus.Model.Projects.ProposalRow.ReadOnlyRepos, null);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ProjectEditRefusedException)
         {
@@ -1100,10 +1100,10 @@ public sealed partial class ShellViewModel
             return null;
         }
 
-        if (Theseus.Model.Proposals.ProposalRow.For(file, proposal.Request, card.Key) is not { } placed)
+        if (Theseus.Model.Projects.ProposalRow.For(file, proposal.Request, card.Key) is not { } placed)
         {
             return $"Created {card.Title}, not in {project}: "
-                   + (Theseus.Model.Proposals.ProposalRow.WhyNot(file, proposal.Request) ?? "it has no records folder name; add it with Add to project….");
+                   + (Theseus.Model.Projects.ProposalRow.WhyNot(file, proposal.Request) ?? "it has no records folder name; add it with Add to project….");
         }
 
         if (!EditProject(project, text => ProjectFileEditor.AddRow(text, placed.Objective, placed.Row),
@@ -1131,7 +1131,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        ProjectWorkstreamRow row = Theseus.Model.Proposals.ProposalRow.ForVerifier(file, slug, verifier.Key);
+        ProjectWorkstreamRow row = Theseus.Model.Projects.ProposalRow.ForVerifier(file, slug, verifier.Key);
         string name = row.Slug;
 
         if (EditProject(project, text => ProjectFileEditor.AddRow(text, objective.Number, row),
@@ -1173,7 +1173,7 @@ public sealed partial class ShellViewModel
         try
         {
             string records = AddFirstRow(home, details.Name, card,
-                string.IsNullOrWhiteSpace(details.RowRepos) ? Theseus.Model.Proposals.ProposalRow.ReadOnlyRepos : details.RowRepos.Trim(), details.RowBranch);
+                string.IsNullOrWhiteSpace(details.RowRepos) ? Theseus.Model.Projects.ProposalRow.ReadOnlyRepos : details.RowRepos.Trim(), details.RowBranch);
             string copied = string.Empty;
 
             if (card.Workstream.StatusDocumentPath is { } handoff && File.Exists(handoff))

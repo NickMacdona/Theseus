@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using Theseus.Model.Domain;
 using Theseus.Model.Projects;
 
 namespace Theseus.App;

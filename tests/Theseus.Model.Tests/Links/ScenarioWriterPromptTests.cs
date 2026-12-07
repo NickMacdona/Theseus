@@ -1,4 +1,4 @@
-using Theseus.Model.Links;
+using Theseus.Model.Projects;
 
 namespace Theseus.Tests.Links;
 

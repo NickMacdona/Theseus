@@ -1,3 +1,5 @@
+using Theseus.Model.Domain;
+
 namespace Theseus.Model.Projects;
 
 /// <summary>

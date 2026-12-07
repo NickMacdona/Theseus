@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Text.Json;
-using Theseus.Model.Links;
 
 namespace Theseus.Model.Guards;
 

@@ -1,6 +1,7 @@
-using Theseus.Model.Projects;
+using Theseus.Model.Domain;
+using Theseus.Model.Proposals;
 
-namespace Theseus.Model.Proposals;
+namespace Theseus.Model.Projects;
 
 /// <summary>
 /// The workstreams row Theseus writes when the owner approves a proposal from a card in a project (1.1e AC 31): under the

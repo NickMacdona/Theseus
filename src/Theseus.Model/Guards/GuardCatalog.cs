@@ -1,5 +1,3 @@
-using Theseus.Model.Links;
-
 namespace Theseus.Model.Guards;
 
 /// <summary>

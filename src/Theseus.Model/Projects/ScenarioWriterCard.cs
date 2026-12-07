@@ -1,6 +1,7 @@
 using Theseus.Model.Domain;
+using Theseus.Model.Links;
 
-namespace Theseus.Model.Links;
+namespace Theseus.Model.Projects;
 
 /// <summary>
 /// The card Write scenarios… creates when a project has no holdout scenarios yet (1.1e AC 6c): a session allowed to write

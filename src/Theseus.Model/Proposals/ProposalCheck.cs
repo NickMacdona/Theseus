@@ -44,7 +44,7 @@ public static partial class ProposalCheck
             return ProposalCheckResult.Refused("done_criteria is required: what the new workstream must produce to be finished.");
         }
 
-        if (request.Slug is { } slug && !Projects.ProjectMembership.IsSlug(slug))
+        if (request.Slug is { } slug && !ProjectMembership.IsSlug(slug))
         {
             return ProposalCheckResult.Refused(
                 $"slug '{slug}' is not a workstream slug: lower-case letters, digits and hyphens, as in the project file's table.");

@@ -2,8 +2,4 @@
 # A new one fails FeatureOrderTests. A reference that has gone must be taken off this list in the same commit, so the
 # list only shrinks.
 Model | Links -> Board
-Model | Links -> Projects
-Model | Proposals -> Projects
-Model | Questions -> Projects
 Model | Settings -> Links
-Model | Waits -> Projects

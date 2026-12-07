@@ -3,6 +3,7 @@ using Theseus.App.ViewModels;
 using Theseus.Model.Domain;
 using Theseus.Model.Launching;
 using Theseus.Model.Links;
+using Theseus.Model.Projects;
 using Theseus.Model.Settings;
 
 namespace Theseus.Tests.Links;

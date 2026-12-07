@@ -1,6 +1,6 @@
-using Theseus.Model.Projects;
+using Theseus.Model.Questions;
 
-namespace Theseus.Model.Questions;
+namespace Theseus.Model.Projects;
 
 /// <summary>
 /// The owner answers a session's question on the board (2.4e, Nigel 2026-11-26: "there is nothing to answer in those

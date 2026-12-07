@@ -100,7 +100,7 @@ public static class PiecesOfWork
                 // A verifier's row (written since 1.1e PR 6) is not a piece of work: it checks one. Its card may be gone (cleared
                 // up and archived), so its row is known by the shape ProposalRow.ForVerifier writes, too: drawn as a piece, it
                 // showed as "Spec · <objective title> · not started".
-                if (card?.Role == WorkstreamRole.Verifier || (card is null && Theseus.Model.Proposals.ProposalRow.IsVerifierRow(row)))
+                if (card?.Role == WorkstreamRole.Verifier || (card is null && ProposalRow.IsVerifierRow(row)))
                 {
                     continue;
                 }

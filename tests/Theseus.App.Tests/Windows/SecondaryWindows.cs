@@ -100,7 +100,7 @@ public static class SecondaryWindows
 
     private static WaitItemViewModel Line(WaitItem item)
     {
-        WaitQuestion question = Theseus.Model.Waits.WaitQuestions.For(item)!;
+        WaitQuestion question = Theseus.Model.Projects.WaitQuestions.For(item)!;
 
         return new WaitItemViewModel(item, question,
             [.. question.Answers.Select(answer => new WaitAnswerViewModel(answer.Label, answer.Then, new Command(_ => { })))]);

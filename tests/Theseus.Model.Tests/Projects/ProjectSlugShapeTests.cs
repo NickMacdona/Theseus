@@ -1,4 +1,4 @@
-using Theseus.Model.Projects;
+using Theseus.Model.Domain;
 
 namespace Theseus.Tests.Projects;
 

@@ -1,5 +1,6 @@
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
+using Theseus.Model.Projects;
 using Theseus.Model.Questions;
 using Theseus.Model.Settings;
 using Theseus.Model.Stopping;

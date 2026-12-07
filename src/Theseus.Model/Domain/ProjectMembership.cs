@@ -2,11 +2,11 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Theseus.Model.Projects;
+namespace Theseus.Model.Domain;
 
 /// <summary>
 /// The shape of a slug, which also names projects and records folders. Which card is in which project is read from the
-/// project files (<see cref="ProjectMembers"/>, 1.1c), not decided here.
+/// project files (<see cref="Projects.ProjectMembers"/>, 1.1c), not decided here.
 /// </summary>
 public static partial class ProjectMembership
 {
