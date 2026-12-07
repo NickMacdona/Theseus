@@ -1,7 +1,13 @@
 # How your work is laid out
 
-Theseus keeps three kinds of thing apart, each in a place of its own. You choose the folders in the setup that opens the first time,
-**Tools > Set up Theseus…**, or in **Tools > Options**; Theseus suggests `Documents\Theseus\projects` and `Documents\Theseus\work` but sets none for you.
+[Help home](index.md)
+
+Theseus keeps three kinds of thing apart, each in a place of its own. You choose the folders in the setup that opens
+the first time (**Tools > Set up Theseus…** opens it again), or in **Tools > Options > Folders**. Theseus suggests
+`Documents\Theseus\projects` and `Documents\Theseus\work` but sets none for you.
+
+This layout is for Theseus. With the plugin only, the commands ask where each thing goes, and
+section 6 of [Getting started](getting-started.md) suggests a layout.
 
 Theseus reads the projects folder. With the worktrees folder and the clones folder both chosen, it also makes each
 workstream's worktrees when its card starts: see [Worktrees made at the start](#worktrees-made-at-the-start).
@@ -91,16 +97,18 @@ archived either way.
 
 ## Starting a project
 
-**File > New project…**, or the toolbar's New project button beside New workstream, asks for a name (lower-case
-letters, digits and hyphens, such as `checkout-redesign`), and optionally a title, the objective and the primary
-branch. The primary branch is suggested as `<user>/<name>`, from your user name, and follows the name until you change
-it. The box **Workstreams may branch off the primary branch, push, and merge back into it without asking** starts
+**File > New project…**, or the toolbar's New project button beside New workstream, asks for a title, and makes the
+project's name from it: lower-case letters, digits and hyphens, such as `checkout-redesign`, which names its folder.
+Change the name if you like. The objective (one paragraph) and the primary branch are optional. The primary branch is
+suggested as `<user>/<name>`, from your user name, and follows the name until you change it. With no projects folder
+chosen yet, New project opens the setup's folder step first. The box **Workstreams may branch off the primary branch, push, and merge back into it without asking** starts
 ticked; left ticked, and with a primary branch of its own (not empty, a trunk or a placeholder), it grants the
 project's branch rules as Project properties does (see [Cards](cards.md#projects)). It makes the project's folder in the projects folder, with a `project.md` filled in from what you gave and an
 empty `work` folder, and its project card appears on the board.
 
 A workstream card's right-click menu has **Add to project…** (a row naming it under one of a project's objectives),
 **Remove from project** (its rows go; its records stay), and **Convert to project…** (a new project with the card as
-its first workstream, and its handoff copied in as the first record). Each changes `project.md` itself, so what you see
+its first workstream, and its handoff copied in as the first record; the window also asks for the repos and branch of
+the card's row, read from its worktrees). Each changes `project.md` itself, so what you see
 is always what the file says, and a session can make the same changes by editing the file. See
 [Cards](cards.md#projects) for the project card and the project view.

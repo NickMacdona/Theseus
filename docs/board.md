@@ -15,14 +15,15 @@ The first time Theseus opens with no projects folder, **Set up Theseus** opens b
 ## Board and projects
 
 The main area shows either the **board**, where every card sits in a grid, or the **project view**. The toolbar's
-**Projects** button, **View > Project view** or **Ctrl+B** opens the project view where you left it; in the project
-view the same button reads **Board**, and it, **View > Back to the board** or **Ctrl+B** goes back.
+**Projects** button, **View > Project view** or **Ctrl+B** opens the project view where you left it: All projects, or
+the project you last opened. In the project view the same button reads **Board**, and it, **View > Back to the board**
+or **Ctrl+B** goes back.
 
 Over the project view is a row of tabs: **All projects** first, then one tab per project. **Ctrl+0** opens All
 projects, **Ctrl+1** to **Ctrl+8** the project tab of that number, **Ctrl+9** the last tab, and **Ctrl+Tab** and
 **Ctrl+Shift+Tab** the next and previous. **Back** and **Forward** at the left of the tabs, **Alt+Left** and
-**Alt+Right**, or the mouse's back and forward buttons, move through the places you have been. See
-[The project view](project-view.md).
+**Alt+Right**, or the mouse's back and forward buttons, move through the places you have been. Right-click a
+project's tab to start, stop, close or archive that project. See [The project view](project-view.md).
 
 The toolbar and the menus act on what is shown. On the board they act on the selected cards. On a project's tab
 they act on that project. On All projects the project commands are off and say to open a project's tab.
@@ -92,7 +93,8 @@ match are dimmed; **Hide the rest** hides them instead. **Enter** or **F3** goes
 the one before, **Ctrl+Enter** opens the match, and **Esc** or **Clear** clears the search. A folded column or row
 says how many of its cards match, so a fold never hides a match.
 
-**Tags ▾** beside the box lists every tag with how many cards have it. Tick tags to show only the cards that have
+The box remembers what you searched for: its drop-down lists your recent searches. **Tags ▾** beside the box lists
+every tag with how many cards have it. Tick tags to show only the cards that have
 them: **Any** shows cards with any of the ticked tags, **All** only cards with every one. Add tags to a card from its
 menu or its Properties; see [Cards](cards.md).
 
@@ -139,18 +141,33 @@ cards back. A closed or archived project is listed under **Archived** as well; s
 
 ## The side panels
 
-Three panels open at the right of the board and the project view.
+Side panels open beside the board and the project view. Drag a panel's inner edge to make it wider or narrower.
 
-| Panel | Opens with | Shows |
-|---|---|---|
-| **Live sessions** | **F7** | Every running session. |
-| **Locks** | **F8** | The machine's shared locks: who holds each, and who waits. See [Locks](locks.md). |
-| **Chains** and **Waiting for you** | **F9** | The chains of linked cards, or everything waiting on you. See [Chains and proposals](chains.md). |
+| Panel | Opens with | Where | Shows |
+|---|---|---|---|
+| **Live sessions** | **F7** | Left | Every running session. |
+| **Locks** | **F8** | Right | The machine's shared locks: who holds each, and who waits. See [Locks](locks.md). |
+| **Chains** and **Waiting for you** | **F9** | Right | The chains of linked cards, or everything waiting on you. See [Chains and proposals](chains.md). |
 
-Locks, Chains and Waiting for you are three views of one panel, chosen by the bar at its top. **F9** opens it on
-Waiting for you when anything waits, otherwise on Chains. **Waiting for you** lists, in one place, the starts that
-were refused and why, the questions sessions have asked you, the proposals and reports waiting for you, and the
-projects with something waiting.
+Locks, Chains and Waiting for you are three views of one panel on the right, chosen by the bar at its top. **F9** opens
+it on Waiting for you when anything waits, otherwise on Chains.
+
+### Waiting for you
+
+**Waiting for you** gathers in one place everything that needs you, in sections that show only when they have
+something in them:
+
+- **Did not start**: the starts that were refused, and why, with, as they apply, **Open project.md** to correct the
+  card's row, **Start again**, **Open card** and **Dismiss**.
+- **Questions**: what sessions have asked you, each with a button for each answer. A question Theseus guessed from the
+  end of a session's turn, because the session did not ask it properly, says so and offers **Not a question**.
+- **Proposed**: new workstreams sessions have proposed, with **Review…**, **Open brief** and **Reject…**.
+- **Needs you**: reports and hand-overs waiting for you, with **Read the report…**, **Not yet**, **Open handoff** and
+  **Mark satisfied…**.
+- **In projects**: each project with something waiting, with **Open**, which opens the project at what waits.
+
+See [Chains and proposals](chains.md) for reports and proposals, and
+[The project view](project-view.md#what-waits-for-you) for a project's own waits.
 
 The toolbar's three panel buttons stay pressed while their panel is open, and each shows a count. The locks count and
 the chains count turn amber with a **⚠** when something needs you: a lock held for more than 90 minutes or a test
@@ -168,8 +185,9 @@ copy button copies all of it.
 | Stops waiting to finish | Sessions were asked to stop before this Theseus opened and are still open | **Close them**, or **Leave them running** |
 | Cards held for their inputs | A start was held back because a card still waits on a document | **Start without their inputs**, or **Skip them** |
 
-While something takes long enough to notice, such as reading the board again, a thin line under the toolbar says
-what Theseus is busy with.
+While a search or a tag filter is on, a line over the board says so (see [Finding cards](#finding-cards)). While
+something takes long enough to notice, such as reading the board again, a thin line under the toolbar says what
+Theseus is busy with.
 
 ## The menus, toolbar and status bar
 
@@ -181,10 +199,10 @@ listed in [Keyboard shortcuts](shortcuts.md).
 |---|---|
 | File | New project, New workstream, Time, Day report, Morning standup, Exit |
 | Edit | Select all, Select live, Invert selection, Unselect all, Find cards, Find next, Find previous, Properties |
-| View | The three panels; Group by; Archive; Show all cards, only projects, only workstreams, or just active cards; Open project; Project view, Back to the board, Back and Forward; All projects layout; folding; Make lanes even; Toolbar and Status bar; Refresh |
-| Workstream | Start and Stop the selected cards, Focus lead session, mark them paused or blocked or clear the marks, Independent check, View spec and Accept spec, Archive and Restore the selected cards |
+| View | The three panels; Group by (columns, rows, and how a project's tab is laid out); Archive; Show all cards, only projects, only workstreams, or just active cards; Open project; Project view, Back to the board, Back and Forward; All projects layout (show closed projects, fold and unfold all rows); folding; Make lanes even; Toolbar and Status bar; Refresh |
+| Workstream | Start and Stop the selected cards, Focus lead session, mark them paused or blocked or clear the marks, Independent check, View spec and Accept spec (for a spec waiting on you in the open project), Archive and Restore the selected cards |
 | Project | Start the project, Stop the project, Focus lead session, New workstream in this project, Close project, Archive project, Properties: the open project's commands |
-| Window | Arrange windows (tile, cascade or stack the terminal windows), Bring project window forward |
+| Window | Arrange windows (tile, cascade or stack the terminal windows), Bring project window forward (the terminal window the open project's sessions run in) |
 | Tools | Options, Set up Theseus, Duties, Paused after failing runs, Open logs folder, Open data folder |
 | Help | These pages, How your work is laid out, Check for updates, What's new in this version, About Theseus |
 
@@ -200,8 +218,10 @@ bar says **Refreshing…** and then what it found, and Refresh is off until it e
 whole; see [Cards](cards.md#projects).
 
 The **status bar** shows the latest notice at the left; click it to see the recent ones, with a button to copy them
-all. Then, from left to right as they apply: how many cards the search matches, the headless runs going and waiting,
-the card counts and what is selected, how busy the machine is (processors used by the machine, by the sessions, by
+all. Then, from left to right as they apply: how many cards the search matches, with **Include archived**, the
+headless runs going and waiting, the card counts and what is selected, how busy the machine is (processors used by the machine, by the sessions, by
 Microsoft Defender and by Docker; hover for what each means), the plan usage for the current session window and the
-week, when GitHub was last read for pull requests and CI, the locks in use, the Claude account sessions run as, and
+week (with a button to read it now), when GitHub was last read for pull requests and CI, the locks in use, the Claude account sessions run as, and
 the version of Theseus.
+
+**View > Toolbar** and **View > Status bar** hide or show each. With the toolbar hidden, **Show** and the search stay.

@@ -19,16 +19,21 @@ machine's shared **resources** and grants each request the ones it needs, all at
 The table lives in `resources.json` in Theseus's data folder. A request may name a resource the table
 does not know; it is held alone, clashing with everything, until the **arbiter** rules on it.
 
-The old lock names still work. **tests** means everything the old single lock guarded:
-`sql-containers`, every `cpu-build` slot and `docker-build`. **dev-stack** and **llama** are one
-resource each.
+Three lock names stand for a set of resources. **tests** means `sql-containers`, every `cpu-build` slot and
+`docker-build` together. **dev-stack** and **llama** are one resource each.
 
 ## How sessions ask
 
 - Builds and container suites go through `~/.claude/bin/ndc-test-lock.sh`. Theseus works out from the
   command what it needs, so a solution build holds a build slot and its source tree, and a
   persistence suite holds the SQL containers and its tree. A build in one tree can run beside a suite
-  in another.
+  in another. `--scope <resource>,...` adds resources to what the command needs, never fewer, and
+  `--lock <name>` asks for one of the named sets above.
+- `run` refuses at once when what it needs is busy, unless `NDC_TEST_LOCK_WAIT=<seconds>` lets it queue that long.
+  For a longer wait, `ndc-test-lock.sh wait "<who>" "<label>" -- <command>` keeps a place in the queue and prints a
+  token when granted, and `run --token <token> -- <command>` takes the grant up. It must do so within two minutes, or
+  the grant passes to the next in line. `status` lists every lock and queue. `release <token>` lets go of a lock or
+  leaves its queue, and `leave "<who>" "<label>"` leaves a queue without the token, but never releases a held lock.
 - `ndc-test-lock.sh steps "<who>" "<label>" -- <build> ::: <unit suite> ::: <container suite>` runs
   each command under its own hold and releases it after; later steps keep the sequence's place.
   Chaining commands with `&&` holds everything they need for the whole chain.
@@ -54,7 +59,8 @@ Ask for everything you need in one request.
 
 ## The Locks panel
 
-The lock button on the toolbar opens the Locks panel. It has a row for each resource: its capacity,
+The lock button on the toolbar, or **View > Locks panel** (F8), opens the Locks panel. It shares the side panel with
+**Chains** and **Waiting for you**; the bar at its top switches between them. It has a row for each resource: its capacity,
 who holds how much of it and for how long, and who waits, in order. A request for several resources
 shows on each of them. Only you reorder the queue, cancel a request or release a hold, from this
 panel.
@@ -69,7 +75,8 @@ A hold taken by a session that has been idle for 30 minutes, or whose session ha
 with how long, for you to release. Nothing releases it by itself. A folded line says so too: **⚠ idle**
 for such a hold, **⚠ long** for one held over 90 minutes.
 
-**Rulings** lists what the arbiter ruled, with **Overturn**. **Not ruled on yet** lists resources
+**Rulings** lists what the arbiter ruled, with **Overturn**. The arbiter is a card you name in Options; its sessions
+rule with the `rule_resource` tool, saying the resource's capacity and what it clashes with. **Not ruled on yet** lists resources
 requests have named that the table does not know.
 
 The toolbar count turns amber when a hold has lasted over 90 minutes, when a session hold is amber,

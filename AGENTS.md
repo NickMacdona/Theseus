@@ -17,16 +17,16 @@ agents do, and how a project turns an objective into working software. Read it f
 
 ## Where things live
 
-The layers and features below are the rule, enforced by `tests/Theseus.Architecture.Tests`. Much of the code still sits
-where it was before the layers existed; the table says where things are today.
+[`docs/architecture.md`](docs/architecture.md) sets out the layers and features, and `tests/Theseus.Architecture.Tests`
+enforces them. Much of the code is not where that page puts it. This table says where things are.
 
 | Path | What it is | Rule |
 |---|---|---|
-| `src/Theseus.Model` | The object model and most behaviour: workstreams, sessions, launching, stopping, links, proposals, questions, projects, locks and the lock HTTP calls, the MCP tools (`Model/Mcp`), duties, guards, time, updates, settings, and most stores. Targets `net11.0`, with no WPF | Logic goes here, so it can be tested without a window. No new I/O: banned calls are refused by the analyzer, and the files that still make one may only leave the list |
-| `src/Theseus.ViewModels` | The command types, the observable base, and the dispatcher port | Where view models belong: what each screen shows, with no WPF |
-| `src/Theseus.App` | The WPF desk: windows and XAML, the view models (`App/ViewModels`, including `ShellViewModel`), desktop services (`App/Services`, including the tool server's HTTP listener), and the composition root (`App/Composition`, one module per feature) | Views bind to view models; view models call the model. Only `App/Composition` sees Infrastructure and Server |
+| `src/Theseus.Model` | The object model and most behaviour: workstreams, sessions, launching, stopping, links, proposals, questions, projects, locks and the lock HTTP calls, the MCP tools (`Model/Mcp`), duties, guards, time, updates, settings, and most stores. Targets `net11.0`, with no WPF | Logic goes here, so it can be tested without a window. No new I/O: banned calls are refused by the analyzer, and the files that still make one may only leave the list. Each file in the data folder has one store: `DataFiles` refuses a second |
+| `src/Theseus.ViewModels` | The command types (`Primitives`) and the dispatcher port (`Ports`) | Where view models belong: what each screen shows, with no WPF. The view models themselves are in `App/ViewModels` |
+| `src/Theseus.App` | The WPF desk: windows and XAML, the view models and their `ObservableObject` base (`App/ViewModels`, including `ShellViewModel`), desktop services (`App/Services`, including the tool server's HTTP listener), and the composition root (`App/Composition`, one module per feature) | Views bind to view models; view models call the model. Only `App/Composition` sees Infrastructure and Server |
 | `src/Theseus.Infrastructure` | Adapters that implement the model's ports: the project file store, Edge diagram drawing and PDF printing, scratch git worktrees, board migrations | Stores in `Persistence/<Feature>`, one folder per external system in `Platform/<Technology>` |
-| `src/Theseus.Server` | The second front end: the MCP tools and the lock routes belong here. It holds no code yet; they are in `Model/Mcp` and `Model/Locks` | One class per tool in `Server/Tools/<Feature>` |
+| `src/Theseus.Server` | The second front end: the MCP tools and the lock routes belong here. It holds no code: they are in `Model/Mcp` and `Model/Locks` | One class per tool in `Server/Tools/<Feature>` |
 | `src/Theseus.Contracts` | What the processes exchange: the exchange folder and its format | References nothing |
 | `src/Theseus.Launcher` | The shim a terminal tab runs: collects its launch spec over a named pipe and starts Claude Code | Nothing in a launch spec ever reaches a command line the terminal parses |
 | `src/Theseus.Hook` | The hook a launched session runs: stop requests, questions, and learning Theseus has stopped or restarted | Must work while Theseus is down |
@@ -34,7 +34,8 @@ where it was before the layers existed; the table says where things are today.
 | `tests/Theseus.Tests.Support` | Helpers more than one test project uses: `SourceTree`, fixtures, fakes | No tests in it |
 | `tools/locks` | `ndc-test-lock.sh`, the script that asks Theseus for a lock; the tests-lock guard; the command classes both read | Tested from `tests/Theseus.App.Tests/Locks` |
 | `tools/guards`, `tools/holdout` | The trunk guard and the holdout guard, Node scripts | Embedded in the model and installed from Options; the plugin runs them too |
-| `tools/diagrams` | The copy of Mermaid and the page Theseus draws diagrams with | |
+| `tools/automode` | The template for Claude Code's auto mode environment | Embedded in the model; the user's own hosts and domains are entered in Options, never kept here |
+| `tools/diagrams` | The copy of Mermaid and the page Theseus draws diagrams with | Embedded in Infrastructure; `plugin/scripts/diagrams.js` draws with the same files |
 | `docs/` | The user help, published as the GitHub Pages site; `architecture.md`, `how-theseus-works.md` and `design/` for anyone changing Theseus | Public. Nothing internal, no work artefacts |
 | `method/` | The method kit, generic: pipelines, project format, coding rules, and `starter/`, the files a new project begins with | Changes to it are reviewed like code. Nothing Theseus-specific |
 | `.agents/` | This repo's own method files: the reviewer rubric | |
@@ -51,9 +52,9 @@ dotnet test Theseus.slnx
 - `global.json` pins the SDK (a .NET 11 release candidate). Do not change it to make a build pass.
 - `Directory.Build.props` sets `TreatWarningsAsErrors`. A warning is a failure; fix it, do not suppress it.
 - The tests start no containers and need no lock.
-- CI (`.github/workflows/ci.yml`) builds and tests every push and pull request on `windows-latest`. A push to `main`
-  that passes is published as a release with the MSI; a push to the project's primary branch that passes is published
-  as a pre-release.
+- CI (`.github/workflows/ci.yml`) builds and tests every pull request, and every push to `main` or to the project's
+  primary branch, on `windows-latest`. A push to `main` that passes is published as a release with the MSI; a push to
+  the primary branch that passes is published as a pre-release. A pull request is never published.
 
 ## Conventions
 
@@ -61,9 +62,11 @@ dotnet test Theseus.slnx
   small classes and no partial splits, behaviour with its state, one type per file, explicit types, braces, no
   regions, a `Program` class, and minimal comments. They are not repeated here. In this repo the build refuses `var`,
   top-level statements and an unbraced control structure, and the Architecture tests refuse a `#region`, a second type
-  in a file, and any class newly split into partial files. The ratchets in
-  `tests/Theseus.Architecture.Tests/Architecture/Ratchets.txt` (partial files, `ShellViewModel`'s lines, static code,
-  banned calls) only go down.
+  in a file, and any class newly split into partial files. The counts in
+  `tests/Theseus.Architecture.Tests/Architecture/Ratchets.txt` (among them partial files, the shell's lines, static
+  code, banned calls and `Process.Start` calls) only go down. The lists beside it only shrink: `LegacyFolders.txt`
+  (folders outside the feature list), `FeatureEdges.txt` (references against the feature order) and
+  `NamespaceEdges.txt` (references between the model's namespaces).
 - **Placement follows [`docs/architecture.md`](docs/architecture.md).** A change whose kind no row there settles is a
   question for the owner, and its answer is added to that page in the same change.
 - **A change to a feature's structure updates its page in `docs/design` in the same commit, and its diagrams still
@@ -82,11 +85,11 @@ so it is not part of the generic kit in `method/`.
 
 - Anything that changes the board (a link, a proposal, an approval, a report) passes the user in the tab first. A
   report is a claim, never a fact, until confirmed on the board.
-- Nothing starts a session on its own. Ready is shown, never acted on. The exceptions are named in the rubric: a start a
-  session asks for with `start_workstream`, which passes the user in the tab; the Review, Tests, verifier and
-  scenario-writer cards Theseus makes; a duty's run, because the user set it or a session set it on a card it could
-  start itself; and the overnight queue, off until the user switches it on for a project, which only ever wakes an
-  open, idle card.
+- Nothing starts a session on its own. Ready is shown, never acted on. The few exceptions are each a decision of the
+  user's, recorded in the rubric. Among them: a start a session asks for with `start_workstream`, which passes the
+  user in the tab; a duty's run, because the user set it or a session set it on a card it could start itself; the
+  overnight queue, off until the user switches it on for a project, which only ever wakes an open, idle card; and the
+  Review and Tests cards Theseus makes for each coding step in a project.
 - Theseus reads trackers and never writes to them. Sessions never report durations.
 - Only the user reorders, cancels or releases a lock, from the board. Clean-up touches only what can be proved to
   belong to the run being cleaned up.

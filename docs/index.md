@@ -1,44 +1,75 @@
 # Theseus help
 
-Theseus is a Windows board for running many Claude Code sessions at once. Each piece of work is a
-**workstream**, shown as a card. Starting a card opens a Windows Terminal tab running Claude Code in
-that workstream's folder. Stopping it asks the session to write its handover notes first, so the next
-session can carry on where it left off.
+These pages cover two things that work together:
+
+- **The agentic software factory**: a method for building software with Claude Code sessions. Work is planned from
+  objectives with acceptance criteria. Each piece of work goes through fixed stages and writes its records to disk. A
+  person accepts each spec, an independent check judges the result, and only a person merges into main.
+- **Theseus**: a Windows desktop app that runs the method. It shows every Claude Code session as a card on a board,
+  starts and stops sessions, shows each project's progress, and asks you only what needs a person.
+
+You can use the method without Theseus. Theseus also runs single workstreams that belong to no project.
 
 ![The menu bar and toolbar](images/menu-and-toolbar.png)
 
-## Contents
+## Start here
 
-- [Getting started with the agentic factory](getting-started.md): the plugin that carries the method to plain Claude
-  Code on Windows, macOS and Linux, a first project and workstream, and how to check it is all in place.
-- [The software factory guide](factory-guide.md): what an agentic factory is, the method exactly (pipelines, gates,
-  the project file, holdouts, locks), and what Theseus adds, with a diagram for every concept and flow.
-- [The board](board.md): columns and rows, folding, the Paused and Blocked marks, and the menus,
-  toolbar and status bar.
-- [Cards](cards.md): what each button on a card does, and what a card is telling you.
-- [The project view](project-view.md): where a project is, its pieces of work as they run down the page, their
-  stages and links, and the Properties pane.
-- [How your work is laid out](project-layout.md): the projects folder, your source clones and the worktrees
-  folder, and why a project's records are kept outside your code repos.
-- [Starting and stopping](starting-and-stopping.md): how a session starts and stops, and what to look
-  at when one of them does nothing.
-- [Chains and proposals](chains.md): workstreams that hand over to each other, and sessions that
-  propose new ones.
-- [Verifying with holdouts](holdouts.md): a verifier card that runs your private holdout scenarios and reports
-  only a verdict.
-- [Duties and the overnight queue](duties.md): instructions Theseus gives cards on a cadence, and waking idle cards
-  that still have work to do.
-- [Time](time.md): the time Theseus recorded, by range, project, card and clock, exported to Excel.
-- [Locks](locks.md): the machine's shared locks for test runs, the docker stack and the local model
-  server.
-- [Updates](updates.md): how Theseus finds and installs a newer version.
-- [Threat model](threat-model.md): what Theseus's local server trusts and refuses, how an update is checked, and
-  what none of it protects against.
-- [Architecture](architecture.md): for anyone changing Theseus: its layers and features, and where each piece of new
-  work belongs.
-- [The shell's partials](shell-shared-fields.md): which feature owns each file of the main view model, and the fields they share.
-- [Keyboard shortcuts](shortcuts.md).
+**New to all of it?** Read [the Theseus guide](guide.md) first: getting started, using Theseus day to day, and how
+the agentic software factory works, in one readable document of about 35 minutes. The pages below go deeper.
 
-Press **F1** in Theseus, or choose **Help > View help**, to open these pages.
+To see how Theseus is built, the [architecture](design/index.md) shows its layers, its object model and every scenario
+as UML diagrams.
+
+### Learn the software factory (the method)
+
+Read these first if the method is new to you. They do not assume you have Theseus.
+
+1. [The software factory guide](factory-guide.md): what an agentic factory is, why it has gates, independent checks
+   and holdout scenarios, and the method exactly: pipelines, stages, the project file and the rules on branches.
+2. [How Theseus works](how-theseus-works.md): a five-minute view of how a project and the method turn an objective
+   into working software, and which parts the agents do and which Theseus does.
+
+### Use Theseus (the Windows app)
+
+1. [Getting started](getting-started.md#windows-theseus-and-the-plugin): install Theseus and the plugin, and walk
+   through the setup that opens the first time.
+2. [The board](board.md): the cards, the tabs, the side panels, Waiting for you, the banners and the filters.
+3. [The project view](project-view.md): where a project is, what waits for you, its pieces of work and objectives,
+   the spec window, diagrams and the overview report.
+4. [Cards](cards.md): what each button on a card does, and what a card is telling you.
+5. [Starting and stopping](starting-and-stopping.md): how a session starts and stops, and what to do when one of
+   them does nothing.
+6. [Keyboard shortcuts](shortcuts.md): every key and every menu command.
+
+### On macOS, Linux, or without Theseus
+
+The method runs in plain Claude Code on any system, through the `agentic-factory` plugin. There is no board: you run
+the gates yourself. See [Getting started: the plugin only](getting-started.md#macos-linux-or-without-theseus-the-plugin-only).
+
+## Reference
+
+| Page | What it covers |
+|---|---|
+| [The software factory guide](factory-guide.md) | The method in full, with a diagram for every concept and flow. |
+| [How Theseus works](how-theseus-works.md) | Theseus's parts, and what Theseus does and what the agents do. |
+| [Getting started](getting-started.md) | The plugin, a first project and workstream, and setting up Theseus. |
+| [The board](board.md) | Columns and rows, filters, folding, the side panels, banners, menus, toolbar and status bar. |
+| [Cards](cards.md) | Selecting cards, Properties, project cards, the buttons on a card and what a card shows. |
+| [The project view](project-view.md) | All projects, a project's tab, its waits, boxes, objectives, Properties, specs and reports. |
+| [How your work is laid out](project-layout.md) | The projects folder, your clones and the worktrees folder, and why records stay out of code repos. |
+| [Starting and stopping](starting-and-stopping.md) | Launching sessions, folder trust, stopping, and sessions that end by themselves. |
+| [Chains and proposals](chains.md) | Links between cards, reports, proposals, and what a session may do to other cards. |
+| [Verifying with holdouts](holdouts.md) | A verifier card that runs your private holdout scenarios and reports only a verdict. |
+| [Duties and the overnight queue](duties.md) | Instructions Theseus gives cards on a cadence, and waking idle cards with work to do. |
+| [Time](time.md) | The time Theseus recorded, by range, project, card and clock, exported to Excel. |
+| [Locks](locks.md) | The machine's shared locks for test runs, the docker stack and the local model server. |
+| [Updates](updates.md) | How Theseus finds and installs a newer version. |
+| [Keyboard shortcuts](shortcuts.md) | Every key, and every menu command with its key. |
+| [Threat model](threat-model.md) | What Theseus's local server trusts and refuses, how an update is checked, and what none of it protects against. |
+| [Architecture](architecture.md) | For anyone changing Theseus: its layers and features, and where new work belongs. |
+| [Design pages](design/index.md) | For anyone changing Theseus: how each area is built, one page per area. |
+| [The shell's partials](shell-shared-fields.md) | Which feature owns each file of the main view model, and the fields they share. |
+
+Press **F1** in Theseus, or choose **Help > View help**, to open these pages in your browser.
 
 The source is at https://github.com/nigelbasel/Theseus under the MIT licence.

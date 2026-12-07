@@ -11,16 +11,16 @@ public class ProjectViewGroupingDocsTests
 {
     private static string Doc(string name) => File.ReadAllText(Path.Combine(new SourceTree().Root, "docs", name));
 
-    [TestCase("## Group by")]
+    [TestCase("## Rounds and work, or Objectives only")]
     [TestCase("**Rounds and work | Objectives only**")]
-    [TestCase("**View > Group project by**")]
+    [TestCase("**View > Group by > Project by rounds and work**")]
     [TestCase("**No work started yet**")]
     [TestCase("**Not in project.md**")]
     [TestCase("**← handed on from …**")]
     [TestCase("**Add objective…**")]
-    [TestCase("**Rename\nobjective…**")]
+    [TestCase("**Rename objective…**")]
     [TestCase("**Properties\nhidden: the window is too narrow**")]
-    [TestCase("**×** or Esc")]
+    [TestCase("close it with **×** or **Esc**")]
     public void TheProjectViewPage_Covers(string part)
     {
         Assert.That(Doc("project-view.md").Replace("\r\n", "\n", StringComparison.Ordinal), Does.Contain(part));
@@ -29,6 +29,6 @@ public class ProjectViewGroupingDocsTests
     [Test]
     public void TheShortcuts_SayEscClosesPropertiesFirst_InAProjectsView()
     {
-        Assert.That(Doc("shortcuts.md"), Does.Contain("| Esc | Clear the selection; in a project's view, first closes Properties"));
+        Assert.That(Doc("shortcuts.md"), Does.Contain("| Esc | Clear selected text; otherwise close Properties when it is open over the view;"));
     }
 }

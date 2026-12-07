@@ -15,8 +15,8 @@ The two are never added together.
 
 ## The filter bar
 
-- **Range**: Today, Yesterday, This week, Last week, This month or Custom. The arrows step back and forward by the same
-  span. Weeks run Monday to Sunday, and each minute stays on the day it was recorded on, even after you change time
+- **Range**: Today, Yesterday, This week, Last week, This month or Custom, which takes a first and a last day. The
+  arrows step back and forward by the same span. Weeks run Monday to Sunday, and each minute stays on the day it was recorded on, even after you change time
   zone.
 - **Project** and **Card** narrow it to one. **(no project)** is ad hoc work.
 - **Both**, **Attended** or **Machine** chooses the clock.
@@ -25,16 +25,18 @@ The two are never added together.
 ## Summary and Detailed
 
 **Summary** shows a row per group with its subtotal, and the total at the foot. Double-click a row, or press Enter on
-it, to see its intervals on **Detailed**. **Detailed** shows every interval, one row each. Click a column heading to
+it, to see its intervals on **Detailed**. **Detailed** shows every interval, one row each; **Show all intervals** leaves a
+drill-down and shows every interval of the range. Click a column heading to
 sort by it, and type in **Find** to keep only the rows with that text.
 
-The Summary shows four columns: Attended h, Machine h, Untracked h (time under no Jira issue) and Coverage % (the share
-of time under one). **Columns…**, or a right-click on a column heading, adds the others:
+The Summary shows four columns: Attended h, Machine h, Untracked h and Coverage %. Untracked h is time under no Jira
+issue: machine time, or attended time when only attended time is shown. Coverage % is the share of that time a session
+had put under a Jira issue. **Columns…**, or a right-click on a column heading, adds the others:
 
 | Column | What it is |
 |---|---|
 | Wall h | Time when at least one session was working. Each total works out its own, so it does not add up |
-| Open h | How long the card's sessions were open: the day report's figure |
+| Open h | How long the card's sessions were open: the day report's figure. Blank when grouped by anything but project, card, area, day or week |
 | Cost $, Tokens, Runs | From headless runs only. Blank, not 0, where none recorded one, and when grouped by issue or clock |
 
 Hover over a column heading for its definition.
@@ -45,8 +47,8 @@ Tick rows to act on the intervals beneath them. Ticking a group ticks every row 
 
 - **Show intervals** shows them on Detailed.
 - **Open card** shows their card on the board.
-- **Copy as worklog text** copies a line per Jira issue per day, on the clock you choose, ready to paste into the session
-  that logs the worklog. Theseus writes nothing to Jira itself.
+- **Copy as worklog text** copies a line per Jira issue per day, on attended or on machine time as you choose, ready to
+  paste into the session that logs the worklog. Theseus writes nothing to Jira itself.
 - **Export selected** exports only them to Excel.
 
 ## Exports
@@ -59,7 +61,8 @@ Tick rows to act on the intervals beneath them. Ticking a group ticks every row 
 
 Exports go to `Documents\Theseus\Reports` unless you choose somewhere else. **Open reports folder** opens it.
 
-The status bar says what range of data is loaded, the coverage, any stretches nothing was measured, and what the
-figures cannot show.
+**Refresh** (F5) reads the time records again. The status bar says what range of data is loaded, the coverage, any
+stretches nothing was measured, and what the figures cannot show.
 
-The **Day report** stays in the File menu for now, beside Time.
+The File menu also has the **Day report**, which reads the run log for one day, and the **Morning standup**
+(Ctrl+Shift+J), which says where each work item the cards touched since the last working day stands.

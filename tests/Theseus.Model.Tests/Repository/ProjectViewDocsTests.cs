@@ -21,12 +21,12 @@ public class ProjectViewDocsTests
     [TestCase("## Where the project is")]
     [TestCase("## The marks")]
     [TestCase("## The boxes")]
-    [TestCase("**Collapse all**")]
+    [TestCase("**Fold all**")]
     [TestCase("## The links")]
     [TestCase("## The Properties pane")]
     [TestCase("## Keys")]
     [TestCase("Alt+Left")]
-    [TestCase("◐ | Holdouts not run yet")]
+    [TestCase("◐ | Being checked")]
     public void TheProjectViewPage_Covers(string part)
     {
         Assert.That(Doc("project-view.md"), Does.Contain(part));
@@ -41,6 +41,6 @@ public class ProjectViewDocsTests
     [Test]
     public void TheShortcuts_IncludeAltLeft()
     {
-        Assert.That(Doc("shortcuts.md"), Does.Contain("| Alt+Left |"));
+        Assert.That(Doc("shortcuts.md"), Does.Contain("| Alt+Left, or the mouse's back button | Back to the place you were before |"));
     }
 }

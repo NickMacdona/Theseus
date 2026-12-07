@@ -21,7 +21,7 @@ public class ProjectsInUseDocsTests
     [TestCase("cards.md", "OK writes a new title")]
     [TestCase("holdouts.md", "found by convention, in this order")]
     [TestCase("holdouts.md", "holdout-folders.json")]
-    [TestCase("holdouts.md", "**Write scenarios…** beside it creates a card")]
+    [TestCase("holdouts.md", "**Independent check…** is disabled")]
     [TestCase("project-view.md", "under each phase a heading for each objective")]
     [TestCase("project-view.md", "A button that cannot act now is shown disabled")]
     [TestCase("cards.md", "is kept by Theseus, never in `project.md`. It covers the primary branch")]
@@ -33,7 +33,7 @@ public class ProjectsInUseDocsTests
     [TestCase("project-view.md", "## The spec window")]
     [TestCase("chains.md", "`events` (runs without asking)")]
     [TestCase("chains.md", "`gates` (runs without asking)")]
-    [TestCase("project-view.md", "You accepted this in <card>'s tab: Confirm…")]
+    [TestCase("project-view.md", "with **Record my acceptance** and **Read the plan first…**")]
     [TestCase("project-view.md", "## Writing prompts")]
     [TestCase("cards.md", "**Not a project** on its menu hides a folder's card")]
     public void TheHelp_SaysHowProjectsAreUsed(string page, string part)
