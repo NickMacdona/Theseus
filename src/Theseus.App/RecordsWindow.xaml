@@ -84,11 +84,8 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Margin="4" Cursor="Hand" AutomationProperties.Name="{Binding Stage}">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" Style="{StaticResource RowCaption}" Margin="8,0,0,0"
-                                           TextWrapping="NoWrap" />
-                                <TextBox Style="{DynamicResource ReadText}" Text="{Binding Stage, Mode=OneWay}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
-                            </DockPanel>
+                            <TextBox Style="{DynamicResource ReadText}" Text="{Binding Stage, Mode=OneWay}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                            <TextBlock x:Name="StateLine" Text="{Binding StateText}" Style="{StaticResource RowCaption}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding Purpose}" Style="{StaticResource RowCaption}" />
                             <TextBlock Text="{Binding FileName}" Style="{StaticResource RowCaption}" />
                         </StackPanel>
