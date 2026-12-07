@@ -23,6 +23,7 @@ public sealed class KanbanViewModel : ObservableObject
         _filter = filter;
         FoldAllCommand = new Command(_ => SetFolds(true));
         UnfoldAllCommand = new Command(_ => SetFolds(false));
+        ResetColumnsCommand = new Command(_ => ResetColumns());
         KindFilters = [.. Enum.GetValues<PieceKind>().Select(kind => new KanbanKindFilterViewModel(kind, this))];
     }
 
@@ -99,6 +100,9 @@ public sealed class KanbanViewModel : ObservableObject
     /// <summary>Unfolds every row.</summary>
     public ICommand UnfoldAllCommand { get; }
 
+    /// <summary>View › All projects layout › Reset columns: every column open at its default width, Done collapsed.</summary>
+    public ICommand ResetColumnsCommand { get; }
+
     /// <summary>
     /// Builds the kanban.
     /// </summary>
@@ -107,8 +111,10 @@ public sealed class KanbanViewModel : ObservableObject
     /// <param name="linksOf">A card's links from its board card, by card key; null gives none.</param>
     /// <param name="openProject">Opens a project's tab, by name.</param>
     /// <param name="openPiece">Opens a project's tab with a piece selected, by project and piece name.</param>
+    /// <param name="focusCard">Brings a card's terminal forward, by card key; null offers no Focus on the cards.</param>
     public static KanbanViewModel Build(IReadOnlyList<KanbanProjectSource> sources, ISettingsStore settings,
-        Func<string, KanbanCardLinks?> linksOf, Action<string> openProject, Action<string, string> openPiece)
+        Func<string, KanbanCardLinks?> linksOf, Action<string> openProject, Action<string, string> openPiece,
+        Action<string>? focusCard = null)
     {
         ArgumentNullException.ThrowIfNull(sources);
         ArgumentNullException.ThrowIfNull(settings);
@@ -124,7 +130,7 @@ public sealed class KanbanViewModel : ObservableObject
         Dictionary<KanbanProjectSource, List<KanbanCardViewModel>> cards = shown.ToDictionary(source => source, source => source.View is null
             ? []
             : source.View.AllNodes.Select(box => new KanbanCardViewModel(box, KanbanPlacement.ColumnOf(box.Piece), source.Title,
-                linksOf(box.Piece.CardKey) ?? KanbanCardLinks.None, () => openPiece(source.Name, box.Name))).ToList());
+                linksOf(box.Piece.CardKey) ?? KanbanCardLinks.None, () => openPiece(source.Name, box.Name), focusCard)).ToList());
 
         view.Columns = [.. KanbanColumns.All.Select(column => new KanbanColumnViewModel(column,
             cards.Values.Sum(list => list.Count(card => card.Column == column)), view._layout, view.ColumnChanged))];
@@ -217,6 +223,17 @@ public sealed class KanbanViewModel : ObservableObject
         foreach (KanbanRowViewModel row in Rows)
         {
             row.IsFolded = folded;
+        }
+    }
+
+    private void ResetColumns()
+    {
+        _layout = _layout.WithColumnsReset();
+        Save();
+
+        foreach (KanbanColumnViewModel column in Columns)
+        {
+            column.Take(_layout);
         }
     }
 

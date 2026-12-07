@@ -181,9 +181,6 @@ internal sealed class FakeShell : System.ComponentModel.INotifyPropertyChanged
         set { }
     }
 
-    /// <summary>View › All projects layout › Fold all rows.</summary>
-    public RecordingCommand KanbanFoldAllCommand { get; } = new();
-
     /// <summary>Opens All projects on a kanban, as Ctrl+0 does, and tells the window.</summary>
     public void ShowAllProjects(KanbanViewModel kanban, IReadOnlyList<ProjectTabViewModel> projects)
     {

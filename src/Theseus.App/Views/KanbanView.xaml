@@ -128,6 +128,22 @@
                 </Style.Triggers>
             </Style>
 
+            <!-- An objective's segment of a row's bar, in the state colours; the bar's tooltip names the counts. -->
+            <Style x:Key="ObjectiveSegment" TargetType="Rectangle">
+                <Setter Property="Fill" Value="{DynamicResource StateToDoSoftBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Word}" Value="Done">
+                        <Setter Property="Fill" Value="{DynamicResource StateDoneBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Word}" Value="Under way">
+                        <Setter Property="Fill" Value="{DynamicResource StateBusyBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Word}" Value="Next">
+                        <Setter Property="Fill" Value="{DynamicResource StateToDoBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
             <!-- The kind's stripe, from the same brushes as the project view's title bars. -->
             <Style x:Key="KindStripe" TargetType="Border">
                 <Setter Property="Background" Value="{DynamicResource KindBuildBrush}" />
@@ -209,13 +225,19 @@
                                     <TextBlock Text="{Binding CountText}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </DockPanel>
-                            <!-- Collapsed, the column's icon alone in its colour; its name and count are on hover and for screen readers. -->
+                            <!-- Collapsed, a strip with the column's icon in its colour, its name and its count; a click opens it. -->
                             <Button x:Name="CollapsedIcon" Command="{Binding ToggleCommand}" IsTabStop="False" Style="{StaticResource ToolIcon}"
                                     ToolTip="{Binding CollapsedToolTip}" AutomationProperties.Name="{Binding ChevronToolTip}"
-                                    Visibility="{Binding IsCollapsed, Converter={StaticResource Visible}}" Padding="0"
+                                    Visibility="{Binding IsCollapsed, Converter={StaticResource Visible}}" Padding="0,0,4,0"
                                     HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                                <controls:GlyphText Text="{Binding Glyph}" Style="{StaticResource StageIcon}" FontSize="20"
-                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <controls:GlyphText Text="{Binding Glyph}" Style="{StaticResource StageIcon}" FontSize="16"
+                                                        HorizontalAlignment="Center" />
+                                    <TextBlock x:Name="CollapsedName" Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="62" />
+                                    <TextBlock Text="{Binding CountText}" FontSize="12" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               MaxWidth="62" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
                             </Button>
                         </Grid>
                     </Border>
@@ -242,6 +264,7 @@
                         ContextMenuOpening="OnCardMenuOpening">
                     <Border.InputBindings>
                         <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
+                        <KeyBinding Key="Space" Command="{Binding ToggleCommand}" />
                     </Border.InputBindings>
                     <StackPanel>
                         <Border DataContext="{Binding Box}" Style="{StaticResource KindStripe}" CornerRadius="3,3,0,0" Padding="8,4">
@@ -254,12 +277,32 @@
                             </DockPanel>
                         </Border>
                         <StackPanel Margin="8">
-                            <TextBlock x:Name="CardTitle" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-                                       ToolTip="{Binding Box.MetaText}" />
+                            <DockPanel>
+                                <Button x:Name="CardChevron" DockPanel.Dock="Left" Content="{Binding Chevron}" Command="{Binding ToggleCommand}" IsTabStop="False"
+                                        ToolTip="{Binding ChevronToolTip}" AutomationProperties.Name="{Binding ChevronToolTip}"
+                                        Style="{StaticResource ToolIcon}" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="12"
+                                        VerticalAlignment="Top" Margin="-4,0,4,0" />
+                                <TextBlock x:Name="CardTitle" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                           ToolTip="{Binding Box.MetaText}" />
+                            </DockPanel>
                             <TextBlock x:Name="CardStatus" DataContext="{Binding Box}" Text="{Binding StatusText}" ToolTip="{Binding StatusToolTip}"
                                        Style="{StaticResource KanbanStateText}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Margin="0,2,0,0" />
                             <TextBlock Text="{Binding Box.WhoActs}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBox x:Name="CardSession" Text="{Binding SessionText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                                     ToolTip="{Binding FocusToolTip}" Visibility="{Binding HasSessionText, Converter={StaticResource Visible}}">
+                                <TextBox.Style>
+                                    <Style TargetType="TextBox" BasedOn="{StaticResource ReadText}">
+                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasSession}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBox.Style>
+                            </TextBox>
                             <TextBlock Text="{Binding VerifierText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                        Visibility="{Binding HasVerifier, Converter={StaticResource Visible}}" />
                             <TextBlock Text="{Binding Box.ReportBackText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
@@ -282,17 +325,48 @@
                                         Command="{Binding Records.Command}" ToolTip="{Binding Records.ToolTip}" AutomationProperties.Name="Records"
                                         Visibility="{Binding HasRecords, Converter={StaticResource Visible}}" />
                             </WrapPanel>
-                            <Button x:Name="CardAction" HorizontalAlignment="Left" Margin="0,8,0,0" Style="{StaticResource CommandButton}"
-                                    Command="{Binding PrimaryAction.Command}" ToolTip="{Binding PrimaryAction.ToolTip}"
-                                    ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding PrimaryAction.SpokenLabel}"
-                                    Visibility="{Binding Box.HasPrimaryAction, Converter={StaticResource Visible}}">
-                                <StackPanel Orientation="Horizontal">
-                                    <controls:GlyphText Text="{Binding PrimaryAction.Glyph}" FontFamily="{DynamicResource SymbolThemeFontFamily}"
-                                                        FontSize="14" Margin="0,0,4,0" VerticalAlignment="Center"
-                                                        Visibility="{Binding PrimaryAction.Glyph, Converter={StaticResource NotEmpty}}" />
-                                    <TextBlock Text="{Binding PrimaryAction.SpokenLabel}" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
+                            <!-- Opened, what the card holds back: its objective, its stages, what its session is doing and who acts next. -->
+                            <StackPanel x:Name="CardDetails" Margin="0,4,0,0" Visibility="{Binding IsExpanded, Converter={StaticResource Visible}}">
+                                <Rectangle Height="1" Margin="0,0,0,4" Fill="{DynamicResource CardStrokeColorDefaultBrush}" />
+                                <TextBox Style="{StaticResource ReadText}" Text="{Binding ObjectiveText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" />
+                                <ItemsControl ItemsSource="{Binding StageLabels}" Focusable="False" Margin="0,2,0,0" AutomationProperties.Name="Stages">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBox Style="{StaticResource ReadText}" Text="{Binding Mode=OneWay}" FontSize="12" Margin="0,0,8,0" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBox Style="{StaticResource ReadText}" Text="{Binding NowText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                                         Visibility="{Binding HasNow, Converter={StaticResource Visible}}" />
+                                <TextBox Style="{StaticResource ReadText}" Text="{Binding WaitsText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <WrapPanel Margin="0,8,0,0">
+                                <Button x:Name="CardFocus" Margin="0,0,8,0" Style="{StaticResource CommandButton}" Command="{Binding FocusCommand}"
+                                        ToolTip="{Binding FocusToolTip}" AutomationProperties.Name="Focus"
+                                        Visibility="{Binding HasFocus, Converter={StaticResource Visible}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <controls:GlyphText Text="&#xE8A7;" FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="14" Margin="0,0,4,0"
+                                                            VerticalAlignment="Center" />
+                                        <TextBlock Text="Focus" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="CardAction" HorizontalAlignment="Left" Style="{StaticResource CommandButton}"
+                                        Command="{Binding PrimaryAction.Command}" ToolTip="{Binding PrimaryAction.ToolTip}"
+                                        ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding PrimaryAction.SpokenLabel}"
+                                        Visibility="{Binding ShowsPrimaryAction, Converter={StaticResource Visible}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <controls:GlyphText Text="{Binding PrimaryAction.Glyph}" FontFamily="{DynamicResource SymbolThemeFontFamily}"
+                                                            FontSize="14" Margin="0,0,4,0" VerticalAlignment="Center"
+                                                            Visibility="{Binding PrimaryAction.Glyph, Converter={StaticResource NotEmpty}}" />
+                                        <TextBlock Text="{Binding PrimaryAction.SpokenLabel}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -378,6 +452,25 @@
                                                Visibility="{Binding PutAwayText, Converter={StaticResource NotEmpty}}" />
                                     <TextBlock Text="{Binding WaitsText}" FontSize="12" Foreground="{DynamicResource StateWaitingBrush}"
                                                Visibility="{Binding HasWaits, Converter={StaticResource Visible}}" />
+                                    <ItemsControl x:Name="ObjectiveBar" ItemsSource="{Binding ObjectiveStates}" Focusable="False" Height="6" Margin="0,4,0,2"
+                                                  ToolTip="{Binding ObjectivesToolTip}" AutomationProperties.Name="{Binding ObjectivesToolTip}"
+                                                  Visibility="{Binding HasObjectives, Converter={StaticResource Visible}}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Rows="1" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Rectangle Style="{StaticResource ObjectiveSegment}" Margin="0,0,1,0" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBox x:Name="RowObjectives" Style="{StaticResource ReadText}" Text="{Binding ObjectivesText, Mode=OneWay}" FontSize="12"
+                                             TextWrapping="Wrap" Visibility="{Binding ObjectivesText, Converter={StaticResource NotEmpty}}" />
+                                    <TextBox Style="{StaticResource ReadText}" Text="{Binding UnderWayText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
+                                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                             Visibility="{Binding UnderWayText, Converter={StaticResource NotEmpty}}" />
                                     <TextBlock Text="{Binding CountsText}" FontSize="12" TextWrapping="Wrap"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                     <TextBlock x:Name="RowFilterText" Text="{Binding FilterText}" FontSize="12" TextWrapping="Wrap"

@@ -510,9 +510,10 @@ classDiagram
         +Rows
         +KindFilters
         +ShowsClosed
-        +Build(sources, settings, ...)$
+        +Build(sources, settings, ..., focusCard)$
         +TryUpdate(next) bool
         +FitAll(widestOf)
+        +ResetColumnsCommand
     }
     class KanbanRowViewModel {
         +Source
@@ -524,12 +525,22 @@ classDiagram
         +Name
         +Title
         +View
+        +Objectives
     }
     class KanbanCardViewModel {
         +Box
         +Column
         +ProjectTitle
         +Links
+        +SessionCard
+        +FocusCommand
+        +IsExpanded
+    }
+    class ObjectiveTally {
+        +States
+        +WaitingOnOwner
+        +UnderWay
+        +ObjectiveTally(file, waits)
     }
     KanbanView ..> KanbanViewModel : implicit data template
     KanbanViewModel *-- "many" KanbanColumnViewModel
@@ -537,6 +548,7 @@ classDiagram
     KanbanViewModel *-- "many" KanbanKindFilterViewModel
     KanbanRowViewModel --> KanbanProjectSource
     KanbanProjectSource --> ProjectViewModel : the project's own view
+    KanbanProjectSource --> ObjectiveTally : where its objectives stand
     KanbanRowViewModel *-- "many" KanbanCellViewModel
     KanbanCellViewModel --> KanbanColumnViewModel
     KanbanCellViewModel *-- "many" KanbanCardViewModel
@@ -547,6 +559,30 @@ The kanban has a row per project and a column per pipeline stage. It builds no s
 holds that project's own `ProjectViewModel`, built the way an open project's is, and each card wraps one of its boxes.
 The shell builds the kanban only while its tab is open. `KanbanView` is chosen by an implicit data template in
 `Themes/KanbanTemplates.xaml`.
+
+The column headers are a strip apart from the scrolling body, moved sideways by a transform that follows the body's
+horizontal offset. The strip sits on a `Canvas`, so it is laid out at its full width and clipped only by the border
+around it: laid out at the window's width, it would be clipped before the transform moved it, and every header past
+the window's right edge would never be drawn.
+
+A row's objectives come from `ObjectiveTally` in `Model/Kanban`, made by the shell from the project file and its waits:
+each objective's written state in plan order, how many wait on the owner, and the ones under way. A card's session is
+`PieceOfWork.StageSession`: in Verify and Review a running Review or Tests card, otherwise the piece's own card. Its
+Focus runs the shell's `FocusCardCommand` for that card's key, the delegate `Build` is given.
+
+```mermaid
+sequenceDiagram
+    actor Owner
+    participant Card as KanbanCardViewModel
+    participant Piece as PieceOfWork
+    participant Shell as ShellViewModel
+    participant Tab as Terminal tab
+    Owner->>Card: Focus
+    Card->>Piece: StageSession(inChecks)
+    Piece-->>Card: the running card
+    Card->>Shell: focusCard(key)
+    Shell->>Tab: FocusCardCommand brings it forward
+```
 
 ## How view models learn what the model holds
 

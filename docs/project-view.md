@@ -38,21 +38,30 @@ Reproduce**, **Spec / Rule**, **Plan**, **Build (Implement, Fix, Work)**, **Veri
 **Done**, naming the stages of the feature, bug and freeform pipelines that share a column. Each piece of work is a card
 in the column of the stage it has reached.
 
-- **A card** shows its kind, its title, where it is and who acts next, its verifier, whether it reported back, its
-  branch, and links for its pull request and CI, its pull requests, its Jira items and its records. Its one button is
-  the action that matters most now. **Enter** or a click on it opens the piece of work on its project's tab; right-click
+- **A card** shows its kind, its title, where it is and who acts next, and **the session doing its stage**: `⧉` and
+  the session's card, or "No session running". In Verify and Review that is the step's Review or Tests card when one
+  is running. Then its verifier, whether it reported back, its branch, and links for its pull request and CI, its pull
+  requests, its Jira items and its records. **Focus** brings that session's terminal tab forward; beside it is the
+  action that matters most now. **Enter** or a double-click opens the piece of work on its project's tab; right-click
   it for every action the piece has.
-- **A row's header** names the project, says if it is closed or archived, how much waits for you, and its counts. Click
-  the name, or press **Enter** on the header, to open the project's tab. The chevron, or **Space**, folds the row to
-  its counts.
-- **A column's header** has a chevron, or **Space** and **Enter**, to collapse it to its icon. Drag its right edge to
-  resize it, or double-click the edge to fit it to its cards. **Ctrl+Left** and **Ctrl+Right** on the header make it
-  narrower or wider, and **Ctrl+Plus** fits every open column.
+- **The chevron by a card's title**, or **Space** on the card, opens it in place to show its objective, every stage
+  with its state, what its session last said it was doing, and who it waits on.
+- **A row's header** names the project, says if it is closed or archived and how much waits for you. Under that, a bar
+  with a segment per objective in plan order, coloured by state (done, under way, next, later; its tooltip gives the
+  counts), then the objectives in words, such as "Objectives 41 done · 2 under way · 3 next · 1 waits on you", the
+  objectives under way by name, and the card counts. Click the name, or press **Enter** on the header, to open the
+  project's tab. The chevron, or **Space**, folds the row to its counts.
+- **A column's header** has a chevron, or **Space** and **Enter**, to collapse it to a narrow strip showing its icon,
+  name and count; click the strip to open it again. **Done** starts collapsed. Every column keeps its header however
+  narrow the window and wherever the grid is scrolled. Drag a header's right edge to resize the column, or
+  double-click the edge to fit it to its cards. **Ctrl+Left** and **Ctrl+Right** on the header make it narrower or
+  wider, and **Ctrl+Plus** fits every open column.
 - **Show** over the grid filters the cards: **All**, **Running only** (only the cards a session is working on now),
   and a toggle per kind of work, each with its count. Running only and the kinds combine.
 
 **View > All projects layout** has **Show closed projects**, which gives closed and archived projects rows of their
-own after the open ones, and **Fold all rows** and **Unfold all rows**. The arrow keys move between cards.
+own after the open ones, **Fold all rows** and **Unfold all rows**, and **Reset columns**, which opens every column at
+its default width and collapses Done again. The arrow keys move between cards.
 
 ## Where the project is
 

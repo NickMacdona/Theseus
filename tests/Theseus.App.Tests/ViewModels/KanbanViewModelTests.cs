@@ -132,8 +132,73 @@ public class KanbanViewModelTests
         int done = row.Cells.Single(cell => cell.Column.Column == KanbanColumn.Done).Cards.Count;
 
         Assert.That(row.WaitsText, Is.EqualTo("◆ 4 waiting"));
-        Assert.That(row.CountsText, Is.EqualTo($"{row.Cards.Count() - done} open · {done} done"));
+        Assert.That(row.CountsText, Is.EqualTo($"Cards {row.Cards.Count() - done} open · {done} done"));
         Assert.That(row.AutomationName, Does.Contain("4 waiting for you"));
+    }
+
+    [Test]
+    public void TheRowHeader_SaysWhereItsObjectivesStand()
+    {
+        ObjectiveTally tally = new([PlanState.Done, PlanState.UnderWay, PlanState.Next], 1, ["4.20 At a glance"]);
+        KanbanRowViewModel row = Kanban(Theseus() with { Objectives = tally }).Rows[0];
+
+        Assert.That(row.HasObjectives, Is.True);
+        Assert.That(row.ObjectiveStates, Is.EqualTo(tally.States));
+        Assert.That(row.ObjectivesText, Is.EqualTo("Objectives 1 done · 1 under way · 1 next · 1 waits on you"));
+        Assert.That(row.UnderWayText, Is.EqualTo("Under way: 4.20 At a glance"));
+        Assert.That(row.AutomationName, Does.Contain("Objectives 1 done"));
+    }
+
+    [Test]
+    public void ACardWithASessionOnItsStage_NamesIt_AndFocusBringsThatCardForward()
+    {
+        List<string> focused = [];
+        KanbanViewModel kanban = KanbanViewModel.Build([Theseus(), BuildYourMarket()], _views.Settings, _ => null, _ => { }, (_, _) => { },
+            focused.Add);
+        KanbanCardViewModel card = kanban.Cards.First(each => each.SessionCard is not null);
+
+        card.FocusCommand.Execute(null);
+
+        Assert.That(card.SessionText, Is.EqualTo($"⧉ {card.SessionCard!.Title}"));
+        Assert.That(card.HasFocus, Is.True);
+        Assert.That(focused, Is.EqualTo(new[] { card.SessionCard.Key }));
+    }
+
+    [Test]
+    public void ACardWithNoSession_SaysSo_AndOffersNoFocus_AndADoneCardSaysNothing()
+    {
+        KanbanViewModel kanban = KanbanViewModel.Build([Theseus(), BuildYourMarket()], _views.Settings, _ => null, _ => { }, (_, _) => { },
+            _ => { });
+        KanbanCardViewModel idle = kanban.Cards.First(each => each.SessionCard is null && each.Column != KanbanColumn.Done);
+        KanbanCardViewModel done = kanban.Cards.First(each => each.Column == KanbanColumn.Done);
+
+        Assert.That((idle.SessionText, idle.HasFocus), Is.EqualTo(("No session running", false)));
+        Assert.That(done.HasSessionText, Is.False);
+    }
+
+    [Test]
+    public void APiecesSession_InItsChecks_IsItsRunningChecksCard_ElseItsOwn()
+    {
+        KanbanCardViewModel card = Kanban(Theseus(), BuildYourMarket()).Cards.First();
+        PieceCard check = new("check-1", "Review of the step", "#000000", global::Theseus.Model.Domain.SessionLifecycle.Running);
+        PieceOfWork piece = card.Box.Piece with { CheckCards = [check] };
+
+        Assert.That(piece.StageSession(inChecks: true), Is.SameAs(check));
+        Assert.That(piece.StageSession(inChecks: false), Is.EqualTo(card.Box.Piece.StageSession(inChecks: false)));
+        Assert.That((piece with { CheckCards = [] }).StageSession(inChecks: true), Is.EqualTo(piece.StageSession(inChecks: false)));
+    }
+
+    [Test]
+    public void OpeningACard_ShowsItsObjectiveStagesAndWhoActs()
+    {
+        KanbanCardViewModel card = Kanban(BuildYourMarket()).Cards.First(each => each.Box.Piece.ObjectiveNumber is not null);
+
+        card.ToggleCommand.Execute(null);
+
+        Assert.That(card.IsExpanded, Is.True);
+        Assert.That(card.ObjectiveText, Does.StartWith($"Objective {card.Box.Piece.ObjectiveNumber} "));
+        Assert.That(card.StageLabels, Is.EqualTo(card.Box.Stages.Select(stage => stage.Label)));
+        Assert.That(card.WaitsText, Is.EqualTo($"Waits on: {card.Box.WhoActs}"));
     }
 
     [Test]
@@ -162,6 +227,26 @@ public class KanbanViewModelTests
 
         Assert.That(again.Columns.Where(column => column.IsCollapsed).Select(column => column.Column), Is.EqualTo(new[] { KanbanColumn.Review }));
         Assert.That(again.Columns.Single(column => column.Column == KanbanColumn.Plan).Width, Is.EqualTo(300));
+    }
+
+    [Test]
+    public void ResetColumns_OpensEveryColumnAtItsDefault_CollapsesDone_AndIsRememberedNextRun()
+    {
+        KanbanViewModel kanban = Kanban(Theseus());
+        kanban.Columns.Single(column => column.Column == KanbanColumn.Done).IsCollapsed = false;
+        kanban.Columns.Single(column => column.Column == KanbanColumn.Review).IsCollapsed = true;
+        kanban.Columns.Single(column => column.Column == KanbanColumn.Plan).Resize(300);
+        kanban.Rows[0].IsFolded = true;
+
+        kanban.ResetColumnsCommand.Execute(null);
+        KanbanViewModel again = Kanban(Theseus());
+
+        foreach (KanbanViewModel each in new[] { kanban, again })
+        {
+            Assert.That(each.Columns.Where(column => column.IsCollapsed).Select(column => column.Column), Is.EqualTo(new[] { KanbanColumn.Done }));
+            Assert.That(each.Columns.Where(column => column.IsOpen).Select(column => column.Width), Is.All.EqualTo(KanbanLayout.DefaultWidth));
+            Assert.That(each.Rows[0].IsFolded, Is.True, "folded rows are not columns, and stay folded");
+        }
     }
 
     [Test]

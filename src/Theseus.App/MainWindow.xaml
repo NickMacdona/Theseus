@@ -1826,10 +1826,15 @@
                               Command="{Binding KanbanShowsClosedCommand}" Style="{StaticResource ExplainsWhenOff}"
                               Tag="Give closed and archived projects rows of their own, after the open ones."
                               controls:OffReason.Text="All projects is not open." />
-                    <MenuItem Header="_Fold all rows" Command="{Binding KanbanFoldAllCommand}" Style="{StaticResource ExplainsWhenOff}"
+                    <MenuItem Header="_Fold all rows" Command="{Binding AllProjectsView.FoldAllCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
                               Tag="Fold every project's row down to its counts." controls:OffReason.Text="All projects is not open." />
-                    <MenuItem Header="_Unfold all rows" Command="{Binding KanbanUnfoldAllCommand}" Style="{StaticResource ExplainsWhenOff}"
+                    <MenuItem Header="_Unfold all rows" Command="{Binding AllProjectsView.UnfoldAllCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
                               Tag="Open every folded row again." controls:OffReason.Text="All projects is not open." />
+                    <MenuItem Header="_Reset columns" Command="{Binding AllProjectsView.ResetColumnsCommand}" IsEnabled="{Binding IsAllProjectsOpen}"
+                              Style="{StaticResource ExplainsWhenOff}"
+                              Tag="Open every column at its default width, with Done collapsed again." controls:OffReason.Text="All projects is not open." />
                 </MenuItem>
                 <MenuItem Header="Fold cards with _no session" Command="{Binding CollapseInactiveCommand}" Style="{StaticResource BoardOnlyItem}"
                           Tag="Fold every card with no session down to its title."

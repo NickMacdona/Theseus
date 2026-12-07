@@ -25,7 +25,7 @@ public sealed record KanbanLayout(
     public const double DefaultWidth = 240;
 
     /// <summary>A collapsed column's strip.</summary>
-    public const double CollapsedWidth = 36;
+    public const double CollapsedWidth = 72;
 
     internal const string ColumnsKey = "kanban:columns";
 
@@ -63,6 +63,9 @@ public sealed record KanbanLayout(
 
         return this with { Collapsed = set };
     }
+
+    /// <summary>With every column back to its default: open at the default width, Done collapsed; folded rows kept.</summary>
+    public KanbanLayout WithColumnsReset() => this with { Widths = new Dictionary<KanbanColumn, double>(), Collapsed = Default.Collapsed };
 
     /// <summary>With one project's row folded or unfolded.</summary>
     public KanbanLayout WithFolded(string project, bool folded)

@@ -111,6 +111,16 @@ public class KanbanViewLayoutTests
         Assert.That(kanban.Columns.Single(column => column.Column == KanbanColumn.Done).IsCollapsed, Is.True);
     }
 
+    [Test]
+    public void ACollapsedColumnsStrip_ShowsItsNameAndCount()
+    {
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
+        KanbanColumnViewModel done = kanban.Columns.Single(column => column.Column == KanbanColumn.Done);
+        Button strip = Descendants<Button>(view).Single(button => button.Name == "CollapsedIcon" && button.DataContext == done);
+
+        Assert.That(Descendants<TextBlock>(strip).Select(text => text.Text), Is.SupersetOf(new[] { "Done", done.CountText }));
+    }
+
     private static bool IsWithin(DependencyObject element, DependencyObject ancestor)
     {
         for (DependencyObject? each = element; each is not null; each = VisualTreeHelper.GetParent(each))

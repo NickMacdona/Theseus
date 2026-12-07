@@ -278,7 +278,9 @@ Open the project view with **Ctrl+B**, or by double-clicking a project card. Alo
 then one per project. A tab with an amber dot has something waiting on you.
 
 **All projects** is a grid, a row per project and a column per stage, so you can see at a glance where every piece of
-work is across everything you run.
+work is across everything you run. Each row says how its objectives stand, done, under way and next, and which are
+under way. Each card names the session doing its stage, with **Focus** to bring its tab forward, and its chevron opens
+it to show its objective, its stages and who it waits on.
 
 **A project's tab** reads from the top down:
 

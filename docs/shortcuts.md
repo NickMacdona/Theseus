@@ -91,7 +91,7 @@ while Delete asks, and **Esc** keeps the card.
 |---|---|
 | Arrow keys | Move between cards |
 | Enter | On a card: open its piece of work. On a row's header: open the project |
-| Space | On a row's header: fold or open the row |
+| Space | On a card: open or close it in place. On a row's header: fold or open the row |
 | Space or Enter on a column's header | Collapse or open the column |
 | Ctrl+Left, Ctrl+Right | Make the focused column narrower or wider |
 | Ctrl+Plus | Fit every open column to its cards |

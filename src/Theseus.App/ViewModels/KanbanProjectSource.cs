@@ -1,3 +1,5 @@
+using Theseus.Model.Kanban;
+
 namespace Theseus.App.ViewModels;
 
 /// <summary>
@@ -17,6 +19,9 @@ public sealed record KanbanProjectSource(string Name, string Title, ProjectViewM
 
     /// <summary>"closed" or "archived" when it is put away and shown only on request (AC 4); null otherwise.</summary>
     public string? PutAway { get; init; }
+
+    /// <summary>Where its objectives stand; none when its file does not read.</summary>
+    public ObjectiveTally Objectives { get; init; } = ObjectiveTally.None;
 
     /// <summary>Why its file does not read, said on its row header (AC 7); null when it reads.</summary>
     public string? Problem { get; init; }
