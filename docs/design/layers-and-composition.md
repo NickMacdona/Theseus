@@ -156,19 +156,134 @@ flowchart TD
     Updates --> Frame
 
     Links -.->|"uses"| Board
-    Links -.->|"uses"| Guards
-    Links -.->|"uses"| Projects
-    Proposals -.->|"uses"| Projects
-    Questions -.->|"uses"| Projects
-    Waits -.->|"uses"| Projects
     Settings -.->|"uses"| Links
-    Settings -.->|"uses"| Projects
 ```
 
 Solid arrows show the order, lowest at the top: a feature may use only features above it. Links, Questions and Waits
 are at one level, as are Repos, ClaudeCode and Machine. A lower feature hears of a higher one only through events. The
-dashed arrows are the eight references in Model that go the wrong way. They are listed in
+dashed arrows are the two references in Model that go the wrong way. They are listed in
 `tests/Theseus.Architecture.Tests/Architecture/FeatureEdges.txt`, and a new one fails the tests.
+
+## The model's namespaces
+
+No namespace in `Theseus.Model` is in a dependency cycle: following the references from any namespace never leads back
+to it. Each package below is a namespace of `Theseus.Model`, and each dashed arrow says the one at its tail uses the one
+at its head. An arrow that a longer path already implies is left out, so the picture shows 64 of the 154 references.
+
+```mermaid
+flowchart TD
+    Duties_UseCases["Duties.UseCases"]
+    Projects_UseCases["Projects.UseCases"]
+    Reporting_Time["Reporting.Time"]
+    Abstractions -.-> Domain
+    Attention -.-> Locks
+    Board -.-> Primitives
+    CiStatus -.-> Diagnostics
+    Duties -.-> Settings
+    Duties_UseCases -.-> Duties
+    Duties_UseCases -.-> Projects_UseCases
+    Guards -.-> Primitives
+    Instructions -.-> Diagnostics
+    Kanban -.-> Projects
+    Launching -.-> Terminal
+    Launching -.-> Trust
+    Links -.-> Board
+    Links -.-> Stopping
+    Locks -.-> Persistence
+    Locks -.-> Sessions
+    Mcp -.-> Duties
+    Mcp -.-> Projects
+    Messaging -.-> Launching
+    Method -.-> Guards
+    Method -.-> Projects
+    Persistence -.-> Abstractions
+    Persistence -.-> Diagnostics
+    Projects -.-> Attention
+    Projects -.-> Markdown
+    Projects -.-> Proposals
+    Projects -.-> Questions
+    Projects -.-> Settings
+    Projects -.-> Waits
+    Projects -.-> Worktrees
+    Projects_UseCases -.-> Projects
+    Proposals -.-> Links
+    Questions -.-> Stopping
+    Reporting -.-> Projects
+    Reporting_Time -.-> Reporting
+    Reporting_Time -.-> Running
+    Repos -.-> Diagnostics
+    Repos -.-> Domain
+    Resources -.-> Settings
+    Running -.-> Launching
+    Running -.-> Projects
+    Runs -.-> Primitives
+    Sessions -.-> Abstractions
+    Sessions -.-> Diagnostics
+    Sessions -.-> Primitives
+    Settings -.-> Breakers
+    Settings -.-> Budgets
+    Settings -.-> Layout
+    Settings -.-> Links
+    Setup -.-> Guards
+    Setup -.-> Launching
+    Setup -.-> Repos
+    Status -.-> Mcp
+    Stopping -.-> Persistence
+    Stopping -.-> Sessions
+    Terminal -.-> Abstractions
+    Terminal -.-> Diagnostics
+    Trust -.-> Settings
+    Updates -.-> Diagnostics
+    Usage -.-> Abstractions
+    Usage -.-> Diagnostics
+    Waits -.-> Persistence
+    Workstreams -.-> Primitives
+    Worktrees -.-> Repos
+```
+
+`NamespaceEdgesTests` holds this. The references allowed today are listed in
+`tests/Theseus.Architecture.Tests/Architecture/NamespaceEdges.txt`. A new reference that closes a cycle fails, and so
+does any new reference from `Domain`. The ratchet "Theseus.Model namespaces in a cycle" stands at 0.
+
+When a new reference would close a cycle, one of three cuts opens it again. Move the type to the namespace that uses
+it or owns it. Put an interface in the lower namespace and implement it in the higher one. Or split a namespace whose
+two halves point opposite ways. A record that `TheseusSettings` stores sits in `Settings` or below it, because every
+feature reads the settings.
+
+Before these cuts, 23 namespaces referred to one another in a single cycle. Drawn as one package, with the arrows
+that a longer path implies left out, the model looked like this:
+
+```mermaid
+flowchart TD
+    Tangle["Abstractions, Attention, Breakers, Budgets, Duties, Guards, Launching, Links, Locks, Mcp, Messaging,
+    Persistence, Projects, Proposals, Questions, Running, Sessions, Settings, Stopping, Terminal, Trust, Waits,
+    Worktrees: 23 namespaces in one cycle"]
+    Duties_UseCases["Duties.UseCases"]
+    Projects_UseCases["Projects.UseCases"]
+    Reporting_Time["Reporting.Time"]
+    Duties_UseCases -.-> Projects_UseCases
+    Projects_UseCases -.-> Tangle
+    Kanban -.-> Tangle
+    Method -.-> Tangle
+    Reporting -.-> Tangle
+    Reporting_Time -.-> Reporting
+    Resources -.-> Tangle
+    Setup -.-> Tangle
+    Status -.-> Tangle
+    Usage -.-> Tangle
+    Tangle -.-> Board
+    Tangle -.-> Layout
+    Tangle -.-> Markdown
+    Tangle -.-> Repos
+    Board -.-> Primitives
+    Runs -.-> Primitives
+    Workstreams -.-> Primitives
+    CiStatus -.-> Diagnostics
+    Instructions -.-> Diagnostics
+    Updates -.-> Diagnostics
+    Repos -.-> Diagnostics
+    Repos -.-> Domain
+```
 
 ## The object model
 

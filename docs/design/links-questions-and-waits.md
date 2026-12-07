@@ -51,9 +51,9 @@ flowchart TB
     subgraph Model["Theseus.Model"]
         Links["Model/Links: LinkBook, LinkStatus,<br/>LinkStateStore, holdouts, verifiers"]
         Proposals["Model/Proposals: ProposalBook,<br/>ProposalCheck, ProposalStateStore"]
-        Questions["Model/Questions: OwnerQuestionStore,<br/>HookInbox, OwnerAnswering"]
-        Waits["Model/Waits: WaitQuestions,<br/>WaitAnswer, LeftPaused"]
-        Lifecycle["Model/Projects/Lifecycle: WaitItem, WaitKind,<br/>StartRequestBook, ProjectOverview"]
+        Questions["Model/Questions: OwnerQuestionStore,<br/>HookInbox"]
+        Waits["Model/Waits: WaitAnswer, LeftPaused"]
+        Lifecycle["Model/Projects: WaitItem, WaitKind, WaitQuestions,<br/>OwnerAnswering, ProposalRow, ScenarioWriterCard,<br/>StartRequestBook, ProjectOverview"]
         Gates["Model/Projects/Gates: SessionTells,<br/>OwnerEventLog, ReportGate, SentBackBook"]
         Mcp["Model/Mcp: McpHandler, AskOwnerTool"]
         Persist["Model/Persistence: JsonDocumentStore"]
@@ -83,8 +83,8 @@ flowchart TB
 This is the code as it is. [Architecture](../architecture.md) puts the view models in `Theseus.ViewModels`, the MCP
 tools in `Server/Tools/<Feature>`, and stores in `Infrastructure/Persistence/<Feature>`. Today the view models are in
 `App/ViewModels`, the tools are in `Model/Mcp`, and each book's store sits beside it in Model. Waits are split: their
-wording and answers are in `Model/Waits`, the wait items and start requests in `Model/Projects/Lifecycle`. What the board
-tells a session is in `Model/Projects/Gates`, under the namespace `Theseus.Model.Projects`. The feature order puts
+answers are in `Model/Waits`; the wait items, their wording and the start requests are in `Theseus.Model.Projects`.
+What the board tells a session is in `Model/Projects/Gates`, under the namespace `Theseus.Model.Projects`. The feature order puts
 Links, Questions and Waits on one level, below Proposals, so Proposals may read links but not the other way round.
 
 ## Links

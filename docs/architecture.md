@@ -114,6 +114,87 @@ window from every feature, so it sits at the top.
 **Board and Workstreams:** a card's own facts, including a colour chosen by hand, belong to Workstreams. The
 arrangement (lanes, order, folds, saved searches, the allocated colour) belongs to Board.
 
+### No namespace in a cycle
+
+The namespaces of `Theseus.Model` depend one way only: no chain of references leads from a namespace back to itself.
+`NamespaceEdgesTests` refuses a new reference that would close a cycle, and the ratchet "Theseus.Model namespaces in a
+cycle" stands at 0. A record that the settings store sits in `Settings` or below it, because every feature reads the
+settings. The packages and their dependencies, without the arrows that a longer path already implies:
+
+```mermaid
+flowchart TD
+    Duties_UseCases["Duties.UseCases"]
+    Projects_UseCases["Projects.UseCases"]
+    Reporting_Time["Reporting.Time"]
+    Abstractions -.-> Domain
+    Attention -.-> Locks
+    Board -.-> Primitives
+    CiStatus -.-> Diagnostics
+    Duties -.-> Settings
+    Duties_UseCases -.-> Duties
+    Duties_UseCases -.-> Projects_UseCases
+    Guards -.-> Primitives
+    Instructions -.-> Diagnostics
+    Kanban -.-> Projects
+    Launching -.-> Terminal
+    Launching -.-> Trust
+    Links -.-> Board
+    Links -.-> Stopping
+    Locks -.-> Persistence
+    Locks -.-> Sessions
+    Mcp -.-> Duties
+    Mcp -.-> Projects
+    Messaging -.-> Launching
+    Method -.-> Guards
+    Method -.-> Projects
+    Persistence -.-> Abstractions
+    Persistence -.-> Diagnostics
+    Projects -.-> Attention
+    Projects -.-> Markdown
+    Projects -.-> Proposals
+    Projects -.-> Questions
+    Projects -.-> Settings
+    Projects -.-> Waits
+    Projects -.-> Worktrees
+    Projects_UseCases -.-> Projects
+    Proposals -.-> Links
+    Questions -.-> Stopping
+    Reporting -.-> Projects
+    Reporting_Time -.-> Reporting
+    Reporting_Time -.-> Running
+    Repos -.-> Diagnostics
+    Repos -.-> Domain
+    Resources -.-> Settings
+    Running -.-> Launching
+    Running -.-> Projects
+    Runs -.-> Primitives
+    Sessions -.-> Abstractions
+    Sessions -.-> Diagnostics
+    Sessions -.-> Primitives
+    Settings -.-> Breakers
+    Settings -.-> Budgets
+    Settings -.-> Layout
+    Settings -.-> Links
+    Setup -.-> Guards
+    Setup -.-> Launching
+    Setup -.-> Repos
+    Status -.-> Mcp
+    Stopping -.-> Persistence
+    Stopping -.-> Sessions
+    Terminal -.-> Abstractions
+    Terminal -.-> Diagnostics
+    Trust -.-> Settings
+    Updates -.-> Diagnostics
+    Usage -.-> Abstractions
+    Usage -.-> Diagnostics
+    Waits -.-> Persistence
+    Workstreams -.-> Primitives
+    Worktrees -.-> Repos
+```
+
+[Layers and composition](design/layers-and-composition.md#the-models-namespaces) shows the cuts that removed the cycle,
+and the graph as it was before them.
+
 ## Structural folders
 
 Besides its features, each project has a short fixed list of folders that belong to no feature. Nothing else may sit at
