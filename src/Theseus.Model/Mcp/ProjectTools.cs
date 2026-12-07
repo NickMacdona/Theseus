@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Projects;
-using Theseus.Model.Waits;
 
 namespace Theseus.Model.Mcp;
 

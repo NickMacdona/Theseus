@@ -52,7 +52,6 @@ Mcp -> Locks
 Mcp -> Projects
 Mcp -> Proposals
 Mcp -> Questions
-Mcp -> Waits
 Messaging -> Abstractions
 Messaging -> Diagnostics
 Messaging -> Launching
