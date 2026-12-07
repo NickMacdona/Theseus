@@ -459,19 +459,25 @@
                 Background="{DynamicResource LayerFillColorDefaultBrush}">
             <TextBlock Text="Project" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Top" />
         </Border>
+        <!--
+            The headers sit on a Canvas so they are laid out at their full width: a panel narrower than the headers would
+            clip them to its width before the shift, and every header past the window's right edge would never be drawn.
+        -->
         <Border Grid.Row="1" Grid.Column="1" ClipToBounds="True" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-            <ItemsControl x:Name="ColumnHeaders" ItemsSource="{Binding Columns}" ItemTemplate="{StaticResource ColumnHeader}"
-                          ItemContainerStyle="{StaticResource ItemNamedByAutomationName}" AutomationProperties.Name="Stages"
-                          HorizontalAlignment="Left" Focusable="False">
-                <ItemsControl.RenderTransform>
-                    <TranslateTransform x:Name="HeaderShift" />
-                </ItemsControl.RenderTransform>
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
+            <Canvas Height="56">
+                <ItemsControl x:Name="ColumnHeaders" ItemsSource="{Binding Columns}" ItemTemplate="{StaticResource ColumnHeader}"
+                              ItemContainerStyle="{StaticResource ItemNamedByAutomationName}" AutomationProperties.Name="Stages"
+                              Focusable="False">
+                    <ItemsControl.RenderTransform>
+                        <TranslateTransform x:Name="HeaderShift" />
+                    </ItemsControl.RenderTransform>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </Canvas>
         </Border>
 
         <ScrollViewer x:Name="Body" Grid.Row="2" Grid.ColumnSpan="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
