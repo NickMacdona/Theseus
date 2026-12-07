@@ -4,7 +4,7 @@ using Theseus.Model.Proposals;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// The workstreams row Theseus writes when the owner approves a proposal from a card in a project (1.1e AC 31): under the
+/// The workstreams row Theseus writes when the owner approves a proposal from a card in a project: under the
 /// objective the proposal names, with its records folder name, branch and repos; none named, the branch is
 /// <see cref="NoBranch"/> and the repos <see cref="ReadOnlyRepos"/>, never invented.
 /// </summary>
@@ -60,7 +60,7 @@ public static class ProposalRow
             : ProjectMembership.IsSlug(cardKey) ? cardKey
             : null;
 
-        // A records folder taken already, named or not, is never written twice (review of PR 6, finding 13).
+        // A records folder taken already, named or not, is never written twice.
         if (slug is null || file.Workstreams.Any(row => string.Equals(row.Slug, slug, StringComparison.OrdinalIgnoreCase)))
         {
             return null;
@@ -73,7 +73,7 @@ public static class ProposalRow
     }
 
     /// <summary>
-    /// A verifier's row (1.1e AC 31): its records folder verify-&lt;slug&gt;, numbered when taken, branch none and repos
+    /// A verifier's row: its records folder verify-&lt;slug&gt;, numbered when taken, branch none and repos
     /// read-only.
     /// </summary>
     public static ProjectWorkstreamRow ForVerifier(ProjectFile file, string checkedSlug, string verifierKey)

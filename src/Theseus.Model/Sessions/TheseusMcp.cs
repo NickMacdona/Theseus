@@ -37,7 +37,7 @@ public static class TheseusMcp
                                        or "start_workstream" or "stop_workstream" or "pause_workstream" or "resume_workstream"
                                        or "accept_spec" or "add_objective" or "set_criteria" or "record_round" or "rule_resource"
                                        or "set_duty" or "pause_duty" or "end_duty"
-                                       // A session's own words put in front of the owner, like a report: asked until he decides otherwise (1.10 review).
+                                       // A session's own words put in front of the owner, like a report: asked until he decides otherwise.
                                        or "standup_note"))];
 
     /// <summary>

@@ -4,10 +4,9 @@ using Theseus.Model.Running;
 namespace Theseus.Model.Reporting.Time;
 
 /// <summary>
-/// Machine time with the ledger's headless runs merged in, overlaps removed (7.3). The sampler saw 5.9 h of the ledger's
-/// 20.5 h of headless runs, because it counted a card's last session only; the ledger knows when every run started and
-/// ended. A run's time already sampled, on its own session or, on a line from before sessions were stamped, on its card,
-/// is not counted twice. Merged when read: nothing is written back.
+/// Machine time with the ledger's headless runs merged in, overlaps removed. The sampler counts a card's last session
+/// only; the ledger knows when every run started and ended. A run's time already sampled, on its own session or, on a
+/// line from before sessions were stamped, on its card, is not counted twice. Merged when read: nothing is written back.
 /// </summary>
 public static class MachineTime
 {

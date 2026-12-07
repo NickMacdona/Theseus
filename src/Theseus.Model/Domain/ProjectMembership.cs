@@ -6,7 +6,7 @@ namespace Theseus.Model.Domain;
 
 /// <summary>
 /// The shape of a slug, which also names projects and records folders. Which card is in which project is read from the
-/// project files (<see cref="Projects.ProjectMembers"/>, 1.1c), not decided here.
+/// project files, not decided here.
 /// </summary>
 public static partial class ProjectMembership
 {

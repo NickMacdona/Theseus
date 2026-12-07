@@ -63,8 +63,8 @@ flowchart TB
     end
     subgraph Model["Theseus.Model"]
         Duties["Duties: DutyBook, DutyScheduler,<br/>OvernightQueue, DutyStore"]
-        Att["Attention: AttentionRecorder, AttentionLog,<br/>WorkLog, MachineTime, StaleStarts"]
-        Rep["Reporting: StandupBuilder, DayReport,<br/>Time: TimeQuery, TimeFactBuilder, exports"]
+        Att["Attention: AttentionRecorder, AttentionLog,<br/>WorkLog, StaleStarts"]
+        Rep["Reporting: StandupBuilder, DayReport,<br/>Time: TimeQuery, TimeFactBuilder,<br/>MachineTime, exports"]
         Upd["Updates: GitHubReleaseFeed,<br/>UpdateDownloader, UpdatePolicy"]
         Set["Settings: SettingsDocument,<br/>SettingsStore, TheseusSettings"]
         Mcp["Mcp: McpHandler, DutyTools, ProjectTools"]

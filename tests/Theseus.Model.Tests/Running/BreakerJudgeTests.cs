@@ -3,7 +3,7 @@ using Theseus.Model.Domain;
 using Theseus.Model.Running;
 using static Theseus.Tests.Running.RunRecords;
 
-namespace Theseus.Tests.Breakers;
+namespace Theseus.Tests.Running;
 
 [TestFixture]
 public class BreakerJudgeTests

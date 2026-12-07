@@ -3,7 +3,7 @@ using Theseus.Model.Proposals;
 using Theseus.Tests.Projects;
 using Theseus.Infrastructure.Persistence.Projects;
 
-namespace Theseus.Tests.Proposals;
+namespace Theseus.Tests.Projects;
 
 /// <summary>
 /// The row Theseus writes on approving a proposal from a card in a project (1.1e AC 31, 32): under the objective it names,

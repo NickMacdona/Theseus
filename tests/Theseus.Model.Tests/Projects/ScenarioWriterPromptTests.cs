@@ -1,6 +1,6 @@
 using Theseus.Model.Projects;
 
-namespace Theseus.Tests.Links;
+namespace Theseus.Tests.Projects;
 
 /// <summary>
 /// The writer Theseus starts is told which built work needs a test case, and to commit what it writes: told neither, the

@@ -2,7 +2,7 @@ using Theseus.Model.Projects;
 using Theseus.Model.Questions;
 using Theseus.Model.Stopping;
 
-namespace Theseus.Tests.Questions;
+namespace Theseus.Tests.Projects;
 
 /// <summary>
 /// A question asked with ask_owner is answered on the board (2.4e, Nigel 2026-11-26: "there is nothing to answer in those

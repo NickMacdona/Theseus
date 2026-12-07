@@ -4,7 +4,7 @@ using Theseus.Model.Links;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// The card Write scenarios… creates when a project has no holdout scenarios yet (1.1e AC 6c): a session allowed to write
+/// The card Write scenarios… creates when a project has no holdout scenarios yet: a session allowed to write
 /// in the project's holdout folder, which it works in, with the project's home in reach to read its specs. It writes
 /// scenarios only, never code, and starts only when the owner starts it.
 /// </summary>
@@ -23,7 +23,7 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
     /// </summary>
     /// <param name="rows">The project file's workstream rows.</param>
     /// <param name="roleOf">A card's role by its key, or null when it is not on the board.</param>
-    public static IReadOnlyList<string> BuildSlugs(IEnumerable<Projects.ProjectWorkstreamRow> rows, Func<string, WorkstreamRole?> roleOf)
+    public static IReadOnlyList<string> BuildSlugs(IEnumerable<ProjectWorkstreamRow> rows, Func<string, WorkstreamRole?> roleOf)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(roleOf);
@@ -86,7 +86,7 @@ public sealed record ScenarioWriterCard(string Title, string WorkingDirectory, I
                 read,
                 "Write each scenario as a file there: what is set up, what is done, and what must be true afterwards, in words a verifier can check against the running work.",
                 "Begin each scenario with a line \"Checks: <slug>, <slug>\" naming each piece of work it checks, by its slug; Theseus makes a verifier only for work a scenario names.",
-                // Scenarios written before Checks lines name no work, so no verifier is made for them (git-22, item 7c).
+                // Scenarios written before Checks lines name no work, so no verifier is made for them.
                 "A scenario already there without a Checks line gets one: add it, naming the work it checks, and change nothing else in it.",
                 .. slugs is { Count: > 0 } ? [$"The project's work, by slug: {string.Join(", ", slugs)}."] : Array.Empty<string>(),
                 .. needed is { Count: > 0 }

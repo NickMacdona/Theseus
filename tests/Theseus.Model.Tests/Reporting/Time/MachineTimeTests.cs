@@ -2,7 +2,7 @@ using Theseus.Model.Attention;
 using Theseus.Model.Reporting.Time;
 using Theseus.Model.Running;
 
-namespace Theseus.Tests.Attention;
+namespace Theseus.Tests.Reporting.Time;
 
 /// <summary>7.3: the ledger's headless runs are merged into machine time with the overlap the sampler already saw removed.</summary>
 [TestFixture]

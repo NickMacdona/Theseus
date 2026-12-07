@@ -2,14 +2,14 @@ using System.Text.RegularExpressions;
 
 namespace Theseus.Model.Worktrees;
 
-/// <summary>The code repos a card's project row names, with what the project's Repos table says of each (AC 1 to 4).</summary>
+/// <summary>The code repos a card's project row names, with what the project's Repos table says of each.</summary>
 public static partial class RowRepos
 {
     private static readonly string[] Trunks = ["main", "master", "trunk", "develop", "HEAD"];
 
     /// <summary>
     /// Whether a row's branch is one Theseus makes worktrees on: a branch name that is not <c>none</c>, a placeholder or a
-    /// trunk. A row on a trunk, or on none, is worked as it always was (AC 1).
+    /// trunk. A row on a trunk, or on none, is worked as it always was.
     /// </summary>
     public static bool MakesWorktrees(string? branch)
     {

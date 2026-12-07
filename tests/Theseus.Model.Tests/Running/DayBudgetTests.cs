@@ -2,7 +2,7 @@ using Theseus.Model.Budgets;
 using Theseus.Model.Running;
 using static Theseus.Tests.Running.RunRecords;
 
-namespace Theseus.Tests.Budgets;
+namespace Theseus.Tests.Running;
 
 [TestFixture]
 public class DayBudgetTests

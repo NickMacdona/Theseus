@@ -1,7 +1,7 @@
 using Theseus.Model.Launching;
 using Theseus.Model.Terminal;
 
-namespace Theseus.Tests.Terminal;
+namespace Theseus.Tests.Launching;
 
 [TestFixture]
 public class ClaudeArgumentBuilderTests

@@ -4,7 +4,7 @@ namespace Theseus.Model.Settings;
 
 /// <summary>
 /// A clear-up of verifier cards as Theseus's settings keep it, so a stop that lands after a restart is still followed by
-/// its archive, and Undo still knows what to put back (review of item 5, M3).
+/// its archive, and Undo still knows what to put back.
 /// </summary>
 /// <param name="Project">The project it cleared up.</param>
 /// <param name="Cards">Every card it takes away.</param>

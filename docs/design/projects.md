@@ -87,7 +87,7 @@ user). Sessions reach the same model through the MCP tools in `Model/Mcp`, whose
 | `src/Theseus.Model/Projects/Pieces` | pieces of work, stage nodes, pipelines, the piece tree, rollups, the piece event log |
 | `src/Theseus.Model/Projects/Gates` | spec gates, acceptances and their stores, report gates, things sent back, telling sessions |
 | `src/Theseus.Model/Projects/Checks` | review and tests passes on a coding step, verifier cards |
-| `src/Theseus.Model/Projects/Lifecycle` | the project overview and its waits, start requests, start, stop and close, membership |
+| `src/Theseus.Model/Projects/Lifecycle` | the project overview and its waits, start requests, start, stop and close |
 | `src/Theseus.Model/Projects/UseCases` | accepting a finished report, ticking delivered criteria, starting and stopping a project, step checks |
 | `src/Theseus.Model/Projects/OverviewReports` | the overview report, in Markdown and PDF |
 | `src/Theseus.Model/Projects/Holdouts` | which cards may write to a holdout folder |

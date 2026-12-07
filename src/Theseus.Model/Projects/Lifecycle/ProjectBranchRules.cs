@@ -5,7 +5,7 @@ using Theseus.Model.Worktrees;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// The branch rules the owner grants a project (1.1e AC 12b), so a project's card does not stop
+/// The branch rules the owner grants a project, so a project's card does not stop
 /// for every push: while the owner has ticked the box for a project in Project properties, its cards are told at each start that they may
 /// branch off its primary branch, push, and merge back, in place of the brief's "authorises no … branch, push" line. The
 /// grant is kept in Theseus's settings, pinned to the primary branch he granted it for, never read from project.md, which
@@ -16,7 +16,7 @@ public static class ProjectBranchRules
     /// <summary>What a card's mark says.</summary>
     public const string Mark = "project branch rules";
 
-    /// <summary>What a resumed session is told when the rules it was given are withdrawn (review of PR 2c, finding 3).</summary>
+    /// <summary>What a resumed session is told when the rules it was given are withdrawn.</summary>
     public const string Withdrawn =
         "Your project's branch rules are withdrawn: ask the user before any branch, worktree, push or pull request.";
 
@@ -25,7 +25,7 @@ public static class ProjectBranchRules
 
     /// <summary>
     /// Whether a primary branch can carry a grant: a plain branch name that is not a trunk. A file with none, <c>none</c>,
-    /// a placeholder, a trunk, or anything git would not take as a branch name grants nothing (review, finding 2).
+    /// a placeholder, a trunk, or anything git would not take as a branch name grants nothing.
     /// </summary>
     public static bool HasPrimary(string? primary) => RowRepos.MakesWorktrees(primary);
 
@@ -62,7 +62,7 @@ public static class ProjectBranchRules
 
     /// <summary>The text a card of a granted project is told at its start, naming the primary branch and its own branch.</summary>
     /// <param name="primary">The project's primary branch.</param>
-    /// <param name="ownName">The card's own branch's last part: its records folder's name, as its row's branch is (review, finding 1).</param>
+    /// <param name="ownName">The card's own branch's last part: its records folder's name, as its row's branch is.</param>
     public static string Text(string primary, string ownName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(primary);
@@ -77,7 +77,7 @@ public static class ProjectBranchRules
     }
 
     /// <summary>
-    /// The text for the kind of rules granted (2.4 W2): the first kind as <see cref="Text(string, string)"/>; for item
+    /// The text for the kind of rules granted: the first kind as <see cref="Text(string, string)"/>; for item
     /// branches, a branch per item off its repository's trunk, pushed, with a pull request the owner completes. The trunk
     /// rules are said whatever the project's file says, and the tracker states a card may move an item to are read from the
     /// tracker, never written here.
@@ -123,7 +123,7 @@ public static class ProjectBranchRules
     }
 
     /// <summary>
-    /// A start's two openings with the rules (review, findings 3 and 5): the full one, which a fresh start uses, and the one
+    /// A start's two openings with the rules: the full one, which a fresh start uses, and the one
     /// sent, which for a resume is its one-line opening. A resume given the rules at its last start, and given none now, is
     /// told they are withdrawn, since its conversation still holds them.
     /// </summary>

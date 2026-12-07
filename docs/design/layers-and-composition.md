@@ -241,14 +241,13 @@ flowchart TD
     Worktrees -.-> Repos
 ```
 
-`NamespaceEdgesTests` holds this. The references allowed today are listed in
-`tests/Theseus.Architecture.Tests/Architecture/NamespaceEdges.txt`. A new reference that closes a cycle fails, and so
-does any new reference from `Domain`. The ratchet "Theseus.Model namespaces in a cycle" stands at 0.
+`NamespaceEdgesTests` holds this. A new reference that closes a cycle fails, and so does any new reference from `Domain`.
+`tests/Theseus.Architecture.Tests/Architecture/NamespaceEdges.txt` lists the references that may stay as they are, and
+only shrinks. The ratchet "Theseus.Model namespaces in a cycle" stands at 0.
 
 When a new reference would close a cycle, one of three cuts opens it again. Move the type to the namespace that uses
 it or owns it. Put an interface in the lower namespace and implement it in the higher one. Or split a namespace whose
-two halves point opposite ways. A record that `TheseusSettings` stores sits in `Settings` or below it, because every
-feature reads the settings.
+two halves point opposite ways. What `TheseusSettings` stores for a feature above Settings sits in `Model/Settings`.
 
 Before these cuts, 23 namespaces referred to one another in a single cycle. Drawn as one package, with the arrows
 that a longer path implies left out, the model looked like this:

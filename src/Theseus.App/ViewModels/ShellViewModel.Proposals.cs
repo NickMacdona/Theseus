@@ -139,7 +139,7 @@ public sealed partial class ShellViewModel
         Board.Card(proposal.RequesterKey) is not { Workstream.Project: { } project }
             ? null
             : Readable(project) is { File: { } file } reading
-                ? Theseus.Model.Projects.ProposalRow.WhyNot(file, proposal.Request)
+                ? ProposalRow.WhyNot(file, proposal.Request)
                   ?? (_stores.Projects.IsCurrent(reading) ? null : $"{project}'s project.md changed since Theseus read it; wait a moment and try again.")
                 : $"{project}'s project.md does not read, so its row cannot be written. Update it first.";
 

@@ -1,7 +1,7 @@
 namespace Theseus.Model.Settings;
 
 /// <summary>
-/// A project the owner stopped with Stop the project (project-view-as-tabs AC 10, 11), kept in Theseus's settings: what the
+/// A project the owner stopped with Stop the project, kept in Theseus's settings: what the
 /// stop changed, so Start undoes exactly that, and the cards whose locks are still to be released once their sessions
 /// end, so a restart of Theseus does not lose them. The project stays open.
 /// </summary>

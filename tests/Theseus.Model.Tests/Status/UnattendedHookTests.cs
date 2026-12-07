@@ -3,7 +3,7 @@ using Theseus.Model.Questions;
 using Theseus.Model.Status;
 using Theseus.Model.Stopping;
 
-namespace Theseus.Tests.Questions;
+namespace Theseus.Tests.Status;
 
 /// <summary>What the hook refuses a card of an unattended project (2.4 W2): the question tool, and one prose question.</summary>
 [TestFixture]

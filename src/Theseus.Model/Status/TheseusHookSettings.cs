@@ -30,13 +30,13 @@ public static class TheseusHookSettings
             return JsonSerializer.Serialize(new { hooks = new { PreToolUse = new[] { status }, Notification = notification } });
         }
 
-        var parked = new[] { new { type = "command", command = $"\"{hookPath}\" {Status.UnattendedHook.Argument}" } };
+        var parked = new[] { new { type = "command", command = $"\"{hookPath}\" {UnattendedHook.Argument}" } };
 
         return JsonSerializer.Serialize(new
         {
             hooks = new
             {
-                PreToolUse = new[] { status, new { matcher = Status.UnattendedHook.QuestionTool, hooks = parked } },
+                PreToolUse = new[] { status, new { matcher = UnattendedHook.QuestionTool, hooks = parked } },
                 Notification = notification,
                 Stop = new[] { new { hooks = parked } },
             },

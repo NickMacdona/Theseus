@@ -2,7 +2,7 @@ using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using Theseus.Model.Stopping;
 
-namespace Theseus.Tests.Stopping;
+namespace Theseus.Tests.Links;
 
 [TestFixture]
 public class CardEndingTests
