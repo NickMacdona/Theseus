@@ -14,15 +14,15 @@ The first time Theseus opens with no projects folder, **Set up Theseus** opens b
 
 ## Board and projects
 
-The main area shows either the **board**, where every card sits in a grid, or the **project view**. The toolbar's
-**Projects** button, **View > Project view** or **Ctrl+B** opens the project view where you left it: All projects, or
-the project you last opened. In the project view the same button reads **Board**, and it, **View > Back to the board**
-or **Ctrl+B** goes back.
+The main area shows the **board**, where every card sits in a grid, **All projects**, every project's pieces of work by
+stage, or **a project's own view**. The toolbar starts with the views you are not in: **All projects** on the board,
+**Board** on All projects, and both on a project's view. **Ctrl+B** or **View > Back to the board** opens the board,
+and **Ctrl+0** or **View > All projects view** opens All projects, from anywhere.
 
-Over the project view is a row of tabs: **All projects** first, then one tab per project. **Ctrl+0** opens All
-projects, **Ctrl+1** to **Ctrl+8** the project tab of that number, **Ctrl+9** the last tab, and **Ctrl+Tab** and
-**Ctrl+Shift+Tab** the next and previous. **Back** and **Forward** at the left of the tabs, **Alt+Left** and
-**Alt+Right**, or the mouse's back and forward buttons, move through the places you have been. Right-click a
+Over a project's view is a row of tabs, one per project, for moving between them. **Ctrl+1** to **Ctrl+8** opens the
+project tab of that number, **Ctrl+9** the last tab, and **Ctrl+Tab** and **Ctrl+Shift+Tab** the next and previous.
+**Back** and **Forward** at the left of the tabs, **View > Back** and **View > Forward**, **Alt+Left** and **Alt+Right**,
+or the mouse's back and forward buttons, move through the places you have been. Right-click a
 project's tab to start, stop, close or archive that project. See [The project view](project-view.md).
 
 The toolbar and the menus act on what is shown. On the board they act on the selected cards. On a project's tab
@@ -199,7 +199,7 @@ listed in [Keyboard shortcuts](shortcuts.md).
 |---|---|
 | File | New project, New workstream, Time, Day report, Morning standup, Exit |
 | Edit | Select all, Select live, Invert selection, Unselect all, Find cards, Find next, Find previous, Properties |
-| View | The three panels; Group by (columns, rows, and how a project's tab is laid out); Archive; Show all cards, only projects, only workstreams, or just active cards; Open project; Project view, Back to the board, Back and Forward; All projects layout (show closed projects, fold and unfold all rows); folding; Make lanes even; Toolbar and Status bar; Refresh |
+| View | The three panels; Group by (columns, rows, and how a project's tab is laid out); Archive; Show all cards, only projects, only workstreams, or just active cards; Open project; All projects view, Back to the board, Back and Forward; All projects layout (show closed projects, fold and unfold all rows, reset columns, collapse, expand or show the details of every card); folding; Make lanes even; Toolbar and Status bar; Refresh |
 | Workstream | Start and Stop the selected cards, Focus lead session, mark them paused or blocked or clear the marks, Independent check, View spec and Accept spec (for a spec waiting on you in the open project), Archive and Restore the selected cards |
 | Project | Start the project, Stop the project, Focus lead session, New workstream in this project, Close project, Archive project, Properties: the open project's commands |
 | Window | Arrange windows (tile, cascade or stack the terminal windows), Bring project window forward (the terminal window the open project's sessions run in) |

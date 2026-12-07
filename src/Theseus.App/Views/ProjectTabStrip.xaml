@@ -29,9 +29,6 @@
                     <DataTrigger Binding="{Binding ColourHex}" Value="{x:Null}">
                         <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                     </DataTrigger>
-                    <DataTrigger Binding="{Binding IsAllProjects}" Value="True">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
                 </Style.Triggers>
             </Style>
 
@@ -76,9 +73,6 @@
                                             Background="{Binding ColourHex, Converter={StaticResource HexToSwatch}}"
                                             Opacity="{DynamicResource ProjectTabTintOpacity}" />
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,4,12,4">
-                                        <controls:GlyphText x:Name="AllMark" Text="&#xF0E2;" FontFamily="{DynamicResource SymbolThemeFontFamily}"
-                                                            FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"
-                                                            Foreground="{DynamicResource ProjectTabTextBrush}" />
                                         <controls:StackedCardMark x:Name="Mark" Style="{StaticResource ProjectMark}" Margin="0,0,8,0" />
                                         <TextBlock x:Name="TabTitle" Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource ProjectTabTextBrush}" />
@@ -91,11 +85,6 @@
                                 </Grid>
                             </Border>
                             <ControlTemplate.Triggers>
-                                <DataTrigger Binding="{Binding IsAllProjects}" Value="True">
-                                    <Setter TargetName="AllMark" Property="Visibility" Value="Visible" />
-                                    <Setter TargetName="Fill" Property="Background" Value="{DynamicResource ProjectTabNeutralBrush}" />
-                                    <Setter Property="ContextMenu" Value="{x:Null}" />
-                                </DataTrigger>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="Fill" Property="Opacity" Value="{DynamicResource ProjectTabHoverOpacity}" />
                                     <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource ProjectTabHoverStrokeBrush}" />
@@ -108,7 +97,6 @@
                                     <Setter TargetName="Fill" Property="Opacity" Value="{DynamicResource ProjectTabOpenOpacity}" />
                                     <Setter TargetName="TabTitle" Property="Foreground" Value="{DynamicResource ProjectTabOpenTextBrush}" />
                                     <Setter TargetName="TabTitle" Property="FontWeight" Value="SemiBold" />
-                                    <Setter TargetName="AllMark" Property="Foreground" Value="{DynamicResource ProjectTabOpenTextBrush}" />
                                     <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource ProjectTabOpenTextBrush}" />
                                     <Setter TargetName="WaitsDot" Property="Stroke" Value="{DynamicResource ProjectTabOpenTextBrush}" />
                                     <Setter TargetName="WaitsDot" Property="StrokeThickness" Value="1" />
@@ -165,11 +153,6 @@
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Background" Value="{Binding OpenProjectTab.ColourHex, Converter={StaticResource HexToSwatch}}" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding OpenProjectTab.IsAllProjects}" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource ProjectTabNeutralBrush}" />
-                            </DataTrigger>
-                        </Style.Triggers>
                     </Style>
                 </Border.Style>
             </Border>

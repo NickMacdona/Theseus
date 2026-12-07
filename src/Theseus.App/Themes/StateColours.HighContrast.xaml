@@ -64,7 +64,6 @@
     <SolidColorBrush x:Key="ProjectTabTextBrush" Color="{x:Static SystemColors.WindowTextColor}" />
     <SolidColorBrush x:Key="ProjectTabOpenTextBrush" Color="{x:Static SystemColors.HighlightTextColor}" />
     <SolidColorBrush x:Key="ProjectTabOpenBackdropBrush" Color="{x:Static SystemColors.HighlightColor}" />
-    <SolidColorBrush x:Key="ProjectTabNeutralBrush" Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="ProjectTabHoverStrokeBrush" Color="{x:Static SystemColors.HotTrackColor}" />
     <SolidColorBrush x:Key="ProjectTabStrokeBrush" Color="{x:Static SystemColors.WindowTextColor}" />
     <sys:Double x:Key="ProjectTabTintOpacity">0</sys:Double>

@@ -5,20 +5,19 @@
 The project view shows where your projects are without asking any of their sessions. It fills the main area in place of
 the board; the side panels and the status bar stay.
 
-Open it with the toolbar's **Projects** button, **View > Project view** or **Ctrl+B**, which open it where you left
-it. To open one project, double-click its card on the board, press **Enter** on it, choose **Open** on its menu, or
-choose it in **View > Open project**. **Board** on the toolbar, **Ctrl+B** or **View > Back to the board** goes back
-to the board.
+The toolbar starts with the views you are not in: **All projects** on the board, **Board** on All projects, and both on
+a project's view. **Ctrl+0** or **View > All projects view** opens All projects; **Ctrl+B** or **View > Back to the
+board** goes back to the board. To open one project, double-click its card on the board, press **Enter** on it, choose
+**Open** on its menu, choose it in **View > Open project**, or click its name on All projects.
 
 ## The tabs
 
-Along the top is a row of tabs: **All projects** first, then one tab per project, tinted and marked with its
+Along the top of a project's view is a row of tabs, one per project, for moving between them, tinted and marked with its
 stacked-card mark in the project's own colour; the open tab is that colour solid. A tab whose project has anything in **Waits for you** carries a small amber dot, and its tooltip
 says how many ("3 waiting for you"). Closed and archived projects have no tab.
 
 | To | Do this |
 |---|---|
-| Open All projects | Click it, or press **Ctrl+0** |
 | Open a project's tab | Click it, or press **Ctrl+1** to **Ctrl+8** for that tab's number, **Ctrl+9** for the last tab |
 | Go to the next or previous project | **Ctrl+Tab**, **Ctrl+Shift+Tab** |
 | Go back to where you were, or forward again | **Back** and **Forward** at the left of the tabs, **Alt+Left** and **Alt+Right**, or the mouse's back and forward buttons |

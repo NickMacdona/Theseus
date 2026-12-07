@@ -68,7 +68,7 @@ public partial class MainWindowMenuTests
     [Test]
     public void TheViewMenu_FollowsTheW26Map() =>
         Assert.That(string.Concat(Items(TopLevel("_View")).Select(Key)), Is.EqualTo("SLCGAHPWJOIEKFYNDUMVTBR"),
-            "W26's map, with J for Show just active cards (2026-11-24), I for Project view, every letter of Projects being taken (2026-11-26), and Y for All projects layout, every letter of All projects being taken (2026-11-27)");
+            "W26's map, with J for Show just active cards (2026-11-24), I for All projects view, every letter of All projects being taken, E for Back to the board, and Y for All projects layout, every letter of All projects being taken (2026-11-27)");
 
     [Test]
     public void TheAllProjectsLayoutSubmenu_ShowsClosed_FoldsAndUnfoldsRows_ResetsColumns_AndSizesEveryCard()
@@ -102,12 +102,12 @@ public partial class MainWindowMenuTests
         Assert.That(Items(TopLevel("Win_dow")).Select(Label), Is.EqualTo(new[] { "_Arrange windows…", "_Bring project window forward" }));
 
     [Test]
-    public void NoKey_UsesIOrO_ButOpenProjectAndProjectView_TheRecordedDeviations()
+    public void NoKey_UsesIOrO_ButOpenProjectAndAllProjectsView_TheRecordedDeviations()
     {
         IEnumerable<XElement> all = MenusWithItems().SelectMany(Items);
 
-        // Project view's every other letter is taken in View.
-        Assert.That(all.Where(item => Key(item) is 'I' or 'O').Select(Label), Is.EqualTo(new[] { "_Open project", "Project v_iew" }));
+        // All projects view's every other letter is taken in View.
+        Assert.That(all.Where(item => Key(item) is 'I' or 'O').Select(Label), Is.EqualTo(new[] { "_Open project", "All projects v_iew" }));
     }
 
     [TestCase("O_ptions")]
@@ -125,11 +125,12 @@ public partial class MainWindowMenuTests
         Assert.That(MenuBar.Descendants(Presentation + "MenuItem")
             .Where(element => ((string?)element.Attribute("Visibility"))?.Contains("{Binding", StringComparison.Ordinal) == true)
             .Select(Label), Is.Empty, "the menu bar never changes shape");
-        // The toolbar shows the commands of what is shown, the board's or the project's (project-view-as-tabs AC 6, 7; Nigel,
+        // The toolbar shows the commands of what is shown, the board's or the project's, and the views not shown (project-view-as-tabs AC 6, 7; Nigel,
         // 2026-11-26); within that, a command that cannot run is greyed with its reason.
         Assert.That(tools.Select(element => (string?)element.Attribute("Visibility")).Where(visibility => visibility?.Contains("{Binding", StringComparison.Ordinal) == true),
             Is.All.EqualTo("{Binding IsBoardShown, Converter={StaticResource BoolToVisibility}}")
-                .Or.EqualTo("{Binding IsProjectViewShown, Converter={StaticResource BoolToVisibility}}"));
+                .Or.EqualTo("{Binding IsProjectViewShown, Converter={StaticResource BoolToVisibility}}")
+                .Or.EqualTo("{Binding IsAllProjectsOpen, Converter={StaticResource NotBoolToVisibility}}"));
     }
 
     [Test]

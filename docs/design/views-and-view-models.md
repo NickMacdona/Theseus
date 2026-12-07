@@ -274,10 +274,10 @@ stateDiagram-v2
     Board --> ProjectTab : open a project
     Board --> AllProjects : open All projects
     ProjectTab --> ProjectTab : switch to another project
-    ProjectTab --> AllProjects : choose the All projects tab
+    ProjectTab --> AllProjects : All projects on the toolbar
     AllProjects --> ProjectTab : open a project row or card
-    ProjectTab --> Board : close the view, or the project can no longer be read
-    AllProjects --> Board : close the view
+    ProjectTab --> Board : Board on the toolbar, or the project can no longer be read
+    AllProjects --> Board : Board on the toolbar
     state ProjectTab {
         [*] --> Objectives
         Objectives --> Flow : group by flow
@@ -290,6 +290,10 @@ stateDiagram-v2
 selection order, so no board card stays selected or startable from the menus. A project view groups its pieces of work
 by phases and objectives or by flow (rounds), and remembers which per project in the settings. A project that is closed
 or can no longer be read takes the main area back to the board, with a warning.
+
+The toolbar offers the views not shown: Board (`CloseProjectCommand`) while `IsProjectViewShown`, All projects
+(`OpenAllProjectsCommand`) while not `IsAllProjectsOpen`. The project tabs, `ProjectTabs`, hold projects only, and the
+strip shows while `IsProjectOpen`.
 
 ## The board
 

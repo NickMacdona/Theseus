@@ -26,9 +26,6 @@ public class ProjectTabColourContrastTests
             {
                 yield return new TestCaseData(file, colour).SetName($"{file}, {colour}");
             }
-
-            string neutral = ThemeFiles.Colours(file)["ProjectTabNeutralBrush"].ToString(CultureInfo.InvariantCulture);
-            yield return new TestCaseData(file, neutral).SetName($"{file}, All projects");
         }
     }
 

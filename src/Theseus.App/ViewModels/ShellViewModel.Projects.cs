@@ -18,7 +18,6 @@ public sealed partial class ShellViewModel
 {
     private IReadOnlyDictionary<string, CardEvent> _handIns = new Dictionary<string, CardEvent>();
     private IReadOnlyDictionary<string, DateTimeOffset> _runStarts = new Dictionary<string, DateTimeOffset>();
-    private string? _lastOpenedProject;
     private ProjectViewModel? _projectView;
 
     private ProjectCommands? _projectActions;
@@ -1776,7 +1775,7 @@ public sealed partial class ShellViewModel
     public void OpenProject(string name)
     {
         using BusyScope busy = BusyLine.Show($"Opening {ProjectTitle(name)}…");
-        LeaveAllProjects(forProject: true);
+        LeaveAllProjects();
         _openProjectName = name;
         ProjectView = null;
         WireProjectChoices();
@@ -1790,8 +1789,6 @@ public sealed partial class ShellViewModel
         }
 
         _viewHost.Opened();
-        _lastOpenedProject = name;
-
         if (Board.Search.IsOn)
         {
             ProjectView.RevealSearch();
@@ -1812,7 +1809,7 @@ public sealed partial class ShellViewModel
 
         using BusyScope busy = BusyLine.Show("Back to the board…");
         _openProjectName = null;
-        LeaveAllProjects(forProject: false);
+        LeaveAllProjects();
         ProjectView = null;
         _viewHost.Closed();
         SelectionMoved();

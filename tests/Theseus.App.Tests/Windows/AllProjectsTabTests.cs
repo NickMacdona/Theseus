@@ -14,13 +14,13 @@ namespace Theseus.Tests.Windows;
 
 /// <summary>
 /// The kanban in the main window's All projects tab (projects-kanban spec AC 1): with the tab open, the pane draws the
-/// shell's kanban through the app's own template, with the strip's All projects tab chosen.
+/// shell's kanban through the app's own template, and the project tabs, which move between projects, are hidden.
 /// </summary>
 [TestFixture]
 public class AllProjectsTabTests
 {
     [Test]
-    public void WithAllProjectsOpen_TheMainAreaDrawsTheKanban_AndTheStripChoosesItsTab()
+    public void WithAllProjectsOpen_TheMainAreaDrawsTheKanban_AndTheProjectTabsAreHidden()
     {
         using TestProjectsFolder folder = TestProjectsFolder.Create();
         ProjectViews views = new ProjectViews(folder);
@@ -48,7 +48,7 @@ public class AllProjectsTabTests
                 Assert.That(pane.Visibility, Is.EqualTo(Visibility.Visible));
                 Assert.That(drawn?.DataContext, Is.SameAs(kanban), "the app's template draws the shell's kanban");
                 Assert.That(drawn?.ActualWidth, Is.GreaterThan(0));
-                Assert.That(shell.OpenProjectTab?.IsAllProjects, Is.True);
+                Assert.That(((FrameworkElement)window.FindName("ProjectTabStrip")).Visibility, Is.EqualTo(Visibility.Collapsed), "the tabs move between projects");
             });
 
             if (Environment.GetEnvironmentVariable("THESEUS_KANBAN_SCREENSHOT") is { Length: > 0 } path)

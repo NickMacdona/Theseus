@@ -69,7 +69,6 @@
     <SolidColorBrush x:Key="ProjectTabTextBrush" Color="#1a1a1a" />
     <SolidColorBrush x:Key="ProjectTabOpenTextBrush" Color="#ffffff" />
     <SolidColorBrush x:Key="ProjectTabOpenBackdropBrush" Color="#00000000" />
-    <SolidColorBrush x:Key="ProjectTabNeutralBrush" Color="#5f6368" />
     <SolidColorBrush x:Key="ProjectTabHoverStrokeBrush" Color="#00000000" />
     <SolidColorBrush x:Key="ProjectTabStrokeBrush" Color="#00000000" />
     <sys:Double x:Key="ProjectTabTintOpacity">0.3</sys:Double>
