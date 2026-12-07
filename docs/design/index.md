@@ -13,3 +13,4 @@ overall picture, and read [Architecture](../architecture.md) for the rules on wh
 - [Locks, guards and the tool server](locks-guards-and-tool-server.md): the MCP tools, the lock endpoint and the guards.
 - [Duties, time, updates and settings](duties-time-updates-and-settings.md): recurring instructions, measured time, updates and options.
 - [Views and view models](views-and-view-models.md): the windows and what each screen shows.
+- [The Method screen](method.md): how the method kit is read from disk and shown, read-only, as pages.
