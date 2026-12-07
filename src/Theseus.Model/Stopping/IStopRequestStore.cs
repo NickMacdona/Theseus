@@ -1,6 +1,4 @@
-using Theseus.Model.Stopping;
-
-namespace Theseus.Model.Abstractions;
+namespace Theseus.Model.Stopping;
 
 /// <summary>Where stop requests wait between the board asking and a session being told.</summary>
 public interface IStopRequestStore

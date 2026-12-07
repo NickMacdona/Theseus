@@ -1,6 +1,4 @@
-using Theseus.Model.Sessions;
-
-namespace Theseus.Model.Abstractions;
+namespace Theseus.Model.Sessions;
 
 /// <summary>Reads the workflow a session is running right now.</summary>
 public interface IWorkflowActivityReader

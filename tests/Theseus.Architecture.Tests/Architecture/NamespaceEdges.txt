@@ -4,8 +4,6 @@
 # Measured at the merge base of nigel/guard-rail-tests, 2026-12-01.
 
 Abstractions -> Domain
-Abstractions -> Sessions
-Abstractions -> Stopping
 Attention -> Domain
 Attention -> Locks
 Attention -> Persistence

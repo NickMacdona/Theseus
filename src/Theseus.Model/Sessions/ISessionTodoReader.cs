@@ -1,6 +1,4 @@
-using Theseus.Model.Sessions;
-
-namespace Theseus.Model.Abstractions;
+namespace Theseus.Model.Sessions;
 
 /// <summary>Reads the todo list a Claude Code session keeps for itself.</summary>
 public interface ISessionTodoReader
