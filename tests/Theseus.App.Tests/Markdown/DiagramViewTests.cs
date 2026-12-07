@@ -27,10 +27,29 @@ public class DiagramViewTests
         Assert.Multiple(() =>
         {
             Assert.That((drawn.IsResolved, drawn.HasPicture, drawn.StatusLine), Is.EqualTo((true, true, string.Empty)));
-            Assert.That(AutomationProperties.GetName(drawn.Children.OfType<Image>().Single()), Is.EqualTo("How a report reaches the user:"));
+            Assert.That(AutomationProperties.GetName((Image)drawn.Children.OfType<ScrollViewer>().Single().Content), Is.EqualTo("How a report reaches the user:"));
             Assert.That(drawn.Children.OfType<StackPanel>().Single().Children.OfType<Button>().Select(button => button.Content),
                 Is.EqualTo(new[] { "Show code", "Copy Mermaid" }));
         });
+    }
+
+    [Test]
+    public void AWideDiagram_ShrinksToFitThePage()
+    {
+        (DiagramView drawn, DiagramView _) = Shown(new Drawing(700));
+        (Image image, ScrollViewer scroller) = PictureOf(drawn);
+
+        Assert.That((image.ActualWidth, scroller.ScrollableWidth), Is.EqualTo((scroller.ViewportWidth, 0.0)));
+        Assert.That(image.ActualWidth, Is.LessThan(700).And.AtLeast(700 * 0.85));
+    }
+
+    [Test]
+    public void AVeryWideDiagram_ShrinksNoFurtherThanItsTextCanBeRead_AndScrollsSideways()
+    {
+        (DiagramView drawn, DiagramView _) = Shown(new Drawing(3000));
+        (Image image, ScrollViewer scroller) = PictureOf(drawn);
+
+        Assert.That((image.ActualWidth, scroller.ScrollableWidth > 0), Is.EqualTo((3000 * 0.85, true)));
     }
 
     [Test]
@@ -53,6 +72,13 @@ public class DiagramViewTests
 
         Assert.That((first.IsResolved, first.HasPicture, first.StatusLine),
             Is.EqualTo((true, false, "This diagram is shown as code: Microsoft Edge is not installed.")));
+    }
+
+    private static (Image Image, ScrollViewer Scroller) PictureOf(DiagramView diagram)
+    {
+        ScrollViewer scroller = diagram.Children.OfType<ScrollViewer>().Single();
+
+        return ((Image)scroller.Content, scroller);
     }
 
     private static (DiagramView Drawn, DiagramView Broken) Shown(IDiagramDrawing drawing)
@@ -80,17 +106,17 @@ public class DiagramViewTests
         }
     }
 
-    private sealed class Drawing : IDiagramDrawing
+    private sealed class Drawing(double width = 40) : IDiagramDrawing
     {
         public Task<IReadOnlyList<DiagramDrawing>> DrawAsync(IReadOnlyList<string> diagrams, DiagramStyle style, CancellationToken cancellation) =>
             Task.FromResult<IReadOnlyList<DiagramDrawing>>([.. diagrams.Select(text => text.TrimEnd().EndsWith("-->", StringComparison.Ordinal)
                 ? new DiagramDrawing { Error = "Parse error on line 4:\n...B -->\n---^\nExpecting 'AMP', got 'EOF'" }
-                : new DiagramDrawing { Png = Png(), Svg = "<svg/>", Width = 40, Height = 20 })]);
+                : new DiagramDrawing { Png = Png((int)width), Svg = "<svg/>", Width = width, Height = 20 })]);
 
-        private static byte[] Png()
+        private static byte[] Png(int width)
         {
             PngBitmapEncoder encoder = new();
-            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgra32, null, new byte[16], 8)));
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(width, 20, 96, 96, PixelFormats.Bgra32, null, new byte[width * 20 * 4], width * 4)));
             using MemoryStream stream = new();
             encoder.Save(stream);
 

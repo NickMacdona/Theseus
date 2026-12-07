@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using Theseus.App.Text;
 using Theseus.Model.Markdown;
@@ -9,7 +10,8 @@ namespace Theseus.App.Markdown;
 
 /// <summary>
 /// A Mermaid diagram in a Markdown document: its code and a "drawing" line until its picture arrives, then the picture,
-/// with Show code and Copy Mermaid under it. A diagram that does not draw keeps its code, with why in plain words and the
+/// with Show code and Copy Mermaid under it. A picture wider than the page shrinks to fit, but never so far that its text
+/// becomes hard to read: past that it keeps its size and scrolls sideways. A diagram that does not draw keeps its code, with why in plain words and the
 /// parser's own message. It is drawn again when the theme or the screen's scale changes.
 /// </summary>
 public sealed class DiagramView : StackPanel
@@ -21,7 +23,11 @@ public sealed class DiagramView : StackPanel
     /// <summary>What the line under the code says while the picture is being drawn.</summary>
     public const string DrawingLine = "Drawing the diagram…";
 
+    // Mermaid's smallest labels are 14 pixels; at this scale they are about 12, the smallest text Windows shows.
+    private const double SmallestScale = 0.85;
+
     private readonly Image _image;
+    private readonly ScrollViewer _scroller;
     private readonly Border _code;
     private readonly TextBlock _status;
     private readonly TextBlock _parser;
@@ -47,6 +53,9 @@ public sealed class DiagramView : StackPanel
             Visibility = Visibility.Collapsed };
         AutomationProperties.SetName(_image, Introduction);
         AutomationProperties.SetHelpText(_image, "Diagram");
+        _scroller = new ScrollViewer { Content = _image, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Visibility = Visibility.Collapsed };
+        _scroller.PreviewMouseWheel += OnWheel;
 
         TextBlock code = new() { Text = Text, FontFamily = MarkdownRenderer.Mono, FontSize = TypeRamp.Caption, TextWrapping = TextWrapping.NoWrap };
         _code = new Border { Child = code, Padding = new Thickness(8, 4, 8, 4), BorderThickness = new Thickness(1) };
@@ -68,7 +77,7 @@ public sealed class DiagramView : StackPanel
         _actions.Children.Add(_showCode);
         _actions.Children.Add(copy);
 
-        Children.Add(_image);
+        Children.Add(_scroller);
         Children.Add(_code);
         Children.Add(_status);
         Children.Add(_parser);
@@ -111,6 +120,40 @@ public sealed class DiagramView : StackPanel
 
     /// <summary>The style it is drawn in now: the window's theme and its screen's scale.</summary>
     public DiagramStyle StyleNow() => new DiagramStyleReading().Of(this, ThemeTextBrush);
+
+    /// <inheritdoc />
+    protected override Size MeasureOverride(Size constraint)
+    {
+        FitPicture(constraint.Width);
+
+        return base.MeasureOverride(constraint);
+    }
+
+    // The page can arrange the diagram narrower than it measured it, as when its own scroll bar appears.
+    /// <inheritdoc />
+    protected override Size ArrangeOverride(Size arrangeSize)
+    {
+        FitPicture(arrangeSize.Width);
+
+        return base.ArrangeOverride(arrangeSize);
+    }
+
+    private void FitPicture(double available)
+    {
+        if (!_hasPicture || _image.Source is null)
+        {
+            return;
+        }
+
+        double natural = _image.MaxWidth;
+        double fitted = double.IsInfinity(available) ? natural : Math.Min(natural, available);
+        double width = Math.Max(fitted, natural * SmallestScale);
+
+        if (double.IsNaN(_image.Width) || Math.Abs(_image.Width - width) > 0.5)
+        {
+            _image.Width = width;
+        }
+    }
 
     /// <inheritdoc />
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
@@ -178,7 +221,9 @@ public sealed class DiagramView : StackPanel
         _image.Source = picture;
         _image.MaxWidth = drawing.Width;
         _image.Visibility = Visibility.Visible;
+        _scroller.Visibility = Visibility.Visible;
         _hasPicture = true;
+        InvalidateMeasure();
         _isCodeShown = false;
         _code.Visibility = Visibility.Collapsed;
         _status.Visibility = Visibility.Collapsed;
@@ -193,6 +238,7 @@ public sealed class DiagramView : StackPanel
         _hasPicture = false;
         Problem = null;
         _image.Visibility = Visibility.Collapsed;
+        _scroller.Visibility = Visibility.Collapsed;
         _image.Source = null;
         _code.Visibility = Visibility.Visible;
         _showCode.Visibility = Visibility.Collapsed;
@@ -207,6 +253,21 @@ public sealed class DiagramView : StackPanel
     {
         _status.Text = line;
         _status.Visibility = Visibility.Visible;
+    }
+
+    // The document scrolls up and down over a diagram; Shift and the wheel scroll a wide diagram sideways.
+    private void OnWheel(object sender, MouseWheelEventArgs wheel)
+    {
+        wheel.Handled = true;
+
+        if (Keyboard.Modifiers == ModifierKeys.Shift)
+        {
+            _scroller.ScrollToHorizontalOffset(_scroller.HorizontalOffset - wheel.Delta);
+
+            return;
+        }
+
+        RaiseEvent(new MouseWheelEventArgs(wheel.MouseDevice, wheel.Timestamp, wheel.Delta) { RoutedEvent = MouseWheelEvent, Source = this });
     }
 
     private void ToggleCode()
