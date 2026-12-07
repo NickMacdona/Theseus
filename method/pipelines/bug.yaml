@@ -80,7 +80,7 @@ stages:
     produces: >
       Findings against the rule and the reviewer rubric, each citing the rule or rubric item it breaks. A finding is
       fixed in code or explicitly accepted by the owner.
-    # An evidence gate inside a project from method-v0.2 (decision 4A, Nigel 2026-11-20): the rule is the bug's
+    # An evidence gate inside a project from method-v0.2 (decision 4A): the rule is the bug's
     # spec and stays the owner's gate; review passes on its artefact.
     gate:
       kind: evidence

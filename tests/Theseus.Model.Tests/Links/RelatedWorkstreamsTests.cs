@@ -27,10 +27,10 @@ public class RelatedWorkstreamsTests
         string writer = RelatedWorkstreams.Paragraph("verify-close", Status([rejected]));
         string retiredWriter = RelatedWorkstreams.Paragraph("verify-close", Status([retired]));
 
-        Assert.That(reader, Does.Contain("Nigel rejected its report (it ran another project's scenarios)").And.Not.Contain("not confirmed"),
+        Assert.That(reader, Does.Contain("The user rejected its report (it ran another project's scenarios)").And.Not.Contain("not confirmed"),
             "review of item 5, S3");
-        Assert.That(writer, Does.Contain("Nigel rejected your report (it ran another project's scenarios); a new report_back can still be confirmed"));
-        Assert.That(retiredWriter, Does.Contain("Nigel retired this link (Cleared up: a copy)"));
+        Assert.That(writer, Does.Contain("The user rejected your report (it ran another project's scenarios); a new report_back can still be confirmed"));
+        Assert.That(retiredWriter, Does.Contain("The user retired this link (Cleared up: a copy)"));
     }
 
     [Test]
@@ -57,7 +57,7 @@ public class RelatedWorkstreamsTests
         Assert.That(paragraph, Does.Contain("You hand over to \"Auth implementation\" (auth-implementation)"));
         Assert.That(paragraph, Does.Contain(@"write it to C:\work\proposals\auth-design\DESIGN.md"));
         Assert.That(paragraph, Does.Contain("report_back"));
-        Assert.That(paragraph, Does.Contain("your part is done unless he asks you to change it"));
+        Assert.That(paragraph, Does.Contain("your part is done unless they ask you to change it"));
     }
 
     [Test]
@@ -74,8 +74,8 @@ public class RelatedWorkstreamsTests
                 Output: @"C:\work\DESIGN.md"),
         ]));
 
-        Assert.That(accepted, Does.Contain(@"You take over from ""Auth design"" (auth-design): C:\work\DESIGN.md, accepted by Nigel"));
-        Assert.That(waiting, Does.Contain("Nigel has not accepted it yet"));
+        Assert.That(accepted, Does.Contain(@"You take over from ""Auth design"" (auth-design): C:\work\DESIGN.md, accepted by the user"));
+        Assert.That(waiting, Does.Contain("The user has not accepted it yet"));
     }
 
     [Test]

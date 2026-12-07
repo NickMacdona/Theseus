@@ -9,8 +9,7 @@ using Theseus.Model.Terminal;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// A question a session asked with ask_owner is answered in Theseus (2.4e, Nigel 2026-11-26: "The board is showing two
-/// things waiting for me, to answer it buttons, but there is nothing to answer in those sessions"). Answer it opens the
+/// A question a session asked with ask_owner is answered in Theseus (2.4e). Answer it opens the
 /// question here; the answer goes as tells and duties go, and Go to its tab stays for a session that has one.
 /// </summary>
 public sealed partial class ShellViewModel

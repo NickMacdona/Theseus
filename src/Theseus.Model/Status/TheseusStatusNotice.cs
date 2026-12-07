@@ -1,8 +1,8 @@
 namespace Theseus.Model.Status;
 
 /// <summary>
-/// What a session is told about Theseus stopping and starting (Nigel, 2026-10-30: sessions should know
-/// it has stopped "so they dont get confused about the inability to get a lock or check times").
+/// What a session is told about Theseus stopping and starting, so a session is not
+/// confused when it cannot get a lock or check times.
 /// </summary>
 public static class TheseusStatusNotice
 {

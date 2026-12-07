@@ -216,7 +216,7 @@ public class SessionOpeningTests
     public void ForResume_GivesWhatChangedInItsLinks()
     {
         string opening = SessionOpening.ForResume(Workstream("session-1"), ResumedAt, Handoff,
-            related: "- Since your last session: Nigel accepted the output of \"Token spike\".");
+            related: "- Since your last session: the user accepted the output of \"Token spike\".");
 
         Assert.That(opening, Does.Contain("Since your last session"));
     }

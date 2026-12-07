@@ -151,8 +151,7 @@ public sealed record TheseusSettings(
 
     /// <summary>
     /// The base folders Theseus keeps trusted in Claude Code, each as one plain-folder record that covers every folder under
-    /// it (objective 1.3f, Nigel 2026-11-27: "We want to have the base directories, claude-hq, and work trusted, so that all
-    /// subdirectories are also trusted"). Choosing them is the consent; there is no switch. Null until first set, when they
+    /// it (objective 1.3f). Choosing them is the consent; there is no switch. Null until first set, when they
     /// default to the projects folder's root and the worktrees folder; empty after Undo, so nothing is trusted again.
     /// </summary>
     public IReadOnlyList<string>? BaseFolders { get; init; }
@@ -242,8 +241,7 @@ public sealed record TheseusSettings(
     public bool KanbanShowsClosed { get; init; }
 
     /// <summary>
-    /// Each stopped project's run state, by project name (1.1e AC 8; Nigel, 2026-11-21: "when I restart the project, it
-    /// would go back to the previous state"): the keys of its cards that had a session when it was stopped. A project not
+    /// Each stopped project's run state, by project name (1.1e AC 8): the keys of its cards that had a session when it was stopped. A project not
     /// listed is not stopped. Its Start starts exactly these and removes the entry.
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> ProjectRunStates { get; init; } =
@@ -377,7 +375,7 @@ public sealed record TheseusSettings(
 
     /// <summary>
     /// The card whose sessions may rule on resources the lock table does not know, with rule_resource. None by
-    /// default, so an unknown resource stays exclusive of everything until Nigel names one.
+    /// default, so an unknown resource stays exclusive of everything until the owner names one.
     /// </summary>
     public string? LockArbiterCard { get; init; }
 

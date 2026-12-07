@@ -12,7 +12,7 @@ public enum LinkState
     /// <summary>A link whose document has not been written, or not reported.</summary>
     Waiting,
 
-    /// <summary>A link whose writer has reported, waiting for Nigel to confirm the report.</summary>
+    /// <summary>A link whose writer has reported, waiting for the owner to confirm the report.</summary>
     Reported,
 
     /// <summary>
@@ -23,14 +23,14 @@ public enum LinkState
 
     /// <summary>
     /// As <see cref="NoReportYet"/>, but the writer has also been finished with: moved to Done,
-    /// archived, or its last run ended unexpectedly. This one needs Nigel.
+    /// archived, or its last run ended unexpectedly. This one needs the owner.
     /// </summary>
     ReportLost,
 
-    /// <summary>A link whose document Nigel has accepted.</summary>
+    /// <summary>A link whose document the owner has accepted.</summary>
     Satisfied,
 
-    /// <summary>A link whose latest report Nigel rejected: it waits for a new report, and is not his to act on meanwhile.</summary>
+    /// <summary>A link whose latest report the owner rejected: it waits for a new report, and is not the owner's to act on meanwhile.</summary>
     Rejected,
 
     /// <summary>The card at one end was deleted or its plan file has gone. Shown, never acted on.</summary>

@@ -3,8 +3,7 @@ using Theseus.Model.Domain;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// The short-lived card Update starts for a project whose project.md does not read (1.1e AC 19; Nigel, 2026-11-21: "you
-/// are the creator of the project files ... it is useless asking me to fix the project"): it works in the project's
+/// The short-lived card Update starts for a project whose project.md does not read (1.1e AC 19): it works in the project's
 /// folder, is told the file, the reading's reason and the method's current shape, changes the file's shape only, records
 /// that in its Decisions table, and stops.
 /// </summary>

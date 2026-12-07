@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 namespace Theseus.Model.Links;
 
 /// <summary>
-/// The work a holdout scenario checks, named in its own text by a line "Checks: <slug>, <slug>" (Nigel, 2026-11-23,
-/// A2). Theseus reads it to decide whether a build has scenarios of its own, so one folder's scenarios never judge every
+/// The work a holdout scenario checks, named in its own text by a line "Checks: <slug>, <slug>" (A2).
+/// Theseus reads it to decide whether a build has scenarios of its own, so one folder's scenarios never judge every
 /// build in it. Read by Theseus, never by a session.
 /// </summary>
 public static partial class ScenarioChecks

@@ -19,8 +19,8 @@ function section(text, heading) {
     return text.slice(start + 1, next < 0 ? text.length : next).trim();
 }
 
-// A citation names a lesson (P1, AC 12) or the owner, and ends its line, as in "(stop-timing P1; ... in stage 0.)".
-const citation = /\s+\((?:[^()]|\([^()]*\))*?(?:\bP\d+\b|\bAC \d+|Nigel)(?:[^()]|\([^()]*\))*?\)(?=\n|$)/g;
+// A citation names a lesson (P1, AC 12) and ends its line, as in "(stop-timing P1; ... in stage 0.)".
+const citation = /\s+\((?:[^()]|\([^()]*\))*?(?:\bP\d+\b|\bAC \d+)(?:[^()]|\([^()]*\))*?\)(?=\n|$)/g;
 
 function withoutHistory(text) {
     return text

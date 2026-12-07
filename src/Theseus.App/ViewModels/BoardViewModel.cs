@@ -472,8 +472,7 @@ public sealed class BoardViewModel : ObservableObject
     public bool RowsByNone { get => RowsBy == BoardRowsBy.None; set => Choose(value, () => RowsBy = BoardRowsBy.None); }
 
     /// <summary>
-    /// Whether a card can be dragged at all: along at least one axis the owner places by hand (1.1e AC 1, Nigel,
-    /// 2026-11-21: "the two user defined ways of presenting rows and columns, are also the ones that are draggable").
+    /// Whether a card can be dragged at all: along at least one axis the owner places by hand (1.1e AC 1).
     /// </summary>
     public bool CanDrag => CanMoveColumns || CanMoveRows;
 

@@ -3,8 +3,7 @@ using Theseus.Model.Questions;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// The owner answers a session's question on the board (2.4e, Nigel 2026-11-26: "there is nothing to answer in those
-/// sessions"). The answer goes the way tells and duties go: left in the tells folder, it is typed into a tab session's
+/// The owner answers a session's question on the board (2.4e). The answer goes the way tells and duties go: left in the tells folder, it is typed into a tab session's
 /// next turn, taken by a headless one when its turn ends, or given with the start that resumes an ended one. It is logged
 /// for events(), and the wait says it is answered until the hook or a start delivers it.
 /// </summary>

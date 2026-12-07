@@ -2,7 +2,7 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// Every line of a project's Waits for you, for the dialog "and n more" opens: the band
-/// shows a few, and lists of items go in dialogs (Nigel's rule). Each line keeps its own button.
+/// shows a few, and lists of items go in dialogs. Each line keeps its own button.
 /// </summary>
 /// <param name="ProjectTitle">The project's title.</param>
 /// <param name="Rows">Every line, in the band's order.</param>

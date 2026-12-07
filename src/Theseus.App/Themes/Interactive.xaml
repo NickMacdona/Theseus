@@ -2,8 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:controls="clr-namespace:Theseus.App.Controls">
     <!--
-        How everything clickable answers the pointer and the keyboard (1.1e AC 6b; Nigel, 2026-11-21: "buttons and links
-        give feedback as the user mouses over them"), defined once so every window has it. Theme brushes are
+        How everything clickable answers the pointer and the keyboard (1.1e AC 6b), defined once so every window has it. Theme brushes are
         DynamicResource, so light and dark both follow.
     -->
 
@@ -99,9 +98,8 @@
         The command bar draws its own button rather than taking the theme's.
 
         The Fluent theme paints hover and pressed through a VisualStateManager inside its
-        template, and in dark mode the difference is a few percent of lightness - Nigel reported
-        the bar as having no feedback at all on hover or on click, which is what that amounts to
-        in practice. A property trigger on the theme's own style would not help either: the
+        template, and in dark mode the difference is a few percent of lightness, which in practice reads
+        as no feedback at all on hover or on click. A property trigger on the theme's own style would not help either: the
         template's visual states win over it.
 
         Disabled is worth as much as the other two here. "Start selected" is disabled until
@@ -127,9 +125,8 @@
 
                         <!--
                             Hover fills the button with the accent outright. A wash over the
-                            ordinary fill was tried first and Nigel still called it faint: on a
-                            dark board a partly transparent tint is a change of shade, and a
-                            change of shade is what he was complaining about in the first place.
+                            ordinary fill reads as faint: on a dark board a partly transparent
+                            tint is only a change of shade.
                             The label takes the theme's text-on-accent brush with it, which keeps
                             it readable on the accent in both themes (E3: white measured 1.3:1 on
                             dark theme's light accent).
@@ -629,7 +626,7 @@
 
     <!--
         A banner's or notice's text, drawn as a TextBlock would draw it but selectable with the mouse and the keyboard, copied
-        with Ctrl+C, and with Copy and Select all on its right-click menu (Nigel, 2026-11-27, 1.3e). Read-only, borderless and
+        with Ctrl+C, and with Copy and Select all on its right-click menu (1.3e). Read-only, borderless and
         transparent; its font is inherited and its brush is its parent's text brush unless the banner sets its own, so it looks
         as the TextBlock it replaced, under every theme. The template is the bare text host: the theme's box, border and
         hover would draw an input field.

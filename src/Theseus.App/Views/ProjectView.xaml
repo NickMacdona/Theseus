@@ -9,7 +9,7 @@
              xmlns:projects="clr-namespace:Theseus.Model.Projects;assembly=Theseus.Model"
              xmlns:local="clr-namespace:Theseus.App.Views">
     <!--
-        The project view (1.1d AC 15 to 54; Nigel accepted the mockup, 2026-11-20): time runs down the page. Every
+        The project view (1.1d AC 15 to 54): time runs down the page. Every
         StaticResource it uses is defined here, because the tests load it without the application's resources; brushes
         come from the theme by DynamicResource, the state colours from Themes/StateColours.*.xaml.
     -->
@@ -381,7 +381,7 @@
                                                    Foreground="{DynamicResource OnKindTextBrush}" />
                                     </Border>
                                 </DockPanel>
-                                <!-- Under the title, so a running session never squeezes it (Nigel, 2026-11-24). -->
+                                <!-- Under the title, so a running session never squeezes it. -->
                                 <StackPanel x:Name="BoxSessionLine" Orientation="Horizontal" HorizontalAlignment="Right"
                                             Margin="0,4,0,0" Visibility="{Binding HasSessionMark, Converter={StaticResource Visible}}">
                                     <!-- One click to its tab, folded or open, while its session runs (item 8). -->
@@ -417,7 +417,7 @@
                                            TextTrimming="CharacterEllipsis" MaxHeight="40" ToolTip="{Binding HandInText}"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                            Visibility="{Binding HandInText, Converter={StaticResource NotEmpty}}" />
-                                <!-- A report filed after he confirmed an earlier one: seen here, never counted (Nigel, 2026-11-23). -->
+                                <!-- A report filed after he confirmed an earlier one: seen here, never counted. -->
                                 <DockPanel x:Name="ReportedAgain" Margin="0,4,0,0" Visibility="{Binding HasReportedAgain, Converter={StaticResource Visible}}">
                                     <Button x:Name="OpenLaterReport" DockPanel.Dock="Right" Content="Open report" Command="{Binding OpenLaterReport}"
                                             IsTabStop="{Binding HasReportedAgain}" Style="{StaticResource CommandButton}"
@@ -895,7 +895,7 @@
                 <StackPanel>
                     <TextBlock x:Name="WaitText" local:LinkedText.Text="{Binding Question}" FontSize="14" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                    <!-- Who asked, and in which project: a code in the question means nothing without them (Nigel, 2026-12-02). -->
+                    <!-- Who asked, and in which project: a code in the question means nothing without them. -->
                     <TextBox Style="{StaticResource ReadText}" x:Name="WaitAskedBy" Text="{Binding AskedBy, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                Visibility="{Binding HasAskedBy, Converter={StaticResource Visible}}" />
@@ -919,7 +919,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <!-- His own words are a last resort, so a smaller link under the choices (Nigel, 2026-12-02). -->
+                    <!-- His own words are a last resort, so a smaller link under the choices. -->
                     <Button x:Name="OwnWordsLink" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,8,0,0" FontSize="12"
                             Command="{Binding OwnWords.Command}" ToolTip="{Binding OwnWords.Then}"
                             AutomationProperties.Name="{Binding OwnWords.Label}" AutomationProperties.HelpText="{Binding OwnWords.Then}"
@@ -1028,7 +1028,7 @@
                             BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                             Visibility="{Binding IsSelected, Converter={StaticResource Visible}}" />
                 </Grid>
-                <!-- What "n of m criteria met" counts, listed while the heading is open (Nigel, 2026-11-23). -->
+                <!-- What "n of m criteria met" counts, listed while the heading is open. -->
                 <ItemsControl x:Name="ObjectiveCriteriaList" ItemsSource="{Binding Criteria}" ItemTemplate="{StaticResource CriterionLine}"
                               ItemContainerStyle="{StaticResource ItemNamedByAccessibleName}"
                               Margin="36,8,0,0" Focusable="False" AutomationProperties.Name="Criteria of this objective"
@@ -1098,7 +1098,7 @@
                                 <TextBox Style="{StaticResource ReadText}" x:Name="PhaseExitGate" Text="{Binding ExitGate, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                            Visibility="{Binding HasExitGate, Converter={StaticResource Visible}}" />
-                                <!-- A phase not yet started holds its criteria's asks here, out of the band (git-22 for Nigel, 2026-11-24). -->
+                                <!-- A phase not yet started holds its criteria's asks here, out of the band. -->
                                 <WrapPanel x:Name="PhaseHeld" Margin="0,4,0,0" Visibility="{Binding HasHeld, Converter={StaticResource Visible}}">
                                     <TextBox Style="{StaticResource ReadText}" x:Name="PhaseHeldText" Text="{Binding HeldText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0"
                                                VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -1171,7 +1171,7 @@
                 </WrapPanel>
                 <TextBlock x:Name="Sentence" local:LinkedText.Text="{Binding Sentence}" FontSize="18" TextWrapping="Wrap" Margin="0,12,0,0"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                <!-- A clear-up's notice: it asks nothing of him, so it is not under Waits for you, and lapses with its Undo (Nigel, 2026-11-23). -->
+                <!-- A clear-up's notice: it asks nothing of him, so it is not under Waits for you, and lapses with its Undo. -->
                 <DockPanel x:Name="ClearUpNoticeLine" Margin="0,8,0,0" controls:Banner.IsBanner="True"
                            Visibility="{Binding ClearUpNotice, Converter={StaticResource NotEmpty}}">
                     <!-- An information mark in the secondary brush: the accent is for actions and selection (W49, E14). -->
@@ -1207,7 +1207,7 @@
                         <TextBlock x:Name="NothingWaits" Text="Nothing waits for you." FontSize="14" Margin="0,0,0,2"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                    Visibility="{Binding HasWaits, Converter={StaticResource NotVisible}}" />
-                        <!-- A few lines, then "and n more" for the rest in a dialog: lists of items go in dialogs (Nigel's rule). -->
+                        <!-- A few lines, then "and n more" for the rest in a dialog: lists of items go in dialogs. -->
                         <ItemsControl x:Name="WaitItems" ItemsSource="{Binding ShownWaits}" ItemTemplate="{StaticResource WaitLine}" Focusable="False"
                                       ItemContainerStyle="{StaticResource ItemNamedByText}" AutomationProperties.Name="Waits for you" />
                         <!-- A button, not a link: it opens a dialog, and links only navigate (W15). -->
@@ -1219,7 +1219,7 @@
                         </Button>
                     </StackPanel>
                 </Border>
-                <!-- What waits on others: said, with Show in Waits…, never counted as his (git-22 for Nigel, 2026-11-24). -->
+                <!-- What waits on others: said, with Show in Waits…, never counted as theirs. -->
                 <DockPanel x:Name="OthersLine" Margin="0,8,0,0" Visibility="{Binding OthersText, Converter={StaticResource NotEmpty}}">
                     <Button x:Name="RespondToOthers" DockPanel.Dock="Right" Command="{Binding RespondToOthersCommand}" Style="{StaticResource CommandButton}"
                             Margin="12,0,0,0" FontSize="14" ToolTip="Open Waits, where what others settle is listed under Waiting on others"
@@ -1304,7 +1304,7 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
             <WrapPanel x:Name="Toolbar">
                 <!--
-                    One size in the row (Nigel, 2026-11-23: "large buttons much larger than everything else in that row"):
+                    One size in the row:
                     small icons 32 high, each named for UI Automation as its words were, and saying what it does on hover.
                 -->
                 <Button x:Name="FocusLeadIcon" Content="&#xE8A7;" Command="{Binding FocusLeadCommand}" Style="{StaticResource ToolbarIcon}"
@@ -1365,7 +1365,7 @@
                 <Border x:Name="FlowFrame" selection:PaneSelection.IsPane="True" Background="Transparent" Padding="24" VerticalAlignment="Top" MaxWidth="{Binding ViewportWidth, ElementName=Flow}">
                     <StackPanel>
                         <!-- While "waiting on you" filters, the waits on no piece of work show here, so the chip's count is what
-                             the filter shows, in either lens (git-22 for Nigel, 2026-11-24). -->
+                             the filter shows, in either lens. -->
                         <Border x:Name="NoPieceWaits" Margin="0,0,0,16" Padding="12,8,12,0" CornerRadius="4" BorderThickness="1"
                                 BorderBrush="{DynamicResource StateWaitingBrush}" Background="{DynamicResource StateWaitingSoftBrush}"
                                 Visibility="{Binding HasNoPieceWaits, Converter={StaticResource Visible}}">

@@ -1,8 +1,7 @@
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The one Board / Projects toggle on the toolbar (project-view-as-tabs AC 5; Nigel, 2026-11-26: "we should have a single
-/// toolbar button that changes depending on context"). Its words and glyph follow where you are. From the board it opens
+/// The one Board / Projects toggle on the toolbar (project-view-as-tabs AC 5). Its words and glyph follow where you are. From the board it opens
 /// the project view where it was last left; when 1.5b's All projects tab exists, it opens that tab on first use (agreed
 /// with 1.5b, 2026-11-26).
 /// </summary>

@@ -4,7 +4,7 @@ using Theseus.Model.Locks;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// Whether a session hold should show amber on the locks panel, for Nigel to release: its session has been idle on the
+/// Whether a session hold should show amber on the locks panel, for the owner to release: its session has been idle on the
 /// board for <see cref="Threshold"/> or has gone. Nothing releases such a hold by itself.
 /// </summary>
 public static class LockIdle

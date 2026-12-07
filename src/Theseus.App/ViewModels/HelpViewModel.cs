@@ -6,8 +6,7 @@ using Theseus.Model.Stopping;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// Help: web pages kept in the repository's docs folder and published with GitHub Pages (Nigel,
-/// 2026-10-30: "a normal help page, html with hyperlinks, images etc ... opened in a browser"), and
+/// Help: web pages kept in the repository's docs folder and published with GitHub Pages, and
 /// the one thing about this machine that help used to show beside its text: whether the stop hook is
 /// registered. About shows that now.
 /// </summary>

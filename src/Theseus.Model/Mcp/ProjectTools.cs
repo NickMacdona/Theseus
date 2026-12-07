@@ -185,7 +185,7 @@ public sealed class ProjectTools
             return ProjectToolOutcome.Refused("record_round needs the round's name, why the requirements changed, and the objectives it adds or reopens.");
         }
 
-        string by = Text(arguments, "by") ?? "Nigel";
+        string by = Text(arguments, "by") ?? "Owner";
         int number = 0;
         Write(reading, text =>
         {
@@ -375,8 +375,7 @@ public sealed class ProjectTools
             return ProjectToolOutcome.Refused("That criterion is ticked, so it waits on no one.");
         }
 
-        // A person is asked a question with its answers, never a topic: "a night to run it" was never answered (1.6b, Nigel
-        // 2026-11-27: "I and my colleagues really have no idea what is being asked here").
+        // A person is asked a question with its answers, never a topic: "a night to run it" was never answered (1.6b).
         if (who is not ("work" or "none"))
         {
             string? question = Text(arguments, "question");

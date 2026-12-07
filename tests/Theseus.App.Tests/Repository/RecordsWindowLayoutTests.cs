@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Theseus.App;
 using Theseus.App.ViewModels;
 using Theseus.Tests.Projects;
@@ -50,5 +51,38 @@ public class RecordsWindowLayoutTests
         model.SourceCommand.Execute(null);
 
         Assert.That(((RadioButton)window.FindName("SourceTab")).IsChecked, Is.True);
+    }
+
+    [Test]
+    public void AStagesName_KeepsTheWidthOfItsList_HoweverLongItsStateIs()
+    {
+        RecordsViewModel model = new RecordsViewModel(Named(BymPieces(_folder), "bym-mcp-identity"), "Plan", _ => { });
+        RecordsWindow window = new RecordsWindow(model);
+        FrameworkElement content = (FrameworkElement)window.Content;
+        content.Measure(new Size(1000, 720));
+        content.Arrange(new Rect(0, 0, 1000, 720));
+        content.UpdateLayout();
+        ListBox entries = (ListBox)window.FindName("Entries");
+        TextBox research = Descendants<TextBox>(entries).First(box => box.Text == "Research");
+
+        Assert.That(research.ActualWidth, Is.GreaterThan(entries.ActualWidth / 2), "the skipped Research row's long state does not squeeze its name");
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(parent, index);
+
+            if (child is T match)
+            {
+                yield return match;
+            }
+
+            foreach (T inner in Descendants<T>(child))
+            {
+                yield return inner;
+            }
+        }
     }
 }

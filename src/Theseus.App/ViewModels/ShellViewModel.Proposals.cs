@@ -50,7 +50,7 @@ public sealed partial class ShellViewModel
     public Action<ProposalWindowViewModel>? ShowProposalWindow { get; set; }
 
     /// <summary>
-    /// Creates the card for a proposal its session approved when Nigel told it to, as Approve in the proposal window does
+    /// Creates the card for a proposal its session approved when the owner told it to, as Approve in the proposal window does
     /// (0.3), whether or not the composer is open: nothing typed there is touched.
     /// </summary>
     public Theseus.Model.Proposals.ProposalApproval ApproveFromSession(Theseus.Model.Proposals.WorkstreamProposal proposal, bool startNow)

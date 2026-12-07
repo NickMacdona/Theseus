@@ -3,7 +3,7 @@ using Theseus.Model.Persistence;
 namespace Theseus.Model.Locks;
 
 /// <summary>
-/// <c>locks-history.jsonl</c>: every grant, release, drop and change Nigel makes, appended and never
+/// <c>locks-history.jsonl</c>: every grant, release, drop and change the owner makes, appended and never
 /// rewritten, so what contention costs can be measured rather than guessed. Only Theseus writes it.
 /// </summary>
 public sealed class LockHistory

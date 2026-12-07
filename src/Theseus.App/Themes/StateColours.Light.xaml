@@ -2,8 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!--
-        The project view's state colours, light theme (1.1d, Words and marks; Nigel accepted the mockup,
-        2026-11-20). ThemeApplier swaps this dictionary for its other-theme twin, or for the high-contrast one; all three define the same keys.
+        The project view's state colours, light theme (1.1d, Words and marks).
+        ThemeApplier swaps this dictionary for its other-theme twin, or for the high-contrast one; all three define the same keys.
         Every text colour here reaches 4.5:1 on the page and on its own soft fill (W48, G161), which StateColoursContrastTests measures.
     -->
     <SolidColorBrush x:Key="StateDoneBrush" Color="#1e6b40" />
@@ -47,7 +47,7 @@
         <GradientStop Color="#66ffffff" Offset="0.5" />
         <GradientStop Color="#00ffffff" Offset="1" />
     </LinearGradientBrush>
-    <!-- The new-release bar: the system accent, as Fluent's light accent fill, with white on it (Nigel, 2026-11-24). -->
+    <!-- The new-release bar: the system accent, as Fluent's light accent fill, with white on it. -->
     <SolidColorBrush x:Key="UpdateOfferBrush" Color="{x:Static SystemColors.AccentColorDark1}" />
     <SolidColorBrush x:Key="UpdateOfferTextBrush" Color="#ffffff" />
     <!-- The kanban's columns: each column's icon and the band at its head (projects-kanban, 2026-11-28). -->
@@ -60,7 +60,7 @@
     <SolidColorBrush x:Key="StageLessonsBrush" Color="#4f6b00" />
     <SolidColorBrush x:Key="StageDoneBrush" Color="#107c10" />
     <!--
-        The project tabs, coloured as Windows Terminal colours a tab (Nigel, 2026-11-28): the open tab is its project's colour,
+        The project tabs, coloured as Windows Terminal colours a tab: the open tab is its project's colour,
         solid, with white on it; a closed tab is the same colour at 30%, as Terminal draws an inactive tab, over the tab row's
         own band, and lighter again under the pointer without becoming solid. ProjectTabColourContrastTests measures every palette
         colour against its text at 4.5:1.

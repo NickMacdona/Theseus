@@ -8,7 +8,7 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// The machine's locks on the board: a panel at the side of the board, opened from the
-/// command bar like the live sessions panel, and a count in the status bar. Nigel reorders, cancels and
+/// command bar like the live sessions panel, and a count in the status bar. The owner reorders, cancels and
 /// releases from here and nowhere else. Every change to the book goes off the UI thread, because a
 /// change can clear up after a dead test run, which waits on Docker.
 /// </summary>
@@ -75,7 +75,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Testcontainers containers no lock holder accounts for, oldest first, for Nigel to remove. Never
+    /// Testcontainers containers no lock holder accounts for, oldest first, for the owner to remove. Never
     /// removed automatically: a leftover cannot be told apart from a run in progress outside the lock.
     /// </summary>
     public ObservableCollection<UnownedContainerViewModel> Unowned { get; } = [];
@@ -83,7 +83,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
     /// <summary>Requests refused because granting them would have closed a wait cycle, newest first.</summary>
     public ObservableCollection<string> StoppedDeadlocks { get; } = [];
 
-    /// <summary>Rulings the arbiter or Nigel made on resources, each with Nigel's overturn.</summary>
+    /// <summary>Rulings the arbiter or the owner made on resources, each with the owner's overturn.</summary>
     public ObservableCollection<LockRulingViewModel> Rulings { get; } = [];
 
     /// <summary>Resources asked for that nobody has ruled on yet; until then each is held alone.</summary>
@@ -336,7 +336,7 @@ public sealed class LocksViewModel : ObservableObject, IDisposable
             try
             {
                 _containers.Remove(container.Id);
-                TheseusLog.Warning("Nigel removed unowned container {Name} ({Id}, {Image}) from the locks panel", container.Name, container.Id, container.Image);
+                TheseusLog.Warning("The owner removed unowned container {Name} ({Id}, {Image}) from the locks panel", container.Name, container.Id, container.Image);
             }
             catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception or TimeoutException)
             {

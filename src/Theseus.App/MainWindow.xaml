@@ -22,7 +22,7 @@
         Icon="Assets/theseus.ico"
         Title="Theseus" Height="760" Width="1400" MinHeight="480" MinWidth="720">
 
-    <!-- The busy cursor while Refresh runs, over every control's own cursor (board-small-changes item 1, Nigel, 2026-11-26). -->
+    <!-- The busy cursor while Refresh runs, over every control's own cursor (board-small-changes item 1). -->
     <Window.Style>
         <Style TargetType="Window">
             <Style.Triggers>
@@ -81,7 +81,7 @@
         <KeyBinding Gesture="Alt+Right" Command="{Binding GoForwardCommand}" />
         <!-- Ctrl+L: a free Ctrl+letter key for a wide-scope command (G77), "lead" (git-22, 2026-11-24). -->
         <KeyBinding Gesture="Ctrl+L" Command="{Binding FocusLeadCommand}" />
-        <!-- Ctrl+K: a free Ctrl+letter key for a wide-scope command (G77), Show active only (Nigel, 2026-11-24). -->
+        <!-- Ctrl+K: a free Ctrl+letter key for a wide-scope command (G77), Show active only. -->
         <KeyBinding Gesture="Ctrl+K" Command="{Binding Board.ToggleActiveOnlyCommand}" />
     </Window.InputBindings>
 
@@ -189,8 +189,8 @@
         </Style>
 
         <!--
-            Menu items at desktop density. The Fluent theme spaces them for touch, which Nigel found
-            wider than menus normally are.
+            Menu items at desktop density. The Fluent theme spaces them for touch, wider than menus
+            normally are.
         -->
         <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
             <Setter Property="MinHeight" Value="0" />
@@ -322,7 +322,7 @@
         </Style>
 
         <!--
-            A fold's header line on the locks panel (Nigel, 2026-11-26): the whole line toggles, its chevron in a 24 epx hit
+            A fold's header line on the locks panel: the whole line toggles, its chevron in a 24 epx hit
             area drawn as the Chains panel's (E76C folded, E70D open), Right and Left unfold and fold, as in a tree (1.9).
         -->
         <Style x:Key="LockFold" TargetType="controls:FoldToggle">
@@ -391,7 +391,7 @@
             <Setter Property="TextElement.FontWeight" Value="SemiBold" />
         </Style>
 
-        <!-- A count over its icon's top-right corner, so the button keeps the icon's width with or without one (Nigel, 2026-11-24). -->
+        <!-- A count over its icon's top-right corner, so the button keeps the icon's width with or without one. -->
         <Style x:Key="OverlayToolBadge" TargetType="Border" BasedOn="{StaticResource ToolBadge}">
             <Setter Property="HorizontalAlignment" Value="Right" />
             <Setter Property="VerticalAlignment" Value="Top" />
@@ -543,7 +543,7 @@
                       Command="{Binding ToggleReopenTomorrowCommand}"
                       ToolTip="Include this workstream when the whole board is started." />
             <Separator />
-            <!-- Headless runs (Nigel, 2026-11-24): how the card runs, its output, a tab on its conversation, and its breaker. -->
+            <!-- Headless runs: how the card runs, its output, a tab on its conversation, and its breaker. -->
             <MenuItem Header="Headle_ss" ToolTip="How this card runs, its headless run's output, a tab on its conversation, and resuming it after failing runs.">
                 <MenuItem Header="Run _mode" ToolTip="Whether this card's session opens in a tab or runs headless, with no tab.">
                     <MenuItem Header="_Tab" IsChecked="{Binding RunsInTabByChoice, Mode=OneWay}"
@@ -686,7 +686,7 @@
 
                     <StackPanel Grid.Column="1" Margin="12,8,12,8">
                         <DockPanel>
-                            <!-- Folds the project card to this row, as a card folds (Nigel, 2026-11-24). -->
+                            <!-- Folds the project card to this row, as a card folds. -->
                             <Button x:Name="ProjectFold" DockPanel.Dock="Right" Style="{StaticResource CardFoldButton}" Margin="8,0,0,0"
                                     Click="OnFoldProjectCard" />
                             <Border DockPanel.Dock="Right" CornerRadius="10" Padding="8,0" MinWidth="20" Margin="8,0,0,0"
@@ -787,7 +787,7 @@
                                         ToolTip="{Binding OpenButtonToolTip}" AutomationProperties.Name="Update project file"
                                         Visibility="{Binding IsDimmed, Converter={StaticResource BoolToVisibility}}"
                                         Command="{Binding OpenCommand}" />
-                                <!-- The lead's terminal, beside Open (Nigel, 2026-11-22). -->
+                                <!-- The lead's terminal, beside Open. -->
                                 <Button x:Name="ProjectFocusLead" Style="{StaticResource CardIcon}" Content="&#xE8A7;" Margin="0,0,4,0"
                                         ToolTip="{Binding FocusLeadToolTip}" ToolTipService.ShowOnDisabled="True"
                                         AutomationProperties.Name="Focus lead" Command="{Binding FocusLeadCommand}"
@@ -1083,7 +1083,7 @@
                         </WrapPanel>
 
                         <!--
-                            Icons, as media and transport controls are everywhere (Nigel, 2026-10-30):
+                            Icons, as media and transport controls are everywhere:
                             play starts or restarts, stop asks the session to hand over and exit,
                             pause stops it and marks the card paused. Each tooltip says what it does.
                         -->
@@ -1141,8 +1141,8 @@
 
                         <!--
                             Jira issues and pull requests in drop-downs, with titles where a session
-                            reported them, and the branch line (the card's repos' branches, or the working directory's)
-                            (Nigel, 2026-10-30). They were chips, and a workstream with twenty-five
+                            reported them, and the branch line (the card's repos' branches, or the working directory's).
+                            They were chips, and a workstream with twenty-five
                             issues grew a card taller than everything around it.
                         -->
                         <WrapPanel Margin="-4,8,0,4">
@@ -1204,7 +1204,7 @@
                                 </Button.ContextMenu>
                             </Button>
                             <!--
-                                The branch line (card-branches, Nigel 2026-11-18): worded in Core, one line however
+                                The branch line (card-branches): worded in Core, one line however
                                 many repos the card covers, the list in the tooltip, and the caution colour when the
                                 repos are not all on one branch.
                             -->
@@ -1232,7 +1232,7 @@
                                    Text="{Binding TodoSummary}"
                                    Visibility="{Binding TodoSummary, Converter={StaticResource NotEmptyToVisibility}}" />
 
-                        <!-- A headless run: going, queued or ended, with its measured tokens and cost; its latest line under it (Nigel, 2026-11-24). -->
+                        <!-- A headless run: going, queued or ended, with its measured tokens and cost; its latest line under it. -->
                         <TextBlock FontSize="12" TextTrimming="CharacterEllipsis"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                    ToolTip="{Binding HeadlessLine}" behaviors:TrimmedToolTip.IsEnabled="True"
@@ -1679,7 +1679,7 @@
 
     <DockPanel>
         <!--
-            The standard Windows layout (Nigel, 2026-10-30): a menu bar holding every command, an
+            The standard Windows layout: a menu bar holding every command, an
             icon toolbar holding the frequent ones, and a status bar for readings. It replaced a row
             of eleven word buttons, three bordered groups and a "⋯" menu that had become a drawer for
             whatever did not fit, which he found to follow no standard and to cost width and reading.
@@ -1694,7 +1694,7 @@
         -->
         <Menu DockPanel.Dock="Top" Padding="8,0,8,0" Background="Transparent">
             <MenuItem Header="_File">
-                <!-- Never greyed out: with no projects folder it opens the setup's folder step (first-run-setup, Nigel 2026-11-25). -->
+                <!-- Never greyed out: with no projects folder it opens the setup's folder step (first-run-setup). -->
                 <MenuItem Header="New _project…" Command="{Binding NewProjectCommand}"
                           ToolTip="Start a new project: a project.md in the projects folder. With none chosen yet, it asks for one first." />
                 <MenuItem Header="_New workstream…" InputGestureText="Ctrl+N" Command="{Binding NewWorkstream.OpenCommand}">
@@ -2013,7 +2013,7 @@
                             Command="{Binding NewProjectCommand}" Tag="New project" />
                     <!--
                         One toggle between the board and the project view, its words and glyph following where you are
-                        (project-view-as-tabs AC 5; Nigel, 2026-11-26: "a single toolbar button that changes depending on context").
+                        (project-view-as-tabs AC 5).
                     -->
                     <Button x:Name="ToggleViewButton" Style="{StaticResource LabelledTool}" Command="{Binding ToggleViewCommand}"
                             Tag="{Binding ToggleViewToolTip}" AutomationProperties.Name="{Binding ToggleViewText}" AutomationProperties.AcceleratorKey="Ctrl+B"
@@ -2191,7 +2191,7 @@
             </ToolBarTray>
 
             <!--
-                What the board shows: all, only project cards, or only workstreams (Nigel, 2026-11-23). Remembered. Three views
+                What the board shows: all, only project cards, or only workstreams. Remembered. Three views
                 of the same cards, so a selector bar: one Tab stop, the arrows choose and do not wrap (W15, W42; D7, B16, D8).
                 While it hides any cards it says so with a mark and words beside it, not colour alone (1.5 walkthrough row 3).
             -->
@@ -2338,7 +2338,7 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                 Visibility="{Binding Updates.IsOffered, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
             <!--
-                The offer is an informational bar on the accent, so it stands out (Nigel, 2026-11-24), never caution amber; a
+                The offer is an informational bar on the accent, so it stands out, never caution amber; a
                 stopped update is an error, on the critical red with its own glyph (W46, C17, G150).
             -->
             <Border.Style>
@@ -2355,7 +2355,7 @@
             </Border.Style>
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- A solid backing: the button's own fill is translucent, and on the accent its label would fade (Nigel, 2026-11-24). -->
+                    <!-- A solid backing: the button's own fill is translucent, and on the accent its label would fade. -->
                     <Border Margin="8,0,0,0" CornerRadius="4" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
                             Visibility="{Binding Updates.IsDownloading, Converter={StaticResource NotBoolToVisibility}}">
                         <Button Style="{StaticResource CommandButton}" Content="_Update and restart"
@@ -2450,7 +2450,7 @@
             </DockPanel>
         </Border>
         <!--
-            The chains (Nigel, 2026-10-23): every card with links, under the card that handed over to it,
+            The chains: every card with links, under the card that handed over to it,
             with what it waits on and whom it reports back to as lines beneath it. Read-only in this phase: links are made and changed in
             a card's details. Ready is listed and never acted on; nothing here starts a session. It shares
             the right-hand side with Locks and the two never sit side by side.
@@ -2502,7 +2502,7 @@
                 </Grid>
 
                 <!--
-                    Find in chains and Filter (chains-panel-at-scale criteria 1 to 11, Nigel 2026-11-25): outside the scroll
+                    Find in chains and Filter (chains-panel-at-scale criteria 1 to 11): outside the scroll
                     viewer, so they stay in reach however far the chains are scrolled.
                 -->
                 <StackPanel x:Name="ChainsFinder" DockPanel.Dock="Top" Margin="4,0,4,8"
@@ -2571,7 +2571,7 @@
 
                 <!--
                     The tree has the panel's height to itself and scrolls on its own, so only the rows in view are built
-                    (virtualised: 300 rows took over two seconds to lay out whole, Nigel 2026-11-25). What waits on the owner
+                    (virtualised: 300 rows took over two seconds to lay out whole). What waits on the owner
                     sits above it, scrolling apart when it is long. PreviewMouseWheel on both moves them by the wheel's own
                     delta, so a touchpad's small steps scroll too.
                 -->
@@ -2855,7 +2855,7 @@
                                                 BorderBrush="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
                                                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
                                             <StackPanel>
-                                                <!-- A long title ends in "…", as in the tree (links-tree-scrollbar question 3, Nigel 2026-11-19). -->
+                                                <!-- A long title ends in "…", as in the tree (links-tree-scrollbar question 3). -->
                                                 <Button FontSize="12" Padding="0" HorizontalAlignment="Left"
                                                         HorizontalContentAlignment="Left"
                                                         Background="Transparent" BorderThickness="0" Cursor="Hand"
@@ -2895,7 +2895,7 @@
                 </ScrollViewer>
                         <!--
                             No sideways scrolling: under the Fluent theme the tree's own horizontal bar was drawn over
-                            its bottom row (links-tree-scrollbar, Nigel 2026-11-19). A long title trims instead.
+                            its bottom row (links-tree-scrollbar). A long title trims instead.
                         -->
                         <Border Grid.Row="1" Visibility="{Binding Chains.IsChainsTabShown, Converter={StaticResource BoolToVisibility}}">
                         <TreeView x:Name="ChainsTree" ItemsSource="{Binding Chains.Roots}" BorderThickness="0" Background="Transparent"
@@ -3112,7 +3112,7 @@
             </DockPanel>
         </Border>
         <!--
-            The machine's locks, held by Theseus (Nigel, 2026-10-06), opened from the command bar like the
+            The machine's locks, held by Theseus, opened from the command bar like the
             live sessions panel and docked on the other side so both can be open. One card per lock, free
             or not. Reordering, cancelling and releasing happen here and nowhere else; Release asks twice,
             because it does not stop the holder's run and another may then start beside it.
@@ -3145,7 +3145,7 @@
                                      ToolTip="Everything a session is waiting on you for." Command="{Binding Chains.ShowWaitingTabCommand}" />
                     </controls:SelectorGroup>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                        <!-- Expand all and Collapse all, with the Chains panel's glyphs (Nigel, 2026-11-26). -->
+                        <!-- Expand all and Collapse all, with the Chains panel's glyphs. -->
                         <Button x:Name="LocksCollapseAll" Style="{StaticResource PanelIcon}" Content="&#xF165;" Margin="0,0,4,0"
                                 ToolTip="Collapse all: show only the lock names." AutomationProperties.Name="Collapse all"
                                 Command="{Binding Locks.CollapseAllCommand}" />
@@ -3173,7 +3173,7 @@
                                             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                                             BorderThickness="1">
                                         <StackPanel>
-                                            <!-- Folded, one line: the name, its state and counts, and ⚠ in words when it waits on you (Nigel, 2026-11-26). -->
+                                            <!-- Folded, one line: the name, its state and counts, and ⚠ in words when it waits on you. -->
                                             <controls:FoldToggle Style="{StaticResource LockFold}" IsChecked="{Binding Fold.IsExpanded, Mode=TwoWay}"
                                                                  AutomationProperties.Name="{Binding ScreenName}"
                                                                  ToolTip="Unfold for the holds, the queue and what you can do; Right and Left unfold and fold.">
@@ -3390,7 +3390,7 @@
                         <!--
                             Testcontainers containers no lock holder accounts for: leftovers from before the
                             lock, or from a run that went around the guard, which nothing will ever reap. One
-                            cost a workstream a day on 2026-10-02. Shown for Nigel to remove, never removed
+                            cost a workstream a day on 2026-10-02. Shown for the owner to remove, never removed
                             automatically, because one cannot be told apart from a run outside the lock.
                         -->
                         <Border Margin="0,0,0,4" Padding="4" CornerRadius="4"
@@ -3568,7 +3568,7 @@
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
                     <!--
-                        Cores held back (parked-cores, Nigel 2026-11-19): shown only while most processors are parked
+                        Cores held back (parked-cores): shown only while most processors are parked
                         and the rest saturated, in the board's amber, with the likely cause in the tooltip.
                     -->
                     <TextBlock Text="{Binding Resources.ClampText, StringFormat=⚠ {0}}" FontSize="12" Margin="12,0,0,0"
@@ -3667,7 +3667,7 @@
         <Grid>
             <DockPanel Margin="8,0,8,8">
                 <!--
-                    A store whose file could not be read or saved (Nigel, 2026-12-01). It shows first and on the critical red,
+                    A store whose file could not be read or saved. It shows first and on the critical red,
                     because until it is answered that store's changes are not being kept. Its view model is set by the
                     application rather than read from the shell, so the shell does not grow.
                 -->
@@ -3709,8 +3709,7 @@
 
                     A request survives the board being closed on purpose - the session was asked to
                     stop, wrote its handoff, and nothing ever typed the exit - but finishing it
-                    silently on the next launch closes sessions within a second of startup. Two of
-                    Nigel's went that way on 2026-09-02, 0.8s after the window appeared.
+                    silently on the next launch closes sessions within a second of startup.
 
                     It asks in place rather than in a message box, and names the sessions, which is
                     the same way deleting asks. Nothing happens until one of the two is pressed, so
@@ -3742,7 +3741,7 @@
                 </Border>
 
                 <!--
-                    Cards a Start held back because they still wait on an input (Nigel, 2026-10-21). A
+                    Cards a Start held back because they still wait on an input. A
                     fresh session with nothing to read only goes looking for a document that is not there
                     yet, so these are asked about, whether one card was pressed or a whole selection.
                 -->
@@ -3932,7 +3931,7 @@
             </DockPanel>
 
             <!--
-                Detail drawer: a slim panel in tabs (Nigel, 2026-10-22). It was one column of sixteen
+                Detail drawer: a slim panel in tabs. It was one column of sixteen
                 sections under one Save, which also closed the drawer, and a half-made link was lost to it
                 without a word. Everything here applies as it is made, so there is no Save; a card's setup
                 is edited in its own dialog, further down.
@@ -4008,7 +4007,7 @@
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                    Visibility="{Binding Drawer.Card.Model, Converter={StaticResource NotEmptyToVisibility}}" />
 
-                                        <!-- Who starts it, as its box says, in a running project (item 5, for the drawer: Nigel 2026-11-23). -->
+                                        <!-- Who starts it, as its box says, in a running project (item 5, for the drawer). -->
                                         <TextBox Style="{StaticResource ReadText}" x:Name="DrawerStartedBy" Text="{Binding Drawer.StartedBy, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                    Visibility="{Binding Drawer.HasStartedBy, Converter={StaticResource BoolToVisibility}}" />

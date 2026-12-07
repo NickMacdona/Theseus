@@ -6,8 +6,7 @@ using Theseus.Model.Stopping;
 namespace Theseus.Model.Status;
 
 /// <summary>
-/// What the hook refuses a card of an unattended project (2.4 W2; Nigel, 2026-11-26, "run a scenario end to end without
-/// him"): nobody is at the desk, so the question tool would hold the session until morning, and a turn that ends on a
+/// What the hook refuses a card of an unattended project (2.4 W2): nobody is at the desk, so the question tool would hold the session until morning, and a turn that ends on a
 /// question asked in prose looks finished on the board. Both are turned into parking, the method's decide, record or park
 /// ladder. Registered only in an unattended card's own settings, with <see cref="Argument"/>, so the hook knows from its
 /// command line alone and works while Theseus is down.

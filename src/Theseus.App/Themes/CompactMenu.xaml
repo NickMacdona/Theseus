@@ -2,7 +2,7 @@
     The Fluent theme's own MenuItem templates (from PresentationFramework.Fluent, MIT), with only their
     spacing tightened. The theme spaces menus for touch: each heading on the bar sits in fixed margins
     of 4 and 10 pixels plus an icon column, about 30 pixels of space round each word, and no padding
-    setting reaches them (Nigel, 2026-10-30: "the menu items seem more widely spaced than is normal").
+    setting reaches them.
     The tightened margins sit on the 4 px grid (G109), and a flyout's edge takes its thickness from the theme's
     FlyoutBorderThickness, 2 under a contrast theme (G163). CompactRadioItem is Theseus's own: one choice of a set,
     marked by a bullet while chosen, where a check box would say the choices are independent (G54).

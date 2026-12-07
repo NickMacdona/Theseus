@@ -3,7 +3,7 @@ namespace Theseus.Model.Domain;
 /// <summary>
 /// What a card's sessions are for, beyond its own work. A role reaches the session's hooks as an environment variable
 /// the session cannot change, which is how the holdout guard tells a verifier from the work it checks (verifier-card
-/// D1, Nigel 2026-11-19). Set by the board: no proposal or Theseus tool offers it, and the holdout guard refuses a
+/// D1). Set by the board: no proposal or Theseus tool offers it, and the holdout guard refuses a
 /// session's file-tool writes to the board file. A shell command could still edit that file: a tripwire, not a wall.
 /// </summary>
 public enum WorkstreamRole

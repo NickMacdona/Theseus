@@ -2,8 +2,8 @@ namespace Theseus.Model.Projects;
 
 /// <summary>
 /// The names an older <c>Waiting: owner: Who: what</c> line may call the owner by: the account's name, its full name and
-/// its first name, matched without case. A line written since the <c>on &lt;who&gt;:</c> form needs none (git-22 for Nigel,
-/// 2026-11-24: an account "ada" with the full name "Ada Lovelace", where a lead writes "Ada").
+/// its first name, matched without case. A line written since the <c>on &lt;who&gt;:</c> form needs none (for
+/// example an account "ada" with the full name "Ada Lovelace", where a lead writes "Ada").
 /// </summary>
 public static class OwnerNames
 {

@@ -6,7 +6,7 @@ namespace Theseus.Model.Links;
 /// <param name="Key">The workstream's key.</param>
 /// <param name="Title">Its title, for sentences.</param>
 /// <param name="IsArchived">Whether it is retired.</param>
-/// <param name="IsBlocked">Whether Nigel marked it blocked.</param>
+/// <param name="IsBlocked">Whether the owner marked it blocked.</param>
 /// <param name="IsLive">Whether a session is open for it now.</param>
 /// <param name="LastRunStartedUtc">When its newest run started, if it has ever run.</param>
 /// <param name="IsDone">Whether it sits in the board's last stage.</param>

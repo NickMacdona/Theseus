@@ -7,8 +7,7 @@ using Theseus.Model.Waits;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// One wait, as a question with its answers on its own row (1.6b, Nigel 2026-11-27: "I and my colleagues really have no
-/// idea what is being asked here"): what is asked, why it matters, and a button per answer, labelled with its outcome.
+/// One wait, as a question with its answers on its own row (1.6b): what is asked, why it matters, and a button per answer, labelled with its outcome.
 /// </summary>
 public sealed class WaitItemViewModel : ObservableObject
 {

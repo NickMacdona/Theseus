@@ -5,8 +5,8 @@ namespace Theseus.Model.Links;
 /// <summary>
 /// What a linked session is told about the workstreams around it, in its opening.
 ///
-/// The opening is the session's first user turn, so whatever is in it carries Nigel's authority. Only
-/// text Theseus writes, or that Nigel wrote on the board, goes in: keys, titles, paths, times and his
+/// The opening is the session's first user turn, so whatever is in it carries the user's authority. Only
+/// text Theseus writes, or that the user wrote on the board, goes in: keys, titles, paths, times and their
 /// own reasons. Anything a session wrote stays out.
 /// </summary>
 public static class RelatedWorkstreams
@@ -14,7 +14,7 @@ public static class RelatedWorkstreams
     /// <summary>The sentence that closes every paragraph, so a link is never read as permission.</summary>
     public const string AuthorisesNothing =
         "A link lets you read the documents it names. These links authorise no Jira item, branch,"
-        + " worktree, push or PR: each of those is Nigel's separate ask.";
+        + " worktree, push or PR: each of those is the user's separate ask.";
 
     private const string Heading = "Related workstreams (from the Theseus board; ask with the related tool for live state):";
 
@@ -51,23 +51,23 @@ public static class RelatedWorkstreams
             }
             else if (link.SatisfiedUtc > lastSessionStartedUtc && Same(link.To, key))
             {
-                lines.Add($"Since your last session: Nigel accepted the output of {Name(link.From, status)}"
+                lines.Add($"Since your last session: the user accepted the output of {Name(link.From, status)}"
                           + $"{Path(link.Output)}.");
             }
             else if (link.SatisfiedUtc > lastSessionStartedUtc)
             {
-                lines.Add($"Since your last session: Nigel accepted your output for {Name(link.To, status)}.");
+                lines.Add($"Since your last session: the user accepted your output for {Name(link.To, status)}.");
             }
             else if (link.ReportIsRejected && link.Rejection!.AtUtc > lastSessionStartedUtc)
             {
-                lines.Add($"Since your last session: Nigel rejected the report on the link with {Name(Same(link.From, key) ? link.To : link.From, status)}"
+                lines.Add($"Since your last session: the user rejected the report on the link with {Name(Same(link.From, key) ? link.To : link.From, status)}"
                           + $" ({link.Rejection.Reason}).");
             }
             else if (link.SatisfiedUtc is null && link.LatestReport is { } report && report.AtUtc > lastSessionStartedUtc
                      && Same(link.To, key))
             {
                 lines.Add($"Since your last session: {Name(link.From, status)} reported at {Day(report.AtUtc)}"
-                          + $"{Verdict(report)}. Read it with the related tool; Nigel has not confirmed it yet.");
+                          + $"{Verdict(report)}. Read it with the related tool; the user has not confirmed it yet.");
             }
         }
 
@@ -82,7 +82,7 @@ public static class RelatedWorkstreams
         {
             (LinkKind.HandsOver, false) => $"You take over from {Name(link.From, status)}{Read(link)}",
             (LinkKind.HandsOver, true) => $"You hand over to {Name(link.To, status)}{Write(link)}"
-                                         + " Once Nigel accepts the hand-over, your part is done unless he asks you to change it.",
+                                         + " Once the user accepts the hand-over, your part is done unless they ask you to change it.",
             (_, true) => $"Report back to {Name(link.To, status)} when your work is done{Write(link)}",
             _ => $"{Name(link.From, status)} reports back to you{Read(link)}",
         };
@@ -97,17 +97,17 @@ public static class RelatedWorkstreams
 
         if (link.SatisfiedUtc is { } accepted)
         {
-            return $"{Path(link.Output)}, accepted by Nigel {Day(accepted)}.";
+            return $"{Path(link.Output)}, accepted by the user {Day(accepted)}.";
         }
 
         if (link.ReportIsRejected)
         {
-            return $"{Path(link.Output)}. Nigel rejected its report ({link.Rejection!.Reason}); it does not count as met.";
+            return $"{Path(link.Output)}. The user rejected its report ({link.Rejection!.Reason}); it does not count as met.";
         }
 
         return link.LatestReport is { } report
-            ? $"{Path(link.Output)}. It reported at {Day(report.AtUtc)}{Verdict(report)}; Nigel has not confirmed it yet. Read it with the related tool."
-            : $"{Path(link.Output)}. Nigel has not accepted it yet.";
+            ? $"{Path(link.Output)}. It reported at {Day(report.AtUtc)}{Verdict(report)}; the user has not confirmed it yet. Read it with the related tool."
+            : $"{Path(link.Output)}. The user has not accepted it yet.";
     }
 
     private static string Write(Link link)
@@ -121,19 +121,19 @@ public static class RelatedWorkstreams
 
         if (link.SatisfiedUtc is not null)
         {
-            return $"{where}. Nigel has accepted it.";
+            return $"{where}. The user has accepted it.";
         }
 
         if (link.ReportIsRejected)
         {
             return link.Rejection!.ReportAtUtc is null
-                ? $"{where}. Nigel retired this link ({link.Rejection.Reason}): no report on it counts as met, so do not report on it again."
-                : $"{where}. Nigel rejected your report ({link.Rejection.Reason}); a new report_back can still be confirmed.";
+                ? $"{where}. The user retired this link ({link.Rejection.Reason}): no report on it counts as met, so do not report on it again."
+                : $"{where}. The user rejected your report ({link.Rejection.Reason}); a new report_back can still be confirmed.";
         }
 
         return link.LatestReport is { } sent
-            ? $"{where}. You reported at {Day(sent.AtUtc)}; Nigel has not confirmed it yet."
-            : $"{where}. When it is ready, call report_back with that document and a short summary; Nigel confirms it on the board.";
+            ? $"{where}. You reported at {Day(sent.AtUtc)}; the user has not confirmed it yet."
+            : $"{where}. When it is ready, call report_back with that document and a short summary; the user confirms it on the board.";
     }
 
     private static string Compose(IReadOnlyList<string> lines) =>

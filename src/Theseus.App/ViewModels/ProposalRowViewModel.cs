@@ -93,7 +93,7 @@ public sealed class ProposalRowViewModel : ObservableObject
         set => Set(ref _isRejecting, value);
     }
 
-    /// <summary>Nigel's note on the rejection, which the proposer reads.</summary>
+    /// <summary>The owner's note on the rejection, which the proposer reads.</summary>
     public string Note
     {
         get => _note;

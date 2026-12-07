@@ -256,13 +256,14 @@ public sealed class PaneSelection
     // two ends while both are still shown, and clears once either goes.
     private void FollowLayout()
     {
-        if (!HasSelection || _dragging)
+        if (!HasSelection || _dragging && _lines.Lines.All(line => line.Element.IsDescendantOf(_pane)))
         {
             return;
         }
 
         if (!IsShown(_anchorElement) || !IsShown(_endElement))
         {
+            EndDrag();
             Clear();
 
             return;
@@ -275,6 +276,7 @@ public sealed class PaneSelection
 
         if (anchorLine < 0 || endLine < 0)
         {
+            EndDrag();
             Clear();
 
             return;
@@ -286,6 +288,17 @@ public sealed class PaneSelection
         if (anchor != _anchor || end != _end || !before.SequenceEqual(_lines.Bounds))
         {
             Set(anchor, end);
+        }
+    }
+
+    private void EndDrag()
+    {
+        _pressed = false;
+
+        if (_dragging)
+        {
+            _dragging = false;
+            _pane.ReleaseMouseCapture();
         }
     }
 

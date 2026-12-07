@@ -2,7 +2,7 @@ namespace Theseus.Model.Guards;
 
 /// <summary>
 /// The machine setup check of the guards: which are missing, out of date, or not run by Claude Code (guards-ship-with-theseus
-/// brief step 2, Nigel 2026-11-26). Read only: the board names what it finds, and the first-run setup can show it as a
+/// brief step 2). Read only: the board names what it finds, and the first-run setup can show it as a
 /// step; nothing is installed except from Options at the owner's click.
 /// </summary>
 public sealed class GuardSetupCheck
