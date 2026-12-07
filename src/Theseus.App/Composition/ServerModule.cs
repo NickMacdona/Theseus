@@ -22,7 +22,7 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         services.AddSingleton(Handler);
         services.AddSingleton(provider => new McpHttpServer(
             provider.GetRequiredService<Theseus.Model.Mcp.McpHandler>(),
-            Theseus.Model.Mcp.TheseusMcp.DefaultPort,
+            Theseus.Model.Sessions.TheseusMcp.DefaultPort,
             new Theseus.Model.Mcp.LocalRequestGate(),
             new LockHttpApi(provider.GetRequiredService<LockBook>(), () => DateTimeOffset.UtcNow)));
     }
@@ -68,7 +68,7 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         if (server.Start() && startup.Launcher is { } launcher)
         {
             int port = server.Port;
-            launcher.McpConfigFor = sessionId => Theseus.Model.Mcp.TheseusMcp.ConfigJson(port, sessionId);
+            launcher.McpConfigFor = sessionId => Theseus.Model.Sessions.TheseusMcp.ConfigJson(port, sessionId);
 
             // Sessions learn from a file, not an event, that Theseus has stopped or restarted: once it
             // has gone it can tell them nothing.

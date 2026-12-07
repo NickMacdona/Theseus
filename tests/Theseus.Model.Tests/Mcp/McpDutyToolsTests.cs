@@ -5,6 +5,7 @@ using Theseus.Model.Duties;
 using Theseus.Model.Links;
 using Theseus.Model.Mcp;
 using Theseus.Model.Proposals;
+using Theseus.Model.Sessions;
 using Theseus.Tests.Duties;
 
 namespace Theseus.Tests.Mcp;

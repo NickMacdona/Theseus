@@ -1,8 +1,9 @@
 using System.Text.Json;
 using Theseus.Model.Persistence;
+using Theseus.Model.Questions;
 using Theseus.Model.Stopping;
 
-namespace Theseus.Model.Questions;
+namespace Theseus.Model.Status;
 
 /// <summary>
 /// What the hook refuses a card of an unattended project (2.4 W2; Nigel, 2026-11-26, "run a scenario end to end without
@@ -21,7 +22,7 @@ public static class UnattendedHook
 
     /// <summary>The tools that excuse a turn ending on its question: it was parked, or it is the report's summary.</summary>
     public static readonly IReadOnlyList<string> Excusing =
-        [$"mcp__{Mcp.TheseusMcp.ServerName}__{Mcp.AskOwnerTool.Name}", $"mcp__{Mcp.TheseusMcp.ServerName}__report_back"];
+        [$"mcp__{Sessions.TheseusMcp.ServerName}__{Mcp.AskOwnerTool.Name}", $"mcp__{Sessions.TheseusMcp.ServerName}__report_back"];
 
     /// <summary>Why the question tool is refused.</summary>
     public const string ToolRefusal =

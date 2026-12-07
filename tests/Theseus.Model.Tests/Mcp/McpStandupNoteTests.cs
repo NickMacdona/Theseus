@@ -6,6 +6,7 @@ using Theseus.Model.Links;
 using Theseus.Model.Mcp;
 using Theseus.Model.Persistence;
 using Theseus.Model.Projects;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Mcp;
 

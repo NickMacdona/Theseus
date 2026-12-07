@@ -4,6 +4,7 @@ using System.Text;
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Locks;
 using Theseus.Model.Mcp;
+using Theseus.Model.Primitives;
 
 namespace Theseus.App.Services;
 

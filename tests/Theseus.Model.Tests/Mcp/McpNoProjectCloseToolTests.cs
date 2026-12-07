@@ -1,4 +1,4 @@
-using Theseus.Model.Mcp;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Mcp;
 

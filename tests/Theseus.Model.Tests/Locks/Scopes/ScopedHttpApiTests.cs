@@ -133,7 +133,7 @@ public class ScopedHttpApiTests
 
     private McpResponseShape Raw(string verb, string body)
     {
-        Theseus.Model.Mcp.McpResponse response = _api.Handle("POST", verb, body);
+        Theseus.Model.Primitives.McpResponse response = _api.Handle("POST", verb, body);
 
         return new McpResponseShape(response.StatusCode, response.Body ?? string.Empty);
     }

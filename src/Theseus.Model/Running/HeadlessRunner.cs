@@ -5,7 +5,6 @@ using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
 using Theseus.Model.Launching;
 using Theseus.Model.Settings;
-using Theseus.Model.Terminal;
 
 namespace Theseus.Model.Running;
 

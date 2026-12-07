@@ -1,6 +1,4 @@
-using Theseus.Model.Launching;
-
-namespace Theseus.Model.Terminal;
+namespace Theseus.Model.Launching;
 
 /// <summary>
 /// Builds the argument vector handed to <c>claude.exe</c>. The ordering is load-bearing:
@@ -69,7 +67,7 @@ public static class ClaudeArgumentBuilder
         if (!string.IsNullOrWhiteSpace(spec.McpConfig))
         {
             argv.Add("--allowedTools");
-            argv.Add(Mcp.TheseusMcp.AllowedTools);
+            argv.Add(Sessions.TheseusMcp.AllowedTools);
             argv.Add("--mcp-config");
             argv.Add(spec.McpConfig);
         }

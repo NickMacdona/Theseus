@@ -7,8 +7,10 @@ using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using Theseus.Model.Locks;
 using Theseus.Model.Markdown;
+using Theseus.Model.Primitives;
 using Theseus.Model.Projects;
 using Theseus.Model.Proposals;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Model.Mcp;
 

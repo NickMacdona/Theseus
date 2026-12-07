@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Theseus.Model.Mcp;
+namespace Theseus.Model.Sessions;
 
 /// <summary>Where the session time server listens, and how a launched session is told to reach it.</summary>
 public static class TheseusMcp
@@ -20,9 +20,9 @@ public static class TheseusMcp
             "start_workstream", "stop_workstream", "pause_workstream", "resume_workstream", "workstreams",
             "gates", "accept_spec", "events", "rule_resource",
             "now_at", "record_round", "tick_criterion", "add_objective", "set_criteria", "record_decision", "set_waiting",
-            CheckTools.RecordReview, CheckTools.RecordTests,
-            AskOwnerTool.Name,
-            DutyTools.SetDuty, DutyTools.ListDuties, DutyTools.PauseDuty, DutyTools.EndDuty,
+            "record_review", "record_tests",
+            "ask_owner",
+            "set_duty", "duties", "pause_duty", "end_duty",
         ];
 
     /// <summary>
@@ -36,7 +36,7 @@ public static class TheseusMcp
                                        or "link_workstream" or "unlink_workstream" or "approve_proposal" or "reject_proposal"
                                        or "start_workstream" or "stop_workstream" or "pause_workstream" or "resume_workstream"
                                        or "accept_spec" or "add_objective" or "set_criteria" or "record_round" or "rule_resource"
-                                       or DutyTools.SetDuty or DutyTools.PauseDuty or DutyTools.EndDuty
+                                       or "set_duty" or "pause_duty" or "end_duty"
                                        // A session's own words put in front of the owner, like a report: asked until he decides otherwise (1.10 review).
                                        or "standup_note"))];
 

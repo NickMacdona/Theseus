@@ -23,20 +23,20 @@ public static class TheseusHookSettings
         var hook = new[] { new { type = "command", command = $"\"{hookPath}\"" } };
         // A Notification matcher is matched against the notification's type.
         var notification = new[] { new { matcher = string.Join('|', Questions.HookPrompt.Stopping), hooks = hook } };
-        var status = new { matcher = $"mcp__{Mcp.TheseusMcp.ServerName}__.*", hooks = hook };
+        var status = new { matcher = $"mcp__{Sessions.TheseusMcp.ServerName}__.*", hooks = hook };
 
         if (!unattended)
         {
             return JsonSerializer.Serialize(new { hooks = new { PreToolUse = new[] { status }, Notification = notification } });
         }
 
-        var parked = new[] { new { type = "command", command = $"\"{hookPath}\" {Questions.UnattendedHook.Argument}" } };
+        var parked = new[] { new { type = "command", command = $"\"{hookPath}\" {Status.UnattendedHook.Argument}" } };
 
         return JsonSerializer.Serialize(new
         {
             hooks = new
             {
-                PreToolUse = new[] { status, new { matcher = Questions.UnattendedHook.QuestionTool, hooks = parked } },
+                PreToolUse = new[] { status, new { matcher = Status.UnattendedHook.QuestionTool, hooks = parked } },
                 Notification = notification,
                 Stop = new[] { new { hooks = parked } },
             },

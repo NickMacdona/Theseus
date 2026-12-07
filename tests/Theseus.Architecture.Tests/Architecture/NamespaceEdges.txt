@@ -32,7 +32,6 @@ Links -> Projects
 Links -> Stopping
 Locks -> Abstractions
 Locks -> Diagnostics
-Locks -> Mcp
 Locks -> Persistence
 Locks -> Sessions
 Mcp -> Attention
@@ -69,7 +68,6 @@ Proposals -> Links
 Proposals -> Persistence
 Proposals -> Projects
 Questions -> Diagnostics
-Questions -> Mcp
 Questions -> Persistence
 Questions -> Projects
 Questions -> Stopping
@@ -95,7 +93,6 @@ Running -> Persistence
 Running -> Projects
 Running -> Sessions
 Running -> Settings
-Running -> Terminal
 Sessions -> Abstractions
 Sessions -> Diagnostics
 Sessions -> Domain
@@ -124,8 +121,6 @@ Stopping -> Sessions
 Terminal -> Abstractions
 Terminal -> Diagnostics
 Terminal -> Domain
-Terminal -> Launching
-Terminal -> Mcp
 Trust -> Diagnostics
 Trust -> Links
 Trust -> Settings

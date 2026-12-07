@@ -1,4 +1,4 @@
-namespace Theseus.Model.Mcp;
+namespace Theseus.Model.Primitives;
 
 /// <summary>What to send back for one HTTP request to the session time server.</summary>
 /// <param name="StatusCode">The HTTP status.</param>

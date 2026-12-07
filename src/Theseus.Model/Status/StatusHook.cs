@@ -13,7 +13,7 @@ public static class StatusHook
     /// </summary>
     public static string? PreToolUseReply(string? toolName, TheseusStatus? status, Func<int, bool> isRunning, TimeZoneInfo zone)
     {
-        if (toolName is null || !toolName.StartsWith($"mcp__{Mcp.TheseusMcp.ServerName}__", StringComparison.Ordinal)
+        if (toolName is null || !toolName.StartsWith($"mcp__{Sessions.TheseusMcp.ServerName}__", StringComparison.Ordinal)
             || TheseusStatusNotice.WhyNotRunning(status, isRunning, zone) is not { } why)
         {
             return null;
