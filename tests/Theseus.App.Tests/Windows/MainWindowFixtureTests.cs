@@ -23,6 +23,19 @@ public class MainWindowFixtureTests
             board => board.With("alpha").With("beta", column: "In progress"));
 
     [Test]
+    public void ACardsTitle_ShowsItsWholeTitleAsItsTooltip_NotTheCardsFolder() =>
+        MainWindowFixture.Run(
+            (window, _) =>
+            {
+                FrameworkElement board = (FrameworkElement)window.FindName("BoardSurface");
+                TextBlock title = Descendants<TextBlock>(board).First(text => text.Name == "CardTitle");
+
+                Assert.That(title.ToolTip, Is.EqualTo(title.Text));
+                Assert.That(Theseus.App.Behaviors.TrimmedToolTip.GetIsEnabled(title), Is.True, "shown only when the title is cut short");
+            },
+            board => board.With("a title long enough that a narrow card cuts it short"));
+
+    [Test]
     public void TheToolbarsOverflow_AndTheSearchHistoryButton_AreNamed() =>
         MainWindowFixture.Run((window, _) =>
         {
