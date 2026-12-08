@@ -15,7 +15,7 @@ The engine hands sessions facts and pointers (paths, states, ids of its own obje
 | `src/Theseus.Core` | All logic, behind interfaces; no WPF. |
 | `src/Theseus.App` | WPF shell: views, view models, composition root (`App.xaml.cs`). |
 | `src/Theseus.Launcher` | Shim the terminal runs in each tab; starts Claude Code. |
-| `src/Theseus.Hook` | Claude Code hook that delivers stop requests. |
+| `src/Theseus.Hook` | The hook the board registers for each session it launches. Its `deliver` mode hands a session the messages waiting in its card's mailbox and records each session start; all of its behaviour is `HookProgram` in `Theseus.Core/Mailbox`. |
 | `tests/Theseus.Tests` | NUnit tests for all of the above. |
 | `src/Theseus.Core/Abstractions/TheseusPaths.cs` | Every on-disk location. Roots come from `THESEUS_DATA` and `THESEUS_CLAUDE_HOME`. |
 
@@ -57,7 +57,7 @@ A feature is a module plus the files it registers. Copy the named example; do no
 | Seam | What it is for | Where | Copy |
 |---|---|---|---|
 | Feature module | The one file a feature edits to plug in. Reads shared services with `registry.Service<T>()`, adds contributions with `registry.Add<T>(...)`. A stub per planned feature already exists and is already listed. | `src/Theseus.App/Features/<Feature>/<Feature>Module.cs`, listed in `Features/FeatureModules.cs` | `Features/Board/BoardModule.cs` |
-| Shared services | What modules may ask the registry for. A missing one fails startup, naming the type. | The marked block in `App.xaml.cs` (`registry.AddService`) | - |
+| Shared services | What modules may ask the registry for. A missing one fails startup, naming the type. The application and the composition test both register through this one record. | `src/Theseus.App/Features/SharedServices.cs` | - |
 | Tool | One tool on the session server. Listing, routing and the allowed-tools list follow from registering it: `registry.Add<IMcpTool>(...)`. | `src/Theseus.Core/Mcp/IMcpTool.cs` | `Core/Mcp/WhoAmITool.cs` |
 | Refresh participant | A feature's share of a refresh: gather off the UI thread, return an action applied on it. `registry.Add<IRefreshParticipant>(...)`. Ask for a refresh after an action through the `IRefreshRequests` service. | `src/Theseus.Core/Refresh/` | the `Participant` class in `tests/Theseus.Tests/Refresh/RefreshPipelineTests.cs` |
 | Card facet | A badge (chip) or line (row under the title) on a card, set from a participant with `surface.SetFacet(cardKey, CardFacet.Badge(...))`. Kept by card key, never on the card view model. | `src/Theseus.Core/Cards/CardFacet.cs` | `tests/Theseus.Tests/Features/CardFacetPresenterTests.cs` |
@@ -66,6 +66,12 @@ A feature is a module plus the files it registers. Copy the named example; do no
 | Drawer section | A titled section under the detail drawer's own content: `registry.Add(new DrawerSectionRegistration(title, order, viewModel))`. The card on show is `DetailDrawerViewModel.Key`. | `src/Theseus.Core/Features/DrawerSectionRegistration.cs` | `SampleModule` in `tests/Theseus.Tests/Views/ViewLoadingTests.cs` |
 | Card data | A feature's own file per card (`ICardDataStore`, one section name per feature) and the shared per-card history (`ICardLog`). Both are registry services. Deleting a card deletes its folder. | `src/Theseus.Core/Cards/` | `tests/Theseus.Tests/Cards/CardDataStoreTests.cs` |
 | Views | The card template, side panel and drawer. Edit these only to add a new extension point. | `src/Theseus.App/Views/` | - |
+| Message to a session | The only way to put text in front of a session. Register the kind once, `registry.Add(new MessageKindInfo("notes.note", MessageUrgency.Normal, DeliverMidTurn: true))`; send with the `MessageKinds` and `ISessionMailbox` services: `await mailbox.EnqueueAsync(kinds.Create(cardKey, sessionId, kind, text, now, lifetime, pointer), token)`. Text is at most 1024 characters; anything longer goes in a file whose path is the pointer. `Pending` is queued, `Delivered` is handed over, and a receipt's `SeenUtc` is set once the message's `[board:<id>]` token is read back from the transcript. | `src/Theseus.Core/Mailbox/` | `Message_ReachesAWorkingSessionMidTurnAndIsConfirmedFromItsTranscript` in `tests/Theseus.Tests/StandIn/StandInEngineTests.cs` |
+| Launch contributor | Adds to every launch before it is composed: an environment variable, a hook, a directory, a fact line for the opening, a wrapper. `registry.Add<ILaunchContributor>(...)`. The board itself sets `THESEUS_CARD`, `THESEUS_LAUNCH` and `THESEUS_DATA`; setting one of those throws. | `src/Theseus.Core/Launching/ILaunchContributor.cs` | `Core/Launching/PackLauncherContributor.cs` |
+| Transcript observer | Receives each new line of the transcripts of the board's sessions and their sub-agents: `registry.Service<ITranscriptFollower>().Subscribe(observer)`. The follower is pumped by the Delivery module on refresh. Delivery is at least once, so an observer must be idempotent: key what it records on the line's `Uuid`. An observer that throws loses those lines and is named in the notice strip. | `src/Theseus.Core/Transcripts/ITranscriptObserver.cs` | `Core/Mailbox/DeliveryConfirmation.cs` |
+| Pack binding | The outcome of loading the configured pack, a registry service: `registry.Service<PackBinding>()` is `None`, `Loaded` (with its manifest) or `Invalid`. An invalid pack blocks every launch and lists its errors; a module treats `None` as "inert", never `Invalid`. | `src/Theseus.Core/Pack/PackBinding.cs` | `src/Theseus.App/Services/PackReport.cs` |
+
+Costs: the board's hook is a .NET process, and starting one takes about 60 to 80 ms (measured over 100 runs of the published hook with an empty mailbox; its own work is under 10 ms of that). It runs after every tool call so that a message can arrive mid-turn. `PerLaunchSettings.DeliverMidTurn` is the one switch that turns that registration off.
 
 Application-level resources are declared in `src/Theseus.App/Views/ApplicationResources.xaml`, never in `App.xaml`: the test host is a plain `Application` that merges that one file, because the real application class would run its startup inside the tests.
 
