@@ -37,6 +37,20 @@ public sealed class Project
         Clashes = [.. places.Members.CardClashes.Where(clash => clash.Concerns(Name))];
     }
 
+    /// <summary>A project as its text alone says, for a change: a change needs nothing from the board.</summary>
+    /// <param name="name">Its folder's name.</param>
+    /// <param name="text">Its file's text.</param>
+    /// <exception cref="ProjectEditRefusedException">The text does not read.</exception>
+    public Project(string name, string text)
+        : this(Readable(ProjectFileReader.Read(name, text) with { Text = text }), ProjectBoardFacts.Empty)
+    {
+    }
+
+    private Project(ProjectFileReading reading, ProjectBoardFacts board)
+        : this(reading, board, new CardPlaces(ProjectMembers.From([reading]), []))
+    {
+    }
+
     /// <summary>The project as read.</summary>
     public ProjectFileReading Reading { get; }
 
@@ -96,6 +110,233 @@ public sealed class Project
     /// <summary>The owner's gate of a piece, for the spec on disk now.</summary>
     public OwnerGate GateOf(string slug) =>
         SpecGates.State(SpecGates.SpecOf(Reading, slug), LatestAcceptanceOf(slug), LatestReportOf(slug));
+
+    /// <summary>
+    /// Ticks a criterion with its evidence, or unticks it, taking its evidence away. Refused without evidence for a tick, and
+    /// when the criterion at that place no longer reads as shown.
+    /// </summary>
+    /// <param name="objective">Its objective, by number.</param>
+    /// <param name="index">Its place there, from 0.</param>
+    /// <param name="shown">Its text as the caller saw it.</param>
+    /// <param name="ticked">Whether to tick it.</param>
+    /// <param name="evidence">What shows it is met.</param>
+    public ProjectDecision<CriterionTick> TickCriterion(string objective, int index, string shown, bool ticked, string? evidence)
+    {
+        if (ticked && string.IsNullOrWhiteSpace(evidence))
+        {
+            return new ProjectDecision<CriterionTick>(new ProjectRefusal(ProjectRefusalKind.NeedsEvidence));
+        }
+
+        return CriterionAsShown(objective, index, shown) is { } refusal
+            ? new ProjectDecision<CriterionTick>(refusal)
+            : new ProjectDecision<CriterionTick>(new CriterionTick(objective, index, shown, ticked, ticked ? evidence!.Trim() : null));
+    }
+
+    /// <summary>
+    /// Adds an objective to a phase, at its end or after one of its objectives. Refused for a phase or objective the project
+    /// does not have, an objective of another phase, and waiting entries that are not waits on work, one per criterion.
+    /// </summary>
+    /// <param name="phase">The phase, by number.</param>
+    /// <param name="title">Its title.</param>
+    /// <param name="criteria">Its criteria.</param>
+    /// <param name="waiting">What each criterion waits on, <c>work: &lt;what&gt;</c> or blank, in the same order.</param>
+    /// <param name="after">The objective it follows, by number; null for the end of the phase.</param>
+    /// <param name="pipeline">Its pipeline; still to be chosen when null.</param>
+    /// <param name="state">Its state; the phase's default when null.</param>
+    public ProjectDecision<ObjectiveAddition> AddObjective(int phase, string title, IReadOnlyList<string> criteria,
+        IReadOnlyList<string>? waiting = null, string? after = null, PipelineKind? pipeline = null, PlanState? state = null)
+    {
+        ArgumentNullException.ThrowIfNull(criteria);
+
+        if (Waits(criteria, waiting ?? [], out IReadOnlyList<CriterionWaiting?> waits) is { } refused)
+        {
+            return new ProjectDecision<ObjectiveAddition>(refused);
+        }
+
+        if (File.Phases.FirstOrDefault(each => each.Number == phase) is not { } section)
+        {
+            return new ProjectDecision<ObjectiveAddition>(new ProjectRefusal(ProjectRefusalKind.NoSuchPhase) { Phase = phase });
+        }
+
+        if (after is not null && ObjectiveNumbered(after) is null)
+        {
+            return new ProjectDecision<ObjectiveAddition>(new ProjectRefusal(ProjectRefusalKind.NoSuchObjective) { Objective = after });
+        }
+
+        if (after is not null && !section.Objectives.Any(each => each.Number == after))
+        {
+            return new ProjectDecision<ObjectiveAddition>(new ProjectRefusal(ProjectRefusalKind.NotInPhase) { Objective = after, Phase = phase });
+        }
+
+        return new ProjectDecision<ObjectiveAddition>(new ObjectiveAddition(phase, title, criteria, waits)
+        {
+            After = after,
+            Pipeline = pipeline,
+            State = state,
+        });
+    }
+
+    /// <summary>
+    /// Adds criteria to an objective, unticked. Refused for none, an objective the project does not have, a criterion the
+    /// objective would have twice, and waiting entries that are not waits on work, one per criterion.
+    /// </summary>
+    /// <param name="objective">The objective, by number.</param>
+    /// <param name="criteria">The criteria.</param>
+    /// <param name="waiting">What each criterion waits on, <c>work: &lt;what&gt;</c> or blank, in the same order.</param>
+    public ProjectDecision<CriteriaAddition> SetCriteria(string objective, IReadOnlyList<string> criteria, IReadOnlyList<string>? waiting = null)
+    {
+        ArgumentNullException.ThrowIfNull(criteria);
+
+        if (criteria.Count == 0)
+        {
+            return new ProjectDecision<CriteriaAddition>(new ProjectRefusal(ProjectRefusalKind.NoCriteria));
+        }
+
+        if (Waits(criteria, waiting ?? [], out IReadOnlyList<CriterionWaiting?> waits) is { } refused)
+        {
+            return new ProjectDecision<CriteriaAddition>(refused);
+        }
+
+        if (ObjectiveNumbered(objective) is not { } heading)
+        {
+            return new ProjectDecision<CriteriaAddition>(new ProjectRefusal(ProjectRefusalKind.NoSuchObjective) { Objective = objective });
+        }
+
+        List<string> clean = [.. criteria.Select(criterion => criterion.Trim())];
+
+        return clean.FirstOrDefault(criterion => heading.Criteria.Any(each => each.Text == criterion) || clean.Count(each => each == criterion) > 1)
+            is { } twice
+            ? new ProjectDecision<CriteriaAddition>(new ProjectRefusal(ProjectRefusalKind.CriterionTwice) { Objective = objective, Text = twice })
+            : new ProjectDecision<CriteriaAddition>(new CriteriaAddition(objective, criteria, waits));
+    }
+
+    /// <summary>Records a new round of requirements. Refused when it names no objective, or one the project does not have.</summary>
+    /// <param name="round">The round.</param>
+    public ProjectDecision<RoundRecord> RecordRound(RoundRecord round)
+    {
+        ArgumentNullException.ThrowIfNull(round);
+
+        if (round.Objectives.Count == 0)
+        {
+            return new ProjectDecision<RoundRecord>(new ProjectRefusal(ProjectRefusalKind.NoObjectivesNamed));
+        }
+
+        return round.Objectives.FirstOrDefault(named => ObjectiveNumbered(named) is null) is { } missing
+            ? new ProjectDecision<RoundRecord>(new ProjectRefusal(ProjectRefusalKind.NoSuchObjective) { Objective = missing })
+            : new ProjectDecision<RoundRecord>(round);
+    }
+
+    /// <summary>
+    /// Says what a criterion waits on: the owner or someone named, asked a question with its answers; work, saying what; or
+    /// no one. Refused for a whom the file cannot hold, work without what, a criterion that no longer reads as shown or is
+    /// ticked, a question that cannot be asked, and one the owner has already answered.
+    /// </summary>
+    /// <param name="objective">Its objective, by number.</param>
+    /// <param name="index">Its place there, from 0.</param>
+    /// <param name="shown">Its text as the caller saw it.</param>
+    /// <param name="ask">Whom it waits on and for what.</param>
+    public ProjectDecision<WaitingChange> SetWaiting(string objective, int index, string shown, WaitingRequest ask)
+    {
+        ArgumentNullException.ThrowIfNull(ask);
+
+        string? who = ask.Who;
+
+        if (!WaitingAsk.IsWritableWho(who) || (who == "work" && ask.What is null))
+        {
+            return new ProjectDecision<WaitingChange>(new ProjectRefusal(ProjectRefusalKind.NotAWho));
+        }
+
+        if (CriterionAsShown(objective, index, shown) is { } changed)
+        {
+            return new ProjectDecision<WaitingChange>(changed);
+        }
+
+        if (who != "none" && ObjectiveNumbered(objective)!.Criteria[index].IsTicked)
+        {
+            return new ProjectDecision<WaitingChange>(new ProjectRefusal(ProjectRefusalKind.Ticked) { Objective = objective, Criterion = index + 1 });
+        }
+
+        if (!ask.IsOnAPerson)
+        {
+            return new ProjectDecision<WaitingChange>(new WaitingChange(objective, index, shown, who!, ask.What));
+        }
+
+        if (!ask.IsAskable)
+        {
+            return new ProjectDecision<WaitingChange>(new ProjectRefusal(ProjectRefusalKind.NotAQuestion));
+        }
+
+        return AnswerTo(ask.Question!) is { } answer
+            ? new ProjectDecision<WaitingChange>(new ProjectRefusal(ProjectRefusalKind.AlreadyAnswered) { Text = ask.Question, Answer = answer })
+            : new ProjectDecision<WaitingChange>(new WaitingChange(objective, index, shown, who!, WaitingAsk.Words(ask.Question!, ask.Options, null)));
+    }
+
+    private static ProjectFileReading Readable(ProjectFileReading reading) => reading.IsReadable
+        ? reading
+        : throw new ProjectEditRefusedException(new ProjectRefusal(ProjectRefusalKind.DoesNotRead) { Text = reading.Reason });
+
+    private ProjectObjective? ObjectiveNumbered(string number) => File.Objectives.FirstOrDefault(objective => objective.Number == number);
+
+    private ProjectRefusal? CriterionAsShown(string objective, int index, string shown)
+    {
+        if (ObjectiveNumbered(objective) is not { } heading)
+        {
+            return new ProjectRefusal(ProjectRefusalKind.NoSuchObjective) { Objective = objective };
+        }
+
+        return index >= 0 && index < heading.Criteria.Count && string.Equals(heading.Criteria[index].Text, shown, StringComparison.Ordinal)
+            ? null
+            : new ProjectRefusal(ProjectRefusalKind.ChangedSince) { Objective = objective, Criterion = index + 1, Text = shown };
+    }
+
+    // A criterion written with others may wait on work only: a person is asked through set_waiting, with the question and its
+    // answers.
+    private static ProjectRefusal? Waits(IReadOnlyList<string> criteria, IReadOnlyList<string> waiting, out IReadOnlyList<CriterionWaiting?> waits)
+    {
+        waits = [];
+
+        if (waiting.Count > criteria.Count)
+        {
+            return new ProjectRefusal(ProjectRefusalKind.MoreWaitsThanCriteria);
+        }
+
+        List<CriterionWaiting?> read = [];
+
+        foreach (string entry in waiting.Select(each => each.Trim()))
+        {
+            if (entry.Length == 0)
+            {
+                read.Add(null);
+
+                continue;
+            }
+
+            if (CriterionWaiting.Parse($"{CriterionWaiting.Label} {entry}") is not { } wait)
+            {
+                return new ProjectRefusal(ProjectRefusalKind.NotAWait) { Text = entry };
+            }
+
+            if (wait.OwnerAsks.Count > 0)
+            {
+                return new ProjectRefusal(ProjectRefusalKind.WaitsOnAPerson) { Text = entry };
+            }
+
+            read.Add(wait);
+        }
+
+        waits = read;
+
+        return null;
+    }
+
+    // The owner's answer to a question, from the Decisions row his answer on the board writes, or null when he has not answered it.
+    private string? AnswerTo(string question)
+    {
+        string row = $"{WaitEdits.AnsweredPrefix}{question} → ";
+
+        return Reading.Text?.Split('\n').Select(line => line.IndexOf(row, StringComparison.OrdinalIgnoreCase) is int at and >= 0 ? line[(at + row.Length)..] : null)
+            .OfType<string>().Select(rest => rest.Split('|')[0].Trim()).FirstOrDefault();
+    }
 
     private bool IsNamed(string project) => string.Equals(project, Name, StringComparison.OrdinalIgnoreCase);
 

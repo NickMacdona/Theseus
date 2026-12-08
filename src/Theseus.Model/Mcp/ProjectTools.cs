@@ -5,10 +5,11 @@ using Theseus.Model.Projects;
 namespace Theseus.Model.Mcp;
 
 /// <summary>
-/// The tools a project's sessions use to tell Theseus where they are and to write project.md's structured lines (1.1f
-/// E24, B9; brief, PR 2: Theseus is the only writer of what the reader parses, so sessions never hand-edit it). Each
-/// edit goes through <see cref="ProjectFileEditor"/> and <see cref="IProjectRepository"/>: validated, refused with its
-/// reason when the file changed since Theseus read it or would not read afterwards, and logged.
+/// The tools a project's sessions use to tell Theseus where they are and to write project.md's structured lines: Theseus
+/// is the only writer of what the reader parses, so sessions never hand-edit it. Each
+/// change is the project's own (<see cref="Project"/>), which checks its rule and refuses with a typed reason, written by
+/// <see cref="ProjectFileChanges"/> through <see cref="IProjectRepository"/>: refused when the file changed since Theseus
+/// read it or would not read afterwards, and logged.
 /// </summary>
 public sealed class ProjectTools
 {
@@ -180,17 +181,16 @@ public sealed class ProjectTools
         string? why = Text(arguments, "why");
         List<string> objectives = Strings(arguments, "objectives");
 
-        if (name is null || why is null || objectives.Count == 0)
+        if (name is null || why is null)
         {
             return ProjectToolOutcome.Refused("record_round needs the round's name, why the requirements changed, and the objectives it adds or reopens.");
         }
 
-        string by = Text(arguments, "by") ?? "Owner";
+        RoundRecord round = new RoundRecord(name, why, Text(arguments, "by") ?? "Owner", Today(), objectives);
         int number = 0;
         Write(reading, text =>
         {
-            (string? edited, int round) = ProjectFileEditor.AddRound(text, name, why, by, Today(), objectives);
-            number = round;
+            (string edited, number) = new ProjectFileChanges(text).Write(new Project(reading.Name, text).RecordRound(round).OrRefuse());
 
             return edited;
         });
@@ -202,27 +202,14 @@ public sealed class ProjectTools
 
     private ProjectToolOutcome TickCriterion(McpSession session, ProjectFileReading reading, JsonObject arguments)
     {
-        if (Criterion(reading, arguments) is not { } at)
+        if (Criterion(arguments) is not { } at)
         {
             return ProjectToolOutcome.Refused("tick_criterion needs the objective's number, the criterion's number from 1 and its text as the file has it.");
         }
 
         bool ticked = arguments["ticked"] is JsonValue value && value.TryGetValue<bool>(out bool flag) ? flag : true;
         string? evidence = Text(arguments, "evidence");
-
-        if (ticked && evidence is null)
-        {
-            return ProjectToolOutcome.Refused("A tick needs its evidence: a one-line pointer to what shows the criterion is met.");
-        }
-
-        Write(reading, text =>
-        {
-            string edited = ProjectFileEditor.SetCriterion(text, at.Objective, at.Index, at.Text, ticked);
-
-            // An unticked criterion keeps no evidence: the pointer said it was met.
-            return ProjectFileEditor.SetCriterionNote(edited, at.Objective, at.Index, at.Text, ProjectCriterion.EvidenceLabel,
-                ticked ? evidence : null);
-        });
+        Write(reading, text => new ProjectFileChanges(text).Write(new Project(reading.Name, text).TickCriterion(at.Objective, at.Index, at.Text, ticked, evidence).OrRefuse()));
         Log(session, reading, $"{(ticked ? "ticked" : "unticked")} criterion {at.Index + 1} of objective {at.Objective}");
         _pieceEvents?.Criterion(reading.Name, at.Objective, at.Index, ticked, session.WorkstreamKey);
 
@@ -248,39 +235,22 @@ public sealed class ProjectTools
             "freeform" => PipelineKind.Freeform,
             var other => throw new ProjectEditRefusedException($"pipeline '{other}' is not feature, bug or freeform"),
         };
-
-        if (waiting.Count > criteria.Count)
-        {
-            return ProjectToolOutcome.Refused("waiting has one entry per criterion, in the same order; it has more than there are criteria.");
-        }
-
         string? after = Text(arguments, "after");
         PlanState? state = Text(arguments, "state") is { } word
             ? PlanState.All.FirstOrDefault(each => string.Equals(each.Word, word, StringComparison.OrdinalIgnoreCase))
               ?? throw new ProjectEditRefusedException($"state '{word}' is not Done, Under way, Next or Later")
             : null;
-        List<CriterionWaiting?> notes = waiting.Select(Waiting).ToList();
         string number = string.Empty;
         string moved = string.Empty;
         Write(reading, text =>
         {
-            AddedObjective added = ProjectFileEditor.AddObjective(text, phase, title, criteria, pipeline, after, state);
-            string edited = added.Text;
+            AddedObjective added = new ProjectFileChanges(text).Write(new Project(reading.Name, text).AddObjective(phase, title, criteria, waiting, after, pipeline, state).OrRefuse());
             number = added.Number;
             moved = added.Moved;
 
-            for (int index = 0; index < notes.Count; index++)
-            {
-                if (notes[index] is { } note)
-                {
-                    edited = ProjectFileEditor.SetCriterionNote(edited, added.Number, index, criteria[index].Trim(), CriterionWaiting.Label,
-                        note.Line[CriterionWaiting.Label.Length..].Trim());
-                }
-            }
-
             return after is null
-                ? edited
-                : ProjectFileEditor.AddDecision(edited, Today(), Inserted(added.Number, title, after, added.Moved), session.WorkstreamKey);
+                ? added.Text
+                : ProjectFileEditor.AddDecision(added.Text, Today(), Inserted(added.Number, title, after, added.Moved), session.WorkstreamKey);
         });
         Log(session, reading, $"objective {number}, {title}{(moved.Length > 0 ? $"; renumbered {moved}" : string.Empty)}");
         _pieceEvents?.Wrote(session.WorkstreamKey, reading.Name, PieceEventKind.ObjectiveAdded, title, objective: number);
@@ -299,31 +269,15 @@ public sealed class ProjectTools
         List<string> criteria = Strings(arguments, "criteria");
         List<string> waiting = Strings(arguments, "waiting");
 
-        if (objective is null || criteria.Count == 0)
+        if (objective is null)
         {
             return ProjectToolOutcome.Refused("set_criteria needs the objective's number and its criteria, one line each.");
         }
 
-        if (waiting.Count > criteria.Count)
-        {
-            return ProjectToolOutcome.Refused("waiting has one entry per criterion, in the same order; it has more than there are criteria.");
-        }
-
-        List<CriterionWaiting?> notes = waiting.Select(Waiting).ToList();
         int first = 0;
         Write(reading, text =>
         {
-            (string? edited, int at) = ProjectFileEditor.SetCriteria(text, objective, criteria);
-            first = at;
-
-            for (int index = 0; index < notes.Count; index++)
-            {
-                if (notes[index] is { } note)
-                {
-                    edited = ProjectFileEditor.SetCriterionNote(edited, objective, at + index, criteria[index].Trim(), CriterionWaiting.Label,
-                        note.Line[CriterionWaiting.Label.Length..].Trim());
-                }
-            }
+            (string edited, first) = new ProjectFileChanges(text).Write(new Project(reading.Name, text).SetCriteria(objective, criteria, waiting).OrRefuse());
 
             return edited;
         });
@@ -353,90 +307,28 @@ public sealed class ProjectTools
 
     private ProjectToolOutcome SetWaiting(McpSession session, ProjectFileReading reading, JsonObject arguments)
     {
-        if (Criterion(reading, arguments) is not { } at)
+        if (Criterion(arguments) is not { } at)
         {
             return ProjectToolOutcome.Refused("set_waiting needs the objective's number, the criterion's number from 1 and its text as the file has it.");
         }
 
-        // The owner is a value of its own; anyone else is named, and the line says "on <who>:", so a wait on someone else is
-        // never counted as his.
-        string? named = Text(arguments, "who")?.Trim();
-        string? who = named?.ToLowerInvariant() is "owner" or "work" or "none" ? named.ToLowerInvariant() : named;
-        string? what = Text(arguments, "what");
-
-        if (!WaitingAsk.IsWritableWho(who) || (who == "work" && what is null))
+        WaitingRequest ask = new WaitingRequest(Text(arguments, "who"), Text(arguments, "what"), Text(arguments, "question"), Strings(arguments, "options"));
+        WaitingChange? written = null;
+        Write(reading, text =>
         {
-            return ProjectToolOutcome.Refused($"who is owner, work, none, or the name of whoever else it waits on ({WaitingAsk.LongestWho} characters at most, no colon or semicolon); work needs what it waits for.");
-        }
+            written = new Project(reading.Name, text).SetWaiting(at.Objective, at.Index, at.Text, ask).OrRefuse();
 
-        if (who != "none" && reading.File!.Objectives.FirstOrDefault(objective => objective.Number == at.Objective)?.Criteria
-                .ElementAtOrDefault(at.Index) is { IsTicked: true })
-        {
-            return ProjectToolOutcome.Refused("That criterion is ticked, so it waits on no one.");
-        }
+            return new ProjectFileChanges(text).Write(written);
+        });
+        Log(session, reading, $"criterion {at.Index + 1} of objective {at.Objective} waits on {written!.Who}");
+        _pieceEvents?.Wrote(session.WorkstreamKey, reading.Name, PieceEventKind.Waiting, written.Note ?? "none", at.Objective, at.Index + 1);
 
-        // A person is asked a question with its answers, never a topic: "a night to run it" was never answered (1.6b).
-        if (who is not ("work" or "none"))
-        {
-            string? question = Text(arguments, "question");
-            List<string> options = Strings(arguments, "options").Select(option => option.Trim()).Where(option => option.Length > 0).ToList();
-
-            if (question is null || !question.EndsWith('?') || options.Count < AskOwnerTool.MinOptions || options.Count > AskOwnerTool.MaxOptions
-                || options.Any(option => option.IndexOfAny(['|', '[', ']', ';']) >= 0) || question.IndexOfAny(['[', ']', '|']) >= 0)
-            {
-                return ProjectToolOutcome.Refused("A wait on a person needs question, one sentence a colleague understands with no context, "
-                                                  + "ending in \"?\", and options, 2 to 4 short answers each naming an action and its outcome, with no | [ ] or ; (and none of | [ ] in the question). "
-                                                  + "For example: question \"Which night can the bug-fixing project run unattended?\", "
-                                                  + "options [\"Tonight\", \"Tomorrow night\"]. If the answers cannot be listed, split the question until they can; "
-                                                  + "answering in his own words is a last resort.");
-            }
-
-            if (Answered(reading, question) is { } answer)
-            {
-                return ProjectToolOutcome.Refused($"The owner already answered \"{question}\": {answer}. Act on that answer rather than asking again.");
-            }
-
-            what = WaitingAsk.Words(question, options, null);
-        }
-
-        string? note = who switch { "none" => null, "owner" or "work" => $"{who}: {what}", _ => $"on {who}: {what}" };
-        Write(reading, text => ProjectFileEditor.SetCriterionNote(text, at.Objective, at.Index, at.Text, CriterionWaiting.Label, note));
-        Log(session, reading, $"criterion {at.Index + 1} of objective {at.Objective} waits on {who}");
-        _pieceEvents?.Wrote(session.WorkstreamKey, reading.Name, PieceEventKind.Waiting, note ?? "none", at.Objective, at.Index + 1);
-
-        return new ProjectToolOutcome(who == "none"
+        return new ProjectToolOutcome(written.IsNone
             ? $"Criterion {at.Index + 1} of objective {at.Objective} no longer says what it waits on."
-            : $"Criterion {at.Index + 1} of objective {at.Objective} now waits on {who}: {what}.");
+            : $"Criterion {at.Index + 1} of objective {at.Objective} now waits on {written.Who}: {written.What}.");
     }
 
-    // The owner's answer to a question, from the Decisions row the Waits window writes, or null when he has not answered it.
-    private static string? Answered(ProjectFileReading reading, string question)
-    {
-        string row = $"{WaitEdits.AnsweredPrefix}{question} → ";
-
-        return reading.Text?.Split('\n').Select(line => line.IndexOf(row, StringComparison.OrdinalIgnoreCase) is var at and >= 0 ? line[(at + row.Length)..] : null)
-            .OfType<string>().Select(rest => rest.Split('|')[0].Trim()).FirstOrDefault();
-    }
-
-    // A criterion written here may wait on work only: a person is asked through set_waiting, which needs the question and its
-    // answers (review of 1.6b, finding 4).
-    private static CriterionWaiting? Waiting(string entry)
-    {
-        if (entry.Trim().Length == 0)
-        {
-            return null;
-        }
-
-        CriterionWaiting waiting = CriterionWaiting.Parse($"{CriterionWaiting.Label} {entry.Trim()}")
-                      ?? throw new ProjectEditRefusedException($"waiting entry '{entry}' is not 'work: <what>'");
-
-        return waiting.OwnerAsks.Count > 0
-            ? throw new ProjectEditRefusedException(
-                $"waiting entry '{entry}' waits on a person: write the criterion without it, then call set_waiting with the question and its options")
-            : waiting;
-    }
-
-    private static (string Objective, int Index, string Text)? Criterion(ProjectFileReading reading, JsonObject arguments)
+    private static (string Objective, int Index, string Text)? Criterion(JsonObject arguments)
     {
         string? objective = Text(arguments, "objective");
         string? text = Text(arguments, "text");

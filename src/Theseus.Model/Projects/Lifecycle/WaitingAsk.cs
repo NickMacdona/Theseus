@@ -12,6 +12,15 @@ public sealed record WaitingAsk(bool IsOwner, string What)
     /// <summary>The longest a whom may be, as the file's grammar reads it.</summary>
     public const int LongestWho = 80;
 
+    /// <summary>
+    /// The fewest answers a question to a person offers: he chooses from listed actions, and answering in his own words is a
+    /// last resort.
+    /// </summary>
+    public const int FewestOptions = 2;
+
+    /// <summary>The most answers a question to a person offers, as the question tool allows.</summary>
+    public const int MostOptions = 4;
+
     // An older line's "Who: what" is read as a whom only when Who is short, as a name or team is: "Decide: A or B" or "confirm
     // the URL: https://..." stay the owner's asks (review of the follow-on, finding 5).
     private const int MostWordsInAWho = 4;

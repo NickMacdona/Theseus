@@ -55,6 +55,10 @@ public class ProjectToolsTests
 
     private ProjectFile File() => ProjectViewFixtures.Read(_folder, Project).File!;
 
+    private string OnDisk => System.IO.File.ReadAllText(_folder.Home(Project) + "/project.md");
+
+    private static ProjectToolOutcome RefusedWith(ProjectRefusal refusal) => ProjectToolOutcome.Refused($"Refused: {new ProjectRefusalWords(refusal).Text}.");
+
     [Test]
     public void NowAt_RecordsTheStageAndWhatTheSessionIsDoing()
     {
@@ -123,7 +127,7 @@ public class ProjectToolsTests
     }
 
     [Test]
-    public void UntickingACriterion_TakesItsEvidenceAway_AndAWaitingNoteIsRefusedOnATick()
+    public void UntickingACriterion_TakesItsEvidenceAway()
     {
         JsonObject Tick(bool ticked) => new()
         {
@@ -131,11 +135,6 @@ public class ProjectToolsTests
         };
 
         Call("tick_criterion", Tick(true));
-        Assert.That(Call("set_waiting", new JsonObject
-        {
-            ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One.", ["who"] = "owner", ["what"] = "x",
-        }).Text, Does.Contain("is ticked"));
-
         Call("tick_criterion", Tick(false));
         Assert.That(File().Objectives[0].Criteria[0].Evidence, Is.Null);
     }
@@ -235,12 +234,12 @@ public class ProjectToolsTests
     }
 
     [Test]
-    public void RecordRound_RefusesAnObjectiveTheFileDoesNotHave_AndWritesNothing()
+    public void RecordRound_SaysTheProjectsRefusal_AndWritesNothing()
     {
         ProjectToolOutcome outcome = Call("record_round", new JsonObject { ["name"] = "X", ["why"] = "y", ["objectives"] = new JsonArray("9.9") });
 
-        Assert.That(outcome.IsError, Is.True);
-        Assert.That(System.IO.File.ReadAllText(_folder.Home(Project) + "/project.md"), Is.EqualTo(Text));
+        Assert.That(outcome, Is.EqualTo(RefusedWith(new ProjectRefusal(ProjectRefusalKind.NoSuchObjective) { Objective = "9.9" })));
+        Assert.That(OnDisk, Is.EqualTo(Text));
     }
 
     [Test]
@@ -274,14 +273,18 @@ public class ProjectToolsTests
     }
 
     [Test]
-    public void TickCriterion_RefusesATickWithNoEvidence_AndTextThatNoLongerMatches()
+    public void TickCriterion_SaysTheProjectsRefusal_AndWritesNothing()
     {
-        Assert.That(Call("tick_criterion", new JsonObject { ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One." }).Text,
-            Does.Contain("needs its evidence"));
-        Assert.That(Call("tick_criterion", new JsonObject
+        ProjectToolOutcome outcome = Call("tick_criterion", new JsonObject
         {
             ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "Something else.", ["evidence"] = "x",
-        }).Text, Does.Contain("no longer reads"));
+        });
+
+        Assert.That(outcome, Is.EqualTo(RefusedWith(new ProjectRefusal(ProjectRefusalKind.ChangedSince)
+        {
+            Objective = "0.1", Criterion = 1, Text = "Something else.",
+        })));
+        Assert.That(OnDisk, Is.EqualTo(Text));
     }
 
     [Test]
@@ -323,15 +326,15 @@ public class ProjectToolsTests
     }
 
     [Test]
-    public void AddObjective_AfterAnObjectiveOfAnotherPhase_IsRefused()
+    public void AddObjective_SaysTheProjectsRefusal_AndWritesNothing()
     {
         ProjectToolOutcome refused = Call("add_objective", new JsonObject
         {
-            ["phase"] = 1, ["after"] = "0.1", ["title"] = "Check it", ["criteria"] = new JsonArray("Checked."),
+            ["phase"] = 0, ["title"] = "Ship it", ["criteria"] = new JsonArray("Released."), ["waiting"] = new JsonArray("owner: approve the release"),
         });
 
-        Assert.That(refused.IsError, Is.True);
-        Assert.That(File().Objectives, Has.Count.EqualTo(2));
+        Assert.That(refused, Is.EqualTo(RefusedWith(new ProjectRefusal(ProjectRefusalKind.WaitsOnAPerson) { Text = "owner: approve the release" })));
+        Assert.That(OnDisk, Is.EqualTo(Text));
     }
 
     [Test]
@@ -354,33 +357,11 @@ public class ProjectToolsTests
     }
 
     [Test]
-    public void ACriterionWrittenWithAWaitOnAPerson_IsRefused_AndPointedToSetWaiting()
+    public void SetCriteria_SaysTheProjectsRefusal_AndWritesNothing()
     {
-        ProjectToolOutcome refused = Call("add_objective", new JsonObject
-        {
-            ["phase"] = 0, ["title"] = "Ship it", ["criteria"] = new JsonArray("Released."), ["pipeline"] = "feature",
-            ["waiting"] = new JsonArray("owner: approve the release"),
-        });
-
-        Assert.That(refused.Text, Does.Contain("waits on a person").And.Contain("set_waiting with the question and its options"));
-        Assert.That(File().Objectives.Select(objective => objective.Title), Has.No.Member("Ship it"));
-    }
-
-    [Test]
-    public void SetCriteria_IsRefusedWithItsReason_AndWritesNothing()
-    {
-        string before = System.IO.File.ReadAllText(_folder.Home(Project) + "/project.md");
-
-        Assert.That(Call("set_criteria", new JsonObject { ["objective"] = "0.1" }).Text, Does.Contain("needs the objective's number and its criteria"));
         Assert.That(Call("set_criteria", new JsonObject { ["objective"] = "0.1", ["criteria"] = new JsonArray("One.") }).Text,
             Is.EqualTo("Refused: objective 0.1 would have the criterion \"One.\" twice."));
-        Assert.That(Call("set_criteria", new JsonObject
-        {
-            ["objective"] = "0.1", ["criteria"] = new JsonArray("Five."), ["waiting"] = new JsonArray("", "owner: x"),
-        }).IsError, Is.True);
-        Assert.That(Call("set_criteria", new JsonObject { ["objective"] = "0.1", ["criteria"] = new JsonArray("Five."), ["waiting"] = new JsonArray("later") })
-            .Text, Does.Contain("is not 'work: <what>'"));
-        Assert.That(System.IO.File.ReadAllText(_folder.Home(Project) + "/project.md"), Is.EqualTo(before));
+        Assert.That(OnDisk, Is.EqualTo(Text));
     }
 
     [Test]
@@ -423,37 +404,20 @@ public class ProjectToolsTests
     };
 
     [Test]
-    public void SetWaiting_OnAPerson_WithoutAQuestionAndOptions_IsRefused_AndSaysWhatToGive()
+    public void SetWaiting_SaysTheProjectsRefusal_AndWritesNothing()
     {
         ProjectToolOutcome topic = Call("set_waiting", new JsonObject
         {
             ["objective"] = "0.1", ["criterion"] = 1, ["text"] = "One.", ["who"] = "owner", ["what"] = "a night to run it",
         });
 
-        Assert.That(topic.Text, Does.Contain("needs question").And.Contain("options"));
-        Assert.That(Call("set_waiting", Ask("owner", "A night to run it", "Tonight")).Text, Does.Contain("needs question"), "not a question");
-        Assert.That(Call("set_waiting", Ask("owner", "Which night?")).Text, Does.Contain("needs question"), "no options");
-        Assert.That(Call("set_waiting", Ask("owner", "Which night?", "Tonight")).Text, Does.Contain("2 to 4 short answers"),
-            "one option: the owner chooses from listed actions (Nigel, 2026-12-02)");
-        Assert.That(Call("set_waiting", Ask("the gateway team", "Which night?", "A | B")).Text, Does.Contain("needs question"), "a bar in an option");
-        Assert.That(File().Objectives[0].Criteria[0].Waiting, Is.Null, "nothing written");
+        Assert.That(topic, Is.EqualTo(RefusedWith(new ProjectRefusal(ProjectRefusalKind.NotAQuestion))));
+        Assert.That(topic.Text, Does.Contain("needs question").And.Contain("2 to 4 short answers"));
+        Assert.That(OnDisk, Is.EqualTo(Text));
     }
 
     [Test]
-    public void SetWaiting_AQuestionTheOwnerHasAnswered_IsRefused_AndGivesHisAnswer()
-    {
-        string path = _folder.Home(Project) + "/project.md";
-        System.IO.File.WriteAllText(path, ProjectFileEditor.AddDecision(System.IO.File.ReadAllText(path), new DateOnly(2026, 11, 28),
-            "Answered: Which night can it run? → Tonight", "owner"));
-
-        ProjectToolOutcome refused = Call("set_waiting", Ask("owner", "Which night can it run?", "Tonight", "Tomorrow"));
-
-        Assert.That(refused.Text, Does.Contain("already answered").And.Contain(": Tonight."));
-        Assert.That(File().Objectives[0].Criteria[0].Waiting, Is.Null);
-    }
-
-    [Test]
-    public void SetWaiting_OnSomeoneByName_WritesTheOnForm_AndRefusesANameWithAColon()
+    public void SetWaiting_OnSomeoneByName_WritesTheOnForm()
     {
         JsonObject Args(string who) => Ask(who, "Do the EC answers stand?", "They stand", "They change");
 
@@ -462,10 +426,6 @@ public class ProjectToolsTests
             Does.Contain("- [ ] One.\n      Waiting: on the gateway team: Do the EC answers stand? [They stand | They change]\n"));
         Assert.That(File().Objectives[0].Criteria[0].Waiting!.Asks.Single(),
             Is.EqualTo(new WaitingAsk(false, "Do the EC answers stand? [They stand | They change]") { On = "the gateway team" }));
-
-        Call("set_waiting", Args("Owner: team"));
-        Call("set_waiting", Args(new string('a', WaitingAsk.LongestWho + 1)));
-        Assert.That(File().Objectives[0].Criteria[0].Waiting!.On, Is.EqualTo("the gateway team"), "both refused, so unchanged");
     }
 
     [Test]

@@ -479,4 +479,20 @@ public class ProjectViewGroupingTests
         Assert.That(file.Phases[1].Objectives.Select(objective => objective.Number), Is.EqualTo(new[] { "1.0", "1.1" }), "phase 1 is untouched");
         Assert.That(notices, Is.EqualTo(new[] { $"Added objective Group by to phase 0 of {TheseusProject}." }));
     }
+
+    [Test]
+    public void AddObjective_OnAPhaseGoneSinceTheViewWasDrawn_SaysTheProjectsRefusal_AndTheViewIsDrawnAgain()
+    {
+        List<string> notices = new List<string>();
+        ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices, () => new NewObjective("Group by", ["Kept per project."]))));
+        string moved = ProjectText.Replace("## Phase 1: Evidence", "## Phase 9: Evidence", StringComparison.Ordinal);
+        File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectFile.FileName), moved);
+
+        Phase(view, 1).MenuItems.Single(item => item.Label == "Add objective…").Command.Execute(null);
+
+        Assert.That(ProjectText, Is.EqualTo(moved));
+        Assert.That(notices.Single(),
+            Is.EqualTo($"{TheseusProject}: {new ProjectRefusalWords(new ProjectRefusal(ProjectRefusalKind.NoSuchPhase) { Phase = 1 }).Text}"));
+        Assert.That(Redraws, Is.EqualTo(1));
+    }
 }
