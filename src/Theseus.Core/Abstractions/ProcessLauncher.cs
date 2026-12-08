@@ -25,6 +25,11 @@ public sealed class ProcessLauncher : IProcessLauncher
             startInfo.ArgumentList.Add(argument);
         }
 
+        foreach (KeyValuePair<string, string> variable in request.Environment)
+        {
+            startInfo.Environment[variable.Key] = variable.Value;
+        }
+
         var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException($"Could not start '{request.ExecutablePath}'.");
 

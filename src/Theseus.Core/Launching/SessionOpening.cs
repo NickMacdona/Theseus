@@ -48,6 +48,18 @@ public static class SessionOpening
         return SessionPrompt.Compose(line, own);
     }
 
+    /// <summary>
+    /// The prompt a fork opens with: only what this workstream asks of every session, or nothing. A
+    /// fork starts with its parent's whole conversation, so anything a first run is told it already has.
+    /// </summary>
+    public static string ForFork(Workstream workstream, string handoffPath)
+    {
+        ArgumentNullException.ThrowIfNull(workstream);
+
+        return workstream.EveryStartPrompt?.Replace(HandoffPlaceholder, handoffPath, StringComparison.Ordinal).Trim()
+               ?? string.Empty;
+    }
+
     /// <summary>Whether this workstream has been worked before.</summary>
     public static bool HasHistory(Workstream workstream, bool handoffExists)
     {

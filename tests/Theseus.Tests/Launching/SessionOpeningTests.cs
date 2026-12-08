@@ -193,4 +193,19 @@ public class SessionOpeningTests
     private static string WithOwnInstructions(string everyStart, bool hasHistory, string? preamble = null) =>
         SessionOpening.For(preamble, null, Workstream("session-1") with { EveryStartPrompt = everyStart },
             hasHistory, Handoff, handoffExists: true);
+
+    [Test]
+    public void ForFork_SaysOnlyWhatTheWorkstreamAsksOfEverySession()
+    {
+        Workstream workstream = Workstream("session-1") with { EveryStartPrompt = "Also skim " + SessionOpening.HandoffPlaceholder + "." };
+
+        Assert.That(SessionOpening.ForFork(workstream, Handoff), Is.EqualTo($"Also skim {Handoff}."));
+    }
+
+    [Test]
+    public void ForFork_SaysNothingWhenTheWorkstreamAsksNothing()
+    {
+        Assert.That(SessionOpening.ForFork(Workstream("session-1"), Handoff), Is.Empty,
+            "a fork already holds everything its parent was told");
+    }
 }

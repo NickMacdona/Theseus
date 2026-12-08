@@ -26,4 +26,5 @@ public sealed record WorkstreamLaunchRequest(
     string TerminalWindowName,
     string Opening = "",
     string? McpConfig = null,
-    string? OpeningIfReminted = null);
+    string? OpeningIfReminted = null,
+    string? ForkFromSessionId = null);

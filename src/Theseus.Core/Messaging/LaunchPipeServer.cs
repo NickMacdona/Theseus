@@ -194,6 +194,10 @@ public sealed class LaunchPipeServer : IAsyncDisposable
                     case ShimMessageKind.Exited when ShimProtocol.PayloadAs<ExitedPayload>(envelope) is { } exited:
                         _sink.Exited(ticket, exited);
                         break;
+                    case ShimMessageKind.Error when ShimProtocol.PayloadAs<ErrorPayload>(envelope) is { } failed:
+                        TheseusLog.Warning("The launch for ticket {Ticket} failed in its tab: {Reason}", ticket, failed.Message);
+                        _sink.LaunchFailed(ticket, failed.Message);
+                        break;
                 }
             }
         }

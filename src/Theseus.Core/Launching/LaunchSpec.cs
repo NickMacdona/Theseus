@@ -33,4 +33,22 @@ public sealed record LaunchSpec(
     /// same prompt serves both.
     /// </summary>
     public string? PromptIfReminted { get; init; }
+
+    /// <summary>A settings file given to Claude Code with <c>--settings</c>. Its hooks are added to the user's own.</summary>
+    public string? SettingsPath { get; init; }
+
+    /// <summary>Variables set on the Claude Code process, and so visible to every hook it runs.</summary>
+    public IReadOnlyDictionary<string, string> Environment { get; init; } = NoVariables;
+
+    /// <summary>
+    /// The session this launch forks. The new session starts with that one's conversation, under
+    /// <see cref="SessionId"/>, and has to start in that session's working directory to find it.
+    /// </summary>
+    public string? ForkFromSessionId { get; init; }
+
+    /// <summary>When set, the launcher starts this instead of Claude Code.</summary>
+    public LaunchWrapper? Wrapper { get; init; }
+
+    private static readonly IReadOnlyDictionary<string, string> NoVariables =
+        new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
 }

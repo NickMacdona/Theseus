@@ -24,6 +24,12 @@ public interface ILaunchEventSink
     /// <summary>A failed resume was retried under a freshly minted identifier.</summary>
     void Reminted(string ticket, RemintedPayload payload);
 
+    /// <summary>
+    /// The shim could not start what the ticket described, or a fork died at once. Nothing was
+    /// started in its place. A sink that does not say otherwise treats it as a launch that never ran.
+    /// </summary>
+    void LaunchFailed(string ticket, string reason) => TicketRefused(ticket, reason);
+
     /// <summary>Claude Code exited.</summary>
     void Exited(string ticket, ExitedPayload payload);
 

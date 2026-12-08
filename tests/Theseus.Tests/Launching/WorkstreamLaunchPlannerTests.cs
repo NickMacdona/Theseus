@@ -95,6 +95,26 @@ public class WorkstreamLaunchPlannerTests
         Assert.That(Plan().Ticket.Spec.PromptIfReminted, Is.Null);
     }
 
+    [Test]
+    public void Plan_UsesTheSpecificationItIsGivenWhenOneWasComposed()
+    {
+        Workstream workstream = new("contact-forms", "Contact forms", "#C0392B", ColorIsManual: true,
+            @"C:\work\repo", [], "Carry on.", 1, "Today", IsBlocked: false, ReopenTomorrow: true, IsArchived: false,
+            LastSessionId: null, [], null, DateTimeOffset.UtcNow);
+        WorkstreamLaunchRequest request = new(workstream, "abc123", "session-1", LaunchMode.FirstRun, "claude.exe",
+            "terminal.exe", "launcher.exe", "Theseus.Launch", "theseus", "Carry on.", ForkFromSessionId: "parent-1");
+
+        LaunchSpec drafted = WorkstreamLaunchPlanner.Spec(request);
+        LaunchSpec composed = drafted with { SettingsPath = "settings.json" };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(drafted.ForkFromSessionId, Is.EqualTo("parent-1"));
+            Assert.That(WorkstreamLaunchPlanner.Plan(request, composed, Expiry).Ticket.Spec, Is.SameAs(composed));
+            Assert.That(WorkstreamLaunchPlanner.Plan(request, Expiry).Ticket.Spec.SettingsPath, Is.Null);
+        });
+    }
+
     private static WorkstreamLaunchPlan Plan(
         string title = "Contact form validation",
         string prompt = "Carry on.",

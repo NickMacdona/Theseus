@@ -9,4 +9,9 @@ namespace Theseus.Core.Abstractions;
 public sealed record ProcessStartRequest(
     string ExecutablePath,
     IReadOnlyList<string> Arguments,
-    string WorkingDirectory);
+    string WorkingDirectory)
+{
+    /// <summary>Variables set on the child in addition to the ones it inherits.</summary>
+    public IReadOnlyDictionary<string, string> Environment { get; init; } =
+        new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
+}

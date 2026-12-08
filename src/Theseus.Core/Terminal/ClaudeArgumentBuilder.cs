@@ -14,11 +14,13 @@ public static class ClaudeArgumentBuilder
     {
         ArgumentNullException.ThrowIfNull(spec);
 
-        var argv = new List<string>
+        List<string> argv = Identity(spec);
+
+        if (!string.IsNullOrWhiteSpace(spec.SettingsPath))
         {
-            spec.Mode == LaunchMode.Resume ? "--resume" : "--session-id",
-            spec.SessionId,
-        };
+            argv.Add("--settings");
+            argv.Add(spec.SettingsPath);
+        }
 
         if (!string.IsNullOrWhiteSpace(spec.SessionName))
         {
@@ -49,5 +51,26 @@ public static class ClaudeArgumentBuilder
         }
 
         return argv;
+    }
+
+    /// <summary>
+    /// A fork resumes its parent and is told the identifier to run under, which Claude Code honours
+    /// when all three flags are given together.
+    /// </summary>
+    private static List<string> Identity(LaunchSpec spec)
+    {
+        if (string.IsNullOrWhiteSpace(spec.ForkFromSessionId))
+        {
+            return [spec.Mode == LaunchMode.Resume ? "--resume" : "--session-id", spec.SessionId];
+        }
+
+        if (spec.Mode == LaunchMode.Resume)
+        {
+            throw new ArgumentException(
+                $"A launch cannot both resume {spec.SessionId} and fork {spec.ForkFromSessionId}: a fork runs under a new identifier.",
+                nameof(spec));
+        }
+
+        return ["--resume", spec.ForkFromSessionId, "--fork-session", "--session-id", spec.SessionId];
     }
 }

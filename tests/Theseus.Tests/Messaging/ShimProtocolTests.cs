@@ -87,6 +87,49 @@ public class ShimProtocolTests
     }
 
     [Test]
+    public void RoundTrip_CarriesTheSettingsEnvironmentForkAndWrapperOfALaunch()
+    {
+        LaunchSpec spec = new(SessionId, LaunchMode.FirstRun, @"C:\claude.cmd", @"C:\work\repo",
+            "Contact form validation", "Carry on.", [])
+        {
+            SettingsPath = @"C:\data\launch-settings\l-1.json",
+            Environment = new Dictionary<string, string> { ["THESEUS_CARD"] = "contact-forms", ["Mixed_Case"] = "a \"quoted\" value" },
+            ForkFromSessionId = "99999999-2222-3333-4444-555555555555",
+            Wrapper = new LaunchWrapper("wrapper.exe", ["-NoProfile", "-File", @"C:\pack\wrapper.ps1"]),
+        };
+
+        LaunchSpec payload = RoundTrip<LaunchSpec>(ShimMessageKind.LaunchSpec, spec)!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(payload.SettingsPath, Is.EqualTo(@"C:\data\launch-settings\l-1.json"));
+            Assert.That(payload.Environment, Is.EquivalentTo(spec.Environment), "variable names must keep their case");
+            Assert.That(payload.ForkFromSessionId, Is.EqualTo("99999999-2222-3333-4444-555555555555"));
+            Assert.That(payload.Wrapper!.Command, Is.EqualTo("wrapper.exe"));
+            Assert.That(payload.Wrapper.Arguments, Is.EqualTo(new[] { "-NoProfile", "-File", @"C:\pack\wrapper.ps1" }));
+        });
+    }
+
+    [Test]
+    public void PayloadAs_ReadsALaunchSpecThatCarriesNoneOfTheLaterFields()
+    {
+        string line = """{"kind":"LaunchSpec","payload":{"sessionId":"s-1","mode":"FirstRun","claudeExecutablePath":"claude.cmd","workingDirectory":"repo","sessionName":"Sample","prompt":"Carry on.","addDirectories":[]}}""";
+
+        Assert.That(ShimProtocol.TryParse(line, out ShimEnvelope envelope), Is.True);
+
+        LaunchSpec payload = ShimProtocol.PayloadAs<LaunchSpec>(envelope)!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(payload.SessionId, Is.EqualTo("s-1"));
+            Assert.That(payload.SettingsPath, Is.Null);
+            Assert.That(payload.Environment, Is.Empty);
+            Assert.That(payload.ForkFromSessionId, Is.Null);
+            Assert.That(payload.Wrapper, Is.Null);
+        });
+    }
+
+    [Test]
     public void TryParse_RejectsAKindThisBuildDoesNotKnowRatherThanThrowing()
     {
         var understood = ShimProtocol.TryParse("""{"kind":"Teleported","payload":{}}""", out _);
