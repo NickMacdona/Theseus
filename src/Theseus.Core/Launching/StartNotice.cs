@@ -12,7 +12,7 @@ public static class StartNotice
     /// <param name="refusals">One line per start the terminal refused, from <see cref="Refusal"/>.</param>
     public static string For(IReadOnlyList<string> started, IReadOnlyList<string> refusals)
     {
-        var outcome = started.Count switch
+        string? outcome = started.Count switch
         {
             0 when refusals.Count > 0 => null,
             0 => "Nothing was started.",

@@ -18,7 +18,7 @@ public static class ChildSessionCheck
     {
         ArgumentNullException.ThrowIfNull(readVariable);
 
-        var present = Markers
+        List<string> present = Markers
             .Where(marker => !string.IsNullOrEmpty(readVariable(marker)))
             .ToList();
 

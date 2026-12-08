@@ -21,6 +21,11 @@
     <Copyright>Nigel Basel</Copyright>
   </PropertyGroup>
 
+  <!-- Makes the .editorconfig's error-level style rules fail the build, not just the editor. -->
+  <PropertyGroup>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(Configuration)' == 'Release' or '$(TheseusStampVersion)' == 'true'">
     <_StampYear>$([System.DateTime]::UtcNow.ToString("yyyy"))</_StampYear>
     <_StampMonth>$([System.DateTime]::UtcNow.ToString("MM"))</_StampMonth>

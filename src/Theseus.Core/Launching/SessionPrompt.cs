@@ -10,8 +10,8 @@ public static class SessionPrompt
     /// <summary>The prompt a session actually opens with.</summary>
     public static string Compose(string? preamble, string? prompt)
     {
-        var standing = preamble?.Trim() ?? string.Empty;
-        var own = prompt?.Trim() ?? string.Empty;
+        string standing = preamble?.Trim() ?? string.Empty;
+        string own = prompt?.Trim() ?? string.Empty;
 
         if (standing.Length == 0)
         {

@@ -18,7 +18,7 @@ public sealed class LaunchDecisionService : ILaunchDecisionService
 
         if (!string.IsNullOrWhiteSpace(request.ExistingSessionId))
         {
-            var live = snapshot.WithSessionId(request.ExistingSessionId);
+            IReadOnlyList<LiveSession> live = snapshot.WithSessionId(request.ExistingSessionId);
             if (live.Count > 0)
             {
                 return LaunchDecision.Block(LaunchBlockedReason.AlreadyLive, live);

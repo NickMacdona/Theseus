@@ -1,3 +1,4 @@
+using Theseus.Core.Domain;
 using Theseus.Core.Messaging;
 using Theseus.Core.Terminal;
 
@@ -11,9 +12,9 @@ public static class WorkstreamLaunchPlanner
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var workstream = request.Workstream;
+        Workstream workstream = request.Workstream;
 
-        var spec = new LaunchSpec(
+        LaunchSpec spec = new LaunchSpec(
             request.SessionId,
             request.Mode,
             request.ClaudeExecutablePath,
@@ -26,7 +27,7 @@ public static class WorkstreamLaunchPlanner
             PromptIfReminted = request.OpeningIfReminted,
         };
 
-        var tab = new TerminalTabRequest(
+        TerminalTabRequest tab = new TerminalTabRequest(
             request.TerminalWindowName,
             workstream.Title,
             workstream.ColorHex,

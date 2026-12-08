@@ -38,13 +38,13 @@ public sealed class ClaudeLocator : IClaudeLocator
 
     private static string? OnPath()
     {
-        var path = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+        string path = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
 
-        foreach (var directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        foreach (string directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
             try
             {
-                var candidate = Path.Combine(directory.Trim(), ExecutableName);
+                string candidate = Path.Combine(directory.Trim(), ExecutableName);
                 if (File.Exists(candidate))
                 {
                     return candidate;
