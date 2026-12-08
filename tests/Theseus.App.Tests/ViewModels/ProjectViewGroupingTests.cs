@@ -485,7 +485,7 @@ public class ProjectViewGroupingTests
     {
         List<string> notices = new List<string>();
         ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices, () => new NewObjective("Group by", ["Kept per project."]))));
-        string moved = ProjectText.Replace("## Phase 1: Evidence", "## Phase 9: Evidence", StringComparison.Ordinal);
+        string moved = ProjectText.Replace("## Phase 1: Evidence", "## Phase 2: Evidence", StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(_folder.Home(TheseusProject), ProjectFile.FileName), moved);
 
         Phase(view, 1).MenuItems.Single(item => item.Label == "Add objective…").Command.Execute(null);
