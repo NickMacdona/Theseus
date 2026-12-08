@@ -13,7 +13,7 @@ namespace Theseus.App.Services;
 public sealed class StepChecks
 {
     private readonly Func<string, CheckStepFacts?> _stepOf;
-    private readonly Func<string, bool> _mayStart;
+    private readonly Func<string, string?> _holdOf;
     private readonly Func<string, string> _holdoutFolderOf;
     private readonly StepCheckRecordBook _records;
     private readonly ICheckCards _cards;
@@ -21,10 +21,11 @@ public sealed class StepChecks
     private readonly IScratchWorktrees _scratch;
     private readonly ICheckLog _log;
     private readonly IWindowThread _window;
+    private readonly RefreshBatch _refreshes;
 
     /// <summary>Creates the checks.</summary>
     /// <param name="stepOf">A building card's coding step, by key, or null for any other card. Called off the window's thread.</param>
-    /// <param name="mayStart">Whether Theseus may start checks for a card now: nobody holds it or its project. On the window's thread.</param>
+    /// <param name="holdOf">What holds a card's checks now, in words naming the card or its project, or null when nothing does. On the window's thread.</param>
     /// <param name="holdoutFolderOf">A building card's project's holdout folder, by the card's key, or empty when it has none.</param>
     /// <param name="records">Every step's check records.</param>
     /// <param name="cards">The board's Review and Tests cards. On the window's thread.</param>
@@ -32,19 +33,21 @@ public sealed class StepChecks
     /// <param name="scratch">The steps' scratch worktrees, made for each pass's Tests card and removed when the pass is in.</param>
     /// <param name="log">Where what the checks did is said.</param>
     /// <param name="window">The window's thread.</param>
-    public StepChecks(Func<string, CheckStepFacts?> stepOf, Func<string, bool> mayStart, Func<string, string> holdoutFolderOf,
+    /// <param name="refreshes">The board's refresh, run once for a whole pass's start.</param>
+    public StepChecks(Func<string, CheckStepFacts?> stepOf, Func<string, string?> holdOf, Func<string, string> holdoutFolderOf,
         StepCheckRecordBook records, ICheckCards cards, Func<string, string?> codeOf, IScratchWorktrees scratch, ICheckLog log,
-        IWindowThread window)
+        IWindowThread window, RefreshBatch refreshes)
     {
         _log = log;
         _codeOf = codeOf;
         _scratch = scratch;
         _stepOf = stepOf;
-        _mayStart = mayStart;
+        _holdOf = holdOf;
         _holdoutFolderOf = holdoutFolderOf;
         _records = records;
         _cards = cards;
         _window = window;
+        _refreshes = refreshes;
     }
 
     /// <summary>A building card said its change is ready: the next pass of its review and tests starts, in the background.</summary>
@@ -57,9 +60,9 @@ public sealed class StepChecks
             return;
         }
 
-        if (!await _window.Run(() => _mayStart(builder)))
+        if (await _window.Run(() => _holdOf(builder)) is { } hold)
         {
-            _log.Did(builder, "not started: Theseus starts no checks while the owner or its project holds the card");
+            _log.Did(builder, $"not started: {hold}");
 
             return;
         }
@@ -73,7 +76,7 @@ public sealed class StepChecks
         }
 
         CheckStepFacts facts = step with { HoldoutFolder = _holdoutFolderOf(builder), Worktree = _codeOf(builder) ?? string.Empty };
-        string said = await _window.Run(() => new StepCheckStart(_cards, _records.Of).Run(facts, onlyIfNeverChecked));
+        string said = await _window.Run(() => _refreshes.Once(() => new StepCheckStart(_cards, _records.Of).Run(facts, onlyIfNeverChecked)));
         _log.Did(builder, said);
     }, removeScratchOnFailure: true);
 

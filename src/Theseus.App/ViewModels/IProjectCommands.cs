@@ -71,6 +71,8 @@ public interface IProjectCommands
 
     void StartChecksAgain(string card);
 
+    string? ChecksHold(string card);
+
     void ClearChecks(string card);
 
     IReadOnlyList<PieceActionViewModel> StalledChecksActions(PieceOfWork piece);

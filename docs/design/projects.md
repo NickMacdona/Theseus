@@ -707,6 +707,9 @@ classDiagram
     ICheckCards <|.. BoardCheckCards
     StepCheckStart --> StepCheckRecords
     StepCheckEnd --> StepCheckRecords
+    StepChecks --> RefreshBatch
+    StepChecks ..> ChecksHold
+    StalledChecks ..> ChecksHold
     StepCheckRecords ..> CheckHistory
     CheckTools --> StepCheckRecords
 ```
@@ -726,6 +729,18 @@ also stalled when a half that has not reported has no card, or a card neither ru
 (`PieceOfWork.ChecksStalledBecause`). A stalled pass is a "checks stalled" wait with Start again, which asks for the pass
 again and keeps its number, and Clear the pass, which drops it; `StalledChecks` runs both, and gives the step's box
 their buttons and Independent check….
+
+What keeps Theseus from starting a step's checks is a `ChecksHold`, read by `CheckHolds` from the board, the settings and
+the launcher: its `Reason` names the card or its project in plain words and, where the owner can lift it (the card
+archived, blocked, paused or stopped by him, or its project stopped), says how. `StepChecks` logs the reason when it
+starts nothing. Start again never overrides the owner: while a hold stands its button is off, on the Waits line and the
+step's box, with the reason in its place. Only the owner's own hold (`OwnerHold`) reaches the piece, as
+`PieceCard.ChecksHeld`: a pass with nothing running under it waits on him and is not stalled
+(`PieceOfWork.ChecksHeldBecause`), so it is in no Waits line and its box offers Clear the pass; when he lifts the hold, a
+pass nothing starts is stalled again. A pass under way on a finished step, its report accepted, its objective done or its
+card moved on to another piece, is a leftover (`PieceOfWork.HasLeftoverChecks`): not stalled, not under way, and shown
+nowhere. Starting a pass makes and starts up to two cards, each asking for a refresh; `RefreshBatch` holds them back and
+reads the board once at the end.
 
 ### The project view
 

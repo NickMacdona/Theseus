@@ -197,6 +197,8 @@ public sealed record ProjectCommands(
 
     void IProjectCommands.StartChecksAgain(string card) => StalledChecks?.StartAgain(card);
 
+    string? IProjectCommands.ChecksHold(string card) => StalledChecks?.HoldOf(card);
+
     void IProjectCommands.ClearChecks(string card) => StalledChecks?.Clear(card);
 
     IReadOnlyList<PieceActionViewModel> IProjectCommands.StalledChecksActions(PieceOfWork piece) => StalledChecks?.ActionsFor(piece) ?? [];

@@ -14,6 +14,7 @@ public class StalledChecksTests
     private StepCheckRecordBook _book = null!;
     private List<string> _asked = null!;
     private int _refreshes;
+    private RecordingLog _log = null!;
 
     [SetUp]
     public void SetUp()
@@ -24,6 +25,7 @@ public class StalledChecksTests
         _book = new StepCheckRecordBook();
         _asked = [];
         _refreshes = 0;
+        _log = new RecordingLog();
         _book.Of(_records).Begin();
         _book.Of(_records).Stall("its review card could not be started");
     }
@@ -73,18 +75,73 @@ public class StalledChecksTests
         Assert.That(Stalled().ActionsFor(Piece(_book.Of(_records).Read())), Is.Empty);
     }
 
-    private StalledChecks Stalled() =>
-        new(_asked.Add, key => new CheckStepFacts(key, "Login", "login", _records, "main", string.Empty, DateTimeOffset.UnixEpoch), _book,
-            _fixture.Board.Card, new SilentLog(), () => _refreshes++);
+    [Test]
+    public void StartAgain_OnAHeldCard_StartsNothing_SaysWhyInTheLog_AndReadsTheBoardAgain()
+    {
+        Stalled(Held).StartAgain("builder");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_asked, Is.Empty);
+            Assert.That(_log.Said, Has.Some.EqualTo($"the owner's Start again did not start it: {Held}"));
+            Assert.That(_refreshes, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void AHeldStepsBox_ShowsStartAgainOff_WithTheReasonBesideIt()
+    {
+        PieceActionViewModel startAgain = Stalled(Held).ActionsFor(Piece(_book.Of(_records).Read()))[0];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(startAgain.Label, Is.EqualTo("Start review and tests again"));
+            Assert.That(startAgain.IsEnabled, Is.False);
+            Assert.That(startAgain.Note, Is.EqualTo(Held));
+            Assert.That(startAgain.ToolTip, Is.EqualTo(Held));
+        });
+    }
+
+    [Test]
+    public void AStepTheOwnerHolds_KeepsClearThePass_WithStartAgainOff()
+    {
+        PieceOfWork held = Piece(_book.Of(_records).Read()) with
+        {
+            Card = new PieceCard("builder", "Login", "#208DD7", Theseus.Model.Domain.SessionLifecycle.NotStarted) { ChecksHeld = Held },
+        };
+
+        IReadOnlyList<PieceActionViewModel> actions = Stalled(Held).ActionsFor(held);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held.ChecksStalledBecause, Is.Null);
+            Assert.That(actions.Select(action => (action.Label, action.IsEnabled)).Take(2),
+                Is.EqualTo(new[] { ("Start review and tests again", false), ("Clear the pass", true) }));
+        });
+    }
+
+    [Test]
+    public void TheHold_IsWhatTheCardsHoldSays() =>
+        Assert.That(Stalled(Held).HoldOf("builder"), Is.EqualTo(Held));
+
+    [Test]
+    public void AConfirmedStepsLeftoverPass_OffersNoneOfThem() =>
+        Assert.That(Stalled().ActionsFor(Piece(_book.Of(_records).Read()) with { IsReportConfirmed = true }), Is.Empty);
+
+    private const string Held = "Bug fixing is stopped: let it run by starting it, then Start again.";
+
+    private StalledChecks Stalled(string? hold = null) =>
+        new(_asked.Add, _ => hold, key => new CheckStepFacts(key, "Login", "login", _records, "main", string.Empty, DateTimeOffset.UnixEpoch), _book,
+            _fixture.Board.Card, _log, () => _refreshes++);
 
     private static PieceOfWork Piece(CheckHistory checks) =>
         new PieceOfWork("login", "builder", "Login", "1.1", "Sign in", PipelineKind.Feature, null, false, []) { IsCurrentPiece = true, Checks = checks };
 
-    private sealed class SilentLog : ICheckLog
+    private sealed class RecordingLog : ICheckLog
     {
-        public void Did(string builder, string what)
-        {
-        }
+        public List<string> Said { get; } = [];
+
+        public void Did(string builder, string what) => Said.Add(what);
 
         public void Failed(string builder, Exception exception)
         {

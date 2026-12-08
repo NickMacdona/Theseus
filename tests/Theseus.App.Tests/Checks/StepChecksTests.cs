@@ -17,6 +17,8 @@ public class StepChecksTests
     private RecordingScratch _scratch = null!;
     private RecordingLog _log = null!;
     private QueuedWindow _window = null!;
+    private int _refreshes;
+    private RefreshBatch _batch = null!;
 
     [SetUp]
     public void SetUp()
@@ -27,6 +29,8 @@ public class StepChecksTests
         _scratch = new RecordingScratch();
         _log = new RecordingLog();
         _window = new QueuedWindow();
+        _refreshes = 0;
+        _batch = new RefreshBatch(() => _refreshes++);
     }
 
     [TearDown]
@@ -122,9 +126,35 @@ public class StepChecksTests
         });
     }
 
-    private StepChecks Checks(ICheckCards cards, string? code = @"C:\work\login\app") =>
+    [Test]
+    public void OnePassStarted_ReadsTheBoardOnce_HoweverManyCardsItMakesAndStarts()
+    {
+        Checks(new RefreshingCards(_batch)).Asked("builder", onlyIfNeverChecked: false).Wait();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_log.Failures, Is.Empty);
+            Assert.That(_refreshes, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void AHeldCard_IsNotStarted_AndTheLogSaysWhatHoldsIt()
+    {
+        WindowOnlyCards cards = new WindowOnlyCards(_window);
+
+        Checks(cards, hold: "Bug fixing is stopped: let it run by starting it, then Start again.").Asked("builder", onlyIfNeverChecked: false).Wait();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cards.Calls, Is.Zero);
+            Assert.That(_log.Said, Is.EqualTo(new[] { "not started: Bug fixing is stopped: let it run by starting it, then Start again." }));
+        });
+    }
+
+    private StepChecks Checks(ICheckCards cards, string? code = @"C:\work\login\app", string? hold = null) =>
         new(key => key == "builder" ? new CheckStepFacts("builder", "Login", "login", _records, "main", string.Empty, DateTimeOffset.UnixEpoch) : null,
-            _ => true, _ => string.Empty, _book, cards, _ => code, _scratch, _log, _window);
+            _ => hold, _ => string.Empty, _book, cards, _ => code, _scratch, _log, _window, _batch);
 
     private sealed class QueuedWindow : IWindowThread
     {
@@ -190,6 +220,30 @@ public class StepChecksTests
 
             return key;
         }
+    }
+
+    // As the board's cards do: a refresh for each card made and each card started.
+    private sealed class RefreshingCards(RefreshBatch batch) : ICheckCards
+    {
+        public string CardFor(CheckStepFacts step, WorkstreamRole role, IReadOnlyList<string> reach, string brief)
+        {
+            batch.Request();
+
+            return role == WorkstreamRole.Reviewer ? "review" : "tests";
+        }
+
+        public bool IsRunning(string key) => false;
+
+        public string? Start(string key, string brief)
+        {
+            batch.Request();
+
+            return null;
+        }
+
+        public void Tell(string builder, string text, bool start) => batch.Request();
+
+        public void Pause(string builder, string reason) => batch.Request();
     }
 
     private sealed class FailingCards(Exception failure) : ICheckCards

@@ -89,6 +89,101 @@ public class StalledPassTests
         Assert.That(piece.ChecksStalledBecause, Is.Null);
     }
 
+    [Test]
+    public void APassLeftOnAStepWhoseReportTheOwnerConfirmed_IsALeftover_NotStalled()
+    {
+        PieceOfWork piece = Checked(new CheckHistory([], new PassInProgress(1)), []) with { IsReportConfirmed = true };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(piece.HasLeftoverChecks, Is.True);
+            Assert.That(piece.ChecksStalledBecause, Is.Null);
+            Assert.That(piece.Status.State, Is.EqualTo(StageNodeState.Done));
+            Assert.That(piece.Status.WaitsForYou, Is.False);
+        });
+    }
+
+    [Test]
+    public void ALeftoverPassOfAConfirmedStep_IsNotInWaitsForYou_NorSaidToBeUnderway()
+    {
+        ProjectFileReading reading = WriteBym(_folder);
+        List<PieceOfWork> pieces = [.. BymPieces(_folder, live: false)];
+        int index = IndexOfChecked(pieces);
+        pieces[index] = pieces[index] with { Checks = new CheckHistory([], new PassInProgress(1)), CheckCards = [], IsReportConfirmed = true };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ProjectOverview.For(reading.File!, pieces, [], [], 0).Waits.Select(each => each.Kind), Has.No.Member(WaitKind.ChecksStalled));
+            Assert.That(new ChecksUnderway(pieces).Lines, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void APassLeftOnAPieceItsCardHasMovedOnFrom_IsALeftover_NotSaidToBeUnderway()
+    {
+        PieceOfWork piece = Checked(new CheckHistory([], new PassInProgress(1)), []) with { IsCurrentPiece = false };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(piece.HasLeftoverChecks, Is.True);
+            Assert.That(new ChecksUnderway([piece]).Lines, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void APassUnderWayOnAnUnfinishedCurrentStep_IsNoLeftover() =>
+        Assert.That(Checked(new CheckHistory([], new PassInProgress(1)), []).HasLeftoverChecks, Is.False);
+
+    [Test]
+    public void APassInAStoppedProject_IsHeld_NotStalled_AndSaysWhatItWaitsOn()
+    {
+        PieceOfWork piece = Held(Checked(new CheckHistory([], new PassInProgress(1)), []), StoppedProject);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(piece.ChecksHeldBecause, Is.EqualTo(StoppedProject));
+            Assert.That(piece.ChecksStalledBecause, Is.Null);
+            Assert.That(piece.Status.WaitsForYou, Is.False);
+            Assert.That(piece.Status.Text, Is.EqualTo($"Review and tests of pass 1 wait: {StoppedProject}"));
+            Assert.That(new ChecksUnderway([piece]).Lines, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void APassInAStoppedProject_IsNotAChecksStalledWait()
+    {
+        (ProjectFileReading reading, List<PieceOfWork> pieces) = WithPassUnderWay(StoppedProject);
+
+        Assert.That(ProjectOverview.For(reading.File!, pieces, [], [], 0).Waits.Select(each => each.Kind), Has.No.Member(WaitKind.ChecksStalled));
+    }
+
+    [Test]
+    public void ThePassOfAProjectLetRunAgain_WithNothingStartingIt_IsStalledOnceMore()
+    {
+        (ProjectFileReading reading, List<PieceOfWork> pieces) = WithPassUnderWay(held: null);
+
+        Assert.That(ProjectOverview.For(reading.File!, pieces, [], [], 0).Waits.Select(each => each.Kind), Has.Member(WaitKind.ChecksStalled));
+    }
+
+    [Test]
+    public void APassOfACardTheOwnerPaused_IsHeld_NotStalled() =>
+        Assert.That(Held(Checked(new CheckHistory([], new PassInProgress(1)), []), "Login is paused: resume it, then Start again.")
+            .ChecksStalledBecause, Is.Null);
+
+    private const string StoppedProject = "Bug fixing is stopped: let the project run, then Start again.";
+
+    private (ProjectFileReading Reading, List<PieceOfWork> Pieces) WithPassUnderWay(string? held)
+    {
+        ProjectFileReading reading = WriteBym(_folder);
+        List<PieceOfWork> pieces = [.. BymPieces(_folder, live: false)];
+        int index = IndexOfChecked(pieces);
+        pieces[index] = Held(pieces[index] with { Checks = new CheckHistory([], new PassInProgress(1)), CheckCards = [] }, held);
+
+        return (reading, pieces);
+    }
+
+    private static PieceOfWork Held(PieceOfWork piece, string? held) => piece with { Card = piece.Card! with { ChecksHeld = held } };
+
     private PieceOfWork Checked(CheckHistory checks, IReadOnlyList<PieceCard> cards)
     {
         List<PieceOfWork> pieces = [.. BymPieces(_folder, live: false)];

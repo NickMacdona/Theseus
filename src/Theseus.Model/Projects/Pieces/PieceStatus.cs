@@ -89,7 +89,8 @@ public sealed record PieceStatus(StageNodeState State, string Text)
 
         // What the user has accepted is done, whatever its old records lack; a session or a check still at it, or a block, is not.
         bool settled = piece.IsObjectiveDone
-                       || (piece.IsAccepted && !stages.Any(stage => stage.State is StageNodeState.Checking or StageNodeState.Stuck));
+                       || (piece.IsAccepted && (piece.HasLeftoverChecks
+                                                || !stages.Any(stage => stage.State is StageNodeState.Checking or StageNodeState.Stuck)));
 
         if (settled && !isWorking && !blocked && !piece.CheckCards.Any(check => check.HasSession))
         {
@@ -271,6 +272,14 @@ public sealed record PieceStatus(StageNodeState State, string Text)
     // A check card asking the owner, or a pass that cannot run, is what its checks wait on him for.
     private static PieceStatus Checking(PieceOfWork piece, bool isWorking)
     {
+        if (piece.ChecksHeldBecause is { } held)
+        {
+            return new PieceStatus(StageNodeState.Checking, $"Review and tests of pass {piece.Checks.Current!.Pass} wait: {held}")
+            {
+                WhoActs = "You, when you lift the hold; or clear the pass.",
+            };
+        }
+
         if (piece.ChecksStalledBecause is { } stalled)
         {
             return new PieceStatus(StageNodeState.Stuck,

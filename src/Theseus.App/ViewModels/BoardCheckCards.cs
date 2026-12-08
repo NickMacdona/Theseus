@@ -98,7 +98,7 @@ public sealed class BoardCheckCards : ICheckCards
         });
         _refresh();
 
-        if (_board.Stored(key) is null)
+        if (_plans.TryRead(key) is null)
         {
             throw new InvalidOperationException($"{title} was planned in {_plans.PathFor(key)}, but the board does not read it.");
         }

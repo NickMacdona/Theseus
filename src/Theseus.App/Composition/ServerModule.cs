@@ -106,10 +106,10 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         }
 
         StepChecks checks = new StepChecks(key => snapshots.Current.Card(key)?.Workstream is { } builder ? shell.CheckStepOf(builder) : null,
-            shell.MayCheck, shell.HoldoutFolderOf, shell.CheckRecords, shell.CheckCards,
+            shell.ChecksHoldOf, shell.HoldoutFolderOf, shell.CheckRecords, shell.CheckCards,
             key => snapshots.Current.Card(key)?.Workstream is { } builder ? scratchWorktrees.SourceOf(builder) : null,
-            scratchWorktrees, shell, new DispatcherWindowThread(dispatcher));
-        shell.StalledChecks = new StalledChecks(key => _ = checks.Asked(key, onlyIfNeverChecked: false),
+            scratchWorktrees, shell, new DispatcherWindowThread(dispatcher), shell.Refreshes);
+        shell.StalledChecks = new StalledChecks(key => _ = checks.Asked(key, onlyIfNeverChecked: false), shell.ChecksHoldOf,
             key => snapshots.Current.Card(key)?.Workstream is { } builder ? shell.CheckStepOf(builder) : null, shell.CheckRecords,
             shell.Board.Card, shell, shell.Refresh);
         Theseus.Infrastructure.Platform.Git.ScratchWorktree insideTheDataFolder = new Theseus.Infrastructure.Platform.Git.ScratchWorktree(git,

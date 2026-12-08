@@ -81,15 +81,27 @@ public sealed record PieceOfWork(
     public IReadOnlyList<PieceCard> CheckCards { get; init; } = [];
 
     /// <summary>
+    /// Whether a pass is under way on a step that is finished: its report accepted, its objective done, or its card moved
+    /// on to another piece. Such a pass is a leftover: it is not stalled, not running, and nothing starts it.
+    /// </summary>
+    public bool HasLeftoverChecks => Checks.IsUnderway && (!IsCurrentPiece || IsAccepted || IsObjectiveDone);
+
+    /// <summary>
+    /// What the owner holds its pass under way by, such as its card paused or its project stopped: the pass waits on him
+    /// lifting it, so it is not stalled. Null when no pass is under way, the pass is a leftover, or nothing he chose holds it.
+    /// </summary>
+    public string? ChecksHeldBecause => Checks.IsUnderway && !HasLeftoverChecks ? Card?.ChecksHeld : null;
+
+    /// <summary>
     /// Why its pass under way is not running, so it waits for the owner to start it again or clear it: a card that could
     /// not be made or started, or a half yet to report whose card is missing or neither running nor starting. Null when
-    /// no pass is under way or each half still to report has its card at work.
+    /// no pass is under way, the pass is a leftover or held by the owner, or each half still to report has its card at work.
     /// </summary>
     public string? ChecksStalledBecause
     {
         get
         {
-            if (!IsCurrentPiece || Checks.Current is not { } pass)
+            if (HasLeftoverChecks || ChecksHeldBecause is not null || Checks.Current is not { } pass)
             {
                 return null;
             }

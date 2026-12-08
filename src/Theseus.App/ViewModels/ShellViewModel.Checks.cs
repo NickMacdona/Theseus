@@ -67,13 +67,11 @@ public sealed partial class ShellViewModel : Theseus.App.Services.ICheckLog
             ? checks.Summary
             : null;
 
-    /// <summary>
-    /// Whether Theseus may start a building card's review and tests now: it runs checks itself, can launch, and neither
-    /// the owner nor its project holds the card. On the UI thread.
-    /// </summary>
-    public bool MayCheck(string builder) =>
-        RunsChecksItself && _launcher.CanLaunch && Board.Card(builder) is { } card && !IsHeld(card)
-        && card.Workstream.Project is { } project && !ProjectIsStopped(project);
+    /// <summary>What keeps Theseus from starting a building card's review and tests now, naming the card or its project, or null. On the UI thread.</summary>
+    public string? ChecksHoldOf(string builder) => CheckHolds.Of(builder);
+
+    private CheckHolds CheckHolds =>
+        new(Board, _settings.Read(), RunsChecksItself, () => _launcher.CanLaunch ? null : _launcher.Impediment ?? "it cannot launch.", ProjectTitle);
 
     /// <summary>
     /// A building card's project's holdout folder, by the card's key, for its Tests card: made when it is the default, or
@@ -137,8 +135,6 @@ public sealed partial class ShellViewModel : Theseus.App.Services.ICheckLog
         (Chains?.AllLinks ?? []).Where(link => link.IsActive && link.Kind == LinkKind.ReportsBack
                                                && string.Equals(link.From, verifier, StringComparison.OrdinalIgnoreCase))
             .OrderBy(link => link.CreatedUtc).LastOrDefault()?.To;
-
-    private bool ProjectIsStopped(string project) => _settings.Read().ProjectRunStates.ContainsKey(project);
 
     /// <summary>"Let it run again" on a card the owner paused that Theseus made: unpaused and started.</summary>
     public void UnpauseAndStart(string cardKey)

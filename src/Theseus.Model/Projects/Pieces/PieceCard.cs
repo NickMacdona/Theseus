@@ -28,6 +28,9 @@ public sealed record PieceCard(
     /// <summary>Why it is stopped, such as "Stopped by you", shown in the view's Properties (1.1e AC 12); null when its own line says enough.</summary>
     public string? StopLine { get; init; }
 
+    /// <summary>What the owner holds its review and tests by, such as its project stopped, or null when nothing he chose does.</summary>
+    public string? ChecksHeld { get; init; }
+
     /// <summary>Why its last start failed, when Theseus knows, or null: said beside Start again.</summary>
     public string? StartFailure { get; init; }
 
