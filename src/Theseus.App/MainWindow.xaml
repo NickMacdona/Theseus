@@ -358,7 +358,7 @@
             </StackPanel>
         </Grid>
 
-        <views:SessionsPanel DockPanel.Dock="Left" />
+        <views:SidePanel DockPanel.Dock="Left" />
 
         <Border DockPanel.Dock="Bottom" Height="30" Padding="16,0"
                 Background="{DynamicResource LayerFillColorDefaultBrush}"

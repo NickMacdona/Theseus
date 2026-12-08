@@ -1,0 +1,11 @@
+<ResourceDictionary x:Class="Theseus.App.Features.Board.BoardResources"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:board="clr-namespace:Theseus.App.Features.Board"
+                    xmlns:views="clr-namespace:Theseus.App.Views">
+
+    <DataTemplate DataType="{x:Type board:LiveSessionsPanelViewModel}">
+        <views:SessionsPanel />
+    </DataTemplate>
+
+</ResourceDictionary>

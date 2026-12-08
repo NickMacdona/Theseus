@@ -267,6 +267,21 @@
                     <TextBlock Text="No runs recorded yet." FontSize="11" Margin="0,2,0,0"
                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                Visibility="{Binding Drawer.Runs.Count, Converter={StaticResource ZeroToVisibility}}" />
+
+                    <!--
+                        Sections registered by features, each drawn through the data template its
+                        feature supplies for the section's view model type.
+                    -->
+                    <ItemsControl ItemsSource="{Binding Regions.DrawerSections}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource FieldLabel}" />
+                                    <ContentPresenter Content="{Binding ViewModel}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>

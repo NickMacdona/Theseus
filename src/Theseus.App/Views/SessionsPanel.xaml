@@ -4,8 +4,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Theseus.App.ViewModels"
+             xmlns:board="clr-namespace:Theseus.App.Features.Board"
              mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance Type=vm:ShellViewModel}">
+             d:DataContext="{d:DesignInstance Type=board:LiveSessionsPanelViewModel}">
 
     <UserControl.Resources>
 
@@ -57,29 +58,23 @@
 
     </UserControl.Resources>
 
-    <Border Width="280" Margin="16,8,0,16" CornerRadius="10" Padding="10"
-            Visibility="{Binding IsSessionsPanelOpen, Converter={StaticResource BoolToVisibility}}"
-            Background="{DynamicResource LayerFillColorDefaultBrush}"
-            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1">
-        <DockPanel>
-            <Grid DockPanel.Dock="Top" Margin="4,2,4,10">
-                <TextBlock Text="Live sessions" FontSize="13" FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <TextBlock Text="{Binding Sessions.Status}" FontSize="12" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                    <Button Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="10"
-                            Padding="6,2" Margin="8,0,0,0" ToolTip="Hide the live sessions panel"
-                            Command="{Binding ToggleSessionsPanelCommand}" />
-                </StackPanel>
-            </Grid>
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="4,2,4,10">
+            <TextBlock Text="Live sessions" FontSize="13" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="{Binding Sessions.Status}" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                <Button Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                        Padding="6,2" Margin="8,0,0,0" ToolTip="Hide the live sessions panel"
+                        Command="{Binding ToggleSessionsPanelCommand}" />
+            </StackPanel>
+        </Grid>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding Sessions.Sessions}"
-                              ItemTemplate="{StaticResource LiveSessionTemplate}" />
-            </ScrollViewer>
-        </DockPanel>
-    </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Sessions.Sessions}"
+                          ItemTemplate="{StaticResource LiveSessionTemplate}" />
+        </ScrollViewer>
+    </DockPanel>
 
 </UserControl>
