@@ -1,21 +1,11 @@
 ﻿<Application x:Class="Theseus.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:converters="clr-namespace:Theseus.App.Converters">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Views/SharedStyles.xaml" />
+                <ResourceDictionary Source="Views/ApplicationResources.xaml" />
             </ResourceDictionary.MergedDictionaries>
-
-            <converters:HexToBrushConverter x:Key="HexToBrush" />
-            <converters:RelativeTimeConverter x:Key="RelativeTime" />
-            <converters:LifecycleGlyphConverter x:Key="LifecycleGlyph" />
-            <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
-            <converters:NotBoolToVisibilityConverter x:Key="NotBoolToVisibility" />
-            <converters:NotEmptyToVisibilityConverter x:Key="NotEmptyToVisibility" />
-            <converters:ZeroToVisibilityConverter x:Key="ZeroToVisibility" />
-            <converters:CountToVisibilityConverter x:Key="CountToVisibility" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

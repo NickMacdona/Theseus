@@ -67,6 +67,8 @@ A feature is a module plus the files it registers. Copy the named example; do no
 | Card data | A feature's own file per card (`ICardDataStore`, one section name per feature) and the shared per-card history (`ICardLog`). Both are registry services. Deleting a card deletes its folder. | `src/Theseus.Core/Cards/` | `tests/Theseus.Tests/Cards/CardDataStoreTests.cs` |
 | Views | The card template, side panel and drawer. Edit these only to add a new extension point. | `src/Theseus.App/Views/` | - |
 
+Application-level resources are declared in `src/Theseus.App/Views/ApplicationResources.xaml`, never in `App.xaml`: the test host is a plain `Application` that merges that one file, because the real application class would run its startup inside the tests.
+
 XAML fails only at run time, so a feature that adds a view also adds a test of its own that loads it on the shared STA thread (`WpfHost.Run`), the way `tests/Theseus.Tests/Views/ViewLoadingTests.cs` does with `ShellFixture`.
 
 ## The repository is public
