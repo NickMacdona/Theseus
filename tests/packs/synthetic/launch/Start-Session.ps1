@@ -1,4 +1,4 @@
-# Pass-through launcher: starts -ClaudePath with the arguments in -ArgsFile (one per line, UTF-8)
+# Pass-through launcher: starts -ClaudePath with the arguments in -ArgsFile (a JSON array of strings)
 # on the inherited console and returns its exit code.
 param(
     [Parameter(Mandatory = $true)] [string] $ClaudePath,
@@ -25,7 +25,10 @@ function Quote([string] $argument) {
     return $builder.ToString()
 }
 
-$arguments = @([System.IO.File]::ReadAllLines($ArgsFile, [System.Text.Encoding]::UTF8) | ForEach-Object { Quote $_ })
+# A prompt holds quotes and newlines, so the arguments arrive as JSON and never one per line.
+# Windows PowerShell 5.1 sends a parsed array down the pipeline as one object unless it is parenthesised first.
+$parsed = ConvertFrom-Json ([System.IO.File]::ReadAllText($ArgsFile, [System.Text.Encoding]::UTF8))
+$arguments = @(($parsed) | ForEach-Object { Quote ([string] $_) })
 
 $startInfo = New-Object System.Diagnostics.ProcessStartInfo
 $startInfo.FileName = $ClaudePath
