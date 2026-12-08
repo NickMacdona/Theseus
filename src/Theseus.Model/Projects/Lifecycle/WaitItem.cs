@@ -50,7 +50,7 @@ public sealed record WaitItem(WaitKind Kind, string Text, IReadOnlyList<string> 
 
     /// <summary>
     /// The question itself, for a session's question or a criterion's ask: its own words, without whom or options (1.6b).
-    /// Null for the other kinds, whose question <see cref="Waits.WaitQuestions"/> words.
+    /// Null for the other kinds, whose question <see cref="WaitQuestions"/> words.
     /// </summary>
     public string? Question { get; init; }
 
@@ -76,5 +76,5 @@ public sealed record WaitItem(WaitKind Kind, string Text, IReadOnlyList<string> 
     public int? LaterPhase { get; init; }
 
     /// <summary>Its first answer's label, or null for what is not a wait, such as an answer on its way (1.6b).</summary>
-    public string? Button => Waits.WaitQuestions.For(this)?.Answers[0].Label;
+    public string? Button => WaitQuestions.For(this)?.Answers[0].Label;
 }

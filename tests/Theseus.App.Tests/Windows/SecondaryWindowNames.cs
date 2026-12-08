@@ -6,7 +6,7 @@ public static class SecondaryWindowNames
     /// <summary>Every window of <see cref="SecondaryWindows.All"/>.</summary>
     public static IEnumerable<string> Every() =>
     [
-        "About", "AddObjective", "AnswerQuestion", "AddToProject", "Arrange", "Checklist", "DayReport", "FirstRun", "Instructions", "NewProject", "NewWorkstream",
+        "About", "AddObjective", "AnswerQuestion", "AddToProject", "Arrange", "Checklist", "DayReport", "FirstRun", "Instructions", "Method", "NewProject", "NewWorkstream",
         "PromptEdit", "Proposal", "Records", "Spec", "Standup", "Time", "Waits",
     ];
 }

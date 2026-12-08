@@ -1,11 +1,14 @@
 using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
+using Theseus.App.Markdown;
 using Theseus.App.Services;
+using Theseus.Infrastructure.Platform.Edge;
 using Theseus.App.ViewModels;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Board;
 using Theseus.Model.Diagnostics;
+using Theseus.Model.Markdown;
 using Theseus.Model.Domain;
 using Theseus.Model.Messaging;
 using Theseus.Model.Persistence;
@@ -22,6 +25,13 @@ public sealed class FrameModule(StartupState startup)
     public void Register(IServiceCollection services)
     {
         services.AddSingleton<StoreHealth>();
+        services.AddSingleton<IDiagramDrawing>(_ => new KeptDiagramDrawing(
+            new EdgeDiagramDrawing(Path.Combine(startup.DataDirectory, "diagrams", "page"), new EdgeExecutable().Find, TimeSpan.FromSeconds(90)),
+            Path.Combine(startup.DataDirectory, "diagrams", "kept"), DiagramPage.MermaidVersion));
+        services.AddSingleton(provider => new DiagramPictures(provider.GetRequiredService<IDiagramDrawing>(), startup.Dispatcher));
+        // Checks draw in the style the user's windows show, so what a check draws is kept for the window that opens it.
+        services.AddSingleton(provider => new DiagramCheck(provider.GetRequiredService<IDiagramDrawing>(),
+            () => startup.Dispatcher.Invoke(() => new DiagramStyleReading().Of(startup.App?.MainWindow))));
         services.AddSingleton<SystemClock>();
         services.AddSingleton(provider => new SettingsDocument(
             startup.Files.Claim("settings.json"), provider.GetRequiredService<StoreHealth>()));
@@ -51,13 +61,23 @@ public sealed class FrameModule(StartupState startup)
         });
     }
 
-    /// <summary>Before any store opens or anything is written: a restore asked for in Options, then the start-up snapshot.</summary>
-    public void TakeSnapshot()
+    /// <summary>
+    /// Before any store opens: a restore asked for in Options. The start-up snapshot is taken in the background once the
+    /// board is interactive, so a large data folder never holds up the window.
+    /// </summary>
+    public void RestoreAndSnapshot()
     {
-        startup.Snapshots = new DataSnapshots(startup.DataDirectory);
-        startup.Restored = startup.Snapshots.ApplyPendingRestore();
-        startup.Snapshots.Take("start-up");
-        startup.Steps.Mark("snapshot", StartupState.StartUp);
+        DataSnapshots snapshots = new DataSnapshots(startup.DataDirectory);
+        startup.Snapshots = snapshots;
+
+        if (snapshots.HasPendingRestore)
+        {
+            startup.Doing("Restoring a snapshot…");
+        }
+
+        startup.Restored = snapshots.ApplyPendingRestore();
+        startup.Steps.Mark("restore", StartupState.StartUp);
+        startup.WhenInteractive.Add(() => _ = Task.Run(() => snapshots.TakeInTime("start-up")));
     }
 
     /// <summary>Builds the board, the sessions, the launcher and the shell over them, in that order.</summary>
@@ -89,6 +109,7 @@ public sealed class FrameModule(StartupState startup)
         ShellViewModel shell = services.GetRequiredService<ShellViewModel>();
 
         shell.ReadOffThread = read => Task.Run(read);
+        startup.App!.Resources[DiagramPictures.ResourceKey] = services.GetRequiredService<DiagramPictures>();
         shell.BusyLine.ShowBusy = () => new Theseus.App.Platform.BusyCursor(System.Windows.Threading.Dispatcher.CurrentDispatcher);
         shell.Refresh();
         services.GetRequiredService<ProposalsViewModel>().Update();
@@ -211,6 +232,7 @@ public sealed class FrameModule(StartupState startup)
             window.ContentRendered -= Rendered;
             visible = (DateTime.Now - processStart).TotalMilliseconds;
             startup.Steps.Mark("board visible", StartupState.StartUp);
+            startup.CloseSplash();
             startup.Dispatcher.BeginInvoke(Interactive, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
@@ -229,6 +251,11 @@ public sealed class FrameModule(StartupState startup)
             startup.HeartbeatTimer = new System.Windows.Threading.DispatcherTimer(interval, System.Windows.Threading.DispatcherPriority.Input,
                 (_, _) => heartbeat.Tick(), startup.Dispatcher);
             Microsoft.Win32.SystemEvents.PowerModeChanged += startup.PowerModeChanged;
+
+            foreach (Action work in startup.WhenInteractive)
+            {
+                work();
+            }
         }
     }
 }

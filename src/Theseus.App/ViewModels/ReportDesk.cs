@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using Theseus.Model.Links;
+using Theseus.Model.Markdown;
 using Theseus.Model.Projects;
 using Theseus.Model.Projects.UseCases;
 
@@ -9,7 +10,7 @@ namespace Theseus.App.ViewModels;
 /// <summary>
 /// Where reports are read and decided. Each opens in the Report window; the gate rule says whether the user decides it
 /// there or Theseus accepts it between steps. Accepting an objective's finished report ticks what it delivered and marks
-/// the objective Done; sending a report or a spec back needs a reason, which goes to the card as its next instruction.
+/// the objective Done once every criterion is ticked; sending a report or a spec back needs a reason, which goes to the card as its next instruction.
 /// On the UI thread.
 /// </summary>
 public sealed class ReportDesk
@@ -28,6 +29,9 @@ public sealed class ReportDesk
 
     /// <summary>Shows a Report window. Set by the app; null leaves the report opened in its editor.</summary>
     public Action<ReportWindowViewModel>? Show { get; set; }
+
+    /// <summary>Where projects' overview reports are made and shown; set by the app.</summary>
+    public OverviewDesk? Overviews { get; set; }
 
     /// <summary>What a card shows until it reports again, or null.</summary>
     public string? SentBackLine(string cardKey) => _sentBack.Of(cardKey)?.CardLine;
@@ -76,14 +80,62 @@ public sealed class ReportDesk
     {
         foreach (Link link in _shell.Links().Where(link => link.IsActive && Same(link.From, cardKey) && IsPending(link)).ToList())
         {
-            if (GateOf(link) == ReportGateKind.Theseus && _shell.AcceptBetweenSteps(link.Id) is { } refusal)
+            if (GateOf(link) != ReportGateKind.Theseus)
             {
-                _shell.Notice($"{_shell.TitleOf(cardKey)}'s report was not accepted between steps: {refusal}");
+                continue;
+            }
+
+            string? text = link.LatestReport is { } report ? Read(report.Document) : null;
+
+            if (_shell.DiagramFaultsIn is { } faultsIn && text is not null
+                && MarkdownParser.Blocks(text).Any(block => block.Kind == MarkdownBlockKind.Diagram))
+            {
+                _ = AcceptWhenDiagramsDrawAsync(cardKey, link, faultsIn(text));
+            }
+            else
+            {
+                AcceptBetweenSteps(cardKey, link);
             }
         }
     }
 
-    /// <summary>A report was accepted: an objective's finished report ticks what it delivered and marks the objective Done.</summary>
+    // A broken diagram never blocks the user, but Theseus does not accept on the user's behalf a report whose diagrams do not draw;
+    // when they cannot be checked here, the report is accepted as if it had none.
+    private async Task AcceptWhenDiagramsDrawAsync(string cardKey, Link link, Task<IReadOnlyList<DiagramFault>> checking)
+    {
+        IReadOnlyList<DiagramFault> faults;
+
+        try
+        {
+            faults = await checking;
+        }
+        catch (Exception failed) when (failed is DiagramDrawingUnavailableException or IOException or UnauthorizedAccessException)
+        {
+            faults = [];
+        }
+
+        if (faults.Count > 0)
+        {
+            _shell.Notice($"{_shell.TitleOf(cardKey)}'s report was not accepted between steps: {faults[0].Sentence}");
+
+            return;
+        }
+
+        AcceptBetweenSteps(cardKey, link);
+    }
+
+    private void AcceptBetweenSteps(string cardKey, Link link)
+    {
+        if (_shell.AcceptBetweenSteps(link.Id) is { } refusal)
+        {
+            _shell.Notice($"{_shell.TitleOf(cardKey)}'s report was not accepted between steps: {refusal}");
+        }
+    }
+
+    /// <summary>
+    /// A report was accepted: an objective's finished report ticks what it delivered, and marks the objective Done once
+    /// every criterion is ticked.
+    /// </summary>
     public void Confirmed(Link link)
     {
         ArgumentNullException.ThrowIfNull(link);
@@ -97,9 +149,12 @@ public sealed class ReportDesk
 
         try
         {
-            DeliveredTicks ticks = new AcceptFinishedReport(_shell.WriteProjectFile, _shell.PieceEvents())
+            FinishedReportOutcome outcome = new AcceptFinishedReport(_shell.WriteProjectFile, _shell.PieceEvents())
                 .Accepted(place.Project, objective.Number, report.Document, text, DateOnly.FromDateTime(_shell.Now().LocalDateTime));
-            _shell.Notice($"Objective {objective.Number} is Done; {ticks.Ticked.Count.ToString(CultureInfo.InvariantCulture)} of its criteria ticked from the report.");
+            string ticked = outcome.Ticks.Ticked.Count.ToString(CultureInfo.InvariantCulture);
+            _shell.Notice(outcome.IsDone
+                ? $"Objective {objective.Number} is Done; {ticked} of its criteria ticked from the report."
+                : $"{ticked} of objective {objective.Number}'s criteria ticked from the report; it is not marked Done while {outcome.NotTicked.ToString(CultureInfo.InvariantCulture)} {(outcome.NotTicked == 1 ? "is" : "are")} not ticked.");
         }
         catch (ProjectEditRefusedException refused)
         {
@@ -163,14 +218,17 @@ public sealed class ReportDesk
                     ReportGateKind.Theseus => "Theseus accepts it: a report between steps.",
                     _ => null,
                 };
-        IReadOnlyList<string> checks = link.Kind == LinkKind.ReportsBack && PlaceOf(link.From) is { Objective: { } objective }
-                                       && _gate.IsFinished(link, objective, _shell.Links())
-            ? [.. objective.Workstreams.Select(row => row.Workstream).Distinct(StringComparer.OrdinalIgnoreCase)
+        ProjectObjective? finished = link.Kind == LinkKind.ReportsBack && PlaceOf(link.From) is { Objective: { } objective }
+                                     && _gate.IsFinished(link, objective, _shell.Links())
+            ? objective
+            : null;
+        IReadOnlyList<string> checks = finished is null
+            ? []
+            : [.. finished.Workstreams.Select(row => row.Workstream).Distinct(StringComparer.OrdinalIgnoreCase)
                 .Select(step => _shell.ChecksSummaryOf(step) is { } summary ? $"{_shell.TitleOf(step)}: {summary}" : null)
-                .OfType<string>()]
-            : [];
+                .OfType<string>()];
 
-        return new ReportToRead(link.Id, title, report.Document, gate, checks);
+        return new ReportToRead(link.Id, title, report.Document, gate, checks) { TicksCriteria = finished is not null };
     }
 
     private ReportGateKind GateOf(Link link)

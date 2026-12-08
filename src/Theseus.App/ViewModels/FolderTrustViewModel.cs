@@ -5,7 +5,7 @@ namespace Theseus.App.ViewModels;
 
 /// <summary>
 /// Options › Folders, and the first-run step: the base folders Theseus keeps trusted, set once, and Undo (objective
-/// 1.3f, Nigel 2026-11-27). There is no consent switch and no list of folders to click: choosing the base folders is the
+/// 1.3f). There is no consent switch and no list of folders to click: choosing the base folders is the
 /// consent, and anything outside them Claude Code asks about as usual. Each action takes effect at once, not at Save.
 /// </summary>
 public sealed class FolderTrustViewModel : ObservableObject
@@ -23,7 +23,7 @@ public sealed class FolderTrustViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Says what an action came to in the status bar too: the line under the section alone left Nigel unable to tell
+    /// Says what an action came to in the status bar too: the line under the section alone left the owner unable to tell
     /// whether anything had changed. Set by the shell; null says nothing more.
     /// </summary>
     public Action<string>? Said { get; set; }

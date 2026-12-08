@@ -111,7 +111,7 @@ public sealed partial class ShellViewModel : ObservableObject
         // wrote it no branch to make (review of 1.1e PR 6, finding 7).
         launcher.BranchRulesFor = workstream =>
             workstream.Role == WorkstreamRole.None
-            && !string.Equals(RowBranchOf(workstream), Theseus.Model.Proposals.ProposalRow.NoBranch, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(RowBranchOf(workstream), ProposalRow.NoBranch, StringComparison.OrdinalIgnoreCase)
             && ProjectBranchRules.GrantedPrimary(workstream.Project, _settings.Read().ProjectBranchRules, PrimaryBranchOf) is { } primary
                 ? ProjectBranchRules.Text(primary, workstream.Slug ?? workstream.Key,
                     ProjectBranchRules.GrantOf(workstream.Project, _settings.Read().ProjectBranchRules)!.Kind)

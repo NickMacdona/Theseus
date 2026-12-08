@@ -1,8 +1,7 @@
 namespace Theseus.Model.Locks;
 
 /// <summary>
-/// A card's holds and places in the lock queues, for Stop the project (project-view-as-tabs AC 10, Nigel 2026-11-26: "tell
-/// all its workstreams to stop and release their locks"). Only the owner's Stop the project calls it, and only once the
+/// A card's holds and places in the lock queues, for Stop the project (project-view-as-tabs AC 10). Only the owner's Stop the project calls it, and only once the
 /// card's session has ended. A process hold is never released here: it ends when its run exits, and ending it early would
 /// let the next run start beside one still running.
 /// </summary>

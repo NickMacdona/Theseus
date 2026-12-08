@@ -7,6 +7,7 @@ using Theseus.Model.Abstractions;
 using Theseus.Model.Attention;
 using Theseus.Model.Locks;
 using Theseus.Model.Mcp;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Mcp;
 

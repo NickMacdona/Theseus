@@ -3,8 +3,7 @@ using Theseus.Model.Domain;
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// The lead card New project makes, so a new project has a card for Start to start (Nigel, 2026-11-24: "I just created a
-/// new project ... It has not started. How do I start it"). It works in the project's folder and is told to fill in
+/// The lead card New project makes, so a new project has a card for Start to start. It works in the project's folder and is told to fill in
 /// what the starter left as placeholders.
 /// </summary>
 /// <param name="Title">Its title.</param>

@@ -18,7 +18,7 @@ public class ProjectCardDocsTests
     [TestCase("View > Columns by > Stage")]
     [TestCase("the project was skipped")]
     [TestCase("**⏸ Project stopped**")]
-    [TestCase("No card of Theseus bootstrap can start: git-22 is already running")]
+    [TestCase("No card of Checkout redesign can start: payment-step is already running")]
     [TestCase("mark, colour and the word PROJECT")]
     public void TheCardsPage_CoversTheProjectCard(string part)
     {
@@ -28,13 +28,13 @@ public class ProjectCardDocsTests
     [Test]
     public void TheProjectViewPage_SaysTheTabsAndSummaryTakeTheProjectsColour_AndTheCardShowsTheSameSentence()
     {
-        Assert.That(Doc("project-view.md"), Does.Contain("in the project's own colour").And.Contain("The project card shows the same"));
+        Assert.That(Doc("project-view.md"), Does.Contain("in the project's own colour").And.Contain("The project card on the board shows the same sentence"));
     }
 
     [Test]
     public void TheShortcuts_SayEnterOpensAProjectCard()
     {
-        Assert.That(Doc("shortcuts.md"), Does.Contain("| Enter | On a project card"));
+        Assert.That(Doc("shortcuts.md"), Does.Contain("| Enter | On a workstream card: its Properties. On a project card: open the project |"));
     }
 
     [Test]

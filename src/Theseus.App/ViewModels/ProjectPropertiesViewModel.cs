@@ -3,8 +3,8 @@ using Theseus.Model.Board;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// Project properties… on a project card's menu (1.1d AC 40): its title, which OK writes to its project.md (1.1e AC 12a;
-/// Nigel, 2026-11-21, could not rename "Theseus bootstrap"); its colour, chosen from the project palette (decision 7), with
+/// Project properties… on a project card's menu (1.1d AC 40): its title, which OK writes to its project.md (1.1e AC 12a);
+/// its colour, chosen from the project palette (decision 7), with
 /// the colours other projects hold marked; and the path of its project.md, read only, saying why. Colours, places and the
 /// run state stay keyed by the folder's name, so a new title changes nothing else.
 /// </summary>
@@ -371,11 +371,8 @@ public sealed class ProjectPropertiesViewModel : ObservableObject
     /// <summary>Whether a holdout refusal is shown.</summary>
     public bool HasHoldoutError => _holdoutError is not null;
 
-    /// <summary>
-    /// Why a folder cannot be a project's holdout, or null (review of PR 7, finding 9): the guard protects neither a whole
-    /// drive nor a relative path.
-    /// </summary>
-    public static string? WhyNotHoldout(string folder) =>
+    // Why a folder cannot be a project's holdout, or null: the guard protects neither a whole drive nor a relative path.
+    private static string? WhyNotHoldout(string folder) =>
         string.IsNullOrWhiteSpace(folder) || !System.IO.Path.IsPathFullyQualified(folder)
             ? "Choose a full path, such as C:\\src\\Repo-holdout."
             : string.Equals(System.IO.Path.GetPathRoot(folder)?.TrimEnd('\\', '/'), folder.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase)

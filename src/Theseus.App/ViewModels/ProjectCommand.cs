@@ -24,4 +24,6 @@ public enum ProjectCommand
     CloseProject,
     ArchiveProject,
     KeepInProject,
+    MakeOverview,
+    AskOverviewProse,
 }

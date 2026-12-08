@@ -18,7 +18,6 @@ public sealed partial class ShellViewModel
 {
     private IReadOnlyDictionary<string, CardEvent> _handIns = new Dictionary<string, CardEvent>();
     private IReadOnlyDictionary<string, DateTimeOffset> _runStarts = new Dictionary<string, DateTimeOffset>();
-    private string? _lastOpenedProject;
     private ProjectViewModel? _projectView;
 
     private ProjectCommands? _projectActions;
@@ -902,7 +901,7 @@ public sealed partial class ShellViewModel
 
         try
         {
-            AddFirstRow(home, project, card, Theseus.Model.Proposals.ProposalRow.ReadOnlyRepos, null);
+            AddFirstRow(home, project, card, ProposalRow.ReadOnlyRepos, null);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ProjectEditRefusedException)
         {
@@ -1100,10 +1099,10 @@ public sealed partial class ShellViewModel
             return null;
         }
 
-        if (Theseus.Model.Proposals.ProposalRow.For(file, proposal.Request, card.Key) is not { } placed)
+        if (ProposalRow.For(file, proposal.Request, card.Key) is not { } placed)
         {
             return $"Created {card.Title}, not in {project}: "
-                   + (Theseus.Model.Proposals.ProposalRow.WhyNot(file, proposal.Request) ?? "it has no records folder name; add it with Add to project….");
+                   + (ProposalRow.WhyNot(file, proposal.Request) ?? "it has no records folder name; add it with Add to project….");
         }
 
         if (!EditProject(project, text => ProjectFileEditor.AddRow(text, placed.Objective, placed.Row),
@@ -1131,7 +1130,7 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        ProjectWorkstreamRow row = Theseus.Model.Proposals.ProposalRow.ForVerifier(file, slug, verifier.Key);
+        ProjectWorkstreamRow row = ProposalRow.ForVerifier(file, slug, verifier.Key);
         string name = row.Slug;
 
         if (EditProject(project, text => ProjectFileEditor.AddRow(text, objective.Number, row),
@@ -1173,7 +1172,7 @@ public sealed partial class ShellViewModel
         try
         {
             string records = AddFirstRow(home, details.Name, card,
-                string.IsNullOrWhiteSpace(details.RowRepos) ? Theseus.Model.Proposals.ProposalRow.ReadOnlyRepos : details.RowRepos.Trim(), details.RowBranch);
+                string.IsNullOrWhiteSpace(details.RowRepos) ? ProposalRow.ReadOnlyRepos : details.RowRepos.Trim(), details.RowBranch);
             string copied = string.Empty;
 
             if (card.Workstream.StatusDocumentPath is { } handoff && File.Exists(handoff))
@@ -1427,7 +1426,6 @@ public sealed partial class ShellViewModel
             // A renamed project keeps its card, its selection and its focus, and shows the new title (1.1e AC 12a).
             projectCard.Title = file.Title;
             string name = reading.Name;
-
             projectCard.OpenCommand ??= new Command(_ => OpenProject(name));
             projectCard.OpenFileCommand ??= new Command(_ => OpenFile(Path.Combine(reading.Folder!, ProjectFile.FileName)));
             projectCard.AddObjectiveCommand ??= new Command(_ =>
@@ -1677,6 +1675,7 @@ public sealed partial class ShellViewModel
                     _stores.ReportsOpened.Open(link, at);
                     Refresh();
                 },
+                Overviews = Reports?.Overviews,
                 ProposalsOf = key => [.. Chains?.Proposals?.Pending.Where(row =>
                     string.Equals(row.Proposal.RequesterKey, key, StringComparison.OrdinalIgnoreCase)) ?? []],
             },
@@ -1776,7 +1775,7 @@ public sealed partial class ShellViewModel
     public void OpenProject(string name)
     {
         using BusyScope busy = BusyLine.Show($"Opening {ProjectTitle(name)}…");
-        LeaveAllProjects(forProject: true);
+        LeaveAllProjects();
         _openProjectName = name;
         ProjectView = null;
         WireProjectChoices();
@@ -1790,8 +1789,6 @@ public sealed partial class ShellViewModel
         }
 
         _viewHost.Opened();
-        _lastOpenedProject = name;
-
         if (Board.Search.IsOn)
         {
             ProjectView.RevealSearch();
@@ -1812,7 +1809,7 @@ public sealed partial class ShellViewModel
 
         using BusyScope busy = BusyLine.Show("Back to the board…");
         _openProjectName = null;
-        LeaveAllProjects(forProject: false);
+        LeaveAllProjects();
         ProjectView = null;
         _viewHost.Closed();
         SelectionMoved();

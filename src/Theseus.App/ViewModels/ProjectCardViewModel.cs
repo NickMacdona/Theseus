@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using Theseus.Model.Projects;
 using Theseus.Model.Projects.UseCases;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 

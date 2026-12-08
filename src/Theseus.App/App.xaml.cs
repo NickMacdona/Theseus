@@ -20,15 +20,28 @@ public partial class App : Application
         _startup = new StartupState(this, DataDirectory);
         _startup.Begin(e);
 
-        if (_startup.Running)
+        if (!_startup.Running)
+        {
+            return;
+        }
+
+        _startup.ShowSplash();
+
+        try
         {
             new TheseusComposition(_startup).Start();
+        }
+        catch
+        {
+            _startup.CloseSplash();
+            throw;
         }
     }
 
     /// <inheritdoc />
     protected override void OnExit(ExitEventArgs e)
     {
+        _startup?.CloseSplash();
         _startup?.Stop();
         base.OnExit(e);
         _startup?.EndLog();

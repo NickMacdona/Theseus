@@ -21,12 +21,28 @@ right-click menu, which creates the next workstream already linked.
 
 ## The Chains panel
 
-The chain button on the toolbar opens the Chains panel. It shows:
+The Chains button on the toolbar, **F9** or **View > Chains panel** opens the side panel on the right. Its bar has three
+views: **Locks**, **Chains** and **Waiting for you**. **F9** opens it on Waiting for you when anything waits, otherwise
+on Chains.
 
-- **Proposed**: new workstreams that sessions have proposed, waiting for you.
-- **Needs you**: reports waiting for you to read and accept, and links waiting on a document.
-- **Ready**: cards whose inputs have arrived and can start.
-- The whole tree of linked cards.
+**Chains** shows:
+
+- **Ready**: cards whose inputs have arrived, so they can start. Nothing here starts a card.
+- **Chains**: the whole tree of linked cards, each card under the card that handed over to it. **Fold all** shows only
+  the first card of each chain; **Unfold all** shows every card.
+
+**Find in chains** (**Ctrl+F** while the panel has the focus) finds cards by any part of a title, key, project, area,
+Jira key, tag, branch or repository; **Esc** clears it. **Filter ▾** (**Alt+Down** on it) keeps only part of the tree:
+
+- **Active only**: cards with a session or something waiting on you, and the cards above them.
+- **Waiting on me**: cards asking you something, with a report to confirm, or with a start to allow.
+- **Hide completed**: hides a chain once every card in it is done or archived and nothing in it waits on you.
+
+Each says how many cards it hides on its own; **Clear filters** turns them all off.
+
+**Waiting for you** lists the proposals waiting for you (**Proposed**), the reports and hand-overs waiting for you to
+read and accept (**Needs you**), and the rest of what waits on you. See
+[the board](board.md#waiting-for-you).
 
 ## Reading a report
 
@@ -38,8 +54,9 @@ told with its next turn, a stopped card is started with it unless you paused or 
 
 In a project you are asked only at two gates: a step's spec, and an objective's finished report, the last of its steps
 to report. A report between an objective's steps is accepted by Theseus once that step's review and tests agree, and its
-window says so instead of offering Accept. Accepting the finished report ticks the criteria its **Delivers** line names
-and marks the objective Done.
+window says so instead of offering Accept. Accepting the finished report ticks the criteria its **Delivers** line names,
+such as `Delivers: 4.15.1, 4.15.2`, and marks the objective Done once every one of its criteria is ticked. When the
+line names no criterion, the window says so before you accept.
 
 ## What a session can do
 
@@ -72,9 +89,10 @@ stopped, unless you paused, blocked or archived it; on the ordinary board confir
 
 **In a project**, a session acts on every card of the project but its own, by membership alone: never another
 project's card or a card in no project, and a card moved out stops being its at once. It may take over or clear another
-session's pause. A card **you** paused is not started: the session's start becomes a line in the project's **Waits for
-you**, "<session> wants to start <card>, which you paused: <reason>", with **Allow or refuse…**. Allow clears your
-pause and starts it; either answer is told to the session. The request lapses if you start or resume the card yourself,
+session's pause. A card **you** paused is not started: the session's start becomes a question in the project's **Waits for
+you**, "<card> is paused by you, and a session asks to start it. Let it start?", with **Let it start** and **Keep it
+paused**. Let it start clears your pause and starts it with the session's instruction; either answer is told to the
+session. The request lapses if you start or resume the card yourself,
 or it leaves the project or is archived.
 
 **On the ordinary board**, a session acts only on its **descendants**: cards made from proposals its card raised and
@@ -102,8 +120,8 @@ their specs; the cards are the sessions'.
 
 **On the ordinary board** nothing exists yet: no card, no link and no tab. You decide in either place:
 
-- **On the board**: **Review…** in the Chains panel, **Review…** in Waits for you, or **Approve…** in the
-  project view opens the **proposal window**: what is proposed, under which objective, its brief drawn, what "done"
+- **On the board**: **Review…** in Waiting for you, **Review…** under the piece of work that proposed it in the
+  project view, or **Read the proposal and decide…** in the project's **Waits for you**, opens the **proposal window**: what is proposed, under which objective, its brief drawn, what "done"
   means and its warnings. Nothing in it is editable; the session answers for the brief. **Approve** makes the card,
   **Reject…** takes an optional note, **Cancel** decides nothing.
 - **In the session's tab**: ask the session to show you the proposal. It reads you the brief, what

@@ -78,14 +78,11 @@ internal sealed class FakeShell : System.ComponentModel.INotifyPropertyChanged
     /// <summary>Archive selected, which runs only while <see cref="CardCommandsCanRun"/>.</summary>
     public RecordingCommand ArchiveSelectedCommand => _archiveSelected ??= Card();
 
-    /// <summary>The toolbar's Board / Projects toggle, View's item and Ctrl+B.</summary>
-    public RecordingCommand ToggleViewCommand { get; } = new();
+    /// <summary>The toolbar's Board, View › Board and Ctrl+B.</summary>
+    public RecordingCommand CloseProjectCommand { get; } = new();
 
-    /// <summary>The toggle's words, as the shell gives them on the board.</summary>
-    public string ToggleViewText => IsProjectViewShown ? "Board" : "Projects";
-
-    /// <summary>The toggle's tooltip.</summary>
-    public string ToggleViewToolTip => "Open the project view where you left it (Ctrl+B)";
+    /// <summary>The toolbar's All projects, View › All projects and Ctrl+0.</summary>
+    public RecordingCommand OpenAllProjectsCommand { get; } = new();
 
     /// <summary>Whether the project view, a project or All projects, fills the main area.</summary>
     public bool IsProjectViewShown { get; private set; }
@@ -97,7 +94,7 @@ internal sealed class FakeShell : System.ComponentModel.INotifyPropertyChanged
         IsProjectOpen = true;
         IsBoardShown = false;
 
-        foreach (string name in new[] { nameof(IsProjectViewShown), nameof(IsProjectOpen), nameof(IsBoardShown), nameof(ToggleViewText) })
+        foreach (string name in new[] { nameof(IsProjectViewShown), nameof(IsProjectOpen), nameof(IsBoardShown) })
         {
             PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
         }
@@ -181,9 +178,6 @@ internal sealed class FakeShell : System.ComponentModel.INotifyPropertyChanged
         set { }
     }
 
-    /// <summary>View › All projects layout › Fold all rows.</summary>
-    public RecordingCommand KanbanFoldAllCommand { get; } = new();
-
     /// <summary>Opens All projects on a kanban, as Ctrl+0 does, and tells the window.</summary>
     public void ShowAllProjects(KanbanViewModel kanban, IReadOnlyList<ProjectTabViewModel> projects)
     {
@@ -191,10 +185,10 @@ internal sealed class FakeShell : System.ComponentModel.INotifyPropertyChanged
         IsAllProjectsOpen = true;
         IsProjectViewShown = true;
         IsBoardShown = false;
-        ProjectTabs = [ProjectTabViewModel.AllProjects(true, null), .. projects];
+        ProjectTabs = projects;
 
         foreach (string name in new[] { nameof(AllProjectsView), nameof(IsAllProjectsOpen), nameof(IsProjectViewShown), nameof(IsBoardShown),
-                     nameof(ProjectTabs), nameof(OpenProjectTab), nameof(ToggleViewText) })
+                     nameof(ProjectTabs), nameof(OpenProjectTab) })
         {
             PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
         }

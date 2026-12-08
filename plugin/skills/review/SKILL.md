@@ -14,8 +14,11 @@ description: The review and compound stages. Use, in a session other than the im
 which its `AGENTS.md` names. If a repo has no rubric, say so, and review against the spec and the repo's own
 conventions.
 
-**Produces:** `work/<slug>/review.md`: findings, each citing the spec line or the rubric item it breaks, with the file
-and line. A finding is either fixed in code or explicitly accepted by the owner.
+Check every changed file against the method's coding rules too (`${CLAUDE_PLUGIN_ROOT}/method/coding-rules.md`), whatever the repo's own
+conventions say.
+
+**Produces:** `work/<slug>/review.md`: findings, each citing the spec line, the rubric item or the coding rule it
+breaks, with the file and line. A finding is either fixed in code or explicitly accepted by the owner.
 
 **Gate:** evidence, and blocking: review.md has no open finding, and the compound stage has been reached.
 

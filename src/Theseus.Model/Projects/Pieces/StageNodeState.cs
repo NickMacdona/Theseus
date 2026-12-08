@@ -42,9 +42,6 @@ public enum StageNodeState
     /// <summary>The piece's records are kept outside the project (1.1f E28).</summary>
     RecordsElsewhere,
 
-    /// <summary>Reported back and confirmed, its objective's criteria not yet ticked (1.1f E29, D11).</summary>
-    Answered,
-
     /// <summary>A card linked into the project that no project file lists (1.1f F31).</summary>
     NotInProject,
 }

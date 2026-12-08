@@ -22,7 +22,7 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         services.AddSingleton(Handler);
         services.AddSingleton(provider => new McpHttpServer(
             provider.GetRequiredService<Theseus.Model.Mcp.McpHandler>(),
-            Theseus.Model.Mcp.TheseusMcp.DefaultPort,
+            Theseus.Model.Sessions.TheseusMcp.DefaultPort,
             new Theseus.Model.Mcp.LocalRequestGate(),
             new LockHttpApi(provider.GetRequiredService<LockBook>(), () => DateTimeOffset.UtcNow)));
     }
@@ -68,7 +68,7 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         if (server.Start() && startup.Launcher is { } launcher)
         {
             int port = server.Port;
-            launcher.McpConfigFor = sessionId => Theseus.Model.Mcp.TheseusMcp.ConfigJson(port, sessionId);
+            launcher.McpConfigFor = sessionId => Theseus.Model.Sessions.TheseusMcp.ConfigJson(port, sessionId);
 
             // Sessions learn from a file, not an event, that Theseus has stopped or restarted: once it
             // has gone it can tell them nothing.
@@ -96,7 +96,9 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         Theseus.Model.Projects.StageReportBook stageReports = provider.GetRequiredService<Theseus.Model.Projects.StageReportBook>();
         System.Windows.Threading.Dispatcher dispatcher = startup.Dispatcher;
         Theseus.Model.Launching.ScratchFolders scratch = new Theseus.Model.Launching.ScratchFolders(
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Theseus", "scratch"));
+            Path.TrimEndingDirectorySeparator(startup.DataDirectory) + Theseus.Model.Launching.ScratchFolders.Suffix);
+        Theseus.Model.Worktrees.GitProcess git = new Theseus.Model.Worktrees.GitProcess();
+        Theseus.Infrastructure.Platform.Git.ScratchWorktree scratchWorktrees = new Theseus.Infrastructure.Platform.Git.ScratchWorktree(git, scratch);
 
         if (startup.Launcher is { } launcher)
         {
@@ -104,9 +106,12 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         }
 
         StepChecks checks = new StepChecks(key => snapshots.Current.Card(key)?.Workstream is { } builder ? shell.CheckStepOf(builder) : null,
-            key => dispatcher.Invoke(() => shell.MayCheck(key)), shell.HoldoutFolderOf, shell.CheckRecords,
-            new DispatchedCheckCards(shell.CheckCards, dispatcher), key => snapshots.Current.Card(key)?.Workstream.WorkingDirectory,
-            new ScratchWorktree(new Theseus.Model.Worktrees.GitProcess(), scratch), shell);
+            shell.MayCheck, shell.HoldoutFolderOf, shell.CheckRecords, shell.CheckCards,
+            key => snapshots.Current.Card(key)?.Workstream is { } builder ? scratchWorktrees.SourceOf(builder) : null,
+            scratchWorktrees, shell, new DispatcherWindowThread(dispatcher));
+        Theseus.Infrastructure.Platform.Git.ScratchWorktree insideTheDataFolder = new Theseus.Infrastructure.Platform.Git.ScratchWorktree(git,
+            new Theseus.Model.Launching.ScratchFolders(Path.Combine(startup.DataDirectory, "scratch")));
+        startup.WhenInteractive.Add(() => _ = checks.RemoveEndedScratch(insideTheDataFolder));
         Theseus.Model.Mcp.CheckTools checkTools = new Theseus.Model.Mcp.CheckTools(key => snapshots.Current.Card(key)?.Workstream,
             key => snapshots.Current.Card(key)?.Workstream is { } builder ? shell.CheckStepOf(builder) : null, shell.CheckRecords.Of,
             () => DateTimeOffset.UtcNow);
@@ -136,7 +141,8 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
                 approve: (proposal, startNow) => dispatcher.Invoke(() => shell.ApproveFromSession(proposal, startNow)),
                 workItems: provider.GetRequiredService<WorkItemBook>(),
                 control: new DispatchedWorkstreamControl(shell.WorkstreamControl, dispatcher),
-                gates: new DispatchedSpecGates(shell.SpecGatesOnBoard, dispatcher),
+                gates: new DiagramCheckedSpecGates(new DispatchedSpecGates(shell.SpecGatesOnBoard, dispatcher),
+                    key => SpecTextOf(shell, dispatcher, key), provider.GetRequiredService<Theseus.Model.Markdown.DiagramCheck>()),
                 // Read off the UI thread: the log has its own lock, and a board busy with a dialog must not lose what it marks
                 // read (review of PR 6, finding 2).
                 events: shell.EventsFor,
@@ -156,11 +162,37 @@ public sealed class ServerModule(StartupState startup, TimeModule time)
         {
             CheckTools = checkTools,
             ChecksSummaryOf = shell.ChecksSummaryOf,
+            DiagramFaultsOf = path => FaultsInFileAsync(provider.GetRequiredService<Theseus.Model.Markdown.DiagramCheck>(), path),
             Reported = key =>
             {
                 checks.Asked(key, onlyIfNeverChecked: true);
                 dispatcher.BeginInvoke(() => shell.Reports?.Reported(key));
             },
         };
+    }
+
+    private static async Task<IReadOnlyList<Theseus.Model.Markdown.DiagramFault>> FaultsInFileAsync(Theseus.Model.Markdown.DiagramCheck check,
+        string path)
+    {
+        if (!File.Exists(path))
+        {
+            return [];
+        }
+
+        string text = await File.ReadAllTextAsync(path).ConfigureAwait(false);
+
+        return await check.FaultsInAsync(text, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    // Read on the board's thread, as gates() itself is; a board that does not answer in time leaves the spec unchecked.
+    private static string? SpecTextOf(ShellViewModel shell, System.Windows.Threading.Dispatcher dispatcher, string callerKey)
+    {
+        System.Windows.Threading.DispatcherOperation<string?> read = dispatcher.InvokeAsync(() =>
+            shell.Board.Card(callerKey) is { Workstream: { Project: { } project, Slug: { } slug } }
+            && shell.ProjectReadingOf(project) is { } reading
+                ? Theseus.Model.Projects.SpecGates.SpecOf(reading, slug)?.Text
+                : null);
+
+        return read.Wait(DispatchedWorkstreamControl.Wait) == System.Windows.Threading.DispatcherOperationStatus.Completed ? read.Result : null;
     }
 }

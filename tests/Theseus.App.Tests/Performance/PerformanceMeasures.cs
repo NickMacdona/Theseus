@@ -13,7 +13,10 @@ using Theseus.Model.Running;
 using Theseus.Model.Settings;
 using Theseus.Model.Stopping;
 using Theseus.Tests.ViewModels;
+using Theseus.Infrastructure.Persistence.Method;
 using Theseus.Infrastructure.Persistence.Projects;
+using Theseus.Model.Markdown;
+using Theseus.Model.Method;
 
 namespace Theseus.Tests.Performance;
 
@@ -36,6 +39,8 @@ internal sealed class PerformanceMeasures : IDisposable
     private readonly BoardViewModel _board;
     private int _changes;
     private ProjectsStepMeasure? _projectsStep;
+    private DiagramReportMeasure? _diagramReport;
+    private OverviewReportMeasure? _overviewReport;
 
     public PerformanceMeasures(DataFolderPaths paths)
     {
@@ -85,9 +90,18 @@ internal sealed class PerformanceMeasures : IDisposable
         new("mcp tool", () => Mcp.Handle("session-1", ToolCall("whoami"), null)),
         new($"lock check x{LockChecksPerRun}", CheckTheLock),
         (_projectsStep ??= new ProjectsStepMeasure(_paths)).Measure("projects step"),
+        new("start-up snapshot", () => new DataSnapshots(_paths.Root).Take("start-up")),
+        (_diagramReport ??= new DiagramReportMeasure()).Measure("report with three diagrams"),
+        (_overviewReport ??= new OverviewReportMeasure()).Measure("overview of a Theseus-sized project"),
+        new("method screen open", OpenTheMethodScreen),
     ];
 
-    public void Dispose() => _projectsStep?.Dispose();
+    public void Dispose()
+    {
+        _projectsStep?.Dispose();
+        _diagramReport?.Dispose();
+        _overviewReport?.Dispose();
+    }
 
     /// <summary>
     /// A fixed piece of work that budgets are expressed in units of: serialising and parsing runs in memory. It does no
@@ -111,6 +125,15 @@ internal sealed class PerformanceMeasures : IDisposable
         ["method"] = "tools/call",
         ["params"] = new JsonObject { ["name"] = tool, ["arguments"] = new JsonObject() },
     }.ToJsonString();
+
+    // What opening the Method window does off the window's thread: this repository's method read whole and made into
+    // pages, and the overview, the page it opens on, parsed for drawing.
+    private static void OpenTheMethodScreen()
+    {
+        IReadOnlyList<MethodPage> pages = new MethodPages().Of(
+            new MethodReading(new MethodFolderFiles()).Read(new Theseus.Tests.Architecture.SourceTree().Root));
+        _ = MarkdownParser.Blocks(pages[0].Markdown);
+    }
 
     private void ChangeOneCard()
     {

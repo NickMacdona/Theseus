@@ -7,9 +7,8 @@ namespace Theseus.Model.Launching;
 /// Which workstreams already have a tab open with nothing running in it.
 ///
 /// Starting one of those opens a second tab beside the first, and the board gives no sign which is
-/// which. That happened to Nigel: sessions were left in their tabs over a weekend,
-/// their Claude processes exited at some point without the tabs closing, and Monday's Start resumed
-/// three of them into fresh tabs. Theseus was right that nothing was registered — but wrong to be
+/// which. Sessions left in their tabs can have their Claude processes exit without the tabs
+/// closing, and a later Start resumes them into fresh tabs. Theseus was right that nothing was registered — but wrong to be
 /// silent about the tab that was plainly still there.
 ///
 /// A title is all there is to go on. Windows Terminal names a tab after the session, and a tab whose
@@ -28,8 +27,7 @@ public static class AbandonedTabs
     /// <param name="live">The sessions running right now.</param>
     /// <param name="occupiedTitles">
     /// The titles of other workstreams launching or running now, each of which owns one tab. Two checks of the same work
-    /// share a title, so a tab of that name may be a sibling's (Nigel, 2026-11-23: every verifier Start asked for "Open
-    /// new tabs"). A workstream is held only when more tabs carry its name than its siblings account for.
+    /// share a title, so a tab of that name may be a sibling's. A workstream is held only when more tabs carry its name than its siblings account for.
     /// </param>
     public static IReadOnlyList<Workstream> Among(
         IReadOnlyList<Workstream> starting,

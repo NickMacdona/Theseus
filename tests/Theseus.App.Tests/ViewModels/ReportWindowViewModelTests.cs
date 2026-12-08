@@ -56,6 +56,20 @@ public class ReportWindowViewModelTests
     }
 
     [Test]
+    public async Task Accept_WaitsForEveryDiagram_ToDrawOrShowAsCode_WhichTheFootLineSays()
+    {
+        ReportWindowViewModel window = await Loaded(Window());
+        window.DiagramsWaiting = 2;
+        window.HasReadToEnd = true;
+
+        Assert.That((window.AcceptCommand.CanExecute(null), window.FootLine), Is.EqualTo((false, "Accept waits for the diagrams to draw")));
+
+        window.DiagramsWaiting -= 2;
+
+        Assert.That((window.AcceptCommand.CanExecute(null), window.FootLine), Is.EqualTo((true, string.Empty)));
+    }
+
+    [Test]
     public async Task TheReport_IsReadOffTheWindowsThread_IntoBlocks_AndTitledWithTheCard()
     {
         ReportWindowViewModel window = Window();
@@ -126,5 +140,40 @@ public class ReportWindowViewModelTests
         ReportWindowViewModel window = Window(null, "Build: Review: 2 passes, 3 findings, all fixed · Tests: 4,612 run, 0 failed");
 
         Assert.That((window.HasChecks, window.Checks), Is.EqualTo((true, "Build: Review: 2 passes, 3 findings, all fixed · Tests: 4,612 run, 0 failed")));
+    }
+
+    private static ReportWindowViewModel Finished(bool ticksCriteria) =>
+        new(new ReportToRead("lk-1", "Reports are read", @"C:\work\REPORT.md", null, []) { TicksCriteria = ticksCriteria },
+            _ => null, (_, _) => new SendBackOutcome(null, string.Empty), _ => { });
+
+    [Test]
+    public async Task AFinishedReportWhoseDeliversLineNamesNoCriterion_SaysSoBeforeAccept()
+    {
+        ReportWindowViewModel window = Finished(ticksCriteria: true);
+
+        await window.LoadAsync(_ => "**Delivers:** the plan, read top to bottom\n\n# Report\n");
+
+        Assert.That(window.NamesNoCriteria, Is.True);
+        Assert.That(ReportWindowViewModel.NoCriteriaWarning, Is.EqualTo("This report names no criteria, so accepting it ticks nothing."));
+    }
+
+    [Test]
+    public async Task AFinishedReportThatNamesItsCriteria_SaysNothingMore()
+    {
+        ReportWindowViewModel window = Finished(ticksCriteria: true);
+
+        await window.LoadAsync(_ => "Delivers: 4.15.1, 4.15.2\n\n# Report\n");
+
+        Assert.That(window.NamesNoCriteria, Is.False);
+    }
+
+    [Test]
+    public async Task AReportBetweenSteps_IsNotWarned_SinceAcceptingItTicksNothingAnyway()
+    {
+        ReportWindowViewModel window = Finished(ticksCriteria: false);
+
+        await window.LoadAsync(_ => "# Report\n");
+
+        Assert.That(window.NamesNoCriteria, Is.False);
     }
 }

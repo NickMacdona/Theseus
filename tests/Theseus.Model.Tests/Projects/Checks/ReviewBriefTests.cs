@@ -13,6 +13,8 @@ public class ReviewBriefTests
     [TestCase(FindingKind.PartialClass, "partial files")]
     [TestCase(FindingKind.ExtraComment, "minimal comments")]
     [TestCase(FindingKind.CommentDrift, "disagrees with the code")]
+    [TestCase(FindingKind.Diagram, "each diagram in a changed document")]
+    [TestCase(FindingKind.CodingRule, "breach of the coding rules")]
     public void EveryReview_ChecksReadability_EachWithItsOwnKind(FindingKind kind, string check)
     {
         Assert.That(Brief.Split(Environment.NewLine).Any(line => line.Contains(check, StringComparison.Ordinal) && line.Contains($"kind {kind}", StringComparison.Ordinal)),

@@ -1,15 +1,28 @@
-using Theseus.Model.Projects;
+using System.Text.RegularExpressions;
 
 namespace Theseus.Model.Worktrees;
 
-/// <summary>The code repos a card's project row names, with what the project's Repos table says of each (AC 1 to 4).</summary>
-public static class RowRepos
+/// <summary>The code repos a card's project row names, with what the project's Repos table says of each.</summary>
+public static partial class RowRepos
 {
+    private static readonly string[] Trunks = ["main", "master", "trunk", "develop", "HEAD"];
+
     /// <summary>
     /// Whether a row's branch is one Theseus makes worktrees on: a branch name that is not <c>none</c>, a placeholder or a
-    /// trunk. A row on a trunk, or on none, is worked as it always was (AC 1).
+    /// trunk. A row on a trunk, or on none, is worked as it always was.
     /// </summary>
-    public static bool MakesWorktrees(string? branch) => ProjectBranchRules.HasPrimary(branch);
+    public static bool MakesWorktrees(string? branch)
+    {
+        string name = branch?.Trim() ?? string.Empty;
+
+        return name.Length > 0
+               && !string.Equals(name, "none", StringComparison.OrdinalIgnoreCase)
+               && !Trunks.Contains(name, StringComparer.OrdinalIgnoreCase)
+               && BranchName().IsMatch(name)
+               && !name.Contains("..", StringComparison.Ordinal)
+               && !name.Contains("//", StringComparison.Ordinal)
+               && !name.EndsWith(".lock", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// The repos, in the row's order. The project's home is left out: a Repos row whose role is home, or an entry that is
@@ -40,4 +53,7 @@ public static class RowRepos
 
         return repos;
     }
+
+    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._/-]*[A-Za-z0-9_]$")]
+    private static partial Regex BranchName();
 }

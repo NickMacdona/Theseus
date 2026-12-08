@@ -7,8 +7,7 @@ using Theseus.App.Text;
 namespace Theseus.App.Controls;
 
 /// <summary>
-/// One setting as Options and Project properties draw it (options-made-clear item 6; Nigel, 2026-11-23: "the options are
-/// very dense, and having large text boxes is really not great"): its name, its current value as text, and one plain
+/// One setting as Options and Project properties draw it (options-made-clear item 6): its name, its current value as text, and one plain
 /// sentence of what it means and does now, with its actions, such as Change…, on the right. Built in code, not from a
 /// template, so a window drawn in a test without the application's resources draws it the same.
 /// </summary>

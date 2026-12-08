@@ -64,7 +64,7 @@ public sealed record TheseusSettings(
     /// is asked for. Resume by default, because that is what every earlier build did: changing what a
     /// button does underneath somebody is worse than leaving the cheaper choice one menu away.
     /// </summary>
-    public Launching.StartMode DefaultStartMode { get; init; } = Launching.StartMode.Resume;
+    public StartMode DefaultStartMode { get; init; } = StartMode.Resume;
 
     /// <summary>
     /// What opens every session that starts without its conversation - a first run or a fresh
@@ -104,7 +104,7 @@ public sealed record TheseusSettings(
     public string HoldoutRemote { get; init; } = string.Empty;
 
     /// <summary>The clear-up of verifier cards under way or last made, so a restart neither loses its archives nor Undo.</summary>
-    public Theseus.Model.Projects.VerifierClearUpRecord? VerifierClearUp { get; init; }
+    public VerifierClearUpRecord? VerifierClearUp { get; init; }
 
     /// <summary>The guards' setup findings the board's notice was last given for, so the same ones are said once.</summary>
     public string? GuardNoticeFor { get; init; }
@@ -144,9 +144,14 @@ public sealed record TheseusSettings(
     public string ClonesFolder { get; init; } = string.Empty;
 
     /// <summary>
+    /// The folder the Method window reads the method from: one holding <c>method/</c> and <c>plugin/</c>, such as a clone of
+    /// Theseus. Empty: the installed agentic-factory plugin's folder.
+    /// </summary>
+    public string MethodFolder { get; init; } = string.Empty;
+
+    /// <summary>
     /// The base folders Theseus keeps trusted in Claude Code, each as one plain-folder record that covers every folder under
-    /// it (objective 1.3f, Nigel 2026-11-27: "We want to have the base directories, claude-hq, and work trusted, so that all
-    /// subdirectories are also trusted"). Choosing them is the consent; there is no switch. Null until first set, when they
+    /// it (objective 1.3f). Choosing them is the consent; there is no switch. Null until first set, when they
     /// default to the projects folder's root and the worktrees folder; empty after Undo, so nothing is trusted again.
     /// </summary>
     public IReadOnlyList<string>? BaseFolders { get; init; }
@@ -236,8 +241,7 @@ public sealed record TheseusSettings(
     public bool KanbanShowsClosed { get; init; }
 
     /// <summary>
-    /// Each stopped project's run state, by project name (1.1e AC 8; Nigel, 2026-11-21: "when I restart the project, it
-    /// would go back to the previous state"): the keys of its cards that had a session when it was stopped. A project not
+    /// Each stopped project's run state, by project name (1.1e AC 8): the keys of its cards that had a session when it was stopped. A project not
     /// listed is not stopped. Its Start starts exactly these and removes the entry.
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> ProjectRunStates { get; init; } =
@@ -247,15 +251,15 @@ public sealed record TheseusSettings(
     /// The projects the owner closed or archived, by project name: each with what its
     /// close changed, so Reopen undoes exactly that. Kept here, never in project.md, whose records are never moved.
     /// </summary>
-    public IReadOnlyDictionary<string, Projects.ProjectClosure> ClosedProjects { get; init; } =
-        new Dictionary<string, Projects.ProjectClosure>();
+    public IReadOnlyDictionary<string, ProjectClosure> ClosedProjects { get; init; } =
+        new Dictionary<string, ProjectClosure>();
 
     /// <summary>
     /// The projects the owner stopped with Stop the project, by project name: what the
     /// stop paused, so Start resumes exactly that, and the cards whose locks are still to release once they have stopped.
     /// </summary>
-    public IReadOnlyDictionary<string, Projects.ProjectStopping> StoppedProjects { get; init; } =
-        new Dictionary<string, Projects.ProjectStopping>();
+    public IReadOnlyDictionary<string, ProjectStopping> StoppedProjects { get; init; } =
+        new Dictionary<string, ProjectStopping>();
 
     /// <summary>Each project's lead card, by project name, as chosen in Project properties.</summary>
     public IReadOnlyDictionary<string, string> ProjectLeads { get; init; } = new Dictionary<string, string>();
@@ -352,6 +356,9 @@ public sealed record TheseusSettings(
     /// <summary>Where the spec window was last left, so the next one opens there (1.1e AC 24a).</summary>
     public Layout.WindowPlacement? SpecWindow { get; init; }
 
+    /// <summary>Where the Method window was last left, so it opens there again.</summary>
+    public Layout.WindowPlacement? MethodWindow { get; init; }
+
 
     /// <summary>The limits headless runs work inside, unless their project has its own.</summary>
     public Budgets.BudgetSettings Budgets { get; init; } = Theseus.Model.Budgets.BudgetSettings.Default;
@@ -368,7 +375,7 @@ public sealed record TheseusSettings(
 
     /// <summary>
     /// The card whose sessions may rule on resources the lock table does not know, with rule_resource. None by
-    /// default, so an unknown resource stays exclusive of everything until Nigel names one.
+    /// default, so an unknown resource stays exclusive of everything until the owner names one.
     /// </summary>
     public string? LockArbiterCard { get; init; }
 

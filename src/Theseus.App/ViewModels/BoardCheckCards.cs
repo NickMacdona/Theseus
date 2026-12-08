@@ -55,27 +55,42 @@ public sealed class BoardCheckCards : ICheckCards
         ArgumentNullException.ThrowIfNull(step);
         ArgumentNullException.ThrowIfNull(reach);
 
-        if (_board.Cards.FirstOrDefault(card => card.Workstream is { IsArchived: false } candidate && candidate.Role == role
-                                                && string.Equals(candidate.ChecksFor, step.Builder, StringComparison.OrdinalIgnoreCase)) is { } standing)
+        // Every workstream the board has read, not only the cards it shows: under the archived view, or while a refresh is
+        // deferred behind another, a card just written is not on screen.
+        Workstream? builder = _board.Stored(step.Builder);
+
+        if (_board.Everything.FirstOrDefault(candidate => candidate is { IsArchived: false } && candidate.Role == role
+                                                          && string.Equals(candidate.ChecksFor, step.Builder, StringComparison.OrdinalIgnoreCase)) is { } standing)
         {
-            Aim(standing, step, reach);
+            if (builder is not null)
+            {
+                Aim(standing.Key, builder, step, reach);
+            }
 
             return standing.Key;
         }
 
-        WorkstreamCardViewModel builder = _board.Card(step.Builder)
-                                          ?? throw new InvalidOperationException($"{step.Builder} is not on the board.");
+        if (builder is null)
+        {
+            throw new InvalidOperationException($"{step.Builder} is not on the board.");
+        }
+
         string title = $"{(role == WorkstreamRole.Reviewer ? "Review" : "Tests")}: {step.Title}";
         string key = WorkstreamKey.Unique(title, [.. _plans.Keys(), .. _takenKeys()]);
+        SessionPlan plan = new SessionPlan(_plans.NextOrder(), title, builder.ColorHex, builder.WorkingDirectory,
+            Reach(builder, step, reach), null, Written(), string.Empty);
 
-        _plans.Write(key, new SessionPlan(_plans.NextOrder(), title, builder.Workstream.ColorHex, builder.Workstream.WorkingDirectory,
-            Reach(builder.Workstream, step, reach), null, Written(), string.Empty));
+        _plans.Write(key, plan);
+        _board.Save(WorkstreamAssembler.Assemble(new Dictionary<string, SessionPlan> { [key] = plan }, []).Single() with
+        {
+            Column = builder.Column,
+            Area = builder.Area,
+            Role = role,
+            ChecksFor = step.Builder,
+            Project = builder.Project,
+            Slug = builder.Slug,
+        });
         _refresh();
-        _board.Place(key, builder.Column, builder.Workstream.Area);
-
-        WorkstreamCardViewModel created = _board.Card(key) ?? throw new InvalidOperationException($"{title} was written but is not on the board.");
-        created.Workstream = created.Workstream with { Role = role, ChecksFor = step.Builder, Project = builder.Workstream.Project, Slug = builder.Workstream.Slug };
-        _board.Persist(created);
 
         return key;
     }
@@ -86,7 +101,7 @@ public sealed class BoardCheckCards : ICheckCards
     /// <inheritdoc />
     public void Start(string key, string brief)
     {
-        if (_board.Card(key) is not { } card)
+        if (_board.Stored(key) is not { } stored)
         {
             return;
         }
@@ -96,8 +111,14 @@ public sealed class BoardCheckCards : ICheckCards
             _plans.Write(key, plan with { Prompt = brief, WrittenAt = Written() });
         }
 
-        card.Workstream = card.Workstream with { Prompt = brief };
-        _start(card.Workstream);
+        Workstream briefed = (_board.Card(key)?.Workstream ?? stored) with { Prompt = brief };
+
+        if (_board.Card(key) is { } card)
+        {
+            card.Workstream = briefed;
+        }
+
+        _start(briefed);
     }
 
     /// <inheritdoc />
@@ -119,19 +140,23 @@ public sealed class BoardCheckCards : ICheckCards
     }
 
     // The step's folders and its records, rewritten when the step's own have changed since the card was made.
-    private void Aim(WorkstreamCardViewModel card, CheckStepFacts step, IReadOnlyList<string> reach)
+    private void Aim(string key, Workstream builder, CheckStepFacts step, IReadOnlyList<string> reach)
     {
-        if (_board.Card(step.Builder) is not { } builder || _plans.TryRead(card.Key) is not { } plan)
+        if (_plans.TryRead(key) is not { } plan)
         {
             return;
         }
 
-        IReadOnlyList<string> wanted = Reach(builder.Workstream, step, reach);
+        IReadOnlyList<string> wanted = Reach(builder, step, reach);
 
-        if (!string.Equals(plan.Cwd, builder.Workstream.WorkingDirectory, StringComparison.OrdinalIgnoreCase) || !plan.AddDirs.SequenceEqual(wanted))
+        if (!string.Equals(plan.Cwd, builder.WorkingDirectory, StringComparison.OrdinalIgnoreCase) || !plan.AddDirs.SequenceEqual(wanted))
         {
-            _plans.Write(card.Key, plan with { Cwd = builder.Workstream.WorkingDirectory, AddDirs = wanted, WrittenAt = Written() });
-            card.Workstream = card.Workstream with { WorkingDirectory = builder.Workstream.WorkingDirectory, AddDirectories = wanted };
+            _plans.Write(key, plan with { Cwd = builder.WorkingDirectory, AddDirs = wanted, WrittenAt = Written() });
+
+            if (_board.Card(key) is { } card)
+            {
+                card.Workstream = card.Workstream with { WorkingDirectory = builder.WorkingDirectory, AddDirectories = wanted };
+            }
         }
     }
 

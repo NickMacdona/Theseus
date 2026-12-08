@@ -13,7 +13,7 @@
         FocusManager.FocusedElement="{Binding ElementName=WorkingDirectoryBox}"
         Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}">
     <!--
-        A card's setup (Nigel, 2026-10-22): how its sessions start, in a window of its own that moves
+        A card's setup: how its sessions start, in a window of its own that moves
         and closes like any other dialog. It is changed rarely and with care, has long prompts that want
         the room, and is the one thing about a card with Save and Cancel, which sit side by side in a
         footer that never scrolls away. Closing it, or Escape, is Cancel.

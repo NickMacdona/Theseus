@@ -93,7 +93,7 @@
                                              controls:SelectorBar.SelectsOnFocus="True"
                                              AutomationProperties.Name="Start fresh from its handoff" />
         
-                        <!-- Headless runs (Nigel, 2026-11-24): a section here, not a tab of its own, so Options keeps its seven tabs (W7). -->
+                        <!-- Headless runs: a section here, not a tab of its own, so Options keeps its seven tabs (W7). -->
                         <TextBlock Text="Headless runs" Style="{DynamicResource BodyStrongText}" Margin="0,24,0,8" />
                         <TextBlock Style="{StaticResource PageNote}"
                                    Text="The limits headless runs work inside, measured from each run's own output, and when Theseus pauses a card after failing runs. A project's own limits replace these for its cards." />
@@ -227,6 +227,12 @@
                                              Explanation="Where your primary clones are: a repository's remote gives its place in it, host, owner, then repo. A card's repos are found here, and a worktree is made for each when it starts. Theseus never clones.">
                             <Button Content="Change…" Style="{StaticResource Action}" Click="OnChooseClonesFolder"
                                     AutomationProperties.Name="Change the clones folder" />
+                        </controls:SettingRow>
+
+                        <controls:SettingRow Label="Method folder" Value="{Binding MethodFolderValue}"
+                                             Explanation="Where Window, Method reads the method from: a folder holding method and plugin, such as your clone of Theseus, so an edit there shows at once. Left empty, the installed agentic-factory plugin's copy is read.">
+                            <Button Content="Change…" Style="{StaticResource Action}" Click="OnChooseMethodFolder"
+                                    AutomationProperties.Name="Change the method folder" />
                         </controls:SettingRow>
 
                         <!-- The base folders Theseus keeps trusted in Claude Code, set once; no switch and no list to click (objective 1.3f). -->
@@ -514,7 +520,7 @@
                                     AutomationProperties.Name="Change the holdout remote address" />
                         </controls:SettingRow>
 
-                        <!-- The data folder is zipped at each start and before each update; one is restored at the next start (Nigel, 2026-12-01). -->
+                        <!-- The data folder is zipped at each start and before each update; one is restored at the next start. -->
                         <StackPanel DataContext="{Binding Snapshots}">
                             <controls:SettingRow Label="Restore from snapshot" Value="{Binding Described}"
                                                  Explanation="Theseus keeps a copy of its data folder from each start and each update, the newest fourteen. Restoring one puts the board, links, locks and everything else back as they were then, and restarts Theseus.">

@@ -41,7 +41,7 @@ public sealed class WaitingForYouViewModel : ObservableObject
             .Select(card => Actions?.Row(card.Key, card.Title, card.Question!, card.Prompt)
                             ?? new WaitingQuestionRow(card.Key, card.Title, card.Question!.Text, card.Question.AskedUtc, null)));
         SetProjects(tabs
-            .Where(tab => !tab.IsAllProjects && tab.HasWaiting)
+            .Where(tab => tab.HasWaiting)
             .Select(tab => new WaitingProjectRow(tab.Name, tab.Title, tab.WaitingCount, tab.OpenCommand)));
     }
 

@@ -14,13 +14,13 @@ namespace Theseus.Tests.Windows;
 
 /// <summary>
 /// The kanban in the main window's All projects tab (projects-kanban spec AC 1): with the tab open, the pane draws the
-/// shell's kanban through the app's own template, with the strip's All projects tab chosen.
+/// shell's kanban through the app's own template, and the project tabs, which move between projects, are hidden.
 /// </summary>
 [TestFixture]
 public class AllProjectsTabTests
 {
     [Test]
-    public void WithAllProjectsOpen_TheMainAreaDrawsTheKanban_AndTheStripChoosesItsTab()
+    public void WithAllProjectsOpen_TheMainAreaDrawsTheKanban_AndTheProjectTabsAreHidden()
     {
         using TestProjectsFolder folder = TestProjectsFolder.Create();
         ProjectViews views = new ProjectViews(folder);
@@ -48,7 +48,7 @@ public class AllProjectsTabTests
                 Assert.That(pane.Visibility, Is.EqualTo(Visibility.Visible));
                 Assert.That(drawn?.DataContext, Is.SameAs(kanban), "the app's template draws the shell's kanban");
                 Assert.That(drawn?.ActualWidth, Is.GreaterThan(0));
-                Assert.That(shell.OpenProjectTab?.IsAllProjects, Is.True);
+                Assert.That(((FrameworkElement)window.FindName("ProjectTabStrip")).Visibility, Is.EqualTo(Visibility.Collapsed), "the tabs move between projects");
             });
 
             if (Environment.GetEnvironmentVariable("THESEUS_KANBAN_SCREENSHOT") is { Length: > 0 } path)
@@ -61,7 +61,7 @@ public class AllProjectsTabTests
     // A collapsed column is its icon alone, in the icon font and its own colour (Nigel, 2026-11-28: its rotated name was
     // too small to read); open, the same icon heads it beside its name.
     [Test]
-    public void ACollapsedColumn_ShowsOnlyItsIcon_InTheIconFontAndItsColour()
+    public void ACollapsedColumn_ShowsItsIconInTheIconFontAndItsColour_ThenItsNameAndCount()
     {
         using TestProjectsFolder folder = TestProjectsFolder.Create();
         ProjectViews views = new ProjectViews(folder);
@@ -89,9 +89,9 @@ public class AllProjectsTabTests
             Assert.Multiple(() =>
             {
                 Assert.That(plan.IsCollapsed, Is.True);
-                Assert.That(words.Select(block => block.Text), Is.EqualTo(new[] { plan.Glyph }), "the icon alone");
-                Assert.That(words.Single().FontFamily.Source, Does.Contain("Icons").Or.Contain("MDL2"));
-                Assert.That(words.Single().Foreground, Is.SameAs(drawn.FindResource("StagePlanBrush")));
+                Assert.That(words.Select(block => block.Text), Is.EqualTo(new[] { plan.Glyph, plan.Name, plan.CountText }), "icon, name, count");
+                Assert.That(words[0].FontFamily.Source, Does.Contain("Icons").Or.Contain("MDL2"));
+                Assert.That(words[0].Foreground, Is.SameAs(drawn.FindResource("StagePlanBrush")));
                 Assert.That(heading.Text, Is.EqualTo(research.Glyph));
                 Assert.That(heading.Foreground, Is.SameAs(drawn.FindResource("StageResearchBrush")));
                 Assert.That(strip.ToolTip, Is.EqualTo(plan.CollapsedToolTip));

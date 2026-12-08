@@ -1,5 +1,6 @@
 using Theseus.Model.Duties.UseCases;
 using Theseus.Model.Projects;
+using Theseus.Model.Settings;
 
 namespace Theseus.App.ViewModels;
 

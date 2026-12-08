@@ -7,7 +7,7 @@ namespace Theseus.Model.Links;
 /// The card Independent check… creates for a card whose change is ready to verify: it runs in the checked card's
 /// folder, reaches the holdout clone and the checked card's other repos as extra directories, and reports to a dated
 /// file in the holdout's results folder, where the scenarios' details stay private (verifier-card AC 10 and 11;
-/// decisions D3 and D4, Nigel 2026-11-19; directories swapped in fix pass 2).
+/// decisions D3 and D4).
 /// </summary>
 /// <param name="Title">"Verify: " and the checked card's title.</param>
 /// <param name="WorkingDirectory">The checked card's working directory.</param>

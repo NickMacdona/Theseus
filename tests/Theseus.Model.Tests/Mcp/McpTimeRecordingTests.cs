@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Theseus.Model.Attention;
 using Theseus.Model.Launching;
 using Theseus.Model.Mcp;
+using Theseus.Model.Primitives;
 
 namespace Theseus.Tests.Mcp;
 

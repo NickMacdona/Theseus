@@ -35,7 +35,7 @@ public sealed class TimeModule(StartupState startup, ProjectsModule projects)
 
     /// <summary>Machine time as reported: the sampled intervals with the ledger's headless runs merged in, overlaps removed (7.3).</summary>
     public IReadOnlyList<Theseus.Model.Attention.AttentionInterval> Measured(IServiceProvider services) =>
-        Theseus.Model.Attention.MachineTime.Merge(services.GetRequiredService<Theseus.Model.Attention.AttentionLog>().Read(),
+        Theseus.Model.Reporting.Time.MachineTime.Merge(services.GetRequiredService<Theseus.Model.Attention.AttentionLog>().Read(),
             services.GetRequiredService<Theseus.Model.Running.RunLedger>().Read());
 
     /// <summary>Gives the stand-up the links and the work log.</summary>

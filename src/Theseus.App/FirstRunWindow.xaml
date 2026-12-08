@@ -28,7 +28,7 @@
     </Window.Resources>
 
     <!--
-        The first-run setup (Nigel, 2026-11-25): only the steps still missing, one at a time, as a Windows wizard does, with
+        The first-run setup: only the steps still missing, one at a time, as a Windows wizard does, with
         sparse lines and no large text box. Every choice applies at once, so Skip setup keeps what was chosen; Escape and the
         title bar's close are Skip setup. Each step's actions are the ones Options offers for the same thing.
     -->

@@ -6,8 +6,7 @@ namespace Theseus.Model.Setup;
 
 /// <summary>
 /// When the first-run setup opens by itself, and which steps it shows. Colleagues who installed the MSI found New project
-/// greyed out with only a tooltip to say why (Nigel, 2026-11-25: "there should be a startup dialog that runs at startup if
-/// the values are not set"), so a board with no projects folder is set up before anything is greyed out.
+/// greyed out with only a tooltip to say why, so a board with no projects folder is set up before anything is greyed out.
 /// </summary>
 public static class FirstRunSetup
 {

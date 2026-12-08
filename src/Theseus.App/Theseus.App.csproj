@@ -32,6 +32,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\theseus.ico" />
+    <Resource Include="Assets\theseus.png" />
   </ItemGroup>
 
   <ItemGroup>

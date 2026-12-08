@@ -5,7 +5,7 @@ goes through, who does each, what each produces, and what has to be true before 
 built with it (the bootstrap) and will run it for others.
 
 **Version:** `method-v0.3` (2026-11-26). `method-v0.3` adds, together: the **decide, record or park** ladder for
-unattended work, and the **branch, worktree and merge conventions** the owner had kept in his own instructions, now
+unattended work, and the **branch, worktree and merge conventions** the owner had kept in their own instructions, now
 written for any developer ("Branches, worktrees and merging", and a wider owner-only rung). It does not change the
 project file's shape, so Theseus reads a `Kit:` line of `method-v0.2` or `method-v0.3` alike, and a project moves up
 by changing that line.
@@ -18,17 +18,18 @@ changes and 17 lessons. `method-v0.2` (2026-11-20) adds, together:
 - the **project file's shape tightened** so Theseus can read it: `Kit:` and `Primary branch:` lines, every objective a
   heading with its pipeline and one workstreams table, and the artefacts folder named by the workstream's slug;
 - **the owner's gates inside a project** are each workstream's spec (a bug's rule) and the primary branch's pull request
-  into the trunk; plan and review become evidence gates (Nigel, 2026-11-20, decision 4A).
+  into the trunk; plan and review become evidence gates (decision 4A).
 
 ## What is in it
 
 | File | What it defines |
 |---|---|
 | [`project.md`](project.md) | The project format: objective, phases, derived objectives, exit gates, workstreams, repos; the owner's gates in a project; the evidence result block |
+| [`coding-rules.md`](coding-rules.md) | The coding rules every change keeps and every review checks: names and structure, small classes and no partial splits, behaviour with its state, one type per file, explicit types, braces, no regions, a Program class, and the comment rule |
 | [`pipelines/freeform.yaml`](pipelines/freeform.yaml) | Ad hoc work: one stage, no gates. Today's Theseus exactly |
 | [`pipelines/feature.yaml`](pipelines/feature.yaml) | research → spec → plan → implement → verify → review → compound |
 | [`pipelines/bug.yaml`](pipelines/bug.yaml) | reproduce (failing test first) → rule (only when the fix needs one; the owner's gate, as the bug's spec) → fix → verify, then review and compound when the rule stage ran |
-| *(per repo)* | Each repo keeps its own reviewer rubric, drawn from that codebase's dated decisions, and names it in its `AGENTS.md`. The kit has none: a rubric is the repo's, not the method's. Theseus's is `.agents/reviewer-rubric.md` |
+| *(per repo)* | Each repo keeps its own reviewer rubric, drawn from that codebase's dated decisions, and names it in its `AGENTS.md`. The kit has none: a rubric is the repo's, not the method's. Theseus's is `.agents/reviewer-rubric.md`. A rubric adds to the coding rules and never contradicts them |
 
 ## Two modes
 
@@ -42,6 +43,9 @@ Ad hoc work can be promoted to a project. Its handoff becomes the project's firs
 
 ## Rules that hold everywhere
 
+- **Code keeps the method's coding rules,** `method/coding-rules.md`, in every repo: each rule says why and shows the
+  shape. Plans are written to keep them, every review checks a change against them, and a repo's own `AGENTS.md` or
+  rubric may add to them but never contradicts them. Where a repo's build can refuse a breach, it does.
 - **Plain files, in the repo.** Pipelines, projects and artefacts are text that is reviewed and versioned
   like code.
 - **Nothing assumes one repo.** A workstream may change several repos on one branch name, with a worktree
@@ -71,16 +75,16 @@ Ad hoc work can be promoted to a project. Its handoff becomes the project's firs
   day a test asserted the implementer's own wrong words.)
 - **A named holdout scenario is run, or verify stays open.** Verify cannot pass while a holdout scenario the spec names
   has not been run by an independent verifier. If nobody can run it, the stage stays open, so the gap shows instead
-  of being passed over. The owner is not the relay between sessions: running scenarios is the verifier's job. (P18,
-  Nigel, 2026-11-19; in stage 0 every spec named scenarios and none was run.)
+  of being passed over. The owner is not the relay between sessions: running scenarios is the verifier's job. (P18;
+  in stage 0 every spec named scenarios and none was run.)
 - **An existing test changes only to correct a wrong expectation.** The change gets its own line in
   `implementation.md` saying what the test asserted and why that was wrong, and the verifier judges whether it is a
   correction or a weakening. (card-branches P12.)
 - **No machine paths or card ids in a public repo's records.** Use placeholders (`<scratch>`, `<worktree>`, "the
   workstream log") or a description. Sub-agent briefs carry this rule, and a check in the suite
   (`PublicFilesTests`) fails any change whose `method/` files contain a
-  user-profile path, a session scratch path, a drive path with folders, or a card id. (close-step P19, Nigel
-  2026-11-19; every stage 0 record broke it before it existed.)
+  user-profile path, a session scratch path, a drive path with folders, or a card id. (close-step P19;
+  every stage 0 record broke it before it existed.)
 - **A test of a decision moved out of the UI feeds it the state the caller actually holds,** step by step through the
   sequence it serves, not inputs chosen for convenience. (close-step P22; a test passed because it handed in a request
   the App had already retired.)
@@ -88,10 +92,10 @@ Ad hoc work can be promoted to a project. Its handoff becomes the project's firs
 - **A child exits once its report is in; its parent restarts it when there is more.** A workstream that reports back
   to the one that proposed it stops once its report is submitted. The parent reads it, and when there is more work it
   restarts the child with `start_workstream` and an instruction ("more work: ..."), or pauses or stops it, through the
-  Theseus tools: in a project they reach every card of the project, and a card the owner paused waits for his Allow;
+  Theseus tools: in a project they reach every card of the project, and a card the owner paused waits for their Allow;
   on the ordinary board only the session's own descendants, cards made from proposals it raised and the owner
-  approved. A parent never closes another card's session any other way. (1.1e AC 14 and 17, Nigel 2026-11-21;
-  sessions-run-the-project, Nigel 2026-11-22.)
+  approved. A parent never closes another card's session any other way. (1.1e AC 14 and 17;
+  sessions-run-the-project.)
 - **Check for a live owner before resuming.** Before taking up work a handoff names, check that no running session owns
   it: the target file's modified time, the board, and a run's journal. Two sessions in one document corrupt it.
 - **Full paths and full URLs.** A file is named by its full path, and a pull request, build or tracker item by its URL,
@@ -103,6 +107,13 @@ Ad hoc work can be promoted to a project. Its handoff becomes the project's firs
   `[yyyy-MM-dd HH:mm:ss.fff] [<Level>] <<context>> <message>`, the level a full word (`Information`, `Warning`, `Error`).
 - **A live process is not a healthy build.** Watch the build's own log for its failure signatures, and report a step
   whose log has not grown for 90 seconds as a likely stall.
+- **Draw what prose explains poorly.** A spec, plan, brief, research note or report includes a Mermaid diagram of
+  each of these it describes: the main flow (a flowchart or state diagram), the design (its parts and what calls
+  what) and the key interaction across sessions, systems or people (a sequence diagram). Not one per paragraph, and
+  never a diagram of a list or of one box. Each diagram follows a sentence saying what it shows, uses the text's own
+  names, marks proposed parts as proposed, runs top to bottom where it can and holds one idea; a big picture is split
+  under an overview diagram, unless the diagram is itself the deliverable. The text is the authority, and the diagram
+  agrees with it. Handoffs, bug fixes and short reports are exempt.
 
 ## Branches, worktrees and merging
 
@@ -194,15 +205,16 @@ Further rules for unattended runs:
 
 | Date | Decision | By |
 |---|---|---|
-| 2026-11-18 | The kit lives in the Theseus repo under `method/` for now; it may move to its own repo later | Nigel |
-| 2026-11-18 | Work artefacts go in top-level `work/<issue>/`, retrospectives in `bootstrap/`, both outside the `docs/` Pages site (superseded 2026-11-20, below) | Nigel |
-| 2026-11-18 | Holdout scenarios live in a separate private repository, which implementing sessions are refused access to | Nigel |
-| 2026-11-18 | Projects sit above workstreams; standalone workstreams are unchanged; both may span repos | Nigel |
-| 2026-11-19 | The kit stays generic in `method/` on GitHub for now, ships with Theseus as the default, and moves only if other team members start using it. A repo's own rubric and AGENTS.md live in that repo | Nigel |
-| 2026-11-20 | Every project's records (its `project.md`, `work/<slug>/` and retrospectives) live in a project home folder outside any code repo, one subfolder of the projects folder per project; a code repo holds code only. `method/starter/` holds the files a new project begins with. Supersedes the 2026-11-18 row on `work/` and `bootstrap/` | Nigel |
-| 2026-11-20 | Inside a project the owner's gates are each workstream's spec (a bug's rule) and the primary branch's pull request into the trunk, which passes when he merges it; plan and review pass on evidence (decision 4A, released in `method-v0.2`) | Nigel |
-| 2026-11-20 | The evidence result block is JSON in a fenced `theseus-evidence` block; its `gates` field is information only, never proof | Nigel |
-| 2026-11-26 | The owner's branch, worktree, merge, logging and permission conventions are the method's defaults for everyone (`method-v0.3`); estate-specific rules stay in each team's own sheet, and coding standards in each repo's rubric | Nigel |
+| 2026-11-18 | The kit lives in the Theseus repo under `method/` for now; it may move to its own repo later | Owner |
+| 2026-11-18 | Work artefacts go in top-level `work/<issue>/`, retrospectives in `bootstrap/`, both outside the `docs/` Pages site (superseded 2026-11-20, below) | Owner |
+| 2026-11-18 | Holdout scenarios live in a separate private repository, which implementing sessions are refused access to | Owner |
+| 2026-11-18 | Projects sit above workstreams; standalone workstreams are unchanged; both may span repos | Owner |
+| 2026-11-19 | The kit stays generic in `method/` on GitHub for now, ships with Theseus as the default, and moves only if other team members start using it. A repo's own rubric and AGENTS.md live in that repo | Owner |
+| 2026-11-20 | Every project's records (its `project.md`, `work/<slug>/` and retrospectives) live in a project home folder outside any code repo, one subfolder of the projects folder per project; a code repo holds code only. `method/starter/` holds the files a new project begins with. Supersedes the 2026-11-18 row on `work/` and `bootstrap/` | Owner |
+| 2026-11-20 | Inside a project the owner's gates are each workstream's spec (a bug's rule) and the primary branch's pull request into the trunk, which passes when the owner merges it; plan and review pass on evidence (decision 4A, released in `method-v0.2`) | Owner |
+| 2026-11-20 | The evidence result block is JSON in a fenced `theseus-evidence` block; its `gates` field is information only, never proof | Owner |
+| 2026-11-26 | The owner's branch, worktree, merge, logging and permission conventions are the method's defaults for everyone (`method-v0.3`); estate-specific rules stay in each team's own sheet, and coding standards in each repo's rubric (coding standards superseded 2026-12-03, below) | Owner |
+| 2026-12-03 | The coding rules live in the method, in one file every review checks, so a colleague installing the method gets the same rules; a repo's AGENTS.md refers to it rather than repeating it | Owner |
 
 ## Open questions
 

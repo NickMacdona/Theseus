@@ -1,5 +1,4 @@
 using Theseus.Model.Domain;
-using Theseus.Model.Messaging;
 using Theseus.Model.Terminal;
 
 namespace Theseus.Model.Launching;

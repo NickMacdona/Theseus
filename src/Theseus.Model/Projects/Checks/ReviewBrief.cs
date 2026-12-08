@@ -20,18 +20,24 @@ public sealed record ReviewBrief(string Step, string RecordsFolder, string BaseB
         BaseBranch.Length == 0
             ? "Review the diff of this branch against the branch it was made from (git merge-base with it)."
             : $"Review the diff of this branch against {BaseBranch} (git diff $(git merge-base HEAD origin/{BaseBranch})).",
-        "Check it against the brief, the spec and the rubric. Whatever the brief says, also check every changed file for:",
+        "Check it against the brief, the spec, the rubric and the method's coding rules, given in full below. Whatever the brief says, also check every changed file for:",
         "- clear names and structure (kind Naming);",
         "- small classes and methods (kind ClassSize);",
         "- no class split into partial files to make it shorter (kind PartialClass);",
         "- minimal comments, saying only what the code cannot (kind ExtraComment);",
-        "- any comment that disagrees with the code, restates it, or records history, a decision or a plan (kind CommentDrift).",
+        "- any comment that disagrees with the code, restates it, or records history, a decision or a plan (kind CommentDrift);",
+        "- any other breach of the coding rules below, naming the rule (kind CodingRule).",
+        "Also check each diagram in a changed document, and in the step's spec and report, against their text and the code (kind Diagram).",
         "Other kinds: Correctness, Design, Tests, Security, Performance, Other.",
         .. OpenLines(),
         string.Empty,
         "When done, call record_review once, with: the commit you reviewed (git rev-parse HEAD); each finding with its kind and "
         + "a comment that says where and what to change; the ids of earlier findings you saw fixed; and your comments in full. "
         + "Report only what must change; no finding means the change is ready. Then stop.",
+        string.Empty,
+        "The method's coding rules, which every change keeps:",
+        string.Empty,
+        new CodingRules().Text,
     ]);
 
     private IEnumerable<string> OpenLines()

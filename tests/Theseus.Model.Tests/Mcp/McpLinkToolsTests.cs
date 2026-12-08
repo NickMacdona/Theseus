@@ -3,6 +3,7 @@ using Theseus.Model.Abstractions;
 using Theseus.Model.Attention;
 using Theseus.Model.Domain;
 using Theseus.Model.Links;
+using Theseus.Model.Markdown;
 using Theseus.Model.Mcp;
 
 namespace Theseus.Tests.Mcp;
@@ -123,6 +124,32 @@ public class McpLinkToolsTests
         Assert.That(Text(result), Does.Contain("not satisfied until it is accepted"));
         Assert.That(_book.Active.Single().LatestReport!.SessionId, Is.EqualTo("spike-session"));
         Assert.That(_book.Active.Single().SatisfiedUtc, Is.Null);
+    }
+
+    [Test]
+    public void ReportBack_WithADiagramThatDoesNotDraw_IsRecorded_AndTellsTheSessionWhichAndWhy()
+    {
+        _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: Output);
+        DiagramFault fault = new(40, new DiagramProblem(3, "an arrow with nothing after it", "Parse error on line 4:\n..."));
+        _handler.DiagramFaultsOf = path => Task.FromResult<IReadOnlyList<DiagramFault>>(path == Output ? [fault] : []);
+
+        JsonNode result = Call("report_back", new JsonObject { ["document"] = Output, ["summary"] = "Found it." }, "spike-session");
+
+        Assert.That(result["isError"]!.GetValue<bool>(), Is.False, Text(result));
+        Assert.That(Text(result), Does.Contain("The diagram at line 40 does not draw: line 43, an arrow with nothing after it (Parse error on line 4).")
+            .And.Contain("Fix the document and report again"));
+        Assert.That(_book.Active.Single().LatestReport, Is.Not.Null);
+    }
+
+    [Test]
+    public void ReportBack_WhenDiagramsCannotBeDrawnHere_IsRecorded_AndSaysTheyWereNotChecked()
+    {
+        _book.Add(LinkKind.HandsOver, "token-spike", "auth-research", output: Output);
+        _handler.DiagramFaultsOf = _ => throw new DiagramDrawingUnavailableException("Microsoft Edge is not installed.");
+
+        JsonNode result = Call("report_back", new JsonObject { ["document"] = Output, ["summary"] = "Found it." }, "spike-session");
+
+        Assert.That(Text(result), Does.EndWith("Its diagrams were not checked: Microsoft Edge is not installed."));
     }
 
     [Test]

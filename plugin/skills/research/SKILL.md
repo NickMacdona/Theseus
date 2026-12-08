@@ -14,7 +14,10 @@ description: The research stage of the agentic factory's feature pipeline. Use w
   records);
 - options, each with its trade-offs, and the one you recommend;
 - when the feature reads an external system (an API, counters, a file format), its failure modes as well as its happy
-  path: what errors come back, how often, and whether they pass. Measure them; never assume.
+  path: what errors come back, how often, and whether they pass. Measure them; never assume;
+- the diagrams the method's rule "Draw what prose explains poorly" asks for: the main flow, the design's parts and
+  the key interaction, each introduced by a sentence saying what it shows. Check they draw with
+  `node "${CLAUDE_PLUGIN_ROOT}/plugin/scripts/diagrams.js" <file>` and fix any it names.
 
 **No code changes** in this stage.
 

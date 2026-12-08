@@ -60,7 +60,7 @@ public sealed class Project
 
     /// <summary>Its pieces whose work is not finished: neither done nor needing nothing more.</summary>
     public IReadOnlyList<PieceOfWork> OpenPieces => [.. Pieces.Where(piece => !piece.IsObjectiveDone && piece.Status.State is not
-        (StageNodeState.Done or StageNodeState.DoneNoRecord or StageNodeState.NotNeeded or StageNodeState.Answered or StageNodeState.HandedOn))];
+        (StageNodeState.Done or StageNodeState.DoneNoRecord or StageNodeState.NotNeeded or StageNodeState.HandedOn))];
 
     /// <summary>The pieces whose card is at work on them now.</summary>
     public IReadOnlyList<PieceOfWork> WorkedPieces { get; }

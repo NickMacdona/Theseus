@@ -10,9 +10,9 @@ namespace Theseus.Model.Links;
 /// <param name="From">The card that hands over, or the child that reports back.</param>
 /// <param name="To">The card handed over to, or the parent reported back to.</param>
 /// <param name="CreatedUtc">When it was made.</param>
-/// <param name="CreatedBy">Who made it: <see cref="MadeOnTheBoard"/> for a link Nigel made.</param>
+/// <param name="CreatedBy">Who made it: <see cref="MadeOnTheBoard"/> for a link the owner made.</param>
 /// <param name="Output">The document <paramref name="From"/> writes and <paramref name="To"/> reads, or null when the link names none.</param>
-/// <param name="SatisfiedUtc">When Nigel accepted the document, or null while it waits.</param>
+/// <param name="SatisfiedUtc">When the owner accepted the document, or null while it waits.</param>
 /// <param name="SatisfiedBy">How it was accepted, so a link satisfied by hand can be told apart later.</param>
 /// <param name="RemovedUtc">When it was removed, or null while it stands.</param>
 /// <param name="LatestReport">What <paramref name="From"/> last reported, or null.</param>
@@ -29,7 +29,7 @@ public sealed record Link(
     DateTimeOffset? RemovedUtc = null,
     LinkReport? LatestReport = null)
 {
-    /// <summary>What <see cref="CreatedBy"/> says for a link Nigel made himself.</summary>
+    /// <summary>What <see cref="CreatedBy"/> says for a link the owner made on the board.</summary>
     public const string MadeOnTheBoard = "board";
 
     /// <summary>

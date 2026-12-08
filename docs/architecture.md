@@ -74,6 +74,7 @@ as its folder.
 - Projects
 - Duties
 - Guards
+- Method
 - Time
 - Board
 - Updates
@@ -99,6 +100,7 @@ Locks
 Projects
 Duties
 Guards
+Method
 Time
 Board
 Updates
@@ -106,11 +108,93 @@ Frame
 ```
 <!-- /feature order -->
 
-Settings holds only the preferences no single feature owns, so every feature may read it. Frame composes the main
+Settings holds the preferences no single feature owns, so every feature may read it. What `TheseusSettings` stores for a
+feature above Settings, such as a project's closure or the duties' cadence, sits in `Model/Settings` too: placed in the
+feature, it would make Settings refer up the order. Frame composes the main
 window from every feature, so it sits at the top.
 
 **Board and Workstreams:** a card's own facts, including a colour chosen by hand, belong to Workstreams. The
 arrangement (lanes, order, folds, saved searches, the allocated colour) belongs to Board.
+
+### No namespace in a cycle
+
+The namespaces of `Theseus.Model` depend one way only: no chain of references leads from a namespace back to itself.
+`NamespaceEdgesTests` refuses a new reference that would close a cycle, and the ratchet "Theseus.Model namespaces in a
+cycle" stands at 0. The packages and their dependencies, without the arrows that a longer path already implies:
+
+```mermaid
+flowchart TD
+    Duties_UseCases["Duties.UseCases"]
+    Projects_UseCases["Projects.UseCases"]
+    Reporting_Time["Reporting.Time"]
+    Abstractions -.-> Domain
+    Attention -.-> Locks
+    Board -.-> Primitives
+    CiStatus -.-> Diagnostics
+    Duties -.-> Settings
+    Duties_UseCases -.-> Duties
+    Duties_UseCases -.-> Projects_UseCases
+    Guards -.-> Primitives
+    Instructions -.-> Diagnostics
+    Kanban -.-> Projects
+    Launching -.-> Terminal
+    Launching -.-> Trust
+    Links -.-> Board
+    Links -.-> Stopping
+    Locks -.-> Persistence
+    Locks -.-> Sessions
+    Mcp -.-> Duties
+    Mcp -.-> Projects
+    Messaging -.-> Launching
+    Method -.-> Guards
+    Method -.-> Projects
+    Persistence -.-> Abstractions
+    Persistence -.-> Diagnostics
+    Projects -.-> Attention
+    Projects -.-> Markdown
+    Projects -.-> Proposals
+    Projects -.-> Questions
+    Projects -.-> Settings
+    Projects -.-> Waits
+    Projects -.-> Worktrees
+    Projects_UseCases -.-> Projects
+    Proposals -.-> Links
+    Questions -.-> Stopping
+    Reporting -.-> Projects
+    Reporting_Time -.-> Reporting
+    Reporting_Time -.-> Running
+    Repos -.-> Diagnostics
+    Repos -.-> Domain
+    Resources -.-> Settings
+    Running -.-> Launching
+    Running -.-> Projects
+    Runs -.-> Primitives
+    Sessions -.-> Abstractions
+    Sessions -.-> Diagnostics
+    Sessions -.-> Primitives
+    Settings -.-> Breakers
+    Settings -.-> Budgets
+    Settings -.-> Layout
+    Settings -.-> Links
+    Setup -.-> Guards
+    Setup -.-> Launching
+    Setup -.-> Repos
+    Status -.-> Mcp
+    Stopping -.-> Persistence
+    Stopping -.-> Sessions
+    Terminal -.-> Abstractions
+    Terminal -.-> Diagnostics
+    Trust -.-> Settings
+    Updates -.-> Diagnostics
+    Usage -.-> Abstractions
+    Usage -.-> Diagnostics
+    Waits -.-> Persistence
+    Workstreams -.-> Primitives
+    Worktrees -.-> Repos
+```
+
+[Layers and composition](design/layers-and-composition.md#the-models-namespaces) shows the cuts that removed the cycle,
+and the graph as it was before them.
 
 ## Structural folders
 
@@ -164,7 +248,7 @@ No folder anywhere is called Common, Shared, Utils, Helpers, Services or Manager
 | a new MCP tool | one class per tool in `Server/Tools/<Feature>`, calling the model |
 | the text an MCP tool or the lock API returns | `Server/<Feature>/Presentation` |
 | a lock API route; HTTP hosting | `Server/Http/<Feature>`; `Server/Hosting` |
-| a new option | that feature's settings slice, `Model/<Feature>/<Feature>Settings`; `Model/Settings` holds only preferences no single feature owns |
+| a new option | that feature's settings slice, `Model/<Feature>/<Feature>Settings`, for a feature below Settings; in `Model/Settings` for a feature above it, and for preferences no single feature owns |
 | a value type with no domain meaning (text span, `OkLabColour`, the Markdown document and its parser) | `Model/Primitives`; a parser for a file only Infrastructure reads goes in `Infrastructure/Formats` |
 | text Theseus sends to a session as a prompt or instruction | `Model/<Feature>/Prompts` |
 | a migration of a stored file | `Infrastructure/Persistence/Migrations` |

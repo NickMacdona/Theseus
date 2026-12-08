@@ -74,11 +74,10 @@ public class KanbanPlacementTests
         Assert.That(KanbanPlacement.ColumnOf(all, null, false, StageNodeState.Busy), Is.EqualTo(KanbanColumn.Done));
     }
 
-    [TestCase(StageNodeState.Done)]
-    [TestCase(StageNodeState.Answered)]
-    public void ADoneOrAnsweredStatus_IsDone_WhateverItsStages(StageNodeState status)
+    [Test]
+    public void ADoneStatus_IsDone_WhateverItsStages()
     {
-        Assert.That(KanbanPlacement.ColumnOf(FeatureAtSpec, PipelineStage.Spec, true, status), Is.EqualTo(KanbanColumn.Done));
+        Assert.That(KanbanPlacement.ColumnOf(FeatureAtSpec, PipelineStage.Spec, true, StageNodeState.Done), Is.EqualTo(KanbanColumn.Done));
     }
 
     [Test]

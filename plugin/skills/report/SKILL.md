@@ -17,6 +17,8 @@ A report is the workstream's result for whoever it reports to. It is a **claim u
 ## What it says
 
 ```markdown
+Delivers: <n>.<m>.<k>, <n>.<m>.<k>
+
 # Report: <workstream>
 
 **Verdict:** done | partial | go | needs-clarification | kill
@@ -29,7 +31,11 @@ Three to five lines: what was asked, what was done, what is left.
 |---|---|---|
 
 ## What was done
-Each piece, with its evidence: commits, test figures, files, pull request URLs.
+Each piece, with its evidence: commits, test figures, files, pull request URLs. Any coding rule
+(`${CLAUDE_PLUGIN_ROOT}/method/coding-rules.md`) the change does not keep, with the reason.
+
+## How it works
+Optional: the diagrams the method's rule asks for, each after a sentence saying what it shows.
 
 ## Decided without the owner
 | Decision | Option passed over | Why | Reversible by |
@@ -40,6 +46,15 @@ Each parked question, its options and the recommendation.
 
 ## Not done, and why
 ```
+
+In a project, the first line names each criterion the work met, by its objective's number and its place under it:
+`Delivers: 4.15.1, 4.15.2` is criteria 1 and 2 of objective 4.15. Accepting the report ticks exactly those, and an
+objective is Done only when every one of its criteria is ticked. Name only criteria that are met; a line with no numbers
+ticks nothing.
+
+Put the diagrams the method's rule "Draw what prose explains poorly" asks for (the main flow, the design's parts, the
+key interaction) under **How it works**; a short report needs none. Check they draw with
+`node "${CLAUDE_PLUGIN_ROOT}/plugin/scripts/diagrams.js" <file>` and fix any it names.
 
 Every choice taken on the "decide and record" rung of the ladder is listed under **Decided without the owner**, with
 the option passed over, so the owner can overturn it at review. Verdict `partial` when anything waits on the owner.

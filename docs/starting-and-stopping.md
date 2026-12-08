@@ -17,6 +17,16 @@ into its tab always works.
 One press of **Start** opens the tab. If a tab of the same name is already open with nothing running in it, the new
 tab opens anyway and the status bar says the older one is there, so you can close it.
 
+A card set to run **headless** (its menu's **Headless > Run mode**) starts with no tab. Its session runs inside its
+budget, its latest output shows on the card, and **Headless > Output…** shows all it has written. **Open in a tab**
+ends the headless run and carries on the same conversation in a tab. Headless runs share a machine-wide limit; the
+status bar says how many are going and how many wait for a place. With **Project default**, a card takes its project's
+run mode, and with none set, verifiers and scenario writers run headless and the rest in a tab.
+
+A card Theseus has paused after several runs in a row that made no progress says so. In a project, its **Waits for
+you** asks whether to let it run again. **Tools > Paused after failing runs…** lists every such card, with Resume for
+those you tick.
+
 ### Folder trust
 
 Claude Code asks you to trust a folder the first time a session starts in it or adds it. It looks for a trusted record
@@ -42,13 +52,17 @@ keeps the memory of its records folder. A session started before this resumes in
 | What happens | Why, and what to do |
 |---|---|
 | "That launch ticket is unknown or has already been used" | The tab reached a different copy of Theseus, or the ticket expired (it lasts two minutes). Usually two copies of Theseus were running. Close both and start again. |
-| The tab opens in the wrong terminal | Theseus prefers a Windows Terminal that is already running, and the stable build over Preview. Set the path in **Tools > Options**. |
-| Start does nothing | Claude Code or Windows Terminal could not be found (the status bar says which), or the card is already following a live session. Set the paths in **Tools > Options**. |
+| The tab opens in the wrong terminal | Theseus prefers a Windows Terminal that is already running, and the stable build over Preview. Set the path in **Tools > Options > Advanced**. |
+| Start does nothing | Claude Code or Windows Terminal could not be found (the status bar says which), or the card is already following a live session. Set the paths in **Tools > Options > Advanced**. |
 | Claude Code asks you to trust a folder in the tab | The folder has no trust record yet. The card says it needs you to trust the folder, and **Focus** brings the tab forward. Answer it there. A folder under one of your base folders (**Tools > Options > Folders**) is never asked about. |
 | A tab says Claude Code exited with a code | The session failed, and the tab is held open for 15 minutes so you can read why. Press Enter to close it sooner. A held tab that is never closed is cleared up the next time Theseus starts. |
 | "did not start: No clone of … was found" | The card's row names a repo with no clone in the clones folder. Clone it there yourself, or correct the row's Repos. See [Worktrees made at the start](project-layout.md#worktrees-made-at-the-start). |
 | "did not start: … is on …, not …" | A worktree already at the card's place is on another branch. Put it on the row's branch, or correct the row. |
 | A question about paused or blocked work | The card is marked. See [the board](board.md#paused-and-blocked). |
+| A banner says cards are held for their inputs | The card waits on a hand-over document you have not accepted. **Start without their inputs** starts it anyway; **Skip them** leaves it. See [Chains and proposals](chains.md#links). |
+
+A start that is refused is also listed under **Did not start** in [Waiting for you](board.md#waiting-for-you), with
+why, and **Start again** once you have put it right.
 
 ## Stopping a session
 
@@ -93,6 +107,8 @@ the typing.
 | What happens | Why, and what to do |
 |---|---|
 | Nothing, and the hook is not registered | Nothing will be delivered. **Tools > Set up Theseus…** shows the exact entry and adds it if you agree; Theseus never writes your Claude Code settings otherwise. **Help > About** says whether the hook is registered. |
+| The card offers **Exit session** | Theseus could not type `/exit` into the session. Press it to try once more with the terminal in front, or close the session yourself. |
+| A banner says stops are waiting to finish | Sessions were asked to stop before this Theseus opened and are still open. **Close them** finishes the stop; **Leave them running** drops it. |
 | Nothing, and the hook is registered | Hooks load when a session starts, so a session older than the hook does not have it. Restart that session. This is the usual answer. |
 | The session is sitting idle | Theseus types into its console to start the turn that carries the request. If it cannot reach that console, it brings the tab to the front so you can press Enter. |
 | The terminal runs as administrator | Windows will not let Theseus type into a more privileged window. Stop that session by hand, or run its terminal normally. |

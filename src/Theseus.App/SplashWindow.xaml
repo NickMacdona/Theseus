@@ -1,0 +1,31 @@
+<Window x:Class="Theseus.App.SplashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Theseus"
+        Style="{x:Null}"
+        Icon="Assets/theseus.ico"
+        Width="420"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="True"
+        BorderThickness="1"
+        BorderBrush="{x:Static SystemColors.ActiveBorderBrush}"
+        Background="{x:Static SystemColors.WindowBrush}">
+    <!-- Drawn on its own thread: nothing here may take a style from the application's theme, whose shared parts
+         belong to the window's thread. -->
+    <StackPanel Margin="24">
+        <StackPanel Orientation="Horizontal">
+            <Image Style="{x:Null}" Source="pack://application:,,,/Theseus;component/Assets/theseus.png" Width="48" Height="48" Margin="0,0,16,0"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   VerticalAlignment="Center" AutomationProperties.Name="Theseus icon" />
+            <TextBlock Style="{x:Null}" Text="Theseus" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center"
+                       Foreground="{x:Static SystemColors.WindowTextBrush}" />
+        </StackPanel>
+        <TextBlock Style="{x:Null}" x:Name="DoingText" Margin="0,20,0,0" FontSize="14" TextWrapping="Wrap"
+                   Foreground="{x:Static SystemColors.WindowTextBrush}" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Style="{x:Null}" x:Name="WaitingText" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{x:Static SystemColors.GrayTextBrush}" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+</Window>

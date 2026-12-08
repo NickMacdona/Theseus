@@ -105,6 +105,10 @@ public partial class MainWindow : Window
     /// <summary>Edit › Find cards: the focus to the search box. Its key, Ctrl+F, is handled in OnWindowPreviewKeyDown.</summary>
     public static readonly RoutedCommand FindCardsCommand = new(nameof(FindCardsCommand), typeof(MainWindow));
 
+    /// <summary>File › Method: the Method window, Ctrl+Shift+M.</summary>
+    public static readonly RoutedCommand MethodCommand = new(nameof(MethodCommand), typeof(MainWindow),
+        [new KeyGesture(Key.M, ModifierKeys.Control | ModifierKeys.Shift)]);
+
     // The panes in reading order: the top bar, the sessions panel, the board or the project, the locks and chains panels,
     // and the drawer over them.
     private FrameworkElement[] Panes => [SearchBar, SessionsPane, BoardSurface, ProjectPane, LocksPane, ChainsPane, DrawerPane];
@@ -114,6 +118,14 @@ public partial class MainWindow : Window
     private void OnPreviousPane(object sender, ExecutedRoutedEventArgs e) => MovePane(forward: false);
 
     private void OnFindCards(object sender, ExecutedRoutedEventArgs e) => FocusSearch();
+
+    private void OnMethod(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (TryFindResource(Composition.MethodModule.OpenKey) is ICommand open)
+        {
+            open.Execute(null);
+        }
+    }
 
     private void MovePane(bool forward)
     {

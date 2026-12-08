@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Theseus.Model.Mcp;
+using Theseus.Model.Primitives;
 
 namespace Theseus.Model.Locks;
 

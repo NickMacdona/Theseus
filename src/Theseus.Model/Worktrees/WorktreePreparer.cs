@@ -1,6 +1,5 @@
 using Theseus.Model.Diagnostics;
 using Theseus.Model.Domain;
-using Theseus.Model.Projects;
 using Theseus.Model.Repos;
 
 namespace Theseus.Model.Worktrees;
@@ -170,7 +169,7 @@ public sealed class WorktreePreparer
     /// </summary>
     private string? Base(string clone, string? primary)
     {
-        if (ProjectBranchRules.HasPrimary(primary))
+        if (RowRepos.MakesWorktrees(primary))
         {
             string name = primary!.Trim();
 

@@ -14,7 +14,7 @@ namespace Theseus.Tests.Windows;
 
 /// <summary>
 /// Two banners as WPF builds them from the app's own markup: the project view's change banner and
-/// the board's filtered line hold their text in selectable boxes, and their Copy takes all of it. Set
+/// the board's filtered line hold their text in selectable boxes; the change banner's text is copied with its pane's. Set
 /// THESEUS_BANNER_SCREENSHOTS to a folder to keep pictures of the change banner, for the record of the change.
 /// </summary>
 [TestFixture]
@@ -36,7 +36,7 @@ public class BannerLayoutTests
     public void TearDown() => _folder.Dispose();
 
     [Test]
-    public void TheChangeBanner_HoldsBothLinesSelectable_AndCopiesThemBoth()
+    public void TheChangeBanner_HoldsBothLinesSelectable_AndHasNoCopyButtonOfItsOwn()
     {
         RoundViewModel round = ProjectViewModel.Build(WriteBym(_folder), BymPieces(_folder),
             ProjectViewFixtures.LinksOn(BymLinks(), BymBoard()), [], _views.Settings, _views.Actions).Rounds[1];
@@ -56,7 +56,7 @@ public class BannerLayoutTests
                 Assert.That(lines.Select(line => line.Text), Is.EqualTo(new[] { round.Banner, round.BannerObjectives }));
                 Assert.That(lines.Select(line => line.IsReadOnly), Has.All.True);
                 Assert.That(Banner.TextOf(banner), Is.EqualTo(round.Banner + Environment.NewLine + round.BannerObjectives));
-                Assert.That(Descendants<Button>(banner).Single().Name, Is.EqualTo("CopyBanner"));
+                Assert.That(Descendants<Button>(banner), Is.Empty);
             });
 
             Keep(banner, "change-banner.png");

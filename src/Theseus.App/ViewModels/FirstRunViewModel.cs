@@ -7,8 +7,7 @@ using Theseus.Model.Setup;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The first-run setup (Nigel, 2026-11-25: "a startup dialog that runs at startup if the values are not set, and it asks a
-/// few questions to get initial setup right"): only the steps still missing, walked with Back, Next, Skip and Finish. It opens
+/// The first-run setup: only the steps still missing, walked with Back, Next, Skip and Finish. It opens
 /// by itself while no projects folder is set and it has not been finished or skipped, from Tools › Set up Theseus…, and from
 /// New project when there is no projects folder. Every choice applies at once, as Options does, so Skip loses nothing chosen.
 /// </summary>

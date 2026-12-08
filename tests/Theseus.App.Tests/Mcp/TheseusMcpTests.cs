@@ -1,8 +1,7 @@
 using System.Text.Json.Nodes;
 using Theseus.Model.Domain;
 using Theseus.Model.Launching;
-using Theseus.Model.Mcp;
-using Theseus.Model.Terminal;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Mcp;
 

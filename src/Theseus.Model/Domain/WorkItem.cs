@@ -2,7 +2,7 @@ namespace Theseus.Model.Domain;
 
 /// <summary>
 /// A Jira issue or pull request a session said its workstream works on, with the title it gave.
-/// Theseus has no Jira or Azure DevOps client of its own (Nigel's rule), so a title is only ever
+/// Theseus has no Jira or Azure DevOps client of its own, so a title is only ever
 /// what a session, which has those tools, reported.
 /// </summary>
 /// <param name="Workstream">The card it belongs to.</param>

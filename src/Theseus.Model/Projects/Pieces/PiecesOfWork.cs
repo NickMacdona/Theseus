@@ -100,7 +100,7 @@ public static class PiecesOfWork
                 // A verifier's row (written since 1.1e PR 6) is not a piece of work: it checks one. Its card may be gone (cleared
                 // up and archived), so its row is known by the shape ProposalRow.ForVerifier writes, too: drawn as a piece, it
                 // showed as "Spec · <objective title> · not started".
-                if (card?.Role == WorkstreamRole.Verifier || (card is null && Theseus.Model.Proposals.ProposalRow.IsVerifierRow(row)))
+                if (card?.Role == WorkstreamRole.Verifier || (card is null && ProposalRow.IsVerifierRow(row)))
                 {
                     continue;
                 }
@@ -275,7 +275,7 @@ public static class PiecesOfWork
             ? latest with { Document = backLink.Output ?? latest.Document }
             : null;
         SessionStageReport? nowAt = draft.IsCurrent && draft.Card is { IsWorking: true } ? said.NowAtOf(draft.CardKey) : null;
-        bool isObjectiveDone = draft.Objective?.IsDone == true;
+        bool isObjectiveDone = draft.Objective is { IsDone: true, IsMarkedDone: true };
         List<StageDraft> stages = draft.Stages;
 
         if (draft.IsListed && draft.RecordsFolder is null && !draft.IsBeforeKit && reported)
@@ -287,10 +287,6 @@ public static class PiecesOfWork
         {
             stages = HandOn(stages, draft.Kind, children);
             stages = BeforeFurthest(stages, draft, parent);
-        }
-        else if (draft.IsListed && confirmed && !isObjectiveDone && stages.Count == 1 && stages[0].State == StageNodeState.ToDo)
-        {
-            stages = [stages[0] with { State = StageNodeState.Answered }];
         }
 
         HandIn? handIn = draft.IsCurrent && draft.Card is { HandIn: { } given } giver && IsOfLatestRun(given, giver) ? given : null;
@@ -320,6 +316,7 @@ public static class PiecesOfWork
             HandedOnTo = [.. children.Select(child => child.Title)],
             HasReportedBack = reported,
             IsReportConfirmed = confirmed,
+            IsAcceptedByEvidence = draft.IsListed && new AcceptanceEvidence(draft.Objective).Names(draft.Name),
             LaterReport = later,
             LaterReportLink = later is null ? null : backLink!.Id,
             NowAt = nowAt,
@@ -432,8 +429,7 @@ public static class PiecesOfWork
                 return stage with { State = StageNodeState.ToDo, Reason = NoEvidenceYet };
             }
 
-            // Not Stuck: nothing is blocked, the spec is only not in this folder (Nigel, 2026-11-22: "saying stuck and not being
-            // stuck are unacceptable"). The stage says so, and its gate is not shown as passed.
+            // Not Stuck: nothing is blocked, the spec is only not in this folder. The stage says so, and its gate is not shown as passed.
             if (stage.Stage == PipelineStage.Spec && draft.Pipeline == PipelineKind.Feature && !draft.IsBeforeKit)
             {
                 return stage with { State = StageNodeState.RecordsElsewhere, Reason = NoSpecHere };

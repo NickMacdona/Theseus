@@ -5,8 +5,8 @@ using Theseus.Model.Projects;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// A phase of project.md as a heading of the view grouped by objectives (1.1d AC 46, 49; Nigel's decision 5,
-/// 2026-11-21): "Phase n: name", its exit gate and how many objectives are done, then its objectives. It folds like a
+/// A phase of project.md as a heading of the view grouped by objectives (1.1d AC 46, 49;
+/// decision 5): "Phase n: name", its exit gate and how many objectives are done, then its objectives. It folds like a
 /// branch, and a done phase starts folded. Its menu has Add objective…, adding at the end of this phase.
 /// </summary>
 public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
@@ -48,8 +48,7 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
     public PhaseGroup Group { get; private set; }
 
     /// <summary>
-    /// The criteria's asks of this phase, held here while it has not started, each with Respond… (git-22 for Nigel,
-    /// 2026-11-24: "the band shows what blocks the current phase").
+    /// The criteria's asks of this phase, held here while it has not started, each with Respond….
     /// </summary>
     public IReadOnlyList<WaitItemViewModel> Held { get; internal set; } = [];
 
@@ -107,6 +106,9 @@ public sealed class PhaseHeadingViewModel : ObservableObject, IFoldable
 
     /// <summary>Its mark: the state project.md writes, whether anything waits for the owner, and who works on it.</summary>
     public Rollup Rollup { get; private set; }
+
+    /// <summary>Its status bar, in the colour of its written state.</summary>
+    public RollupMark BarMark => Rollup.StateMark;
 
     /// <summary>"◆ Waiting for you · Theseus 1.1e" under its heading, or empty when nothing waits and nobody works on it.</summary>
     public string RollupText => string.Join(" · ", new[] { Rollup.IsWaitingForYou ? "◆ Waiting for you" : string.Empty, Rollup.Who }.Where(part => part.Length > 0));

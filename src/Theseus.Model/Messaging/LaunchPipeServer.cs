@@ -3,6 +3,7 @@ using System.IO.Pipes;
 using System.Text;
 using Theseus.Model.Abstractions;
 using Theseus.Model.Diagnostics;
+using Theseus.Model.Launching;
 
 namespace Theseus.Model.Messaging;
 

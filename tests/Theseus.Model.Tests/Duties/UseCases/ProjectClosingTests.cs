@@ -3,6 +3,7 @@ using Theseus.Model.Duties;
 using Theseus.Model.Duties.UseCases;
 using Theseus.Model.Projects;
 using Theseus.Model.Projects.UseCases;
+using Theseus.Model.Settings;
 using Theseus.Tests.Projects;
 using Theseus.Tests.ViewModels;
 using static Theseus.Tests.Projects.ProjectViewFixtures;

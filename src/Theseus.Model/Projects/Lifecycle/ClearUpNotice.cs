@@ -1,4 +1,5 @@
 using System.Globalization;
+using Theseus.Model.Settings;
 
 namespace Theseus.Model.Projects;
 

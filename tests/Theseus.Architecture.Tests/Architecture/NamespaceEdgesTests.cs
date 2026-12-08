@@ -1,13 +1,19 @@
 namespace Theseus.Tests.Architecture;
 
 /// <summary>
-/// Theseus.Model's namespaces refer to each other in one tangle. These tests freeze it while it is taken apart: today's
-/// references are an allow-list in NamespaceEdges.txt; a new one that closes a cycle, or any new one from Domain, fails;
-/// and a reference that has gone must come off the list, so the list only shrinks.
+/// No namespace of Theseus.Model is in a dependency cycle. Today's references are an allow-list in NamespaceEdges.txt; a
+/// new one that closes a cycle, or any new one from Domain, fails; and a reference that has gone must come off the list,
+/// so the list only shrinks.
 /// </summary>
 public sealed class NamespaceEdgesTests
 {
     private readonly SourceTree _source = new();
+
+    [Test]
+    public void NoNamespace_IsInACycle()
+    {
+        Assert.That(Core().InCycles(), Is.Empty, "Namespaces of Theseus.Model that refer to each other in a circle");
+    }
 
     [Test]
     public void ANewReference_NeitherClosesACycle_NorLeavesDomain()

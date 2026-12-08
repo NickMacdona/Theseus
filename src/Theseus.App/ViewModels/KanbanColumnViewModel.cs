@@ -33,7 +33,7 @@ public sealed class KanbanColumnViewModel : ObservableObject
     /// <summary>Its header, with the other pipelines' names for it.</summary>
     public string Header => KanbanColumns.Header(Column);
 
-    /// <summary>Its short name, written upwards when collapsed.</summary>
+    /// <summary>Its short name, on its strip when collapsed.</summary>
     public string Name => KanbanColumns.Name(Column);
 
     /// <summary>How many cards it holds across the rows shown.</summary>
@@ -94,6 +94,19 @@ public sealed class KanbanColumnViewModel : ObservableObject
     /// <summary>What a screen reader says (AC 24).</summary>
     public string AutomationName => $"{Header}, {(_isFiltered && _shown != _count ? CountText : $"{_count} {(_count == 1 ? "card" : "cards")}")}"
         + (_isCollapsed ? ", collapsed" : string.Empty);
+
+    /// <summary>Takes its width and whether it is collapsed from a layout, without remembering it: the layout is already kept.</summary>
+    internal void Take(KanbanLayout layout)
+    {
+        _isCollapsed = layout.Collapsed.Contains(Column);
+        _openWidth = layout.WidthOf(Column);
+        Raise(nameof(OpenWidth));
+        Raise(nameof(Width));
+        Raise(nameof(IsCollapsed));
+        Raise(nameof(IsOpen));
+        Raise(nameof(AutomationName));
+        Raise(nameof(ChevronToolTip));
+    }
 
     /// <summary>Sets its counts after a redraw or the filter.</summary>
     internal void SetCounts(int count, int shown, bool isFiltered)

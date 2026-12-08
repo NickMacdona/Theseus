@@ -4,10 +4,9 @@
              xmlns:converters="clr-namespace:Theseus.App.Converters"
              xmlns:controls="clr-namespace:Theseus.App.Controls">
     <!--
-        The project view's tab strip (project-view-as-tabs AC 1 to 4; Nigel, 2026-11-26: "the user interface paradigm is
-        really that of a tabbed page view"). It sits over the main area, outside any one project, so it can also show 1.5b's
+        The project view's tab strip (project-view-as-tabs AC 1 to 4). It sits over the main area, outside any one project, so it can also show 1.5b's
         All projects tab when no project is open. It holds Back and Forward, then one row of tabs, as the Windows TabView
-        guidance has them, coloured as Windows Terminal colours its tabs (Nigel, 2026-11-28): each tab is its project's
+        guidance has them, coloured as Windows Terminal colours its tabs: each tab is its project's
         colour, the one the board's card and the kanban's row show, solid when open and a 30% tint when closed, on a band of
         its own. The open tab runs into a rule of its colour along the strip's foot, so it joins the page below. When the
         tabs do not fit, the row scrolls with ‹ › and the wheel instead of wrapping. Every StaticResource it uses is defined
@@ -28,9 +27,6 @@
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding ColourHex}" Value="{x:Null}">
                         <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                    </DataTrigger>
-                    <DataTrigger Binding="{Binding IsAllProjects}" Value="True">
-                        <Setter Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -76,9 +72,6 @@
                                             Background="{Binding ColourHex, Converter={StaticResource HexToSwatch}}"
                                             Opacity="{DynamicResource ProjectTabTintOpacity}" />
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,4,12,4">
-                                        <controls:GlyphText x:Name="AllMark" Text="&#xF0E2;" FontFamily="{DynamicResource SymbolThemeFontFamily}"
-                                                            FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"
-                                                            Foreground="{DynamicResource ProjectTabTextBrush}" />
                                         <controls:StackedCardMark x:Name="Mark" Style="{StaticResource ProjectMark}" Margin="0,0,8,0" />
                                         <TextBlock x:Name="TabTitle" Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource ProjectTabTextBrush}" />
@@ -91,11 +84,6 @@
                                 </Grid>
                             </Border>
                             <ControlTemplate.Triggers>
-                                <DataTrigger Binding="{Binding IsAllProjects}" Value="True">
-                                    <Setter TargetName="AllMark" Property="Visibility" Value="Visible" />
-                                    <Setter TargetName="Fill" Property="Background" Value="{DynamicResource ProjectTabNeutralBrush}" />
-                                    <Setter Property="ContextMenu" Value="{x:Null}" />
-                                </DataTrigger>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="Fill" Property="Opacity" Value="{DynamicResource ProjectTabHoverOpacity}" />
                                     <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource ProjectTabHoverStrokeBrush}" />
@@ -108,7 +96,6 @@
                                     <Setter TargetName="Fill" Property="Opacity" Value="{DynamicResource ProjectTabOpenOpacity}" />
                                     <Setter TargetName="TabTitle" Property="Foreground" Value="{DynamicResource ProjectTabOpenTextBrush}" />
                                     <Setter TargetName="TabTitle" Property="FontWeight" Value="SemiBold" />
-                                    <Setter TargetName="AllMark" Property="Foreground" Value="{DynamicResource ProjectTabOpenTextBrush}" />
                                     <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource ProjectTabOpenTextBrush}" />
                                     <Setter TargetName="WaitsDot" Property="Stroke" Value="{DynamicResource ProjectTabOpenTextBrush}" />
                                     <Setter TargetName="WaitsDot" Property="StrokeThickness" Value="1" />
@@ -165,11 +152,6 @@
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Background" Value="{Binding OpenProjectTab.ColourHex, Converter={StaticResource HexToSwatch}}" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding OpenProjectTab.IsAllProjects}" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource ProjectTabNeutralBrush}" />
-                            </DataTrigger>
-                        </Style.Triggers>
                     </Style>
                 </Border.Style>
             </Border>

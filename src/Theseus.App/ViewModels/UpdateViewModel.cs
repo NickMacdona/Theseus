@@ -6,8 +6,7 @@ using Theseus.Model.Updates;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// Offers a newer published build (Nigel, 2026-10-28: "checks its version and offers the user a
-/// chance to upgrade"). It only ever offers: nothing downloads or installs until Update is pressed,
+/// Offers a newer published build. It only ever offers: nothing downloads or installs until Update is pressed,
 /// and Skip this version puts that version aside until a newer one appears. The download shows how far it has got and
 /// can be cancelled (baseline W52; finding C19), and a stopped update shows as an error, not as the offer (W46, C17).
 /// </summary>
@@ -18,6 +17,7 @@ public sealed class UpdateViewModel : ObservableObject
     private readonly string _downloadDirectory;
     private readonly Action<string> _install;
     private readonly IInstallerSignature _signature;
+    private readonly Func<Task> _prepare;
     private AvailableRelease? _offer;
     private string? _putAside;
     private string _status = string.Empty;
@@ -35,9 +35,11 @@ public sealed class UpdateViewModel : ObservableObject
     /// Checks the installer's signature before it runs. None by default until releases are signed; then
     /// <c>new AuthenticodeSignature(AuthenticodeSignature.TheseusPublisher)</c>.
     /// </param>
+    /// <param name="prepare">What is done before the installer runs, off the window's thread, such as keeping a copy of the data.</param>
     public UpdateViewModel(IReleaseFeed feed, string currentVersion, string downloadDirectory, Action<string> install,
-        IInstallerSignature? signature = null)
+        IInstallerSignature? signature = null, Func<Task>? prepare = null)
     {
+        _prepare = prepare ?? (() => Task.CompletedTask);
         _signature = signature ?? new NoSignatureCheck();
         _feed = feed;
         _currentVersion = currentVersion;
@@ -280,6 +282,8 @@ public sealed class UpdateViewModel : ObservableObject
             string path = await UpdateDownloader.FetchAsync(_feed, release, _downloadDirectory, _signature, download.Token, new Reporter(this));
 
             EndDownload();
+            Status = "Preparing the update: keeping a copy of your data first…";
+            await _prepare();
             Status = "Installing: Windows will ask for permission, then Theseus restarts.";
             _install(path);
         }

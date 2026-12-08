@@ -9,6 +9,7 @@ The method ships as a **Claude Code plugin**, `agentic-factory`, which works in 
 and Linux. It gives every session:
 
 - **the method's standing rules**, and its "decide, record, or park" ladder for choices a session meets on its own;
+- **the method's coding rules** (`method/coding-rules.md`), which every change keeps and every review checks;
 - **a skill per stage**: `research`, `spec`, `plan`, `implement`, `verify` and `review`;
 - **commands**: `new-project`, `new-workstream`, `handoff`, `report`, `verifier` and `check`;
 - **two guards** on every tool call. The **trunk guard** refuses pushes to `main`, `master` or `trunk`, and merging,
@@ -16,7 +17,8 @@ and Linux. It gives every session:
   keeps a builder out of the holdout scenarios that judge its work.
 
 On Windows, **Theseus** adds a board on top: cards, the project view, locks, verifier cards started for you, and
-gates you approve with a click. It is optional. Everything below works without it.
+gates you approve with a click. It is optional. Sections 1 to 4 work without it, on any system. Section 5 says what
+Theseus adds, and how to run the method without it on macOS, Linux, or Windows.
 
 ## 1. Prerequisites
 
@@ -80,13 +82,14 @@ project's file as well: `/agentic-factory:check <home folder>`.
 6. **Merge.** The workstream merges into the project's primary branch once its suite passes. One pull request takes
    the primary branch into main, and you complete it.
 
-## 5. Two paths
+## 5. Two ways to run it
 
 ### Windows: Theseus and the plugin
 
 1. Install Theseus with `Theseus.msi` from the newest release at https://github.com/nigelbasel/Theseus/releases.
 2. **Let the setup run.** The first time Theseus opens with no projects folder, **Set up Theseus** opens by itself and
-   shows only what is still missing, one step at a time, with **Back**, **Next**, **Skip setup** and **Finish**:
+   shows only what is still missing, one step at a time, with **Back**, **Next** (**Finish** on the last step) and
+   **Skip setup**:
    - **Folders.** A **projects folder** (needed for projects; outside any code repo: each project's `project.md` and
      records go there), and optionally a **worktrees folder** and a **clones folder**. With the last two set, Theseus
      makes each workstream's branch and worktree for you. Section 6 suggests a layout, and
@@ -95,7 +98,11 @@ project's file as well: `/agentic-factory:check <home folder>`.
      entry…** shows the change to `%USERPROFILE%\.claude\settings.json` again and makes it only if you agree, keeping the
      old file beside it as `settings.json.previous`.
    - **The guards**: the holdout, trunk and tests-lock guards, each with the same **Install** and hook entry as
-     **Tools > Options > Guards**. Until every guard is set up, the board names the ones missing or out of date.
+     **Tools > Options > Guards**. Until every guard is set up, Theseus names the ones missing or out of date in its
+     status bar.
+   - **Folder trust**: the base folders Theseus keeps trusted in Claude Code, so a session is not asked to trust each
+     new worktree. **Use the defaults** takes the folder that holds your projects folder and your worktrees folder.
+     [Starting and stopping](starting-and-stopping.md#folder-trust) explains it.
    - **The tools**: Claude Code 2.1.295 or later, Node, git and the `agentic-factory` plugin. It reports what it finds
      and installs nothing.
 
@@ -128,21 +135,27 @@ project's file as well: `/agentic-factory:check <home folder>`.
 4. Make projects with **File > New project…**. The board then does what the commands above do by hand: cards for
    workstreams, the spec gate on the project view, and a verifier card when a holdout scenario names a build.
 
-### macOS: the plugin only
+### macOS, Linux, or without Theseus: the plugin only
 
-Theseus is a Windows app, so on a Mac there is no board. Install the plugin as in section 2, and run the method
-by discipline:
+Theseus is a Windows app. On macOS or Linux, or on Windows without Theseus, there is no board: install the plugin as
+in section 2, work through section 4, and run the gates yourself. Everything the plugin gives (the standing rules, the
+coding rules, the stage skills, the commands and both guards) works the same on every system.
 
-| With the board | On a Mac |
+These parts are **Theseus only**. The right-hand column says what to do instead.
+
+| With Theseus | With the plugin only |
 |---|---|
-| The spec gate is a click on the board | The session stops at its spec. You accept it explicitly ("accept spec.md"), and you or the session record your words as a dated row in the project file's Decisions table before it plans. Nothing stops a session writing that row itself, so this gate rests on discipline |
-| A verifier card starts when a scenario names a build | You start the verifier yourself, in a new terminal, with the command `/agentic-factory:verifier` gives |
-| `ask_owner` shows a question in Waits for you | A parked question is written to `work/<slug>/questions.md`, with a `Waiting: owner:` line under its criterion |
-| `report_back` files a report for you to confirm | The report is `work/<slug>/REPORT.md`; you read it |
+| The spec gate: you read the spec in the spec window and press **Accept spec…** | The session stops at its spec. You accept it explicitly ("accept spec.md"), and you or the session record your words as a dated row in the project file's Decisions table before it plans. Nothing stops a session writing that row itself, so this gate rests on discipline |
+| A verifier card starts by itself when a holdout scenario names a build | You start the verifier yourself, in a new terminal, with the command `/agentic-factory:verifier` gives |
+| A session's question shows in **Waiting for you**, with a button for each answer | A parked question is written to `work/<slug>/questions.md`, with a `Waiting: owner:` line under its criterion |
+| A finished report waits for you to read it to the end and press **Accept** | The report is `work/<slug>/REPORT.md`; you read it and record your acceptance |
+| The board, the project view and the overview report | `project.md` and the records under `work/` are the whole record: read them |
+| Starting, stopping and handing over with a click; a session asked to hand over before it stops | `/agentic-factory:handoff` writes the handover; you start the next session with the command it gives |
 | Locks, duties and the overnight queue | Not available: run one container-backed suite at a time yourself |
+| Recorded time, the morning standup and the day report | Not available |
 
-The guards work the same on macOS. Keep each project's holdout scenarios in a private repository cloned beside the
-code as `<repo>-holdout`: the holdout guard protects any folder named that way, wherever it is.
+Keep each project's holdout scenarios in a private repository cloned beside the code as `<repo>-holdout`: the holdout
+guard protects any folder named that way, wherever it is.
 
 ## 6. Suggested directory conventions
 

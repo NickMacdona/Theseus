@@ -8,7 +8,7 @@ public sealed class UnownedContainerViewModel : ObservableObject
     private string _startedDuring = string.Empty;
     private bool _isConfirmingRemove;
 
-    /// <summary>Creates the entry, with Nigel's way of removing it.</summary>
+    /// <summary>Creates the entry, with the owner's way of removing it.</summary>
     public UnownedContainerViewModel(string id, string name, string image, Action<UnownedContainerViewModel> remove)
     {
         Id = id;

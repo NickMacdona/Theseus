@@ -5,11 +5,11 @@ using Theseus.Model.Links;
 namespace Theseus.Model.Proposals;
 
 /// <summary>
-/// What a proposed workstream must pass before it reaches the board, and what Nigel is warned about
+/// What a proposed workstream must pass before it reaches the board, and what the owner is warned about
 /// when it does. A refusal is for what would let a session reach past its own card: a brief that is a
 /// handoff, a Jira key it does not hold, a chain more than two deep. Everything that is only worth a
 /// look - a title like an existing card's, a brief that mentions a branch or a push - is a warning,
-/// because Nigel decides.
+/// because the owner decides.
 /// </summary>
 public static partial class ProposalCheck
 {
@@ -44,7 +44,7 @@ public static partial class ProposalCheck
             return ProposalCheckResult.Refused("done_criteria is required: what the new workstream must produce to be finished.");
         }
 
-        if (request.Slug is { } slug && !Projects.ProjectMembership.IsSlug(slug))
+        if (request.Slug is { } slug && !ProjectMembership.IsSlug(slug))
         {
             return ProposalCheckResult.Refused(
                 $"slug '{slug}' is not a workstream slug: lower-case letters, digits and hyphens, as in the project file's table.");

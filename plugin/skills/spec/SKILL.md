@@ -13,7 +13,10 @@ description: The spec stage of the feature pipeline, and the rule stage of the b
 
 - what the change must do, from the user's side, as acceptance criteria a test or a scenario can decide;
 - what is out of scope;
-- which holdout scenarios apply, **by name only**. Never read or write the holdout folder: it is the independent check.
+- which holdout scenarios apply, **by name only**. Never read or write the holdout folder: it is the independent check;
+- the diagrams the method's rule "Draw what prose explains poorly" asks for: the main flow, the design's parts and
+  the key interaction, each introduced by a sentence saying what it shows. Check they draw with
+  `node "${CLAUDE_PLUGIN_ROOT}/plugin/scripts/diagrams.js" <file>` and fix any it names.
 
 ## A bug's rule
 

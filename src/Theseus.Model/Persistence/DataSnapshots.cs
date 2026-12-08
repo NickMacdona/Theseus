@@ -5,8 +5,8 @@ using Theseus.Model.Diagnostics;
 namespace Theseus.Model.Persistence;
 
 /// <summary>
-/// Zipped copies of the data folder, taken at start-up before anything is written and before every update, the newest
-/// fourteen kept, so any bad write can be undone from Options. A restore is applied at the next
+/// Zipped copies of the data folder's state files, taken at every start-up once the board is up and before every update,
+/// the newest fourteen kept, so any bad write can be undone from Options. A restore is applied at the next
 /// start-up, before any store opens: a running Theseus would save over the files it restored.
 /// </summary>
 public sealed class DataSnapshots
@@ -14,12 +14,15 @@ public sealed class DataSnapshots
     /// <summary>How many snapshots are kept.</summary>
     public const int Kept = 14;
 
+    /// <summary>How long a snapshot may take before it is stopped: state files alone take well under a second.</summary>
+    public static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(15);
+
     private const string Prefix = "theseus-";
     private const string StampFormat = "yyyyMMdd-HHmmss";
     private const string PendingName = "restore-pending.txt";
 
-    // Installers, launcher copies, run output and logs are not state, and are most of the folder's size.
-    private static readonly string[] Skipped = ["snapshots", "logs", "updates", "launcher", "runs"];
+    // Installers, launcher copies, run output, logs and scratch worktrees are not state, and are most of the folder's size.
+    private static readonly string[] Skipped = ["snapshots", "logs", "updates", "launcher", "runs", "scratch"];
 
     private readonly string _dataDirectory;
     private readonly Func<DateTime> _now;
@@ -36,8 +39,22 @@ public sealed class DataSnapshots
 
     private string PendingPath => Path.Combine(_dataDirectory, PendingName);
 
-    /// <summary>Zips the data folder and drops the oldest beyond <see cref="Kept"/>; the zip, or null when it could not.</summary>
-    public string? Take(string why) => Take(why, keep: null);
+    /// <summary>Whether a restore was asked for, to be applied at this start.</summary>
+    public bool HasPendingRestore => File.Exists(PendingPath);
+
+    /// <summary>
+    /// Zips the data folder and drops the oldest beyond <see cref="Kept"/>; the zip, or null when it could not or was
+    /// stopped by <paramref name="cancellation"/>, which leaves no zip behind.
+    /// </summary>
+    public string? Take(string why, CancellationToken cancellation = default) => Take(why, keep: null, cancellation);
+
+    /// <summary>Takes a snapshot, stopped if it runs past <see cref="TimeLimit"/>; the zip, or null.</summary>
+    public string? TakeInTime(string why)
+    {
+        using CancellationTokenSource limit = new CancellationTokenSource(TimeLimit);
+
+        return Take(why, limit.Token);
+    }
 
     /// <summary>Every snapshot kept, newest first.</summary>
     public IReadOnlyList<DataSnapshot> List()
@@ -93,7 +110,7 @@ public sealed class DataSnapshots
             return $"The snapshot to restore, {zip}, is no longer there, so nothing was restored.";
         }
 
-        if (Take("restore", keep: zip) is null)
+        if (Take("restore", keep: zip, CancellationToken.None) is null)
         {
             return $"The snapshot {Path.GetFileName(zip)} was not restored: the folder as it is could not be kept first.";
         }
@@ -132,7 +149,7 @@ public sealed class DataSnapshots
         }
     }
 
-    private string? Take(string why, string? keep)
+    private string? Take(string why, string? keep, CancellationToken cancellation)
     {
         string? partial = null;
 
@@ -153,7 +170,9 @@ public sealed class DataSnapshots
             {
                 foreach (string file in StateFiles())
                 {
-                    ZipArchiveEntry entry = archive.CreateEntry(Path.GetRelativePath(_dataDirectory, file).Replace('\\', '/'));
+                    cancellation.ThrowIfCancellationRequested();
+                    ZipArchiveEntry entry = archive.CreateEntry(Path.GetRelativePath(_dataDirectory, file).Replace('\\', '/'),
+                        CompressionLevel.Fastest);
                     using FileStream source = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                     using Stream target = entry.Open();
                     source.CopyTo(target);
@@ -167,16 +186,27 @@ public sealed class DataSnapshots
 
             return zip;
         }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            TheseusLog.Warning("The snapshot of the data folder before {Why} ran past its time limit and was stopped", why);
+            DropPartial(partial);
+
+            return null;
+        }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             TheseusLog.Error(exception, "Could not take a snapshot of the data folder before {Why}", why);
-
-            if (partial is not null)
-            {
-                TryDelete(partial);
-            }
+            DropPartial(partial);
 
             return null;
+        }
+    }
+
+    private static void DropPartial(string? partial)
+    {
+        if (partial is not null)
+        {
+            TryDelete(partial);
         }
     }
 
@@ -199,12 +229,36 @@ public sealed class DataSnapshots
         }
     }
 
-    private IEnumerable<string> StateFiles() =>
-        [.. Directory.EnumerateFiles(_dataDirectory, "*", SearchOption.AllDirectories)
-            .Where(file => !Skipped.Contains(Path.GetRelativePath(_dataDirectory, file).Split(Path.DirectorySeparatorChar)[0],
-                StringComparer.OrdinalIgnoreCase))
-            .Where(file => !file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)
-                           && !string.Equals(Path.GetFileName(file), PendingName, StringComparison.OrdinalIgnoreCase))];
+    private IReadOnlyList<string> StateFiles() => [.. FilesUnder(_dataDirectory, isTop: true)];
+
+    private static IEnumerable<string> FilesUnder(string folder, bool isTop)
+    {
+        foreach (string file in Directory.EnumerateFiles(folder))
+        {
+            if (!file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(Path.GetFileName(file), PendingName, StringComparison.OrdinalIgnoreCase))
+            {
+                yield return file;
+            }
+        }
+
+        foreach (string subfolder in Directory.EnumerateDirectories(folder))
+        {
+            if ((isTop && Skipped.Contains(Path.GetFileName(subfolder), StringComparer.OrdinalIgnoreCase)) || IsElsewhere(subfolder))
+            {
+                continue;
+            }
+
+            foreach (string file in FilesUnder(subfolder, isTop: false))
+            {
+                yield return file;
+            }
+        }
+    }
+
+    // A git repository or worktree is a copy of someone's code, and a link leads out of the folder: neither is state.
+    private static bool IsElsewhere(string folder) =>
+        Path.Exists(Path.Combine(folder, ".git")) || new DirectoryInfo(folder).Attributes.HasFlag(FileAttributes.ReparsePoint);
 
     private void Prune(string? keep)
     {

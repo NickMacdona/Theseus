@@ -27,6 +27,7 @@ public class PerformanceBudgetTests
     [
         "board refresh", "card change", "project catalog", "project views", "runs read", "ledger read",
         $"settings read x{PerformanceMeasures.SettingsReadsPerPass}", "handoff search", "mcp tool", $"lock check x{PerformanceMeasures.LockChecksPerRun}", "projects step",
+        "start-up snapshot", "report with three diagrams", "overview of a Theseus-sized project", "method screen open",
     ];
 
     [OneTimeSetUp]

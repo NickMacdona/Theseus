@@ -11,6 +11,9 @@ namespace Theseus.App.ViewModels;
 /// <param name="Checks">Each step's review and tests, one line each, shown above an objective's finished report.</param>
 public sealed record ReportToRead(string LinkId, string CardTitle, string Document, string? Gate, IReadOnlyList<string> Checks)
 {
+    /// <summary>Whether accepting it ticks the criteria its <c>Delivers:</c> line names: an objective's finished report.</summary>
+    public bool TicksCriteria { get; init; }
+
     /// <summary>Whether Accept and Send back are offered.</summary>
     public bool IsDecidedHere => Gate is null;
 }

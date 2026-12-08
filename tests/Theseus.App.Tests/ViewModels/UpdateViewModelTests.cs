@@ -91,7 +91,7 @@ public class UpdateViewModelTests
     [Test]
     public void AnInstallerThatCannotBeStarted_IsSaid_NotThrown_SoTheseusKeepsRunning()
     {
-        string? why = UpdateInstaller.Start(@"C:\updates\Theseus.msi", @"C:\Program Files\Theseus\Theseus.exe", 4242,
+        string? why = UpdateInstaller.Start(@"C:\updates\Theseus.msi", @"C:\Program Files\Theseus\Theseus.exe", 4242, @"C:\logs",
             _ => throw new System.ComponentModel.Win32Exception("The request is not supported."));
 
         Assert.That(why, Is.EqualTo("The update's installer could not be started: The request is not supported."));
@@ -111,12 +111,69 @@ public class UpdateViewModelTests
     [Test]
     public void Script_QuotesPathsSoNothingInThemIsExpanded()
     {
-        string script = UpdateInstaller.Script(@"C:\Users\o'brien\$updates\Theseus.msi", @"C:\Program Files\Theseus\Theseus.exe", 4242);
+        string script = UpdateInstaller.Script(@"C:\Users\o'brien\$updates\Theseus.msi", @"C:\Program Files\Theseus\Theseus.exe", 4242,
+            @"C:\logs");
 
-        Assert.That(script, Does.Contain(@"'C:\Users\o''brien\$updates\Theseus.msi'"));
+        Assert.That(script, Does.Contain(@"C:\Users\o''brien\$updates\Theseus.msi"));
         Assert.That(script, Does.Contain(@"Start-Process -FilePath 'C:\Program Files\Theseus\Theseus.exe'"));
         Assert.That(script, Does.Contain("Wait-Process -Id 4242"));
         Assert.That(script, Does.Contain("-Verb RunAs -Wait"));
+    }
+
+    [Test]
+    public void Script_KeepsAnInstallLogInTheLogsFolder_AndWritesTheCommandAndHowItEnded()
+    {
+        string script = UpdateInstaller.Script(@"C:\data\updates\Theseus-2026.12.05.100.msi", @"C:\Program Files\Theseus\Theseus.exe", 4242,
+            @"C:\data\logs");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(script, Does.Contain(@"/l*v ""C:\data\logs\install-Theseus-2026.12.05.100.log"""));
+            Assert.That(script, Does.Contain("$ending = [string]$installer.ExitCode"));
+            Assert.That(script, Does.Contain(@"Set-Content -LiteralPath 'C:\data\logs\install-result.txt'"));
+        });
+    }
+
+    [Test]
+    public async Task AnUpdate_IsPreparedOffTheWindowBeforeItsInstallerRuns_AndSaysSo()
+    {
+        byte[] installer = Encoding.ASCII.GetBytes("an installer no one has signed");
+        List<string> said = [];
+        TaskCompletionSource installed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        string folder = Path.Combine(Path.GetTempPath(), $"theseus-update-{Guid.NewGuid():N}");
+        UpdateViewModel? updates = null;
+        updates = new UpdateViewModel(new InstallerFeed(Release("2026.10.29.100"), installer, Hash(installer)), Running, folder,
+            _ =>
+            {
+                said.Add(updates!.Status);
+                installed.SetResult();
+            },
+            prepare: () =>
+            {
+                said.Add(updates!.Status);
+
+                return Task.CompletedTask;
+            });
+
+        try
+        {
+            await updates.CheckAsync();
+            updates.UpdateCommand.Execute(null);
+            await installed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.That(said, Is.EqualTo(new[]
+            {
+                "Preparing the update: keeping a copy of your data first…",
+                "Installing: Windows will ask for permission, then Theseus restarts.",
+            }));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
     }
 
     [Test]

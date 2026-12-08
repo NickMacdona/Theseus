@@ -3,6 +3,7 @@ using Theseus.Model.Mcp;
 using Theseus.Model.Projects;
 using Theseus.Tests.Projects;
 using Theseus.Infrastructure.Persistence.Projects;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Mcp;
 
@@ -213,7 +214,7 @@ public class ProjectToolsTests
         Assert.That(outcome.IsError, Is.False, outcome.Text);
         Assert.That(file.RoundsTable.Select(round => (round.Number, round.Name, round.By)), Is.EqualTo(new[]
         {
-            (1, "Round 1", "Nigel"), (2, "GUI parity", "Nigel"),
+            (1, "Round 1", "Owner"), (2, "GUI parity", "Owner"),
         }));
         Assert.That(file.RoundsTable[1].Began, Is.EqualTo(new DateOnly(2026, 11, 22)));
         Assert.That(file.Objectives.Select(objective => objective.Round), Is.EqualTo(new[] { 1, 2 }));

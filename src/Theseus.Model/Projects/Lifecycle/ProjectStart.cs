@@ -1,8 +1,7 @@
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// What a project's Start starts (1.1e AC 9; Nigel, 2026-11-21: "the decision about what should be running for a
-/// particular project is owned by the project itself"), with no list to tick: a stopped project's run state, the cards
+/// What a project's Start starts (1.1e AC 9), with no list to tick: a stopped project's run state, the cards
 /// that had a session when it was stopped; a project never stopped, its first card, the card of the first piece of work
 /// not done, else of the file's first row. A card that cannot start now (gone, archived, already running) is skipped and
 /// named. A paused or blocked card is started as a card's own Start starts it, which asks first (rubric R13).
@@ -53,8 +52,8 @@ public sealed class ProjectStart
     /// <param name="runState">Its run state when it was stopped, or null when it is not stopped.</param>
     /// <param name="stoppedByOwner">The cards the owner stopped by hand, which a project never stopped does not start.</param>
     /// <param name="lead">
-    /// The project's lead card: with no run state it is what Start starts, and it decides what else runs (Nigel,
-    /// 2026-11-22, replacing 1.1e's first unfinished piece's card). Null starts the first unfinished piece's card.
+    /// The project's lead card: with no run state it is what Start starts, and it decides what else runs.
+    /// Null starts the first unfinished piece's card.
     /// </param>
     public static ProjectStart For(string title, IReadOnlyList<PieceOfWork> pieces, IReadOnlyList<string>? runState = null,
         IReadOnlyCollection<string>? stoppedByOwner = null, string? lead = null)

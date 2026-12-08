@@ -1,4 +1,5 @@
 using Theseus.Model.Links;
+using Theseus.Model.Settings;
 
 namespace Theseus.Model.Projects;
 

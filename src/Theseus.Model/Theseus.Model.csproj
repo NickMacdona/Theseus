@@ -32,6 +32,8 @@
     <EmbeddedResource Include="..\..\method\starter\project.md" LogicalName="Theseus.Model.Starter.project.md" />
     <!-- The kit's description of project.md, which an updater is given (1.1e AC 19). -->
     <EmbeddedResource Include="..\..\method\project.md" LogicalName="Theseus.Model.Method.project.md" />
+    <!-- The method's coding rules, which every Review card is given whatever repo it reviews. -->
+    <EmbeddedResource Include="..\..\method\coding-rules.md" LogicalName="Theseus.Model.Method.coding-rules.md" />
     <!-- The holdout guard Options installs, so the installed guard is the one this build's board agrees with. -->
     <EmbeddedResource Include="..\..\tools\holdout\holdout-guard.js" LogicalName="Theseus.Model.Holdout.holdout-guard.js" />
     <!-- The trunk and tests-lock guards and the lock script, installed from Options the same way, so a new machine gets every guard. -->

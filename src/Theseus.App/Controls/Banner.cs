@@ -7,8 +7,7 @@ using Theseus.App.Services;
 namespace Theseus.App.Controls;
 
 /// <summary>
-/// A banner's text can be copied whole (Nigel, 2026-11-27: "the banners should be selectable and copie able so that text
-/// can be pasted elsewhere"). Mark the banner with <c>controls:Banner.IsBanner="True"</c>, draw its text with the
+/// A banner's text can be copied whole. Mark the banner with <c>controls:Banner.IsBanner="True"</c>, draw its text with the
 /// <c>SelectableText</c> style, and give it a button in the <c>BannerCopyButton</c> style: pressing it puts every line
 /// the banner shows on the clipboard, as plain text, one line each.
 /// </summary>

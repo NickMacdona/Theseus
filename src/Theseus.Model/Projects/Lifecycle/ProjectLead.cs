@@ -1,9 +1,7 @@
 namespace Theseus.Model.Projects;
 
 /// <summary>
-/// A project's lead card: its main card on the board, whose session coordinates the project (Nigel, 2026-11-22: "the
-/// notion of a lead card for a project ... the main project card on the board, which has a session associated with
-/// it"). Chosen in Project properties and kept by project folder name; by default the card of the file's first row.
+/// A project's lead card: its main card on the board, whose session coordinates the project. Chosen in Project properties and kept by project folder name; by default the card of the file's first row.
 /// </summary>
 public static class ProjectLead
 {

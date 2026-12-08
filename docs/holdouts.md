@@ -1,5 +1,7 @@
 # Verifying with holdouts
 
+[Help home](index.md)
+
 Holdout scenarios are checks your changes are judged by that the sessions doing the work never see. They live in a
 private repository of your own. A **verifier card** runs them for you and reports back only a verdict, so the session
 that made the change learns whether it passed, not what the check was.
@@ -8,29 +10,39 @@ that made the change learns whether it passed, not what the check was.
 
 Nothing needs setting. Each project's holdout folder is found by convention, in this order:
 
-1. a folder you chose for the project in **Tools > Options** (or the folder for every project, if you set that);
-2. a folder named after the project's home code repo with `-holdout`, beside its clone: the clone of `Theseus` at
+1. a folder you chose for the project in its **Project properties**, on the **Holdouts** tab;
+2. the holdout repository the project's `project.md` records, as a row of its Repos table whose role says holdout,
+   cloned beside the project's home code repo;
+3. a folder named after the home code repo with `-holdout`, beside its clone: the clone of `Theseus` at
    `...\Theseus` gives `...\Theseus-holdout`. The home repo is the first code repo in the project's Repos table (not a
-   `local/` notes folder or a wildcard), else the repository its cards work in; a worktree leads to its primary clone;
-3. otherwise Theseus's own, `%LOCALAPPDATA%\Theseus\holdouts\<project folder name>\`, made the first time it is used as a
-   local git repository, so the scenarios keep a history with no remote. Cards in no project use `holdouts\ad-hoc`.
+   `local/` notes folder or a wildcard). Its clone is found among the folders the project's cards work in, then in the
+   worktrees folder, then in the paths the project's records name; a worktree leads to its primary clone;
+4. otherwise Theseus's own, `%LOCALAPPDATA%\Theseus\holdouts\<project folder name>\`, made the first time it is used as a
+   local git repository, so the scenarios keep a history with no remote. Cards in no project always use
+   `holdouts\ad-hoc`.
 
-**Tools > Options** lists each project's folder and how it was found ("chosen by you", "found beside the repo",
-"Theseus's own"), with **Change…** and **Reset**, and **Keep these in a private repository…** on Theseus's own, to add a
-remote of yours. Change one only if you understand what the guard then protects; a whole drive or a relative path is
-refused. Theseus writes the folders to `%LOCALAPPDATA%\Theseus\holdout-folders.json`, which the guard reads; a folder
-once listed stays listed, so a change of convention never leaves its scenarios unguarded. The guard also treats any
-folder named `<something>-holdout` as a holdout, however a session names it.
+A folder you chose, or a recorded repository whose clone is not there, is never replaced by Theseus's own. Until it is
+there, **Independent check…** is disabled and says what is missing.
+
+The **Holdouts** tab of **Project properties** shows the project's folder and how it was found, with **Change…** and
+**Reset**. On Theseus's own folder, **Use a private repository…** adds a remote of yours when you press OK. Change the
+folder only if you understand what the guard then protects; a whole drive or a relative path is refused.
+**Tools > Options**, on the **Guards** tab, lists every project's folder and how it was found, with a button that opens
+that project's **Project properties**.
+
+Theseus writes the folders to `%LOCALAPPDATA%\Theseus\holdout-folders.json`, which the guard reads. A folder once listed
+stays listed, so a change of convention never leaves its scenarios unguarded. The guard also treats any folder named
+`<something>-holdout` as a holdout, however a session names it.
 
 To keep a project's scenarios in a private repository of your own, clone it beside the project's home repo as
-`<repo>-holdout`, or choose it with **Change…**, and set **Holdout remote address** to where it lives, such as
-`host/owner/repo` or the URL you clone it by (one address for all projects); the guard refuses its https, SSH and
-`owner/repo` forms alike.
+`<repo>-holdout`, record it in the Repos table of `project.md`, or choose it with **Change…**. Then set **Holdout remote
+address** in **Tools > Options > Advanced** to where it lives, such as `host/owner/repo` or the URL you clone it by (one
+address for all projects). The guard refuses its https, SSH and `owner/repo` forms alike.
 
 ## Installing the guard
 
-**Tools > Options, Guards** shows the installed guard, beside the trunk and tests-lock guards, which install the same way: *Not installed*, *Up to date*, or when an older one was
-installed. **Install the holdout guard** copies this Theseus's guard to where your Claude Code hook runs it (by default
+**Tools > Options, Guards** shows the holdout guard beside the trunk and tests-lock guards, which install the same way:
+*Not installed*, *Up to date*, or when an older one was installed. **Install** copies this Theseus's guard to where your Claude Code hook runs it (by default
 `bin\holdout-guard.js` in your Claude Code folder), keeps the copy it replaces as `holdout-guard.js.previous`, then
 checks it on a folder made for the check: a session with no role must be refused a read of the holdout, and a verifier
 allowed it. **Undo** puts the previous copy back. If Claude Code's settings do not run the guard at all, Options says so;
@@ -45,8 +57,7 @@ With the guard installed, a session with no role is refused reading, searching o
 can read the scenarios and write only its report and its handoff, in the holdout's `results` folder. No session runs a
 shell command inside a holdout folder, and none writes Theseus's own settings, board or `holdout-folders.json`, the
 installed guard or its previous copy, or Claude Code's `settings.json`, with the file tools; the rest of the Claude Code
-folder stays writable. A session started with `THESEUS_HOLDOUT_AUTHOR=1`, as a scenario-writing card's are, can change
-the scenarios. With no folder chosen, the guard covers the whole default holdouts folder in the same way.
+folder stays writable. A session started with `THESEUS_HOLDOUT_AUTHOR=1` can change the scenarios. With no folder chosen, the guard covers the whole default holdouts folder in the same way.
 
 The guard is a tripwire against accidents, not a wall. It reads the paths, commands and addresses a tool is given, and
 the session's working directory, and reads each word of a shell command as a path from where it runs, so `../holdout`
@@ -56,18 +67,15 @@ a quote inside a name) can still do what the file tools are refused.
 
 ## Writing the scenarios
 
-While a project has no scenarios yet, **Independent check…** is shown disabled, saying "No holdout scenarios for this
-project yet", and **Write scenarios…** beside it creates a card, **Write holdout scenarios for <project>**, that works in
-the project's holdout folder and is the one kind of session allowed to write there. It writes scenarios, never code.
-Theseus starts it at once, and each time it starts it is aimed at the project's holdout folder of that day, so a folder
-changed since it was made is followed. If the folder you chose is missing, **Set the holdout folder…** opens Options at
-that setting.
+While a project has no scenarios yet, **Independent check…** is disabled and says "No holdout scenarios for this
+project yet". Write them in the project's holdout folder yourself, or in a session you start with
+`THESEUS_HOLDOUT_AUTHOR=1` set: that is the one kind of session the guard lets write there. It writes scenarios, never
+code.
 
 Each scenario names the work it checks in a line of its own, such as `Checks: verifier-runs, close-step`, giving each
 piece of work by its slug (or a card in no project by its key). Theseus reads those lines, and makes a verifier only for
-a build some scenario names: otherwise **Independent check…** says "No holdout scenario names <slug>", and offers
-**Write scenarios…**, whose writer is given the project's slugs and adds the line to scenarios already there. So one
-folder's scenarios never judge work they were not written for.
+a build some scenario names: otherwise **Independent check…** says "No holdout scenario names <slug>". So one folder's
+scenarios never judge work they were not written for.
 
 ## Verifying a change
 
@@ -81,9 +89,11 @@ ready (it moves to Verify or Review, or reports back), Theseus makes two cards b
   or records a plan. Each finding has its kind.
 - The **Tests** card runs the full suite, then the hidden scenarios whose Checks line names the step. It reads the
   scenarios as a verifier does, writes its details to the holdout's `results` folder, and reports only each scenario's
-  name, pass or fail, and one line. It also has a throwaway worktree of the step's code, at a detached commit in
-  Theseus's own scratch folder, where it may break the change in a copy to show the tests catch it, or add a scratch
-  test. That worktree is the only new place it may write; it is removed when the pass is in.
+  name, pass or fail, and one line. It also has a throwaway worktree of the step's own git worktree, at a detached
+  commit in Theseus's own scratch folder, `Theseus-scratch` beside its data folder, where it may break the change in a
+  copy to show the tests catch it, or add a scratch test. That worktree is the only new place it may write; it is
+  removed when the pass is in or cannot go on, and any left from a step with no pass under way is removed once the
+  board is open.
 
 When both have recorded a pass, the step is told the result. If the pass found nothing to fix and every test passed,
 the step finishes by itself: it merges and reports, and its report carries the checks, for example "Review: 3 passes,
@@ -96,7 +106,7 @@ lists every pass: the commit checked, each finding with its kind and whether it 
 each hidden scenario's verdict, and the reviewer's comments in full. The passes are kept in `checks.jsonl` in the
 step's records folder.
 
-**Independent check…** is still on the card menu for a card in no project:
+For a card in no project, or to have any card checked again outside its step's passes, use **Independent check…**:
 
 1. Choose **Independent check…** from the card's menu, or tick the card and use
    **Workstream ▸ Independent check…**.

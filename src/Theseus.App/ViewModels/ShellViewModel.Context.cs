@@ -3,8 +3,7 @@ using System.Windows.Input;
 namespace Theseus.App.ViewModels;
 
 /// <summary>
-/// The toolbar and menus act on what is shown (project-view-as-tabs, Nigel 2026-11-26: "We need all the options to act on
-/// the currently viewed project"). On the board they act on the ticked cards. On a project's tab they act on that project.
+/// The toolbar and menus act on what is shown (project-view-as-tabs). On the board they act on the ticked cards. On a project's tab they act on that project.
 /// On 1.5b's All projects tab the project commands say "Open a project's tab to act on it". One Board / Projects toggle
 /// moves between the board and the project view, and the tab strip above the view holds All projects and each project.
 /// </summary>
@@ -12,11 +11,9 @@ public sealed partial class ShellViewModel
 {
     private KanbanViewModel? _allProjectsView;
     private bool _isAllProjectsOpen;
-    private bool _lastWasAllProjects;
     private IReadOnlyList<ProjectTabViewModel> _projectTabs = [];
     private string? _newOpening;
     private string? _newIntoProject;
-    private ReasonedCommand? _toggleView;
     private ReasonedCommand? _openAllProjects;
     private ReasonedCommand? _newInContext;
     private ReasonedCommand? _projectStart;
@@ -57,7 +54,7 @@ public sealed partial class ShellViewModel
     /// <summary>Whether the project view, a project's tab or All projects, fills the main area.</summary>
     public bool IsProjectViewShown => IsProjectOpen || IsAllProjectsOpen;
 
-    /// <summary>The strip's tabs: All projects first when it exists, then each project that reads and is open.</summary>
+    /// <summary>The strip's tabs: each project that reads and is open.</summary>
     public IReadOnlyList<ProjectTabViewModel> ProjectTabs
     {
         get => _projectTabs;
@@ -86,21 +83,6 @@ public sealed partial class ShellViewModel
     /// <summary>Opens the All projects tab (Ctrl+0); off while 1.5b's kanban is not there.</summary>
     public ReasonedCommand OpenAllProjectsCommand => _openAllProjects ??= _commands.Track(new ReasonedCommand(_ => OpenAllProjects(),
         _ => _allProjectsView is null ? "There is no All projects view" : IsAllProjectsOpen ? "All projects is open" : null, this));
-
-    /// <summary>The toolbar's one Board / Projects toggle, and Ctrl+B.</summary>
-    public ReasonedCommand ToggleViewCommand => _toggleView ??= _commands.Track(new ReasonedCommand(_ => ToggleView(),
-        _ => IsProjectViewShown || ToggleTarget() is not null
-            ? null
-            : "No project can be opened. Projects are read from the projects folder set in Tools › Options.", this));
-
-    /// <summary>The toggle's words: Projects on the board, Board in the view.</summary>
-    public string ToggleViewText => ViewToggle.Text(IsProjectViewShown);
-
-    /// <summary>The toggle's glyph.</summary>
-    public string ToggleViewGlyph => ViewToggle.Glyph(IsProjectViewShown);
-
-    /// <summary>The toggle's tooltip.</summary>
-    public string ToggleViewToolTip => ViewToggle.ToolTip(IsProjectViewShown);
 
     /// <summary>New on the toolbar and Ctrl+N: a workstream, made in the open project when a project's tab is shown.</summary>
     public ReasonedCommand NewInContextCommand => _newInContext ??= _commands.Track(new ReasonedCommand(_ =>
@@ -171,30 +153,6 @@ public sealed partial class ShellViewModel
                      : command(card) is { } run && run.CanExecute(null) ? null
                      : why(card)), this));
 
-    private ViewTarget? ToggleTarget() =>
-        ViewToggle.Target(TabNames().Where(name => !IsProjectClosed(name)).ToList(), _lastOpenedProject, _lastWasAllProjects,
-            _allProjectsView is not null);
-
-    private void ToggleView()
-    {
-        if (IsProjectViewShown)
-        {
-            CloseProject();
-
-            return;
-        }
-
-        switch (ToggleTarget())
-        {
-            case { AllProjects: true }:
-                OpenAllProjects();
-                break;
-            case { Project: { } project }:
-                OpenProject(project);
-                break;
-        }
-    }
-
     /// <summary>Shows 1.5b's kanban in the All projects tab.</summary>
     public void OpenAllProjects()
     {
@@ -210,22 +168,13 @@ public sealed partial class ShellViewModel
         }
 
         _isAllProjectsOpen = true;
-        _lastWasAllProjects = true;
         _viewHost.Opened();
         WireProjectChoices();
         ContextChanged();
     }
 
     /// <summary>Takes the All projects tab off the main area, for a project's tab or the board.</summary>
-    private void LeaveAllProjects(bool forProject)
-    {
-        _isAllProjectsOpen = false;
-
-        if (forProject)
-        {
-            _lastWasAllProjects = false;
-        }
-    }
+    private void LeaveAllProjects() => _isAllProjectsOpen = false;
 
     /// <summary>Everything bound to where you are, told it changed.</summary>
     private void ContextChanged()
@@ -234,20 +183,15 @@ public sealed partial class ShellViewModel
         Raise(nameof(IsProjectViewShown));
         Raise(nameof(IsProjectOpen));
         Raise(nameof(IsBoardShown));
-        Raise(nameof(ToggleViewText));
-        Raise(nameof(ToggleViewGlyph));
-        Raise(nameof(ToggleViewToolTip));
         Raise(nameof(NewInContextToolTip));
         Raise(nameof(OpenProjectTab));
         _commands.RaiseAll();
     }
 
-    /// <summary>The strip's tabs from the project tabs just built, with All projects first when it exists.</summary>
+    /// <summary>The strip's tabs: the project tabs just built.</summary>
     private void SetProjectTabs(IReadOnlyList<ProjectTabViewModel> projects)
     {
-        ProjectTabs = _allProjectsView is null
-            ? projects
-            : [ProjectTabViewModel.AllProjects(IsAllProjectsOpen, OpenAllProjectsCommand), .. projects];
+        ProjectTabs = projects;
         Chains?.WaitingForYou.Show(Board.Cards, ProjectTabs);
     }
 

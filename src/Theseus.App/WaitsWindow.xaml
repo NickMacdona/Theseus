@@ -12,7 +12,7 @@
         <BooleanToVisibilityConverter x:Key="Visible" />
 
         <!-- One question: what is asked, why it matters, and its answers as buttons labelled with their outcome; what an
-             answer does next is its tooltip and help text (1.6b, Nigel 2026-11-27). No ticks: each question has its own answer. -->
+             answer does next is its tooltip and help text (1.6b). No ticks: each question has its own answer. -->
         <DataTemplate x:Key="QuestionRow" DataType="{x:Type vm:WaitItemViewModel}">
             <Border Margin="0,0,0,12" Padding="16,12" CornerRadius="4" BorderThickness="1"
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
@@ -42,7 +42,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <!-- His own words are a last resort, so a smaller link under the choices (Nigel, 2026-12-02). -->
+                    <!-- His own words are a last resort, so a smaller link under the choices. -->
                     <Button x:Name="OwnWordsLink" Style="{DynamicResource LinkButton}" HorizontalAlignment="Left" Margin="0,8,0,0" FontSize="12"
                             Command="{Binding OwnWords.Command}" ToolTip="{Binding OwnWords.Then}"
                             AutomationProperties.Name="{Binding OwnWords.Label}" AutomationProperties.HelpText="{Binding OwnWords.Then}"

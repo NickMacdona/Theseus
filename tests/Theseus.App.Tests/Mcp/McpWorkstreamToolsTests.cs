@@ -6,6 +6,7 @@ using Theseus.Model.Domain;
 using Theseus.Model.Links;
 using Theseus.Model.Mcp;
 using Theseus.Model.Proposals;
+using Theseus.Model.Sessions;
 
 namespace Theseus.Tests.Mcp;
 

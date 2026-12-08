@@ -4,7 +4,7 @@ namespace Theseus.Model.Locks;
 
 /// <summary>
 /// <c>resources.json</c> in Theseus's data folder: the resource table, seeded on first use, with every ruling the
-/// arbiter or Nigel has made written into it.
+/// arbiter or the owner has made written into it.
 /// </summary>
 public sealed class ResourceTableStore
 {

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Navigation;
@@ -169,6 +168,14 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void OnChooseMethodFolder(object sender, RoutedEventArgs e)
+    {
+        if (Settings is { } settings && ChooseFolder("Choose the folder that holds method and plugin", settings.MethodFolder) is { } folder)
+        {
+            settings.MethodFolder = folder;
+        }
+    }
+
     private void OnChoosePlanDirectory(object sender, RoutedEventArgs e)
     {
         if (Settings is { } settings && ChooseFolder("Choose the plan directory", settings.PlanDirectory) is { } folder)
@@ -281,7 +288,7 @@ public partial class SettingsWindow : Window
 
     private void OnLink(object sender, RequestNavigateEventArgs e)
     {
-        Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        Theseus.App.Markdown.MarkdownRenderer.Follow(e.Uri);
         e.Handled = true;
     }
 }
