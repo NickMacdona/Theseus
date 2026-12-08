@@ -1406,7 +1406,7 @@ public sealed partial class ShellViewModel
             {
                 WrongVerifiers = WrongVerifiersOf(reading.Name),
                 ClearUpNotice = ClearUpNoticeOf(reading),
-                Underway = ChecksUnderway(pieces),
+                Underway = new ChecksUnderway(pieces).Lines,
                 OtherWaits = HeadlessWaitsOf(reading, cards),
                 OwnerNames = OwnerAccount.Names,
             });
@@ -1660,6 +1660,7 @@ public sealed partial class ShellViewModel
                 ClearVerifiers = ClearUpVerifiers,
                 ResetBreaker = key => ResetBreakers([key]),
                 ResetBreakerAndStart = ResetBreakerAndStart,
+                StalledChecks = StalledChecks,
                 OpenCard = key => ShowCard(Board.Card(key), DrawerTab.Overview),
                 OpenOptions = () => Settings.OpenCommand.Execute(null),
                 UndoClearVerifiers = UndoClearUp,

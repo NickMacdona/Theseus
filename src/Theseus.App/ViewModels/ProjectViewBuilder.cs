@@ -155,6 +155,7 @@ internal sealed class ProjectViewBuilder
             boxActions.Add(addToProject);
         }
 
+        boxActions.AddRange(_actions.StalledChecksActions(piece));
         boxActions.AddRange(_actions.CardActions(piece));
 
         return new PieceNodeViewModel(node, children, stages, boxActions, PieceFolds.IsOpen(_position.Folds, piece.Name), _view.Toggle, _view.Select)

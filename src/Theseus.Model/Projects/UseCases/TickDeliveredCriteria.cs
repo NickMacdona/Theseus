@@ -49,8 +49,8 @@ public sealed class TickDeliveredCriteria
             ticked.Clear();
             already.Clear();
             notFound.Clear();
-            ProjectFile file = ProjectFileReader.Read(project, current).File
-                               ?? throw new ProjectEditRefusedException("project.md does not read");
+            Project now = new Project(project, current);
+            ProjectFile file = now.File;
             string edited = current;
 
             foreach (DeliveredCriterion criterion in named)
@@ -72,9 +72,7 @@ public sealed class TickDeliveredCriteria
                     continue;
                 }
 
-                edited = ProjectFileEditor.SetCriterion(edited, criterion.Objective, criterion.Place - 1, found.Text, true);
-                edited = ProjectFileEditor.SetCriterionNote(edited, criterion.Objective, criterion.Place - 1, found.Text,
-                    ProjectCriterion.EvidenceLabel, evidence);
+                edited = new ProjectFileChanges(edited).Write(now.TickCriterion(criterion.Objective, criterion.Place - 1, found.Text, true, evidence).OrRefuse());
                 ticked.Add(criterion);
             }
 

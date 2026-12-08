@@ -18,7 +18,7 @@ namespace Theseus.Tests.ViewModels;
 /// </summary>
 internal sealed class BoardFixture
 {
-    private readonly FakePlanStore _plans = new();
+    private readonly ISessionPlanFiles _plans;
     private readonly FakeBoardStore _board = new();
     private readonly FakeSettingsStore _settings = new();
 
@@ -29,8 +29,9 @@ internal sealed class BoardFixture
     public BoardViewModel Board { get; }
 
     /// <summary>Creates a board whose stages and areas are the ones given.</summary>
-    public BoardFixture(IReadOnlyList<string>? lanes = null, IReadOnlyList<string>? areas = null)
+    public BoardFixture(IReadOnlyList<string>? lanes = null, IReadOnlyList<string>? areas = null, ISessionPlanFiles? plans = null)
     {
+        _plans = plans ?? new FakePlanStore();
         _settings.Settings = TheseusSettings.Default with
         {
             Lanes = lanes ?? ["New", "In progress", "Done"],
@@ -43,7 +44,7 @@ internal sealed class BoardFixture
     /// <summary>Adds a workstream, which appears on the next refresh.</summary>
     public BoardFixture With(string key, string column = "New", string area = "Research", string folder = @"C:\work")
     {
-        _plans.Add(key, new SessionPlan(1, key, "#208DD7", folder, [], null,
+        _plans.Write(key, new SessionPlan(1, key, "#208DD7", folder, [], null,
             DateTimeOffset.UtcNow.ToString("O"), "Carry on."));
 
         _board.Add(new WorkstreamSidecar(key, column, IsBlocked: false, IsArchived: false,
@@ -59,7 +60,7 @@ internal sealed class BoardFixture
     /// <summary>Writes a workstream's plan file as given, leaving the board file alone: a card the board has never saved.</summary>
     public BoardFixture Plan(string key, SessionPlan plan)
     {
-        _plans.Add(key, plan);
+        _plans.Write(key, plan);
 
         return this;
     }
@@ -67,7 +68,7 @@ internal sealed class BoardFixture
     /// <summary>Gives a workstream's plan a new title, the way a session rewriting its plan would.</summary>
     public BoardFixture Retitle(string key, string title)
     {
-        _plans.Add(key, _plans.TryRead(key)! with { Title = title });
+        _plans.Write(key, _plans.TryRead(key)! with { Title = title });
 
         return this;
     }

@@ -16,6 +16,8 @@ public enum ProjectCommand
     ClearVerifiers,
     ResetBreaker,
     ResetBreakerAndStart,
+    StartChecksAgain,
+    ClearChecks,
     GoToPlace,
     OpenCard,
     OpenOptions,

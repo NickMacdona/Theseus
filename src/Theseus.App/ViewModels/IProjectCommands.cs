@@ -69,6 +69,12 @@ public interface IProjectCommands
 
     void ResetBreakerAndStart(string card);
 
+    void StartChecksAgain(string card);
+
+    void ClearChecks(string card);
+
+    IReadOnlyList<PieceActionViewModel> StalledChecksActions(PieceOfWork piece);
+
     void GoToPlace(ViewPlace place);
 
     void OpenCard(string card);

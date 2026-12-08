@@ -89,6 +89,63 @@ public class StepCheckStartTests
     }
 
     [Test]
+    public void EachCard_IsPlannedWithTheBriefItIsStartedWith()
+    {
+        Run(Step());
+
+        Assert.That(_cards.Started, Is.EqualTo(_cards.Briefs.Select(brief => (brief.Key, brief.Value))));
+    }
+
+    [Test]
+    public void AReviewCardThatCannotBeMade_LeavesThePassStalled_SayingWhy()
+    {
+        _cards.CannotMake.Add(WorkstreamRole.Reviewer);
+
+        Assert.That(() => Run(Step()), Throws.InvalidOperationException);
+        Assert.That(new StepCheckRecords(_folder).Read().StalledBecause, Is.EqualTo("Reviewer card could not be made"));
+    }
+
+    [Test]
+    public void ACardThatCannotBeStarted_LeavesThePassStalled_AndTheOtherHalfStillStarts()
+    {
+        _cards.Refusals["review-card"] = "Windows Terminal is not installed";
+
+        Assert.That(() => Run(Step()), Throws.InvalidOperationException.With.Message.Contains("Windows Terminal is not installed"));
+        Assert.That(_cards.Started.Select(start => start.Key), Is.EqualTo(new[] { "tests-card" }));
+        Assert.That(new StepCheckRecords(_folder).Read().StalledBecause,
+            Is.EqualTo("its review card could not be started: Windows Terminal is not installed"));
+    }
+
+    [Test]
+    public void AStalledPass_StartedAgain_IsTheSamePass_NoLongerStalled()
+    {
+        _cards.Refusals["review-card"] = "Windows Terminal is not installed";
+        Assert.That(() => Run(Step()), Throws.InvalidOperationException);
+        _cards.Refusals.Clear();
+        _cards.Running.Add("tests-card");
+
+        Assert.That(Run(Step()), Is.EqualTo("Started review of Build the login, pass 1."));
+        Assert.That(new StepCheckRecords(_folder).Read(), Has.Property(nameof(CheckHistory.StalledBecause)).Null
+            .And.Property(nameof(CheckHistory.Current)).Property(nameof(PassInProgress.Pass)).EqualTo(1));
+    }
+
+    [Test]
+    public void AStalledPass_Cleared_LeavesNoPassUnderWay_AndKeepsTheFinishedOnes()
+    {
+        StepCheckRecords records = new StepCheckRecords(_folder);
+        records.Begin();
+        records.Review(Review());
+        records.Tests(TestRun());
+        records.Begin();
+        records.Stall("its review card could not be started");
+
+        records.Clear();
+
+        Assert.That(records.Read(), Has.Property(nameof(CheckHistory.IsUnderway)).False
+            .And.Property(nameof(CheckHistory.Passes)).Count.EqualTo(1));
+    }
+
+    [Test]
     public void AReportArriving_StartsNothing_ForAStepAlreadyChecked()
     {
         StepCheckRecords records = new StepCheckRecords(_folder);

@@ -16,6 +16,9 @@ public sealed record CheckHistory(IReadOnlyList<CheckPass> Passes, PassInProgres
     /// <summary>Whether a pass is under way.</summary>
     public bool IsUnderway => Current is not null;
 
+    /// <summary>Why the pass under way could not start a card of it, so it waits to be started again; null when it is not stalled.</summary>
+    public string? StalledBecause => Current?.Stalled;
+
     /// <summary>Whether the last pass found nothing to fix and every test passed.</summary>
     public bool IsConverged => Passes.Count > 0 && Passes[^1].IsClean && Current is null;
 

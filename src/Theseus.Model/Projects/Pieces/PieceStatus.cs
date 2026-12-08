@@ -268,9 +268,19 @@ public sealed record PieceStatus(StageNodeState State, string Text)
         };
     }
 
-    // A check card asking the owner is the one thing its checks wait on him for.
+    // A check card asking the owner, or a pass that cannot run, is what its checks wait on him for.
     private static PieceStatus Checking(PieceOfWork piece, bool isWorking)
     {
+        if (piece.ChecksStalledBecause is { } stalled)
+        {
+            return new PieceStatus(StageNodeState.Stuck,
+                $"Review and tests could not start: pass {piece.Checks.Current!.Pass} is not running, since {stalled}.")
+            {
+                WhoActs = "You: start review and tests again, or clear the pass.",
+                WaitsForYou = true,
+            };
+        }
+
         if (piece.CheckCards.FirstOrDefault(card => card.HasSession && (card.Lifecycle == SessionLifecycle.NeedsAttention || card.IsBlocked)) is { } asking)
         {
             return new PieceStatus(StageNodeState.Checking, "Being checked; its check waits for you: "

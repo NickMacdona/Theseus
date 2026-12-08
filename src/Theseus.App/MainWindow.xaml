@@ -1,4 +1,4 @@
-<Window x:Class="Theseus.App.MainWindow"
+﻿<Window x:Class="Theseus.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -975,6 +975,7 @@
                             <TextBlock FontSize="14"
                                        controls:HighlightedText.Text="{Binding Title}" controls:HighlightedText.Spans="{Binding TitleHighlights}"
                                        VerticalAlignment="Center" Style="{StaticResource SearchableTitle}"
+                                       ToolTip="{Binding Title}" behaviors:TrimmedToolTip.IsEnabled="True"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </DockPanel>
 
@@ -1028,6 +1029,7 @@
                                        controls:HighlightedText.Text="{Binding Title}" controls:HighlightedText.Spans="{Binding TitleHighlights}"
                                        FontWeight="SemiBold" VerticalAlignment="Center"
                                        Style="{StaticResource SearchableTitle}" Margin="0,0,8,0"
+                                       ToolTip="{Binding Title}" behaviors:TrimmedToolTip.IsEnabled="True"
                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                             <TextBlock Grid.Column="2" VerticalAlignment="Center"
                                        Text="{Binding Lifecycle, Converter={StaticResource LifecycleGlyph}}"
