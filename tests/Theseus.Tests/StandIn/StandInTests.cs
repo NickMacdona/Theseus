@@ -352,10 +352,11 @@ public class StandInTests
     {
         string directory = Path.Combine(_session.Root, "mcp");
         McpHandler handler = new(
-            new WorkLog(Path.Combine(directory, "work.jsonl")),
-            () => [],
-            sessionId => new McpSession(sessionId, "sample-card", "Sample card"),
-            () => DateTimeOffset.UtcNow);
+            WorkTimeTools.Create(
+                new WorkLog(Path.Combine(directory, "work.jsonl")),
+                () => [],
+                () => DateTimeOffset.UtcNow),
+            sessionId => new McpSession(sessionId, "sample-card", "Sample card"));
         int port = FreePort();
         await using McpHttpServer server = new(handler, port);
         Assert.That(server.Start(), Is.True, "the tool server could not listen on localhost");
