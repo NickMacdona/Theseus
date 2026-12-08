@@ -1,0 +1,131 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        The icon font is set on the glyph itself and never on anything that contains text.
+        FontFamily inherits, so a command bar carrying its icon on the parent turns every label
+        below it into a row of empty squares.
+    -->
+    <Style x:Key="CommandGlyph" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Margin" Value="0,1,7,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="MenuGlyph" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,14,0,4" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Style>
+
+    <Style x:Key="FieldHint" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+    </Style>
+
+    <!--
+        The command bar draws its own button rather than taking the theme's.
+
+        The Fluent theme paints hover and pressed through a VisualStateManager inside its
+        template, and in dark mode the difference is a few percent of lightness - Nigel reported
+        the bar as having no feedback at all on hover or on click, which is what that amounts to
+        in practice. A property trigger on the theme's own style would not help either: the
+        template's visual states win over it.
+
+        Disabled is worth as much as the other two here. "Start selected" is disabled until
+        something is ticked, and a button that looks identical either way reads as broken rather
+        than as waiting.
+    -->
+    <Style x:Key="CommandButton" TargetType="Button">
+        <Setter Property="Padding" Value="11,4" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Face">
+                        <Border CornerRadius="4"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1" />
+
+                        <!--
+                            Hover fills the button with the accent outright. A wash over the
+                            ordinary fill was tried first and Nigel still called it faint: on a
+                            dark board a partly transparent tint is a change of shade, and a
+                            change of shade is what he was complaining about in the first place.
+                            The label turns white with it, which is what keeps it readable on a
+                            saturated fill whatever the theme.
+                        -->
+                        <Border x:Name="Glow" CornerRadius="4" Opacity="0"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}" />
+
+                        <ContentPresenter x:Name="Label" Margin="{TemplateBinding Padding}"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Glow" Property="Opacity" Value="1" />
+                            <Setter TargetName="Label" Property="TextElement.Foreground" Value="White" />
+                        </Trigger>
+                        <!--
+                            Pressed darkens the accent and drops the button a pixel, so a click
+                            reads as going in rather than merely as another shade of the same.
+                        -->
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Glow" Property="Opacity" Value="1" />
+                            <Setter TargetName="Glow" Property="Background" Value="#FF1F4E7A" />
+                            <Setter TargetName="Label" Property="TextElement.Foreground" Value="White" />
+                            <Setter TargetName="Face" Property="RenderTransform">
+                                <Setter.Value>
+                                    <TranslateTransform Y="1" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Face" Property="Opacity" Value="0.4" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ChipButton" TargetType="Button">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,4,4" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chip" CornerRadius="4" Padding="6,2"
+                            Background="{DynamicResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chip" Property="Background"
+                                    Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

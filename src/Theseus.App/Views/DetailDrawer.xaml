@@ -1,0 +1,275 @@
+﻿<UserControl x:Class="Theseus.App.Views.DetailDrawer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Theseus.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ShellViewModel}">
+
+    <Border HorizontalAlignment="Right" Width="480" Margin="0,0,0,8"
+            Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1,0,0,0"
+            Visibility="{Binding Drawer.IsOpen, Converter={StaticResource BoolToVisibility}}">
+        <DockPanel Margin="18,14,18,14">
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="14" Height="14" CornerRadius="3" Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            Background="{Binding Drawer.ColorHex, Converter={StaticResource HexToBrush}}"
+                            ToolTip="Permanent. A change applies from the next launch." />
+                    <TextBlock Text="{Binding Drawer.Key}" FontSize="15" FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </StackPanel>
+                <Button Content="Close" HorizontalAlignment="Right" Padding="12,3"
+                        Command="{Binding Drawer.CloseCommand}" />
+            </Grid>
+
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                <!--
+                    Deleting asks in place rather than in a message box: the question names
+                    what goes and what stays, which is more than a title bar and two buttons
+                    can say, and the answer is one click from the thing it is about.
+                -->
+                <Border Visibility="{Binding Drawer.IsConfirmingDelete, Converter={StaticResource BoolToVisibility}}"
+                        Padding="10" CornerRadius="6" Margin="0,0,0,8"
+                        Background="{DynamicResource LayerFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Drawer.DeleteConsequence}" TextWrapping="Wrap" FontSize="11.5" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <Button Content="Keep it" Padding="12,3" Margin="0,0,8,0"
+                                    Command="{Binding Drawer.CancelDeleteCommand}" />
+                            <Button Content="Delete for good" Padding="12,3"
+                                    Command="{Binding Drawer.ConfirmDeleteCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="{Binding Drawer.RemovalRefusal}" TextWrapping="Wrap" FontSize="11"
+                           Margin="0,0,0,6"
+                           Visibility="{Binding Drawer.IsLive, Converter={StaticResource BoolToVisibility}}"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+                <Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Button Content="{Binding Drawer.ArchiveLabel}" Padding="12,4" Margin="0,0,8,0"
+                                Command="{Binding Drawer.ArchiveCommand}"
+                                ToolTip="Hide this workstream without losing it. Restore it from Archived." />
+                        <Button Content="Delete" Padding="12,4"
+                                Command="{Binding Drawer.DeleteCommand}"
+                                ToolTip="Destroy this workstream and its plan file. Its notes and its work are left alone." />
+                    </StackPanel>
+                    <Button Content="Save" HorizontalAlignment="Right" Padding="20,4"
+                            Command="{Binding Drawer.SaveCommand}" />
+                </Grid>
+
+                <TextBlock Text="{Binding Drawer.PlanPath}" FontSize="10" Margin="0,8,0,0"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Drawer.PlanPath}"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="Title" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding Drawer.Title, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="Also the tab title. A tab cannot be renamed once it is open, so a running session keeps the name it started with until it is restarted." />
+
+                    <TextBlock Text="Jira issues" Style="{StaticResource FieldLabel}" />
+                    <ItemsControl ItemsSource="{Binding Drawer.JiraKeys}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,4">
+                                    <TextBlock Text="{Binding}" FontSize="12" Margin="0,0,70,0"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <Button Content="Remove" FontSize="11" Padding="8,1"
+                                            HorizontalAlignment="Right"
+                                            Command="{Binding DataContext.Drawer.RemoveJiraKeyCommand,
+                                                      RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid Margin="0,4,0,0">
+                        <TextBox Text="{Binding Drawer.NewJiraKey, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,0,60,0" />
+                        <Button Content="Add" HorizontalAlignment="Right" Padding="12,3"
+                                Command="{Binding Drawer.AddJiraKeyCommand}" />
+                    </Grid>
+                    <Button Content="{Binding Drawer.UnclaimedKeys.Count,
+                                      StringFormat=Take {0} more from the prompt}"
+                            HorizontalAlignment="Left" Margin="0,6,0,0" Padding="10,3" FontSize="11"
+                            Command="{Binding Drawer.RescanPromptCommand}"
+                            Visibility="{Binding Drawer.UnclaimedKeys.Count,
+                                         Converter={StaticResource CountToVisibility}}" />
+
+                    <Button Content="Instructions and skills…" HorizontalAlignment="Left"
+                            Margin="0,14,0,0" Padding="10,3" FontSize="11"
+                            ToolTip="Every CLAUDE.md, rule, skill, command and agent this workstream's sessions get, in the order they are read"
+                            Command="{Binding Instructions.OpenCommand}"
+                            CommandParameter="{Binding Drawer}" />
+
+                    <TextBlock Text="Working directory" Style="{StaticResource FieldLabel}" />
+                    <Grid>
+                        <TextBox Text="{Binding Drawer.WorkingDirectory, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,0,80,0" />
+                        <Button Content="Open" HorizontalAlignment="Right" Padding="12,3"
+                                Command="{Binding Drawer.OpenWorkingDirectoryCommand}" />
+                    </Grid>
+                    <TextBlock FontSize="11" Margin="0,4,0,0"
+                               Text="This directory is missing."
+                               Foreground="#CF5D61">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Drawer.WorkingDirectoryExists}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <TextBlock Text="Extra directories" Style="{StaticResource FieldLabel}" />
+                    <ItemsControl ItemsSource="{Binding Drawer.AddDirectories}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,4">
+                                    <TextBlock Text="{Binding}" FontSize="12" Margin="0,0,70,0"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <Button Content="Remove" FontSize="11" Padding="8,1"
+                                            HorizontalAlignment="Right"
+                                            Command="{Binding DataContext.Drawer.RemoveDirectoryCommand,
+                                                      RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid Margin="0,4,0,0">
+                        <TextBox Text="{Binding Drawer.NewDirectory, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,0,60,0" />
+                        <Button Content="Add" HorizontalAlignment="Right" Padding="12,3"
+                                Command="{Binding Drawer.AddDirectoryCommand}" />
+                    </Grid>
+
+                    <TextBlock Text="First run only" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding Drawer.Prompt, UpdateSourceTrigger=PropertyChanged}"
+                             IsReadOnly="{Binding Drawer.HasRun}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140"
+                             VerticalScrollBarVisibility="Auto"
+                             FontFamily="Cascadia Mono, Consolas, monospace" FontSize="12" />
+                    <TextBlock Text="{Binding Drawer.FirstRunHint}" FontSize="11" TextWrapping="Wrap"
+                               Margin="0,4,0,0"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+                    <TextBlock Text="Every start" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding Drawer.EveryStartPrompt, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
+                             VerticalScrollBarVisibility="Auto"
+                             FontFamily="Cascadia Mono, Consolas, monospace" FontSize="12" />
+                    <TextBlock FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               Text="Told to this workstream's sessions every time they start, after everything the board says. Use {handoff} for its notes." />
+
+                    <Grid Margin="0,14,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Order" VerticalAlignment="Center" FontSize="12" Margin="0,0,8,0"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBox Text="{Binding Drawer.BoardOrder, UpdateSourceTrigger=PropertyChanged}"
+                                     Width="50" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <CheckBox Content="Blocked" Margin="0,0,14,0"
+                                      IsChecked="{Binding Drawer.IsBlocked}" />
+                            <CheckBox Content="Reopen tomorrow"
+                                      IsChecked="{Binding Drawer.ReopenTomorrow}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Handover notes" Style="{StaticResource FieldLabel}" />
+                    <Grid>
+                        <TextBox Text="{Binding Drawer.StatusDocumentPath, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,0,70,0" />
+                        <Button Content="Open" FontSize="11" Padding="10,2" HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Command="{Binding Drawer.OpenStatusDocumentCommand}" />
+                    </Grid>
+                    <TextBlock Text="{Binding Drawer.HandoffDestination, StringFormat=Leave empty to use {0}}"
+                               FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                    <TextBlock Text="Terminal window" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding Drawer.WindowGroup, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="Leave empty to follow the lane. Name a window here to put this workstream beside another one whatever lane it is in. It applies from the next launch — a running session stays in the window it started in." />
+
+                    <TextBlock Text="Workflows" Style="{StaticResource FieldLabel}"
+                               Visibility="{Binding Drawer.Workflows.Count,
+                                            Converter={StaticResource CountToVisibility}}" />
+                    <ItemsControl ItemsSource="{Binding Drawer.Workflows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,8" ToolTip="{Binding Summary}">
+                                    <TextBlock Text="{Binding Headline}" FontSize="12"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <TextBlock Text="{Binding Phases}" FontSize="11"
+                                               TextTrimming="CharacterEllipsis"
+                                               Visibility="{Binding Phases,
+                                                            Converter={StaticResource NotEmptyToVisibility}}"
+                                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock FontSize="11"
+                                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                               Text="{Binding Timestamp, Converter={StaticResource RelativeTime}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Runs" Style="{StaticResource FieldLabel}" />
+                    <ItemsControl ItemsSource="{Binding Drawer.Runs}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,0,4" Padding="8,5" CornerRadius="4"
+                                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Started}" FontSize="12"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            <TextBlock FontSize="11"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+                                                <Run Text="{Binding ShortSessionId, Mode=OneWay}" />
+                                                <Run Text="·" />
+                                                <Run Text="{Binding Outcome, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Duration}" FontSize="11"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="No runs recorded yet." FontSize="11" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               Visibility="{Binding Drawer.Runs.Count, Converter={StaticResource ZeroToVisibility}}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+
+</UserControl>

@@ -1,0 +1,85 @@
+﻿<UserControl x:Class="Theseus.App.Views.SessionsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Theseus.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ShellViewModel}">
+
+    <UserControl.Resources>
+
+        <DataTemplate x:Key="LiveSessionTemplate" DataType="{x:Type vm:LiveSessionViewModel}">
+            <Border Margin="0,0,0,6" Padding="10,8" CornerRadius="6"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" Margin="0,0,20,0"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBlock Text="on board" FontSize="10" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                   Visibility="{Binding IsAdopted, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
+                    <TextBlock Text="{Binding WorkingDirectory}" FontSize="11" Margin="0,2,0,0"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="{Binding StatusLine}" FontSize="11" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="Focus" FontSize="11" Padding="10,2" Margin="0,0,6,0"
+                                ToolTip="Bring this session's terminal to the front"
+                                Command="{Binding DataContext.Sessions.FocusCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}" />
+                        <Button x:Name="AdoptButton" Content="Adopt into…" FontSize="11" Padding="10,2"
+                                ToolTip="Make a workstream follow this running session"
+                                Visibility="{Binding IsAdopted, Converter={StaticResource NotBoolToVisibility}}"
+                                Click="OnAdoptClicked">
+                            <Button.ContextMenu>
+                                <ContextMenu ItemsSource="{Binding AdoptTargets}">
+                                    <ContextMenu.ItemContainerStyle>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="Header" Value="{Binding Title}" />
+                                            <Setter Property="Command" Value="{Binding Command}" />
+                                        </Style>
+                                    </ContextMenu.ItemContainerStyle>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+    </UserControl.Resources>
+
+    <Border Width="280" Margin="16,8,0,16" CornerRadius="10" Padding="10"
+            Visibility="{Binding IsSessionsPanelOpen, Converter={StaticResource BoolToVisibility}}"
+            Background="{DynamicResource LayerFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1">
+        <DockPanel>
+            <Grid DockPanel.Dock="Top" Margin="4,2,4,10">
+                <TextBlock Text="Live sessions" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock Text="{Binding Sessions.Status}" FontSize="12" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    <Button Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                            Padding="6,2" Margin="8,0,0,0" ToolTip="Hide the live sessions panel"
+                            Command="{Binding ToggleSessionsPanelCommand}" />
+                </StackPanel>
+            </Grid>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Sessions.Sessions}"
+                              ItemTemplate="{StaticResource LiveSessionTemplate}" />
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+
+</UserControl>
