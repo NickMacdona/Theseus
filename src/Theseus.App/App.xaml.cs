@@ -137,14 +137,15 @@ public partial class App : Application
 
         _mcp = new McpHttpServer(
             new Theseus.Core.Mcp.McpHandler(
-                new Theseus.Core.Attention.WorkLog(paths.WorkFile),
-                attention.Read,
+                Theseus.Core.Mcp.WorkTimeTools.Create(
+                    new Theseus.Core.Attention.WorkLog(paths.WorkFile),
+                    attention.Read,
+                    () => DateTimeOffset.UtcNow),
                 sessionId => runs.Read()
                     .Where(run => string.Equals(run.ClaudeSessionId, sessionId, StringComparison.OrdinalIgnoreCase))
                     .OrderByDescending(run => run.StartedUtc)
                     .Select(run => new Theseus.Core.Mcp.McpSession(run.ClaudeSessionId, run.WorkstreamKey, run.TabTitle))
-                    .FirstOrDefault(),
-                () => DateTimeOffset.UtcNow),
+                    .FirstOrDefault()),
             Theseus.Core.Mcp.TheseusMcp.DefaultPort);
 
         if (_mcp.Start() && _launcher is not null)
