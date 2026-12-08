@@ -413,49 +413,6 @@ public partial class MainWindow : Window
         DragDrop.DoDragDrop(this, card.Key, DragDropEffects.Move);
     }
 
-    private void OnAdoptClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { ContextMenu: { } menu } button)
-        {
-            return;
-        }
-
-        menu.PlacementTarget = button;
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-        menu.IsOpen = true;
-    }
-
-    /// <summary>
-    /// Opens a card in the drawer, unless the click landed on a control of its own. A disabled
-    /// button does not swallow the click, so without this a chip that cannot act silently opens the
-    /// drawer instead, which reads as the wrong thing happening rather than as nothing happening.
-    /// </summary>
-    private void OnCardClicked(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is not FrameworkElement { DataContext: WorkstreamCardViewModel card }
-            || IsWithinAControl(e.OriginalSource as DependencyObject))
-        {
-            return;
-        }
-
-        (DataContext as ShellViewModel)?.SelectCardCommand.Execute(card);
-    }
-
-    private static bool IsWithinAControl(DependencyObject? source)
-    {
-        while (source is not null)
-        {
-            if (source is System.Windows.Controls.Primitives.ButtonBase)
-            {
-                return true;
-            }
-
-            source = System.Windows.Media.VisualTreeHelper.GetParent(source);
-        }
-
-        return false;
-    }
-
     /// <summary>
     /// Lets the wheel through to the board when the cell under the pointer has nowhere to scroll.
     ///
@@ -467,37 +424,7 @@ public partial class MainWindow : Window
     /// A cell that can still scroll in the direction asked for keeps the event, so scrolling a long
     /// cell still works and only reaches the board once the cell is at its end.
     /// </summary>
-    /// <summary>
-    /// Drops the overflow menu under the button that owns it. A context menu is normally the
-    /// right-click gesture; here it is the whole point of the button, so it opens on a left click and
-    /// below rather than at the pointer.
-    /// </summary>
-    /// <summary>
-    /// Opens one folded card. Handled here rather than bound to a command because it acts on the card
-    /// it sits in and nothing else, and a command would have to be given the card to act on.
-    /// </summary>
-    private void OnExpandCard(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: WorkstreamCardViewModel card })
-        {
-            card.IsCollapsed = false;
-        }
-
-        // The card is inside a click-to-open-the-drawer surface, so the click stops here.
-        e.Handled = true;
-    }
-
-    private void OnOverflowClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button button || button.ContextMenu is not { } menu)
-        {
-            return;
-        }
-
-        menu.PlacementTarget = button;
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-        menu.IsOpen = true;
-    }
+    private void OnOverflowClick(object sender, RoutedEventArgs e) => Views.MenuButton.OpenBelow(sender);
 
     private void OnCellMouseWheel(object sender, MouseWheelEventArgs e)
     {

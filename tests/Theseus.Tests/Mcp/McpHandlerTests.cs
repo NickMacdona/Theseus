@@ -21,11 +21,12 @@ public class McpHandlerTests
         _intervals = [];
         _now = Nine;
         _handler = new McpHandler(
-            new WorkLog(Path.Combine(_directory, "work.jsonl")),
-            () => _intervals,
-            sessionId => sessionId == "session-1" ? new McpSession("session-1", "gdpr-mcp", "GDPR MCP") : null,
-            () => _now,
-            TimeZoneInfo.Utc);
+            WorkTimeTools.Create(
+                new WorkLog(Path.Combine(_directory, "work.jsonl")),
+                () => _intervals,
+                () => _now,
+                TimeZoneInfo.Utc),
+            sessionId => sessionId == "session-1" ? new McpSession("session-1", "gdpr-mcp", "GDPR MCP") : null);
     }
 
     [TearDown]
@@ -66,7 +67,7 @@ public class McpHandlerTests
     [Test]
     public void ANotification_IsAcceptedWithNoBody()
     {
-        var response = _handler.Handle("session-1", """{"jsonrpc":"2.0","method":"notifications/initialized"}""", null);
+        var response = Handle("session-1", """{"jsonrpc":"2.0","method":"notifications/initialized"}""", null);
 
         Assert.That(response, Is.EqualTo(new McpResponse(202, null)));
     }
@@ -80,13 +81,13 @@ public class McpHandlerTests
     [Test]
     public void AnArrayOfMessages_IsRefused()
     {
-        Assert.That(_handler.Handle("session-1", "[]", null).StatusCode, Is.EqualTo(400));
+        Assert.That(Handle("session-1", "[]", null).StatusCode, Is.EqualTo(400));
     }
 
     [Test]
     public void AnUnsupportedProtocolVersionHeader_IsRefused()
     {
-        Assert.That(_handler.Handle("session-1", """{"jsonrpc":"2.0","id":1,"method":"ping"}""", "1999-01-01").StatusCode,
+        Assert.That(Handle("session-1", """{"jsonrpc":"2.0","id":1,"method":"ping"}""", "1999-01-01").StatusCode,
             Is.EqualTo(400));
     }
 
@@ -172,7 +173,7 @@ public class McpHandlerTests
             message["params"] = parameters;
         }
 
-        var response = _handler.Handle(session, message.ToJsonString(), null);
+        var response = Handle(session, message.ToJsonString(), null);
 
         Assert.That(response.StatusCode, Is.EqualTo(200));
 
@@ -181,6 +182,9 @@ public class McpHandlerTests
 
     private JsonNode Call(string tool, JsonObject arguments, string session = "session-1") =>
         Request("tools/call", new JsonObject { ["name"] = tool, ["arguments"] = arguments }, session)["result"]!;
+
+    private McpResponse Handle(string session, string body, string? protocolVersionHeader) =>
+        _handler.HandleAsync(session, body, protocolVersionHeader, CancellationToken.None).GetAwaiter().GetResult();
 
     private static string Text(JsonNode result) => result["content"]![0]!["text"]!.GetValue<string>();
 }

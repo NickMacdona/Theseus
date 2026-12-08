@@ -23,10 +23,11 @@ public class McpHttpServerTests
         _directory = Path.Combine(Path.GetTempPath(), $"theseus-mcp-http-{Guid.NewGuid():N}");
 
         var handler = new McpHandler(
-            new WorkLog(Path.Combine(_directory, "work.jsonl")),
-            () => [],
-            sessionId => new McpSession(sessionId, "gdpr-mcp", "GDPR MCP"),
-            () => DateTimeOffset.UtcNow);
+            WorkTimeTools.Create(
+                new WorkLog(Path.Combine(_directory, "work.jsonl")),
+                () => [],
+                () => DateTimeOffset.UtcNow),
+            sessionId => new McpSession(sessionId, "gdpr-mcp", "GDPR MCP"));
 
         var port = FreePort();
 

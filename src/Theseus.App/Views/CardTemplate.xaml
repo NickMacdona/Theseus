@@ -1,0 +1,402 @@
+﻿<ResourceDictionary x:Class="Theseus.App.Views.CardTemplate"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:Theseus.App.ViewModels"
+                    xmlns:launching="clr-namespace:Theseus.Core.Launching;assembly=Theseus.Core">
+
+    <DataTemplate x:Key="JiraKeyTemplate">
+        <Button Style="{StaticResource ChipButton}"
+                Command="{Binding DataContext.OpenJiraCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                CommandParameter="{Binding}"
+                ToolTip="{Binding StringFormat=Open {0} in Jira}">
+            <TextBlock Text="{Binding}" FontSize="11"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Button>
+    </DataTemplate>
+
+    <DataTemplate x:Key="PullRequestTemplate">
+        <Button Style="{StaticResource ChipButton}"
+                Command="{Binding DataContext.OpenPullRequestCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                CommandParameter="{Binding}"
+                ToolTip="{Binding Url}">
+            <TextBlock Text="{Binding Number, StringFormat=PR {0}}" FontSize="11"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Button>
+    </DataTemplate>
+
+    <DataTemplate x:Key="CardTemplate" DataType="{x:Type vm:WorkstreamCardViewModel}">
+        <!--
+            MinHeight is on the style so a folded card can drop it. Left at 96 the card would
+            keep the height of its full self and fold to nothing worth looking at.
+        -->
+        <Border CornerRadius="8" Margin="0,0,0,8"
+                ToolTip="{Binding Workstream.WorkingDirectory}"
+                MouseLeftButtonUp="OnCardClicked">
+            <!--
+                A card with no session takes the lane's own fill and sinks into the board; a
+                running one stays raised above it. Neither hue nor the border is available to say
+                this: the stripe is the workstream's permanent tab colour, and the border already
+                means selected.
+            -->
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="MinHeight" Value="96" />
+                    <Setter Property="Background" Value="{DynamicResource LayerFillColorDefaultBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsCollapsed}" Value="True">
+                            <Setter Property="MinHeight" Value="0" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsLive}" Value="True">
+                            <Setter Property="Background"
+                                    Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsAdoptTarget}" Value="True">
+                            <Setter Property="BorderBrush"
+                                    Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <Setter Property="BorderThickness" Value="2" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!--
+                    A working session flies a banner: the whole card takes its own tab colour,
+                    and a band of light travels across it.
+
+                    It replaced a stripe that faded from full to a third and back. That was the
+                    only sign a session was working, it moved six pixels of a card, and it was
+                    easy to miss across a full board.
+
+                    The banner shows whenever the session is running; only the band's movement is
+                    held back when the window is not in front or the machine has animation turned
+                    off. A card that has stopped moving because you looked away must not also stop
+                    looking busy.
+
+                    It is declared first so it paints beneath the stripe and the text, and it is
+                    in the template rather than in a shared style: a template gets a name scope
+                    per card, so each card sweeps on its own clock.
+                -->
+                <Border x:Name="Banner" Grid.ColumnSpan="2" CornerRadius="8" ClipToBounds="True"
+                        Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
+                    <Grid>
+                        <!--
+                            The tint carries its opacity on itself and not on the banner. Dimming
+                            the banner would dim the band travelling over it in the same measure,
+                            and the whole effect with it.
+                        -->
+                        <Rectangle Opacity="0.22"
+                                   Fill="{Binding ColorHex, Converter={StaticResource HexToBrush}}" />
+
+                        <Rectangle x:Name="Sheen" Width="180" HorizontalAlignment="Left">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#00FFFFFF" Offset="0" />
+                                    <GradientStop Color="#66FFFFFF" Offset="0.5" />
+                                    <GradientStop Color="#00FFFFFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                            <Rectangle.RenderTransform>
+                                <TranslateTransform x:Name="Sweep" X="-180" />
+                            </Rectangle.RenderTransform>
+                        </Rectangle>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="Stripe" Grid.Column="0" CornerRadius="8,0,0,8"
+                        Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Opacity" Value="0.4" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLive}" Value="True">
+                                    <Setter Property="Opacity" Value="1" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                </Border>
+
+                <!--
+                    Folded: the title, the tick, and a way back. The tick stays because folding
+                    is how you clear the board down to what is running before starting some of
+                    the rest, and having to unfold a card to choose it would undo the point.
+                -->
+                <Grid Grid.Column="1" Margin="12,8,10,8"
+                      Visibility="{Binding IsCollapsed, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <CheckBox Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0"
+                              IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                              ToolTip="Include this card in Start selected and Stop selected" />
+
+                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="13"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Title}"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                    <Button Grid.Column="2" Style="{StaticResource CommandButton}"
+                            Padding="8,2" VerticalAlignment="Center"
+                            ToolTip="Open this card again"
+                            Click="OnExpandCard">
+                        <TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
+                    </Button>
+                </Grid>
+
+                <StackPanel Grid.Column="1" Margin="12,10,12,10"
+                            Visibility="{Binding IsCollapsed, Converter={StaticResource NotBoolToVisibility}}">
+                    <!--
+                        The title has the card's full width and the buttons sit beneath it.
+
+                        They shared a line, with the title keeping clear by a fixed margin that
+                        guessed how wide the buttons were. Adding Archive made the guess wrong and
+                        the title ran straight over Start. Widening the guess would only postpone
+                        it, and there is no width that works: the cells of a grid are narrower
+                        than the columns they replaced, and a title long enough to need reading is
+                        exactly the one that gets trimmed to nothing.
+
+                        So the two do not compete. The title is trimmed only by the card, and it
+                        keeps its tooltip for what does not fit.
+                    -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!--
+                            The tick is what a bulk Start or Stop acts on. It sits with the title
+                            rather than with the buttons because it says what this card *is* to
+                            the next gesture, not what to do with it now.
+                        -->
+                        <CheckBox Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0"
+                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                  ToolTip="Include this card in Start selected and Stop selected" />
+
+                        <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="15"
+                                   FontWeight="SemiBold" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" Margin="0,0,8,0"
+                                   ToolTip="{Binding Title}"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBlock Grid.Column="2" VerticalAlignment="Center"
+                                   Text="{Binding Lifecycle, Converter={StaticResource LifecycleGlyph}}"
+                                   FontSize="16" ToolTip="{Binding StatusLine}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground"
+                                            Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsLive}" Value="True">
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+
+                    <!--
+                        Rows of text features put under the title, each drawn through the data
+                        template its feature supplies for the row's type. Empty takes no room.
+                    -->
+                    <ItemsControl ItemsSource="{Binding Lines}" Focusable="False" />
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,6,0,0">
+                            <Button Content="{Binding PrimaryAction}" FontSize="11" Padding="8,1" Margin="0,0,4,0"
+                                    Visibility="{Binding IsLive, Converter={StaticResource NotBoolToVisibility}}"
+                                    ToolTip="{Binding RestartCost}"
+                                    Command="{Binding DataContext.StartCardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}" />
+                            <!--
+                                The other way to start. A context menu is not in the window's
+                                visual tree, so it cannot reach the window's commands by ancestor;
+                                the card carries its own, the way it carries Adopt.
+                            -->
+                            <Button Content="▾" FontSize="11" Padding="4,1" Margin="-3,0,4,0"
+                                    Visibility="{Binding IsLive, Converter={StaticResource NotBoolToVisibility}}"
+                                    ToolTip="Resume the last conversation, or start fresh from the handoff"
+                                    Click="OnOverflowClick">
+                                <Button.ContextMenu>
+                                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext,
+                                                              RelativeSource={RelativeSource Self}}">
+                                        <MenuItem Header="Resume the last conversation"
+                                                  Command="{Binding ResumeCommand}"
+                                                  ToolTip="{Binding ResumeTooltip}"
+                                                  ToolTipService.ShowOnDisabled="True" />
+                                        <MenuItem Header="Start fresh from the handoff"
+                                                  Command="{Binding StartFreshCommand}"
+                                                  ToolTip="{x:Static launching:StartModeChoice.FreshTooltip}" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
+                            <Button Content="Stop" FontSize="11" Padding="8,1" Margin="0,0,4,0"
+                                    Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="Ask this session to write a handoff and exit when its turn ends"
+                                    Command="{Binding DataContext.StopCardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}" />
+                            <Button Content="Focus" FontSize="11" Padding="8,1" Margin="0,0,4,0"
+                                    ToolTip="Bring this session's tab to the front"
+                                    Command="{Binding DataContext.FocusCardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}" />
+                            <!--
+                                Archive is here and deleting is not. This one is reversible and
+                                is the everyday way to clear finished work off the board; the
+                                other destroys a plan file with no undo, and a destructive button
+                                one click from Start is a trap rather than a convenience.
+                            -->
+                            <Button Content="{Binding ArchiveLabel}" FontSize="11" Padding="8,1"
+                                    ToolTip="Take this workstream off the board without losing anything. Restore it from Archived."
+                                    Command="{Binding DataContext.ArchiveCardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}" />
+                    </StackPanel>
+
+                    <!--
+                        Only the first few issues. One workstream here spans sixteen, which wraps
+                        to five rows of chips and makes its card taller than everything around it
+                        - and on a grid that pushes the whole row out of shape, so one busy
+                        workstream distorts the board. The rest are counted, and named in the
+                        tooltip, and all of them are in the details where they are edited anyway.
+                    -->
+                    <WrapPanel Margin="0,8,0,0">
+                        <ItemsControl ItemsSource="{Binding VisibleJiraKeys}"
+                                      ItemTemplate="{StaticResource JiraKeyTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding MoreJiraKeys}" FontSize="11" Margin="2,2,0,4"
+                                   VerticalAlignment="Center"
+                                   ToolTip="{Binding AllJiraKeys}"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                   Visibility="{Binding MoreJiraKeys, Converter={StaticResource NotEmptyToVisibility}}" />
+                    </WrapPanel>
+
+                    <ItemsControl ItemsSource="{Binding PullRequests}"
+                                  ItemTemplate="{StaticResource PullRequestTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <!-- Chips features put on the card, drawn the same way as the rows above. -->
+                    <ItemsControl ItemsSource="{Binding Badges}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <TextBlock FontSize="12" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                               ToolTip="{Binding TodoSummary}"
+                               Text="{Binding TodoSummary}"
+                               Visibility="{Binding TodoSummary, Converter={StaticResource NotEmptyToVisibility}}" />
+
+                    <TextBlock FontSize="11" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               ToolTip="{Binding ResourcesTooltip}"
+                               Text="{Binding Resources}"
+                               Visibility="{Binding Resources, Converter={StaticResource NotEmptyToVisibility}}" />
+
+                    <TextBlock FontSize="12"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               Text="{Binding StatusLine}" />
+
+                    <!--
+                        Which model the session is on, read off the end of its transcript - the
+                        only place it is recorded, and the only thing that shows a switch made
+                        part-way through. Shown for a stopped card too: worth knowing before a
+                        restart.
+                    -->
+                    <TextBlock FontSize="11" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               ToolTip="The model this session is running, from the last turn in its transcript"
+                               Text="{Binding Model}"
+                               Visibility="{Binding Model, Converter={StaticResource NotEmptyToVisibility}}" />
+
+                    <!--
+                        Shown only when the card has been renamed under a running session. A tab
+                        cannot be renamed once it is open, so the two disagree until the session
+                        is restarted, and a discrepancy nobody explains reads as a fault.
+                    -->
+                    <TextBlock FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               ToolTip="{Binding RunningAs}"
+                               Text="{Binding RunningAs}"
+                               Visibility="{Binding RunningAs, Converter={StaticResource NotEmptyToVisibility}}" />
+
+                    <!--
+                        Coloured, unlike the other card lines, because this one is not a status:
+                        it is the board saying two workstreams are about to tread on each other,
+                        which nothing else on the card can see.
+                    -->
+                    <TextBlock FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                               Foreground="#D68910"
+                               ToolTip="{Binding Clash}"
+                               Text="{Binding Clash}"
+                               Visibility="{Binding Clash, Converter={StaticResource NotEmptyToVisibility}}" />
+
+                    <Button Margin="0,6,0,0" HorizontalAlignment="Left" FontSize="11" Padding="8,2"
+                            Content="{Binding LostSessionName, StringFormat='Adopt the running &quot;{0}&quot;'}"
+                            ToolTip="This workstream's session was restarted outside Theseus, so the board stopped following it"
+                            Command="{Binding AdoptLostCommand}"
+                            Visibility="{Binding LostSessionName,
+                                         Converter={StaticResource NotEmptyToVisibility}}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!--
+            Only a session that is working moves. A session waiting for a reply is the one thing
+            on the board asking for a person, and it stands out by being still among its moving
+            neighbours.
+
+            The trigger belongs to the template rather than to the stripe's style: an inline
+            style is one object shared by every card, so a storyboard named inside it is shared
+            too, and starting it for one card while stopping it for another leaves the movement
+            on whichever card last held it. A template gets a name scope per card.
+        -->
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsWorking}" Value="True">
+                <DataTrigger.EnterActions>
+                    <BeginStoryboard x:Name="Working">
+                        <Storyboard>
+                            <!--
+                                The band starts off the left edge and travels past the right. It
+                                runs to 560 rather than to the card's width because a card in a
+                                grid cell has no fixed width; the overshoot is clipped, and the
+                                quiet moment it leaves before the next pass is what makes this
+                                read as a ripple rather than a scanner.
+                            -->
+                            <DoubleAnimation Storyboard.TargetName="Sweep"
+                                             Storyboard.TargetProperty="X"
+                                             From="-180" To="560" Duration="0:0:2.6"
+                                             RepeatBehavior="Forever" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
+                    <StopStoryboard BeginStoryboardName="Working" />
+                </DataTrigger.ExitActions>
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+</ResourceDictionary>
