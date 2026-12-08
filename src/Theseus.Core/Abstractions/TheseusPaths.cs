@@ -39,6 +39,16 @@ public sealed record TheseusPaths(string DataDirectory, string ClaudeHome)
 
     public string MailboxRoot => Path.Combine(DataDirectory, "mailbox");
 
+    /// <summary>Read by the hook to find a session's card when the launch did not put it in the environment.</summary>
+    public string SessionIndexDirectory => Path.Combine(DataDirectory, "session-index");
+
+    /// <summary>Written by the hook on every session start, so the board learns the identifier a session really runs under.</summary>
+    public string SessionsSeenDirectory => Path.Combine(DataDirectory, "sessions-seen");
+
+    public string LaunchSettingsDirectory => Path.Combine(DataDirectory, "launch-settings");
+
+    public string HookErrorLogFile => Path.Combine(LogsDirectory, "hook-errors.log");
+
     public string CardsRoot => Path.Combine(DataDirectory, "cards");
 
     public string SessionsDirectory => Path.Combine(ClaudeHome, "sessions");

@@ -1,21 +1,33 @@
+using Theseus.Core.Abstractions;
+using Theseus.Core.Mailbox;
 using Theseus.Core.Stopping;
 
 namespace Theseus.Tests.Stopping;
 
-[TestFixture]
+/// <summary>The one contract, run over the store of files and over the mailbox that replaces it.</summary>
+[TestFixture(false)]
+[TestFixture(true)]
 public class StopRequestStoreTests
 {
     private const string SessionId = "11111111-2222-3333-4444-555555555555";
 
+    private readonly bool _overMailbox;
     private string _root = string.Empty;
-    private StopRequestStore _store = null!;
+    private IStopRequestStore _store = null!;
+
+    public StopRequestStoreTests(bool overMailbox) => _overMailbox = overMailbox;
 
     [SetUp]
     public void SetUp()
     {
         _root = Path.Combine(Path.GetTempPath(), $"theseus-stop-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
-        _store = new StopRequestStore(_root);
+
+        TheseusPaths paths = new(_root, Path.Combine(_root, "claude-home"));
+
+        _store = _overMailbox
+            ? new MailboxStopRequests(new FileSessionMailbox(paths.MailboxRoot, new MessageKinds()), paths, new SystemClock())
+            : new StopRequestStore(paths.StopRequestsDirectory);
     }
 
     [TearDown]
@@ -83,6 +95,45 @@ public class StopRequestStoreTests
 
         Assert.That(_store.Claim(SessionId)!.Text, Is.EqualTo("Different words."));
         Assert.That(_store.Pending(), Is.Empty);
+    }
+
+    [Test]
+    public void Write_KeepsTheFirstRequestTime_WhenAStopIsAskedForAgainBeforeItIsDelivered()
+    {
+        DateTimeOffset first = new(2026, 11, 18, 15, 19, 15, TimeSpan.Zero);
+        _store.Write(Request() with { RequestedUtc = first });
+
+        _store.Write(Request() with { RequestedUtc = first.AddSeconds(37) });
+
+        Assert.That(_store.Waiting(SessionId)!.RequestedUtc, Is.EqualTo(first));
+    }
+
+    [Test]
+    public void Write_StartsANewStop_WhenNoneIsWaiting()
+    {
+        DateTimeOffset first = new(2026, 11, 18, 15, 19, 15, TimeSpan.Zero);
+        _store.Write(Request() with { RequestedUtc = first });
+        _store.Claim(SessionId);
+
+        _store.Write(Request() with { RequestedUtc = first.AddMinutes(4) });
+
+        Assert.That(_store.Waiting(SessionId)!.RequestedUtc, Is.EqualTo(first.AddMinutes(4)),
+            "a stop asked after the last one was handed over is a stop of its own");
+    }
+
+    [Test]
+    public void Delivered_CarriesTheHandoffPathAndTitleThroughTheStore()
+    {
+        _store.Write(Request() with { HandoffPath = @"C:\work\handoff.md" });
+        _store.Claim(SessionId);
+
+        PendingStopRequest delivered = _store.Delivered(SessionId)!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(delivered.HandoffPath, Is.EqualTo(@"C:\work\handoff.md"));
+            Assert.That(delivered.WorkstreamTitle, Is.EqualTo("Contact forms"));
+        });
     }
 
     [Test]
