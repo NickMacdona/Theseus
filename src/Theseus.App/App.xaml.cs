@@ -1,16 +1,23 @@
 using System.IO;
 using System.Windows;
+using Theseus.App.Features;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
 using Theseus.Core.Abstractions;
+using Theseus.Core.Attention;
+using Theseus.Core.Cards;
 using Theseus.Core.Colour;
 using Theseus.Core.Domain;
 using Theseus.Core.Diagnostics;
+using Theseus.Core.Features;
 using Theseus.Core.Launching;
+using Theseus.Core.Mcp;
 using Theseus.Core.Messaging;
 using Theseus.Core.Persistence;
+using Theseus.Core.Refresh;
 using Theseus.Core.Sessions;
 using Theseus.Core.Settings;
+using Theseus.Core.Stopping;
 using Theseus.Core.Usage;
 using Theseus.Core.Terminal;
 
@@ -25,6 +32,7 @@ public partial class App : Application
     private ResourcesViewModel? _resources;
     private AttentionSampler? _attention;
     private McpHttpServer? _mcp;
+    private BoardRefresh? _refresh;
 
     /// <inheritdoc />
     protected override void OnStartup(StartupEventArgs e)
@@ -91,9 +99,11 @@ public partial class App : Application
             settings,
             sink.Expect);
 
+        IStopRequestStore stopRequests = new StopRequestStore(paths.StopRequestsDirectory);
+
         var shell = new ShellViewModel(board, sessions, settings, _launcher, plans, runs,
             new SessionTodoReader(paths.TasksDirectory), new TabColourAllocator(),
-            new RunEndings(DateTimeOffset.UtcNow), paths);
+            new RunEndings(DateTimeOffset.UtcNow), paths, stopRequests);
 
         sink.StartLost = shell.Warn;
 
@@ -104,12 +114,6 @@ public partial class App : Application
         }
         shell.Refresh();
         shell.ApplyTheme();
-
-        _watcher = new SessionRegistryWatcher(
-            paths.SessionsDirectory,
-            new SessionRegistryReader(paths.SessionsDirectory, new ProcessProbe()));
-
-        _watcher.Changed += (_, _) => Dispatcher.BeginInvoke(shell.Refresh);
 
         _usage = new UsageViewModel(
             new OAuthUsageClient(new CredentialFileSource(paths.CredentialsFile), new SystemClock(), ClaudeCodeVersion),
@@ -130,28 +134,76 @@ public partial class App : Application
             new Theseus.Core.Attention.AttentionLog(paths.AttentionFile));
         _attention.Start();
 
-        // Sessions say what they are working on here; the time comes from the sampler above. The
-        // session a request belongs to is found in the run log, off the UI thread, so a busy board
-        // never keeps a session waiting on a tool call.
-        var attention = new Theseus.Core.Attention.AttentionLog(paths.AttentionFile);
+        ISystemClock clock = new SystemClock();
+        CardFacetBoard facets = new();
+        CardFacetPresenter presenter = new(board, facets);
+        CardCleanup cleanup = new(new CardFolders(paths.CardsRoot), shell.Warn);
 
-        _mcp = new McpHttpServer(
-            new Theseus.Core.Mcp.McpHandler(
-                new Theseus.Core.Attention.WorkLog(paths.WorkFile),
-                attention.Read,
-                sessionId => runs.Read()
-                    .Where(run => string.Equals(run.ClaudeSessionId, sessionId, StringComparison.OrdinalIgnoreCase))
-                    .OrderByDescending(run => run.StartedUtc)
-                    .Select(run => new Theseus.Core.Mcp.McpSession(run.ClaudeSessionId, run.WorkstreamKey, run.TabTitle))
-                    .FirstOrDefault(),
-                () => DateTimeOffset.UtcNow),
-            Theseus.Core.Mcp.TheseusMcp.DefaultPort);
+        board.CardRemoved += async (_, key) => await cleanup.RemovedAsync(key, CancellationToken.None);
+
+        _refresh = new BoardRefresh(
+            shell.Refresh,
+            () => [.. board.Cards.Select(card => card.Workstream)],
+            () => sessions.Snapshot.Live,
+            new BoardSurface(facets, presenter, shell.Warn),
+            new WpfUiDispatcher(Dispatcher),
+            clock,
+            BoardRefresh.DefaultPeriod);
+
+        // The single place shared services are offered to feature modules. A module reads them
+        // with registry.Service<T>() and fails at startup, naming the type, when one is missing.
+        FeatureRegistry registry = new();
+        registry.AddService(paths);
+        registry.AddService(clock);
+        registry.AddService<ISettingsStore>(settings);
+        registry.AddService<IPlanStore>(plans);
+        registry.AddService<IRunLog>(runs);
+        registry.AddService(stopRequests);
+        registry.AddService(board);
+        registry.AddService(sessions);
+        registry.AddService(shell);
+        registry.AddService(shell.Drawer);
+        registry.AddService<ICardDataStore>(new CardDataStore(paths.CardsRoot));
+        registry.AddService<ICardLog>(new CardLog(paths.CardsRoot));
+        registry.AddService<IRefreshRequests>(_refresh);
+        registry.AddService(new WorkLog(paths.WorkFile));
+        registry.AddService(new AttentionLog(paths.AttentionFile));
+
+        registry.Run(FeatureModules.All);
+        TheseusLog.Information("Registered feature modules: {Modules}",
+            string.Join(", ", FeatureModules.All.Select(module => module.Name)));
+
+        FeatureResources.Merge(registry, Resources);
+        shell.Regions = ShellRegions.From(registry);
+
+        // The session a request belongs to is found in the run log, off the UI thread, so a busy
+        // board never keeps a session waiting on a tool call.
+        McpHandler tools = new(
+            registry.Contributions<IMcpTool>(),
+            sessionId => runs.Read()
+                .Where(run => string.Equals(run.ClaudeSessionId, sessionId, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(run => run.StartedUtc)
+                .Select(run => new McpSession(run.ClaudeSessionId, run.WorkstreamKey, run.TabTitle))
+                .FirstOrDefault());
+
+        TheseusMcp.UseTools(tools.ToolNames);
+        _mcp = new McpHttpServer(tools, TheseusMcp.DefaultPort);
 
         if (_mcp.Start() && _launcher is not null)
         {
-            var port = _mcp.Port;
-            _launcher.McpConfigFor = sessionId => Theseus.Core.Mcp.TheseusMcp.ConfigJson(port, sessionId);
+            int port = _mcp.Port;
+            _launcher.McpConfigFor = sessionId => TheseusMcp.ConfigJson(port, sessionId);
         }
+
+        _refresh.Start(registry.Contributions<IRefreshParticipant>());
+        shell.Refreshed += (_, _) => _refresh.BoardRefreshed();
+
+        _watcher = new SessionRegistryWatcher(
+            paths.SessionsDirectory,
+            new SessionRegistryReader(paths.SessionsDirectory, new ProcessProbe()));
+
+        _watcher.Changed += (_, _) => _refresh.RequestWithBoard("the sessions registry changed");
+        _refresh.Request("startup");
 
         SessionJumpList.Show(this, sessions.Snapshot.Live);
         sessions.Refreshed += (_, _) => SessionJumpList.Show(this, sessions.Snapshot.Live);
@@ -193,6 +245,11 @@ public partial class App : Application
             await _mcp.DisposeAsync();
         }
         _watcher?.Dispose();
+
+        if (_refresh is not null)
+        {
+            await _refresh.DisposeAsync();
+        }
 
         if (_launcher is not null)
         {

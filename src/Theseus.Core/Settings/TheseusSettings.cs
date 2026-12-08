@@ -84,6 +84,12 @@ public sealed record TheseusSettings(
     /// </summary>
     public Layout.WindowPlacement? MainWindow { get; init; }
 
+    /// <summary>
+    /// The folder of the pack that binds the engine's extension points to scripts. Empty means no
+    /// pack, and pack features stay inert.
+    /// </summary>
+    public string PackDirectory { get; init; } = string.Empty;
+
 
     /// <summary>
     /// The settings a first run starts from, with no plan directory: the store fills that in from

@@ -1,0 +1,41 @@
+<UserControl x:Class="Theseus.App.Views.SidePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Theseus.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ShellViewModel}">
+
+    <Border Width="280" Margin="16,8,0,16" CornerRadius="10" Padding="10"
+            Visibility="{Binding IsSessionsPanelOpen, Converter={StaticResource BoolToVisibility}}"
+            Background="{DynamicResource LayerFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1">
+        <DockPanel>
+            <!-- Hidden while there is one panel, so the side area is that panel and nothing else. -->
+            <ListBox DockPanel.Dock="Top" Margin="0,0,0,8" Padding="0"
+                     Background="Transparent" BorderThickness="0"
+                     ItemsSource="{Binding Regions.SidePanels.Panels}"
+                     SelectedItem="{Binding Regions.SidePanels.Selected, Mode=TwoWay}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                     Visibility="{Binding Regions.SidePanels.HasTabs, Converter={StaticResource BoolToVisibility}}">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Title}" FontSize="12" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- The showing panel, drawn through the data template its feature supplies for its type. -->
+            <ContentControl Content="{Binding Regions.SidePanels.Selected.ViewModel}" Focusable="False" />
+        </DockPanel>
+    </Border>
+
+</UserControl>
