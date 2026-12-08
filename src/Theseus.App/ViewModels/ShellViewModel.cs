@@ -72,10 +72,11 @@ public sealed class ShellViewModel : ObservableObject
         ISessionTodoReader todos,
         ITabColourAllocator colours,
         RunEndings endings,
-        TheseusPaths paths)
+        TheseusPaths paths,
+        IStopRequestStore stopRequests)
     {
         _paths = paths;
-        _stopRequests = new StopRequestStore(paths.StopRequestsDirectory);
+        _stopRequests = stopRequests;
         _activity = new WorkflowActivityReader(paths.ProjectsDirectory);
         _account = new ClaudeAccountSource(paths.ClaudeConfigFile, paths.CredentialsFile);
         _transcripts = new TranscriptFacts(paths.ProjectsDirectory);
@@ -244,6 +245,15 @@ public sealed class ShellViewModel : ObservableObject
 
     /// <summary>What the sessions and the machine are using, for the cards and the status bar.</summary>
     public ResourcesViewModel? Resources { get; set; }
+
+    /// <summary>
+    /// The single place features appear in the window outside the cards: side panels and drawer
+    /// sections, registered through the feature registry. Assigned once, before the window is shown.
+    /// </summary>
+    public Features.ShellRegions Regions { get; set; } = Features.ShellRegions.Empty;
+
+    /// <summary>Raised at the end of every <see cref="Refresh"/>, on the UI thread.</summary>
+    public event EventHandler? Refreshed;
 
     /// <summary>Re-reads everything on disk.</summary>
     public RelayCommand RefreshCommand { get; }
@@ -452,6 +462,7 @@ public sealed class ShellViewModel : ObservableObject
         StopsChanged();
         SyncAccount();
         _stopRequests.Sweep(DateTimeOffset.UtcNow);
+        Refreshed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

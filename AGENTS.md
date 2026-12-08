@@ -52,7 +52,22 @@ The existing code predates these rules (it uses `var` and long doc comments). Do
 
 ### Seams
 
-Filled in as the seams land.
+A feature is a module plus the files it registers. Copy the named example; do not add a seam of your own without asking.
+
+| Seam | What it is for | Where | Copy |
+|---|---|---|---|
+| Feature module | The one file a feature edits to plug in. Reads shared services with `registry.Service<T>()`, adds contributions with `registry.Add<T>(...)`. A stub per planned feature already exists and is already listed. | `src/Theseus.App/Features/<Feature>/<Feature>Module.cs`, listed in `Features/FeatureModules.cs` | `Features/Board/BoardModule.cs` |
+| Shared services | What modules may ask the registry for. A missing one fails startup, naming the type. | The marked block in `App.xaml.cs` (`registry.AddService`) | - |
+| Tool | One tool on the session server. Listing, routing and the allowed-tools list follow from registering it: `registry.Add<IMcpTool>(...)`. | `src/Theseus.Core/Mcp/IMcpTool.cs` | `Core/Mcp/WhoAmITool.cs` |
+| Refresh participant | A feature's share of a refresh: gather off the UI thread, return an action applied on it. `registry.Add<IRefreshParticipant>(...)`. Ask for a refresh after an action through the `IRefreshRequests` service. | `src/Theseus.Core/Refresh/` | the `Participant` class in `tests/Theseus.Tests/Refresh/RefreshPipelineTests.cs` |
+| Card facet | A badge (chip) or line (row under the title) on a card, set from a participant with `surface.SetFacet(cardKey, CardFacet.Badge(...))`. Kept by card key, never on the card view model. | `src/Theseus.Core/Cards/CardFacet.cs` | `tests/Theseus.Tests/Features/CardFacetPresenterTests.cs` |
+| Templates | How a facet, panel or drawer-section view model is drawn: a `DataTemplate` with a `DataType`, in a dictionary the module adds with `registry.Add<ResourceDictionary>(...)`. | beside the module | `Features/Board/BoardResources.xaml` |
+| Side panel | A tab in the side area: `registry.Add(new PanelRegistration(title, order, viewModel))`. | `src/Theseus.Core/Features/PanelRegistration.cs` | `Features/Board/BoardModule.cs` |
+| Drawer section | A titled section under the detail drawer's own content: `registry.Add(new DrawerSectionRegistration(title, order, viewModel))`. The card on show is `DetailDrawerViewModel.Key`. | `src/Theseus.Core/Features/DrawerSectionRegistration.cs` | `SampleModule` in `tests/Theseus.Tests/Views/ViewLoadingTests.cs` |
+| Card data | A feature's own file per card (`ICardDataStore`, one section name per feature) and the shared per-card history (`ICardLog`). Both are registry services. Deleting a card deletes its folder. | `src/Theseus.Core/Cards/` | `tests/Theseus.Tests/Cards/CardDataStoreTests.cs` |
+| Views | The card template, side panel and drawer. Edit these only to add a new extension point. | `src/Theseus.App/Views/` | - |
+
+XAML fails only at run time, so a feature that adds a view also adds a test of its own that loads it on the shared STA thread (`WpfHost.Run`), the way `tests/Theseus.Tests/Views/ViewLoadingTests.cs` does with `ShellFixture`.
 
 ## The repository is public
 

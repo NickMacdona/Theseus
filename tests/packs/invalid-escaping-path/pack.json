@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "name": "escaping-path",
+  "eventSources": [
+    { "name": "watch", "command": "powershell", "args": ["-File", "../synthetic/sources/Echo.ps1"] }
+  ]
+}

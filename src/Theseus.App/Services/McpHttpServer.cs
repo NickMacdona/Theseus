@@ -22,6 +22,7 @@ public sealed class McpHttpServer : IAsyncDisposable
 
     private readonly McpHandler _handler;
     private readonly HttpListener _listener = new();
+    private readonly CancellationTokenSource _stopping = new();
     private Task? _loop;
 
     /// <summary>Creates a server for a handler on one port.</summary>
@@ -58,6 +59,8 @@ public sealed class McpHttpServer : IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
+        await _stopping.CancelAsync().ConfigureAwait(false);
+
         if (_listener.IsListening)
         {
             _listener.Stop();
@@ -132,7 +135,9 @@ public sealed class McpHttpServer : IAsyncDisposable
                 body = await reader.ReadToEndAsync().ConfigureAwait(false);
             }
 
-            var answer = _handler.Handle(sessionId, body, request.Headers["MCP-Protocol-Version"]);
+            var answer = await _handler
+                .HandleAsync(sessionId, body, request.Headers["MCP-Protocol-Version"], _stopping.Token)
+                .ConfigureAwait(false);
 
             response.StatusCode = answer.StatusCode;
 
@@ -145,7 +150,7 @@ public sealed class McpHttpServer : IAsyncDisposable
                 await response.OutputStream.WriteAsync(bytes).ConfigureAwait(false);
             }
         }
-        catch (Exception exception) when (exception is IOException or HttpListenerException or InvalidOperationException or ArgumentException)
+        catch (Exception exception) when (exception is IOException or HttpListenerException or InvalidOperationException or ArgumentException or OperationCanceledException)
         {
             TheseusLog.Debug("A session time request failed: {Reason}", exception.Message);
         }

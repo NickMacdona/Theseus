@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "name": "synthetic",
+  "launcher": {
+    "command": "powershell",
+    "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "launch/Start-Session.ps1"]
+  },
+  "eventSources": [
+    { "name": "echo", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "sources/Echo.ps1"] },
+    { "name": "stubborn", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "sources/Stubborn.ps1"] }
+  ],
+  "actions": [
+    { "name": "echo", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "actions/Echo.ps1"] },
+    { "name": "decline", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "actions/Decline.ps1"], "timeoutSeconds": 30 },
+    { "name": "slow", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "actions/Slow.ps1"], "timeoutSeconds": 1 },
+    { "name": "exit-three", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "actions/ExitThree.ps1"], "timeoutSeconds": 30 },
+    { "name": "not-json", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "actions/NotJson.ps1"], "timeoutSeconds": 30 }
+  ],
+  "guards": [
+    { "name": "allow", "event": "PreToolUse", "matcher": "Bash|PowerShell", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "guards/Allow.ps1"] }
+  ],
+  "stages": [
+    { "name": "Review", "holdsLocks": ["shared-stack"], "facts": { "entry": "stages/review.md" } }
+  ],
+  "locks": [
+    { "name": "shared-stack", "commandPatterns": ["docker compose .* up"] }
+  ]
+}

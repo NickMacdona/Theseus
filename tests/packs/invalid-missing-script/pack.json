@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "name": "missing-script",
+  "guards": [
+    { "name": "check", "event": "PreToolUse", "command": "powershell", "args": ["-File", "guards/Absent.ps1"] }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "name": "unknown-property",
+  "action": [
+    { "name": "run", "command": "powershell" }
+  ],
+  "locks": [
+    { "name": "stack", "commandPatterns": ["up"], "comandPatterns": ["down"] }
+  ]
+}

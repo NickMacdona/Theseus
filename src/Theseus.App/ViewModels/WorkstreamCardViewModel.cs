@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Theseus.Core.Domain;
 
 namespace Theseus.App.ViewModels;
@@ -351,6 +352,16 @@ public sealed class WorkstreamCardViewModel : ObservableObject
         get => _model;
         set => Set(ref _model, value);
     }
+
+    /// <summary>
+    /// Chips features put on the card, each drawn through a data template looked up by its type.
+    /// Filled from the facet board by card key; never filled by a feature directly, because this
+    /// object can be replaced by a refresh.
+    /// </summary>
+    public ObservableCollection<object> Badges { get; } = [];
+
+    /// <summary>Rows of text features put under the title. Filled the same way as <see cref="Badges"/>.</summary>
+    public ObservableCollection<object> Lines { get; } = [];
 
     /// <summary>The single button the card offers on hover.</summary>
     public string PrimaryAction => Lifecycle switch
