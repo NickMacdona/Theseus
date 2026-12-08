@@ -106,7 +106,8 @@ public sealed class AttentionSampler : IDisposable
         }
     }
 
-    private static TimeSpan IdleFor()
+    /// <summary>How long since the user last typed or clicked anywhere on this desktop.</summary>
+    internal static TimeSpan IdleFor()
     {
         var info = new LastInputInfo { Size = (uint)Marshal.SizeOf<LastInputInfo>() };
 

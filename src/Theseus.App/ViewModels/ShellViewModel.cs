@@ -24,6 +24,7 @@ public sealed class ShellViewModel : ObservableObject
     private readonly List<StopStep> _stopQueue = [];
     private readonly TheseusPaths _paths;
     private readonly IStopRequestStore _stopRequests;
+    private readonly Theseus.Core.Mailbox.SessionIndex _sessionIndex;
     private readonly IRunLog _runs;
     private readonly ISessionTodoReader _todos;
     private readonly RunEndings _endings;
@@ -39,7 +40,7 @@ public sealed class ShellViewModel : ObservableObject
     /// The sessions already told to exit. Typing it twice would land in a session that had moved on
     /// to something else, and there is no taking a keystroke back.
     /// </summary>
-    private readonly HashSet<string> _closed = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ExitsTyped _closed = new();
 
     /// <summary>
     /// Stops that were asked for before this Theseus started, and have not been agreed to yet.
@@ -77,6 +78,7 @@ public sealed class ShellViewModel : ObservableObject
     {
         _paths = paths;
         _stopRequests = stopRequests;
+        _sessionIndex = new Theseus.Core.Mailbox.SessionIndex(paths.SessionIndexDirectory);
         _activity = new WorkflowActivityReader(paths.ProjectsDirectory);
         _account = new ClaudeAccountSource(paths.ClaudeConfigFile, paths.CredentialsFile);
         _transcripts = new TranscriptFacts(paths.ProjectsDirectory);
@@ -561,7 +563,8 @@ public sealed class ShellViewModel : ObservableObject
             return;
         }
 
-        var installed = HookInstallation.IsInstalled(SettingsFile());
+        var installedByUser = HookInstallation.IsInstalled(SettingsFile());
+        var underway = 0;
         var asked = 0;
         var waiting = 0;
         var unreached = 0;
@@ -572,8 +575,23 @@ public sealed class ShellViewModel : ObservableObject
         {
             var alreadyAsked = _stopRequests.Waiting(step.SessionId) is not null;
 
-            switch (StopRouting.For(step.Lifecycle, installed, alreadyAsked))
+            // A session the board launched with its own hook has it whatever the user's settings say.
+            var installed = installedByUser || _sessionIndex.Find(step.SessionId) is { HooksRegistered: true };
+
+            // A stop from before the session now running started belongs to an earlier one, and the
+            // close step retires it as such.
+            var alreadyDelivered = _stopRequests.Delivered(step.SessionId) is { } handed
+                                   && Sessions.Find(step.SessionId) is { } running
+                                   && !SessionClosing.StartedSince(handed, running.StartedUtc);
+
+            switch (StopRouting.For(step.Lifecycle, installed, alreadyAsked, alreadyDelivered))
             {
+                case StopRoute.AlreadyDelivered:
+                    TheseusLog.Information(
+                        "Did not ask {Workstream} again: it has already been handed its stop", step.WorkstreamKey);
+                    underway++;
+                    break;
+
                 case StopRoute.WaitForTurnEnd:
                     Ask(step);
                     asked++;
@@ -634,7 +652,14 @@ public sealed class ShellViewModel : ObservableObject
         }
 
         Refresh();
-        Notice = Describe(asked, waiting, unreached, blocked, interrupted);
+
+        var described = Describe(asked, waiting, unreached, blocked, interrupted);
+
+        Notice = underway == 0
+            ? described
+            : asked + waiting + unreached + blocked + interrupted == 0
+                ? StopRouting.DescribeUnderWay(underway)
+                : $"{StopRouting.DescribeUnderWay(underway)} {described}";
     }
 
     /// <summary>
@@ -909,12 +934,12 @@ public sealed class ShellViewModel : ObservableObject
             }
 
             if (!SessionClosing.ShouldClose(delivered, WrittenUtc(delivered?.HandoffPath), session.Status,
-                    session.StatusSinceUtc, DateTimeOffset.UtcNow, _closed.Contains(sessionId)))
+                    session.StatusSinceUtc, DateTimeOffset.UtcNow, _closed.AlreadyTyped(delivered)))
             {
                 continue;
             }
 
-            _closed.Add(sessionId);
+            _closed.Typed(delivered!);
 
             var outcome = TabNudge.Nudge(session.Pid, session.Name, SessionClosing.ExitCommand);
 
@@ -1330,6 +1355,25 @@ public sealed class ShellViewModel : ObservableObject
     private void Adopt(LiveSessionViewModel session, WorkstreamCardViewModel card)
     {
         Remember(card.Workstream, session.SessionId);
+
+        // An adopted session was not launched with the card in its environment, so this is how its
+        // hook finds the card's messages.
+        try
+        {
+            var indexed = _sessionIndex.Find(session.SessionId);
+
+            _sessionIndex.Write(new Theseus.Core.Mailbox.SessionIndexEntry(session.SessionId, card.Key,
+                indexed?.LaunchId, indexed?.HooksRegistered ?? false, DateTimeOffset.UtcNow));
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            TheseusLog.Error(exception, "The adopted session {Session} could not be indexed under {Workstream}", session.SessionId, card.Key);
+            Notice = $"{card.Title} now follows {session.Name}, but messages for the card cannot reach it: {exception.Message}";
+            Refresh();
+
+            return;
+        }
+
         Notice = $"{card.Title} now follows {session.Name} (pid {session.Pid}).";
         Refresh();
     }

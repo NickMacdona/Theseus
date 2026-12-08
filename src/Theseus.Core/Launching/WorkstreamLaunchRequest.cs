@@ -27,4 +27,5 @@ public sealed record WorkstreamLaunchRequest(
     string Opening = "",
     string? McpConfig = null,
     string? OpeningIfReminted = null,
-    string? ForkFromSessionId = null);
+    string? ForkFromSessionId = null,
+    string? AllowedTools = null);

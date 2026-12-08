@@ -18,6 +18,7 @@ public sealed class ProcessLauncher : IProcessLauncher
             FileName = request.ExecutablePath,
             WorkingDirectory = request.WorkingDirectory,
             UseShellExecute = false,
+            CreateNoWindow = request.NoWindow,
         };
 
         foreach (var argument in request.Arguments)

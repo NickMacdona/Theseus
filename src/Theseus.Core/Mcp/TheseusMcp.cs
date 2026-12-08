@@ -11,30 +11,11 @@ public static class TheseusMcp
     /// <summary>The name sessions see its tools under: <c>mcp__theseus__start_work</c>.</summary>
     public const string ServerName = "theseus";
 
-    private static IReadOnlyList<string> _toolNames = WorkTimeTools.Names;
-
-    /// <summary>Every tool the server offers.</summary>
-    public static IReadOnlyList<string> ToolNames => _toolNames;
-
     /// <summary>
-    /// Tells launches which tools the server offers, once at startup, from the registered set.
-    /// Process-wide because the command line is assembled by a static builder that reads
-    /// <see cref="AllowedTools"/> and has nothing passed to it.
+    /// The <c>--allowedTools</c> value that lets a launched session use exactly these tools without
+    /// being asked each time. Named one by one, never with a wildcard: a tool is approved because a
+    /// module registered it, not because it happens to be reachable. It travels on the launch.
     /// </summary>
-    public static void UseTools(IReadOnlyList<string> toolNames)
-    {
-        ArgumentNullException.ThrowIfNull(toolNames);
-
-        _toolNames = [.. toolNames];
-    }
-
-    /// <summary>
-    /// The <c>--allowedTools</c> value that lets a launched session use exactly the registered tools
-    /// without being asked each time. Named one by one, never with a wildcard: a tool is approved
-    /// because a module registered it, not because it happens to be reachable.
-    /// </summary>
-    public static string AllowedTools => AllowedToolsFor(ToolNames);
-
     public static string AllowedToolsFor(IEnumerable<string> toolNames) =>
         string.Join(",", toolNames.Select(tool => $"mcp__{ServerName}__{tool}"));
 

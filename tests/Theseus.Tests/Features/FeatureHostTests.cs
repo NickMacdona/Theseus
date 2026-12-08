@@ -1,5 +1,10 @@
 using Theseus.App.Features;
 using Theseus.App.Features.Board;
+using Theseus.App.Features.Delivery;
+using Theseus.Core.Mailbox;
+using Theseus.Core.Pack;
+using Theseus.Core.Transcripts;
+using Theseus.Tests.Views;
 using Theseus.Core.Cards;
 using Theseus.Core.Features;
 using Theseus.Core.Mcp;
@@ -16,7 +21,7 @@ public class FeatureHostTests
     {
         Assert.That(FeatureModules.All.Select(module => module.Name), Is.EqualTo(new[]
         {
-            "Board", "Stream", "Events", "Links", "Notes", "Inbox", "Lineage", "Review", "Locks", "Walk", "Time",
+            "Board", "Delivery", "Stream", "Events", "Links", "Notes", "Inbox", "Lineage", "Review", "Locks", "Walk", "Time",
             "Liveness",
         }));
     }
@@ -28,16 +33,37 @@ public class FeatureHostTests
     }
 
     [Test]
-    public void All_ModulesOtherThanTheBoardRegisterNothingYet()
+    public void All_ModulesOtherThanTheBoardAndDeliveryRegisterNothingYet()
     {
         FeatureRegistry registry = new();
 
-        registry.Run([.. FeatureModules.All.Where(module => module is not BoardModule)]);
+        registry.Run([.. FeatureModules.All.Where(module => module is not (BoardModule or DeliveryModule))]);
 
         Assert.That(registry.Contributions<IMcpTool>(), Is.Empty);
         Assert.That(registry.Contributions<IRefreshParticipant>(), Is.Empty);
         Assert.That(registry.Contributions<PanelRegistration>(), Is.Empty);
         Assert.That(registry.Contributions<DrawerSectionRegistration>(), Is.Empty);
+    }
+
+    [Test]
+    public async Task All_EveryModuleFindsTheServicesItAsksForInWhatTheApplicationRegisters()
+    {
+        await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
+
+        Assert.That(() => WpfHost.Run(fixture.RunAll), Throws.Nothing,
+            "a module asked for a service the composition root does not register");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(fixture.Registry.Contributions<IRefreshParticipant>().Select(participant => participant.Name),
+                Is.SupersetOf(new[] { "session transcripts", "idle wake" }));
+            Assert.That(fixture.Registry.Service<ISessionMailbox>(), Is.SameAs(fixture.Mailbox));
+            Assert.That(fixture.Registry.Service<PackBinding>(), Is.SameAs(PackBinding.None.Instance));
+            Assert.That(fixture.Registry.Service<ITranscriptFollower>(), Is.Not.Null);
+            Assert.That(fixture.Registry.Service<MessageKinds>().Find(MessageKinds.Stop), Is.Not.Null);
+            Assert.That(fixture.Registry.Service<SessionIndex>(), Is.Not.Null);
+            Assert.That(fixture.Registry.Service<SessionsSeen>(), Is.Not.Null);
+        });
     }
 
     [Test]

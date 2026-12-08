@@ -20,6 +20,11 @@ public static class StopRouting
     /// </summary>
     public const string NudgeMarker = "theseus-stop";
 
+    /// <summary>What the user is told about sessions that were not asked again because they already have their stop.</summary>
+    public static string DescribeUnderWay(int sessions) => sessions == 1
+        ? "That session already has its stop and is finishing it; it closes once it has handed over and gone quiet."
+        : $"{sessions} sessions already have their stops and are finishing them; each closes once it has handed over and gone quiet.";
+
     /// <summary>The route for one session, given what it reports and whether a hook is installed.</summary>
     /// <param name="alreadyAsked">
     /// Whether a request for this session is still waiting to be collected. Asking a second time

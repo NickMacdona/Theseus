@@ -27,6 +27,12 @@ public sealed record LaunchSpec(
     public string? McpConfig { get; init; }
 
     /// <summary>
+    /// The <c>--allowedTools</c> value passed beside <see cref="McpConfig"/>: the tool server's tools
+    /// the session may use without being asked. Null passes no such flag.
+    /// </summary>
+    public string? AllowedTools { get; init; }
+
+    /// <summary>
     /// The prompt to open with if the shim has to remint this launch as a first run. A resume opens
     /// with one line, because its context is intact; a session reminted after that resume dies has
     /// no context at all and needs the full opening a fresh start would have had. Null means the

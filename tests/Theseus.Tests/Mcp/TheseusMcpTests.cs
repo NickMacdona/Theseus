@@ -25,7 +25,7 @@ public class TheseusMcpTests
     public void Build_PutsTheMcpConfigLastBecauseItAndAddDirAreBothVariadic()
     {
         var spec = new LaunchSpec(SessionId, LaunchMode.FirstRun, @"C:\claude.exe", @"C:\work", "Name", "Carry on.",
-            [@"C:\work\Core"]) { McpConfig = """{"mcpServers":{}}""" };
+            [@"C:\work\Core"]) { McpConfig = """{"mcpServers":{}}""", AllowedTools = "mcp__theseus__whoami" };
 
         var argv = ClaudeArgumentBuilder.Build(spec).ToList();
 
@@ -41,6 +41,7 @@ public class TheseusMcpTests
         var spec = new LaunchSpec(SessionId, LaunchMode.FirstRun, @"C:\claude.exe", @"C:\work", "Name", "Carry on.", [])
         {
             McpConfig = TheseusMcp.ConfigJson(47813, SessionId),
+            AllowedTools = TheseusMcp.AllowedToolsFor(WorkTimeTools.Names),
         };
 
         var argv = ClaudeArgumentBuilder.Build(spec).ToList();

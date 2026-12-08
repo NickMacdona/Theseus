@@ -44,8 +44,12 @@ public static class ClaudeArgumentBuilder
         // time tools are allowed alongside it, so no session stops to ask about them.
         if (!string.IsNullOrWhiteSpace(spec.McpConfig))
         {
-            argv.Add("--allowedTools");
-            argv.Add(Mcp.TheseusMcp.AllowedTools);
+            if (!string.IsNullOrWhiteSpace(spec.AllowedTools))
+            {
+                argv.Add("--allowedTools");
+                argv.Add(spec.AllowedTools);
+            }
+
             argv.Add("--mcp-config");
             argv.Add(spec.McpConfig);
         }

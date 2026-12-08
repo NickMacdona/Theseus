@@ -72,6 +72,15 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     /// <summary>What features add to every launch. Only read when there is a <see cref="Composer"/>.</summary>
     public IReadOnlyList<ILaunchContributor> Contributors { get; set; } = [];
 
+    /// <summary>
+    /// A reason no launch may be attempted that has nothing to do with this machine, such as a
+    /// configured pack that failed validation. Reported ahead of everything else.
+    /// </summary>
+    public string? Blocked { get; set; }
+
+    /// <summary>The <c>--allowedTools</c> value every launch that reaches the tool server carries.</summary>
+    public string? AllowedTools { get; set; }
+
     /// <summary>Whether everything a launch needs was found on this machine.</summary>
     public bool CanLaunch => Impediment is null;
 
@@ -80,6 +89,11 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     {
         get
         {
+            if (Blocked is { } blocked)
+            {
+                return blocked;
+            }
+
             if (_claude.Locate() is null)
             {
                 return "Claude Code could not be found. Set its path in settings.";
@@ -126,6 +140,13 @@ public sealed class LaunchCoordinator : IAsyncDisposable
 
         LastRefusal = null;
 
+        if (Blocked is { } blocked)
+        {
+            LastRefusal = StartNotice.Refusal(workstream.Title, blocked);
+
+            return null;
+        }
+
         if (_claude.Locate() is not { } claudePath
             || _terminals.Resolve() is not { Source: not TerminalSource.None } terminal)
         {
@@ -168,10 +189,11 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         // nothing is using yet makes a new one. Nothing else has to exist for sessions to be grouped.
         var windowName = WindowGroupName.For(settings.TerminalWindowName, workstream);
 
+        string? mcpConfig = McpConfigFor?.Invoke(sessionId);
         var request = new WorkstreamLaunchRequest(workstream, Guid.NewGuid().ToString("N"), sessionId,
             mode, claudePath, terminal.ExecutablePath, _launcherPath, _pipeName,
-            windowName, opening, McpConfigFor?.Invoke(sessionId), resume ? fullOpening : null,
-            fork ? forkFromSessionId : null);
+            windowName, opening, mcpConfig, resume ? fullOpening : null,
+            fork ? forkFromSessionId : null, mcpConfig is null ? null : AllowedTools);
 
         var runId = Guid.NewGuid();
         LaunchSpec spec = WorkstreamLaunchPlanner.Spec(request);

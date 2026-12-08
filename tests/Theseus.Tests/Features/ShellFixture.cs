@@ -9,6 +9,10 @@ using Theseus.Core.Colour;
 using Theseus.Core.Domain;
 using Theseus.Core.Features;
 using Theseus.Core.Launching;
+using Theseus.Core.Mailbox;
+using Theseus.Core.Pack;
+using Theseus.Core.Refresh;
+using Theseus.Core.Transcripts;
 using Theseus.Core.Messaging;
 using Theseus.Core.Persistence;
 using Theseus.Core.Sessions;
@@ -42,6 +46,10 @@ internal sealed class ShellFixture : IAsyncDisposable
         RunLog runs = new(Paths.RunsFile);
         FixedClock clock = new();
 
+        MessageKinds kinds = new();
+        Mailbox = new FileSessionMailbox(Paths.MailboxRoot, kinds);
+        MailboxStopRequests stops = new(Mailbox, Paths, clock);
+
         Board = new BoardViewModel(_plans, new BoardStore(Paths.BoardFile), settings);
         SessionsViewModel sessions = new(new NoSessions(), new NoTitles());
 
@@ -59,18 +67,20 @@ internal sealed class ShellFixture : IAsyncDisposable
 
         Shell = new ShellViewModel(Board, sessions, settings, _launcher, _plans, runs,
             new SessionTodoReader(Paths.TasksDirectory), new TabColourAllocator(),
-            new RunEndings(DateTimeOffset.UtcNow), Paths, new StopRequestStore(Paths.StopRequestsDirectory));
+            new RunEndings(DateTimeOffset.UtcNow), Paths, stops);
 
         Facets = new CardFacetBoard();
         Presenter = new CardFacetPresenter(Board, Facets);
 
         Registry = new FeatureRegistry();
-        Registry.AddService(Paths);
-        Registry.AddService<ISystemClock>(clock);
-        Registry.AddService(Shell);
-        Registry.AddService(new WorkLog(Paths.WorkFile));
-        Registry.AddService(new AttentionLog(Paths.AttentionFile));
+        new SharedServices(Paths, clock, settings, _plans, runs, stops, Board, sessions, Shell, new NoRefreshRequests(),
+            Mailbox, kinds, PackBinding.None.Instance, new TranscriptFollower(Paths, Paths.TranscriptOffsetsFile))
+            .AddTo(Registry);
     }
+
+    public FileSessionMailbox Mailbox { get; }
+
+    public LaunchCoordinator Launcher => _launcher;
 
     public string Root { get; }
 
@@ -84,7 +94,7 @@ internal sealed class ShellFixture : IAsyncDisposable
 
     public CardFacetPresenter Presenter { get; }
 
-    /// <summary>Holds what the board module needs. Add a feature's own services before running its module.</summary>
+    /// <summary>Holds every shared service, registered the way the application registers them.</summary>
     public FeatureRegistry Registry { get; }
 
     public ShellFixture WithCard(string key, string title)
@@ -102,6 +112,13 @@ internal sealed class ShellFixture : IAsyncDisposable
         Shell.Regions = ShellRegions.From(Registry);
     }
 
+    /// <summary>Runs every module the application lists, in its order.</summary>
+    public void RunAll()
+    {
+        Registry.Run(FeatureModules.All);
+        Shell.Regions = ShellRegions.From(Registry);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _launcher.DisposeAsync();
@@ -115,6 +132,13 @@ internal sealed class ShellFixture : IAsyncDisposable
     private sealed class FixedClock : ISystemClock
     {
         public DateTimeOffset UtcNow => new(2030, 1, 2, 9, 0, 0, TimeSpan.Zero);
+    }
+
+    private sealed class NoRefreshRequests : IRefreshRequests
+    {
+        public void Request(string reason)
+        {
+        }
     }
 
     private sealed class NoSessions : ISessionRegistryReader

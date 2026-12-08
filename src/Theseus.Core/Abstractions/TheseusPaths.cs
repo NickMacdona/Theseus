@@ -47,6 +47,8 @@ public sealed record TheseusPaths(string DataDirectory, string ClaudeHome)
 
     public string LaunchSettingsDirectory => Path.Combine(DataDirectory, "launch-settings");
 
+    public string TranscriptOffsetsFile => Path.Combine(DataDirectory, "transcript-offsets.json");
+
     public string HookErrorLogFile => Path.Combine(LogsDirectory, "hook-errors.log");
 
     public string CardsRoot => Path.Combine(DataDirectory, "cards");

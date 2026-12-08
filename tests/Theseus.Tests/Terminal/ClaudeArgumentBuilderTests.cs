@@ -146,6 +146,7 @@ public class ClaudeArgumentBuilderTests
             ForkFromSessionId = ParentSessionId,
             SettingsPath = @"C:\data\launch-settings\l-1.json",
             McpConfig = "{}",
+            AllowedTools = "mcp__theseus__whoami",
         };
 
         IReadOnlyList<string> argv = ClaudeArgumentBuilder.Build(spec);
@@ -156,7 +157,7 @@ public class ClaudeArgumentBuilderTests
             "--settings", @"C:\data\launch-settings\l-1.json",
             "-n", "Contact form validation", "Pick up where we left off.",
             "--add-dir", @"C:\work\repo\Core",
-            "--allowedTools", Theseus.Core.Mcp.TheseusMcp.AllowedTools, "--mcp-config", "{}",
+            "--allowedTools", "mcp__theseus__whoami", "--mcp-config", "{}",
         }));
     }
 

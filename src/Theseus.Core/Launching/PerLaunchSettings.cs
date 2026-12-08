@@ -18,8 +18,15 @@ public sealed class PerLaunchSettings
     /// </summary>
     public static readonly TimeSpan Retention = TimeSpan.FromDays(30);
 
-    public static IReadOnlyList<string> BoardEvents { get; } =
-        [HookEvents.UserPromptSubmit, HookEvents.PostToolUse, HookEvents.Stop, HookEvents.SessionStart];
+    /// <summary>
+    /// Whether the board's hook also runs after every tool call, which is what delivers a message to
+    /// a session in the middle of a turn. It is the one registration whose cost is paid per tool call.
+    /// </summary>
+    public const bool DeliverMidTurn = true;
+
+    public static IReadOnlyList<string> BoardEvents { get; } = DeliverMidTurn
+        ? [HookEvents.UserPromptSubmit, HookEvents.PostToolUse, HookEvents.Stop, HookEvents.SessionStart]
+        : [HookEvents.UserPromptSubmit, HookEvents.Stop, HookEvents.SessionStart];
 
     private readonly string _directory;
     private readonly string _hookExecutablePath;

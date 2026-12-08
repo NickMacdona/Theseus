@@ -11,6 +11,13 @@ public sealed record ProcessStartRequest(
     IReadOnlyList<string> Arguments,
     string WorkingDirectory)
 {
+    /// <summary>
+    /// Starts the child with no console window of its own. Off for a real launch, where the child
+    /// has to share the terminal tab's console; on where there is no console to share and Windows
+    /// would otherwise open a new window for it.
+    /// </summary>
+    public bool NoWindow { get; init; }
+
     /// <summary>Variables set on the child in addition to the ones it inherits.</summary>
     public IReadOnlyDictionary<string, string> Environment { get; init; } =
         new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(new Dictionary<string, string>());

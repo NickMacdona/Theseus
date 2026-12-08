@@ -28,6 +28,7 @@ public static class WorkstreamLaunchPlanner
             workstream.AddDirectories)
         {
             McpConfig = request.McpConfig,
+            AllowedTools = request.AllowedTools,
             PromptIfReminted = request.OpeningIfReminted,
             ForkFromSessionId = request.ForkFromSessionId,
         };

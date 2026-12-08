@@ -1,4 +1,5 @@
 using Theseus.App.Features.Board;
+using Theseus.App.Features.Delivery;
 using Theseus.App.Features.Events;
 using Theseus.App.Features.Inbox;
 using Theseus.App.Features.Lineage;
@@ -23,6 +24,7 @@ internal static class FeatureModules
     public static IReadOnlyList<IFeatureModule> All { get; } =
     [
         new BoardModule(),
+        new DeliveryModule(),
         new StreamModule(),
         new EventsModule(),
         new LinksModule(),

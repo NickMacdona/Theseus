@@ -6,6 +6,7 @@ namespace Theseus.Tests.Sessions;
 
 [TestFixture]
 [NonParallelizable]
+[Category("Desktop")]
 public class ConsoleTitleReaderTests
 {
     private const int StandardInput = -10;

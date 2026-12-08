@@ -11,6 +11,9 @@ using Theseus.Core.Domain;
 using Theseus.Core.Diagnostics;
 using Theseus.Core.Features;
 using Theseus.Core.Launching;
+using Theseus.Core.Mailbox;
+using Theseus.Core.Pack;
+using Theseus.Core.Transcripts;
 using Theseus.Core.Mcp;
 using Theseus.Core.Messaging;
 using Theseus.Core.Persistence;
@@ -99,13 +102,26 @@ public partial class App : Application
             settings,
             sink.Expect);
 
-        IStopRequestStore stopRequests = new StopRequestStore(paths.StopRequestsDirectory);
+        ISystemClock clock = new SystemClock();
+        MessageKinds messageKinds = new();
+        FileSessionMailbox mailbox = new(paths.MailboxRoot, messageKinds);
+        IStopRequestStore stopRequests = new MailboxStopRequests(mailbox, paths, clock);
+        TranscriptFollower transcripts = new(paths, paths.TranscriptOffsetsFile);
+        PackBinding pack = PackLoader.Load(current.PackDirectory);
 
         var shell = new ShellViewModel(board, sessions, settings, _launcher, plans, runs,
             new SessionTodoReader(paths.TasksDirectory), new TabColourAllocator(),
             new RunEndings(DateTimeOffset.UtcNow), paths, stopRequests);
 
         sink.StartLost = shell.Warn;
+
+        if (PackReport.Blocking(pack) is { } invalidPack)
+        {
+            _launcher.Blocked = invalidPack;
+            shell.Warn(invalidPack);
+        }
+
+        TheseusLog.Information("{Pack}", PackReport.Describe(pack));
 
         if (ChildSessionCheck.Warning() is { } warning)
         {
@@ -134,7 +150,6 @@ public partial class App : Application
             new Theseus.Core.Attention.AttentionLog(paths.AttentionFile));
         _attention.Start();
 
-        ISystemClock clock = new SystemClock();
         CardFacetBoard facets = new();
         CardFacetPresenter presenter = new(board, facets);
         CardCleanup cleanup = new(new CardFolders(paths.CardsRoot), shell.Warn);
@@ -150,28 +165,22 @@ public partial class App : Application
             clock,
             BoardRefresh.DefaultPeriod);
 
-        // The single place shared services are offered to feature modules. A module reads them
-        // with registry.Service<T>() and fails at startup, naming the type, when one is missing.
         FeatureRegistry registry = new();
-        registry.AddService(paths);
-        registry.AddService(clock);
-        registry.AddService<ISettingsStore>(settings);
-        registry.AddService<IPlanStore>(plans);
-        registry.AddService<IRunLog>(runs);
-        registry.AddService(stopRequests);
-        registry.AddService(board);
-        registry.AddService(sessions);
-        registry.AddService(shell);
-        registry.AddService(shell.Drawer);
-        registry.AddService<ICardDataStore>(new CardDataStore(paths.CardsRoot));
-        registry.AddService<ICardLog>(new CardLog(paths.CardsRoot));
-        registry.AddService<IRefreshRequests>(_refresh);
-        registry.AddService(new WorkLog(paths.WorkFile));
-        registry.AddService(new AttentionLog(paths.AttentionFile));
+        new SharedServices(paths, clock, settings, plans, runs, stopRequests, board, sessions, shell, _refresh,
+            mailbox, messageKinds, pack, transcripts).AddTo(registry);
 
         registry.Run(FeatureModules.All);
         TheseusLog.Information("Registered feature modules: {Modules}",
             string.Join(", ", FeatureModules.All.Select(module => module.Name)));
+
+        // Before anything can launch or enqueue: a message of a kind nobody registered is refused.
+        foreach (MessageKindInfo kind in registry.Contributions<MessageKindInfo>())
+        {
+            messageKinds.Register(kind);
+        }
+
+        _launcher.Composer = new LaunchComposer(paths, LaunchComposer.HookBeside(_launcher.LauncherPath), clock);
+        _launcher.Contributors = registry.Contributions<ILaunchContributor>();
 
         FeatureResources.Merge(registry, Resources);
         shell.Regions = ShellRegions.From(registry);
@@ -186,7 +195,7 @@ public partial class App : Application
                 .Select(run => new McpSession(run.ClaudeSessionId, run.WorkstreamKey, run.TabTitle))
                 .FirstOrDefault());
 
-        TheseusMcp.UseTools(tools.ToolNames);
+        _launcher.AllowedTools = TheseusMcp.AllowedToolsFor(tools.ToolNames);
         _mcp = new McpHttpServer(tools, TheseusMcp.DefaultPort);
 
         if (_mcp.Start() && _launcher is not null)

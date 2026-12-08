@@ -119,23 +119,6 @@ public class McpToolSeamTests
         Assert.That(allowed, Is.EqualTo("mcp__theseus__echo,mcp__theseus__send_note"));
     }
 
-    [Test]
-    public void UseTools_MakesAllowedToolsFollowTheRegisteredSet()
-    {
-        IReadOnlyList<string> before = TheseusMcp.ToolNames;
-
-        try
-        {
-            TheseusMcp.UseTools(["start_work", "send_note"]);
-
-            Assert.That(TheseusMcp.AllowedTools, Is.EqualTo("mcp__theseus__start_work,mcp__theseus__send_note"));
-        }
-        finally
-        {
-            TheseusMcp.UseTools(before);
-        }
-    }
-
     private static McpHandler Handler(params IMcpTool[] tools) =>
         new(tools, sessionId => sessionId == Known.SessionId ? Known : null);
 
