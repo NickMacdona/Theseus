@@ -33,4 +33,20 @@
     <ProjectReference Include="..\..\src\Theseus.App\Theseus.App.csproj" />
   </ItemGroup>
 
+  <!--
+    The stand-in session is run from its own output folder, never copied here: it is named
+    claude.exe, and a copy beside the tests could be found by anything searching for the real one.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Theseus.StandIn\Theseus.StandIn.csproj" ReferenceOutputAssembly="false" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>StandInDirectory</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)..\Theseus.StandIn\bin\$(Configuration)\net10.0</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>HookExecutable</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)..\..\src\Theseus.Hook\bin\$(Configuration)\net10.0\Theseus.Hook.exe</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
 </Project>
