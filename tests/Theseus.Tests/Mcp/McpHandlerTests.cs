@@ -61,7 +61,7 @@ public class McpHandlerTests
         var instructions = Request("initialize", new JsonObject())["result"]!["instructions"]!.GetValue<string>();
 
         Assert.That(instructions, Does.Contain("start_work").And.Contain("Never estimate"));
-        Assert.That(instructions, Does.Contain("approval"), "Theseus never writes to Jira and sessions must ask first");
+        Assert.That(instructions, Does.Contain("approval"), "Theseus never writes a worklog and sessions must ask first");
     }
 
     [Test]
@@ -102,7 +102,7 @@ public class McpHandlerTests
     }
 
     [Test]
-    public void StartWork_RefusesSomethingThatIsNotAJiraKey()
+    public void StartWork_RefusesSomethingThatIsNotAnIssueKey()
     {
         var result = Call("start_work", new JsonObject { ["issue"] = "the export bug" });
 
@@ -112,7 +112,7 @@ public class McpHandlerTests
     [Test]
     public void AToolCall_FromASessionTheseusDidNotLaunch_IsRefused()
     {
-        var result = Call("start_work", new JsonObject { ["issue"] = "NDC-680" }, session: "stranger");
+        var result = Call("start_work", new JsonObject { ["issue"] = "ABC-123" }, session: "stranger");
 
         Assert.That(result["isError"]!.GetValue<bool>(), Is.True);
         Assert.That(Text(result), Does.Contain("not launched by Theseus"));
@@ -121,7 +121,7 @@ public class McpHandlerTests
     [Test]
     public void TimeFor_GivesAttendedAndMachineTimeSeparately()
     {
-        Call("start_work", new JsonObject { ["issue"] = "NDC-680" });
+        Call("start_work", new JsonObject { ["issue"] = "ABC-123" });
         _now = Nine.AddHours(1);
         _intervals =
         [
@@ -129,7 +129,7 @@ public class McpHandlerTests
             new AttentionInterval(AttentionKind.Machine, "gdpr-mcp", Nine, Nine.AddHours(1)),
         ];
 
-        var report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "ndc-680", ["from"] = "2026-09-17" })))!;
+        var report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "abc-123", ["from"] = "2026-09-17" })))!;
 
         Assert.Multiple(() =>
         {
@@ -142,13 +142,13 @@ public class McpHandlerTests
     [Test]
     public void StopWork_EndsTheStretchThatTimeIsCountedIn()
     {
-        Call("start_work", new JsonObject { ["issue"] = "NDC-680" });
+        Call("start_work", new JsonObject { ["issue"] = "ABC-123" });
         _now = Nine.AddMinutes(30);
         Call("stop_work", new JsonObject());
         _now = Nine.AddHours(1);
         _intervals = [new AttentionInterval(AttentionKind.Machine, "gdpr-mcp", Nine, Nine.AddHours(1))];
 
-        var report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "NDC-680" })))!;
+        var report = JsonNode.Parse(Text(Call("time_for", new JsonObject { ["issue"] = "ABC-123" })))!;
 
         Assert.That(report["machineMinutes"]!.GetValue<int>(), Is.EqualTo(30));
     }
@@ -156,12 +156,12 @@ public class McpHandlerTests
     [Test]
     public void WhoAmI_SaysWhichWorkstreamThisIsAndWhatItIsOn()
     {
-        Call("start_work", new JsonObject { ["issue"] = "NDC-680" });
+        Call("start_work", new JsonObject { ["issue"] = "ABC-123" });
 
         var identity = JsonNode.Parse(Text(Call("whoami", new JsonObject())))!;
 
         Assert.That(identity["workstream"]!.GetValue<string>(), Is.EqualTo("gdpr-mcp"));
-        Assert.That(identity["workingOn"]!.GetValue<string>(), Is.EqualTo("NDC-680"));
+        Assert.That(identity["workingOn"]!.GetValue<string>(), Is.EqualTo("ABC-123"));
     }
 
     private JsonNode Request(string method, JsonObject? parameters, string session = "session-1")

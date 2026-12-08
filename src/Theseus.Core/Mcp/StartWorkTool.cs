@@ -23,7 +23,7 @@ public sealed class StartWorkTool : IMcpTool
 
     /// <inheritdoc />
     public JsonObject Descriptor => McpToolContent.Descriptor(ToolName,
-        "Say that this session is now working on a Jira issue. Theseus measures the time from here; never send a duration. Call again for a different issue.",
+        "Say that this session is now working on an issue, named by its issue key. Theseus measures the time from here; never send a duration. Call again for a different issue.",
         new JsonObject
         {
             ["issue"] = McpToolContent.Property(WorkIssue.KeyDescription),

@@ -20,9 +20,9 @@ public sealed class McpHandler
     /// <summary>What sessions are told about the server when they connect.</summary>
     public const string Instructions =
         "Theseus launched this session and measures its time; you only say what you are working on. "
-        + "When you begin work on a Jira issue, call start_work with its key. Call start_work again when you "
+        + "When you begin work on an issue, call start_work with its issue key. Call start_work again when you "
         + "move to a different issue, and stop_work when you stop working on issues. Never estimate, report or "
-        + "log a duration of your own. When asked to log time to Jira, call time_for for the issue: it returns "
+        + "log a duration of your own. When asked to log time against an issue, call time_for for the issue: it returns "
         + "attended time (the user at this work's tab) and machine time (sessions working) separately. Show the "
         + "user both, let them choose which to log, and get their approval before writing any worklog.";
 

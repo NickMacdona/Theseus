@@ -7,9 +7,9 @@ namespace Theseus.Core.Mcp;
 /// <summary>The issue key the work tools take, and the one a session last said it was on.</summary>
 internal static partial class WorkIssue
 {
-    public const string Refusal = "issue must be a Jira key, for example NDC-680.";
+    public const string Refusal = "issue must be an issue key, for example ABC-123.";
 
-    public const string KeyDescription = "Jira issue key, for example NDC-680.";
+    public const string KeyDescription = "Issue key, for example ABC-123.";
 
     public static string? In(JsonObject arguments) =>
         McpToolContent.Text(arguments["issue"])?.Trim().ToUpperInvariant() is { } issue && Key().IsMatch(issue)

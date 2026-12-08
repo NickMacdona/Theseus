@@ -36,7 +36,7 @@ public sealed class TimeForTool : IMcpTool
 
     /// <inheritdoc />
     public JsonObject Descriptor => McpToolContent.Descriptor(ToolName,
-        "The time spent on a Jira issue, as attended time and machine time, never added together. Use when logging time: show the user both and let them choose.",
+        "The time spent on an issue, named by its issue key, as attended time and machine time, never added together. Use when logging time: show the user both and let them choose.",
         new JsonObject
         {
             ["issue"] = McpToolContent.Property(WorkIssue.KeyDescription),
