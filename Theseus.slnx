@@ -6,6 +6,7 @@
     <Project Path="src/Theseus.Launcher/Theseus.Launcher.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Theseus.StandIn/Theseus.StandIn.csproj" />
     <Project Path="tests/Theseus.Tests/Theseus.Tests.csproj" />
   </Folder>
 </Solution>
