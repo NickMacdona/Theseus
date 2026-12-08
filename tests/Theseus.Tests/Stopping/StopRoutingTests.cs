@@ -105,4 +105,21 @@ public class StopRoutingTests
         Assert.That(StopRouting.For(SessionLifecycle.Running, hookInstalled: false, alreadyAsked: true),
             Is.EqualTo(StopRoute.PasteYourself));
     }
+
+    [TestCase(SessionLifecycle.Running)]
+    [TestCase(SessionLifecycle.Idle)]
+    [TestCase(SessionLifecycle.NeedsAttention)]
+    public void For_NeverAsksASessionThatHasAlreadyBeenHandedItsStop(SessionLifecycle lifecycle)
+    {
+        Assert.That(StopRouting.For(lifecycle, hookInstalled: true, alreadyDelivered: true),
+            Is.EqualTo(StopRoute.AlreadyDelivered),
+            "telling it twice can interrupt it while it writes the handoff");
+    }
+
+    [Test]
+    public void For_HasNothingToDoForASessionThatIsNotRunning_EvenIfAStopWasDelivered()
+    {
+        Assert.That(StopRouting.For(SessionLifecycle.Ended, hookInstalled: true, alreadyDelivered: true),
+            Is.EqualTo(StopRoute.None));
+    }
 }

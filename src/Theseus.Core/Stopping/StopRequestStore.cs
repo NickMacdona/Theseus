@@ -35,6 +35,12 @@ public sealed class StopRequestStore : IStopRequestStore
             return;
         }
 
+        // Asking again while the request still waits is the same stop, so it keeps the moment it was first asked.
+        if (Waiting(request.SessionId) is { } waiting)
+        {
+            request = request with { RequestedUtc = waiting.RequestedUtc };
+        }
+
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
