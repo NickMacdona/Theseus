@@ -47,7 +47,7 @@ public class DeliveryWiringTests
         SessionMessage note = await Delivered();
         DeliveryConfirmation confirmation = new(_mailbox, () => Now);
 
-        confirmation.OnLines(Main(), [Line($"[board:{note.Id}] A note.", "2026-12-01T09:05:00Z")]);
+        confirmation.OnLines(MainTranscript(), [Line($"[board:{note.Id}] A note.", "2026-12-01T09:05:00Z")]);
 
         Assert.That(_mailbox.Delivered(Card).Single().SeenUtc, Is.EqualTo(Now.AddMinutes(5)));
     }
@@ -58,8 +58,8 @@ public class DeliveryWiringTests
         SessionMessage note = await Delivered();
         DeliveryConfirmation confirmation = new(_mailbox, () => Now);
 
-        confirmation.OnLines(Main(), [Line($"[board:{note.Id}] A note.", "2026-12-01T09:05:00Z")]);
-        confirmation.OnLines(Main(), [Line($"quoting [board:{note.Id}] later", "2026-12-01T10:00:00Z")]);
+        confirmation.OnLines(MainTranscript(), [Line($"[board:{note.Id}] A note.", "2026-12-01T09:05:00Z")]);
+        confirmation.OnLines(MainTranscript(), [Line($"quoting [board:{note.Id}] later", "2026-12-01T10:00:00Z")]);
 
         Assert.That(_mailbox.Delivered(Card).Single().SeenUtc, Is.EqualTo(Now.AddMinutes(5)));
     }
@@ -71,7 +71,7 @@ public class DeliveryWiringTests
         DeliveryConfirmation confirmation = new(_mailbox, () => Now);
 
         confirmation.OnLines(new TranscriptSource(SessionId, "agent-1", "agent.jsonl"), [Line($"[board:{note.Id}] quoted", "2026-12-01T09:05:00Z")]);
-        confirmation.OnLines(Main(), [Line("[board:never-sent] and [board:] and [board", "2026-12-01T09:05:00Z")]);
+        confirmation.OnLines(MainTranscript(), [Line("[board:never-sent] and [board:] and [board", "2026-12-01T09:05:00Z")]);
 
         Assert.That(_mailbox.Delivered(Card).Single().SeenUtc, Is.Null);
     }
@@ -185,7 +185,7 @@ public class DeliveryWiringTests
     private void Append(string line) =>
         File.AppendAllText(Path.Combine(_paths.ProjectsDirectory, "sample-project", SessionId + ".jsonl"), line + "\n");
 
-    private static TranscriptSource Main() => new(SessionId, null, "main.jsonl");
+    private static TranscriptSource MainTranscript() => new(SessionId, null, "main.jsonl");
 
     private static TranscriptLine Line(string text, string timestamp) =>
         TranscriptLine.TryParse($$$"""{"type":"attachment","uuid":"u-1","timestamp":"{{{timestamp}}}","attachment":{"content":["{{{text}}}"]}}""")!;
