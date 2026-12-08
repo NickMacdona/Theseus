@@ -22,10 +22,6 @@ public sealed class WorkflowRunReader : IWorkflowRunReader
     /// <summary>Creates a reader over the projects directory.</summary>
     public WorkflowRunReader(string projects) => _projects = projects;
 
-    /// <summary>Where Claude Code keeps one folder per project.</summary>
-    public static string DefaultDirectory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "projects");
-
     /// <inheritdoc />
     public IReadOnlyList<WorkflowRun> Read(string? sessionId)
     {

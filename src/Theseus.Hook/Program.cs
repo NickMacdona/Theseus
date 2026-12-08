@@ -1,4 +1,5 @@
 using System.Text;
+using Theseus.Core.Abstractions;
 using Theseus.Core.Stopping;
 
 // This runs on every turn of every Claude Code session on the machine, including sessions that have
@@ -35,7 +36,7 @@ try
     // Decide before claiming. Claiming is what makes a request undeliverable to anyone else, so
     // claiming first and then declining - on a subagent's turn, or one a stop hook already extended
     // - would consume the request and leave the session that was meant to have it none the wiser.
-    var store = new StopRequestStore(StopRequestRoot.Default);
+    var store = new StopRequestStore(TheseusPaths.FromEnvironment().StopRequestsDirectory);
     var waiting = store.Waiting(sessionId);
 
     if (StopHookDecision.Deliver(input, waiting, DateTimeOffset.UtcNow) is null

@@ -16,12 +16,15 @@ namespace Theseus.App.ViewModels;
 /// </summary>
 public sealed class HelpViewModel : ObservableObject
 {
+    private readonly string _settingsPath;
     private bool _isOpen;
     private bool _hookIsRegistered;
 
-    /// <summary>Creates the help.</summary>
-    public HelpViewModel()
+    /// <summary>Creates the help over the Claude Code settings file a hook is registered in.</summary>
+    public HelpViewModel(string settingsPath)
     {
+        _settingsPath = settingsPath;
+
         OpenCommand = new RelayCommand(_ =>
         {
             Check();
@@ -69,17 +72,17 @@ public sealed class HelpViewModel : ObservableObject
           + " their tabs, which needs no hook.";
 
     /// <summary>Where the hook is registered, shown so it can be opened and read.</summary>
-    public string SettingsPath => HookInstallation.SettingsPath;
+    public string SettingsPath => _settingsPath;
 
     /// <summary>Re-reads what is true on this machine. Cheap, and done every time help is opened.</summary>
     public void Check() => HookIsRegistered = HookInstallation.IsInstalled(Read());
 
-    private static string? Read()
+    private string? Read()
     {
         try
         {
-            return File.Exists(HookInstallation.SettingsPath)
-                ? File.ReadAllText(HookInstallation.SettingsPath)
+            return File.Exists(_settingsPath)
+                ? File.ReadAllText(_settingsPath)
                 : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

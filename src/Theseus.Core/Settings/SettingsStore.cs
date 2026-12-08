@@ -11,9 +11,22 @@ namespace Theseus.Core.Settings;
 public sealed class SettingsStore : ISettingsStore
 {
     private readonly string _path;
+    private readonly TheseusSettings _defaults;
 
-    /// <summary>Creates a store over a <c>settings.json</c> file.</summary>
-    public SettingsStore(string path) => _path = path;
+    /// <summary>
+    /// Creates a store over a <c>settings.json</c> file. <paramref name="defaultPlanDirectory"/> is
+    /// where workstreams are kept until the user points Theseus somewhere of their own.
+    /// </summary>
+    public SettingsStore(string path, string defaultPlanDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(defaultPlanDirectory);
+
+        _path = path;
+        _defaults = TheseusSettings.Default with { PlanDirectory = defaultPlanDirectory };
+    }
+
+    /// <summary>What a first run starts from, and what a missing or blank setting falls back to.</summary>
+    public TheseusSettings Defaults => _defaults;
 
     /// <inheritdoc />
     public TheseusSettings Read()
@@ -21,20 +34,20 @@ public sealed class SettingsStore : ISettingsStore
         var text = AtomicFile.TryReadAllText(_path);
         if (string.IsNullOrWhiteSpace(text))
         {
-            return TheseusSettings.Default;
+            return _defaults;
         }
 
         try
         {
             var settings = JsonSerializer.Deserialize<TheseusSettings>(text, TheseusJson.Readable);
 
-            return settings is null ? TheseusSettings.Default : Complete(settings);
+            return settings is null ? _defaults : Complete(settings);
         }
         catch (JsonException exception)
         {
             TheseusLog.Error(exception, "Settings at {Path} could not be read, so the defaults are in force", _path);
 
-            return TheseusSettings.Default;
+            return _defaults;
         }
     }
 
@@ -45,10 +58,10 @@ public sealed class SettingsStore : ISettingsStore
         AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(settings, TheseusJson.Readable));
     }
 
-    private static TheseusSettings Complete(TheseusSettings settings) => settings with
+    private TheseusSettings Complete(TheseusSettings settings) => settings with
     {
-        PlanDirectory = Fallback(settings.PlanDirectory, TheseusSettings.Default.PlanDirectory),
-        TerminalWindowName = Fallback(settings.TerminalWindowName, TheseusSettings.Default.TerminalWindowName),
+        PlanDirectory = Fallback(settings.PlanDirectory, _defaults.PlanDirectory),
+        TerminalWindowName = Fallback(settings.TerminalWindowName, _defaults.TerminalWindowName),
         TerminalExecutablePath = settings.TerminalExecutablePath ?? string.Empty,
         ClaudeExecutablePath = settings.ClaudeExecutablePath ?? string.Empty,
         JiraBaseUrl = settings.JiraBaseUrl ?? string.Empty,

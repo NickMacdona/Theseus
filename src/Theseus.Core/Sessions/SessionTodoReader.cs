@@ -21,10 +21,6 @@ public sealed class SessionTodoReader : ISessionTodoReader
     /// <summary>Creates a reader over the directory that holds one folder per session.</summary>
     public SessionTodoReader(string root) => _root = root;
 
-    /// <summary>Where Claude Code keeps the lists.</summary>
-    public static string DefaultDirectory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "tasks");
-
     /// <inheritdoc />
     public IReadOnlyList<SessionTodo> Read(string? sessionId)
     {

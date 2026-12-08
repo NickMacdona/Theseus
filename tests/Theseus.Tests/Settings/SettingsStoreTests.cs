@@ -15,7 +15,7 @@ public class SettingsStoreTests
         _directory = Path.Combine(Path.GetTempPath(), $"theseus-settings-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_directory);
         _path = Path.Combine(_directory, "settings.json");
-        _store = new SettingsStore(_path);
+        _store = new SettingsStore(_path, Path.Combine(_directory, "workstreams"));
     }
 
     [TearDown]
@@ -24,7 +24,13 @@ public class SettingsStoreTests
     [Test]
     public void Read_GivesTheDefaultsBeforeAnythingIsEverSaved()
     {
-        Assert.That(_store.Read(), Is.EqualTo(TheseusSettings.Default));
+        Assert.That(_store.Read(), Is.EqualTo(_store.Defaults));
+    }
+
+    [Test]
+    public void Read_KeepsWorkstreamsInTheDataFolderItWasGivenBeforeAnythingIsSaved()
+    {
+        Assert.That(_store.Read().PlanDirectory, Is.EqualTo(Path.Combine(_directory, "workstreams")));
     }
 
     [Test]
@@ -95,7 +101,7 @@ public class SettingsStoreTests
 
         var settings = _store.Read();
 
-        Assert.That(settings.PlanDirectory, Is.EqualTo(TheseusSettings.DefaultPlanDirectory));
+        Assert.That(settings.PlanDirectory, Is.EqualTo(Path.Combine(_directory, "workstreams")));
         Assert.That(settings.TerminalWindowName, Is.EqualTo(TheseusSettings.Default.TerminalWindowName));
     }
 
@@ -104,7 +110,7 @@ public class SettingsStoreTests
     {
         File.WriteAllText(_path, "{ this is not settings");
 
-        Assert.That(_store.Read(), Is.EqualTo(TheseusSettings.Default));
+        Assert.That(_store.Read(), Is.EqualTo(_store.Defaults));
     }
 
     [Test]

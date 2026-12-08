@@ -17,10 +17,10 @@ public sealed class ClaudeAccountSource
     private (DateTime Config, DateTime Credentials) _seen;
 
     /// <summary>Creates a source over the files that name the account.</summary>
-    public ClaudeAccountSource(string? configPath = null, string? credentialsPath = null)
+    public ClaudeAccountSource(string configPath, string credentialsPath)
     {
-        _configPath = configPath ?? ClaudeAccountReader.DefaultConfigPath;
-        _credentialsPath = credentialsPath ?? CredentialFileSource.DefaultPath;
+        _configPath = configPath;
+        _credentialsPath = credentialsPath;
         _reader = new ClaudeAccountReader(_configPath, _credentialsPath);
 
         Current = _reader.Read();

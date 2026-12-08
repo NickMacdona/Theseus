@@ -23,10 +23,6 @@ public sealed class SessionRegistryReader : ISessionRegistryReader
         _probe = probe;
     }
 
-    /// <summary>The registry directory Claude Code writes to for the current user.</summary>
-    public static string DefaultDirectory =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "sessions");
-
     /// <inheritdoc />
     public SessionRegistrySnapshot Read()
     {

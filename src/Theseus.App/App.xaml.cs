@@ -26,21 +26,22 @@ public partial class App : Application
     private AttentionSampler? _attention;
     private McpHttpServer? _mcp;
 
-    /// <summary>Where Theseus keeps the state the plan files have no room for.</summary>
-    public static string DataDirectory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Theseus");
-
     /// <inheritdoc />
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        Directory.CreateDirectory(DataDirectory);
-        TheseusLog.Start(Path.Combine(DataDirectory, "logs"));
+        TheseusPaths paths = TheseusPaths.FromEnvironment();
+
+        Directory.CreateDirectory(paths.DataDirectory);
+        TheseusLog.Start(paths.LogsDirectory);
+        TheseusLog.Information(
+            "Data folder {DataDirectory} ({DataOrigin}), Claude Code home {ClaudeHome} ({ClaudeHomeOrigin})",
+            paths.DataDirectory, paths.DataDirectoryOrigin, paths.ClaudeHome, paths.ClaudeHomeOrigin);
 
         if (FocusRequest.SessionIdIn(e.Args) is { } wanted)
         {
-            Focus(wanted);
+            Focus(paths, wanted);
             Shutdown();
             return;
         }
@@ -58,23 +59,23 @@ public partial class App : Application
             args.Handled = false;
         };
 
-        var settings = new SettingsStore(Path.Combine(DataDirectory, "settings.json"));
+        var settings = new SettingsStore(paths.SettingsFile, paths.WorkstreamsDirectory);
         var current = settings.Read();
 
         Directory.CreateDirectory(current.PlanDirectory);
 
         var plans = new PlanStore(current.PlanDirectory);
-        var boardStore = new BoardStore(Path.Combine(DataDirectory, "board.json"));
+        var boardStore = new BoardStore(paths.BoardFile);
 
         // Before the board is built, not after: it reads the settings this may rewrite.
         BoardMigration.Run(settings, boardStore, plans);
 
         var board = new BoardViewModel(plans, boardStore, settings);
         var sessions = new SessionsViewModel(
-            new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe()),
+            new SessionRegistryReader(paths.SessionsDirectory, new ProcessProbe()),
             new ConsoleTitleReader());
 
-        var runs = new RunLog(Path.Combine(DataDirectory, "runs.jsonl"));
+        var runs = new RunLog(paths.RunsFile);
         var sink = new BoardLaunchEventSink(board, Dispatcher, runs);
 
         _launcher = new LaunchCoordinator(
@@ -85,13 +86,14 @@ public partial class App : Application
             runs,
             new SystemClock(),
             ShimProtocol.DefaultPipeName,
-            LauncherPath,
+            LauncherPath(paths),
+            paths.ProjectsDirectory,
             settings,
             sink.Expect);
 
         var shell = new ShellViewModel(board, sessions, settings, _launcher, plans, runs,
-            new SessionTodoReader(SessionTodoReader.DefaultDirectory), new TabColourAllocator(),
-            new RunEndings(DateTimeOffset.UtcNow));
+            new SessionTodoReader(paths.TasksDirectory), new TabColourAllocator(),
+            new RunEndings(DateTimeOffset.UtcNow), paths);
 
         sink.StartLost = shell.Warn;
 
@@ -104,13 +106,13 @@ public partial class App : Application
         shell.ApplyTheme();
 
         _watcher = new SessionRegistryWatcher(
-            SessionRegistryReader.DefaultDirectory,
-            new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe()));
+            paths.SessionsDirectory,
+            new SessionRegistryReader(paths.SessionsDirectory, new ProcessProbe()));
 
         _watcher.Changed += (_, _) => Dispatcher.BeginInvoke(shell.Refresh);
 
         _usage = new UsageViewModel(
-            new OAuthUsageClient(new CredentialFileSource(), new SystemClock(), ClaudeCodeVersion),
+            new OAuthUsageClient(new CredentialFileSource(paths.CredentialsFile), new SystemClock(), ClaudeCodeVersion),
             new UsagePollSchedule(new SystemClock()),
             new SystemClock());
 
@@ -118,23 +120,24 @@ public partial class App : Application
 
         _resources = new ResourcesViewModel(
             () => [.. shell.Board.Cards],
-            sessionId => shell.Sessions.Find(sessionId)?.Pid);
+            sessionId => shell.Sessions.Find(sessionId)?.Pid,
+            paths.ProjectsDirectory);
         shell.Resources = _resources;
 
         _attention = new AttentionSampler(
             () => [.. shell.Board.Cards.Select(card => card.Workstream)],
-            new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe()),
-            new Theseus.Core.Attention.AttentionLog(Path.Combine(DataDirectory, "attention.jsonl")));
+            new SessionRegistryReader(paths.SessionsDirectory, new ProcessProbe()),
+            new Theseus.Core.Attention.AttentionLog(paths.AttentionFile));
         _attention.Start();
 
         // Sessions say what they are working on here; the time comes from the sampler above. The
         // session a request belongs to is found in the run log, off the UI thread, so a busy board
         // never keeps a session waiting on a tool call.
-        var attention = new Theseus.Core.Attention.AttentionLog(Path.Combine(DataDirectory, "attention.jsonl"));
+        var attention = new Theseus.Core.Attention.AttentionLog(paths.AttentionFile);
 
         _mcp = new McpHttpServer(
             new Theseus.Core.Mcp.McpHandler(
-                new Theseus.Core.Attention.WorkLog(Path.Combine(DataDirectory, "work.jsonl")),
+                new Theseus.Core.Attention.WorkLog(paths.WorkFile),
                 attention.Read,
                 sessionId => runs.Read()
                     .Where(run => string.Equals(run.ClaudeSessionId, sessionId, StringComparison.OrdinalIgnoreCase))
@@ -161,9 +164,9 @@ public partial class App : Application
     /// Serves a taskbar menu request. Bringing a tab to the front is a window-manager operation, so
     /// this copy of Theseus can do it alone rather than finding the running one and asking it to.
     /// </summary>
-    private static void Focus(string sessionId)
+    private static void Focus(TheseusPaths paths, string sessionId)
     {
-        var registry = new SessionRegistryReader(SessionRegistryReader.DefaultDirectory, new ProcessProbe());
+        var registry = new SessionRegistryReader(paths.SessionsDirectory, new ProcessProbe());
         var session = registry.Read().WithSessionId(sessionId).FirstOrDefault();
 
         if (session is null)
@@ -206,7 +209,7 @@ public partial class App : Application
     /// </summary>
     private const string ClaudeCodeVersion = "2.1.246";
 
-    private static string LauncherPath => LauncherKit.Prepare(
+    private static string LauncherPath(TheseusPaths paths) => LauncherKit.Prepare(
         Path.Combine(AppContext.BaseDirectory, "Theseus.Launcher.exe"),
-        Path.Combine(DataDirectory, "launcher"));
+        paths.LauncherDirectory);
 }

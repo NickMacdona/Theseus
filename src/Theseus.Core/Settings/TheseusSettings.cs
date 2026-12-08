@@ -85,14 +85,12 @@ public sealed record TheseusSettings(
     public Layout.WindowPlacement? MainWindow { get; init; }
 
 
-    /// <summary>Where workstreams are kept until the user points Theseus somewhere of their own.</summary>
-    public static string DefaultPlanDirectory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Theseus", "workstreams");
-
-    /// <summary>The settings a first run starts from.</summary>
+    /// <summary>
+    /// The settings a first run starts from, with no plan directory: the store fills that in from
+    /// the data folder it was given.
+    /// </summary>
     public static TheseusSettings Default { get; } = new(
-        DefaultPlanDirectory,
+        string.Empty,
         "theseus",
         string.Empty,
         string.Empty,

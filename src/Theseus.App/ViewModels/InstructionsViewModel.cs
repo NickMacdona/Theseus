@@ -27,10 +27,9 @@ public sealed class InstructionsViewModel : ObservableObject
     private string _summary = string.Empty;
 
     /// <summary>Creates the viewer over the user's own Claude Code directory and this machine's managed policy.</summary>
-    public InstructionsViewModel(string? userClaudeDirectory = null, string? managedFile = null)
+    public InstructionsViewModel(string userClaudeDirectory, string? managedFile = null)
     {
-        _userClaudeDirectory = userClaudeDirectory
-            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
+        _userClaudeDirectory = userClaudeDirectory;
         _managedFile = managedFile
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "ClaudeCode", "CLAUDE.md");
 

@@ -22,14 +22,14 @@ public sealed class ShellViewModel : ObservableObject
     private readonly ITabColourAllocator _colours;
     private readonly PullRequestResolver _pullRequests;
     private readonly List<StopStep> _stopQueue = [];
-    private readonly IStopRequestStore _stopRequests = new StopRequestStore(StopRequestRoot.Default);
+    private readonly TheseusPaths _paths;
+    private readonly IStopRequestStore _stopRequests;
     private readonly IRunLog _runs;
     private readonly ISessionTodoReader _todos;
     private readonly RunEndings _endings;
-    private readonly IWorkflowActivityReader _activity =
-        new WorkflowActivityReader(WorkflowRunReader.DefaultDirectory);
-    private readonly ClaudeAccountSource _account = new();
-    private readonly TranscriptFacts _transcripts = new();
+    private readonly IWorkflowActivityReader _activity;
+    private readonly ClaudeAccountSource _account;
+    private readonly TranscriptFacts _transcripts;
     private AppTheme _theme;
     private string _notice = string.Empty;
     private bool _isSessionsPanelOpen;
@@ -71,8 +71,15 @@ public sealed class ShellViewModel : ObservableObject
         IRunLog runs,
         ISessionTodoReader todos,
         ITabColourAllocator colours,
-        RunEndings endings)
+        RunEndings endings,
+        TheseusPaths paths)
     {
+        _paths = paths;
+        _stopRequests = new StopRequestStore(paths.StopRequestsDirectory);
+        _activity = new WorkflowActivityReader(paths.ProjectsDirectory);
+        _account = new ClaudeAccountSource(paths.ClaudeConfigFile, paths.CredentialsFile);
+        _transcripts = new TranscriptFacts(paths.ProjectsDirectory);
+        Help = new HelpViewModel(paths.ClaudeSettingsFile);
         Board = board;
         _runs = runs;
         _todos = todos;
@@ -114,7 +121,7 @@ public sealed class ShellViewModel : ObservableObject
         ArchiveCardCommand = new RelayCommand(ArchiveCard,
             parameter => parameter is WorkstreamCardViewModel { IsLive: false });
 
-        Drawer = new DetailDrawerViewModel(plans, runs, new WorkflowRunReader(WorkflowRunReader.DefaultDirectory),
+        Drawer = new DetailDrawerViewModel(plans, runs, new WorkflowRunReader(paths.ProjectsDirectory),
             card =>
             {
                 Board.Persist(card);
@@ -164,7 +171,7 @@ public sealed class ShellViewModel : ObservableObject
                 Notice = $"Created {card.Title} in {card.Column}.";
             });
 
-        Instructions = new InstructionsViewModel();
+        Instructions = new InstructionsViewModel(paths.ClaudeHome);
 
         DayReport = new DayReportViewModel(runs, () => Workstreams(),
             sessionId => Sessions.Snapshot.WithSessionId(sessionId).Count > 0);
@@ -348,7 +355,7 @@ public sealed class ShellViewModel : ObservableObject
     public ISettingsStore SettingsStore => _settings;
 
     /// <summary>What the buttons do, and what to look at when one of them does nothing.</summary>
-    public HelpViewModel Help { get; } = new();
+    public HelpViewModel Help { get; }
 
     /// <summary>Grouping and placing the terminal windows on the desktop.</summary>
     public ArrangeViewModel Arrange { get; } = new();
@@ -686,12 +693,12 @@ public sealed class ShellViewModel : ObservableObject
         TheseusLog.Information("Asked {Workstream} ({SessionId}) to stop", step.WorkstreamKey, step.SessionId);
     }
 
-    private static string? SettingsFile()
+    private string? SettingsFile()
     {
         try
         {
-            return File.Exists(HookInstallation.SettingsPath)
-                ? File.ReadAllText(HookInstallation.SettingsPath)
+            return File.Exists(_paths.ClaudeSettingsFile)
+                ? File.ReadAllText(_paths.ClaudeSettingsFile)
                 : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

@@ -21,15 +21,11 @@ public sealed class ClaudeAccountReader
     private readonly string _credentialsPath;
 
     /// <summary>Creates a reader over the configuration and credentials files.</summary>
-    public ClaudeAccountReader(string? configPath = null, string? credentialsPath = null)
+    public ClaudeAccountReader(string configPath, string credentialsPath)
     {
-        _configPath = configPath ?? DefaultConfigPath;
-        _credentialsPath = credentialsPath ?? CredentialFileSource.DefaultPath;
+        _configPath = configPath;
+        _credentialsPath = credentialsPath;
     }
-
-    /// <summary>Where Claude Code keeps its configuration.</summary>
-    public static string DefaultConfigPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude.json");
 
     /// <summary>The signed-in account, or an empty one when it cannot be established.</summary>
     public ClaudeAccount Read()

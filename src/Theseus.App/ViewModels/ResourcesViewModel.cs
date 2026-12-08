@@ -28,8 +28,8 @@ public sealed class ResourcesViewModel : ObservableObject, IDisposable
     private readonly Func<IReadOnlyList<WorkstreamCardViewModel>> _cards;
     private readonly Func<string?, int?> _processFor;
     private readonly ResourceSampler _sampler = new(Environment.ProcessorCount);
-    private readonly SubagentActivityReader _subagents = new(WorkflowRunReader.DefaultDirectory);
-    private readonly WorkflowActivityReader _workflows = new(WorkflowRunReader.DefaultDirectory);
+    private readonly SubagentActivityReader _subagents;
+    private readonly WorkflowActivityReader _workflows;
     private readonly DispatcherTimer _timer;
     private string _machineText = string.Empty;
     private bool _sampling;
@@ -39,8 +39,11 @@ public sealed class ResourcesViewModel : ObservableObject, IDisposable
     /// Creates the reading over the board's cards. <paramref name="processFor"/> gives the Claude Code
     /// process of a running session, by session id.
     /// </summary>
-    public ResourcesViewModel(Func<IReadOnlyList<WorkstreamCardViewModel>> cards, Func<string?, int?> processFor)
+    public ResourcesViewModel(Func<IReadOnlyList<WorkstreamCardViewModel>> cards, Func<string?, int?> processFor,
+        string projectsDirectory)
     {
+        _subagents = new SubagentActivityReader(projectsDirectory);
+        _workflows = new WorkflowActivityReader(projectsDirectory);
         _cards = cards;
         _processFor = processFor;
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = Interval };

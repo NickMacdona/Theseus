@@ -21,9 +21,9 @@ public sealed class TranscriptFacts
     private int _running;
     private int _again;
 
-    /// <summary>Reads transcripts with the board's own readers.</summary>
-    public TranscriptFacts()
-        : this(ReadFromDisk)
+    /// <summary>Reads transcripts under Claude Code's projects folder with the board's own readers.</summary>
+    public TranscriptFacts(string projectsDirectory)
+        : this((sessionId, live) => ReadFromDisk(projectsDirectory, sessionId, live))
     {
     }
 
@@ -128,6 +128,7 @@ public sealed class TranscriptFacts
     }
 
     // Only a stopped session is measured: a running one is not offering Restart.
-    private static TranscriptFact ReadFromDisk(string sessionId, bool live) =>
-        new(live ? default : TranscriptTail.Measure(sessionId), TranscriptModel.Read(sessionId));
+    private static TranscriptFact ReadFromDisk(string projectsDirectory, string sessionId, bool live) =>
+        new(live ? default : TranscriptTail.Measure(projectsDirectory, sessionId),
+            TranscriptModel.Read(projectsDirectory, sessionId));
 }

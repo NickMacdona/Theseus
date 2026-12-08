@@ -15,11 +15,7 @@ public sealed class CredentialFileSource : ICredentialSource
     private readonly string _path;
 
     /// <summary>Creates a source over the credentials file.</summary>
-    public CredentialFileSource(string? path = null) => _path = path ?? DefaultPath;
-
-    /// <summary>Where Claude Code keeps the credentials.</summary>
-    public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", ".credentials.json");
+    public CredentialFileSource(string path) => _path = path;
 
     /// <inheritdoc />
     public ClaudeCredentials? Read()

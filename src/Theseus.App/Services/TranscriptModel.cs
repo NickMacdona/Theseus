@@ -24,9 +24,9 @@ public static class TranscriptModel
     private static readonly Lock Gate = new();
 
     /// <summary>The model's friendly name, or empty when there is no transcript or no real turn in it.</summary>
-    public static string Read(string? sessionId)
+    public static string Read(string projectsDirectory, string? sessionId)
     {
-        if (TranscriptTail.Find(sessionId) is not { } path)
+        if (TranscriptTail.Find(projectsDirectory, sessionId) is not { } path)
         {
             return string.Empty;
         }

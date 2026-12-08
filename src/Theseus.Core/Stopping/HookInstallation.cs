@@ -15,10 +15,6 @@ public static class HookInstallation
     /// <summary>The events a stop hook is registered on.</summary>
     public static IReadOnlyList<string> Events { get; } = ["Stop", "UserPromptSubmit"];
 
-    /// <summary>Where Claude Code keeps the settings a hook is registered in.</summary>
-    public static string SettingsPath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "settings.json");
-
     /// <summary>
     /// Whether any hook command in the settings runs the Theseus hook. Matched on the executable's
     /// name rather than its full path, so moving the installation does not read as uninstalled.

@@ -27,9 +27,9 @@ public static class TranscriptTail
     /// The bytes a resume would replay, or zero when there is no transcript to measure. A session
     /// that has never been compacted replays all of it, which is the honest answer and not a fault.
     /// </summary>
-    public static Measurement Measure(string? sessionId)
+    public static Measurement Measure(string projectsDirectory, string? sessionId)
     {
-        if (Find(sessionId) is not { } path)
+        if (Find(projectsDirectory, sessionId) is not { } path)
         {
             return default;
         }
@@ -93,20 +93,17 @@ public static class TranscriptTail
     }
 
     /// <summary>Where a session's transcript is, or null. Shared with the model reader, which wants the same file.</summary>
-    internal static string? Find(string? sessionId)
+    internal static string? Find(string projectsDirectory, string? sessionId)
     {
         if (string.IsNullOrWhiteSpace(sessionId))
         {
             return null;
         }
 
-        var projects = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "projects");
-
         try
         {
-            return Directory.Exists(projects)
-                ? Directory.EnumerateFiles(projects, $"{sessionId}.jsonl", SearchOption.AllDirectories)
+            return Directory.Exists(projectsDirectory)
+                ? Directory.EnumerateFiles(projectsDirectory, $"{sessionId}.jsonl", SearchOption.AllDirectories)
                     .FirstOrDefault()
                 : null;
         }

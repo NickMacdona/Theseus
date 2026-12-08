@@ -25,6 +25,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     private readonly IRunLog _runs;
     private readonly string _pipeName;
     private readonly string _launcherPath;
+    private readonly string _projectsDirectory;
     private readonly ISettingsStore _settings;
     private readonly ISystemClock _clock;
     private readonly Action<string, string, Guid>? _ticketIssued;
@@ -39,6 +40,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         ISystemClock clock,
         string pipeName,
         string launcherPath,
+        string projectsDirectory,
         ISettingsStore settings,
         Action<string, string, Guid>? ticketIssued = null)
     {
@@ -49,6 +51,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         _runs = runs;
         _pipeName = pipeName;
         _launcherPath = launcherPath;
+        _projectsDirectory = projectsDirectory;
         _settings = settings;
         _clock = clock;
         _ticketIssued = ticketIssued;
@@ -113,7 +116,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         var requested = startMode ?? settings.DefaultStartMode;
 
         var mode = StartModeChoice.For(requested,
-            !string.IsNullOrWhiteSpace(workstream.LastSessionId) && TranscriptExists(workstream.LastSessionId));
+            !string.IsNullOrWhiteSpace(workstream.LastSessionId) && TranscriptExists(_projectsDirectory, workstream.LastSessionId));
         var resume = mode == LaunchMode.Resume;
         var sessionId = resume ? workstream.LastSessionId! : _sessionIds.Create();
 
@@ -187,18 +190,15 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     /// Whether a transcript exists for a session. The directory is never computed from the working
     /// directory: it is pinned to wherever the session was first created, which may no longer match.
     /// </summary>
-    public static bool TranscriptExists(string? sessionId)
+    public static bool TranscriptExists(string projectsDirectory, string? sessionId)
     {
         if (string.IsNullOrWhiteSpace(sessionId))
         {
             return false;
         }
 
-        var projects = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "projects");
-
-        return Directory.Exists(projects)
-               && Directory.EnumerateFiles(projects, $"{sessionId}.jsonl", SearchOption.AllDirectories).Any();
+        return Directory.Exists(projectsDirectory)
+               && Directory.EnumerateFiles(projectsDirectory, $"{sessionId}.jsonl", SearchOption.AllDirectories).Any();
     }
 
     /// <summary>

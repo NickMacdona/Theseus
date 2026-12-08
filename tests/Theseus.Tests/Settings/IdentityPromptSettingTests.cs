@@ -15,7 +15,7 @@ public class IdentityPromptSettingTests
         _directory = Path.Combine(Path.GetTempPath(), $"theseus-identity-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_directory);
         _path = Path.Combine(_directory, "settings.json");
-        _store = new SettingsStore(_path);
+        _store = new SettingsStore(_path, Path.Combine(_directory, "workstreams"));
     }
 
     [TearDown]
