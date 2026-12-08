@@ -481,7 +481,7 @@ public class ProjectViewGroupingTests
     }
 
     [Test]
-    public void AddObjective_OnAPhaseGoneSinceTheViewWasDrawn_SaysTheProjectsRefusal_AndTheViewIsDrawnAgain()
+    public void AddObjective_OnAFileThatNoLongerReads_SaysTheProjectsRefusal_AndTheViewIsDrawnAgain()
     {
         List<string> notices = new List<string>();
         ProjectViewModel view = Objectives(TheseusWithFileEdits(FileEdits(notices, () => new NewObjective("Group by", ["Kept per project."]))));
@@ -491,8 +491,9 @@ public class ProjectViewGroupingTests
         Phase(view, 1).MenuItems.Single(item => item.Label == "Add objective…").Command.Execute(null);
 
         Assert.That(ProjectText, Is.EqualTo(moved));
-        Assert.That(notices.Single(),
-            Is.EqualTo($"{TheseusProject}: {new ProjectRefusalWords(new ProjectRefusal(ProjectRefusalKind.NoSuchPhase) { Phase = 1 }).Text}"));
+        ProjectRefusal doesNotRead = new ProjectRefusal(ProjectRefusalKind.DoesNotRead) { Text = ProjectFileReader.Read(TheseusProject, moved).Reason };
+
+        Assert.That(notices.Single(), Is.EqualTo($"{TheseusProject}: {new ProjectRefusalWords(doesNotRead).Text}"));
         Assert.That(Redraws, Is.EqualTo(1));
     }
 }
