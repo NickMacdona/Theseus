@@ -1,3 +1,5 @@
+using Theseus.Model.Domain;
+
 namespace Theseus.Model.Projects;
 
 /// <summary>
@@ -77,6 +79,35 @@ public sealed record PieceOfWork(
 
     /// <summary>Its Review and Tests cards, beneath it; empty for a piece that is not its card's current one.</summary>
     public IReadOnlyList<PieceCard> CheckCards { get; init; } = [];
+
+    /// <summary>
+    /// Why its pass under way is not running, so it waits for the owner to start it again or clear it: a card that could
+    /// not be made or started, or a half yet to report whose card is missing or neither running nor starting. Null when
+    /// no pass is under way or each half still to report has its card at work.
+    /// </summary>
+    public string? ChecksStalledBecause
+    {
+        get
+        {
+            if (!IsCurrentPiece || Checks.Current is not { } pass)
+            {
+                return null;
+            }
+
+            if (pass.Stalled is { } recorded)
+            {
+                return recorded;
+            }
+
+            return (pass.Review is null ? IdleHalf(WorkstreamRole.Reviewer, "Review") : null)
+                   ?? (pass.Tests is null ? IdleHalf(WorkstreamRole.Tester, "Tests") : null);
+        }
+    }
+
+    private string? IdleHalf(WorkstreamRole role, string name) =>
+        CheckCards.FirstOrDefault(card => card.Role == role && !card.IsArchived) is not { } card ? $"its {name} card was never made"
+        : card.HasSession || card.IsStarting || card.IsHeadless || card.Lifecycle == SessionLifecycle.NeedsAttention ? null
+        : $"{card.Title} is not running";
 
     /// <summary>Whether that report was confirmed by the owner on the board.</summary>
     public bool IsReportConfirmed { get; init; }

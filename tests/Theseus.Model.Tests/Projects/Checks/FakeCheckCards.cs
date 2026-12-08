@@ -16,16 +16,39 @@ internal sealed class FakeCheckCards : ICheckCards
 
     public HashSet<string> Running { get; } = [];
 
-    public string CardFor(CheckStepFacts step, WorkstreamRole role, IReadOnlyList<string> reach)
-    {
-        Made.Add((role, reach));
+    public Dictionary<string, string> Briefs { get; } = [];
 
-        return role == WorkstreamRole.Reviewer ? "review-card" : "tests-card";
+    public HashSet<WorkstreamRole> CannotMake { get; } = [];
+
+    public Dictionary<string, string> Refusals { get; } = [];
+
+    public string CardFor(CheckStepFacts step, WorkstreamRole role, IReadOnlyList<string> reach, string brief)
+    {
+        if (CannotMake.Contains(role))
+        {
+            throw new InvalidOperationException($"{role} card could not be made");
+        }
+
+        Made.Add((role, reach));
+        string key = role == WorkstreamRole.Reviewer ? "review-card" : "tests-card";
+        Briefs[key] = brief;
+
+        return key;
     }
 
     public bool IsRunning(string key) => Running.Contains(key);
 
-    public void Start(string key, string brief) => Started.Add((key, brief));
+    public string? Start(string key, string brief)
+    {
+        if (Refusals.TryGetValue(key, out string? why))
+        {
+            return why;
+        }
+
+        Started.Add((key, brief));
+
+        return null;
+    }
 
     public void Tell(string builder, string text, bool start) => Told.Add((builder, text, start));
 

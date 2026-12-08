@@ -38,19 +38,46 @@ public sealed class StepCheckRecords
         }
     }
 
-    /// <summary>Starts a pass: the one after the last, unless one is already under way, which is kept.</summary>
+    /// <summary>Starts a pass: the one after the last, unless one is already under way, which is kept and no longer stalled.</summary>
     public CheckHistory Begin()
     {
         lock (_gate)
         {
             IReadOnlyList<CheckPass> passes = _passes.Read();
 
-            if (Under() is null)
+            if (Under() is not { } under)
             {
                 _current.Save(new PassInProgress(passes.Count + 1));
             }
+            else if (under.Stalled is not null)
+            {
+                _current.Save(under with { Stalled = null });
+            }
 
             return new CheckHistory(passes, Under());
+        }
+    }
+
+    /// <summary>Marks the pass under way as stalled: a card of it could not be made or started, for this reason.</summary>
+    public void Stall(string why)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(why);
+
+        lock (_gate)
+        {
+            if (Under() is { } under)
+            {
+                _current.Save(under with { Stalled = why });
+            }
+        }
+    }
+
+    /// <summary>Drops the pass under way, with any half it has, so the step has none under way; the finished passes stay.</summary>
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            _current.Save(new PassInProgress(0));
         }
     }
 

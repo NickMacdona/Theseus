@@ -72,6 +72,11 @@ public static class WaitQuestions
                 new("Let it run again", "Your pause is lifted and it starts, to fix what the review found and go round again.", WaitAnswerAction.LetItRun),
                 new("Open its card", "Its card shows every pass, what each found and what was fixed.", WaitAnswerAction.OpenCard),
             ]),
+            WaitKind.ChecksStalled => new WaitQuestion($"Review and tests of {work} could not start. Start them again?", why,
+            [
+                new("Start again", "Its Review and Tests cards are planned afresh in its worktree and started.", WaitAnswerAction.StartChecksAgain),
+                new("Clear the pass", "The pass is dropped, so none is under way; Independent check… can check it instead.", WaitAnswerAction.ClearChecks),
+            ]),
             WaitKind.RaiseBudget => new WaitQuestion($"{work} stopped at its spending limit. Raise the limit?", why,
                 [new("Change the limit…", "Options opens at the spending limits; start it again once raised.", WaitAnswerAction.ChangeLimit)]),
             WaitKind.KeepInOneProject => new WaitQuestion(
