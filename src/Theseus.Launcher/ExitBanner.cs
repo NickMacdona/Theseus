@@ -13,6 +13,17 @@ public static class ExitBanner
             return [];
         }
 
+        if (result.Failure is { } failure)
+        {
+            return
+            [
+                string.Empty,
+                failure,
+                $"Session {result.SessionId}.",
+                "This tab is being held open. Press Enter to close it.",
+            ];
+        }
+
         return
         [
             string.Empty,

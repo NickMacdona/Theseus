@@ -46,6 +46,39 @@ public class LaunchPipeServerTests
     }
 
     [Test]
+    public void Redeem_CarriesTheEnvironmentAndWrapperOfTheLaunchAcrossThePipe()
+    {
+        LaunchTicket ticket = Ticket("t-1");
+        _server.Register(ticket with
+        {
+            Spec = ticket.Spec with
+            {
+                Environment = new Dictionary<string, string> { ["THESEUS_CARD"] = "contact-forms" },
+                Wrapper = new LaunchWrapper("wrapper.exe", ["-Quiet"]),
+            },
+        });
+
+        using LauncherPipeClient client = Connect();
+        LaunchSpec spec = client.Redeem("t-1", shimProcessId: 4242)!;
+
+        Assert.That(spec.Environment["THESEUS_CARD"], Is.EqualTo("contact-forms"));
+        Assert.That(spec.Wrapper!.Arguments, Is.EqualTo(new[] { "-Quiet" }));
+    }
+
+    [Test]
+    public void Failed_ReachesTheApplicationAsALaunchThatNeverRan()
+    {
+        _server.Register(Ticket("t-1"));
+
+        using LauncherPipeClient client = Connect();
+        client.Redeem("t-1", shimProcessId: 4242);
+        client.Failed("Could not start the launch wrapper.");
+
+        Assert.That(WaitFor(() => _sink.Refused.Count == 1), Is.True);
+        Assert.That(_sink.Refused.Single(), Is.EqualTo(("t-1", "Could not start the launch wrapper.")));
+    }
+
+    [Test]
     public void Redeem_TellsTheApplicationWhichShimProcessOwnsTheTab()
     {
         _server.Register(Ticket("t-1"));

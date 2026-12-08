@@ -18,7 +18,7 @@ namespace Theseus.App.Services;
 public sealed class LaunchCoordinator : IAsyncDisposable
 {
     private readonly LaunchPipeServer _pipe;
-    private readonly ILaunchEventSink _sink;
+    private readonly RunRecordingLaunchSink _sink;
     private readonly ITerminalResolver _terminals;
     private readonly IClaudeLocator _claude;
     private readonly ISessionIdFactory _sessionIds;
@@ -44,7 +44,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         ISettingsStore settings,
         Action<string, string, Guid>? ticketIssued = null)
     {
-        _sink = sink;
+        _sink = new RunRecordingLaunchSink(sink, runs, clock, ticketIssued);
         _terminals = terminals;
         _claude = claude;
         _sessionIds = sessionIds;
@@ -56,14 +56,24 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         _clock = clock;
         _ticketIssued = ticketIssued;
 
-        _pipe = new LaunchPipeServer(pipeName, sink, clock);
+        _pipe = new LaunchPipeServer(pipeName, _sink, clock);
         _pipe.Start();
     }
 
+    /// <summary>The launcher sessions are started with.</summary>
+    public string LauncherPath => _launcherPath;
+
+    /// <summary>
+    /// Finishes every launch: registers the board's hook for it, names the card in its environment
+    /// and runs the contributors. Null starts sessions with none of that, as before it existed.
+    /// </summary>
+    public LaunchComposer? Composer { get; set; }
+
+    /// <summary>What features add to every launch. Only read when there is a <see cref="Composer"/>.</summary>
+    public IReadOnlyList<ILaunchContributor> Contributors { get; set; } = [];
+
     /// <summary>Whether everything a launch needs was found on this machine.</summary>
-    public bool CanLaunch => _claude.Locate() is not null
-                             && _terminals.Resolve().Source != TerminalSource.None
-                             && File.Exists(_launcherPath);
+    public bool CanLaunch => Impediment is null;
 
     /// <summary>Why a launch is impossible, when it is.</summary>
     public string? Impediment
@@ -80,9 +90,14 @@ public sealed class LaunchCoordinator : IAsyncDisposable
                 return "Windows Terminal could not be found.";
             }
 
-            return File.Exists(_launcherPath)
-                ? null
-                : $"The launcher shim is missing from {_launcherPath}.";
+            if (!File.Exists(_launcherPath))
+            {
+                return $"The launcher shim is missing from {_launcherPath}.";
+            }
+
+            return Composer is { } composer && !File.Exists(composer.HookExecutablePath)
+                ? $"The session hook is missing from {composer.HookExecutablePath}."
+                : null;
         }
     }
 
@@ -100,7 +115,12 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     /// <param name="startMode">
     /// Resume the last conversation or start fresh from the handoff. Null means the board's default.
     /// </param>
-    public string? Launch(Workstream workstream, string? planPath = null, StartMode? startMode = null)
+    /// <param name="forkFromSessionId">
+    /// The session to fork. The new session runs under a new identifier with that one's conversation,
+    /// and the workstream's working directory has to be the one that session runs in.
+    /// </param>
+    public string? Launch(Workstream workstream, string? planPath = null, StartMode? startMode = null,
+        string? forkFromSessionId = null)
     {
         ArgumentNullException.ThrowIfNull(workstream);
 
@@ -115,8 +135,11 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         var settings = _settings.Read();
         var requested = startMode ?? settings.DefaultStartMode;
 
-        var mode = StartModeChoice.For(requested,
-            !string.IsNullOrWhiteSpace(workstream.LastSessionId) && TranscriptExists(_projectsDirectory, workstream.LastSessionId));
+        bool fork = !string.IsNullOrWhiteSpace(forkFromSessionId);
+        var mode = fork
+            ? LaunchMode.FirstRun
+            : StartModeChoice.For(requested,
+                !string.IsNullOrWhiteSpace(workstream.LastSessionId) && TranscriptExists(_projectsDirectory, workstream.LastSessionId));
         var resume = mode == LaunchMode.Resume;
         var sessionId = resume ? workstream.LastSessionId! : _sessionIds.Create();
 
@@ -133,9 +156,13 @@ public sealed class LaunchCoordinator : IAsyncDisposable
 
         // A resume keeps its conversation, so it opens with one line. The full opening still
         // travels with it, for the shim to use if the resume dies at once and is reminted fresh.
-        var opening = resume
-            ? SessionOpening.ForResume(workstream, _clock.UtcNow, handoff)
-            : fullOpening;
+        // A fork holds its parent's conversation too, so it is told only what this workstream asks
+        // of every session, and whatever facts the contributors add.
+        var opening = fork
+            ? SessionOpening.ForFork(workstream, handoff)
+            : resume
+                ? SessionOpening.ForResume(workstream, _clock.UtcNow, handoff)
+                : fullOpening;
 
         // Which window this tab joins is the whole of grouping: same name, same window; a name
         // nothing is using yet makes a new one. Nothing else has to exist for sessions to be grouped.
@@ -143,11 +170,32 @@ public sealed class LaunchCoordinator : IAsyncDisposable
 
         var request = new WorkstreamLaunchRequest(workstream, Guid.NewGuid().ToString("N"), sessionId,
             mode, claudePath, terminal.ExecutablePath, _launcherPath, _pipeName,
-            windowName, opening, McpConfigFor?.Invoke(sessionId), resume ? fullOpening : null);
-
-        var plan = WorkstreamLaunchPlanner.Plan(request, DateTimeOffset.UtcNow.AddMinutes(2));
+            windowName, opening, McpConfigFor?.Invoke(sessionId), resume ? fullOpening : null,
+            fork ? forkFromSessionId : null);
 
         var runId = Guid.NewGuid();
+        LaunchSpec spec = WorkstreamLaunchPlanner.Spec(request);
+
+        if (Composer is { } composer)
+        {
+            try
+            {
+                spec = composer.Compose(new LaunchDraft(spec, workstream.Key, runId.ToString("N")), Contributors);
+            }
+            catch (InvalidOperationException exception)
+            {
+                TheseusLog.Warning(exception, "The launch of {Workstream} could not be composed", workstream.Key);
+                LastRefusal = StartNotice.Refusal(workstream.Title, exception.Message);
+
+                return null;
+            }
+        }
+
+        var plan = WorkstreamLaunchPlanner.Plan(request, spec, DateTimeOffset.UtcNow.AddMinutes(2));
+        SessionRun run = new(runId, sessionId, workstream.Key, spec.WorkingDirectory,
+            null, resume ? SessionLaunchMode.Resume : SessionLaunchMode.FirstRun, workstream.Prompt,
+            workstream.Title, workstream.ColorHex, DateTimeOffset.UtcNow, null, null, null, null,
+            SessionExitReason.Unknown);
 
         // Every launch, said out loud. The run log records that one happened but not what asked for
         // it, and on 2026-09-08 one press of Restart produced two launches forty seconds apart with
@@ -158,6 +206,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             workstream.Key, mode, requested, windowName, plan.Ticket.Ticket, runId, sessionId);
 
         _ticketIssued?.Invoke(plan.Ticket.Ticket, workstream.Key, runId);
+        _sink.Expect(plan.Ticket.Ticket, run);
         _pipe.Register(plan.Ticket);
 
         try
@@ -167,6 +216,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             _pipe.Withdraw(plan.Ticket.Ticket);
+            _sink.Forget(plan.Ticket.Ticket);
             TheseusLog.Warning(exception, "The terminal {Terminal} would not start for {Workstream}",
                 plan.TerminalExecutablePath, workstream.Key);
             LastRefusal = StartNotice.Refusal(workstream.Title, exception.Message);
@@ -175,10 +225,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             return null;
         }
 
-        _runs.Append(new SessionRun(runId, sessionId, workstream.Key, workstream.WorkingDirectory,
-            null, resume ? SessionLaunchMode.Resume : SessionLaunchMode.FirstRun, workstream.Prompt,
-            workstream.Title, workstream.ColorHex, DateTimeOffset.UtcNow, null, null, null, null,
-            SessionExitReason.Unknown));
+        _runs.Append(run);
 
         return sessionId;
     }

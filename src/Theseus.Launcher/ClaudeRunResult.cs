@@ -5,4 +5,8 @@ namespace Theseus.Launcher;
 /// requested one when a failed resume was reminted.</param>
 /// <param name="ExitCode">Claude Code's final exit code.</param>
 /// <param name="HoldTab">Whether the tab should stay open so the operator can read the failure.</param>
-public sealed record ClaudeRunResult(string SessionId, int ExitCode, bool HoldTab);
+public sealed record ClaudeRunResult(string SessionId, int ExitCode, bool HoldTab)
+{
+    /// <summary>Why the launch failed, when it did not simply run and exit.</summary>
+    public string? Failure { get; init; }
+}

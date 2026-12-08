@@ -21,4 +21,14 @@ public class ExitBannerTests
         Assert.That(banner, Has.Some.Contains("137"));
         Assert.That(banner, Has.Some.Contains("s-1"));
     }
+
+    [Test]
+    public void Build_SaysWhyALaunchFailedRatherThanOnlyItsExitCode()
+    {
+        IReadOnlyList<string> banner = ExitBanner.Build(
+            new ClaudeRunResult("s-1", 126, HoldTab: true) { Failure = "Could not start the launch wrapper." });
+
+        Assert.That(banner, Has.Some.EqualTo("Could not start the launch wrapper."));
+        Assert.That(banner, Has.Some.Contains("s-1"));
+    }
 }

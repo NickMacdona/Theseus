@@ -152,6 +152,154 @@ public class ClaudeProcessRunnerTests
         Assert.That(reporter.Exited.Single().SessionId, Is.EqualTo(MintedId));
     }
 
+    [Test]
+    public void Run_SetsTheEnvironmentOfTheLaunchOnTheClaudeProcess()
+    {
+        FakeProcessLauncher launcher = new(exitCodes: [0]);
+
+        Run(launcher, Spec() with { Environment = new Dictionary<string, string> { ["THESEUS_CARD"] = "contact-forms" } });
+
+        Assert.That(launcher.Requests.Single().Environment, Is.EquivalentTo(new Dictionary<string, string> { ["THESEUS_CARD"] = "contact-forms" }));
+    }
+
+    [Test]
+    public void Run_WithAWrapper_StartsTheWrapperAndHandsItClaudesPathAndAnArgumentsFile()
+    {
+        FakeProcessLauncher launcher = new(exitCodes: [0]);
+        LaunchSpec spec = Spec() with
+        {
+            Prompt = "Say \"hello\";\nthen stop.",
+            Wrapper = new LaunchWrapper("wrapper.exe", ["-NoProfile"]),
+            Environment = new Dictionary<string, string> { ["THESEUS_CARD"] = "contact-forms" },
+        };
+
+        Run(launcher, spec);
+
+        ProcessStartRequest request = launcher.Requests.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(request.ExecutablePath, Is.EqualTo("wrapper.exe"));
+            Assert.That(request.Arguments.Take(4), Is.EqualTo(new[] { "-NoProfile", "-ClaudePath", @"C:\claude.cmd", "-ArgsFile" }));
+            Assert.That(request.Arguments, Has.Count.EqualTo(5), "Claude Code's own arguments must not be on the wrapper's command line");
+            Assert.That(request.WorkingDirectory, Is.EqualTo(@"C:\work\repo"));
+            Assert.That(request.Environment["THESEUS_CARD"], Is.EqualTo("contact-forms"));
+            Assert.That(System.Text.Json.JsonSerializer.Deserialize<string[]>(launcher.ArgsFiles.Single()), Is.EqualTo(new[]
+            {
+                "--session-id", SessionId, "-n", "Contact form validation", "Say \"hello\";\nthen stop.",
+            }));
+        });
+    }
+
+    [Test]
+    public void Run_WithAWrapper_WritesTheArgumentsFileInPlainAsciiAndRemovesItAfterwards()
+    {
+        FakeProcessLauncher launcher = new(exitCodes: [0]);
+
+        Run(launcher, Spec() with { Prompt = "Caf\u00e9", Wrapper = new LaunchWrapper("wrapper.exe", []) });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(launcher.ArgsFiles.Single(), Does.Contain("Caf\\u00E9"));
+            Assert.That(File.Exists(launcher.Requests.Single().Arguments[^1]), Is.False);
+        });
+    }
+
+    [Test]
+    public void Run_WithAWrapper_TreatsTheWrappersExitCodeAsClaudes()
+    {
+        ClaudeRunResult result = Run(new FakeProcessLauncher(exitCodes: [7]),
+            Spec() with { Wrapper = new LaunchWrapper("wrapper.exe", []) });
+
+        Assert.That(result.ExitCode, Is.EqualTo(7));
+        Assert.That(result.HoldTab, Is.True);
+    }
+
+    [Test]
+    public void Run_WhenTheWrapperCannotStart_ReportsTheFailureAndStartsNothingInItsPlace()
+    {
+        FakeProcessLauncher launcher = new(exitCodes: [0]) { FailWith = new System.ComponentModel.Win32Exception(2) };
+        RecordingReporter reporter = new();
+
+        ClaudeRunResult result = Run(launcher, Spec() with { Wrapper = new LaunchWrapper("missing-wrapper.exe", []) }, reporter);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(launcher.Requests.Select(request => request.ExecutablePath), Is.EqualTo(new[] { "missing-wrapper.exe" }),
+                "a wrapper that will not start must never become a direct start of Claude Code");
+            Assert.That(reporter.Failures.Single(), Does.Contain("missing-wrapper.exe"));
+            Assert.That(reporter.Started, Is.Empty);
+            Assert.That(reporter.Exited, Is.Empty);
+            Assert.That(result.HoldTab, Is.True);
+            Assert.That(result.Failure, Does.Contain("missing-wrapper.exe"));
+            Assert.That(result.ExitCode, Is.EqualTo(ClaudeProcessRunner.CouldNotStart));
+        });
+    }
+
+    [Test]
+    public void Run_NeverRemintsAForkThatDiesAtOnceAndReportsItInstead()
+    {
+        FakeProcessLauncher launcher = new(exitCodes: [1, 0]);
+        RecordingReporter reporter = new();
+
+        ClaudeRunResult result = Run(launcher, Spec() with { ForkFromSessionId = "parent-0001" }, reporter,
+            new StubClock(TimeSpan.FromSeconds(1)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(launcher.Requests, Has.Count.EqualTo(1), "a failed fork must never quietly become a fresh session");
+            Assert.That(reporter.Reminted, Is.Empty);
+            Assert.That(reporter.Failures.Single(), Does.Contain("parent-0001"));
+            Assert.That(result.SessionId, Is.EqualTo(SessionId));
+            Assert.That(result.HoldTab, Is.True);
+            Assert.That(result.Failure, Does.Contain("fork"));
+        });
+    }
+
+    [Test]
+    public void Run_DoesNotCallAForkThatRanForAWhileAFailedFork()
+    {
+        RecordingReporter reporter = new();
+
+        ClaudeRunResult result = Run(new FakeProcessLauncher(exitCodes: [1]), Spec() with { ForkFromSessionId = "parent-0001" },
+            reporter, new StubClock(TimeSpan.FromSeconds(600)));
+
+        Assert.That(reporter.Failures, Is.Empty);
+        Assert.That(result.Failure, Is.Null);
+    }
+
+    [Test]
+    public void Run_PointsARemintedSessionAtTheToolServerUrlForItsNewIdentifier()
+    {
+        FakeProcessLauncher launcher = new(exitCodes: [1, 0]);
+        LaunchSpec spec = Spec(LaunchMode.Resume) with { McpConfig = Theseus.Core.Mcp.TheseusMcp.ConfigJson(47813, SessionId) };
+
+        Run(launcher, spec, clock: new StubClock(TimeSpan.FromSeconds(1)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(launcher.Requests[0].Arguments[^1], Is.EqualTo(Theseus.Core.Mcp.TheseusMcp.ConfigJson(47813, SessionId)));
+            Assert.That(launcher.Requests[1].Arguments[^1], Is.EqualTo(Theseus.Core.Mcp.TheseusMcp.ConfigJson(47813, MintedId)),
+                "the tool server knows a session by the identifier in its URL");
+        });
+    }
+
+    [Test]
+    public void Run_KeepsTheSettingsAndEnvironmentOfTheLaunchOnARemint()
+    {
+        FakeProcessLauncher launcher = new(exitCodes: [1, 0]);
+        LaunchSpec spec = Spec(LaunchMode.Resume) with
+        {
+            SettingsPath = @"C:\data\launch-settings\l-1.json",
+            Environment = new Dictionary<string, string> { ["THESEUS_CARD"] = "contact-forms" },
+        };
+
+        Run(launcher, spec, clock: new StubClock(TimeSpan.FromSeconds(1)));
+
+        Assert.That(launcher.Requests[1].Arguments, Does.Contain(@"C:\data\launch-settings\l-1.json"));
+        Assert.That(launcher.Requests[1].Environment["THESEUS_CARD"], Is.EqualTo("contact-forms"));
+    }
+
     private static ClaudeRunResult Run(
         FakeProcessLauncher launcher,
         LaunchSpec spec,
@@ -179,9 +327,26 @@ public class ClaudeProcessRunnerTests
 
         public List<ProcessStartRequest> Requests { get; } = [];
 
+        public List<string> ArgsFiles { get; } = [];
+
+        public Exception? FailWith { get; init; }
+
         public IProcessHandle Start(ProcessStartRequest request)
         {
             Requests.Add(request);
+
+            if (FailWith is not null)
+            {
+                throw FailWith;
+            }
+
+            int argsFile = request.Arguments.ToList().IndexOf(LaunchWrapper.ArgsFileArgument);
+
+            if (argsFile >= 0)
+            {
+                ArgsFiles.Add(File.ReadAllText(request.Arguments[argsFile + 1]));
+            }
+
             return new FakeProcessHandle(_processIds.Dequeue(), _exitCodes.Dequeue());
         }
     }
@@ -243,6 +408,10 @@ public class ClaudeProcessRunnerTests
         public List<(string Previous, string Minted, string Reason)> Reminted { get; } = [];
 
         public List<(string SessionId, int ExitCode, long DurationMs)> Exited { get; } = [];
+
+        public List<string> Failures { get; } = [];
+
+        void ILaunchReporter.Failed(string reason) => Failures.Add(reason);
 
         void ILaunchReporter.Started(string sessionId, int claudeProcessId) =>
             Started.Add((sessionId, claudeProcessId));

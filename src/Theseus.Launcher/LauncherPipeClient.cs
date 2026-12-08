@@ -73,6 +73,9 @@ public sealed class LauncherPipeClient : ILaunchReporter, IDisposable
         Send(ShimMessageKind.Reminted, new RemintedPayload(previousSessionId, newSessionId, reason));
 
     /// <inheritdoc />
+    public void Failed(string reason) => Send(ShimMessageKind.Error, new ErrorPayload(reason));
+
+    /// <inheritdoc />
     public void Exited(string sessionId, int exitCode, long durationMs) =>
         Send(ShimMessageKind.Exited, new ExitedPayload(sessionId, exitCode, durationMs));
 
