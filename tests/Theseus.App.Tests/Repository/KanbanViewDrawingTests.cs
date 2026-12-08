@@ -24,6 +24,9 @@ namespace Theseus.Tests.Repository;
 [Apartment(ApartmentState.STA)]
 public class KanbanViewDrawingTests
 {
+    // An icon font's glyph is drawn taller than its line box, so its box needs this much room above it.
+    private const double IconClearance = 8;
+
     private TestProjectsFolder _folder = null!;
     private ProjectViews _views = null!;
 
@@ -89,6 +92,28 @@ public class KanbanViewDrawingTests
     }
 
     [Test]
+    public void ACollapsedColumnsHeader_FitsItsIconNameAndCount_BelowItsColouredBand()
+    {
+        (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
+        KanbanColumnViewModel spec = kanban.Columns.Single(column => column.Name == "Spec");
+        spec.ToggleCommand.Execute(null);
+        Lay(view);
+
+        Border stripe = Descendants<Border>(view).Single(border => border.Name == "StageStripe" && border.DataContext == spec);
+        Grid header = (Grid)VisualTreeHelper.GetParent(stripe);
+        Button collapsed = Descendants<Button>(header).Single(button => button.Name == "CollapsedIcon");
+        double bandBottom = stripe.TranslatePoint(new Point(0, stripe.ActualHeight), header).Y;
+        FrameworkElement content = (FrameworkElement)collapsed.Content;
+        double top = content.TranslatePoint(new Point(0, 0), header).Y;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(top - bandBottom, Is.GreaterThanOrEqualTo(IconClearance), "the icon's drawing clears the band");
+            Assert.That(top + content.ActualHeight, Is.LessThanOrEqualTo(header.ActualHeight), "the count ends inside the header");
+        });
+    }
+
+    [Test]
     public void ACardsCollapsedButton_LeavesItsTitleLine_AndAllDetailsShowsItsDetails()
     {
         (KanbanView? view, KanbanViewModel? kanban) = LaidOut();
@@ -108,6 +133,17 @@ public class KanbanViewDrawingTests
         Assert.That(Named<FrameworkElement>(frame, "CardDetails").Visibility, Is.EqualTo(Visibility.Visible));
         Assert.That(Named<FrameworkElement>(frame, "CollapsedTitle").Visibility, Is.EqualTo(Visibility.Collapsed));
         Assert.That(kanban.Cards.Count(each => each.Size != KanbanCardSize.Expanded), Is.EqualTo(1), "one card at a time");
+    }
+
+    [Test]
+    public void ACardsSizeButtons_DrawTheirIconsInTheIconFont()
+    {
+        (KanbanView? view, KanbanViewModel? _) = LaidOut();
+        Border frame = DrawnCards(view).First();
+        FontFamily icons = (FontFamily)view.FindResource("SymbolThemeFontFamily");
+
+        Assert.That(new[] { "CardCollapsed", "CardExpanded", "CardAllDetails" }.Select(name => Named<ToggleButton>(frame, name).FontFamily),
+            Is.All.EqualTo(icons));
     }
 
     [Test]

@@ -61,7 +61,7 @@ public class AllProjectsTabTests
     // A collapsed column is its icon alone, in the icon font and its own colour (Nigel, 2026-11-28: its rotated name was
     // too small to read); open, the same icon heads it beside its name.
     [Test]
-    public void ACollapsedColumn_ShowsItsIconInTheIconFontAndItsColour_ThenItsNameAndCount()
+    public void ACollapsedColumn_ShowsItsIconInTheIconFontAndItsColour_WithItsCount_ThenItsName()
     {
         using TestProjectsFolder folder = TestProjectsFolder.Create();
         ProjectViews views = new ProjectViews(folder);
@@ -89,7 +89,7 @@ public class AllProjectsTabTests
             Assert.Multiple(() =>
             {
                 Assert.That(plan.IsCollapsed, Is.True);
-                Assert.That(words.Select(block => block.Text), Is.EqualTo(new[] { plan.Glyph, plan.Name, plan.CountText }), "icon, name, count");
+                Assert.That(words.Select(block => block.Text), Is.EqualTo(new[] { plan.Glyph, plan.CountText, plan.Name }), "icon and count, then name");
                 Assert.That(words[0].FontFamily.Source, Does.Contain("Icons").Or.Contain("MDL2"));
                 Assert.That(words[0].Foreground, Is.SameAs(drawn.FindResource("StagePlanBrush")));
                 Assert.That(heading.Text, Is.EqualTo(research.Glyph));
