@@ -102,6 +102,29 @@ public class ViewLoadingTests
     }
 
     [Test]
+    public async Task SessionsPanel_DrawsARowForALiveSession()
+    {
+        await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
+
+        WpfHost.Run(() =>
+        {
+            IReadOnlyList<string> errors = WpfHost.WatchBindingErrors();
+            fixture.Shell.Sessions.Sessions.Add(new LiveSessionViewModel(
+                new Theseus.Core.Sessions.LiveSession(4242, "session-1", fixture.Root, "sample session", "idle", "cli",
+                    DateTimeOffset.UnixEpoch)));
+            SessionsPanel panel = new()
+            {
+                DataContext = new LiveSessionsPanelViewModel(fixture.Shell.Sessions, fixture.Shell.ToggleSessionsPanelCommand),
+            };
+
+            WpfHost.Layout(panel, 280, 600);
+
+            Assert.That(WpfHost.VisibleText(panel), Does.Contain("sample session").And.Contain(fixture.Root));
+            Assert.That(errors, Has.None.Contain("LiveSessionViewModel"));
+        });
+    }
+
+    [Test]
     public async Task DetailDrawer_BuildsItsTreeOverTheShell()
     {
         await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture().WithCard("card-one", "Card one"));
