@@ -20,6 +20,42 @@ namespace Theseus.Tests.Views;
 public class ViewLoadingTests
 {
     [Test]
+    public void Host_IsAPlainApplicationSoTheRealStartupNeverRuns()
+    {
+        Type host = WpfHost.Run(() => Application.Current.GetType());
+
+        Assert.That(host, Is.EqualTo(typeof(Application)),
+            "the application's own class would run its startup under the test dispatcher");
+    }
+
+    [Test]
+    public async Task Host_LeavesTheDataFolderTheProcessIsPointedAtUntouchedAfterBuildingTheWindow()
+    {
+        await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture().WithCard("card-one", "Card one"));
+
+        WpfHost.Run(() =>
+        {
+            Open(fixture);
+            WpfHost.Pump();
+        });
+
+        Assert.That(Environment.GetEnvironmentVariable(Theseus.Core.Abstractions.TheseusPaths.DataVariable),
+            Is.EqualTo(TestProcess.DataDirectory));
+        Assert.That(Directory.Exists(TestProcess.Root), Is.False,
+            "the real startup would have created the data folder the environment names");
+    }
+
+    [Test]
+    public void ApplicationXaml_DeclaresNothingButTheSharedDictionary()
+    {
+        string xaml = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Theseus.App", "App.xaml"));
+
+        Assert.That(xaml, Does.Contain("Source=\"Views/ApplicationResources.xaml\""));
+        Assert.That(System.Text.RegularExpressions.Regex.Matches(xaml, "x:Key=|Source=").Count, Is.EqualTo(1),
+            "a resource declared in App.xaml itself would be missing from the test host");
+    }
+
+    [Test]
     public void WatchBindingErrors_ReportsABindingToAPropertyThatIsNotThere()
     {
         WpfHost.Run(() =>
@@ -276,6 +312,18 @@ public class ViewLoadingTests
             Assert.That(text.IndexOf("Sample section"), Is.GreaterThan(text.IndexOf("Runs")));
             Assert.That(errors, Is.Empty);
         });
+    }
+
+    private static string RepositoryRoot()
+    {
+        DirectoryInfo? folder = new(AppContext.BaseDirectory);
+
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Theseus.slnx")))
+        {
+            folder = folder.Parent;
+        }
+
+        return folder?.FullName ?? throw new InvalidOperationException("Theseus.slnx was not found above the test output folder.");
     }
 
     /// <summary>Builds the window over the fixture's shell the way startup does, and lays it out unshown.</summary>

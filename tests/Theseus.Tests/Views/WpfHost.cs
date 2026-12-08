@@ -6,14 +6,22 @@ using System.Windows.Threading;
 namespace Theseus.Tests.Views;
 
 /// <summary>
-/// One STA thread for every test that loads XAML, with the application's own resources loaded on
-/// it. WPF allows one Application per process and ties it to the thread that made it, so the tests
-/// share this one and take turns on it.
+/// One STA thread for every test that loads XAML, with the application's resources merged into a
+/// plain <see cref="Application"/>. WPF allows one Application per process and ties it to the
+/// thread that made it, so the tests share this one and take turns on it.
+///
+/// Never the application's own class: WPF raises Startup on whatever Application the dispatcher
+/// runs under, and the real one's startup claims the single-instance lock, opens the data folder
+/// and starts the tool server.
 /// </summary>
 internal static class WpfHost
 {
     private static readonly Lazy<Dispatcher> Ui = new(Start, LazyThreadSafetyMode.ExecutionAndPublication);
     private static readonly BindingErrors Errors = new();
+
+    /// <summary>The one dictionary App.xaml merges; merging the same file keeps this host in step with it.</summary>
+    private static readonly Uri ApplicationResources =
+        new("/Theseus;component/Views/ApplicationResources.xaml", UriKind.Relative);
 
     /// <summary>Runs on the UI thread and rethrows whatever it throws, assertion failures included.</summary>
     public static void Run(Action action) => Ui.Value.Invoke(action);
@@ -94,8 +102,8 @@ internal static class WpfHost
         {
             try
             {
-                Theseus.App.App application = new() { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-                application.InitializeComponent();
+                Application application = new() { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = ApplicationResources });
 
                 PresentationTraceSources.Refresh();
                 PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;

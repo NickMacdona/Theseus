@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:converters="clr-namespace:Theseus.App.Converters">
+
+    <!--
+        Everything the application offers every window and view. App.xaml merges this file and
+        declares nothing else, so a host that is not the application itself gets the same
+        resources by merging the same file.
+    -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="SharedStyles.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <converters:HexToBrushConverter x:Key="HexToBrush" />
+    <converters:RelativeTimeConverter x:Key="RelativeTime" />
+    <converters:LifecycleGlyphConverter x:Key="LifecycleGlyph" />
+    <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+    <converters:NotBoolToVisibilityConverter x:Key="NotBoolToVisibility" />
+    <converters:NotEmptyToVisibilityConverter x:Key="NotEmptyToVisibility" />
+    <converters:ZeroToVisibilityConverter x:Key="ZeroToVisibility" />
+    <converters:CountToVisibilityConverter x:Key="CountToVisibility" />
+
+</ResourceDictionary>
