@@ -57,6 +57,12 @@ public enum WaitKind
     /// </summary>
     ChecksStuck,
 
+    /// <summary>
+    /// A coding step whose pass of review and tests is under way but not running: a card of it could not be made or
+    /// started, or has stopped without reporting. The owner starts it again or clears the pass.
+    /// </summary>
+    ChecksStalled,
+
     /// <summary>A card two projects' tables name: the owner keeps it in one, and its rows leave the others.</summary>
     KeepInOneProject,
 }

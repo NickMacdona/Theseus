@@ -674,9 +674,9 @@ classDiagram
     }
     class ICheckCards {
         <<interface>>
-        CardFor(step, role, reach) string
+        CardFor(step, role, reach, brief) string
         IsRunning(key) bool
-        Start(key, brief)
+        Start(key, brief) string?
         Tell(builder, text, start)
         Pause(builder, reason)
     }
@@ -684,6 +684,8 @@ classDiagram
     class StepCheckRecords {
         +Read() CheckHistory
         +Begin() CheckHistory
+        +Stall(why)
+        +Clear()
         +Review(half) CheckPass
         +Tests(half) CheckPass
     }
@@ -714,6 +716,16 @@ halves, recorded by the two cards through `record_review` and `record_tests`; wh
 `StepCheckEnd` then tells the builder to finish if the pass is clean, to fix the findings and go round again if not, or,
 after five passes that never converge, pauses the builder and asks the user. The use cases reach the board only through
 `ICheckCards`, implemented over the shell by `BoardCheckCards`.
+
+A check card's plan is written once and whole: its brief as the prompt and the step's own worktree as its folder,
+falling back to the building card's folder only when the step has none. The plan store ignores a plan with no prompt,
+so a card planned first and briefed later disappears from the board at the next refresh. A plan left unreadable under a
+check card's own key is planned again under that key. When a card cannot be made or started, `StepCheckStart` marks the
+pass stalled in `checks-pass.json` with the reason and throws, and `StepChecks` logs every failure. A pass under way is
+also stalled when a half that has not reported has no card, or a card neither running nor starting
+(`PieceOfWork.ChecksStalledBecause`). A stalled pass is a "checks stalled" wait with Start again, which asks for the pass
+again and keeps its number, and Clear the pass, which drops it; `StalledChecks` runs both, and gives the step's box
+their buttons and Independent check….
 
 ### The project view
 
@@ -1345,8 +1357,12 @@ sequenceDiagram
     Builder->>Tools: now_at(verify)
     Tools->>Checks: Asked(builder)
     Checks->>Start: Run(step), on the UI thread
-    Start->>Cards: CardFor(reviewer), CardFor(tester)
+    Start->>Cards: CardFor(reviewer, brief), CardFor(tester, brief)
     Start->>Cards: Start(each, its brief for pass n)
+    alt a card cannot be made or started
+        Start->>Start: Stall(why), throw
+        Checks->>Checks: log the failure
+    end
     Rev->>CT: record_review, record_tests
     CT->>CT: the second half completes the pass
     CT->>Checks: PassFinished(builder)

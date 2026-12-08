@@ -52,8 +52,15 @@ public sealed class StepChecks
     /// <param name="onlyIfNeverChecked">Whether only a step never checked is started, as its report arriving asks.</param>
     public Task Asked(string builder, bool onlyIfNeverChecked) => Background(builder, async () =>
     {
-        if (_stepOf(builder) is not { } step || !await _window.Run(() => _mayStart(builder)))
+        if (_stepOf(builder) is not { } step)
         {
+            return;
+        }
+
+        if (!await _window.Run(() => _mayStart(builder)))
+        {
+            _log.Did(builder, "not started: Theseus starts no checks while the owner or its project holds the card");
+
             return;
         }
 
@@ -65,7 +72,7 @@ public sealed class StepChecks
             MakeScratch(builder);
         }
 
-        CheckStepFacts facts = step with { HoldoutFolder = _holdoutFolderOf(builder) };
+        CheckStepFacts facts = step with { HoldoutFolder = _holdoutFolderOf(builder), Worktree = _codeOf(builder) ?? string.Empty };
         string said = await _window.Run(() => new StepCheckStart(_cards, _records.Of).Run(facts, onlyIfNeverChecked));
         _log.Did(builder, said);
     }, removeScratchOnFailure: true);
@@ -111,14 +118,14 @@ public sealed class StepChecks
         }
     }
 
-    // A session's tool call returns at once; what fails here is logged, since nobody waits for it.
+    // A session's tool call returns at once and nobody awaits this task, so whatever fails here is logged, or it is lost.
     private Task Background(string builder, Func<Task> work, bool removeScratchOnFailure) => Task.Run(async () =>
     {
         try
         {
             await work();
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception exception)
         {
             _log.Failed(builder, exception);
 

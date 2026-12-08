@@ -107,6 +107,9 @@ public sealed record ProjectCommands(
     /// <summary>Resets a card's tripped breaker and starts it, by key: the line's button for a card Theseus made.</summary>
     public Action<string>? ResetBreakerAndStart { get; init; }
 
+    /// <summary>Start again and Clear the pass on a step whose review and tests are stalled, and its box's buttons for them.</summary>
+    public StalledChecks? StalledChecks { get; init; }
+
     /// <summary>
     /// Opens another project at a place in it, for a link in a question to a card of the asking card's project when another
     /// project is open.
@@ -192,6 +195,12 @@ public sealed record ProjectCommands(
 
     void IProjectCommands.ResetBreakerAndStart(string card) => ResetBreakerAndStart?.Invoke(card);
 
+    void IProjectCommands.StartChecksAgain(string card) => StalledChecks?.StartAgain(card);
+
+    void IProjectCommands.ClearChecks(string card) => StalledChecks?.Clear(card);
+
+    IReadOnlyList<PieceActionViewModel> IProjectCommands.StalledChecksActions(PieceOfWork piece) => StalledChecks?.ActionsFor(piece) ?? [];
+
     void IProjectCommands.GoToPlace(ViewPlace place) => GoToPlace?.Invoke(place);
 
     void IProjectCommands.OpenCard(string card) => OpenCard?.Invoke(card);
@@ -236,6 +245,7 @@ public sealed record ProjectCommands(
         ProjectCommand.ClearVerifiers => ClearVerifiers is not null,
         ProjectCommand.ResetBreaker => ResetBreaker is not null,
         ProjectCommand.ResetBreakerAndStart => ResetBreakerAndStart is not null,
+        ProjectCommand.StartChecksAgain or ProjectCommand.ClearChecks => StalledChecks is not null,
         ProjectCommand.GoToPlace => GoToPlace is not null,
         ProjectCommand.OpenCard => OpenCard is not null,
         ProjectCommand.OpenOptions => OpenOptions is not null,

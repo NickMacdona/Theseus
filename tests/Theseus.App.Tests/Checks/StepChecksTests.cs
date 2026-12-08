@@ -50,7 +50,7 @@ public class StepChecksTests
     [Test]
     public void AStartThatCannotGoOn_IsLogged_AndLeavesNoScratchWorktree()
     {
-        Checks(new FailingCards()).Asked("builder", onlyIfNeverChecked: false).Wait();
+        Checks(new FailingCards(new InvalidOperationException("Review: Login could not be planned."))).Asked("builder", onlyIfNeverChecked: false).Wait();
 
         Assert.Multiple(() =>
         {
@@ -58,6 +58,32 @@ public class StepChecksTests
             Assert.That(_scratch.Made, Is.EqualTo(new[] { "builder" }));
             Assert.That(_scratch.Removed, Is.EqualTo(new[] { "builder" }));
         });
+    }
+
+    [Test]
+    public void AStartThatCannotGoOn_LeavesThePassStalled_SayingWhy()
+    {
+        Checks(new FailingCards(new InvalidOperationException("Review: Login could not be planned."))).Asked("builder", onlyIfNeverChecked: false).Wait();
+
+        Assert.That(_book.Of(_records).Read().StalledBecause, Is.EqualTo("Review: Login could not be planned."));
+    }
+
+    [Test]
+    public void AnUnexpectedFailure_IsLoggedToo_RatherThanLostWithItsTask()
+    {
+        Checks(new FailingCards(new ArgumentException("A brief is required."))).Asked("builder", onlyIfNeverChecked: false).Wait();
+
+        Assert.That(_log.Failures.Select(failure => failure.Message), Is.EqualTo(new[] { "A brief is required." }));
+    }
+
+    [Test]
+    public void TheCards_AreMadeInTheStepsOwnWorktree()
+    {
+        WindowOnlyCards cards = new WindowOnlyCards(_window);
+
+        Checks(cards).Asked("builder", onlyIfNeverChecked: false).Wait();
+
+        Assert.That(cards.Folders, Is.EqualTo(new[] { @"C:\work\login\app", @"C:\work\login\app" }));
     }
 
     [Test]
@@ -130,8 +156,14 @@ public class StepChecksTests
 
         public bool CalledOffTheWindow { get; private set; }
 
-        public string CardFor(CheckStepFacts step, WorkstreamRole role, IReadOnlyList<string> reach) =>
-            Called(role == WorkstreamRole.Reviewer ? "review" : "tests");
+        public List<string> Folders { get; } = [];
+
+        public string CardFor(CheckStepFacts step, WorkstreamRole role, IReadOnlyList<string> reach, string brief)
+        {
+            Folders.Add(step.Worktree);
+
+            return Called(role == WorkstreamRole.Reviewer ? "review" : "tests");
+        }
 
         public bool IsRunning(string key)
         {
@@ -140,7 +172,12 @@ public class StepChecksTests
             return false;
         }
 
-        public void Start(string key, string brief) => Called(key);
+        public string? Start(string key, string brief)
+        {
+            Called(key);
+
+            return null;
+        }
 
         public void Tell(string builder, string text, bool start) => Called(builder);
 
@@ -155,16 +192,13 @@ public class StepChecksTests
         }
     }
 
-    private sealed class FailingCards : ICheckCards
+    private sealed class FailingCards(Exception failure) : ICheckCards
     {
-        public string CardFor(CheckStepFacts step, WorkstreamRole role, IReadOnlyList<string> reach) =>
-            throw new InvalidOperationException("Review: Login was written but is not on the board.");
+        public string CardFor(CheckStepFacts step, WorkstreamRole role, IReadOnlyList<string> reach, string brief) => throw failure;
 
         public bool IsRunning(string key) => false;
 
-        public void Start(string key, string brief)
-        {
-        }
+        public string? Start(string key, string brief) => null;
 
         public void Tell(string builder, string text, bool start)
         {

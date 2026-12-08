@@ -54,4 +54,10 @@ public enum WaitAnswerAction
 
     /// <summary>Keep a card in the project the answer names, removing it from the others that name it.</summary>
     KeepInProject,
+
+    /// <summary>Starts a step's stalled pass of review and tests again: its cards are planned afresh and started.</summary>
+    StartChecksAgain,
+
+    /// <summary>Drops a step's stalled pass of review and tests, so none is under way and it can be checked another way.</summary>
+    ClearChecks,
 }

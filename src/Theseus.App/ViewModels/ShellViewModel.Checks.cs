@@ -35,7 +35,10 @@ public sealed partial class ShellViewModel : Theseus.App.Services.ICheckLog
     /// <summary>The steps' Review and Tests cards on the board. On the UI thread.</summary>
     public BoardCheckCards CheckCards => _checkCards ??= new BoardCheckCards(Board, _plans, () => [.. Chains?.TakenKeys ?? []], Refresh, Started,
         workstream => StartMany([workstream], startMode: StartMode.Fresh, explain: false, trigger: "ReviewAndTests"),
-        TellStep, PauseStep, () => _clock.UtcNow);
+        () => _launcher.Impediment ?? _launcher.LastRefusal, TellStep, PauseStep, () => _clock.UtcNow);
+
+    /// <summary>Start again and Clear the pass on a step whose review and tests are stalled. Set by the app.</summary>
+    public StalledChecks? StalledChecks { get; set; }
 
     /// <summary>A building card's coding step in a project that reads, or null. Safe to call from any thread.</summary>
     public CheckStepFacts? CheckStepOf(Workstream builder)
@@ -161,12 +164,6 @@ public sealed partial class ShellViewModel : Theseus.App.Services.ICheckLog
         Notice = $"{Board.Card(cardKey)?.Title ?? cardKey} stays paused.";
         Refresh();
     }
-
-    // What Theseus is checking itself, said apart from Waits for you since it asks nothing.
-    private static IReadOnlyList<string> ChecksUnderway(IReadOnlyList<PieceOfWork> pieces) =>
-        pieces.Where(piece => piece.Checks.IsUnderway).Select(piece => piece.Name).ToList() is [_, ..] names
-            ? [$"Reviewing and testing {string.Join(", ", names)}."]
-            : [];
 
     // Whether a card's session is now starting, queued or running.
     private bool Started(string key) =>

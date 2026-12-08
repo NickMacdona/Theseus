@@ -8,6 +8,10 @@ namespace Theseus.Model.Projects;
 /// <param name="BaseBranch">The project's primary branch, which the step's branch was made from; empty when none is named.</param>
 /// <param name="HoldoutFolder">The project's holdout folder, or empty when it has none that can be read.</param>
 /// <param name="Now">The time now.</param>
+/// <param name="Worktree">
+/// The folder where the step's branch is checked out, its own worktree, where its check cards run; empty when it has none,
+/// and its building card's folder is used.
+/// </param>
 public sealed record CheckStepFacts(
     string Builder,
     string Title,
@@ -15,4 +19,5 @@ public sealed record CheckStepFacts(
     string RecordsFolder,
     string BaseBranch,
     string HoldoutFolder,
-    DateTimeOffset Now);
+    DateTimeOffset Now,
+    string Worktree = "");
