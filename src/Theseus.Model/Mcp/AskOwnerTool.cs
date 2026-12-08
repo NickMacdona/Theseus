@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Theseus.Model.Projects;
 using Theseus.Model.Questions;
 
 namespace Theseus.Model.Mcp;
@@ -14,13 +15,13 @@ public sealed class AskOwnerTool
     public const string Name = "ask_owner";
 
     /// <summary>The most options a question offers, as the question tool allows.</summary>
-    public const int MaxOptions = 4;
+    public const int MaxOptions = WaitingAsk.MostOptions;
 
     /// <summary>
     /// The fewest options a question offers: the owner chooses from listed actions, and answering in his own words is a last
     /// resort.
     /// </summary>
-    public const int MinOptions = 2;
+    public const int MinOptions = WaitingAsk.FewestOptions;
 
     // One refusal for too few and too many, since both are answered the same way.
     private static readonly string OptionsRefused =

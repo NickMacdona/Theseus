@@ -49,7 +49,12 @@ public static class ProjectViewFileEdits
             {
                 if (askObjective() is { } objective)
                 {
-                    Write(text => ProjectFileEditor.AddObjective(text, phase, objective.Title, objective.Criteria).Text,
+                    Write(text =>
+                        {
+                            ObjectiveAddition addition = new Project(project, text).AddObjective(phase, objective.Title, objective.Criteria).OrRefuse();
+
+                            return new ProjectFileChanges(text).Write(addition).Text;
+                        },
                         $"Added objective {objective.Title} to phase {phase} of {project}.");
                 }
             })

@@ -25,6 +25,7 @@ flowchart TD
     subgraph Model["Theseus.Model/Projects"]
         File["File: ProjectFile, reader, editor, ports"]
         Agg["Project, ProjectSet"]
+        Changes["Changes: ProjectDecision, ProjectRefusal,<br/>CriterionTick, ObjectiveAddition, ..."]
         Pieces["Pieces: PieceOfWork, StageNode, PieceTree"]
         Gates["Gates: SpecGates, ReportGate, stores"]
         Life["Lifecycle: overview, waits, start requests"]
@@ -38,8 +39,10 @@ flowchart TD
     VMs --> Agg
     VMs --> Uses
     Svc --> Uses
+    Mcp --> Agg
     Mcp --> File
     Mcp --> Checks
+    Agg --> Changes
     Agg --> Pieces
     Agg --> Gates
     Agg --> Life
@@ -88,6 +91,7 @@ user). Sessions reach the same model through the MCP tools in `Model/Mcp`, whose
 | `src/Theseus.Model/Projects/Gates` | spec gates, acceptances and their stores, report gates, things sent back, telling sessions |
 | `src/Theseus.Model/Projects/Checks` | review and tests passes on a coding step, verifier cards |
 | `src/Theseus.Model/Projects/Lifecycle` | the project overview and its waits, start requests, start, stop and close |
+| `src/Theseus.Model/Projects/Changes` | the changes a project makes to itself, what it decided about each, and its typed refusals in words |
 | `src/Theseus.Model/Projects/UseCases` | accepting a finished report, ticking delivered criteria, starting and stopping a project, step checks |
 | `src/Theseus.Model/Projects/OverviewReports` | the overview report, in Markdown and PDF |
 | `src/Theseus.Model/Projects/Holdouts` | which cards may write to a holdout folder |
@@ -268,6 +272,12 @@ classDiagram
         +Overview(facts) ProjectOverview
         +GateOf(slug) OwnerGate
         +Owns(cardKey) bool
+        +Project(name, text)
+        +TickCriterion(...) ProjectDecision
+        +AddObjective(...) ProjectDecision
+        +SetCriteria(...) ProjectDecision
+        +RecordRound(round) ProjectDecision
+        +SetWaiting(...) ProjectDecision
     }
     class ProjectBoardFacts {
         +Acceptances
@@ -320,6 +330,85 @@ project is answered from one consistent picture. `ProjectSet` builds every reada
 knows which project each card belongs to. `Overview` gathers everything that waits for the user into `WaitItem`s, each
 of one `WaitKind`: accept a spec, confirm an acceptance, answer, unblock, confirm a report, a proposal, a start request,
 clear verifiers, reset a breaker, raise a budget, checks stuck, keep a card in one project, and others.
+
+### A project's changes
+
+```mermaid
+classDiagram
+    class Project {
+        +TickCriterion(objective, index, shown, ticked, evidence)
+        +AddObjective(phase, title, criteria, waiting, after, pipeline, state)
+        +SetCriteria(objective, criteria, waiting)
+        +RecordRound(round)
+        +SetWaiting(objective, index, shown, WaitingRequest)
+    }
+    class ProjectDecision~TChange~ {
+        +TChange Change
+        +ProjectRefusal Refusal
+        +OrRefuse() TChange
+    }
+    class ProjectRefusal {
+        +ProjectRefusalKind Kind
+        +string Objective
+        +int Phase
+        +int Criterion
+        +string Text
+        +string Answer
+    }
+    class ProjectRefusalKind {
+        <<enumeration>>
+        NoSuchPhase
+        NoSuchObjective
+        NotInPhase
+        ChangedSince
+        NeedsEvidence
+        CriterionTwice
+        Ticked
+        NotAQuestion
+        AlreadyAnswered
+        ...
+    }
+    class ProjectRefusalWords {
+        +Text string
+    }
+    class ProjectFileChanges {
+        +Write(change)
+    }
+    class ProjectEditRefusedException {
+        +ProjectRefusal Refusal
+    }
+    Project ..> ProjectDecision~TChange~ : decides
+    ProjectDecision~TChange~ --> "0..1" ProjectRefusal
+    ProjectRefusal --> ProjectRefusalKind
+    ProjectRefusalWords ..> ProjectRefusal : words
+    ProjectEditRefusedException --> "0..1" ProjectRefusal
+    ProjectFileChanges ..> ProjectFileEditor : writes the change as text
+```
+
+Ticking a criterion, adding an objective, recording a round, setting criteria and setting what a criterion waits on are
+methods on `Project`. Each checks its rule and returns a `ProjectDecision`: the change to make (`CriterionTick`,
+`ObjectiveAddition`, `RoundRecord`, `CriteriaAddition`, `WaitingChange`), or a `ProjectRefusal`: a `ProjectRefusalKind` with the
+facts it concerns, never a sentence. Nothing is half made. The rules need only the file, so `new Project(name, text)` builds one
+from the text about to be edited, inside the repository's edit, and the rule is checked against exactly what is
+written. `ProjectFileChanges` turns a change into text, inside the edit each caller passes to `IProjectRepository`, which saves
+it with its conflict check. That is the file store's part; the callers still compose that edit, so a store that
+replaces the file also replaces those few lines in each caller. `OrRefuse` carries a refusal out
+of the edit in `ProjectEditRefusedException`, and `ProjectRefusalWords` words it once, so a session's tool and the
+user's button say the same thing.
+
+```mermaid
+flowchart LR
+    T["ProjectTools<br/>sessions"] --> P["Project<br/>rule + change"]
+    B["ProjectViewFileEdits<br/>app buttons"] --> P
+    U["TickDeliveredCriteria<br/>accepting a report"] --> P
+    P -->|ProjectRefusal| T
+    P -->|ProjectRefusal| B
+    T --> W["ProjectFileChanges"]
+    B --> W
+    U --> W
+    W --> R["IProjectRepository<br/>save + conflict check"]
+    R --> F[("project.md")]
+```
 
 ### Pieces of work and stage nodes
 
@@ -982,23 +1071,27 @@ sequenceDiagram
     participant Disp as Dispatcher
     participant Shell as ShellViewModel
     participant Repo as ProjectFileRepository
+    participant Proj as Project
     participant Events as PieceEvents
     CC->>Handler: tick_criterion(objective, criterion, text, evidence)
     Handler->>Tools: Call(name, session, arguments)
     Tools->>Tools: MemberOf(card), ProjectReadingOf(project)
     alt not a member of a readable project
         Tools-->>CC: refused, nothing to record against
-    else no evidence for a tick
-        Tools-->>CC: refused, a tick needs its evidence
     else
         Tools->>Disp: Invoke(WriteProjectFile(project, edit))
         Disp->>Shell: WriteProjectFile
-        Shell->>Repo: Apply(reading, SetCriterion then SetCriterionNote)
-        alt written
+        Shell->>Repo: Apply(reading, edit)
+        Repo->>Proj: new Project(project, text).TickCriterion(...)
+        alt refused: no evidence, or the criterion no longer reads as shown
+            Proj-->>Tools: ProjectRefusal
+            Tools-->>CC: refused, in ProjectRefusalWords
+        else file changed or not writable
+            Repo-->>Tools: refused, and why
+            Tools-->>CC: refused, and why
+        else written by ProjectFileChanges
             Tools->>Events: Criterion(project, objective, index, ticked, card)
             Tools-->>CC: ticked
-        else file changed or not writable
-            Tools-->>CC: refused, and why
         end
     end
 ```
