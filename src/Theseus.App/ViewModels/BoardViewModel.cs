@@ -45,6 +45,16 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Raised when the grid itself has changed, not merely the cards in it.</summary>
     public event EventHandler? LanesChanged;
 
+    /// <summary>
+    /// Raised at the end of every <see cref="Refresh"/>. Card view models are kept across a refresh
+    /// but replaced when the grid is rebuilt or the archive view is switched, so anything shown on a
+    /// card from outside it is put back here.
+    /// </summary>
+    public event EventHandler? Refreshed;
+
+    /// <summary>Raised with the key of a workstream that has been deleted for good. Archiving does not raise it.</summary>
+    public event EventHandler<string>? CardRemoved;
+
     /// <summary>Re-reads the plans and rebuilds every column.</summary>
     public RelayCommand RefreshCommand { get; }
 
@@ -162,6 +172,8 @@ public sealed class BoardViewModel : ObservableObject
         Status = unreadable == 0
             ? $"{workstreams.Count} workstreams"
             : $"{workstreams.Count} workstreams · {unreadable} plan file(s) unreadable";
+
+        Refreshed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>The configured stages, cleaned up.</summary>
@@ -398,11 +410,14 @@ public sealed class BoardViewModel : ObservableObject
     /// </summary>
     public void Remove(WorkstreamCardViewModel card)
     {
-        _plans.Delete(card.Key);
+        string key = card.Key;
+
+        _plans.Delete(key);
         _board.Write([.. _board.Read().Where(sidecar =>
-            !string.Equals(sidecar.Key, card.Key, StringComparison.OrdinalIgnoreCase))]);
+            !string.Equals(sidecar.Key, key, StringComparison.OrdinalIgnoreCase))]);
 
         Refresh();
+        CardRemoved?.Invoke(this, key);
     }
 
     private void PersistArchived(WorkstreamCardViewModel card, bool archived)
