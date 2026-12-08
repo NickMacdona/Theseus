@@ -99,6 +99,9 @@ public class StandInEngineTests
 
         void ILaunchReporter.Reminted(string previousSessionId, string newSessionId, string reason) => Reminted = true;
 
+        void ILaunchReporter.Failed(string reason) =>
+            Started.TrySetException(new InvalidOperationException($"The launch failed: {reason}"));
+
         void ILaunchReporter.Exited(string sessionId, int exitCode, long durationMs)
         {
         }
