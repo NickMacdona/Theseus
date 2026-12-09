@@ -22,7 +22,8 @@ internal sealed class ReviewParticipant(
     ReviewCardLedger ledger,
     ISessionMailbox mailbox,
     ReviewSectionViewModel section,
-    TimeZoneInfo zone) : IRefreshParticipant
+    TimeZoneInfo zone,
+    BoardReviewPresenter? board = null) : IRefreshParticipant
 {
     public const string BadgeSlot = "review.threads";
 
@@ -52,11 +53,18 @@ internal sealed class ReviewParticipant(
             notice = await CatchUpAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        // The board's threads are read before the host's comments are judged, so a comment the board mirrored is known as one.
+        if (board is not null)
+        {
+            await board.ReadAsync(cards, cancellationToken).ConfigureAwait(false);
+        }
+
         await service.DeliverAsync(cancellationToken).ConfigureAwait(false);
 
         IReadOnlyList<ReviewCardView> views = await service
             .ViewsAsync(cards, card => ReviewQueue.Of(mailbox, card, snapshot.NowUtc), cancellationToken)
             .ConfigureAwait(false);
+        BoardGathered? gathered = board is null ? null : await board.GatherAsync(snapshot, views, cancellationToken).ConfigureAwait(false);
         Dictionary<string, IReadOnlyList<object>> items = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (ReviewCardView view in views)
@@ -68,9 +76,12 @@ internal sealed class ReviewParticipant(
         {
             foreach (ReviewCardView view in views)
             {
-                if (view.OpenThreads > 0 || view.OwnerWaiting)
+                BoardCardView? own = gathered?.Views.GetValueOrDefault(view.Card);
+
+                if (view.OpenThreads > 0 || view.OwnerWaiting || own is { NotSent: > 0 } or { Unread: > 0 })
                 {
-                    surface.SetFacet(view.Card, CardFacet.Badge(BadgeSlot, BadgeOrder, new ReviewBadge(view.OpenThreads, view.OwnerWaiting)));
+                    surface.SetFacet(view.Card, CardFacet.Badge(BadgeSlot, BadgeOrder,
+                        new ReviewBadge(view.OpenThreads, view.OwnerWaiting, own?.NotSent ?? 0, own?.Unread ?? 0)));
                 }
                 else
                 {
@@ -79,6 +90,7 @@ internal sealed class ReviewParticipant(
             }
 
             section.Show(items);
+            gathered?.Apply();
 
             if (notice is not null)
             {

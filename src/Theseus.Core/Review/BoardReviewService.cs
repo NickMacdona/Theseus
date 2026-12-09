@@ -243,6 +243,25 @@ public sealed class BoardReviewService : IDisposable
         return await _mirroring.TargetAsync(card, thread, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>For each of the card's threads, whether it can be mirrored now.</summary>
+    public async Task<IReadOnlyDictionary<string, BoardMirrorTarget>> MirrorTargetsAsync(string card, CancellationToken cancellationToken)
+    {
+        Dictionary<string, BoardMirrorTarget> targets = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (BoardThread thread in (await _store.ReadAsync(card, cancellationToken).ConfigureAwait(false)).Threads)
+        {
+            targets[thread.Id] = _mirroring is null
+                ? BoardMirrorTarget.No("Pull requests are not read on this board.")
+                : await _mirroring.TargetAsync(card, thread, cancellationToken).ConfigureAwait(false);
+        }
+
+        return targets;
+    }
+
+    /// <summary>A card's threads as they are kept, for matching against what else is known of the card.</summary>
+    public async Task<IReadOnlyList<BoardThread>> ThreadsAsync(string card, CancellationToken cancellationToken) =>
+        (await _store.ReadAsync(card, cancellationToken).ConfigureAwait(false)).Threads;
+
     /// <summary>
     /// Runs the pack's action to post the thread's comments not mirrored before. The thread is
     /// marked as mirrored only when the action said ok.
@@ -314,8 +333,9 @@ public sealed class BoardReviewService : IDisposable
     }
 
     /// <summary>A card's threads as shown: open first, then by number.</summary>
+    /// <param name="queue">Where the messages sent to a card stand in its mailbox; asked only for a card that has threads.</param>
     /// <param name="withPositions">Whether to read the files to say if each thread's lines still stand. Costs a git call per worktree whose head moved.</param>
-    public async Task<BoardCardView> ViewAsync(string card, BoardQueue queue, bool withPositions, CancellationToken cancellationToken)
+    public async Task<BoardCardView> ViewAsync(string card, Func<string, BoardQueue> queue, bool withPositions, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(queue);
 
@@ -326,6 +346,7 @@ public sealed class BoardReviewService : IDisposable
             return BoardCardView.None(card);
         }
 
+        BoardQueue queued = queue(card);
         Dictionary<string, string?> heads = new(StringComparer.OrdinalIgnoreCase);
         List<BoardThreadView> threads = [];
 
@@ -336,7 +357,7 @@ public sealed class BoardReviewService : IDisposable
             BoardPosition? position = withPositions ? await PositionAsync(thread, heads, cancellationToken).ConfigureAwait(false) : null;
 
             threads.Add(new BoardThreadView(card, thread.Id, thread.Repository, thread.File, thread.OldFile, thread.Set, thread.Side,
-                thread.StartLine, thread.EndLine, thread.Commit, thread.Status, Delivery(thread, queue), position, thread.Snapshot,
+                thread.StartLine, thread.EndLine, thread.Commit, thread.Status, Delivery(thread, queued), position, thread.Snapshot,
                 [.. thread.Comments.Select(comment => new BoardCommentView(comment.Id, comment.Author, comment.AtUtc, comment.Text,
                     comment.SentMessageId is not null, comment.Mirrored, comment is { Author: BoardAuthor.Session, Read: false }))],
                 thread.Mirror));

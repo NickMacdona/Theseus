@@ -8,14 +8,31 @@ using Theseus.Core.Review;
 
 namespace Theseus.App.Features.Review;
 
-/// <summary>A chip on a card whose watched pull requests have open review threads. A record, so an unchanged chip is not redrawn.</summary>
-public sealed record ReviewBadge(int Open, bool OwnerWaiting)
+/// <summary>
+/// A chip on a card whose watched pull requests have open review threads, or that has board threads
+/// waiting on the owner. A record, so an unchanged chip is not redrawn.
+/// </summary>
+/// <param name="BoardNotSent">Comments the owner wrote on the board and has not sent to the session.</param>
+/// <param name="BoardUnread">Replies from the session on board threads that the owner has not had on show.</param>
+public sealed record ReviewBadge(int Open, bool OwnerWaiting, int BoardNotSent = 0, int BoardUnread = 0)
 {
-    public string Text => (Open == 1 ? "1 open thread" : $"{Open} open threads") + (OwnerWaiting ? ", your comment waiting" : string.Empty);
+    public string Text => string.Join(", ", new[]
+    {
+        Open > 0 || OwnerWaiting || !HasBoard ? (Open == 1 ? "1 open thread" : $"{Open} open threads") + (OwnerWaiting ? ", your comment waiting" : string.Empty) : null,
+        BoardNotSent == 0 ? null : BoardNotSent == 1 ? "1 board comment not sent" : $"{BoardNotSent} board comments not sent",
+        BoardUnread == 0 ? null : BoardUnread == 1 ? "1 session reply not read" : $"{BoardUnread} session replies not read",
+    }.OfType<string>());
 
-    public string ToolTip => OwnerWaiting
-        ? "A review comment of yours has not yet been handed to a session of this card."
-        : "Open review threads on the pull requests this card watches.";
+    public string ToolTip => string.Join(" ", new[]
+    {
+        OwnerWaiting
+            ? "A review comment of yours has not yet been handed to a session of this card."
+            : Open > 0 || !HasBoard ? "Open review threads on the pull requests this card watches." : null,
+        BoardNotSent > 0 ? "You wrote on a board thread and have not sent it to the session." : null,
+        BoardUnread > 0 ? "The session replied on a board thread; open Review changes to read it." : null,
+    }.OfType<string>());
+
+    public bool HasBoard => BoardNotSent > 0 || BoardUnread > 0;
 }
 
 public sealed record ReviewPullRequestHeading(string Text);
@@ -109,6 +126,9 @@ public sealed class ReviewSectionViewModel : ObservableObject
     }
 
     public ObservableCollection<object> Items { get; } = [];
+
+    /// <summary>The board's own part of the section: the way into the review of the card's changes, and its board threads. Null when that is off.</summary>
+    public BoardReviewSectionViewModel? Board { get; init; }
 
     public bool IsEmpty => Items.Count == 0;
 

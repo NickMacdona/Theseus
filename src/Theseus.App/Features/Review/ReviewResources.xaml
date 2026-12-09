@@ -20,6 +20,11 @@
                 <Setter TargetName="Chip" Property="BorderThickness" Value="2" />
                 <Setter TargetName="Words" Property="FontWeight" Value="SemiBold" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding HasBoard}" Value="True">
+                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource ReviewWaitingBrush}" />
+                <Setter TargetName="Chip" Property="BorderThickness" Value="2" />
+                <Setter TargetName="Words" Property="FontWeight" Value="SemiBold" />
+            </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
 
@@ -62,6 +67,7 @@
             <ItemsControl x:Name="Threads" ItemsSource="{Binding Items}" Focusable="False" />
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0"
                        Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+            <ContentControl Content="{Binding Board}" Focusable="False" />
         </StackPanel>
     </DataTemplate>
 

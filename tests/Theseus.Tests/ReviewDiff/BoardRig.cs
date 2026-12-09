@@ -136,7 +136,7 @@ internal sealed class BoardRig : IDisposable
     public BoardQueue Queue(string card) => BoardQueue.Of(Mailbox, card, Clock.UtcNow);
 
     public Task<BoardCardView> ViewAsync(bool withPositions = false) =>
-        Service.ViewAsync(Card, Queue(Card), withPositions, CancellationToken.None);
+        Service.ViewAsync(Card, Queue, withPositions, CancellationToken.None);
 
     public IReadOnlyList<SessionMessage> Pending() => Mailbox.Pending(Card);
 

@@ -102,7 +102,7 @@ public static class BoardReviewTools
             }
 
             BoardCardView view = await service
-                .ViewAsync(session.WorkstreamKey, queue(session.WorkstreamKey), withPositions: true, cancellationToken)
+                .ViewAsync(session.WorkstreamKey, queue, withPositions: true, cancellationToken)
                 .ConfigureAwait(false);
             JsonArray threads = [];
 
