@@ -69,7 +69,9 @@ internal sealed class LineageModule : IFeatureModule
         SplitService split = new(host, store, book, registry.Service<SessionsSeen>(),
             sessionId => LaunchCoordinator.TranscriptExists(paths.ProjectsDirectory, sessionId), () => clock.UtcNow, settings.ForkStartTimeout);
 
-        LineageObserver observer = new(store, book, sessionId => index.Find(sessionId)?.CardKey);
+        // The index outlives a deleted card; its plan file does not, and that is what says the card is still one.
+        LineageObserver observer = new(store, book,
+            sessionId => index.Find(sessionId)?.CardKey is { } cardKey && File.Exists(plans.PathFor(cardKey)) ? cardKey : null);
         observer.CheckpointChanged += cardKey => refresh.Request($"checkpoint on {cardKey}");
         registry.Service<ITranscriptFollower>().Subscribe(observer);
 
