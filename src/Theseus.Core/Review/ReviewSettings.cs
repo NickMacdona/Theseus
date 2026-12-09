@@ -27,7 +27,20 @@ public sealed class ReviewSettings
     /// <summary>How long the threads of a merged or abandoned pull request are kept once nothing changes on them.</summary>
     public int ClosedRetentionDays { get; init; } = 14;
 
+    /// <summary>A changed file larger than this many bytes is listed in the review of a card's changes, but its diff is not read.</summary>
+    public long DiffMaxFileBytes { get; init; } = DiffLimits.DefaultMaxFileBytes;
+
+    /// <summary>The most diff lines shown for one file; the view says when a file has more.</summary>
+    public int DiffMaxRenderedLines { get; init; } = DiffLimits.DefaultMaxRenderedLines;
+
+    /// <summary>The trunk's last fetched commit is dated in the view when it is older than this many days.</summary>
+    public int DiffTrunkStaleDays { get; init; } = 7;
+
     public TimeSpan EchoWindow => TimeSpan.FromHours(EchoWindowHours);
+
+    public DiffLimits DiffLimits => new(DiffMaxFileBytes, DiffMaxRenderedLines);
+
+    public TimeSpan DiffTrunkStale => TimeSpan.FromDays(DiffTrunkStaleDays);
 
     public TimeSpan ClosedRetention => TimeSpan.FromDays(ClosedRetentionDays);
 
@@ -38,6 +51,12 @@ public sealed class ReviewSettings
         {
             throw new InvalidOperationException(
                 $"{path}: echoWindowHours, echoMaxFingerprints and closedRetentionDays must be positive.");
+        }
+
+        if (DiffMaxFileBytes <= 0 || DiffMaxRenderedLines <= 0 || DiffTrunkStaleDays <= 0)
+        {
+            throw new InvalidOperationException(
+                $"{path}: diffMaxFileBytes, diffMaxRenderedLines and diffTrunkStaleDays must be positive.");
         }
 
         return DeliverFrom switch
