@@ -1,12 +1,69 @@
+using System.Windows;
+using Theseus.App.ViewModels;
+using Theseus.Core.Abstractions;
+using Theseus.Core.Cards;
 using Theseus.Core.Features;
+using Theseus.Core.Inbox;
+using Theseus.Core.Mailbox;
+using Theseus.Core.Mcp;
+using Theseus.Core.Refresh;
 
 namespace Theseus.App.Features.Inbox;
 
+/// <summary>
+/// One place for everything sessions wait on the owner for: questions and human-only steps from the
+/// session tools, answered or dropped once on the board, with the answer delivered to the asking card.
+/// </summary>
 internal sealed class InboxModule : IFeatureModule
 {
+    public const int PanelOrder = 20;
+
+    public const int DrawerOrder = 20;
+
     public string Name => "Inbox";
 
     public void Register(FeatureRegistry registry)
     {
+        TheseusPaths paths = registry.Service<TheseusPaths>();
+        IRefreshRequests refresh = registry.Service<IRefreshRequests>();
+        ShellViewModel shell = registry.Service<ShellViewModel>();
+        BoardViewModel board = registry.Service<BoardViewModel>();
+        DetailDrawerViewModel drawer = registry.Service<DetailDrawerViewModel>();
+
+        CardInbox inbox = new(registry.Service<ICardDataStore>());
+        InboxService service = new(inbox, registry.Service<ICardLog>(), registry.Service<ISessionMailbox>(),
+            registry.Service<MessageKinds>(), registry.Service<ISystemClock>(), paths.CardsRoot);
+
+        foreach (MessageKindInfo kind in InboxMessages.Kinds)
+        {
+            registry.Add(kind);
+        }
+
+        foreach (IMcpTool tool in InboxTools.Create(service))
+        {
+            registry.Add(tool);
+        }
+
+        InboxPanelViewModel panel = new(service, refresh, key =>
+        {
+            if (board.Card(key) is { } card)
+            {
+                shell.SelectCardCommand.Execute(card);
+            }
+        });
+        InboxDrawerSectionViewModel section = new(inbox);
+
+        drawer.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(DetailDrawerViewModel.Key))
+            {
+                _ = section.ShowCardAsync(drawer.Key, CancellationToken.None);
+            }
+        };
+
+        registry.Add<ResourceDictionary>(new InboxResources());
+        registry.Add(new PanelRegistration("Inbox", PanelOrder, panel));
+        registry.Add(new DrawerSectionRegistration("Inbox", DrawerOrder, section));
+        registry.Add<IRefreshParticipant>(new InboxParticipant(inbox, panel, section));
     }
 }
