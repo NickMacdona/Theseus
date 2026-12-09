@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "name": "walk",
+  "stages": [
+    { "name": "Walk", "holdsLocks": ["sample-stack"], "facts": { "kind": "manual" } }
+  ],
+  "locks": [
+    { "name": "sample-stack", "commandPatterns": ["\\bsample-stack-up\\b"] }
+  ]
+}
