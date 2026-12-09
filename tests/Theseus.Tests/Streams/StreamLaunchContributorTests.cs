@@ -172,8 +172,11 @@ public class StreamLaunchContributorTests
         CardStream stream = new(Branch, Repos());
         MadeOn(Branch, First, Second);
 
-        Assert.That(StreamFacets.BadgeFor(stream, _book.State, null), Is.EqualTo(StreamFacets.BadgeFor(stream, _book.State, null)));
-        Assert.That(StreamFacets.BadgeFor(stream, _book.State, null)!.BranchesDiffer, Is.False);
+        StreamBadge? first = StreamFacets.BadgeFor(stream, _book.State, null);
+        StreamBadge? second = StreamFacets.BadgeFor(stream, _book.State, null);
+
+        Assert.That(second, Is.EqualTo(first).And.Not.SameAs(first));
+        Assert.That(second!.BranchesDiffer, Is.False);
     }
 
     [Test]

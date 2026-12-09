@@ -50,7 +50,6 @@ public sealed class StreamBook
     private readonly Dictionary<string, string> _problems = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<Workstream> _cards = [];
     private bool _loaded;
-    private int _version;
 
     /// <summary>Whether every card's stream has been read at least once.</summary>
     public bool Loaded
@@ -60,18 +59,6 @@ public sealed class StreamBook
             lock (_gate)
             {
                 return _loaded;
-            }
-        }
-    }
-
-    /// <summary>Changes whenever a stream, a state or a problem changes.</summary>
-    public int Version
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _version;
             }
         }
     }
@@ -119,7 +106,6 @@ public sealed class StreamBook
             }
 
             _loaded = true;
-            _version++;
         }
     }
 
@@ -128,7 +114,6 @@ public sealed class StreamBook
         lock (_gate)
         {
             _streams[cardKey] = stream;
-            _version++;
         }
     }
 
@@ -180,11 +165,7 @@ public sealed class StreamBook
                 state = state with { Exists = true, Branch = state.Branch ?? previous.Branch };
             }
 
-            if (!_states.TryGetValue(state.Path, out WorktreeState? current) || current != state)
-            {
-                _states[state.Path] = state;
-                _version++;
-            }
+            _states[state.Path] = state;
         }
     }
 
@@ -200,14 +181,13 @@ public sealed class StreamBook
     {
         lock (_gate)
         {
-            if (problem is null ? _problems.Remove(cardKey) : !_problems.TryGetValue(cardKey, out string? old) || old != problem)
+            if (problem is null)
             {
-                if (problem is not null)
-                {
-                    _problems[cardKey] = problem;
-                }
-
-                _version++;
+                _problems.Remove(cardKey);
+            }
+            else
+            {
+                _problems[cardKey] = problem;
             }
         }
     }

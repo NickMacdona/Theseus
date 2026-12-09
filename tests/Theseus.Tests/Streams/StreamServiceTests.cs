@@ -243,6 +243,56 @@ public class StreamServiceTests
         Assert.That(states.Single().Describe(), Is.EqualTo("not made"));
     }
 
+    [Test]
+    public async Task SectionSave_ShowsARefusalInlineAndWritesNothing()
+    {
+        Workstream card = Card("sample-card", lastSession: "11111111-2222-4333-8444-555566667777");
+        _service.Book.SetCards([card]);
+        Theseus.App.Features.Stream.StreamSectionViewModel section = new(_service, new KeyHolder(), () => "sample-card", new NoRefresh());
+        await section.LoadAsync(CancellationToken.None);
+        section.Repos.Single(repo => repo.Name == "sample-repo").IsChosen = true;
+        section.Branch = "sample..not-a-branch";
+
+        await section.SaveCommand.RunAsync();
+
+        Assert.That(section.Error, Does.Contain("not a valid branch name"));
+        Assert.That(await _data.ReadAsync<CardStream>("sample-card", CardStream.Section, CancellationToken.None), Is.Null);
+    }
+
+    [Test]
+    public async Task SectionSave_MakesTheWorktreesAndFixesTheBranch()
+    {
+        Workstream card = Card("sample-card", lastSession: "11111111-2222-4333-8444-555566667777");
+        _service.Book.SetCards([card]);
+        Theseus.App.Features.Stream.StreamSectionViewModel section = new(_service, new KeyHolder(), () => "sample-card", new NoRefresh());
+        await section.LoadAsync(CancellationToken.None);
+        section.Repos.Single(repo => repo.Name == "other-repo").IsChosen = true;
+
+        await section.SaveCommand.RunAsync();
+
+        Assert.That(section.Error, Is.Empty);
+        Assert.That(section.Branch, Is.EqualTo("sample/sample-card"), "suggested from the prefix and the card key");
+        Assert.That(section.IsBranchEditable, Is.False, "the branch is fixed once a worktree exists");
+        Assert.That(section.Repos.Single(repo => repo.Name == "other-repo").State, Does.StartWith("on sample/sample-card, clean"));
+        Assert.That(section.Repos.Single(repo => repo.Name == "other-repo").CanToggle, Is.False);
+    }
+
+    private sealed class KeyHolder : System.ComponentModel.INotifyPropertyChanged
+    {
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged
+        {
+            add { }
+            remove { }
+        }
+    }
+
+    private sealed class NoRefresh : Theseus.Core.Refresh.IRefreshRequests
+    {
+        public void Request(string reason)
+        {
+        }
+    }
+
     private Workstream Card(string key, string? lastSession) =>
         new(key, "Sample " + key, "#208DD7", false, _shared, [], "Carry on.", 0, "Doing", false, false, false, lastSession,
             ["SAMPLE-1"], null, DateTimeOffset.UnixEpoch);
