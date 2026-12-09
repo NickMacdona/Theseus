@@ -101,7 +101,7 @@ public sealed class RunLog : IRunLog
 
     private static SessionRun Apply(SessionRun run, Dictionary<Guid, RunEnd> endings) =>
         endings.TryGetValue(run.Id, out var end)
-            ? run with { EndedUtc = end.EndedUtc, ExitCode = end.ExitCode, ExitReason = end.Reason }
+            ? run with { EndedUtc = end.EndedUtc, ExitCode = end.ExitCode, ExitReason = end.Reason, LaunchFailure = end.Failure }
             : run;
 
     private void Write(string line)

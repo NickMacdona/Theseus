@@ -12,6 +12,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject
     private string _resources = string.Empty;
     private string _resourcesTooltip = string.Empty;
     private bool _stopPending;
+    private bool _isPreparing;
     private string _runningAs = string.Empty;
     private string _clash = string.Empty;
     private string _restartCost = string.Empty;
@@ -289,6 +290,22 @@ public sealed class WorkstreamCardViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Start was pressed and what the card needs done before its launch is under way. The action
+    /// says so, because making a worktree can take long enough to look like a press that did nothing.
+    /// </summary>
+    public bool IsPreparing
+    {
+        get => _isPreparing;
+        set
+        {
+            if (Set(ref _isPreparing, value))
+            {
+                Raise(nameof(PrimaryAction));
+            }
+        }
+    }
+
     /// <summary>The card third line: what the session is doing, and for how long.</summary>
     public string StatusLine => StopPending
         ? Lifecycle switch
@@ -366,6 +383,7 @@ public sealed class WorkstreamCardViewModel : ObservableObject
     /// <summary>The single button the card offers on hover.</summary>
     public string PrimaryAction => Lifecycle switch
     {
+        _ when IsPreparing => "Preparing...",
         SessionLifecycle.NotStarted => "Start",
         SessionLifecycle.Ended or SessionLifecycle.Ghost => "Restart",
         _ => "Focus",

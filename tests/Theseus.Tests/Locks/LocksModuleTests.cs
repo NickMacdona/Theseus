@@ -47,7 +47,7 @@ public class LocksModuleTests
     public async Task Register_WithAPackWithLocksAddsToolsKindsGuardPanelAndWritesTheDefinitions()
     {
         await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
-        WpfHost.Run(() => fixture.Run(new LocksModule(LocksPack(), _ => Hook)));
+        WpfHost.Run(() => fixture.Run(new LocksModule(LocksPack())));
         LockPaths paths = LockPaths.In(fixture.Paths.DataDirectory);
 
         LaunchDraft draft = Draft();
@@ -71,7 +71,7 @@ public class LocksModuleTests
         await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
         await fixture.Registry.Service<IFeatureSettings>().WriteAsync(LocksSettings.FeatureName,
             new LocksSettings { ShellToolMatcher = "Bash" }, CancellationToken.None);
-        WpfHost.Run(() => fixture.Run(new LocksModule(LocksPack(), _ => Hook)));
+        WpfHost.Run(() => fixture.Run(new LocksModule(LocksPack())));
 
         LaunchDraft draft = Draft();
         fixture.Registry.Contributions<ILaunchContributor>().OfType<LockGuardContributor>().Single().Contribute(draft);
@@ -87,7 +87,7 @@ public class LocksModuleTests
             new LocksSettings { ShellToolMatcher = " " }, CancellationToken.None);
 
         InvalidOperationException? thrown = WpfHost.Run(() =>
-            Assert.Throws<InvalidOperationException>(() => fixture.Run(new LocksModule(LocksPack(), _ => Hook))));
+            Assert.Throws<InvalidOperationException>(() => fixture.Run(new LocksModule(LocksPack()))));
 
         Assert.That(thrown!.Message, Does.Contain("shellToolMatcher"));
     }
@@ -169,14 +169,17 @@ public class LocksModuleTests
         : throw new InvalidOperationException("The locks test pack did not load.");
 
     private static LaunchDraft Draft() =>
-        new(new LaunchSpec("session-1", LaunchMode.FirstRun, "claude.exe", @"C:\work", "card", "Begin.", []), "card-one", "launch1");
+        new(new LaunchSpec("session-1", LaunchMode.FirstRun, "claude.exe", @"C:\work", "card", "Begin.", []), "card-one", "launch1")
+        {
+            HookExecutablePath = Hook,
+        };
 
     private static bool SameState(LockState left, LockState right) =>
         left.Name == right.Name && left.Holder == right.Holder && left.Waiting.SequenceEqual(right.Waiting);
 
     private static (FrameworkElement Root, IReadOnlyList<ResourceDictionary> Resources) Open(ShellFixture fixture)
     {
-        fixture.Run(new LocksModule(LocksPack(), _ => Hook));
+        fixture.Run(new LocksModule(LocksPack()));
         IReadOnlyList<ResourceDictionary> resources = fixture.Registry.Contributions<ResourceDictionary>();
 
         foreach (ResourceDictionary dictionary in resources)

@@ -44,7 +44,7 @@ public class WalkModuleTests
     public async Task Register_WithPackStagesAddsToolsKindParticipantAndDrawerSection()
     {
         await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture(WalkPack()));
-        WpfHost.Run(() => fixture.Run(new PackModule(), new LocksModule(WalkPack(), _ => Hook), new WalkModule()));
+        WpfHost.Run(() => fixture.Run(new PackModule(), new LocksModule(WalkPack()), new WalkModule()));
 
         Assert.Multiple(() =>
         {
@@ -158,7 +158,7 @@ public class WalkModuleTests
 
     private static (FrameworkElement Root, IReadOnlyList<ResourceDictionary> Resources) Open(ShellFixture fixture)
     {
-        fixture.Run(new PackModule(), new LocksModule(WalkPack(), _ => Hook), new WalkModule());
+        fixture.Run(new PackModule(), new LocksModule(WalkPack()), new WalkModule());
         IReadOnlyList<ResourceDictionary> resources = fixture.Registry.Contributions<ResourceDictionary>();
 
         foreach (ResourceDictionary dictionary in resources)

@@ -102,7 +102,10 @@ public class RunRecordingLaunchSinkTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(_runs.Ends.Single(), Is.EqualTo(new RunEnd(launched.Id, Now, null, SessionExitReason.NeverStarted)));
+            Assert.That(_runs.Ends.Single(), Is.EqualTo(new RunEnd(launched.Id, Now, null, SessionExitReason.NeverStarted)
+            {
+                Failure = "Could not start the launch wrapper.",
+            }));
             Assert.That(_inner.Calls, Is.EqualTo(new[] { $"Refused {Ticket} Could not start the launch wrapper." }),
                 "a sink that does not handle a failed launch sees it as a launch that never ran");
         });

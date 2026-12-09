@@ -31,7 +31,11 @@ internal sealed class ShellFixture : IAsyncDisposable
     private readonly LaunchCoordinator _launcher;
     private readonly PlanStore _plans;
 
-    public ShellFixture(PackBinding? pack = null)
+    /// <param name="launchable">
+    /// Everything a launch needs is found, so Start gets as far as starting the terminal, which is a
+    /// file that does not exist: the launch is attempted and refused, and nothing is started.
+    /// </param>
+    public ShellFixture(PackBinding? pack = null, bool launchable = false)
     {
         Root = Path.Combine(Path.GetTempPath(), $"theseus-shell-{Guid.NewGuid():N}");
         Paths = new TheseusPaths(Path.Combine(Root, "data"), Path.Combine(Root, "claude"));
@@ -53,15 +57,22 @@ internal sealed class ShellFixture : IAsyncDisposable
         Board = new BoardViewModel(_plans, new BoardStore(Paths.BoardFile), settings);
         SessionsViewModel sessions = new(new NoSessions(), new NoTitles());
 
+        string launcherPath = Path.Combine(Root, launchable ? "launcher.exe" : "missing-launcher.exe");
+
+        if (launchable)
+        {
+            File.WriteAllText(launcherPath, string.Empty);
+        }
+
         _launcher = new LaunchCoordinator(
             new SilentSink(),
-            new NoTerminal(),
-            new NoClaude(),
+            launchable ? new MissingTerminal(Path.Combine(Root, "no-terminal.exe")) : new NoTerminal(),
+            launchable ? new FoundClaude(launcherPath) : new NoClaude(),
             new SessionIdFactory(),
             runs,
             clock,
             $"theseus-test-{Guid.NewGuid():N}",
-            Path.Combine(Root, "missing-launcher.exe"),
+            launcherPath,
             Paths.ProjectsDirectory,
             settings);
 
@@ -156,9 +167,25 @@ internal sealed class ShellFixture : IAsyncDisposable
         public TerminalResolution Resolve() => new(string.Empty, TerminalSource.None, 0);
     }
 
-    private sealed class NoClaude : IClaudeLocator
+    internal sealed class NoClaude : IClaudeLocator
     {
+        public const string Failure = "Claude Code was not found. Tried: nowhere, this is a test.";
+
         public string? Locate() => null;
+
+        public ClaudeLocation Find() => ClaudeLocation.Missing(Failure, []);
+    }
+
+    private sealed class MissingTerminal(string path) : ITerminalResolver
+    {
+        public TerminalResolution Resolve() => new(path, TerminalSource.RunningInstance, 1);
+    }
+
+    private sealed class FoundClaude(string path) : IClaudeLocator
+    {
+        public string? Locate() => path;
+
+        public ClaudeLocation Find() => ClaudeLocation.Found(path, ClaudeLocatorRule.Configured, [path]);
     }
 
     private sealed class SilentSink : ILaunchEventSink

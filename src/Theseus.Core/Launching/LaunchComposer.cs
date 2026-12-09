@@ -59,6 +59,8 @@ public sealed class LaunchComposer
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(contributors);
 
+        draft.HookExecutablePath = HookExecutablePath;
+
         foreach (ILaunchContributor contributor in contributors)
         {
             contributor.Contribute(draft);

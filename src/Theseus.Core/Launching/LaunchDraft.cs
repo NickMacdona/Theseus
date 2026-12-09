@@ -1,3 +1,5 @@
+using Theseus.Core.Domain;
+
 namespace Theseus.Core.Launching;
 
 /// <summary>
@@ -6,6 +8,14 @@ namespace Theseus.Core.Launching;
 /// </summary>
 public sealed class LaunchDraft
 {
+    private readonly Workstream? _workstream;
+    private string? _hookExecutablePath;
+
+    /// <param name="workstream">The card being launched, as the board holds it now.</param>
+    public LaunchDraft(LaunchSpec spec, Workstream workstream, string launchId)
+        : this(spec, (workstream ?? throw new ArgumentNullException(nameof(workstream))).Key, launchId) =>
+        _workstream = workstream;
+
     public LaunchDraft(LaunchSpec spec, string cardKey, string launchId)
     {
         ArgumentNullException.ThrowIfNull(spec);
@@ -26,6 +36,28 @@ public sealed class LaunchDraft
     public LaunchSpec Spec { get; }
 
     public string CardKey { get; }
+
+    /// <summary>The card being launched: its lane, prompt, directories and keys, with no need to look it up.</summary>
+    /// <exception cref="InvalidOperationException">The draft was made from a card key alone.</exception>
+    public Workstream Workstream => _workstream ?? throw new InvalidOperationException(
+        $"The launch draft of {CardKey} was made without its workstream. Make it with the constructor that takes one.");
+
+    /// <summary>
+    /// The shipped hook executable the board's own registration runs. A contributor that registers a
+    /// hook of the board's own uses this path, never one it worked out for itself.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Read before the composer has set it.</exception>
+    public string HookExecutablePath
+    {
+        get => _hookExecutablePath ?? throw new InvalidOperationException(
+            $"The hook executable of the launch of {CardKey} is known once the launch is being composed, not before.");
+        set
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(value);
+
+            _hookExecutablePath = value;
+        }
+    }
 
     public string SessionId => Spec.SessionId;
 

@@ -93,7 +93,7 @@ public sealed class RunRecordingLaunchSink : ILaunchEventSink
     {
         if (_launched.TryGetValue(ticket, out SessionRun? run))
         {
-            _runs.AppendEnd(new RunEnd(run.Id, _clock.UtcNow, null, SessionExitReason.NeverStarted));
+            _runs.AppendEnd(new RunEnd(run.Id, _clock.UtcNow, null, SessionExitReason.NeverStarted) { Failure = reason });
         }
 
         _inner.LaunchFailed(ticket, reason);

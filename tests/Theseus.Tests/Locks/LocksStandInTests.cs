@@ -152,7 +152,7 @@ public class LocksStandInTests
         LaunchSpec spec = _board.Composer.Compose(new LaunchDraft(drafted, card.Key, StandInBoard.NewLaunchId()),
         [
             new StandInHome(Session.ClaudeHome, scenarioPath),
-            new LockGuardContributor(() => StandInSession.HookExecutable, LocksSettings.DefaultShellToolMatcher),
+            new LockGuardContributor(LocksSettings.DefaultShellToolMatcher),
         ]) with
         {
             McpConfig = TheseusMcp.ConfigJson(_server.Port, sessionId),

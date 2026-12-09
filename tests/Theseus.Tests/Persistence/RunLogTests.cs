@@ -137,6 +137,24 @@ public class RunLogTests
     }
 
     [Test]
+    public void Read_CarriesWhatTheLauncherSaidOfALaunchThatFailedAndNothingForOneThatDidNot()
+    {
+        var failed = Run();
+        var closed = Run() with { Id = Guid.NewGuid() };
+
+        _log.Append(failed);
+        _log.Append(closed);
+        _log.AppendEnd(new RunEnd(failed.Id, DateTimeOffset.UtcNow, null, SessionExitReason.NeverStarted)
+        {
+            Failure = "No conversation found with session ID: sample.",
+        });
+        _log.AppendEnd(new RunEnd(closed.Id, DateTimeOffset.UtcNow, 0, SessionExitReason.ClosedCleanly));
+
+        Assert.That(_log.Read().Select(run => run.LaunchFailure),
+            Is.EqualTo(new[] { "No conversation found with session ID: sample.", null }));
+    }
+
+    [Test]
     public void Read_FoldsAnEndingOntoTheRunItBelongsTo()
     {
         var run = Run();

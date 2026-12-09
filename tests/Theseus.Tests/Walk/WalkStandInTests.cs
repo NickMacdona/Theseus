@@ -162,7 +162,7 @@ public class WalkStandInTests
     private async Task LaunchAsync()
     {
         LaunchSpec spec = _board.Compose(SessionA, "Begin.",
-            contributors: [new LockGuardContributor(() => StandInSession.HookExecutable, LocksSettings.DefaultShellToolMatcher)]) with
+            contributors: [new LockGuardContributor(LocksSettings.DefaultShellToolMatcher)]) with
         {
             McpConfig = TheseusMcp.ConfigJson(_server.Port, SessionA),
             AllowedTools = TheseusMcp.AllowedToolsFor([WalkTools.Record, WalkTools.List]),

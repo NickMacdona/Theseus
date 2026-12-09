@@ -18,4 +18,8 @@ public sealed record RunEnd(
     Guid RunId,
     DateTimeOffset? EndedUtc,
     int? ExitCode,
-    SessionExitReason Reason);
+    SessionExitReason Reason)
+{
+    /// <summary>What the launcher said when it could not start the run. Null for a run that started.</summary>
+    public string? Failure { get; init; }
+}

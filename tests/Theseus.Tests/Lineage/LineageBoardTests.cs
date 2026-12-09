@@ -71,6 +71,43 @@ public class LineageBoardTests
     }
 
     [Test]
+    public async Task StartForkAsync_PreparesTheCardFirstAndLaunchesNothingWhenThatRefuses()
+    {
+        await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
+        RecordingLauncher launcher = new(fixture) { PreparationRefusal = "Importer fork did not start: its worktree is on another branch." };
+        (BoardSplitHost host, Workstream parent, _) = Open(fixture, launcher);
+        Workstream child = await host.CreateCardAsync(new ForkCardRequest(parent, "Importer fork", "You own the importer."), CancellationToken.None);
+
+        ForkStart start = await host.StartForkAsync(child, LineageBed.ParentSession, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(launcher.Prepared, Is.EqualTo(new[] { "importer-fork" }));
+            Assert.That(launcher.Calls, Is.Empty);
+            Assert.That((start.SessionId, start.Refusal),
+                Is.EqualTo(((string?)null, (string?)"Importer fork did not start: its worktree is on another branch.")));
+        });
+    }
+
+    [Test]
+    public async Task FailureOfAsync_GivesTheLaunchersOwnWordsWhenTheRunLogKeptThem()
+    {
+        await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
+        (BoardSplitHost host, Workstream parent, _) = Open(fixture, new RecordingLauncher(fixture));
+        Workstream child = await host.CreateCardAsync(new ForkCardRequest(parent, "Importer fork", "You own the importer."), CancellationToken.None);
+        ForkStart start = await host.StartForkAsync(child, LineageBed.ParentSession, CancellationToken.None);
+        IRunLog runs = fixture.Registry.Service<IRunLog>();
+
+        runs.AppendEnd(new RunEnd(runs.Read().Single().Id, DateTimeOffset.UtcNow, null, SessionExitReason.NeverStarted)
+        {
+            Failure = "The fork exited at once: no conversation found to fork.",
+        });
+
+        Assert.That(await host.FailureOfAsync(start, CancellationToken.None),
+            Is.EqualTo("Its launch failed: The fork exited at once: no conversation found to fork."));
+    }
+
+    [Test]
     public async Task StartForkAsync_ReportsARefusedLaunchAndLeavesTheCardWithoutASession()
     {
         await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
@@ -82,8 +119,8 @@ public class LineageBoardTests
         Assert.Multiple(() =>
         {
             Assert.That(start.SessionId, Is.Null);
-            Assert.That(start.Refusal, Is.EqualTo("Claude Code could not be found. Set its path in settings."));
-            Assert.That(host.Impediment, Is.EqualTo("Claude Code could not be found. Set its path in settings."));
+            Assert.That(start.Refusal, Is.EqualTo(ShellFixture.NoClaude.Failure));
+            Assert.That(host.Impediment, Is.EqualTo(ShellFixture.NoClaude.Failure), "the locator's own account of where it looked");
             Assert.That(WpfHost.Run(() => fixture.Board.Card("importer-fork")!.Workstream.LastSessionId), Is.Null);
         });
     }
@@ -256,6 +293,17 @@ public class LineageBoardTests
         public List<(string CardKey, string? PlanPath, string ParentSessionId, string? Thread)> Calls { get; } = [];
 
         public string? Impediment => null;
+
+        public List<string> Prepared { get; } = [];
+
+        public string? PreparationRefusal { get; set; }
+
+        public Task<string?> PrepareAsync(Workstream card, CancellationToken cancellationToken)
+        {
+            Prepared.Add(card.Key);
+
+            return Task.FromResult(PreparationRefusal);
+        }
 
         public ForkLaunch LaunchFork(Workstream card, string? planPath, string parentSessionId)
         {

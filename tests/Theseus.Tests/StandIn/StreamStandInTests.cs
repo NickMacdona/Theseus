@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Theseus.Core.Cards;
 using Theseus.Core.Domain;
+using Theseus.Core.Launching;
 using Theseus.Core.Streams;
 using Theseus.Tests.Streams;
 
@@ -50,9 +51,9 @@ public class StreamStandInTests
 
         string first = StreamPaths.Worktree(_git.Worktrees, StandInBoard.Card, "sample-repo");
         string second = StreamPaths.Worktree(_git.Worktrees, StandInBoard.Card, "other-repo");
-        List<string> preparedInBackground = [];
-        StreamLaunchContributor contributor = new(setup, service.Book, preparedInBackground.Add);
+        StreamLaunchContributor contributor = new(setup, service.Book);
 
+        _board.Workstream = card;
         _board.Session.WriteScenario("""{"steps":[{"type":"turn","tools":[]}]}""");
         await _board.LaunchAsync(SessionId, "Begin the work.", contributors: contributor);
         await _board.Session.WaitForHookAsync(SessionId, "the end of the opening turn", line => (string?)line["event"] == "Stop");
@@ -73,7 +74,66 @@ public class StreamStandInTests
             Assert.That(prompt, Does.Contain($"Branch: {Branch}. Worktrees: sample-repo at {first}; other-repo at {second}."));
             Assert.That(_git.CurrentBranch(first), Is.EqualTo(Branch));
             Assert.That(_git.CurrentBranch(second), Is.EqualTo(Branch));
-            Assert.That(preparedInBackground, Is.Empty, "the worktrees were ready, so nothing was made at launch");
+        });
+    }
+
+    [Test]
+    public async Task Launch_OfACardWhoseWorktreesWereNeverMadeMakesThemFirstAndThenStartsInOneGo()
+    {
+        _git.CreateRepo("sample-repo");
+        _git.CreateRepo("other-repo");
+        string cards = Path.Combine(_git.Root, "cards");
+        string first = StreamPaths.Worktree(_git.Worktrees, StandInBoard.Card, "sample-repo");
+        string second = StreamPaths.Worktree(_git.Worktrees, StandInBoard.Card, "other-repo");
+        CardDataStore data = new(cards);
+        await data.WriteAsync(StandInBoard.Card, CardStream.Section,
+            new CardStream(Branch, [new StreamRepo("sample-repo", null, first), new StreamRepo("other-repo", null, second)]), CancellationToken.None);
+        StreamSetup.Ready setup = new(_git.Worktrees, _git.Clones, "sample/", ["main"], _git.Executable);
+        StreamService service = new(setup, _git.Runner, data, new CardLog(cards), new StreamBook(), () => DateTimeOffset.UtcNow);
+        Workstream card = new(StandInBoard.Card, "Sample card", "#208DD7", false, _board.Session.WorkingDirectory, [], "Carry on.", 0,
+            "Doing", false, false, false, "0d0d0d0d-1111-4222-8333-444455556666", ["SAMPLE-42"], null, DateTimeOffset.UtcNow);
+        bool madeBefore = Directory.Exists(first) || Directory.Exists(second);
+
+        string? refusal = await LaunchPreparers.PrepareAsync([new StreamLaunchPreparer(service)], card, CancellationToken.None);
+
+        _board.Workstream = card;
+        _board.Session.WriteScenario("""{"steps":[{"type":"turn","tools":[]}]}""");
+        await _board.LaunchAsync(SessionId, "Begin the work.", contributors: new StreamLaunchContributor(setup, service.Book));
+        await _board.Session.WaitForHookAsync(SessionId, "the end of the opening turn", line => (string?)line["event"] == "Stop");
+
+        JsonObject launch = _board.Session.Received(SessionId).Single(line => (string?)line["kind"] == "launch");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(madeBefore, Is.False);
+            Assert.That(refusal, Is.Null);
+            Assert.That(launch["addDirectories"]!.AsArray().Select(node => (string?)node), Is.EqualTo(new[] { first, second }));
+            Assert.That(_git.CurrentBranch(first), Is.EqualTo(Branch));
+            Assert.That(_git.CurrentBranch(second), Is.EqualTo(Branch));
+        });
+    }
+
+    [Test]
+    public async Task Prepare_RefusesWithWhatGitSaidWhenAWorktreeIsOnAnotherBranchAndLeavesItThere()
+    {
+        _git.CreateRepo("sample-repo");
+        string cards = Path.Combine(_git.Root, "cards");
+        StreamSetup.Ready setup = new(_git.Worktrees, _git.Clones, "sample/", ["main"], _git.Executable);
+        StreamService service = new(setup, _git.Runner, new CardDataStore(cards), new CardLog(cards), new StreamBook(), () => DateTimeOffset.UtcNow);
+        Workstream card = new(StandInBoard.Card, "Sample card", "#208DD7", false, _board.Session.WorkingDirectory, [], "Carry on.", 0,
+            "Doing", false, false, false, null, [], null, DateTimeOffset.UtcNow);
+        service.Book.SetCards([card]);
+        await service.LoadStreamsAsync(CancellationToken.None);
+        await service.SaveAsync(card, Branch, ["sample-repo"], CancellationToken.None);
+        string worktree = StreamPaths.Worktree(_git.Worktrees, StandInBoard.Card, "sample-repo");
+        _git.Git(worktree, "checkout", "-b", "sample/someone-else");
+
+        string? refusal = await LaunchPreparers.PrepareAsync([new StreamLaunchPreparer(service)], card, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refusal, Does.StartWith($"The worktrees of {StandInBoard.Card} on {Branch} are not ready: ").And.Contain("sample/someone-else"));
+            Assert.That(_git.CurrentBranch(worktree), Is.EqualTo("sample/someone-else"));
         });
     }
 }

@@ -44,6 +44,10 @@ public sealed record SessionRun(
     /// <summary>The session this run was forked from. Null for a run that was not a fork, and absent from lines written before forks were recorded.</summary>
     public string? ForkedFromSessionId { get; init; }
 
+    /// <summary>What the launcher said when it could not start this run, from its ending. Null for a run that started.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? LaunchFailure { get; init; }
+
     /// <summary>
     /// Whether this run is over. Separate from <see cref="EndedUtc"/> because a run can be known to
     /// have ended without its moment being known, and a card that reads a missing moment as "still

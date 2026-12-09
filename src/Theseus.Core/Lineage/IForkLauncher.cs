@@ -15,6 +15,13 @@ public interface IForkLauncher
     string? Impediment { get; }
 
     /// <summary>
+    /// Does what the card needs done before it can be launched. Awaited off the UI thread, before
+    /// <see cref="LaunchFork"/>.
+    /// </summary>
+    /// <returns>Why the fork is not started, or null when it may be.</returns>
+    Task<string?> PrepareAsync(Workstream card, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Starts the card's session as a fork of <paramref name="parentSessionId"/> under a session id
     /// chosen before the tab opens. The card's working directory has to be the parent session's.
     /// Called on the thread the board launches from.
@@ -32,6 +39,8 @@ public sealed class MissingForkLauncher : IForkLauncher
         "The board cannot start a fork: its launch coordinator was not handed to the shared services at startup.";
 
     public string? Impediment => Reason;
+
+    public Task<string?> PrepareAsync(Workstream card, CancellationToken cancellationToken) => Task.FromResult<string?>(Reason);
 
     public ForkLaunch LaunchFork(Workstream card, string? planPath, string parentSessionId) => new(null, Reason);
 }

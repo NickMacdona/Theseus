@@ -30,7 +30,6 @@ public sealed class StreamService
     private readonly WorktreePreparer _preparer;
     private readonly SemaphoreSlim _gitSlots = new(MaxConcurrentGit, MaxConcurrentGit);
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _cardGates = new(StringComparer.OrdinalIgnoreCase);
-    private readonly ConcurrentDictionary<string, Task> _preparing = new(StringComparer.OrdinalIgnoreCase);
     private (DateTimeOffset At, IReadOnlyList<CloneInfo> Clones)? _clones;
 
     public StreamService(StreamSetup.Ready setup, IGitRunner git, ICardDataStore data, ICardLog log, StreamBook book,
@@ -55,9 +54,6 @@ public sealed class StreamService
     public StreamBook Book { get; }
 
     public StreamSetup.Ready Setup => _setup;
-
-    /// <summary>Raised from a worker thread after a background preparation finishes, so the board can refresh.</summary>
-    public event Action<string>? Prepared;
 
     public string WorktreeFor(string cardKey, string repo) => StreamPaths.Worktree(_setup.WorktreesDirectory, cardKey, repo);
 
@@ -217,42 +213,6 @@ public sealed class StreamService
             gate.Release();
         }
     }
-
-    /// <summary>
-    /// Starts a preparation the caller does not wait for; one at a time per card. What it found is
-    /// in <see cref="Book"/>, and <see cref="Prepared"/> is raised when it ends.
-    /// </summary>
-    public void PrepareInBackground(string cardKey)
-    {
-        TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        if (!_preparing.TryAdd(cardKey, done.Task))
-        {
-            return;
-        }
-
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await PrepareAsync(cardKey, CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (Exception exception)
-            {
-                // Nobody awaits this run, so the problem goes where the owner looks: the card's stream section and the notice strip.
-                TheseusLog.Warning(exception, "The worktrees of {Card} could not be made", cardKey);
-                Book.SetProblem(cardKey, exception.Message);
-            }
-            finally
-            {
-                _preparing.TryRemove(cardKey, out _);
-                done.SetResult();
-                Prepared?.Invoke(cardKey);
-            }
-        });
-    }
-
-    public bool IsPreparing(string cardKey) => _preparing.ContainsKey(cardKey);
 
     /// <summary>Reads the state of each worktree, at most <see cref="MaxConcurrentGit"/> at a time, each within <see cref="StateTimeout"/>.</summary>
     public async Task<IReadOnlyList<WorktreeState>> ReadStatesAsync(IEnumerable<string> worktrees, CancellationToken cancellationToken)

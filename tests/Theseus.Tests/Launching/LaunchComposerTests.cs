@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Theseus.Core.Abstractions;
+using Theseus.Core.Domain;
 using Theseus.Core.Launching;
 using Theseus.Core.Mailbox;
 
@@ -194,10 +195,50 @@ public class LaunchComposerTests
     }
 
     [Test]
+    public void Compose_GivesContributorsTheWorkstreamBeingLaunchedAndTheShippedHookPath()
+    {
+        Workstream card = new(Card, "Contact form validation", "#208DD7", false, @"C:\work\repo", [], "Carry on.", 0, "Doing",
+            false, false, false, null, ["SAMPLE-7"], null, DateTimeOffset.UnixEpoch);
+        Seen seen = new();
+
+        _composer.Compose(new LaunchDraft(Spec(), card, LaunchId), [seen]);
+
+        Assert.That((seen.Workstream, seen.CardKey, seen.HookExecutablePath), Is.EqualTo((card, Card, HookPath)));
+    }
+
+    [Test]
+    public void Draft_SaysWhyWhenItsWorkstreamOrHookPathIsReadButWasNeverGiven()
+    {
+        LaunchDraft draft = new(Spec(), Card, LaunchId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => draft.Workstream, Throws.InvalidOperationException.With.Message.Contains("without its workstream"));
+            Assert.That(() => draft.HookExecutablePath, Throws.InvalidOperationException.With.Message.Contains("once the launch is being composed"));
+        });
+    }
+
+    [Test]
     public void HookBeside_NamesTheHookInTheLaunchersFolder()
     {
         Assert.That(LaunchComposer.HookBeside(@"C:\data\launcher\1.0\Theseus.Launcher.exe"),
             Is.EqualTo(@"C:\data\launcher\1.0\Theseus.Hook.exe"));
+    }
+
+    private sealed class Seen : ILaunchContributor
+    {
+        public Workstream? Workstream { get; private set; }
+
+        public string? CardKey { get; private set; }
+
+        public string? HookExecutablePath { get; private set; }
+
+        public void Contribute(LaunchDraft draft)
+        {
+            Workstream = draft.Workstream;
+            CardKey = draft.CardKey;
+            HookExecutablePath = draft.HookExecutablePath;
+        }
     }
 
     private static LaunchSpec Spec(LaunchMode mode = LaunchMode.FirstRun) =>

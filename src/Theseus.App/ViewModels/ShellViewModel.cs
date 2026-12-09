@@ -58,6 +58,7 @@ public sealed class ShellViewModel : ObservableObject
     /// running in it. They wait for an answer rather than opening a second tab beside the first.
     /// </summary>
     private IReadOnlyList<Workstream> _heldForTabs = [];
+    private readonly HashSet<string> _preparing = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>How the held workstreams were asked to start, so Start anyway honours it.</summary>
     private StartMode? _heldStartMode;
@@ -1149,6 +1150,7 @@ public sealed class ShellViewModel : ObservableObject
     private bool CanStartCard(object? parameter) =>
         parameter is WorkstreamCardViewModel card
         && _launcher.CanLaunch
+        && !_preparing.Contains(card.Workstream.Key)
         && StartSelection.IsEligible(card.Workstream, Sessions.Snapshot);
 
     private void StartCard(object? parameter)
@@ -1198,8 +1200,67 @@ public sealed class ShellViewModel : ObservableObject
             }
         }
 
+        if (_launcher.Preparers.Count == 0)
+        {
+            LaunchPrepared(workstreams, startMode, []);
+
+            return;
+        }
+
+        Preparation = PrepareThenLaunchAsync(workstreams, startMode);
+    }
+
+    /// <summary>The preparation and launch the last press of Start began; complete when no feature prepares launches.</summary>
+    public Task Preparation { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Has each card prepared off the UI thread, all at once, then launches the ones that were not
+    /// refused. A card being prepared cannot be started again until this ends.
+    /// </summary>
+    private async Task PrepareThenLaunchAsync(IReadOnlyList<Workstream> workstreams, StartMode? startMode)
+    {
+        List<Workstream> waiting = [.. workstreams.Where(workstream => _preparing.Add(workstream.Key))];
+        (Workstream Workstream, string? Refusal)[] prepared;
+
+        ShowPreparing(waiting, true);
+
+        try
+        {
+            prepared = await Task.WhenAll(waiting.Select(async workstream =>
+                (workstream, await _launcher.PrepareAsync(workstream, CancellationToken.None))));
+        }
+        finally
+        {
+            foreach (Workstream workstream in waiting)
+            {
+                _preparing.Remove(workstream.Key);
+            }
+
+            ShowPreparing(waiting, false);
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        }
+
+        LaunchPrepared(
+            [.. prepared.Where(card => card.Refusal is null).Select(card => card.Workstream)],
+            startMode,
+            [.. prepared.Select(card => card.Refusal).OfType<string>()]);
+    }
+
+    private void ShowPreparing(IEnumerable<Workstream> workstreams, bool preparing)
+    {
+        foreach (Workstream workstream in workstreams)
+        {
+            if (Board.Card(workstream.Key) is { } card)
+            {
+                card.IsPreparing = preparing;
+            }
+        }
+    }
+
+    private void LaunchPrepared(IReadOnlyList<Workstream> workstreams, StartMode? startMode, IReadOnlyList<string> notPrepared)
+    {
         var started = new List<string>();
-        var refusals = new List<string>();
+        var refusals = new List<string>(notPrepared);
 
         foreach (var candidate in workstreams)
         {

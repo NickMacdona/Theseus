@@ -58,6 +58,11 @@ internal sealed class BoardSplitHost(
     {
         ArgumentNullException.ThrowIfNull(child);
 
+        if (await launcher.PrepareAsync(child, cancellationToken).ConfigureAwait(false) is { } unprepared)
+        {
+            return ForkStart.Refused(unprepared);
+        }
+
         ForkLaunch launch = await ui.InvokeAsync(() =>
         {
             ForkLaunch started = launcher.LaunchFork(board.Pin(child), plans.PathFor(child.Key), parentSessionId);
@@ -90,7 +95,9 @@ internal sealed class BoardSplitHost(
         Task.Run(() => start.SessionId is { } sessionId
                        && runs.Read().LastOrDefault(run => run.Id.ToString("N") == start.LaunchId
                                                            || (start.LaunchId is null && run.ClaudeSessionId == sessionId)) is { HasEnded: true } ended
-            ? $"Its launch ended before a session start was seen ({Describe(ended)}). The parent session {ended.ForkedFromSessionId} may not be resumable from {ended.WorkingDirectory}."
+            ? ended.LaunchFailure is { } said
+                ? $"Its launch failed: {said}"
+                : $"Its launch ended before a session start was seen ({Describe(ended)}). The parent session {ended.ForkedFromSessionId} may not be resumable from {ended.WorkingDirectory}."
             : null, cancellationToken);
 
     private SessionRun? RunOf(string sessionId, string cardKey) =>

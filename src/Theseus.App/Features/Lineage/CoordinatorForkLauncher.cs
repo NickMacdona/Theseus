@@ -9,6 +9,9 @@ internal sealed class CoordinatorForkLauncher(LaunchCoordinator launcher) : IFor
 {
     public string? Impediment => launcher.Impediment;
 
+    public Task<string?> PrepareAsync(Workstream card, CancellationToken cancellationToken) =>
+        launcher.PrepareAsync(card, cancellationToken);
+
     public ForkLaunch LaunchFork(Workstream card, string? planPath, string parentSessionId)
     {
         ArgumentNullException.ThrowIfNull(card);

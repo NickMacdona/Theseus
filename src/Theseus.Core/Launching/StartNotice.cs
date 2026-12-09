@@ -23,6 +23,9 @@ public static class StartNotice
         return string.Join(" ", new[] { outcome }.Concat(refusals).OfType<string>());
     }
 
+    /// <summary>The line for one start refused before its launch was composed, by what the card needed done first.</summary>
+    public static string NotPrepared(string title, string reason) => $"{title} did not start: {reason}";
+
     /// <summary>The line for one start the terminal refused.</summary>
     public static string Refusal(string title, string reason) =>
         $"{title} did not start: the terminal would not start ({reason}). The log has the details.";

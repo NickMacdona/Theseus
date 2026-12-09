@@ -25,19 +25,13 @@ internal sealed class LocksModule : IFeatureModule
     public const int PanelOrder = 50;
 
     private readonly PackBinding? _pack;
-    private readonly Func<TheseusPaths, string>? _hookExecutablePath;
 
     public LocksModule()
     {
     }
 
     /// <param name="pack">Used instead of the registry's pack binding.</param>
-    /// <param name="hookExecutablePath">Used instead of the hook beside the launcher kit.</param>
-    internal LocksModule(PackBinding pack, Func<TheseusPaths, string> hookExecutablePath)
-    {
-        _pack = pack;
-        _hookExecutablePath = hookExecutablePath;
-    }
+    internal LocksModule(PackBinding pack) => _pack = pack;
 
     public string Name => "Locks";
 
@@ -98,8 +92,7 @@ internal sealed class LocksModule : IFeatureModule
             registry.Add(tool);
         }
 
-        Func<TheseusPaths, string> hook = _hookExecutablePath ?? HookBesideLauncherKit;
-        registry.Add<ILaunchContributor>(new LockGuardContributor(() => hook(paths), settings.ShellToolMatcher));
+        registry.Add<ILaunchContributor>(new LockGuardContributor(settings.ShellToolMatcher));
 
         LocksPanelViewModel panel = new(service, registry.Service<IRefreshRequests>());
 
@@ -107,8 +100,4 @@ internal sealed class LocksModule : IFeatureModule
         registry.Add(new PanelRegistration("Locks", PanelOrder, panel));
         registry.Add<IRefreshParticipant>(new LocksParticipant(service, store, panel, TimeZoneInfo.Local));
     }
-
-    /// <summary>The hook the board's own registration runs: the one in the launcher kit the composition root prepared.</summary>
-    private static string HookBesideLauncherKit(TheseusPaths paths) => LaunchComposer.HookBeside(
-        LauncherKit.Prepare(Path.Combine(AppContext.BaseDirectory, "Theseus.Launcher.exe"), paths.LauncherDirectory));
 }

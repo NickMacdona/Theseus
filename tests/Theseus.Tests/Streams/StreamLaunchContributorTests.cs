@@ -19,17 +19,17 @@ public class StreamLaunchContributorTests
     private static readonly StreamSetup Ready = new StreamSetup.Ready(
         Path.Combine(Path.GetTempPath(), "sample-worktrees"), Path.Combine(Path.GetTempPath(), "sample-clones"), string.Empty, ["main"], "git.exe");
 
+    private static readonly Workstream Card = new(CardKey, "Sample card", "#208DD7", false, Shared, [], "Carry on.", 0, "Doing",
+        false, false, false, null, ["SAMPLE-7", "SAMPLE-8"], null, DateTimeOffset.UnixEpoch);
+
     private StreamBook _book = null!;
-    private List<string> _prepared = null!;
 
     [SetUp]
     public void SetUp()
     {
         _book = new StreamBook();
         _book.SetStreams(new Dictionary<string, CardStream>());
-        _book.SetCards([new Workstream(CardKey, "Sample card", "#208DD7", false, Shared, [], "Carry on.", 0, "Doing", false, false, false,
-            null, ["SAMPLE-7", "SAMPLE-8"], null, DateTimeOffset.UnixEpoch)]);
-        _prepared = [];
+        _book.SetCards([Card]);
     }
 
     [Test]
@@ -86,19 +86,29 @@ public class StreamLaunchContributorTests
         InvalidOperationException refused = Assert.Throws<InvalidOperationException>(() => Contribute(Ready))!;
 
         Assert.That(refused.Message, Does.Contain(Second).And.Contain("sample/someone-else").And.Contain(Branch));
-        Assert.That(_prepared, Is.Empty, "a worktree on another branch is never touched");
     }
 
     [Test]
-    public void Contribute_StartsMakingMissingWorktreesAndRefusesThisLaunch()
+    public void Contribute_RefusesALaunchWhoseWorktreeIsStillMissingAndSaysWhatTheLastAttemptSaid()
     {
         Put(new CardStream(Branch, Repos()));
         MadeOn(Branch, First);
+        _book.SetProblem(CardKey, "The fetch of other-repo failed.");
 
         InvalidOperationException refused = Assert.Throws<InvalidOperationException>(() => Contribute(Ready))!;
 
-        Assert.That(refused.Message, Does.Contain("other-repo"));
-        Assert.That(_prepared, Is.EqualTo(new[] { CardKey }));
+        Assert.That(refused.Message, Is.EqualTo(
+            $"The worktrees of other-repo on {Branch} are not made, so {CardKey} was not started. The last attempt said: The fetch of other-repo failed."));
+    }
+
+    [Test]
+    public void Contribute_TakesTheTicketFromTheWorkstreamBeingLaunchedNotFromTheLastRefresh()
+    {
+        Put(new CardStream(Branch, Repos()));
+        MadeOn(Branch, First, Second);
+        _book.SetCards([]);
+
+        Assert.That(Contribute(Ready).Environment["THESEUS_TICKET"], Is.EqualTo("SAMPLE-7"));
     }
 
     [Test]
@@ -126,7 +136,7 @@ public class StreamLaunchContributorTests
         StreamBook unread = new();
 
         LaunchDraft draft = Draft(LaunchMode.FirstRun);
-        new StreamLaunchContributor(new StreamSetup.Inert("not set", false), unread, _prepared.Add).Contribute(draft);
+        new StreamLaunchContributor(new StreamSetup.Inert("not set", false), unread).Contribute(draft);
 
         Assert.That(draft.Environment, Is.Empty);
     }
@@ -148,7 +158,7 @@ public class StreamLaunchContributorTests
         LaunchDraft draft = Draft(LaunchMode.FirstRun);
 
         Assert.Throws<InvalidOperationException>(() =>
-            new StreamLaunchContributor(Ready, new StreamBook(), _prepared.Add).Contribute(draft));
+            new StreamLaunchContributor(Ready, new StreamBook()).Contribute(draft));
     }
 
     [Test]
@@ -214,13 +224,13 @@ public class StreamLaunchContributorTests
     private LaunchDraft Contribute(StreamSetup setup, LaunchMode mode = LaunchMode.FirstRun)
     {
         LaunchDraft draft = Draft(mode);
-        new StreamLaunchContributor(setup, _book, _prepared.Add).Contribute(draft);
+        new StreamLaunchContributor(setup, _book).Contribute(draft);
 
         return draft;
     }
 
     private static LaunchDraft Draft(LaunchMode mode) =>
-        new(new LaunchSpec("11111111-2222-4333-8444-555566667777", mode, "claude.exe", Shared, "sample", "Begin.", []), CardKey, "launch-1");
+        new(new LaunchSpec("11111111-2222-4333-8444-555566667777", mode, "claude.exe", Shared, "sample", "Begin.", []), Card, "launch-1");
 
     private sealed class RecordingSurface : IBoardSurface
     {

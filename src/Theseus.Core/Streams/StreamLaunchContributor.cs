@@ -5,8 +5,8 @@ namespace Theseus.Core.Streams;
 /// <summary>
 /// Gives a session its card's worktrees. Launch composition is synchronous and runs on the UI
 /// thread, so this runs no git and reads no file: it checks what <see cref="StreamBook"/> last saw.
-/// Worktrees are made beforehand, by saving the card's Stream section; when they are missing here,
-/// this starts making them in the background and refuses the launch, to be started again.
+/// Worktrees are made before the launch is composed, by <see cref="StreamLaunchPreparer"/>; one
+/// still missing here refuses the launch.
 /// </summary>
 public sealed class StreamLaunchContributor : ILaunchContributor
 {
@@ -16,17 +16,14 @@ public sealed class StreamLaunchContributor : ILaunchContributor
 
     private readonly StreamSetup _setup;
     private readonly StreamBook _book;
-    private readonly Action<string> _prepareInBackground;
 
-    public StreamLaunchContributor(StreamSetup setup, StreamBook book, Action<string> prepareInBackground)
+    public StreamLaunchContributor(StreamSetup setup, StreamBook book)
     {
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(book);
-        ArgumentNullException.ThrowIfNull(prepareInBackground);
 
         _setup = setup;
         _book = book;
-        _prepareInBackground = prepareInBackground;
     }
 
     /// <exception cref="InvalidOperationException">The card's worktrees are not ready, or one is on another branch.</exception>
@@ -78,10 +75,9 @@ public sealed class StreamLaunchContributor : ILaunchContributor
         if (missing.Count > 0)
         {
             string? problem = _book.Problem(draft.CardKey);
-            _prepareInBackground(draft.CardKey);
 
             throw new InvalidOperationException(
-                $"Making the worktrees of {string.Join(", ", missing.Select(repo => repo.Name))} on {stream.Branch}. Start the card again once its Stream section shows them made."
+                $"The worktrees of {string.Join(", ", missing.Select(repo => repo.Name))} on {stream.Branch} are not made, so {draft.CardKey} was not started."
                 + (problem is null ? string.Empty : $" The last attempt said: {problem}"));
         }
 
@@ -106,7 +102,7 @@ public sealed class StreamLaunchContributor : ILaunchContributor
 
         draft.Environment[BranchVariable] = stream.Branch;
 
-        if (_book.Card(draft.CardKey)?.JiraKeys is [{ } ticket, ..])
+        if (draft.Workstream.JiraKeys is [{ } ticket, ..])
         {
             draft.Environment[TicketVariable] = ticket;
         }

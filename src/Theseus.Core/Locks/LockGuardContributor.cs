@@ -19,16 +19,12 @@ public sealed class LockGuardContributor : ILaunchContributor
 {
     public const string PreToolUse = "PreToolUse";
 
-    private readonly Lazy<string> _hookExecutablePath;
     private readonly string _matcher;
 
-    /// <param name="hookExecutablePath">Resolved on the first launch, the shipped hook the board's own registration also runs.</param>
-    public LockGuardContributor(Func<string> hookExecutablePath, string matcher)
+    public LockGuardContributor(string matcher)
     {
-        ArgumentNullException.ThrowIfNull(hookExecutablePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(matcher);
 
-        _hookExecutablePath = new Lazy<string>(hookExecutablePath);
         _matcher = matcher;
     }
 
@@ -38,6 +34,6 @@ public sealed class LockGuardContributor : ILaunchContributor
     {
         ArgumentNullException.ThrowIfNull(draft);
 
-        draft.Hooks.Add(new LaunchHook(PreToolUse, _matcher, Command(_hookExecutablePath.Value)));
+        draft.Hooks.Add(new LaunchHook(PreToolUse, _matcher, Command(draft.HookExecutablePath)));
     }
 }

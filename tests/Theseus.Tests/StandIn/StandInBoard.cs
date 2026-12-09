@@ -57,6 +57,9 @@ internal sealed class StandInBoard : IDisposable
 
     public LaunchComposer Composer { get; }
 
+    /// <summary>The card the launches are made for, when a contributor under test reads it from the draft.</summary>
+    public Workstream? Workstream { get; set; }
+
     public static string NewLaunchId() => Guid.NewGuid().ToString("N");
 
     /// <summary>Composes the launch the way the board does and runs it through the launcher's runner.</summary>
@@ -88,8 +91,11 @@ internal sealed class StandInBoard : IDisposable
             ForkFromSessionId = forkFromSessionId,
         };
 
-        return Composer.Compose(new LaunchDraft(drafted, Card, launchId ?? NewLaunchId()),
-            [new StandInVariables(Session), .. contributors]);
+        LaunchDraft draft = Workstream is { } card
+            ? new LaunchDraft(drafted, card, launchId ?? NewLaunchId())
+            : new LaunchDraft(drafted, Card, launchId ?? NewLaunchId());
+
+        return Composer.Compose(draft, [new StandInVariables(Session), .. contributors]);
     }
 
     /// <summary>Runs a composed launch without waiting for it to start, for a launch expected to fail.</summary>

@@ -181,6 +181,7 @@ public partial class App : Application
 
         _launcher.Composer = new LaunchComposer(paths, LaunchComposer.HookBeside(_launcher.LauncherPath), clock);
         _launcher.Contributors = registry.Contributions<ILaunchContributor>();
+        _launcher.Preparers = registry.Contributions<ILaunchPreparer>();
 
         FeatureResources.Merge(registry, Resources);
         shell.Regions = ShellRegions.From(registry);

@@ -72,6 +72,9 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     /// <summary>What features add to every launch. Only read when there is a <see cref="Composer"/>.</summary>
     public IReadOnlyList<ILaunchContributor> Contributors { get; set; } = [];
 
+    /// <summary>What features need done before a card is launched. Run by <see cref="PrepareAsync"/>.</summary>
+    public IReadOnlyList<ILaunchPreparer> Preparers { get; set; } = [];
+
     /// <summary>
     /// A reason no launch may be attempted that has nothing to do with this machine, such as a
     /// configured pack that failed validation. Reported ahead of everything else.
@@ -96,7 +99,8 @@ public sealed class LaunchCoordinator : IAsyncDisposable
 
             if (_claude.Locate() is null)
             {
-                return "Claude Code could not be found. Set its path in settings.";
+                return _claude.Find().Failure
+                       ?? throw new InvalidOperationException("The Claude Code locator found nothing and gave no reason.");
             }
 
             if (_terminals.Resolve().Source == TerminalSource.None)
@@ -123,6 +127,48 @@ public sealed class LaunchCoordinator : IAsyncDisposable
 
     /// <summary>Why the last <see cref="Launch"/> failed to open its tab, when the terminal refused it.</summary>
     public string? LastRefusal { get; private set; }
+
+    /// <summary>
+    /// Runs every preparer for one card, off the calling thread. Await it before <see cref="Launch"/>;
+    /// a card it refuses is not launched.
+    /// </summary>
+    /// <returns>Why the card is not launched, or null when it may be.</returns>
+    public Task<string?> PrepareAsync(Workstream workstream, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(workstream);
+
+        IReadOnlyList<ILaunchPreparer> preparers = Preparers;
+
+        if (preparers.Count == 0)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        return Task.Run(async () =>
+        {
+            string? refusal;
+
+            try
+            {
+                refusal = await LaunchPreparers.PrepareAsync(preparers, workstream, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // The caller is a press of Start with nobody awaiting it: the failure is the card's refusal, shown where the owner looks.
+                TheseusLog.Error(exception, "Preparing the launch of {Workstream} failed", workstream.Key);
+                refusal = $"preparing it failed: {exception.Message}";
+            }
+
+            if (refusal is null)
+            {
+                return null;
+            }
+
+            TheseusLog.Warning("The launch of {Workstream} was refused while it was prepared: {Reason}", workstream.Key, refusal);
+
+            return StartNotice.NotPrepared(workstream.Title, refusal);
+        }, cancellationToken);
+    }
 
     /// <summary>Opens a tab for one workstream and records the attempt.</summary>
     /// <returns>The session identifier the tab was started under, or null if it could not start.</returns>
@@ -202,7 +248,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         {
             try
             {
-                spec = composer.Compose(new LaunchDraft(spec, workstream.Key, runId.ToString("N")), Contributors);
+                spec = composer.Compose(new LaunchDraft(spec, workstream, runId.ToString("N")), Contributors);
             }
             catch (InvalidOperationException exception)
             {
