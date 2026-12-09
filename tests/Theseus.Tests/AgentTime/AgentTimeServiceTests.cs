@@ -16,7 +16,7 @@ public class AgentTimeServiceTests
     public void SetUp() => _bed = new TimeBed();
 
     [TearDown]
-    public void TearDown() => _bed.Dispose();
+    public async Task TearDown() => await _bed.DisposeAsync();
 
     [Test]
     public async Task Refresh_TakesASleepIntervalOutOfTheTurnAndTheSubAgentItOverlaps()
@@ -81,7 +81,7 @@ public class AgentTimeServiceTests
     [Test]
     public async Task Table_SplitsATurnAtLocalMidnight()
     {
-        using TimeBed bed = new(TimeZoneInfo.CreateCustomTimeZone("plus-two", TimeSpan.FromHours(2), "plus-two", "plus-two"));
+        await using TimeBed bed = new(TimeZoneInfo.CreateCustomTimeZone("plus-two", TimeSpan.FromHours(2), "plus-two", "plus-two"));
         Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA, "KEY-1");
 
         // 21:30 to 22:30 UTC is 23:30 to 00:30 two hours east.

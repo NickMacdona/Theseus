@@ -19,7 +19,7 @@ public class AgentTimeTrackerTests
     public void SetUp() => _bed = new TimeBed();
 
     [TearDown]
-    public void TearDown() => _bed.Dispose();
+    public async Task TearDown() => await _bed.DisposeAsync();
 
     [Test]
     public async Task Refresh_CountsTwoParallelBuildersInFullBesideTheirParentAndNotTheReader()
@@ -188,7 +188,7 @@ public class AgentTimeTrackerTests
         // A new run of the application, with the earlier session's transcript gone.
         File.Delete(_bed.TranscriptPath(TimeBed.SessionB));
         TranscriptFollower follower = _bed.NewFollower();
-        AgentTimeTracker tracker = new(follower, _bed.Store, _bed.Rules, _bed.Clock);
+        AgentTimeTracker tracker = _bed.NewTracker(follower);
         await tracker.SyncAsync([new TrackedCard(TimeBed.Card, null)], _bed.Runs.Read, CancellationToken.None);
         await tracker.WhenIdleAsync();
         CardMeasureSnapshot snapshot = tracker.Snapshot(TimeBed.Card, _bed.Clock.UtcNow, toNow: true)!;
@@ -219,7 +219,7 @@ public class AgentTimeTrackerTests
     {
         _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(10, 10));
         BlockedFollower blocked = new(_bed.Follower);
-        AgentTimeTracker tracker = new(blocked, _bed.Store, _bed.Rules, _bed.Clock);
+        AgentTimeTracker tracker = _bed.NewTracker(blocked);
         _bed.Follower.Subscribe(tracker);
         _bed.Follower.Follow(TimeBed.SessionA);
 
@@ -285,6 +285,37 @@ public class AgentTimeTrackerTests
         Assert.That(stored, Is.LessThan(1500), "one turn of 802 lines is one stretch");
     }
 
+    [Test]
+    public async Task DisposeAsync_CancelsTheCatchUpInProgressAndReturnsOnlyOnceItHasStopped()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(10, 10));
+        BlockedFollower blocked = new(_bed.Follower);
+        AgentTimeTracker tracker = _bed.NewTracker(blocked);
+
+        await tracker.SyncAsync([new TrackedCard(TimeBed.Card, TimeBed.SessionA)], _bed.Runs.Read, CancellationToken.None);
+        await blocked.Entered;
+        await tracker.DisposeAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(blocked.Cancelled, Is.True, "the replay was cancelled, not left to run");
+            Assert.That(tracker.WhenIdleAsync().IsCompleted, Is.True);
+            Assert.That(tracker.TakeFailures(), Is.Empty, "stopping is not a failure to measure");
+        });
+    }
+
+    [Test]
+    public async Task SyncAsync_RefusesOnceTheTrackerIsDisposed()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1));
+        AgentTimeTracker tracker = _bed.NewTracker(_bed.Follower);
+        await tracker.DisposeAsync();
+
+        Assert.That(
+            async () => await tracker.SyncAsync([new TrackedCard(TimeBed.Card, TimeBed.SessionA)], _bed.Runs.Read, CancellationToken.None),
+            Throws.InstanceOf<ObjectDisposedException>());
+    }
+
     private double Seconds(AgentTimeTracker tracker) =>
         tracker.Snapshot(TimeBed.Card, _bed.Clock.UtcNow, toNow: true)!.Sources.Sum(source => TimeArithmetic.Seconds(source.Spans));
 
@@ -292,7 +323,7 @@ public class AgentTimeTrackerTests
     {
         // Held back by a tracker that has been told of the card but whose follower cannot be reached yet.
         BlockedFollower blocked = new(_bed.Follower);
-        AgentTimeTracker tracker = new(blocked, _bed.Store, _bed.Rules, _bed.Clock);
+        AgentTimeTracker tracker = _bed.NewTracker(blocked);
 
         await tracker.SyncAsync([new TrackedCard(card.Key, card.LastSessionId)], _bed.Runs.Read, CancellationToken.None);
         CardMeasureSnapshot snapshot = tracker.Snapshot(card.Key, _bed.Clock.UtcNow, toNow: true)!;
@@ -305,6 +336,11 @@ public class AgentTimeTrackerTests
     private sealed class BlockedFollower(ITranscriptFollower inner) : ITranscriptFollower
     {
         private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Entered => _entered.Task;
+
+        public bool Cancelled { get; private set; }
 
         public void Release() => _released.SetResult();
 
@@ -318,7 +354,19 @@ public class AgentTimeTrackerTests
 
         public async Task ReplayAsync(string sessionId, ITranscriptObserver observer, IProgress<long>? progress, CancellationToken cancellationToken)
         {
-            await _released.Task;
+            _entered.TrySetResult();
+
+            try
+            {
+                await _released.Task.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                Cancelled = true;
+
+                throw;
+            }
+
             await inner.ReplayAsync(sessionId, observer, progress, cancellationToken);
         }
     }

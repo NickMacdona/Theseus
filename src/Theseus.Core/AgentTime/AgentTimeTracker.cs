@@ -48,8 +48,9 @@ public sealed record CardMeasureSnapshot(
 /// included, is also replayed once from its first line in the background, which is how earlier
 /// sessions are measured and how lines lost to a crash are recovered. Each transcript remembers
 /// the offset it was measured to, so a line that arrives by both routes, or twice, counts once.
+/// Disposing it cancels the replay in progress and returns once nothing more will be written.
 /// </summary>
-public sealed class AgentTimeTracker : ITranscriptObserver
+public sealed class AgentTimeTracker : ITranscriptObserver, IAsyncDisposable
 {
     public const string Section = "time-measured";
 
@@ -76,11 +77,13 @@ public sealed class AgentTimeTracker : ITranscriptObserver
     private readonly Dictionary<string, List<SessionState>> _bySession = new(StringComparer.OrdinalIgnoreCase);
     private readonly Queue<SessionState> _queue = new();
     private readonly List<string> _failures = [];
+    private readonly CancellationTokenSource _stopping = new();
     private Dictionary<string, Dictionary<string, DateTimeOffset?>> _sessionsByCard = new(StringComparer.OrdinalIgnoreCase);
     private string _signature = string.Empty;
     private DateTimeOffset _runsReadUtc = DateTimeOffset.MinValue;
     private Task _worker = Task.CompletedTask;
     private bool _working;
+    private bool _disposed;
 
     public AgentTimeTracker(ITranscriptFollower follower, ICardDataStore store, AgentTimeRules rules, ISystemClock clock)
     {
@@ -107,6 +110,26 @@ public sealed class AgentTimeTracker : ITranscriptObserver
         {
             return _worker;
         }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Task worker;
+
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            worker = _worker;
+        }
+
+        await _stopping.CancelAsync().ConfigureAwait(false);
+        await worker.ConfigureAwait(false);
+        _stopping.Dispose();
     }
 
     /// <summary>What went wrong in the background since the last call, each named once.</summary>
@@ -435,6 +458,8 @@ public sealed class AgentTimeTracker : ITranscriptObserver
 
     private void StartWorker()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         if (_working || _queue.Count == 0)
         {
             return;
@@ -452,7 +477,7 @@ public sealed class AgentTimeTracker : ITranscriptObserver
 
             lock (_gate)
             {
-                if (!_queue.TryDequeue(out session!))
+                if (_disposed || !_queue.TryDequeue(out session!))
                 {
                     _working = false;
 
@@ -467,7 +492,16 @@ public sealed class AgentTimeTracker : ITranscriptObserver
 
             try
             {
-                await ReplayAsync(session).ConfigureAwait(false);
+                await ReplayAsync(session, _stopping.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (_stopping.IsCancellationRequested)
+            {
+                lock (_gate)
+                {
+                    _working = false;
+                }
+
+                return;
             }
             catch (Exception exception)
             {
@@ -485,10 +519,10 @@ public sealed class AgentTimeTracker : ITranscriptObserver
         }
     }
 
-    private async Task ReplayAsync(SessionState session)
+    private async Task ReplayAsync(SessionState session, CancellationToken cancellationToken)
     {
         await _follower.ReplayAsync(session.Measurement.SessionId, new ReplayObserver(this, session),
-            new BytesRead(this, session), CancellationToken.None).ConfigureAwait(false);
+            new BytesRead(this, session), cancellationToken).ConfigureAwait(false);
 
         lock (_gate)
         {
@@ -518,7 +552,7 @@ public sealed class AgentTimeTracker : ITranscriptObserver
 
         if (!session.Forgotten)
         {
-            await SaveAsync(session.Card, CancellationToken.None).ConfigureAwait(false);
+            await SaveAsync(session.Card, cancellationToken).ConfigureAwait(false);
         }
     }
 

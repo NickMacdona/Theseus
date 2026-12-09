@@ -144,9 +144,10 @@ internal sealed class ListRunLog : IRunLog
 
 /// <summary>
 /// The Time feature's logic over a temp folder: the real follower over synthetic transcripts, real
-/// card files, an injected clock and time zone.
+/// card files, an injected clock and time zone. Every tracker it makes is stopped before its
+/// folder is deleted: a catch-up left running saves into the folder while it is being deleted.
 /// </summary>
-internal sealed class TimeBed : IDisposable
+internal sealed class TimeBed : IAsyncDisposable
 {
     public const string Card = "sample-card";
 
@@ -155,6 +156,8 @@ internal sealed class TimeBed : IDisposable
     public const string SessionB = "bbbbbbbb-1111-4222-8333-444455556666";
 
     private const string Project = "C--work-sample-repo";
+
+    private readonly List<AgentTimeTracker> _trackers = [];
 
     public TimeBed(TimeZoneInfo? zone = null, AgentTimeRules? rules = null)
     {
@@ -168,7 +171,7 @@ internal sealed class TimeBed : IDisposable
         Rules = rules ?? AgentTimeRules.Default;
         Store = new CardDataStore(Paths.CardsRoot);
         Follower = NewFollower();
-        Tracker = new AgentTimeTracker(Follower, Store, Rules, Clock);
+        Tracker = NewTracker(Follower);
         Follower.Subscribe(Tracker);
         CardTimes = new CardTimeStore(Store);
         Service = new AgentTimeService(Tracker, CardTimes, new AttendedTimeReader(Paths.AttentionFile),
@@ -208,6 +211,14 @@ internal sealed class TimeBed : IDisposable
             issueKeys, null, DateTimeOffset.UnixEpoch);
 
     public TranscriptFollower NewFollower() => new(Paths.ProjectsDirectory, Paths.TranscriptOffsetsFile, TranscriptFollower.OpenShared);
+
+    public AgentTimeTracker NewTracker(ITranscriptFollower follower)
+    {
+        AgentTimeTracker tracker = new(follower, Store, Rules, Clock);
+        _trackers.Add(tracker);
+
+        return tracker;
+    }
 
     public string TranscriptPath(string sessionId) => Path.Combine(Paths.ProjectsDirectory, Project, sessionId + ".jsonl");
 
@@ -272,8 +283,13 @@ internal sealed class TimeBed : IDisposable
 
     public async Task<CardTimeFigures> FiguresAsync(Workstream card) => (await RefreshAsync(card)).Single();
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
+        foreach (AgentTimeTracker tracker in _trackers)
+        {
+            await tracker.DisposeAsync();
+        }
+
         if (Directory.Exists(Root))
         {
             Directory.Delete(Root, recursive: true);

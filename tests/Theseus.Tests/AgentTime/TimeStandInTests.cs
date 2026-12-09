@@ -32,7 +32,7 @@ public class TimeStandInTests
         TranscriptFollower follower = new(paths, paths.TranscriptOffsetsFile);
         CardDataStore store = new(paths.CardsRoot);
         SystemClock clock = new();
-        AgentTimeTracker tracker = new(follower, store, AgentTimeRules.Default, clock);
+        await using AgentTimeTracker tracker = new(follower, store, AgentTimeRules.Default, clock);
         follower.Subscribe(tracker);
         AgentTimeService service = new(tracker, new CardTimeStore(store), new AttendedTimeReader(paths.AttentionFile),
             new SleepLog(new AgentTimePaths(paths.DataDirectory).SleepFile), new ListRunLog(), clock, TimeZoneInfo.Utc);

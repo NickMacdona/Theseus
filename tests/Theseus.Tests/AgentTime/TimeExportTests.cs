@@ -27,7 +27,7 @@ public class TimeExportTests
     }
 
     [TearDown]
-    public void TearDown() => _bed.Dispose();
+    public async Task TearDown() => await _bed.DisposeAsync();
 
     [Test]
     public async Task Export_WritesOneEntryPerTicketPerDayWithTheBreakdown()
