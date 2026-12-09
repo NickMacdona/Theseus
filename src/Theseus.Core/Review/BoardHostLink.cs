@@ -9,6 +9,23 @@ namespace Theseus.Core.Review;
 /// </summary>
 public static class BoardHostLink
 {
+    /// <summary>The card's threads as shown, each mirrored one with the host thread it was matched to.</summary>
+    /// <param name="kept">The card's threads as they are kept.</param>
+    public static BoardCardView Linked(BoardCardView view, IReadOnlyList<BoardThread> kept, ReviewCardView? host)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(kept);
+
+        return host is null || view.Threads.All(thread => thread.Mirror is null)
+            ? view
+            : view with
+            {
+                Threads = [.. view.Threads.Select(thread => kept.FirstOrDefault(held => held.Id == thread.Id) is { } held
+                    ? thread with { HostThread = Find(held, host) }
+                    : thread)],
+            };
+    }
+
     /// <returns>"host thread 900 on pull request 123", or null when none matches.</returns>
     public static string? Find(BoardThread thread, ReviewCardView? host)
     {

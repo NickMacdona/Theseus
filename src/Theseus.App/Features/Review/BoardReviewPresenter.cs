@@ -94,22 +94,8 @@ internal sealed class BoardReviewPresenter(
         });
     }
 
-    private async Task<BoardCardView> LinkedAsync(BoardCardView view, CancellationToken cancellationToken)
-    {
-        if (Host(view.Card) is not { } host || view.Threads.All(thread => thread.Mirror is null))
-        {
-            return view;
-        }
-
-        IReadOnlyList<BoardThread> kept = await service.ThreadsAsync(view.Card, cancellationToken).ConfigureAwait(false);
-
-        return view with
-        {
-            Threads = [.. view.Threads.Select(thread => kept.FirstOrDefault(held => held.Id == thread.Id) is { } held
-                ? thread with { HostThread = BoardHostLink.Find(held, host) }
-                : thread)],
-        };
-    }
+    private async Task<BoardCardView> LinkedAsync(BoardCardView view, CancellationToken cancellationToken) =>
+        BoardHostLink.Linked(view, await service.ThreadsAsync(view.Card, cancellationToken).ConfigureAwait(false), Host(view.Card));
 
     private async Task<DiffTarget> TargetAsync(Workstream card, DateTimeOffset now, CancellationToken cancellationToken)
     {

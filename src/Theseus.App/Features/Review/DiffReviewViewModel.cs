@@ -464,19 +464,9 @@ public sealed class DiffReviewViewModel : ObservableObject, IDiffThreadActions
         BoardCardView view = await _service.ViewAsync(_card.Key, _queue, withPositions: true, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<string, BoardMirrorTarget> mirror = await _service.MirrorTargetsAsync(_card.Key, cancellationToken).ConfigureAwait(false);
 
-        if (_host() is { } host && view.Threads.Any(thread => thread.Mirror is not null))
-        {
-            IReadOnlyList<BoardThread> kept = await _service.ThreadsAsync(_card.Key, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<BoardThread> kept = await _service.ThreadsAsync(_card.Key, cancellationToken).ConfigureAwait(false);
 
-            view = view with
-            {
-                Threads = [.. view.Threads.Select(thread => kept.FirstOrDefault(held => held.Id == thread.Id) is { } held
-                    ? thread with { HostThread = BoardHostLink.Find(held, host) }
-                    : thread)],
-            };
-        }
-
-        return new DiffThreadsState(view, mirror);
+        return new DiffThreadsState(BoardHostLink.Linked(view, kept, _host()), mirror);
     }
 
     /// <summary>Takes the card's threads, changing only what differs. Call on the thread that owns the view.</summary>
