@@ -121,7 +121,7 @@ public class WalkModuleTests
                 {
                     Assert.That(WpfHost.VisibleText(root), Does.Contain(StageLocksBadge.NotHeld));
                     Assert.That(WpfHost.VisibleText(root), Does.Contain("cases 1 passed, 1 failed"));
-                    Assert.That(drawerText, Does.Contain(WalkModule.DrawerTitle));
+                    Assert.That(drawerText, Does.Contain("Stage: Walk"), "the section is titled with the stage the card is in");
                     Assert.That(drawerText, Does.Contain("Walk"));
                     Assert.That(drawerText, Does.Contain("sample-stack: not held by this card; free"));
                     Assert.That(drawerText, Does.Contain("sign in: passed"));

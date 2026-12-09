@@ -10,6 +10,8 @@ using Theseus.Core.Refresh;
 using Theseus.Tests.Features;
 using Theseus.Tests.Views;
 
+using Theseus.Core.Features;
+
 namespace Theseus.Tests.Inbox;
 
 /// <summary>The inbox's templates, loaded on the shared STA host over the real window, laid out unshown.</summary>
@@ -58,10 +60,10 @@ public class InboxViewLoadingTests
             {
                 IReadOnlyList<string> errors = WpfHost.WatchBindingErrors();
                 apply(new BoardSurface(fixture.Facets, fixture.Presenter, _ => { }));
-                InboxPanelViewModel panel = (InboxPanelViewModel)fixture.Shell.Regions.SidePanels.Panels
-                    .Single(registration => registration.Title == "Inbox").ViewModel;
-                fixture.Shell.Regions.SidePanels.Selected = fixture.Shell.Regions.SidePanels.Panels
-                    .Single(registration => registration.Title == "Inbox");
+                PanelRegistration tab = fixture.Shell.Regions.SidePanels.Panels
+                    .Single(registration => registration.ViewModel is InboxPanelViewModel);
+                InboxPanelViewModel panel = (InboxPanelViewModel)tab.ViewModel;
+                fixture.Shell.Regions.SidePanels.Selected = tab;
                 panel.Selected = panel.Items.Single();
                 WpfHost.Layout(root);
 
@@ -75,6 +77,7 @@ public class InboxViewLoadingTests
                 {
                     Assert.That(WpfHost.VisibleText(root), Does.Contain("1 waiting on you"), "the badge on the card");
                     Assert.That(sideText, Does.Contain("1 item waiting on you"));
+                    Assert.That(sideText, Does.Contain("Inbox (1)"), "the tab says how many are open");
                     Assert.That(sideText, Does.Contain("Which port should the stack use?"));
                     Assert.That(buttons, Is.SupersetOf(new[] { "8080", "9090", "Answer", "Drop" }));
                     Assert.That(drawerText, Does.Contain("Inbox"));

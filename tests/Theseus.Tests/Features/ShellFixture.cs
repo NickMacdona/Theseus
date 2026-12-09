@@ -132,7 +132,11 @@ internal sealed class ShellFixture : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        IReadOnlyList<string> notStopped = await ModuleStops.StopAllAsync(Registry.Contributions<ModuleStop>(), ModuleStops.DefaultLimit);
+
         await _launcher.DisposeAsync();
+
+        Assert.That(notStopped, Is.Empty, "a module left something running after the fixture was disposed");
 
         if (Directory.Exists(Root))
         {

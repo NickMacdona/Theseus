@@ -22,6 +22,8 @@ internal sealed class InboxModule : IFeatureModule
 
     public string Name => "Inbox";
 
+    public static string PanelTitle(int open) => open == 0 ? "Inbox" : $"Inbox ({open})";
+
     public void Register(FeatureRegistry registry)
     {
         TheseusPaths paths = registry.Service<TheseusPaths>();
@@ -62,7 +64,17 @@ internal sealed class InboxModule : IFeatureModule
         };
 
         registry.Add<ResourceDictionary>(new InboxResources());
-        registry.Add(new PanelRegistration("Inbox", PanelOrder, panel));
+        ChangingTitle title = new(PanelTitle(panel.OpenCount));
+
+        panel.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(InboxPanelViewModel.OpenCount))
+            {
+                title.Text = PanelTitle(panel.OpenCount);
+            }
+        };
+
+        registry.Add(new PanelRegistration(title, PanelOrder, panel));
         registry.Add(new DrawerSectionRegistration("Inbox", DrawerOrder, section));
         registry.Add<IRefreshParticipant>(new InboxParticipant(inbox, panel, section));
     }

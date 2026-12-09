@@ -36,6 +36,10 @@ public partial class App : Application
     private AttentionSampler? _attention;
     private McpHttpServer? _mcp;
     private BoardRefresh? _refresh;
+    private IReadOnlyList<ModuleStop> _moduleStops = [];
+
+    /// <summary>Everything stopped at exit is given this long in all before the process ends anyway.</summary>
+    private static readonly TimeSpan ExitLimit = TimeSpan.FromSeconds(30);
 
     /// <inheritdoc />
     protected override void OnStartup(StartupEventArgs e)
@@ -183,6 +187,8 @@ public partial class App : Application
         _launcher.Contributors = registry.Contributions<ILaunchContributor>();
         _launcher.Preparers = registry.Contributions<ILaunchPreparer>();
 
+        _moduleStops = registry.Contributions<ModuleStop>();
+
         FeatureResources.Merge(registry, Resources);
         shell.Regions = ShellRegions.From(registry);
 
@@ -243,31 +249,45 @@ public partial class App : Application
     }
 
     /// <inheritdoc />
-    protected override async void OnExit(ExitEventArgs e)
+    protected override void OnExit(ExitEventArgs e)
     {
         TheseusLog.Information("Theseus is closing");
         _usage?.Dispose();
         _resources?.Dispose();
         _attention?.Dispose();
-
-        if (_mcp is not null)
-        {
-            await _mcp.DisposeAsync();
-        }
         _watcher?.Dispose();
 
-        if (_refresh is not null)
+        // Blocked on, not awaited: the process ends when this method returns, and an awaited step
+        // would let it end with an event source or a worker still running. Off the UI thread, so
+        // nothing being stopped can wait on the thread that is waiting for it.
+        if (!Task.Run(StopAsync).Wait(ExitLimit))
         {
-            await _refresh.DisposeAsync();
-        }
-
-        if (_launcher is not null)
-        {
-            await _launcher.DisposeAsync();
+            TheseusLog.Warning("Not everything had stopped {Limit} after the application closed; exiting anyway", ExitLimit);
         }
 
         base.OnExit(e);
         TheseusLog.Stop();
+    }
+
+    private async Task StopAsync()
+    {
+        if (_mcp is not null)
+        {
+            await _mcp.DisposeAsync().ConfigureAwait(false);
+        }
+
+        // The refresh pipeline first: after it, no refresh can reach a module that has been stopped.
+        if (_refresh is not null)
+        {
+            await _refresh.DisposeAsync().ConfigureAwait(false);
+        }
+
+        await ModuleStops.StopAllAsync(_moduleStops, ModuleStops.DefaultLimit).ConfigureAwait(false);
+
+        if (_launcher is not null)
+        {
+            await _launcher.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     /// <summary>

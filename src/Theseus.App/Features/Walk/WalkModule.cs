@@ -27,6 +27,9 @@ internal sealed class WalkModule : IFeatureModule
 
     public string Name => "Walk";
 
+    /// <param name="stage">The stage the card on show is in, or empty when it is in none.</param>
+    public static string SectionTitle(string stage) => stage.Length == 0 ? DrawerTitle : $"{DrawerTitle}: {stage}";
+
     public void Register(FeatureRegistry registry)
     {
         IPackStages stages = registry.Service<IPackStages>();
@@ -66,7 +69,17 @@ internal sealed class WalkModule : IFeatureModule
         };
 
         registry.Add<ResourceDictionary>(new WalkResources());
-        registry.Add(new DrawerSectionRegistration(DrawerTitle, DrawerOrder, section));
+        ChangingTitle title = new(DrawerTitle);
+
+        section.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(WalkDrawerSectionViewModel.Heading))
+            {
+                title.Text = SectionTitle(section.Heading);
+            }
+        };
+
+        registry.Add(new DrawerSectionRegistration(title, DrawerOrder, section));
         registry.Add<IRefreshParticipant>(new WalkParticipant(service, section, () => settings.Read().Lanes));
 
         TheseusLog.Information("Stage locks and cases are on for the stages {Stages}",

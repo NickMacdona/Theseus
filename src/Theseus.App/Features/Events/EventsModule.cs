@@ -26,8 +26,6 @@ internal sealed class EventsModule : IFeatureModule
 
     public const int DrawerSectionOrder = 40;
 
-    private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(8);
-
     public string Name => "Events";
 
     public void Register(FeatureRegistry registry)
@@ -69,6 +67,8 @@ internal sealed class EventsModule : IFeatureModule
         EventSourceHost host = new(loaded.Manifest.EventSources, new PackProcessRunner(), EventSourceOptions.Default,
             () => book.WatchLine, feed.AcceptAsync, clock);
 
+        registry.Add(ModuleStop.Of("The event sources", host));
+
         book.Changed += host.WatchChanged;
         feed.Changed += () => refresh.Request("a pull request changed");
         host.StatusChanged += () => refresh.Request("an event source changed state");
@@ -95,18 +95,5 @@ internal sealed class EventsModule : IFeatureModule
         TheseusLog.Information("Pull request events are on: {Count} event source(s) from pack {Pack}: {Sources}",
             loaded.Manifest.EventSources.Count, loaded.Manifest.Name,
             string.Join(", ", loaded.Manifest.EventSources.Select(source => source.Name)));
-
-        if (Application.Current is { } application)
-        {
-            // Off the UI thread, which is blocked here on purpose: the process is about to end, and
-            // a source left running would outlive the window.
-            application.Exit += (_, _) =>
-            {
-                if (!Task.Run(() => host.DisposeAsync().AsTask()).Wait(StopLimit))
-                {
-                    TheseusLog.Warning("The event sources had not stopped {Limit} after the application closed", StopLimit);
-                }
-            };
-        }
     }
 }

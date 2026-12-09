@@ -48,6 +48,7 @@ internal sealed class LivenessModule : IFeatureModule
         LivenessBoard board = new(tracker, sleep, registry.Service<ICardDataStore>(), registry.Service<ICardLog>(), clock, settings);
         ActivitySectionViewModel section = new(registry.Service<DetailDrawerViewModel>());
 
+        registry.Add(ModuleStop.Of("The sleep watch", host));
         registry.Add<IRefreshParticipant>(new LivenessParticipant(watch, host.Start, board, section));
         registry.Add<ResourceDictionary>(new LivenessResources());
         registry.Add(new DrawerSectionRegistration("Activity", SectionOrder, section));
@@ -55,10 +56,5 @@ internal sealed class LivenessModule : IFeatureModule
         TheseusLog.Information(
             "Liveness: quiet after {Between} between tool calls and {During} during one, probably dead after {Gone}, all awake time; sleep recorded in {Path}",
             settings.QuietBetweenToolCalls, settings.QuietDuringToolCall, settings.GoneAfter, sleep.Path);
-
-        if (Application.Current is { } application)
-        {
-            application.Exit += (_, _) => host.Dispose();
-        }
     }
 }

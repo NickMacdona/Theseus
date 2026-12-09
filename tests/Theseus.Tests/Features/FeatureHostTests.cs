@@ -83,6 +83,67 @@ public class FeatureHostTests
     }
 
     [Test]
+    public void Registration_WithAChangingTitleSaysWhenItsTitleChangesAndOnlyThen()
+    {
+        ChangingTitle panelTitle = new("Inbox");
+        ChangingTitle sectionTitle = new("Stage");
+        PanelRegistration panel = new(panelTitle, 0, "panel");
+        DrawerSectionRegistration section = new(sectionTitle, 0, "section");
+        List<string?> changed = [];
+        panel.PropertyChanged += (_, change) => changed.Add("panel." + change.PropertyName);
+        section.PropertyChanged += (_, change) => changed.Add("section." + change.PropertyName);
+
+        panelTitle.Text = "Inbox (2)";
+        panelTitle.Text = "Inbox (2)";
+        sectionTitle.Text = "Stage: Walk";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((panel.Title, section.Title), Is.EqualTo(("Inbox (2)", "Stage: Walk")));
+            Assert.That(changed, Is.EqualTo(new[] { "panel.Title", "section.Title" }));
+            Assert.That(() => panelTitle.Text = " ", Throws.ArgumentException);
+            Assert.That(new PanelRegistration("Fixed", 3, "vm").Title, Is.EqualTo("Fixed"));
+        });
+    }
+
+    [Test]
+    public async Task StopAllAsync_StopsLastRegisteredFirstAndNamesTheOneThatOverrunsOrFailsWithoutSkippingTheRest()
+    {
+        List<string> stopped = [];
+        TaskCompletionSource never = new();
+        ModuleStop[] stops =
+        [
+            new("first", () => { stopped.Add("first"); return ValueTask.CompletedTask; }),
+            new("stuck", () => new ValueTask(never.Task)),
+            new("broken", () => throw new InvalidOperationException("It would not stop.")),
+            ModuleStop.Of("last", new Stoppable(() => stopped.Add("last"))),
+        ];
+
+        IReadOnlyList<string> notStopped = await ModuleStops.StopAllAsync(stops, TimeSpan.FromMilliseconds(200));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stopped, Is.EqualTo(new[] { "last", "first" }));
+            Assert.That(notStopped, Is.EqualTo(new[] { "broken", "stuck" }));
+        });
+    }
+
+    [Test]
+    public async Task All_ModulesThatStartWorkersRegisterAStopAndNoneHooksTheApplicationsExit()
+    {
+        await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
+        WpfHost.Run(fixture.RunAll);
+
+        Assert.That(fixture.Registry.Contributions<ModuleStop>().Select(stop => stop.Name),
+            Is.EqualTo(new[] { "The agent time tracker", "The sleep watch" }), "in registration order; stopped in reverse");
+    }
+
+    private sealed class Stoppable(Action onDispose) : IDisposable
+    {
+        public void Dispose() => onDispose();
+    }
+
+    [Test]
     public void SidePanels_HasNoTabsForOnePanel()
     {
         Assert.That(new SidePanelsViewModel([new PanelRegistration("Only", 0, "only")]).HasTabs, Is.False);

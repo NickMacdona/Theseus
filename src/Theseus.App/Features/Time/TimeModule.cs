@@ -40,6 +40,7 @@ internal sealed class TimeModule : IFeatureModule
 
         AgentTimeTracker tracker = new(follower, store, rules, clock);
         follower.Subscribe(tracker);
+        registry.Add(ModuleStop.Of("The agent time tracker", tracker));
 
         AgentTimeService service = new(tracker, new CardTimeStore(store), new AttendedTimeReader(registry.Service<AttentionLog>().FilePath),
             new SleepLog(timePaths.SleepFile), registry.Service<IRunLog>(), clock, TimeZoneInfo.Local);
@@ -63,11 +64,5 @@ internal sealed class TimeModule : IFeatureModule
         registry.Add<ResourceDictionary>(new TimeResources());
         registry.Add(new PanelRegistration("Time", PanelOrder, panel));
         registry.Add(new DrawerSectionRegistration("Time", SectionOrder, section));
-
-        if (Application.Current is { } application)
-        {
-            // Exit is raised after the refresh pipeline has been disposed, so no refresh starts a replay after this.
-            application.Exit += (_, _) => tracker.DisposeAsync().AsTask().GetAwaiter().GetResult();
-        }
     }
 }
