@@ -217,7 +217,10 @@ public sealed class LaunchCoordinator : IAsyncDisposable
         SessionRun run = new(runId, sessionId, workstream.Key, spec.WorkingDirectory,
             null, resume ? SessionLaunchMode.Resume : SessionLaunchMode.FirstRun, workstream.Prompt,
             workstream.Title, workstream.ColorHex, DateTimeOffset.UtcNow, null, null, null, null,
-            SessionExitReason.Unknown);
+            SessionExitReason.Unknown)
+        {
+            ForkedFromSessionId = spec.ForkFromSessionId,
+        };
 
         // Every launch, said out loud. The run log records that one happened but not what asked for
         // it, and on 2026-09-08 one press of Restart produced two launches forty seconds apart with
