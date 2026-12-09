@@ -1,6 +1,7 @@
 using Theseus.App.Features;
 using Theseus.App.Features.Board;
 using Theseus.App.Features.Delivery;
+using Theseus.App.Features.Notes;
 using Theseus.Core.Mailbox;
 using Theseus.Core.Pack;
 using Theseus.Core.Transcripts;
@@ -33,11 +34,11 @@ public class FeatureHostTests
     }
 
     [Test]
-    public void All_ModulesOtherThanTheBoardAndDeliveryRegisterNothingYet()
+    public void All_ModulesOtherThanTheBoardDeliveryAndNotesRegisterNothingYet()
     {
         FeatureRegistry registry = new();
 
-        registry.Run([.. FeatureModules.All.Where(module => module is not (BoardModule or DeliveryModule))]);
+        registry.Run([.. FeatureModules.All.Where(module => module is not (BoardModule or DeliveryModule or NotesModule))]);
 
         Assert.That(registry.Contributions<IMcpTool>(), Is.Empty);
         Assert.That(registry.Contributions<IRefreshParticipant>(), Is.Empty);
