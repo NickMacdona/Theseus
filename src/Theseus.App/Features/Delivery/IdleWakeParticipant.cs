@@ -14,13 +14,15 @@ namespace Theseus.App.Features.Delivery;
 /// </summary>
 /// <param name="sinceUserInput">How long since the user last typed or clicked anywhere.</param>
 /// <param name="nudge">Types the marker into the session's tab and says what happened.</param>
+/// <param name="attempts">The once-only record, shared with the owner's "Deliver now".</param>
 internal sealed class IdleWakeParticipant(
     ISessionMailbox mailbox,
     Func<TimeSpan> sinceUserInput,
     Func<LiveSession, NudgeOutcome> nudge,
-    TimeSpan userQuiet) : IRefreshParticipant
+    TimeSpan userQuiet,
+    WakeAttempts? attempts = null) : IRefreshParticipant
 {
-    private readonly HashSet<string> _attempted = new(StringComparer.Ordinal);
+    private readonly WakeAttempts _attempted = attempts ?? new WakeAttempts();
 
     public string Name => "idle wake";
 
@@ -55,7 +57,7 @@ internal sealed class IdleWakeParticipant(
                 && message.Kind != MessageKinds.Stop
                 && (message.SessionId is null || string.Equals(message.SessionId, sessionId, StringComparison.OrdinalIgnoreCase))
                 && (message.ExpiresUtc is not { } expires || expires > snapshot.NowUtc)
-                && !Attempted(message.Id))];
+                && !_attempted.Contains(message.Id))];
 
             if (waiting.Count == 0)
             {
@@ -80,12 +82,7 @@ internal sealed class IdleWakeParticipant(
     {
         foreach (IdleWakeCandidate candidate in due)
         {
-            List<string> untried = [];
-
-            lock (_attempted)
-            {
-                untried.AddRange(candidate.Messages.Select(message => message.Id).Where(_attempted.Add));
-            }
+            List<string> untried = [.. candidate.Messages.Select(message => message.Id).Where(_attempted.Record)];
 
             if (untried.Count == 0)
             {
@@ -106,13 +103,6 @@ internal sealed class IdleWakeParticipant(
         }
     }
 
-    private bool Attempted(string messageId)
-    {
-        lock (_attempted)
-        {
-            return _attempted.Contains(messageId);
-        }
-    }
 }
 
 internal sealed record IdleWakeCandidate(string CardKey, LiveSession Session, IReadOnlyList<SessionMessage> Messages);

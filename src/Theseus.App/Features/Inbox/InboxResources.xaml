@@ -1,0 +1,119 @@
+<ResourceDictionary x:Class="Theseus.App.Features.Inbox.InboxResources"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:inbox="clr-namespace:Theseus.App.Features.Inbox">
+
+    <DataTemplate DataType="{x:Type inbox:InboxBadge}">
+        <Border Margin="0,4,4,0" Padding="6,1" CornerRadius="8"
+                Background="{DynamicResource AccentFillColorDefaultBrush}">
+            <TextBlock Text="{Binding Text}" FontSize="11"
+                       Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type inbox:InboxRowViewModel}">
+        <StackPanel Margin="0,2">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Age}" FontSize="11" Margin="6,0,0,0"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding KindLabel, Mode=OneWay}" /><Run Text=" - " /><Run Text="{Binding CardTitle, Mode=OneWay}" />
+                </TextBlock>
+            </DockPanel>
+            <TextBlock Text="{Binding FirstLine}" TextWrapping="Wrap" FontSize="12" />
+            <TextBlock Text="{Binding AskedAgain}" FontSize="11"
+                       Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                       Visibility="{Binding WasAskedAgain, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type inbox:InboxPanelViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <TextBlock Text="Inbox" FontSize="14" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource FieldHint}" />
+            </StackPanel>
+
+            <!-- The selected item, whole, with what the owner can do to it. -->
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0"
+                        Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                <Button HorizontalAlignment="Left" Padding="0" Background="Transparent" BorderThickness="0"
+                        Cursor="Hand" ToolTip="Open this card"
+                        Command="{Binding OpenCardCommand}" CommandParameter="{Binding Selected.CardKey}">
+                    <TextBlock Text="{Binding Selected.CardTitle}" FontWeight="SemiBold" TextDecorations="Underline"
+                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                </Button>
+                <TextBox Text="{Binding Selected.Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                         MaxHeight="220" Margin="0,4,0,0" VerticalScrollBarVisibility="Auto" />
+
+                <StackPanel Visibility="{Binding IsQuestionSelected, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl ItemsSource="{Binding Selected.Options}" Focusable="False" Margin="0,6,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding}" Margin="0,0,4,4" Padding="8,2"
+                                        Command="{Binding DataContext.AnswerOptionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBox Text="{Binding AnswerText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" Margin="0,4,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <Button Content="Answer" Padding="10,2" Margin="0,0,4,0" Command="{Binding AnswerCommand}" />
+                        <Button Content="Drop" Padding="10,2" Command="{Binding DropCommand}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding IsStepSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Note (optional)" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="32" />
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <Button Content="Done" Padding="10,2" Margin="0,0,4,0" Command="{Binding DoneCommand}" />
+                        <Button Content="Drop" Padding="10,2" Command="{Binding DropCommand}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock Text="{Binding Failure}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           Visibility="{Binding HasFailure, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
+
+            <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                     Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+        </DockPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type inbox:InboxDrawerItem}">
+        <StackPanel Margin="0,2,0,6">
+            <TextBlock Text="{Binding Heading}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Outcome}" TextWrapping="Wrap" FontStyle="Italic"
+                       Visibility="{Binding HasOutcome, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type inbox:InboxDrawerSectionViewModel}">
+        <StackPanel>
+            <TextBlock Text="Nothing from this card has waited on you." Style="{StaticResource FieldHint}"
+                       Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+            <ItemsControl ItemsSource="{Binding Open}" Focusable="False"
+                          Visibility="{Binding HasOpen, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="Recently closed" Style="{StaticResource FieldHint}"
+                       Visibility="{Binding HasClosed, Converter={StaticResource BoolToVisibility}}" />
+            <ItemsControl ItemsSource="{Binding Closed}" Focusable="False"
+                          Visibility="{Binding HasClosed, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding Failure}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                       Visibility="{Binding HasFailure, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </DataTemplate>
+
+</ResourceDictionary>

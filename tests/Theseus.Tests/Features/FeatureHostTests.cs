@@ -1,6 +1,7 @@
 using Theseus.App.Features;
 using Theseus.App.Features.Board;
 using Theseus.App.Features.Delivery;
+using Theseus.App.Features.Notes;
 using Theseus.Core.Mailbox;
 using Theseus.Core.Pack;
 using Theseus.Core.Transcripts;
@@ -30,19 +31,6 @@ public class FeatureHostTests
     public void All_HasNoTwoModulesOfOneName()
     {
         Assert.That(FeatureModules.All.Select(module => module.Name), Is.Unique);
-    }
-
-    [Test]
-    public void All_ModulesOtherThanTheBoardAndDeliveryRegisterNothingYet()
-    {
-        FeatureRegistry registry = new();
-
-        registry.Run([.. FeatureModules.All.Where(module => module is not (BoardModule or DeliveryModule))]);
-
-        Assert.That(registry.Contributions<IMcpTool>(), Is.Empty);
-        Assert.That(registry.Contributions<IRefreshParticipant>(), Is.Empty);
-        Assert.That(registry.Contributions<PanelRegistration>(), Is.Empty);
-        Assert.That(registry.Contributions<DrawerSectionRegistration>(), Is.Empty);
     }
 
     [Test]
