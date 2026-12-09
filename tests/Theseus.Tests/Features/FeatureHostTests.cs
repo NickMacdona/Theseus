@@ -34,19 +34,6 @@ public class FeatureHostTests
     }
 
     [Test]
-    public void All_ModulesOtherThanTheBoardDeliveryAndNotesRegisterNothingYet()
-    {
-        FeatureRegistry registry = new();
-
-        registry.Run([.. FeatureModules.All.Where(module => module is not (BoardModule or DeliveryModule or NotesModule))]);
-
-        Assert.That(registry.Contributions<IMcpTool>(), Is.Empty);
-        Assert.That(registry.Contributions<IRefreshParticipant>(), Is.Empty);
-        Assert.That(registry.Contributions<PanelRegistration>(), Is.Empty);
-        Assert.That(registry.Contributions<DrawerSectionRegistration>(), Is.Empty);
-    }
-
-    [Test]
     public async Task All_EveryModuleFindsTheServicesItAsksForInWhatTheApplicationRegisters()
     {
         await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
@@ -64,6 +51,8 @@ public class FeatureHostTests
             Assert.That(fixture.Registry.Service<MessageKinds>().Find(MessageKinds.Stop), Is.Not.Null);
             Assert.That(fixture.Registry.Service<SessionIndex>(), Is.Not.Null);
             Assert.That(fixture.Registry.Service<SessionsSeen>(), Is.Not.Null);
+            Assert.That(fixture.Registry.Service<IFeatureSettings>().PathFor("sample"),
+                Is.EqualTo(Path.Combine(fixture.Paths.FeaturesDirectory, "sample.json")));
         });
     }
 

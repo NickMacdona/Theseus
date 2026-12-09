@@ -53,6 +53,8 @@ public sealed record TheseusPaths(string DataDirectory, string ClaudeHome)
 
     public string CardsRoot => Path.Combine(DataDirectory, "cards");
 
+    public string FeaturesDirectory => Path.Combine(DataDirectory, "features");
+
     public string SessionsDirectory => Path.Combine(ClaudeHome, "sessions");
 
     public string ProjectsDirectory => Path.Combine(ClaudeHome, "projects");
