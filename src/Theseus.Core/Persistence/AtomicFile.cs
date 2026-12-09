@@ -22,7 +22,31 @@ public static class AtomicFile
 
         var temporary = path + ".tmp";
         File.WriteAllText(temporary, contents, Encoding);
-        File.Move(temporary, path, overwrite: true);
+        FileReplace.Move(temporary, path);
+    }
+
+    /// <summary>
+    /// Reads a whole file through a handle that lets a concurrent <see cref="WriteAllText"/> replace
+    /// it: the replace needs delete sharing from every open handle, which the framework's own
+    /// read-all helpers withhold. Whatever is read is one whole version of the file. Missing files
+    /// and refusals throw.
+    /// </summary>
+    public static async Task<string> ReadAllTextAsync(string path, CancellationToken cancellationToken)
+    {
+        await using FileStream stream = new(path, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete, bufferSize: 4096, useAsync: true);
+        using StreamReader reader = new(stream, Encoding, detectEncodingFromByteOrderMarks: true);
+
+        return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The synchronous form of <see cref="ReadAllTextAsync"/>.</summary>
+    public static string ReadAllText(string path)
+    {
+        using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using StreamReader reader = new(stream, Encoding, detectEncodingFromByteOrderMarks: true);
+
+        return reader.ReadToEnd();
     }
 
     /// <summary>

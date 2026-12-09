@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "name": "events",
+  "eventSources": [
+    { "name": "scripted", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "sources/Scripted.ps1"] },
+    { "name": "quick-exit", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "sources/QuickExit.ps1"] },
+    { "name": "deaf", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "sources/Deaf.ps1"] }
+  ]
+}

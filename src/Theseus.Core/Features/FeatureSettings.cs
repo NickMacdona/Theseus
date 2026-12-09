@@ -44,7 +44,7 @@ public sealed class FeatureSettings : IFeatureSettings
 
         try
         {
-            text = File.ReadAllText(path);
+            text = AtomicFile.ReadAllText(path);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
