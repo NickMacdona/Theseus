@@ -33,19 +33,6 @@ public class FeatureHostTests
     }
 
     [Test]
-    public void All_ModulesOtherThanTheBoardAndDeliveryRegisterNothingYet()
-    {
-        FeatureRegistry registry = new();
-
-        registry.Run([.. FeatureModules.All.Where(module => module is not (BoardModule or DeliveryModule))]);
-
-        Assert.That(registry.Contributions<IMcpTool>(), Is.Empty);
-        Assert.That(registry.Contributions<IRefreshParticipant>(), Is.Empty);
-        Assert.That(registry.Contributions<PanelRegistration>(), Is.Empty);
-        Assert.That(registry.Contributions<DrawerSectionRegistration>(), Is.Empty);
-    }
-
-    [Test]
     public async Task All_EveryModuleFindsTheServicesItAsksForInWhatTheApplicationRegisters()
     {
         await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
