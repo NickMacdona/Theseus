@@ -11,6 +11,9 @@ public enum ReviewOutcome
     SentByAnotherSession,
     BeforeWatching,
     NotFromOwner,
+
+    /// <summary>A comment the board itself posted when it mirrored one of the card's board threads.</summary>
+    MirroredFromBoard,
 }
 
 /// <param name="MessageId">The mailbox message that carried it, when one was sent.</param>

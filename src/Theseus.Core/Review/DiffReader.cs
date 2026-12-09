@@ -141,6 +141,10 @@ public sealed class DiffReader
             : await UncommittedFileAsync(changes, head, entry, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>The commit checked out in a worktree, or null when the folder is not there or has no commit.</summary>
+    public async Task<string?> HeadAsync(string worktree, CancellationToken cancellationToken) =>
+        Directory.Exists(worktree) ? await _git.HeadCommitAsync(worktree, cancellationToken).ConfigureAwait(false) : null;
+
     /// <summary>A file's lines as the commit holds them, or null when the commit has no such file.</summary>
     public async Task<IReadOnlyList<string>?> LinesAtAsync(string worktree, string commit, string file, CancellationToken cancellationToken) =>
         await _git.FileContentAsync(worktree, commit, file, cancellationToken).ConfigureAwait(false) is { } content

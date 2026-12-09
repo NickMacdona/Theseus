@@ -58,12 +58,14 @@ public sealed class ReviewService : IDisposable
     private readonly ReviewDeliverFrom _deliverFrom;
     private readonly TimeSpan _closedRetention;
     private readonly Func<string, CancellationToken, Task<PullRequestRecord?>> _find;
+    private readonly Func<string, string, bool>? _mirroredFromBoard;
     private readonly SemaphoreSlim _turn = new(1, 1);
     private readonly HashSet<string> _dirty = new(StringComparer.Ordinal);
     private Dictionary<string, IReadOnlyList<string>> _watchers = new(StringComparer.Ordinal);
     private IReadOnlyList<CardWatch> _watches = [];
     private IReadOnlyList<PullRequestRecord> _records = [];
 
+    /// <param name="mirroredFromBoard">Whether a text is one the board posted for a card when it mirrored a board thread: card, text.</param>
     public ReviewService(
         ReviewThreadStore store,
         ReviewCardLedger cards,
@@ -74,7 +76,8 @@ public sealed class ReviewService : IDisposable
         string cardsRoot,
         ReviewDeliverFrom deliverFrom,
         TimeSpan closedRetention,
-        Func<string, CancellationToken, Task<PullRequestRecord?>> findPullRequest)
+        Func<string, CancellationToken, Task<PullRequestRecord?>> findPullRequest,
+        Func<string, string, bool>? mirroredFromBoard = null)
     {
         ArgumentNullException.ThrowIfNull(findPullRequest);
         ArgumentNullException.ThrowIfNull(store);
@@ -94,6 +97,7 @@ public sealed class ReviewService : IDisposable
         _deliverFrom = deliverFrom;
         _closedRetention = closedRetention;
         _find = findPullRequest;
+        _mirroredFromBoard = mirroredFromBoard;
     }
 
     /// <summary>Raised on the calling thread after a thread line changed what is kept.</summary>
@@ -507,6 +511,11 @@ public sealed class ReviewService : IDisposable
             return new ReviewDecision(ReviewOutcome.NotFromOwner, now, null);
         }
 
+        if (_mirroredFromBoard?.Invoke(card, comment.Text) == true)
+        {
+            return new ReviewDecision(ReviewOutcome.MirroredFromBoard, now, null);
+        }
+
         if (_cards.SenderOf(comment.Text, card) is { } sender)
         {
             return string.Equals(sender, card, StringComparison.OrdinalIgnoreCase)
@@ -571,6 +580,7 @@ public sealed class ReviewService : IDisposable
             { Outcome: ReviewOutcome.SentBySession } => ReviewDelivery.SentBySession,
             { Outcome: ReviewOutcome.SentByAnotherSession } => ReviewDelivery.SentByAnotherSession,
             { Outcome: ReviewOutcome.BeforeWatching } => ReviewDelivery.BeforeWatching,
+            { Outcome: ReviewOutcome.MirroredFromBoard } => ReviewDelivery.MirroredFromBoard,
             _ => ReviewDelivery.NotFromOwner,
         };
 
