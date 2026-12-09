@@ -22,6 +22,7 @@ internal sealed class Recorder(string receivedPath, string hooksPath)
             ["time"] = Jsonl.Now(),
             ["event"] = hookEvent,
             ["command"] = outcome.Command,
+            ["shell"] = outcome.Shell,
             ["exitCode"] = outcome.ExitCode,
             ["timedOut"] = outcome.TimedOut,
             ["stdout"] = outcome.StandardOutput,

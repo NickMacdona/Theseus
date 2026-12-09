@@ -34,7 +34,7 @@ public class LocksStandInTests
     private LockService _locks = null!;
     private McpHttpServer _server = null!;
 
-    private StandInSession Session => _board.Session;
+    internal StandInSession Session => _board.Session;
 
     [SetUp]
     public void SetUp()

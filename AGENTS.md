@@ -30,6 +30,8 @@ dotnet test Theseus.slnx
 
 The live smoke runs one short turn of the real Claude Code and is never run otherwise: `dotnet test Theseus.slnx --filter TestCategory=Live`, with `THESEUS_LIVE_CLAUDE` set to the real `claude.exe` (found by the locator when unset) and, optionally, `THESEUS_LIVE_PACK` set to a pack directory.
 
+The stand-in Claude Code the end-to-end tests drive (`tests/Theseus.StandIn`) runs hook commands through `cmd`, or through bash when `THESEUS_STANDIN_HOOK_SHELL` is the full path of a bash executable, which is how the real one runs them where it finds bash. The `Bash` category (`--filter TestCategory=Bash`) runs the delivery and guard scenarios that way and is skipped where no bash is on PATH. A hook command line must mean the same in both shells: see `Core/Launching/GuardCommandLine.cs`.
+
 ## Rules for new code
 
 The existing code predates these rules (it uses `var` and long doc comments). Do not rewrite it wholesale; apply the rules to what you add or change.

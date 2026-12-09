@@ -35,7 +35,10 @@ internal sealed partial class StandInSession : IDisposable
 
     public static string Executable => Path.Combine(BuildPath("StandInDirectory"), "claude.exe");
 
-    public static string HookExecutable => BuildPath("HookExecutable");
+    /// <summary>The shipped hook as built, or the copy a test has put somewhere else for the length of that test.</summary>
+    public static string HookExecutable => HookExecutableOverride ?? BuildPath("HookExecutable");
+
+    public static string? HookExecutableOverride { get; set; }
 
     public string Root { get; }
 
@@ -202,6 +205,14 @@ internal sealed partial class StandInSession : IDisposable
     public IReadOnlyList<JsonObject> Received(string sessionId) => ReadJsonLines(ReceivedPath(sessionId));
 
     public IReadOnlyList<JsonObject> HookRuns(string sessionId) => ReadJsonLines(HooksPath(sessionId));
+
+    /// <summary>Every hook run of every session started under this home.</summary>
+    public IReadOnlyList<JsonObject> AllHookRuns() =>
+    [
+        .. Directory.Exists(Path.Combine(ClaudeHome, "standin"))
+            ? Directory.GetFiles(Path.Combine(ClaudeHome, "standin"), "*.hooks.jsonl").Order(StringComparer.Ordinal).SelectMany(ReadJsonLines)
+            : [],
+    ];
 
     public IReadOnlyList<JsonObject> TranscriptLines(string sessionId) => ReadJsonLines(TranscriptPath(sessionId));
 

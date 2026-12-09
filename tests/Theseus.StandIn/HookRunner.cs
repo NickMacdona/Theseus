@@ -8,19 +8,29 @@ namespace Theseus.StandIn;
 
 internal sealed record HookCommand(string Event, string? Matcher, string Command, int? TimeoutSeconds);
 
-internal sealed record HookOutcome(string Command, int ExitCode, string StandardOutput, string StandardError, bool TimedOut);
+/// <param name="Shell">What ran the command: <c>cmd</c>, <c>sh</c> or <c>bash</c>.</param>
+internal sealed record HookOutcome(string Command, int ExitCode, string StandardOutput, string StandardError, bool TimedOut, string Shell);
 
 internal sealed class HookRunner
 {
+    /// <summary>
+    /// Which shell runs hook commands on Windows. Unset or <c>cmd</c> is <c>cmd.exe</c>; anything else
+    /// is the full path of a bash executable, which is how the real Claude Code runs hooks where it
+    /// finds one.
+    /// </summary>
+    public const string ShellVariable = "THESEUS_STANDIN_HOOK_SHELL";
+
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
     private readonly List<HookCommand> _commands;
     private readonly string _workingDirectory;
     private readonly int _defaultTimeoutMs;
     private readonly Recorder _recorder;
+    private readonly string? _bash;
 
     public HookRunner(IEnumerable<HookCommand> commands, string workingDirectory, int defaultTimeoutMs, Recorder recorder)
     {
+        _bash = Bash(Environment.GetEnvironmentVariable(ShellVariable));
         _commands = [.. commands];
         _workingDirectory = workingDirectory;
         _defaultTimeoutMs = defaultTimeoutMs;
@@ -77,6 +87,19 @@ internal sealed class HookRunner
         return outcomes;
     }
 
+    /// <exception cref="CommandLineException">The variable names something that is neither <c>cmd</c> nor an existing file.</exception>
+    private static string? Bash(string? shell)
+    {
+        if (string.IsNullOrWhiteSpace(shell) || string.Equals(shell, "cmd", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        return File.Exists(shell)
+            ? shell
+            : throw new CommandLineException($"error: {ShellVariable} is '{shell}', which is neither 'cmd' nor the full path of a bash executable.");
+    }
+
     private static bool Matches(string? matcher, string? target)
     {
         if (string.IsNullOrEmpty(matcher) || matcher == "*" || target is null)
@@ -101,9 +124,13 @@ internal sealed class HookRunner
 
     private HookOutcome Execute(HookCommand command, JsonObject payload)
     {
-        ProcessStartInfo start = OperatingSystem.IsWindows()
-            ? new ProcessStartInfo("cmd.exe") { Arguments = $"/d /s /c \"{command.Command}\"" }
-            : new ProcessStartInfo("/bin/sh") { ArgumentList = { "-c", command.Command } };
+        string shell = _bash is not null ? "bash" : OperatingSystem.IsWindows() ? "cmd" : "sh";
+        ProcessStartInfo start = shell switch
+        {
+            "bash" => new ProcessStartInfo(_bash!) { ArgumentList = { "-c", command.Command } },
+            "cmd" => new ProcessStartInfo("cmd.exe") { Arguments = $"/d /s /c \"{command.Command}\"" },
+            _ => new ProcessStartInfo("/bin/sh") { ArgumentList = { "-c", command.Command } },
+        };
 
         start.WorkingDirectory = _workingDirectory;
         start.UseShellExecute = false;
@@ -123,7 +150,7 @@ internal sealed class HookRunner
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            return new HookOutcome(command.Command, -1, string.Empty, exception.Message, TimedOut: false);
+            return new HookOutcome(command.Command, -1, string.Empty, exception.Message, TimedOut: false, shell);
         }
 
         using (process)
@@ -147,12 +174,12 @@ internal sealed class HookRunner
                 process.Kill(entireProcessTree: true);
                 process.WaitForExit();
 
-                return new HookOutcome(command.Command, -1, output.Result, error.Result, TimedOut: true);
+                return new HookOutcome(command.Command, -1, output.Result, error.Result, TimedOut: true, shell);
             }
 
             process.WaitForExit();
 
-            return new HookOutcome(command.Command, process.ExitCode, output.Result, error.Result, TimedOut: false);
+            return new HookOutcome(command.Command, process.ExitCode, output.Result, error.Result, TimedOut: false, shell);
         }
     }
 

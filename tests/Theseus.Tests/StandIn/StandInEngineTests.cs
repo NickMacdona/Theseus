@@ -29,7 +29,7 @@ public class StandInEngineTests
 
     private StandInBoard _board = null!;
 
-    private StandInSession Session => _board.Session;
+    internal StandInSession Session => _board.Session;
 
     [SetUp]
     public void SetUp()
