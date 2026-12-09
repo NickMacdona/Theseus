@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "name": "locks",
+  "locks": [
+    { "name": "sample-stack", "commandPatterns": ["\\bsample-stack-(up|reset)\\b"] }
+  ]
+}

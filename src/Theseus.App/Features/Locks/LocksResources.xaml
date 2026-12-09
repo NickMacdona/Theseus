@@ -1,0 +1,72 @@
+<ResourceDictionary x:Class="Theseus.App.Features.Locks.LocksResources"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:locks="clr-namespace:Theseus.App.Features.Locks">
+
+    <DataTemplate DataType="{x:Type locks:LockBadge}">
+        <Border x:Name="Chip" Margin="0,4,4,0" Padding="6,1" CornerRadius="8" BorderThickness="1"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Background="{DynamicResource ControlFillColorDefaultBrush}">
+            <TextBlock x:Name="Label" Text="{Binding Text}" FontSize="11" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsHolder}" Value="True">
+                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type locks:LockRowViewModel}">
+        <StackPanel Margin="0,4,0,10">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding HolderText}" TextWrapping="Wrap" FontSize="12" />
+            <TextBlock Text="not running" FontSize="11"
+                       Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                       Visibility="{Binding HolderNotRunning, Converter={StaticResource BoolToVisibility}}" />
+
+            <StackPanel Visibility="{Binding HasWaiting, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Waiting" Style="{StaticResource FieldHint}" />
+                <ItemsControl ItemsSource="{Binding Waiting}" Focusable="False" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                <Button Content="Release" Padding="10,2" Command="{Binding ReleaseCommand}" />
+            </StackPanel>
+
+            <StackPanel Margin="0,4,0,0" Visibility="{Binding IsConfirmingRelease, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding ReleaseQuestion}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <Button Content="Confirm release" Padding="10,2" Margin="0,0,4,0" Command="{Binding ConfirmReleaseCommand}" />
+                    <Button Content="Cancel" Padding="10,2" Command="{Binding CancelReleaseCommand}" />
+                </StackPanel>
+            </StackPanel>
+
+            <TextBlock Text="Hand over to" Style="{StaticResource FieldLabel}" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Hand over" Padding="10,2" Margin="4,0,0,0" Command="{Binding HandOverCommand}" />
+                <ComboBox ItemsSource="{Binding Candidates}" SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}"
+                          DisplayMemberPath="Label" IsEnabled="{Binding CanEdit}" />
+            </DockPanel>
+
+            <TextBlock Text="{Binding Failure}" TextWrapping="Wrap" Margin="0,4,0,0"
+                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                       Visibility="{Binding HasFailure, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type locks:LocksPanelViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <TextBlock Text="Locks" FontSize="14" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Problem}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Locks}" Focusable="False" />
+            </ScrollViewer>
+        </DockPanel>
+    </DataTemplate>
+
+</ResourceDictionary>
