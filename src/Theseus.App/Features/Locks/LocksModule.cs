@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using Theseus.App.ViewModels;
 using Theseus.Core.Abstractions;
 using Theseus.Core.Cards;
 using Theseus.Core.Diagnostics;
@@ -34,6 +35,31 @@ internal sealed class LocksModule : IFeatureModule
     internal LocksModule(PackBinding pack) => _pack = pack;
 
     public string Name => "Locks";
+
+    /// <summary>
+    /// Deleting a card is as explicit as archiving it: what it held is given up. The card's own log
+    /// goes with the card, so what was released is said on the board and in the application log.
+    /// </summary>
+    internal static async Task ReleaseForDeletedCardAsync(ILocks locks, string cardKey, Action<string> notice, IRefreshRequests refresh)
+    {
+        try
+        {
+            IReadOnlyList<string> changes = await locks.CardRemovedAsync(cardKey, CancellationToken.None).ConfigureAwait(true);
+
+            if (changes.Count > 0)
+            {
+                notice($"Deleted {cardKey}: {string.Join("; ", changes)}.");
+                refresh.Request($"the deleted card {cardKey} gave up locks");
+            }
+        }
+        catch (Exception exception)
+        {
+            // Nobody awaits a card's removal, so whatever went wrong would otherwise be lost, and the
+            // card cannot be brought back to try again.
+            TheseusLog.Error(exception, "The locks of the deleted card {Card} could not be released", cardKey);
+            notice($"Deleted {cardKey}, but its locks could not be released: {exception.Message} Release them in the Locks panel.");
+        }
+    }
 
     public void Register(FeatureRegistry registry)
     {
@@ -93,6 +119,12 @@ internal sealed class LocksModule : IFeatureModule
         }
 
         registry.Add<ILaunchContributor>(new LockGuardContributor(settings.ShellToolMatcher));
+
+        ShellViewModel shell = registry.Service<ShellViewModel>();
+        IRefreshRequests refresh = registry.Service<IRefreshRequests>();
+
+        registry.Service<BoardViewModel>().CardRemoved += (_, cardKey) =>
+            _ = ReleaseForDeletedCardAsync(service, cardKey, shell.Warn, refresh);
 
         LocksPanelViewModel panel = new(service, registry.Service<IRefreshRequests>());
 

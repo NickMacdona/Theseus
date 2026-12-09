@@ -143,6 +143,41 @@ public class LocksStandInTests
         });
     }
 
+    [Test]
+    public async Task DeletingTheHoldingCard_PassesItsLockToTheWaitingCardWhoseSessionIsToldAndMayThenRunTheCommand()
+    {
+        await _locks.ClaimAsync("sample-stack", CardA, null, CancellationToken.None);
+        await LaunchAsync(CardB, SessionB, $$$"""
+            {"steps":[
+              {"type":"call-tool-server","name":"claim_lock","arguments":{"name":"sample-stack"}},
+              {"type":"turn","tools":[{"name":"Bash","input":{"command":"{{{Matching}}}"}}]},
+              {"type":"turn","tools":[{"name":"Bash","input":{"command":"{{{Matching}}}"}}]}
+            ]}
+            """);
+        await StopAsync(SessionB, 1);
+        Session.SendPrompt(SessionB, "Try the stack.");
+        await StopAsync(SessionB, 2);
+        int deniedWhileWaiting = Denials(SessionB).Count;
+
+        IReadOnlyList<string> changes = await _locks.CardRemovedAsync(CardA.Key, CancellationToken.None);
+        SessionMessage granted = _board.Mailbox.Pending(CardB.Key).Single();
+
+        Session.SendPrompt(SessionB, "Try again.");
+        await StopAsync(SessionB, 3);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ToolResult(SessionB, "claim_lock", 0), Does.EndWith("; this card is number 1 in the waiting list."));
+            Assert.That(deniedWhileWaiting, Is.EqualTo(1));
+            Assert.That(changes, Is.EqualTo(new[] { "released lock sample-stack, now held by card \"Card B\" (card-b)" }));
+            Assert.That(Session.Received(SessionB)
+                    .Where(line => (string?)line["kind"] == "hook-context")
+                    .Select(line => (string?)line["text"]),
+                Has.Some.EqualTo($"[board:{granted.Id}] Lock sample-stack is now held by this card (card \"Card A\", which held it, was deleted)."));
+            Assert.That(Denials(SessionB), Has.Count.EqualTo(1), "once the deleted card's lock is B's, B's matching command runs");
+        });
+    }
+
     private async Task LaunchAsync(LockCard card, string sessionId, string scenario)
     {
         string scenarioPath = Path.Combine(Session.Root, $"{card.Key}.scenario.json");

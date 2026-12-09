@@ -1,5 +1,6 @@
 using Theseus.Core.Abstractions;
 using Theseus.Core.Cards;
+using Theseus.Core.Diagnostics;
 using Theseus.Core.Mailbox;
 
 namespace Theseus.Core.Locks;
@@ -175,6 +176,60 @@ public sealed class LockService : ILocks
             default:
                 return LockOutcome.Refused(LockText.NothingToRelease(after.Name), after);
         }
+    }
+
+    public async Task<IReadOnlyList<string>> CardRemovedAsync(string cardKey, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(cardKey);
+
+        List<string> changes = [];
+        DateTimeOffset now = _clock.UtcNow;
+
+        foreach (string name in Names)
+        {
+            (LockState before, LockState after, ReleaseKind kind) = await _store.ChangeAsync(name, state =>
+            {
+                if (state.IsHeldBy(cardKey))
+                {
+                    return (Grant(state, now), ReleaseKind.Released);
+                }
+
+                return state.PositionOf(cardKey) > 0
+                    ? (state with { Waiting = Without(state.Waiting, cardKey) }, ReleaseKind.LeftWaitingList)
+                    : (state, ReleaseKind.Free);
+            }, cancellationToken).ConfigureAwait(false);
+
+            if (kind == ReleaseKind.LeftWaitingList)
+            {
+                changes.Add($"left the waiting list of lock {after.Name}");
+            }
+
+            if (kind != ReleaseKind.Released)
+            {
+                continue;
+            }
+
+            LockHolder previous = before.Holder!;
+
+            if (after.Holder is { } next)
+            {
+                await GrantedAsync(next, LockText.GrantedOnCardDeleted(after.Name, previous),
+                    $"Lock {after.Name} came to this card from the waiting list when {LockText.Card(previous.CardKey, previous.CardTitle)}, which held it, was deleted",
+                    previous.CardKey, now, cancellationToken).ConfigureAwait(false);
+                changes.Add($"released lock {after.Name}, now held by {LockText.Card(next.CardKey, next.CardTitle)}");
+            }
+            else
+            {
+                changes.Add($"released lock {after.Name}, now free");
+            }
+        }
+
+        if (changes.Count > 0)
+        {
+            TheseusLog.Information("The deleted card {Card} {Changes}", cardKey, string.Join("; ", changes));
+        }
+
+        return changes;
     }
 
     public async Task<LockOutcome> LeaveWaitingListAsync(string name, string cardKey, CancellationToken cancellationToken)

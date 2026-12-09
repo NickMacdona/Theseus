@@ -32,6 +32,54 @@ public class LockServiceTests
     }
 
     [Test]
+    public async Task CardRemoved_ReleasesWhatTheCardHeldToTheFirstWaiterAndTakesItOffEveryWaitingList()
+    {
+        await Service.ClaimAsync(LockBed.Stack, LockBed.CardA, "session-a", CancellationToken.None);
+        await Service.ClaimAsync(LockBed.Stack, LockBed.CardB, null, CancellationToken.None);
+        await Service.ClaimAsync(LockBed.Stack, LockBed.CardC, null, CancellationToken.None);
+        await Service.ClaimAsync(LockBed.Printer, LockBed.CardC, null, CancellationToken.None);
+        await Service.ClaimAsync(LockBed.Printer, LockBed.CardA, null, CancellationToken.None);
+        _bed.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        IReadOnlyList<string> changes = await Service.CardRemovedAsync("CARD-A", CancellationToken.None);
+        IReadOnlyList<LockState> states = await Service.ListAsync(CancellationToken.None);
+        SessionMessage told = _bed.Mailbox.Pending(LockBed.CardB.Key).Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(changes, Is.EqualTo(new[]
+            {
+                "released lock sample-stack, now held by card \"Card B\" (card-b)",
+                "left the waiting list of lock sample-printer",
+            }));
+            Assert.That(states[0].Holder, Is.EqualTo(new LockHolder("card-b", "Card B", null, _bed.Clock.UtcNow)));
+            Assert.That(states[0].Waiting.Select(waiter => waiter.CardKey), Is.EqualTo(new[] { "card-c" }));
+            Assert.That((states[1].Holder!.CardKey, states[1].Waiting), Is.EqualTo(("card-c", Array.Empty<LockWaiter>())));
+            Assert.That((told.Kind, told.Text), Is.EqualTo((LockMessages.GrantedKind,
+                "Lock sample-stack is now held by this card (card \"Card A\", which held it, was deleted).")));
+            Assert.That(Directory.Exists(Path.Combine(_bed.CardsRoot, LockBed.CardA.Key)) && File.Exists(Path.Combine(_bed.CardsRoot, LockBed.CardA.Key, "log.jsonl"))
+                    ? File.ReadAllText(Path.Combine(_bed.CardsRoot, LockBed.CardA.Key, "log.jsonl")) : string.Empty,
+                Does.Not.Contain("deleted"), "nothing is written to the log of the card that is going");
+        });
+    }
+
+    [Test]
+    public async Task CardRemoved_OfALockNobodyWaitsForLeavesItFreeAndOfACardWithNoLocksChangesNothing()
+    {
+        await Service.ClaimAsync(LockBed.Stack, LockBed.CardA, "session-a", CancellationToken.None);
+
+        IReadOnlyList<string> nothing = await Service.CardRemovedAsync(LockBed.CardB.Key, CancellationToken.None);
+        IReadOnlyList<string> changes = await Service.CardRemovedAsync(LockBed.CardA.Key, CancellationToken.None);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(nothing, Is.Empty);
+            Assert.That(changes, Is.EqualTo(new[] { "released lock sample-stack, now free" }));
+            Assert.That((await _bed.StateAsync()).Holder, Is.Null);
+        });
+    }
+
+    [Test]
     public async Task Claim_OfAFreeLockMakesTheCardItsHolder()
     {
         LockClaim claim = await Service.ClaimAsync(LockBed.Stack, LockBed.CardA, "session-a", CancellationToken.None);

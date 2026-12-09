@@ -30,6 +30,14 @@ public interface ILocks
     /// <summary>The owner releases a lock, whoever holds it; it goes to the first waiting card.</summary>
     Task<LockOutcome> ReleaseByOwnerAsync(string name, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The card was deleted from the board: releases every lock it holds, each going to its first
+    /// waiting card as on any release, and takes it off every waiting list. Nothing is written to
+    /// the deleted card's own log, whose folder goes with the card.
+    /// </summary>
+    /// <returns>One phrase per lock that changed, for the owner; empty when the card held and waited for nothing.</returns>
+    Task<IReadOnlyList<string>> CardRemovedAsync(string cardKey, CancellationToken cancellationToken);
+
     /// <summary>The owner gives a lock to a card, which leaves the waiting list if it was in it.</summary>
     Task<LockOutcome> HandOverAsync(string name, LockCard to, CancellationToken cancellationToken);
 }

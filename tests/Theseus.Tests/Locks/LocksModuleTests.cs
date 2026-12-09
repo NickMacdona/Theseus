@@ -11,6 +11,7 @@ using Theseus.Core.Mailbox;
 using Theseus.Core.Mcp;
 using Theseus.Core.Pack;
 using Theseus.Core.Refresh;
+using Theseus.Tests.Events;
 using Theseus.Tests.Features;
 using Theseus.Tests.Pack;
 using Theseus.Tests.Views;
@@ -93,6 +94,52 @@ public class LocksModuleTests
     }
 
     [Test]
+    public async Task DeletingACard_ReleasesTheLockItHeldToTheWaitingCardAndSaysSoOnTheBoard()
+    {
+        await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture().WithCard("card-one", "Card one").WithCard("card-two", "Card two"));
+        WpfHost.Run(() =>
+        {
+            fixture.Run(new LocksModule(LocksPack()));
+            fixture.Shell.Refresh();
+        });
+        foreach (MessageKindInfo kind in fixture.Registry.Contributions<MessageKindInfo>())
+        {
+            fixture.Registry.Service<MessageKinds>().Register(kind);
+        }
+
+        ILocks locks = fixture.Registry.Service<ILocks>();
+        await locks.ClaimAsync("sample-stack", new LockCard("card-one", "Card one"), null, CancellationToken.None);
+        await locks.ClaimAsync("sample-stack", new LockCard("card-two", "Card two"), null, CancellationToken.None);
+
+        WpfHost.Run(() => fixture.Board.Remove(fixture.Board.Card("card-one")!));
+        string notice = await ScriptedSource.EventuallyAsync("the board to say what the deleted card gave up",
+            () => WpfHost.Run(() => fixture.Shell.Notice) is { } said && said.StartsWith("Deleted card-one:", StringComparison.Ordinal) ? said : null);
+
+        LockState state = (await locks.ListAsync(CancellationToken.None)).Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(notice, Is.EqualTo("Deleted card-one: released lock sample-stack, now held by card \"Card two\" (card-two)."));
+            Assert.That((state.Holder!.CardKey, state.Waiting), Is.EqualTo(("card-two", Array.Empty<LockWaiter>())));
+            Assert.That(fixture.Mailbox.Pending("card-two").Single().Text,
+                Is.EqualTo("Lock sample-stack is now held by this card (card \"Card one\", which held it, was deleted)."));
+        });
+    }
+
+    [Test]
+    public async Task ReleaseForDeletedCard_SaysOnTheBoardWhenTheLocksCouldNotBeReleased()
+    {
+        List<string> notices = [];
+
+        await LocksModule.ReleaseForDeletedCardAsync(new FailingLocks(), "card-one", notices.Add, new NoRefresh());
+
+        Assert.That(notices, Is.EqualTo(new[]
+        {
+            "Deleted card-one, but its locks could not be released: The lock state could not be read. Release them in the Locks panel.",
+        }));
+    }
+
+    [Test]
     public void LocksResources_LoadsATemplateForEveryTypeItDraws()
     {
         WpfHost.Run(() =>
@@ -167,6 +214,37 @@ public class LocksModuleTests
     private static PackBinding LocksPack() => PackLoader.Load(TestPacks.Folder("locks")) is PackBinding.Loaded loaded
         ? loaded
         : throw new InvalidOperationException("The locks test pack did not load.");
+
+    private sealed class NoRefresh : IRefreshRequests
+    {
+        public void Request(string reason)
+        {
+        }
+    }
+
+    private sealed class FailingLocks : ILocks
+    {
+        public IReadOnlyList<string> Names => [];
+
+        public Task<IReadOnlyList<string>> CardRemovedAsync(string cardKey, CancellationToken cancellationToken) =>
+            throw new LockFileException("state.json", "The lock state could not be read.");
+
+        public Task<IReadOnlyList<LockState>> ListAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<string>> HeldByAsync(string cardKey, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<LockClaim> ClaimAsync(string name, LockCard card, string? sessionId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<LockOutcome> ReleaseAsync(string name, string cardKey, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<LockOutcome> LeaveWaitingListAsync(string name, string cardKey, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<LockOutcome> ReleaseByOwnerAsync(string name, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<LockOutcome> HandOverAsync(string name, LockCard to, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
 
     private static LaunchDraft Draft() =>
         new(new LaunchSpec("session-1", LaunchMode.FirstRun, "claude.exe", @"C:\work", "card", "Begin.", []), "card-one", "launch1")

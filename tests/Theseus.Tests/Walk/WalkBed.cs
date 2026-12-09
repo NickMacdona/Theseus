@@ -117,6 +117,9 @@ internal sealed class FakeLocks(IReadOnlyList<string> names) : ILocks
     public Task<IReadOnlyList<LockState>> ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<LockState>>([.. Names.Select(name => _states[name])]);
 
+    public Task<IReadOnlyList<string>> CardRemovedAsync(string cardKey, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     public Task<IReadOnlyList<string>> HeldByAsync(string cardKey, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<string>>([.. Names.Where(name => _states[name].IsHeldBy(cardKey))]);
 

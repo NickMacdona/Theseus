@@ -59,6 +59,9 @@ public static class LockText
     public static string GrantedOnRelease(string name, LockHolder releasedBy) =>
         $"Lock {name} is now held by this card (released by card \"{Title(releasedBy.CardTitle)}\").";
 
+    public static string GrantedOnCardDeleted(string name, LockHolder heldBy) =>
+        $"Lock {name} is now held by this card (card \"{Title(heldBy.CardTitle)}\", which held it, was deleted).";
+
     public static string GrantedOnOwnerRelease(string name, LockHolder releasedFrom) =>
         $"Lock {name} is now held by this card (released by the owner from card \"{Title(releasedFrom.CardTitle)}\").";
 
