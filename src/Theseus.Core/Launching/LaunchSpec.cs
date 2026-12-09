@@ -55,6 +55,12 @@ public sealed record LaunchSpec(
     /// <summary>When set, the launcher starts this instead of Claude Code.</summary>
     public LaunchWrapper? Wrapper { get; init; }
 
+    /// <summary>
+    /// Flags passed to Claude Code as they are, such as <c>-p</c> or <c>--model</c>. They go straight
+    /// after the session identity, ahead of every variadic flag, so none of them is swallowed.
+    /// </summary>
+    public IReadOnlyList<string> ExtraArguments { get; init; } = [];
+
     private static readonly IReadOnlyDictionary<string, string> NoVariables =
         new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
 }
