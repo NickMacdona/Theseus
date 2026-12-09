@@ -22,7 +22,7 @@ public class FeatureHostTests
     {
         Assert.That(FeatureModules.All.Select(module => module.Name), Is.EqualTo(new[]
         {
-            "Board", "Delivery", "Stream", "Events", "Links", "Notes", "Inbox", "Lineage", "Review", "Locks", "Walk", "Time",
+            "Board", "Delivery", "Pack", "Stream", "Events", "Links", "Notes", "Inbox", "Lineage", "Review", "Locks", "Walk", "Time",
             "Liveness",
         }));
     }
