@@ -93,8 +93,11 @@ public class LinkBadgesTests
     {
         await _fixture.LinkAsync(W, CardBlocker(B));
 
-        Assert.That(await BadgesAsync(W), Is.EqualTo(await BadgesAsync(W)));
-        Assert.That(await BadgesAsync(B), Is.EqualTo(await BadgesAsync(B)));
+        CardLinkBadges firstW = await BadgesAsync(W);
+        CardLinkBadges firstB = await BadgesAsync(B);
+
+        Assert.That(await BadgesAsync(W), Is.EqualTo(firstW).And.Not.SameAs(firstW));
+        Assert.That(await BadgesAsync(B), Is.EqualTo(firstB).And.Not.SameAs(firstB));
     }
 
     private async Task<CardLinkBadges> BadgesAsync(string card) =>
