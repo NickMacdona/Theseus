@@ -243,9 +243,14 @@ public class AgentTimeTrackerTests
         Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA);
         _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(10, 10));
         await _bed.FiguresAsync(card);
+        string path = _bed.TranscriptPath(TimeBed.SessionA);
+        DateTime measured = File.GetLastWriteTimeUtc(path);
 
-        File.WriteAllText(_bed.TranscriptPath(TimeBed.SessionA),
+        File.WriteAllText(path,
             string.Concat(new[] { TimeLines.Prompt(40), TimeLines.Assistant(41), TimeLines.TurnDuration(44, 4) }.Select(line => line + "\n")));
+        // The new transcript is often the old one's length, and a rewrite inside one tick of the file
+        // system's clock keeps its time, and the follower takes an unchanged length and time as an unchanged file.
+        File.SetLastWriteTimeUtc(path, measured.AddSeconds(1));
         CardTimeFigures figures = await _bed.FiguresAsync(card);
 
         Assert.That(figures.AgentTotalSeconds, Is.EqualTo(4 * 60));
