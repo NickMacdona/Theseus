@@ -63,6 +63,8 @@ public class FeatureHostTests
             Assert.That(fixture.Registry.Service<MessageKinds>().Find(MessageKinds.Stop), Is.Not.Null);
             Assert.That(fixture.Registry.Service<SessionIndex>(), Is.Not.Null);
             Assert.That(fixture.Registry.Service<SessionsSeen>(), Is.Not.Null);
+            Assert.That(fixture.Registry.Service<IFeatureSettings>().PathFor("sample"),
+                Is.EqualTo(Path.Combine(fixture.Paths.FeaturesDirectory, "sample.json")));
         });
     }
 

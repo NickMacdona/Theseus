@@ -49,6 +49,7 @@ internal sealed record SharedServices(
         registry.AddService(Shell.Drawer);
         registry.AddService<ICardDataStore>(new CardDataStore(Paths.CardsRoot));
         registry.AddService<ICardLog>(new CardLog(Paths.CardsRoot));
+        registry.AddService<IFeatureSettings>(new FeatureSettings(Paths.FeaturesDirectory));
         registry.AddService(RefreshRequests);
         registry.AddService(new WorkLog(Paths.WorkFile));
         registry.AddService(new AttentionLog(Paths.AttentionFile));

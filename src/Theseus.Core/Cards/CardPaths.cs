@@ -36,7 +36,7 @@ public sealed class CardPaths
     public static string SectionFileName(string section) => Checked(section, "section name") + SectionExtension;
 
     /// <exception cref="ArgumentException">The name could address anything but one file or folder of its own.</exception>
-    private static string Checked(string name, string what)
+    internal static string Checked(string name, string what)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
