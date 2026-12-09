@@ -100,7 +100,12 @@ public static class LinkTools
             json["blockerAbandoned"] = true;
         }
 
-        if (!link.Blocker.IsCard && view.BlockingCards.Count == 0 && link.IsOpen)
+        if (link.WatchAdded && link.IsOpen)
+        {
+            json["watching"] = "This card watches the pull request because of this link, and stops when the link closes.";
+        }
+
+        if (!view.Watched && link.IsOpen)
         {
             json["unwatched"] = "No card watches this pull request, so no event source reports it.";
         }
@@ -124,6 +129,7 @@ public static class LinkTools
 
         public JsonObject Descriptor => McpToolContent.Descriptor(BlockOn,
             "Marks this session's card as blocked by another card (every pull request that card watches) or by one pull request. "
+            + "Blocking on a pull request also has this card watch it for as long as the link is open. "
             + "The link clears by itself when the blocking pull request merges, or when every pull request the blocking card watches has merged, "
             + "and the card's sessions are then sent a message saying so. A blocking pull request that is abandoned leaves the link open. "
             + "Returns the link's id and state (open, or cleared when the blocker has already merged) and the card's open blockers.",

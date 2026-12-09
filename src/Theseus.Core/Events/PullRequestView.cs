@@ -6,14 +6,12 @@ namespace Theseus.Core.Events;
 /// <summary>A watched pull request as a chip on its card. A record, so an unchanged one is not redrawn.</summary>
 /// <param name="Status">active, merged or abandoned.</param>
 /// <param name="Checks">pending, passed, failed or STALE; empty when the pull request has no build checks or is closed.</param>
-/// <param name="Threads">The open thread count in words; empty when there are none.</param>
 /// <param name="TargetMoved">The target branch moved after the build checks last reported.</param>
 public sealed record PullRequestBadge(
     int Id,
     string Url,
     string Status,
     string Checks,
-    string Threads,
     bool TargetMoved,
     string ToolTip);
 
@@ -45,7 +43,6 @@ public static class PullRequestView
             state.PullRequest.Url,
             Word(state.Status),
             active ? Word(record.Verdict) : string.Empty,
-            active && state.OpenThreads > 0 ? $"{state.OpenThreads} open" : string.Empty,
             active && record.TargetMovedSinceChecks,
             Heading(record));
     }

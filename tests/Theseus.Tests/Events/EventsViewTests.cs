@@ -44,7 +44,7 @@ public class EventsViewTests
     }
 
     [Test]
-    public void Badge_DrawsTheIdStatusChecksThreadsAndTargetMarkWithStaleUnlikePassed()
+    public void Badge_DrawsTheIdStatusChecksAndTargetMarkWithStaleUnlikePassedAndLeavesThreadsToTheReviewBadge()
     {
         PullRequestLedger ledger = new();
         ledger.Apply(Pr.State(open: 2, checks: Pr.Build("b1", PullRequestCheckState.Passed)));
@@ -63,8 +63,8 @@ public class EventsViewTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(WpfHost.VisibleText(passedChip), Is.EqualTo(new[] { "PR 123", "active", "passed", "2 open", "target moved" }));
-                Assert.That(WpfHost.VisibleText(staleChip), Is.EqualTo(new[] { "PR 123", "active", "STALE", "2 open" }));
+                Assert.That(WpfHost.VisibleText(passedChip), Is.EqualTo(new[] { "PR 123", "active", "passed", "target moved" }));
+                Assert.That(WpfHost.VisibleText(staleChip), Is.EqualTo(new[] { "PR 123", "active", "STALE" }));
                 Assert.That(staleWord.FontWeight, Is.Not.EqualTo(passedWord.FontWeight));
                 Assert.That(staleWord.Foreground.ToString(), Is.Not.EqualTo(passedWord.Foreground.ToString()));
                 Assert.That(WpfHost.Descendants<Border>(staleChip).First().BorderThickness,
@@ -240,10 +240,11 @@ public class EventsViewTests
             using PullRequestFeed feed = new(new PullRequestLedgerFile(Path.Combine(folder, "ledger.json")), new Pr.Clock());
             await using EventSourceHost host = new([], new PackProcessRunner(), EventSourceOptions.Default, () => book.WatchLine, feed.AcceptAsync, new Pr.Clock());
             PullRequestsSectionViewModel section = WpfHost.Run(() => new PullRequestsSectionViewModel(fixture.Shell.Drawer));
-            PullRequestEventsParticipant participant = new(
+            using CardWatchList watches = new(store, book,
                 new WatchListBuilder(card => [.. PullRequestExtractor.Extract(card.Prompt).Select(number =>
-                    new PullRequestLink(number, $"https://example.test/pr/{number}"))], data, store),
-                book, feed, host, section, new EventSourcesPanelViewModel(), TimeZoneInfo.Utc);
+                    new PullRequestLink(number, $"https://example.test/pr/{number}"))], data, store));
+            PullRequestEventsParticipant participant = new(
+                watches, feed, host, section, new EventSourcesPanelViewModel(), TimeZoneInfo.Utc);
 
             for (int id = 1; id <= 6; id++)
             {
@@ -300,7 +301,8 @@ public class EventsViewTests
             await using EventSourceHost host = new([source.Source("quick-exit")], new PackProcessRunner(), source.Options,
                 () => book.WatchLine, feed.AcceptAsync, new Pr.Clock());
             EventSourcesPanelViewModel panel = new();
-            PullRequestEventsParticipant participant = new(new WatchListBuilder(_ => [], data, store), book, feed, host,
+            using CardWatchList watches = new(store, book, new WatchListBuilder(_ => [], data, store));
+            PullRequestEventsParticipant participant = new(watches, feed, host,
                 WpfHost.Run(() => new PullRequestsSectionViewModel(fixture.Shell.Drawer)), panel, TimeZoneInfo.Utc);
             BoardSnapshot snapshot = new([], [], Pr.T0);
             RecordingSurface surface = new();

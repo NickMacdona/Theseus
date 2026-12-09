@@ -9,13 +9,13 @@ using Theseus.Core.Transcripts;
 namespace Theseus.App.Features.Review;
 
 /// <summary>
-/// The review feature's share of a refresh, all off the UI thread: works out which card watches
-/// which pull request, reads the cards' transcripts up to now when something waits to be judged
-/// (so a session's own reply is recognised however recently it was sent), delivers what qualifies,
+/// The review feature's share of a refresh, all off the UI thread: takes which card watches which
+/// pull request from the board's watch list, reads the cards' transcripts up to now when something
+/// waits to be judged (so a session's own reply is recognised however recently it was sent), delivers what qualifies,
 /// and returns the badges and the drawer section to set on the UI thread.
 /// </summary>
 internal sealed class ReviewParticipant(
-    ReviewWatchers watchers,
+    ICardWatchList watchList,
     IPullRequestFeed feed,
     ReviewService service,
     ITranscriptFollower transcripts,
@@ -42,7 +42,9 @@ internal sealed class ReviewParticipant(
         ArgumentNullException.ThrowIfNull(snapshot);
 
         List<string> cards = [.. snapshot.Cards.Where(card => !card.IsArchived).Select(card => card.Key)];
-        IReadOnlyList<CardWatch> watches = await watchers.BuildAsync(snapshot.Cards, cancellationToken).ConfigureAwait(false);
+        await watchList.RefreshAsync(snapshot.Cards, cancellationToken).ConfigureAwait(false);
+
+        IReadOnlyList<CardWatch> watches = watchList.Cards;
         IReadOnlyList<PullRequestRecord> records = await feed.RecordsAsync(cancellationToken).ConfigureAwait(false);
         string? notice = null;
 

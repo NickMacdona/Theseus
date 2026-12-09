@@ -31,7 +31,9 @@ internal sealed class LinkFixture : IDisposable
         }
 
         Mailbox = new FileSessionMailbox(Path.Combine(_folder, "mailbox"), Kinds);
-        Watches = new WatchBook(new CardWatchStore(Data));
+        WatchStore = new CardWatchStore(Data);
+        Watches = new WatchBook(WatchStore);
+        WatchList = new CardWatchList(WatchStore, Watches, new WatchListBuilder(_ => [], Data, WatchStore));
         Book = NewBook();
     }
 
@@ -47,14 +49,18 @@ internal sealed class LinkFixture : IDisposable
 
     public FakeFeed Feed { get; } = new();
 
+    public CardWatchStore WatchStore { get; }
+
     public WatchBook Watches { get; }
+
+    public CardWatchList WatchList { get; }
 
     public LinkBook Book { get; private set; }
 
     /// <summary>A second book over the same files, as after a restart. It replaces the first as the feed's subscriber.</summary>
     public LinkBook NewBook()
     {
-        LinkBook book = new(Data, Log, Mailbox, Kinds, Clock, new WatchBookList(Watches), Feed);
+        LinkBook book = new(Data, Log, Mailbox, Kinds, Clock, WatchList, Feed);
 
         Feed.ReplaceSubscribers(book.OnFactAsync);
         Book = book;
@@ -104,7 +110,11 @@ internal sealed class LinkFixture : IDisposable
         return entries;
     }
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose()
+    {
+        WatchList.Dispose();
+        Directory.Delete(_folder, recursive: true);
+    }
 }
 
 /// <summary>A feed over a real ledger: each state the test plays derives the facts the real feed would hand on.</summary>

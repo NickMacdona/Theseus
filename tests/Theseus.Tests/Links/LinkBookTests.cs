@@ -47,6 +47,70 @@ public class LinkBookTests
     }
 
     [Test]
+    public async Task PullRequestLink_HasTheBlockedCardWatchThePullRequestAndStopsWhenItsMergeClearsTheLink()
+    {
+        BlockLink link = (await _fixture.LinkAsync(W, LinkBlocker.PullRequest(Pr.Url))).Link!;
+        IReadOnlyList<string>? whileOpen = _fixture.Watches.Find(W)?.PullRequests;
+
+        await _fixture.Feed.PlayAsync(Pr.State(), Merged());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(link.WatchAdded, Is.True);
+            Assert.That(whileOpen, Is.EqualTo(new[] { Pr.Url }));
+            Assert.That(_fixture.Watches.Find(W), Is.Null);
+            Assert.That(_fixture.WatchStore.Watched(W), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task PullRequestLink_LeavesAWatchTheCardAlreadyHadWhenTheLinkCloses()
+    {
+        await _fixture.WatchList.WatchAsync(W, Pr.Url, CancellationToken.None);
+        BlockLink link = (await _fixture.LinkAsync(W, LinkBlocker.PullRequest(Pr.Url))).Link!;
+
+        await Book.WithdrawAsync(link.Id, LinkActor.Owner, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(link.WatchAdded, Is.False);
+            Assert.That(_fixture.Watches.Find(W)!.PullRequests, Is.EqualTo(new[] { Pr.Url }));
+        });
+    }
+
+    [Test]
+    public async Task PullRequestLink_WatchGoesWhenTheLinkIsWithdrawnOrClearedByTheOwner()
+    {
+        BlockLink withdrawn = (await _fixture.LinkAsync(W, LinkBlocker.PullRequest(Pr.Url))).Link!;
+        BlockLink cleared = (await _fixture.LinkAsync(C, LinkBlocker.PullRequest(Url124), session: null)).Link!;
+
+        await Book.WithdrawAsync(withdrawn.Id, LinkActor.Owner, CancellationToken.None);
+        await Book.ClearAsync(cleared.Id, LinkActor.Owner, CancellationToken.None);
+
+        Assert.That(_fixture.Watches.Cards, Is.Empty);
+    }
+
+    [Test]
+    public async Task PullRequestLink_WatchIsStillRemovedByANewBookOverTheSameData()
+    {
+        BlockLink link = (await _fixture.LinkAsync(W, LinkBlocker.PullRequest(Pr.Url))).Link!;
+
+        await _fixture.NewBook().WithdrawAsync(link.Id, LinkActor.Owner, CancellationToken.None);
+
+        Assert.That(_fixture.WatchStore.Watched(W), Is.Empty);
+    }
+
+    [Test]
+    public async Task Link_ToAPullRequestAlreadyMergedAddsNoWatch()
+    {
+        await _fixture.Feed.PlayAsync(Merged());
+
+        BlockLink link = (await _fixture.LinkAsync(W, LinkBlocker.PullRequest(Pr.Url))).Link!;
+
+        Assert.That((link.State, link.WatchAdded, _fixture.Watches.Find(W)), Is.EqualTo((LinkState.Cleared, false, (CardWatch?)null)));
+    }
+
+    [Test]
     public async Task PullRequestLink_StaysOpenWhileItsPullRequestIsActiveAndOnOtherFacts()
     {
         await _fixture.Feed.PlayAsync(Pr.State(checks: Pr.Build("b1", PullRequestCheckState.Pending)));

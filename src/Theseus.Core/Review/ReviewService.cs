@@ -57,6 +57,7 @@ public sealed class ReviewService : IDisposable
     private readonly CardPaths _paths;
     private readonly ReviewDeliverFrom _deliverFrom;
     private readonly TimeSpan _closedRetention;
+    private readonly Func<string, CancellationToken, Task<PullRequestRecord?>> _find;
     private readonly SemaphoreSlim _turn = new(1, 1);
     private readonly HashSet<string> _dirty = new(StringComparer.Ordinal);
     private Dictionary<string, IReadOnlyList<string>> _watchers = new(StringComparer.Ordinal);
@@ -72,8 +73,10 @@ public sealed class ReviewService : IDisposable
         ISystemClock clock,
         string cardsRoot,
         ReviewDeliverFrom deliverFrom,
-        TimeSpan closedRetention)
+        TimeSpan closedRetention,
+        Func<string, CancellationToken, Task<PullRequestRecord?>> findPullRequest)
     {
+        ArgumentNullException.ThrowIfNull(findPullRequest);
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(cards);
         ArgumentNullException.ThrowIfNull(mailbox);
@@ -90,6 +93,7 @@ public sealed class ReviewService : IDisposable
         _paths = new CardPaths(cardsRoot);
         _deliverFrom = deliverFrom;
         _closedRetention = closedRetention;
+        _find = findPullRequest;
     }
 
     /// <summary>Raised on the calling thread after a thread line changed what is kept.</summary>
@@ -102,13 +106,21 @@ public sealed class ReviewService : IDisposable
 
         bool changed;
 
+        // Asked before the turn is taken: a thread line is handed on outside the feed's own turn.
+        PullRequestRecord? record = await _find(thread.PullRequest.Url, cancellationToken).ConfigureAwait(false);
+
         await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         try
         {
             await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
 
-            StoredReviewPullRequest? pullRequest = _store.Apply(thread, _clock.UtcNow);
+            if (record is not null)
+            {
+                await AdoptAsync(thread.PullRequest.Url, record.Key, cancellationToken).ConfigureAwait(false);
+            }
+
+            StoredReviewPullRequest? pullRequest = _store.Apply(thread, record?.Key, _clock.UtcNow);
 
             changed = pullRequest is not null;
 
@@ -163,11 +175,19 @@ public sealed class ReviewService : IDisposable
                 _cards.Watching(watch.Card, WatchedKeys(watch, records), now);
             }
 
+            foreach (StoredReviewPullRequest provisional in _store.PullRequests.Where(held => held.Identity is null).ToList())
+            {
+                if (RecordOf(provisional) is { } known)
+                {
+                    await AdoptAsync(provisional.Url, known.Key, cancellationToken).ConfigureAwait(false);
+                }
+            }
+
             Dictionary<string, IReadOnlyList<string>> watchers = new(StringComparer.Ordinal);
 
             foreach (StoredReviewPullRequest pullRequest in _store.PullRequests.ToList())
             {
-                PullRequestRecord? record = records.FirstOrDefault(known => known.IsAt(pullRequest.Url));
+                PullRequestRecord? record = RecordOf(pullRequest);
                 IReadOnlyList<string> cards = CardsWatching(pullRequest);
 
                 if (record is null or { State.Status: not PullRequestStatus.Active }
@@ -207,7 +227,7 @@ public sealed class ReviewService : IDisposable
 
         try
         {
-            return _dirty.Any(key => _store.Find(key) is { } pullRequest
+            return _dirty.Any(key => _store.FindByKey(key) is { } pullRequest
                                      && Undecided(pullRequest));
         }
         finally
@@ -231,7 +251,7 @@ public sealed class ReviewService : IDisposable
         {
             foreach (string key in _dirty.Order(StringComparer.Ordinal).ToList())
             {
-                if (_store.Find(key) is not { } pullRequest)
+                if (_store.FindByKey(key) is not { } pullRequest)
                 {
                     _dirty.Remove(key);
 
@@ -333,16 +353,52 @@ public sealed class ReviewService : IDisposable
         watch.PullRequests
             .Concat(records.Where(watch.Watches).SelectMany(record => record.Urls))
             .Select(ReviewThreadStore.KeyFor)
+            .Concat(records.Where(watch.Watches).Select(record => record.Key))
             .Distinct(StringComparer.Ordinal);
+
+    private async Task AdoptAsync(string url, string identity, CancellationToken cancellationToken)
+    {
+        if (await _store.AdoptAsync(url, identity, cancellationToken).ConfigureAwait(false) is not { } adopted)
+        {
+            return;
+        }
+
+        _dirty.Remove(adopted.OldKey);
+        _watchers.Remove(adopted.OldKey);
+        _dirty.Add(adopted.PullRequest.Key);
+
+        TheseusLog.Information("The review threads kept under the address {Url} are now kept as {Identity}", url, identity);
+    }
+
+    private PullRequestRecord? RecordOf(StoredReviewPullRequest pullRequest) =>
+        _records.FirstOrDefault(known => known.Key == pullRequest.Identity)
+        ?? _records.FirstOrDefault(known => known.IsAt(pullRequest.Url) || pullRequest.Urls.Any(known.IsAt));
+
+    /// <summary>When the card began watching the pull request, under whichever of its names that was first recorded.</summary>
+    private DateTimeOffset? WatchedSince(string card, StoredReviewPullRequest pullRequest)
+    {
+        List<DateTimeOffset> seen =
+        [
+            .. pullRequest.Urls
+                .Append(pullRequest.Url)
+                .Select(ReviewThreadStore.KeyFor)
+                .Append(pullRequest.Key)
+                .Distinct(StringComparer.Ordinal)
+                .Select(key => _cards.WatchedSince(card, key))
+                .OfType<DateTimeOffset>(),
+        ];
+
+        return seen.Count == 0 ? null : seen.Min();
+    }
 
     private IReadOnlyList<string> CardsWatching(StoredReviewPullRequest pullRequest)
     {
-        PullRequestRecord? record = _records.FirstOrDefault(known => known.IsAt(pullRequest.Url));
+        PullRequestRecord? record = RecordOf(pullRequest);
 
         return
         [
             .. _watches
-                .Where(watch => record is not null ? watch.Watches(record) : watch.PullRequests.Any(url => PullRequestUrl.Same(url, pullRequest.Url)))
+                .Where(watch => record is not null ? watch.Watches(record) : watch.PullRequests.Any(pullRequest.IsAt))
                 .Select(watch => watch.Card)
                 .Order(StringComparer.OrdinalIgnoreCase),
         ];
@@ -401,7 +457,7 @@ public sealed class ReviewService : IDisposable
 
                     DateTimeOffset now = _clock.UtcNow;
 
-                    if (_cards.WatchedSince(card, pullRequest.Key) is { } since && since <= resolvedAt)
+                    if (WatchedSince(card, pullRequest) is { } since && since <= resolvedAt)
                     {
                         SessionMessage message = await SendAsync(card, ResolvedKind, ReviewText.Resolved(pullRequest, thread), null,
                             pullRequest, cancellationToken).ConfigureAwait(false);
@@ -439,7 +495,7 @@ public sealed class ReviewService : IDisposable
         CancellationToken cancellationToken)
     {
         DateTimeOffset now = _clock.UtcNow;
-        DateTimeOffset since = _cards.WatchedSince(card, pullRequest.Key) ?? now;
+        DateTimeOffset since = WatchedSince(card, pullRequest) ?? now;
 
         if (comment.FirstSeenUtc < since || comment.AtUtc < since - ClockSkew)
         {

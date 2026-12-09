@@ -9,7 +9,8 @@ namespace Theseus.Core.Review;
 /// <summary>
 /// The review threads the event sources reported, one file per pull request under
 /// <c>&lt;data&gt;/review/pull-requests/</c>, with what was decided for each card about each
-/// comment. Not safe for concurrent use: <see cref="ReviewService"/> holds the only instance and
+/// comment. A pull request is one entry however many addresses it is reported under: it is keyed
+/// as the ledger keys it, and by its address only until the ledger has it. Not safe for concurrent use: <see cref="ReviewService"/> holds the only instance and
 /// serialises every call.
 /// </summary>
 public sealed class ReviewThreadStore
@@ -39,7 +40,49 @@ public sealed class ReviewThreadStore
         Path.Combine(_folder, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..24] + ".json");
 
     public StoredReviewPullRequest? Find(string url) =>
-        _pullRequests.TryGetValue(KeyFor(url), out StoredReviewPullRequest? found) ? found : null;
+        _pullRequests.Values.FirstOrDefault(pullRequest => pullRequest.IsAt(url));
+
+    public StoredReviewPullRequest? FindByKey(string key) =>
+        _pullRequests.TryGetValue(key, out StoredReviewPullRequest? found) ? found : null;
+
+    /// <summary>
+    /// Re-keys what is held under an address alone to the identity the ledger now gives that
+    /// address, folding it into what is already held under that identity.
+    /// </summary>
+    /// <returns>The key it was held under and the entry it is part of now; null when nothing was held by address.</returns>
+    public async Task<(string OldKey, StoredReviewPullRequest PullRequest)?> AdoptAsync(
+        string url, string identity, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(identity);
+
+        string oldKey = KeyFor(url);
+
+        if (!_pullRequests.TryGetValue(oldKey, out StoredReviewPullRequest? provisional) || provisional.Identity is not null)
+        {
+            return null;
+        }
+
+        string oldPath = FileFor(oldKey);
+
+        _pullRequests.Remove(oldKey);
+
+        if (_pullRequests.TryGetValue(identity, out StoredReviewPullRequest? held))
+        {
+            Fold(provisional, held);
+        }
+        else
+        {
+            held = provisional;
+            held.Identity = identity;
+            _pullRequests[identity] = held;
+        }
+
+        // The new file first: stopping between the two leaves both, and the next refresh folds them again.
+        await WriteAsync(held, cancellationToken).ConfigureAwait(false);
+        await Task.Run(() => File.Delete(oldPath), cancellationToken).ConfigureAwait(false);
+
+        return (oldKey, held);
+    }
 
     /// <exception cref="InvalidDataException">A file is not one this build can read.</exception>
     public async Task LoadAsync(CancellationToken cancellationToken)
@@ -63,17 +106,25 @@ public sealed class ReviewThreadStore
     }
 
     /// <summary>Takes one thread line. Returns the pull request when the line changed what is kept, else null.</summary>
-    public StoredReviewPullRequest? Apply(PullRequestThread thread, DateTimeOffset now)
+    /// <param name="identity">The ledger's key for the pull request, or null when the ledger does not hold the line's address.</param>
+    public StoredReviewPullRequest? Apply(PullRequestThread thread, string? identity, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(thread);
 
-        string key = KeyFor(thread.PullRequest.Url);
+        string url = PullRequestUrl.Normalise(thread.PullRequest.Url);
+        StoredReviewPullRequest? pullRequest = identity is null ? Find(url) : FindByKey(identity);
         bool changed = false;
 
-        if (!_pullRequests.TryGetValue(key, out StoredReviewPullRequest? pullRequest))
+        if (pullRequest is null)
         {
-            pullRequest = new StoredReviewPullRequest { Url = PullRequestUrl.Normalise(thread.PullRequest.Url), FirstSeenUtc = now };
-            _pullRequests[key] = pullRequest;
+            pullRequest = new StoredReviewPullRequest { Identity = identity, Url = url, FirstSeenUtc = now };
+            _pullRequests[pullRequest.Key] = pullRequest;
+            changed = true;
+        }
+
+        if (!pullRequest.Urls.Any(known => PullRequestUrl.Same(known, url)))
+        {
+            pullRequest.Urls.Add(url);
             changed = true;
         }
 
@@ -136,6 +187,43 @@ public sealed class ReviewThreadStore
         string path = FileFor(pullRequest.Key);
 
         return Task.Run(() => File.Delete(path), cancellationToken);
+    }
+
+    private static void Fold(StoredReviewPullRequest from, StoredReviewPullRequest into)
+    {
+        into.Urls = [.. into.Urls.Concat(from.Urls).Append(from.Url).Distinct(StringComparer.OrdinalIgnoreCase)];
+        into.FirstSeenUtc = into.FirstSeenUtc < from.FirstSeenUtc ? into.FirstSeenUtc : from.FirstSeenUtc;
+        into.LastChangedUtc = into.LastChangedUtc > from.LastChangedUtc ? into.LastChangedUtc : from.LastChangedUtc;
+
+        foreach (StoredReviewThread thread in from.Threads)
+        {
+            if (into.Threads.FirstOrDefault(known => known.ThreadId == thread.ThreadId) is not { } held)
+            {
+                into.Threads.Add(thread);
+
+                continue;
+            }
+
+            foreach ((string card, ReviewDecision decision) in thread.Resolution)
+            {
+                held.Resolution.TryAdd(card, decision);
+            }
+
+            foreach (StoredReviewComment comment in thread.Comments)
+            {
+                if (held.Comments.FirstOrDefault(known => known.Id == comment.Id) is not { } heldComment)
+                {
+                    held.Comments.Add(comment);
+
+                    continue;
+                }
+
+                foreach ((string card, ReviewDecision decision) in comment.Decisions)
+                {
+                    heldComment.Decisions.TryAdd(card, decision);
+                }
+            }
+        }
     }
 
     // The source sends the whole thread every time: comments are matched by id, keeping when each

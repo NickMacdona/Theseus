@@ -184,8 +184,11 @@ public class ReviewViewTests
         TranscriptFollower transcripts = new(Path.Combine(rig.Folder, "projects"), Path.Combine(rig.Folder, "offsets.json"),
             path => File.OpenRead(path));
         ReviewSectionViewModel section = WpfHost.Run(() => new ReviewSectionViewModel(fixture.Shell.Drawer, (_, _, _, _) => Task.FromResult(string.Empty)));
+        CardWatchStore watchStore = new(rig.Data);
+        using CardWatchList watches = new(watchStore, new WatchBook(watchStore), new WatchListBuilder(
+            card => [.. PullRequestExtractor.Extract(card.Prompt).Select(number => new PullRequestLink(number, Pr.Url))], rig.Data, watchStore));
         ReviewParticipant participant = new(
-            new ReviewWatchers(card => [.. PullRequestExtractor.Extract(card.Prompt).Select(number => new PullRequestLink(number, Pr.Url))], rig.Data),
+            watches,
             feed, rig.Service, transcripts, rig.Ledger, rig.Mailbox, section, TimeZoneInfo.Utc);
         BoardSnapshot snapshot = new([Card(ReviewRig.Card, "Address the review of PR 123."), Card(ReviewRig.OtherCard, "Nothing to watch.")], [], Pr.T0);
         RecordingSurface empty = new();

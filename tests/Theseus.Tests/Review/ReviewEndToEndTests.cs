@@ -62,7 +62,7 @@ public class ReviewEndToEndTests
 
         _service = new ReviewService(new ReviewThreadStore(ReviewThreadStore.FolderIn(_board.Paths.DataDirectory)), ledger,
             _board.Mailbox, _board.Kinds, new CardLog(_board.Paths.CardsRoot), clock, _board.Paths.CardsRoot,
-            ReviewDeliverFrom.Owner, TimeSpan.FromDays(14));
+            ReviewDeliverFrom.Owner, TimeSpan.FromDays(14), (url, token) => _feed.FindAsync(url, token));
         _transcripts = new TranscriptFollower(_board.Paths, Path.Combine(_board.Paths.DataDirectory, "review-test-offsets.json"));
         _transcripts.Subscribe(ledger);
         _transcripts.Follow(SessionId);
@@ -166,6 +166,45 @@ public class ReviewEndToEndTests
             Assert.That((string?)context["event"], Is.EqualTo(HookEvents.UserPromptSubmit));
             Assert.That((string?)context["text"], Is.EqualTo(
                 $"[board:{message.Id}] Review comment on pull request 123 \"Add the thing\", src/sample/File.cs line 42 (thread 456), by the owner: {Ask}"));
+            Assert.That(_board.Mailbox.Pending(StandInBoard.Card), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task OwnerComment_OnAPullRequestReportedUnderBothItsAddressesIsKeptOnceAndDeliveredOnce()
+    {
+        Session.WriteScenario(Scenario("""{"type":"turn","tools":[]}""", """{"type":"turn","tools":[]}"""));
+        await _board.LaunchAsync(SessionId, "Begin the work.");
+        await Session.WaitForHookAsync(SessionId, "the end of the opening turn", line => (string?)line["event"] == "Stop");
+        await Session.WaitForStatusAsync(SessionId, "idle");
+        await JudgeAsync();
+
+        PullRequestComment ask = new(2, "Sample Owner", true, DateTimeOffset.UtcNow, Ask);
+        PullRequestThread canonical = Thread(ask) with
+        {
+            PullRequest = new PullRequestRef(123, Pr.CanonicalUrl, Pr.Title, "refs/heads/feature/sample", "refs/heads/main"),
+        };
+        await PlayAsync(
+            Pr.Line(Pr.State()), Line(Thread(ask)),
+            Pr.Line(Pr.State(url: Pr.CanonicalUrl, minute: 1)), Line(canonical));
+        await JudgeAsync();
+
+        IReadOnlyList<SessionMessage> pending = _board.Mailbox.Pending(StandInBoard.Card);
+        ReviewCardView view = (await _service.ViewsAsync([StandInBoard.Card], _ => new HashSet<string>(), CancellationToken.None)).Single();
+
+        Session.SendPrompt(SessionId, "Carry on.");
+        await Session.WaitForReceivedAsync(SessionId, "the comment as hook context", line => (string?)line["kind"] == "hook-context");
+        await Session.WaitForAsync("the second turn to end", () =>
+            Session.HookRuns(SessionId).Count(line => (string?)line["event"] == "Stop") >= 2 ? "ended" : null);
+        await JudgeAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pending, Has.Count.EqualTo(1));
+            Assert.That(view.PullRequests, Has.Count.EqualTo(1));
+            Assert.That(view.PullRequests[0].Threads.Single().Comments, Has.Count.EqualTo(1));
+            Assert.That(Directory.GetFiles(ReviewThreadStore.FolderIn(_board.Paths.DataDirectory), "*.json"), Has.Length.EqualTo(1));
+            Assert.That(Session.Received(SessionId).Count(line => (string?)line["kind"] == "hook-context"), Is.EqualTo(1));
             Assert.That(_board.Mailbox.Pending(StandInBoard.Card), Is.Empty);
         });
     }

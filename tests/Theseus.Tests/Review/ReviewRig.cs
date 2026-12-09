@@ -31,7 +31,9 @@ internal sealed class ReviewRig : IDisposable
 
     private readonly bool _ownsFolder;
 
-    public ReviewRig(ReviewDeliverFrom deliverFrom = ReviewDeliverFrom.Owner, string? folder = null, Pr.Clock? clock = null)
+    /// <param name="ledger">The pull requests the ledger holds, which give a thread's address its identity. None by default.</param>
+    public ReviewRig(
+        ReviewDeliverFrom deliverFrom = ReviewDeliverFrom.Owner, string? folder = null, Pr.Clock? clock = null, PullRequestLedger? ledger = null)
     {
         _ownsFolder = folder is null;
         Folder = folder ?? Pr.TempFolder("review");
@@ -54,7 +56,8 @@ internal sealed class ReviewRig : IDisposable
             OtherSessionId => OtherCard,
             _ => null,
         }, () => Clock.UtcNow, TimeSpan.FromHours(24), 4000);
-        Service = new ReviewService(Store, Ledger, Mailbox, Kinds, Log, Clock, CardsRoot, deliverFrom, TimeSpan.FromDays(14));
+        Service = new ReviewService(Store, Ledger, Mailbox, Kinds, Log, Clock, CardsRoot, deliverFrom, TimeSpan.FromDays(14),
+            (url, _) => Task.FromResult(ledger?.FindByUrl(url)));
     }
 
     public string Folder { get; }

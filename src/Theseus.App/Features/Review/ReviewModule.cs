@@ -60,7 +60,7 @@ internal sealed class ReviewModule : IFeatureModule
         ReviewCardLedger ledger = new(data, session => sessions.Find(session)?.CardKey, () => clock.UtcNow,
             settings.EchoWindow, settings.EchoMaxFingerprints);
         ReviewService service = new(store, ledger, mailbox, registry.Service<MessageKinds>(), registry.Service<ICardLog>(),
-            clock, paths.CardsRoot, deliverFrom, settings.ClosedRetention);
+            clock, paths.CardsRoot, deliverFrom, settings.ClosedRetention, feed.FindAsync);
 
         transcripts.Subscribe(ledger);
         feed.SubscribeThreads(service.AcceptAsync);
@@ -79,7 +79,7 @@ internal sealed class ReviewModule : IFeatureModule
         registry.Add<ResourceDictionary>(new ReviewResources());
         registry.Add(new DrawerSectionRegistration("Review", DrawerSectionOrder, section));
         registry.Add<IRefreshParticipant>(new ReviewParticipant(
-            new ReviewWatchers(new PullRequestResolver(new GitRemoteReader()).Resolve, data),
+            registry.Service<ICardWatchList>(),
             feed, service, transcripts, ledger, mailbox, section, TimeZoneInfo.Local));
 
         TheseusLog.Information("Review threads are on: comments from {DeliverFrom} are delivered; threads kept in {Folder}",

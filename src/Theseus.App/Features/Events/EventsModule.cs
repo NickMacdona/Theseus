@@ -15,9 +15,10 @@ namespace Theseus.App.Features.Events;
 
 /// <summary>
 /// Watches pull requests through the pack's event sources and tells the sessions that care what
-/// happened to them. <see cref="IPullRequestFeed"/> is always registered, so a module listed later
-/// can subscribe whether or not a pack is loaded; everything else is registered only when the
-/// loaded pack lists an event source.
+/// happened to them. <see cref="IPullRequestFeed"/>, <see cref="ICardWatchList"/> and
+/// <see cref="CardWatchStore"/> are always registered, so a module listed later can use them whether
+/// or not a pack is loaded; everything else is registered only when the loaded pack lists an event
+/// source.
 /// </summary>
 internal sealed class EventsModule : IFeatureModule
 {
@@ -37,7 +38,15 @@ internal sealed class EventsModule : IFeatureModule
 
         PullRequestFeed feed = new(new PullRequestLedgerFile(PullRequestLedgerFile.PathIn(paths)), clock);
 
+        ICardDataStore data = registry.Service<ICardDataStore>();
+        CardWatchStore store = new(data);
+        WatchBook book = new(store);
+        CardWatchList watches = new(store, book,
+            new WatchListBuilder(new PullRequestResolver(new GitRemoteReader()).Resolve, data, store));
+
         registry.AddService<IPullRequestFeed>(feed);
+        registry.AddService(store);
+        registry.AddService<ICardWatchList>(watches);
 
         if (pack is not PackBinding.Loaded { Manifest.EventSources.Count: > 0 } loaded)
         {
@@ -52,9 +61,6 @@ internal sealed class EventsModule : IFeatureModule
         }
 
         IRefreshRequests refresh = registry.Service<IRefreshRequests>();
-        ICardDataStore data = registry.Service<ICardDataStore>();
-        CardWatchStore store = new(data);
-        WatchBook book = new(store);
         PullRequestFactRouter router = new(book, store, registry.Service<ISessionMailbox>(),
             registry.Service<MessageKinds>(), registry.Service<ICardLog>(), clock);
 
@@ -79,13 +85,12 @@ internal sealed class EventsModule : IFeatureModule
 
         PullRequestsSectionViewModel section = new(registry.Service<DetailDrawerViewModel>());
         EventSourcesPanelViewModel panel = new();
-        PullRequestResolver resolver = new(new GitRemoteReader());
 
         registry.Add<ResourceDictionary>(new EventsResources());
         registry.Add(new DrawerSectionRegistration("Pull requests", DrawerSectionOrder, section));
         registry.Add(new PanelRegistration("Events", PanelOrder, panel));
         registry.Add<IRefreshParticipant>(new PullRequestEventsParticipant(
-            new WatchListBuilder(resolver.Resolve, data, store), book, feed, host, section, panel, TimeZoneInfo.Local));
+            watches, feed, host, section, panel, TimeZoneInfo.Local));
 
         TheseusLog.Information("Pull request events are on: {Count} event source(s) from pack {Pack}: {Sources}",
             loaded.Manifest.EventSources.Count, loaded.Manifest.Name,

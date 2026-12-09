@@ -61,7 +61,17 @@ public sealed class StoredReviewThread
 
 public sealed class StoredReviewPullRequest
 {
+    /// <summary>
+    /// The pull request as the ledger keys it (repo plus id), once a state line has reported the
+    /// address. Null until then, when the address alone identifies it.
+    /// </summary>
+    public string? Identity { get; set; }
+
+    /// <summary>The address it was first reported under.</summary>
     public string Url { get; set; } = string.Empty;
+
+    /// <summary>Every address its threads have been reported under.</summary>
+    public List<string> Urls { get; set; } = [];
 
     public int Id { get; set; }
 
@@ -75,5 +85,7 @@ public sealed class StoredReviewPullRequest
     public List<StoredReviewThread> Threads { get; set; } = [];
 
     [JsonIgnore]
-    public string Key => ReviewThreadStore.KeyFor(Url);
+    public string Key => Identity ?? ReviewThreadStore.KeyFor(Url);
+
+    public bool IsAt(string url) => PullRequestUrl.Same(Url, url) || Urls.Any(known => PullRequestUrl.Same(known, url));
 }

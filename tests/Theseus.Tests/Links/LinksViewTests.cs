@@ -210,7 +210,7 @@ public class LinksViewTests
 
         LinksSectionViewModel section = Section(automatic: true);
         section.Follow(W);
-        LinksParticipant participant = new(_fixture.Book, new BoardWatchList(_fixture.Data, _ => []), _fixture.Mailbox, section, TimeZoneInfo.Utc);
+        LinksParticipant participant = new(_fixture.Book, _fixture.WatchList, _fixture.Mailbox, section, TimeZoneInfo.Utc);
         BoardSnapshot snapshot = new(
             [NoteFixtures.Workstream(W, "Waiting work"), NoteFixtures.Workstream(B, "Blocking work"), NoteFixtures.Workstream(C, "Third work")],
             [], Pr.T0);

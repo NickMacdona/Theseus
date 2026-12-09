@@ -13,8 +13,7 @@ namespace Theseus.App.Features.Events;
 /// happens on the source's own loop, never here.
 /// </summary>
 internal sealed class PullRequestEventsParticipant(
-    WatchListBuilder builder,
-    WatchBook book,
+    ICardWatchList watches,
     IPullRequestFeed feed,
     EventSourceHost host,
     PullRequestsSectionViewModel section,
@@ -41,14 +40,14 @@ internal sealed class PullRequestEventsParticipant(
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        book.Replace(await builder.BuildAsync(snapshot.Cards, cancellationToken).ConfigureAwait(false));
+        await watches.RefreshAsync(snapshot.Cards, cancellationToken).ConfigureAwait(false);
         host.Start();
 
         IReadOnlyList<PullRequestRecord> records = await feed.RecordsAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<string, IReadOnlyList<object>> badges = new(StringComparer.OrdinalIgnoreCase);
         Dictionary<string, IReadOnlyList<PullRequestDetail>> details = new(StringComparer.OrdinalIgnoreCase);
 
-        foreach (CardWatch card in book.Cards)
+        foreach (CardWatch card in watches.Cards)
         {
             List<PullRequestRecord> watched =
             [

@@ -7,6 +7,7 @@ using Theseus.Core.Pack;
 using Theseus.Core.Transcripts;
 using Theseus.Tests.Views;
 using Theseus.Core.Cards;
+using Theseus.Core.Events;
 using Theseus.Core.Features;
 using Theseus.Core.Mcp;
 using Theseus.Core.Refresh;
@@ -51,6 +52,8 @@ public class FeatureHostTests
             Assert.That(fixture.Registry.Service<MessageKinds>().Find(MessageKinds.Stop), Is.Not.Null);
             Assert.That(fixture.Registry.Service<SessionIndex>(), Is.Not.Null);
             Assert.That(fixture.Registry.Service<SessionsSeen>(), Is.Not.Null);
+            Assert.That(fixture.Registry.Service<ICardWatchList>().Cards, Is.Empty, "the watch list is offered with no pack loaded");
+            Assert.That(fixture.Registry.Service<CardWatchStore>(), Is.Not.Null);
             Assert.That(fixture.Registry.Service<IFeatureSettings>().PathFor("sample"),
                 Is.EqualTo(Path.Combine(fixture.Paths.FeaturesDirectory, "sample.json")));
         });

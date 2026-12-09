@@ -321,7 +321,7 @@ public class ReviewServiceTests
         PullRequestRecord active = ledger.Apply(Pr.State(id: 124, url: Pr.Url.Replace("123", "124", StringComparison.Ordinal))).Record;
         await _rig.SendAsync(ReviewRig.Thread(comments: ReviewRig.Owner(1, Ask, 0)));
         await _rig.SendAsync(ReviewRig.Thread(pullRequest: ReviewRig.PullRequest(124, active.State.PullRequest.Url), comments: ReviewRig.Owner(1, Ask, 0)));
-        string mergedFile = _rig.Store.FileFor(ReviewThreadStore.KeyFor(Pr.Url));
+        string mergedFile = _rig.Store.FileFor(merged.Key);
 
         _rig.Clock.UtcNow = Pr.T0.AddDays(13);
         await _rig.Service.UpdateWatchersAsync([], [merged, active], [], CancellationToken.None);
@@ -334,6 +334,57 @@ public class ReviewServiceTests
             Assert.That(keptWithinRetention, Is.True);
             Assert.That(File.Exists(mergedFile), Is.False);
             Assert.That(_rig.Store.PullRequests.Select(pullRequest => pullRequest.Id), Is.EqualTo(new[] { 124 }));
+        });
+    }
+
+    [Test]
+    public async Task AcceptAsync_KeepsOnePullRequestReportedUnderTwoAddressesOnceAndDeliversEachCommentOnce()
+    {
+        PullRequestLedger ledger = new();
+        ledger.Apply(Pr.State());
+        PullRequestRecord record = ledger.Apply(Pr.State(url: Pr.CanonicalUrl, minute: 1)).Record;
+        using ReviewRig rig = new(ledger: ledger);
+        CardWatch[] watches = [new(ReviewRig.Card, null, [], [Pr.Url]), new(ReviewRig.OtherCard, null, [], [Pr.CanonicalUrl])];
+
+        await rig.Service.UpdateWatchersAsync(watches, [record], [ReviewRig.Card, ReviewRig.OtherCard], CancellationToken.None);
+        rig.Clock.UtcNow = Pr.T0.AddMinutes(5);
+        await rig.SendAsync(ReviewRig.Thread(comments: ReviewRig.Owner(1, Ask, 5)));
+        await rig.SendAsync(ReviewRig.Thread(pullRequest: ReviewRig.PullRequest(url: Pr.CanonicalUrl), comments: ReviewRig.Owner(1, Ask, 5)));
+        await rig.Service.UpdateWatchersAsync(watches, [record], [ReviewRig.Card, ReviewRig.OtherCard], CancellationToken.None);
+        await rig.DeliverAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rig.Store.PullRequests.Select(pullRequest => pullRequest.Key), Is.EqualTo(new[] { record.Key }));
+            Assert.That(rig.Store.PullRequests.Single().Urls, Is.EqualTo(new[] { Pr.Url, Pr.CanonicalUrl }));
+            Assert.That(Directory.GetFiles(rig.Store.Folder, "*.json"), Is.EqualTo(new[] { rig.Store.FileFor(record.Key) }));
+            Assert.That(rig.Pending(ReviewRig.Card), Has.Count.EqualTo(1));
+            Assert.That(rig.Pending(ReviewRig.OtherCard), Has.Count.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task UpdateWatchersAsync_FoldsThreadsKeptByAddressIntoThePullRequestOnceTheLedgerHasIt()
+    {
+        await _rig.WatchAsync();
+        _rig.Clock.UtcNow = Pr.T0.AddMinutes(5);
+        await _rig.SendAsync(ReviewRig.Thread(comments: ReviewRig.Owner(1, Ask, 5)));
+        await _rig.SendAsync(ReviewRig.Thread(pullRequest: ReviewRig.PullRequest(url: Pr.CanonicalUrl), comments: ReviewRig.Owner(1, Ask, 5)));
+        await _rig.DeliverAsync();
+        int keptByAddress = _rig.Store.PullRequests.Count;
+        PullRequestLedger ledger = new();
+        ledger.Apply(Pr.State());
+        PullRequestRecord record = ledger.Apply(Pr.State(url: Pr.CanonicalUrl, minute: 1)).Record;
+
+        await _rig.Service.UpdateWatchersAsync([new CardWatch(ReviewRig.Card, null, [], [Pr.Url])], [record], [ReviewRig.Card], CancellationToken.None);
+        await _rig.DeliverAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(keptByAddress, Is.EqualTo(2));
+            Assert.That(_rig.Store.PullRequests.Select(pullRequest => pullRequest.Key), Is.EqualTo(new[] { record.Key }));
+            Assert.That(Directory.GetFiles(_rig.Store.Folder, "*.json"), Is.EqualTo(new[] { _rig.Store.FileFor(record.Key) }));
+            Assert.That(_rig.Pending(), Has.Count.EqualTo(1), "the comment already delivered under one address is not delivered again");
         });
     }
 

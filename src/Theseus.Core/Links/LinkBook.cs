@@ -24,7 +24,9 @@ public sealed record LinkOutcome(BlockLink? Link, bool AlreadyLinked, string? Re
 /// <summary>
 /// Every blocked-by link, kept on each blocked card's <c>links</c> section and indexed in memory by
 /// blocker. Clears a link when the ledger shows its blocker merged, tells the blocked card once, and
-/// logs on the blocked card and the cards holding the blocker. Safe from any thread.
+/// logs on the blocked card and the cards holding the blocker. A link to a pull request has the
+/// blocked card watch it, so an event source reports its merge, for as long as the link is open.
+/// Safe from any thread.
 /// </summary>
 /// <remarks>
 /// <see cref="OnFactAsync"/> runs inside a feed handler, where the feed must not be called; every
@@ -151,6 +153,14 @@ public sealed class LinkBook
                 };
             }
 
+            if (link.IsOpen && !link.Blocker.IsCard)
+            {
+                link = link with
+                {
+                    WatchAdded = await _watches.WatchAsync(link.Card, link.Blocker.Target, cancellationToken).ConfigureAwait(false),
+                };
+            }
+
             await PutAsync(link, cancellationToken).ConfigureAwait(false);
             await LogAsync(link, LogLinked, LinkTexts.Linked(link, blocker), cancellationToken).ConfigureAwait(false);
 
@@ -192,6 +202,7 @@ public sealed class LinkBook
             };
 
             await PutAsync(withdrawn, cancellationToken).ConfigureAwait(false);
+            await ReleaseWatchAsync(withdrawn, cancellationToken).ConfigureAwait(false);
             await LogAsync(withdrawn, LogWithdrawn, LinkTexts.Withdrawn(withdrawn, Phrase(withdrawn), by), cancellationToken).ConfigureAwait(false);
 
             return new LinkOutcome(withdrawn, false, null);
@@ -281,7 +292,7 @@ public sealed class LinkBook
             await LoadAsync(cancellationToken).ConfigureAwait(false);
             Merge(records);
 
-            return new LinkSnapshot([.. _cards.Values.SelectMany(links => links).Select(link => new LinkView(link, Read(link.Blocker), Holders(link)))]);
+            return new LinkSnapshot([.. _cards.Values.SelectMany(links => links).Select(link => new LinkView(link, Read(link.Blocker), Holders(link), Watched(link)))]);
         }
         finally
         {
@@ -401,8 +412,17 @@ public sealed class LinkBook
         BlockLink cleared = link with { State = LinkState.Cleared, ClosedUtc = now, Closure = closure, ClearedMessageId = message.Id };
 
         await PutAsync(cleared, cancellationToken).ConfigureAwait(false);
+        await ReleaseWatchAsync(cleared, cancellationToken).ConfigureAwait(false);
 
         return cleared;
+    }
+
+    private async Task ReleaseWatchAsync(BlockLink closed, CancellationToken cancellationToken)
+    {
+        if (closed.WatchAdded)
+        {
+            await _watches.UnwatchAsync(closed.Card, closed.Blocker.Target, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private async Task<BlockLink> TellAbandonedAsync(BlockLink link, PullRequestRecord abandoned, CancellationToken cancellationToken)
@@ -469,6 +489,20 @@ public sealed class LinkBook
                                     : watch.PullRequests.Any(url => PullRequestUrl.Same(url, link.Blocker.Target))))
                 .Select(watch => watch.Card),
         ];
+    }
+
+    private bool Watched(BlockLink link)
+    {
+        if (link.Blocker.IsCard)
+        {
+            return true;
+        }
+
+        PullRequestRecord? record = RecordAt(link.Blocker.Target);
+
+        return _watches.Cards.Any(watch => record is not null
+            ? watch.Watches(record)
+            : watch.PullRequests.Any(url => PullRequestUrl.Same(url, link.Blocker.Target)));
     }
 
     private IEnumerable<BlockLink> Touched(PullRequestRecord record)

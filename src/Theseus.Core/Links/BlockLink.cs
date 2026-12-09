@@ -56,6 +56,7 @@ public sealed record LinkClosure(LinkCloser By, string? PullRequest, string? Ses
 /// <param name="MadeBySession">The session of the blocked card that made it, or null when the owner made it.</param>
 /// <param name="AbandonedTold">The ledger keys of abandoned blocking pull requests the blocked card has been told of.</param>
 /// <param name="ClearedMessageId">The mailbox message that told the blocked card the link cleared.</param>
+/// <param name="WatchAdded">Making the link is what had the blocked card watch the blocking pull request, so closing it takes the watch away again.</param>
 public sealed record BlockLink(
     string Id,
     string Card,
@@ -68,7 +69,8 @@ public sealed record BlockLink(
     DateTimeOffset? ClosedUtc,
     LinkClosure? Closure,
     IReadOnlyList<string> AbandonedTold,
-    string? ClearedMessageId)
+    string? ClearedMessageId,
+    bool WatchAdded = false)
 {
     [JsonIgnore]
     public bool IsOpen => State == LinkState.Open;

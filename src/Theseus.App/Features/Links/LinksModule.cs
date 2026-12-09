@@ -40,7 +40,7 @@ internal sealed class LinksModule : IFeatureModule
         IPullRequestFeed feed = registry.Service<IPullRequestFeed>();
         bool automatic = registry.Service<PackBinding>() is PackBinding.Loaded { Manifest.EventSources.Count: > 0 };
 
-        BoardWatchList watches = new(data, new PullRequestResolver(new GitRemoteReader()).Resolve);
+        ICardWatchList watches = registry.Service<ICardWatchList>();
         LinkBook book = new(data, registry.Service<ICardLog>(), mailbox, registry.Service<MessageKinds>(), clock, watches, feed);
         PlanWorkstreams workstreams = new(registry.Service<IPlanStore>(), new BoardStore(paths.BoardFile), registry.Service<ISettingsStore>());
         SessionRegistryReader sessions = new(paths.SessionsDirectory, new ProcessProbe());

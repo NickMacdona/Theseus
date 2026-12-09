@@ -92,12 +92,40 @@ public class LinkToolsTests
     }
 
     [Test]
-    public async Task BlockOn_APullRequestNoCardWatchesSaysNoSourceReportsIt()
+    public async Task BlockOn_APullRequestNoCardWatchesHasTheCardWatchItAndSaysSo()
     {
         JsonObject result = await CallAsync(CallerW, "block_on", new JsonObject { ["blocker"] = Pr.Url });
 
-        Assert.That((string?)result["link"]!["unwatched"], Is.EqualTo("No card watches this pull request, so no event source reports it."));
-        Assert.That(result["link"]!["pullRequests"]!.ToJsonString(), Is.EqualTo($$"""[{"url":"{{Pr.Url}}","status":"not seen yet"}]"""));
+        Assert.Multiple(() =>
+        {
+            Assert.That((string?)result["link"]!["watching"],
+                Is.EqualTo("This card watches the pull request because of this link, and stops when the link closes."));
+            Assert.That(result["link"]!["unwatched"], Is.Null);
+            Assert.That(_fixture.Watches.Find(W)!.PullRequests, Is.EqualTo(new[] { Pr.Url }));
+            Assert.That(result["link"]!["pullRequests"]!.ToJsonString(), Is.EqualTo($$"""[{"url":"{{Pr.Url}}","status":"not seen yet"}]"""));
+        });
+    }
+
+    [Test]
+    public async Task BlockOn_APullRequestTheCardAlreadyWatchesSaysNothingOfWatching()
+    {
+        await _fixture.WatchList.WatchAsync(W, Pr.Url, CancellationToken.None);
+
+        JsonObject result = await CallAsync(CallerW, "block_on", new JsonObject { ["blocker"] = Pr.Url });
+
+        Assert.That(result["link"]!["watching"], Is.Null);
+        Assert.That(result["link"]!["unwatched"], Is.Null);
+    }
+
+    [Test]
+    public async Task Blockers_OfAPullRequestLinkWhoseWatchASessionTookAwaySaysNoSourceReportsIt()
+    {
+        await CallAsync(CallerW, "block_on", new JsonObject { ["blocker"] = Pr.Url });
+        await _fixture.WatchList.UnwatchAsync(W, Pr.Url, CancellationToken.None);
+
+        JsonObject result = await CallAsync(CallerW, "blockers", new JsonObject());
+
+        Assert.That((string?)result["blockedBy"]![0]!["unwatched"], Is.EqualTo("No card watches this pull request, so no event source reports it."));
     }
 
     [TestCase("", "blocker is required: a card key, a card's exact title, or a pull request's web address.")]

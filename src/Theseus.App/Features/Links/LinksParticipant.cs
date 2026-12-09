@@ -1,5 +1,6 @@
 using Theseus.Core.Cards;
 using Theseus.Core.Domain;
+using Theseus.Core.Events;
 using Theseus.Core.Links;
 using Theseus.Core.Mailbox;
 using Theseus.Core.Refresh;
@@ -7,13 +8,13 @@ using Theseus.Core.Refresh;
 namespace Theseus.App.Features.Links;
 
 /// <summary>
-/// The Links feature's share of a refresh. Off the UI thread it rebuilds the watch list, settles
+/// The Links feature's share of a refresh. Off the UI thread it has the watch list brought up to date, settles
 /// every open link against the ledger and reads the mailboxes the ready badge depends on; on it, it
 /// sets each card's badges and the drawer section.
 /// </summary>
 internal sealed class LinksParticipant(
     LinkBook book,
-    BoardWatchList watches,
+    ICardWatchList watches,
     ISessionMailbox mailbox,
     LinksSectionViewModel section,
     TimeZoneInfo zone) : IRefreshParticipant

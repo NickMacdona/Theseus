@@ -19,7 +19,8 @@ public sealed record BlockerReading(IReadOnlyList<PullRequestRecord> Records, IR
 }
 
 /// <param name="BlockingCards">The cards that hold the blocker: the blocking card, or every card watching the blocking pull request.</param>
-public sealed record LinkView(BlockLink Link, BlockerReading Reading, IReadOnlyList<string> BlockingCards)
+/// <param name="Watched">Some card watches the blocking pull request, so an event source reports it. Always true for a blocking card.</param>
+public sealed record LinkView(BlockLink Link, BlockerReading Reading, IReadOnlyList<string> BlockingCards, bool Watched = true)
 {
     public bool BlockerAbandoned => Link.IsOpen && Reading.Abandoned.Count > 0;
 }

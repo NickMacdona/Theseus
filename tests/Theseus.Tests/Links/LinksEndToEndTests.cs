@@ -38,6 +38,7 @@ public class LinksEndToEndTests
     private PullRequestFeed _feed = null!;
     private EventSourceHost _host = null!;
     private WatchBook _watches = null!;
+    private CardWatchList _watchList = null!;
     private LinkBook _book = null!;
     private CardLog _log = null!;
     private McpHttpServer _server = null!;
@@ -64,9 +65,12 @@ public class LinksEndToEndTests
         CardDataStore data = new(_board.Paths.CardsRoot);
 
         _log = new CardLog(_board.Paths.CardsRoot);
-        _watches = new WatchBook(new CardWatchStore(data));
+        CardWatchStore watchStore = new(data);
+
+        _watches = new WatchBook(watchStore);
+        _watchList = new CardWatchList(watchStore, _watches, new WatchListBuilder(_ => [], data, watchStore));
         _feed = new PullRequestFeed(new PullRequestLedgerFile(PullRequestLedgerFile.PathIn(_board.Paths)), clock);
-        _book = new LinkBook(data, _log, _board.Mailbox, _board.Kinds, clock, new WatchBookList(_watches), _feed);
+        _book = new LinkBook(data, _log, _board.Mailbox, _board.Kinds, clock, _watchList, _feed);
         _feed.Subscribe(_book.OnFactAsync);
         _host = new EventSourceHost([_source.Source("scripted")], new PackProcessRunner(), _source.Options,
             () => _watches.WatchLine, _feed.AcceptAsync, clock);
@@ -92,6 +96,7 @@ public class LinksEndToEndTests
         }
 
         _feed?.Dispose();
+        _watchList?.Dispose();
         _source?.Dispose();
         _board?.Dispose();
 
@@ -136,6 +141,40 @@ public class LinksEndToEndTests
         Assert.That((link.State, link.Closure!.PullRequest), Is.EqualTo((LinkState.Cleared, Pr.Url)));
         Assert.That(await KindsAsync(CardW), Is.EqualTo(new[] { LinkBook.LogLinked, LinkBook.LogCleared }));
         Assert.That(await KindsAsync(CardB), Is.EqualTo(new[] { LinkBook.LogLinked, LinkBook.LogCleared }));
+    }
+
+    [Test]
+    public async Task PullRequestLink_HasTheBlockedCardWatchAPullRequestNoCardWatchedUntilItsMergeClearsTheLink()
+    {
+        _host.Start();
+
+        await LaunchAsync(BlockOn(Pr.Url));
+        JsonObject made = await ToolResultAsync();
+        string id = (string)made["link"]!["id"]!;
+        await FirstTurnEndedAsync();
+
+        string watching = await ScriptedSource.EventuallyAsync("the source to be told the blocked card watches the pull request",
+            () => _source.WatchLines().LastOrDefault(line => line.Contains(Pr.Url, StringComparison.Ordinal)));
+        await PlayAsync(Pr.Line(Pr.State()));
+        LinkState whileActive = (await LinkAsync(id)).State;
+
+        await PlayAsync(Pr.Line(Pr.State(PullRequestStatus.Merged, merge: Pr.Merge, minute: 1)));
+        SessionMessage message = _board.Mailbox.Pending(CardW).Single();
+        await ScriptedSource.UntilAsync("the source to be told the pull request is no longer watched",
+            () => !_source.WatchLines()[^1].Contains(Pr.Url, StringComparison.Ordinal));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((string?)made["link"]!["watching"],
+                Is.EqualTo("This card watches the pull request because of this link, and stops when the link closes."));
+            Assert.That(made["link"]!["unwatched"], Is.Null);
+            Assert.That(watching, Does.Contain($"\"card\":\"{CardW}\""));
+            Assert.That(whileActive, Is.EqualTo(LinkState.Open));
+            Assert.That(message.Text, Does.StartWith("Blocker cleared: pull request 123"));
+            Assert.That(_watches.Find(CardW), Is.Null, "the watch the link added goes with the link");
+        });
+
+        Assert.That((await LinkAsync(id)).State, Is.EqualTo(LinkState.Cleared));
     }
 
     [Test]

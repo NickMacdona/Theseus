@@ -27,6 +27,48 @@ public class WatchListTests
     public void TearDown() => Directory.Delete(_folder, recursive: true);
 
     [Test]
+    public async Task RefreshAsync_RebuildsTheListOncePerSnapshotAndAgainForTheNext()
+    {
+        using CardWatchList watches = new(_store, _book, Builder());
+        Workstream[] first = [Card("card-one", "Fix PR 123.")];
+
+        await watches.RefreshAsync(first, CancellationToken.None);
+        await watches.RefreshAsync(first, CancellationToken.None);
+        int afterOneSnapshot = _resolutions;
+        await watches.RefreshAsync([Card("card-one", "Fix PR 124.")], CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterOneSnapshot, Is.EqualTo(1));
+            Assert.That(watches.Find("card-one")!.PullRequests, Is.EqualTo(new[] { "https://example.test/sample-org/sample-repo/pullrequest/124" }));
+            Assert.That(watches.Cards, Is.SameAs(_book.Cards));
+        });
+    }
+
+    [Test]
+    public async Task WatchAsync_IsInTheListAtOnceAndSurvivesARefreshUntilItIsUnwatched()
+    {
+        using CardWatchList watches = new(_store, _book, Builder());
+        Workstream[] cards = [Card("card-one", "No pull request here.")];
+        await watches.RefreshAsync(cards, CancellationToken.None);
+
+        bool added = await watches.WatchAsync("card-one", Pr.Url, CancellationToken.None);
+        bool again = await watches.WatchAsync("card-one", Pr.Url + "/", CancellationToken.None);
+        IReadOnlyList<string>? atOnce = watches.Find("card-one")?.PullRequests;
+        await watches.RefreshAsync([.. cards], CancellationToken.None);
+        IReadOnlyList<string>? afterRefresh = watches.Find("card-one")?.PullRequests;
+        bool removed = await watches.UnwatchAsync("card-one", Pr.Url, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((added, again, removed), Is.EqualTo((true, false, true)));
+            Assert.That(atOnce, Is.EqualTo(new[] { Pr.Url }));
+            Assert.That(afterRefresh, Is.EqualTo(new[] { Pr.Url }));
+            Assert.That(watches.Find("card-one"), Is.Null);
+        });
+    }
+
+    [Test]
     public async Task BuildAsync_WithoutAStreamSectionWatchesOnlyThePullRequestsThePromptMentions()
     {
         IReadOnlyList<CardWatchInputs> inputs = await Builder().BuildAsync([Card("card-one", "Fix PR 123 and PR 124.")], CancellationToken.None);
