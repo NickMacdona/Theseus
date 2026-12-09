@@ -1,0 +1,283 @@
+using Theseus.Core.Cards;
+using Theseus.Core.Liveness;
+
+namespace Theseus.Tests.Liveness;
+
+/// <summary>The quiet and gone rules, the sleep they leave out, and telling the owner once per spell.</summary>
+[TestFixture]
+public class LivenessBoardTests
+{
+    private const string Card = "sample-card";
+
+    private static readonly DateTimeOffset T0 = Lines.T0;
+
+    private string _folder = null!;
+    private ManualClock _clock = null!;
+    private SleepLog _sleep = null!;
+    private CardLog _log = null!;
+    private ActivityTracker _tracker = null!;
+    private LivenessBoard _board = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _folder = Lines.TempFolder("board");
+        _clock = new ManualClock(T0);
+        _sleep = new SleepLog(Path.Combine(_folder, SleepLog.FileName));
+        _log = new CardLog(Path.Combine(_folder, "cards"));
+        Restart();
+    }
+
+    [TearDown]
+    public void TearDown() => Directory.Delete(_folder, recursive: true);
+
+    [Test]
+    public async Task Quiet_BetweenToolCallsAfterMoreThanTheThresholdOfSilence()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_1", "Read"), Lines.ToolResult(T0, "toolu_1")]);
+
+        _clock.UtcNow = T0 + Lines.Settings.QuietBetweenToolCalls;
+        LivenessReport atThreshold = await EvaluateAsync();
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        LivenessReport after = await EvaluateAsync();
+
+        Assert.That(atThreshold.Cards.Single().IsQuiet, Is.False);
+        Assert.That(after.Cards.Single().IsQuiet, Is.True);
+        Assert.That(after.Notices, Is.EqualTo(new[] { "Sample card: quiet for 10m while working; its last tool call was Read." }));
+    }
+
+    [Test]
+    public async Task Quiet_DuringAnOpenToolCallOnlyAfterTheLongerThreshold()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_1", "Bash")]);
+
+        _clock.UtcNow = T0 + Lines.Settings.QuietBetweenToolCalls + TimeSpan.FromMinutes(5);
+        LivenessReport longRun = await EvaluateAsync();
+        _clock.UtcNow = T0 + Lines.Settings.QuietDuringToolCall + TimeSpan.FromSeconds(1);
+        LivenessReport stuck = await EvaluateAsync();
+
+        Assert.That(longRun.Cards.Single().IsQuiet, Is.False, "a long build is normal");
+        Assert.That(stuck.Cards.Single().IsQuiet, Is.True);
+        Assert.That(stuck.Notices.Single(), Is.EqualTo("Sample card: quiet for 30m while working; Bash has been running for 30m."));
+    }
+
+    [Test]
+    public async Task Quiet_NeverForASessionTheRegistryDoesNotCallBusy()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.Text(T0)]);
+        _clock.UtcNow = T0.AddHours(5);
+
+        LivenessReport report = await EvaluateAsync(busy: false);
+
+        Assert.That(report.Cards.Single().IsQuiet, Is.False);
+        Assert.That(report.Notices, Is.Empty);
+    }
+
+    [Test]
+    public async Task Quiet_NotRaisedWhenTheSilenceWasTheMachineAsleep()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.Text(T0)]);
+        await _sleep.RecordAsync(new SleepInterval(T0.AddMinutes(2), T0.AddHours(3).AddMinutes(40), "power"), CancellationToken.None);
+        _clock.UtcNow = T0.AddHours(3).AddMinutes(45);
+
+        LivenessReport report = await EvaluateAsync();
+
+        Assert.That(report.Cards.Single().IsQuiet, Is.False);
+        Assert.That(report.Cards.Single().SinceActivity, Is.EqualTo(TimeSpan.FromMinutes(7)));
+        Assert.That(report.Notices, Is.Empty);
+    }
+
+    [Test]
+    public async Task Quiet_IsToldOnceWithOneCardLogEntryAndClearsSilentlyOnTheNextLine()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.Text(T0)]);
+        _clock.UtcNow = T0.AddMinutes(11);
+        LivenessReport first = await EvaluateAsync();
+        _clock.UtcNow = T0.AddMinutes(20);
+        LivenessReport again = await EvaluateAsync();
+
+        _tracker.OnLines(Lines.Main, [Lines.Text(T0.AddMinutes(21))]);
+        _clock.UtcNow = T0.AddMinutes(22);
+        LivenessReport cleared = await EvaluateAsync();
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(first.Notices, Has.Count.EqualTo(1));
+            Assert.That(again.Cards.Single().IsQuiet, Is.True);
+            Assert.That(again.Notices, Is.Empty, "the same spell is not told twice");
+            Assert.That(cleared.Cards.Single().IsQuiet, Is.False);
+            Assert.That(cleared.Notices, Is.Empty);
+            Assert.That(await LogAsync(), Is.EqualTo(new[]
+            {
+                ("liveness", "Sample card: quiet for 11m while working; it has made no tool call yet.", (string?)Lines.SessionId),
+            }));
+        });
+    }
+
+    [Test]
+    public async Task Quiet_ANewSpellAfterActivityIsToldAgain()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.Text(T0)]);
+        _clock.UtcNow = T0.AddMinutes(11);
+        await EvaluateAsync();
+        _tracker.OnLines(Lines.Main, [Lines.Text(T0.AddMinutes(12))]);
+        _clock.UtcNow = T0.AddMinutes(23);
+
+        LivenessReport second = await EvaluateAsync();
+
+        Assert.That(second.Notices, Has.Count.EqualTo(1));
+        Assert.That(await LogAsync(), Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public async Task Quiet_IsNotToldAgainAfterTheBoardRestartsForASessionAlreadyQuiet()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_1", "Bash"), Lines.ToolResult(T0, "toolu_1")]);
+        _clock.UtcNow = T0.AddMinutes(11);
+        await EvaluateAsync();
+
+        Restart();
+        _clock.UtcNow = T0.AddMinutes(40);
+        LivenessReport afterRestart = await EvaluateAsync();
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(afterRestart.Cards.Single().IsQuiet, Is.True, "the spell is restored, not forgotten");
+            Assert.That(afterRestart.Cards.Single().SinceActivity, Is.EqualTo(TimeSpan.FromMinutes(40)));
+            Assert.That(afterRestart.Cards.Single().LastTool?.Name, Is.EqualTo("Bash"));
+            Assert.That(afterRestart.Notices, Is.Empty);
+            Assert.That(await LogAsync(), Has.Count.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task Quiet_AfterARestartASessionThatWroteSinceIsJudgedOnWhatItWrote()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.Text(T0)]);
+        _clock.UtcNow = T0.AddMinutes(11);
+        await EvaluateAsync();
+
+        Restart();
+        _tracker.OnLines(Lines.Main, [Lines.Text(T0.AddMinutes(30))]);
+        _clock.UtcNow = T0.AddMinutes(32);
+        LivenessReport report = await EvaluateAsync();
+
+        Assert.That(report.Cards.Single().IsQuiet, Is.False);
+    }
+
+    [Test]
+    public async Task Quiet_ASessionTheBoardHasSeenNoLineFromIsTimedFromWhenTheBoardBeganWatching()
+    {
+        _clock.UtcNow = T0.AddMinutes(30);
+        await EvaluateAsync();
+        _clock.UtcNow = T0.AddMinutes(35);
+
+        LivenessReport report = await EvaluateAsync();
+
+        Assert.That(report.Cards.Single().IsQuiet, Is.False);
+        Assert.That(report.Cards.Single().SinceActivity, Is.EqualTo(TimeSpan.FromMinutes(5)));
+    }
+
+    [Test]
+    public async Task Quiet_NotRaisedForASessionWhoseSubAgentIsStillWriting()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_task", "Task")]);
+        _tracker.OnLines(Lines.Agent(), [Lines.Text(T0.AddMinutes(40))]);
+        _clock.UtcNow = T0.AddMinutes(45);
+
+        LivenessReport report = await EvaluateAsync();
+
+        Assert.That(report.Cards.Single().IsQuiet, Is.False);
+        Assert.That(report.Cards.Single().OpenTool?.Name, Is.EqualTo("Task"));
+        Assert.That(report.Cards.Single().Running, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task SubAgent_UnfinishedAndSilentIsQuietCountedAsRunningAndToldOnce()
+    {
+        _tracker.OnSubAgentMeta(Lines.Agent(), Lines.Meta(finished: false));
+        _tracker.OnLines(Lines.Agent(), [Lines.ToolUse(T0, "toolu_a", "Glob"), Lines.ToolResult(T0, "toolu_a")]);
+        _clock.UtcNow = T0.AddMinutes(11);
+
+        LivenessReport report = await EvaluateAsync(busy: false);
+        LivenessReport again = await EvaluateAsync(busy: false);
+
+        CardLiveness card = report.Cards.Single();
+        Assert.That(card.SubAgents.Single().State, Is.EqualTo(SubAgentState.Quiet));
+        Assert.That((card.Running, card.QuietSubAgents, card.NeedsAttention), Is.EqualTo((1, 1, true)));
+        Assert.That(report.Notices, Is.EqualTo(new[] { "Sample card: sub-agent Explore \"Find things\" quiet for 11m; its last tool call was Glob." }));
+        Assert.That(again.Notices, Is.Empty);
+        Assert.That((await LogAsync()).Single().Reference, Is.EqualTo(Lines.AgentId));
+    }
+
+    [Test]
+    public async Task SubAgent_SilentMuchLongerIsProbablyDeadAndNoLongerCountedAsRunning()
+    {
+        _tracker.OnSubAgentMeta(Lines.Agent(), Lines.Meta(finished: false));
+        _tracker.OnLines(Lines.Agent(), [Lines.ToolUse(T0, "toolu_a", "Bash")]);
+        _clock.UtcNow = T0 + Lines.Settings.GoneAfter + TimeSpan.FromMinutes(1);
+
+        LivenessReport report = await EvaluateAsync(busy: false);
+
+        CardLiveness card = report.Cards.Single();
+        Assert.That(card.SubAgents.Single().State, Is.EqualTo(SubAgentState.ProbablyDead));
+        Assert.That((card.Running, card.DeadSubAgents), Is.EqualTo((0, 1)));
+        Assert.That(report.Notices.Single(), Does.Contain("has written nothing for 2h 1m and is probably dead"));
+    }
+
+    [Test]
+    public async Task SubAgent_FinishedIsNeverQuietAndIsListedForTheRetentionPeriod()
+    {
+        _tracker.OnLines(Lines.Agent(), [Lines.Text(T0)]);
+        _tracker.OnSubAgentMeta(Lines.Agent(), Lines.Meta(finished: true));
+        _clock.UtcNow = T0.AddMinutes(59);
+
+        LivenessReport listed = await EvaluateAsync(busy: false);
+        _clock.UtcNow = T0.AddMinutes(61);
+        LivenessReport dropped = await EvaluateAsync(busy: false);
+
+        Assert.That(listed.Cards.Single().SubAgents.Single().State, Is.EqualTo(SubAgentState.Finished));
+        Assert.That(listed.Notices, Is.Empty);
+        Assert.That(dropped.Cards.Single().SubAgents, Is.Empty);
+    }
+
+    [Test]
+    public async Task SubAgent_QuietSpellIsNotToldAgainAfterARestart()
+    {
+        _tracker.OnSubAgentMeta(Lines.Agent(), Lines.Meta(finished: false));
+        _tracker.OnLines(Lines.Agent(), [Lines.Text(T0)]);
+        _clock.UtcNow = T0.AddMinutes(11);
+        await EvaluateAsync();
+
+        Restart();
+        _clock.UtcNow = T0.AddMinutes(30);
+        LivenessReport report = await EvaluateAsync();
+
+        Assert.That(report.Cards.Single().SubAgents.Single().State, Is.EqualTo(SubAgentState.Quiet));
+        Assert.That(report.Cards.Single().SubAgents.Single().Label, Is.EqualTo("Explore \"Find things\""));
+        Assert.That(report.Notices, Is.Empty);
+    }
+
+    private void Restart()
+    {
+        _tracker = new ActivityTracker(() => _clock.UtcNow, Lines.Settings);
+        _board = new LivenessBoard(_tracker, _sleep, new CardDataStore(Path.Combine(_folder, "cards")), _log, _clock, Lines.Settings);
+    }
+
+    private Task<LivenessReport> EvaluateAsync(bool busy = true) => _board.EvaluateAsync(
+        [new LivenessCard(Card, "Sample card", Lines.SessionId, busy)],
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Lines.SessionId },
+        CancellationToken.None);
+
+    private async Task<List<(string Kind, string Text, string? Reference)>> LogAsync()
+    {
+        List<(string Kind, string Text, string? Reference)> entries = [];
+
+        await foreach (CardLogEntry entry in _log.ReadAsync(Card, CancellationToken.None))
+        {
+            entries.Add((entry.Kind, entry.Text, entry.Reference));
+        }
+
+        return entries;
+    }
+}

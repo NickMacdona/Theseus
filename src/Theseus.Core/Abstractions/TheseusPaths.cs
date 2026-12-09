@@ -55,6 +55,9 @@ public sealed record TheseusPaths(string DataDirectory, string ClaudeHome)
 
     public string FeaturesDirectory => Path.Combine(DataDirectory, "features");
 
+    /// <summary>The machine's own record of when it slept, read by more than one feature.</summary>
+    public string PowerDirectory => Path.Combine(DataDirectory, "power");
+
     public string SessionsDirectory => Path.Combine(ClaudeHome, "sessions");
 
     public string ProjectsDirectory => Path.Combine(ClaudeHome, "projects");
