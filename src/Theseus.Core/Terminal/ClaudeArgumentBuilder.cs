@@ -16,6 +16,8 @@ public static class ClaudeArgumentBuilder
 
         List<string> argv = Identity(spec);
 
+        argv.AddRange(spec.ExtraArguments);
+
         if (!string.IsNullOrWhiteSpace(spec.SettingsPath))
         {
             argv.Add("--settings");

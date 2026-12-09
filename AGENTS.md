@@ -28,6 +28,8 @@ dotnet build Theseus.slnx
 dotnet test Theseus.slnx
 ```
 
+The live smoke runs one short turn of the real Claude Code and is never run otherwise: `dotnet test Theseus.slnx --filter TestCategory=Live`, with `THESEUS_LIVE_CLAUDE` set to the real `claude.exe` (found by the locator when unset) and, optionally, `THESEUS_LIVE_PACK` set to a pack directory.
+
 ## Rules for new code
 
 The existing code predates these rules (it uses `var` and long doc comments). Do not rewrite it wholesale; apply the rules to what you add or change.
@@ -71,6 +73,7 @@ A feature is a module plus the files it registers. Copy the named example; do no
 | Launch contributor | Adds to every launch before it is composed: an environment variable, a hook, a directory, a fact line for the opening, a wrapper. `registry.Add<ILaunchContributor>(...)`. The board itself sets `THESEUS_CARD`, `THESEUS_LAUNCH` and `THESEUS_DATA`; setting one of those throws. | `src/Theseus.Core/Launching/ILaunchContributor.cs` | `Core/Launching/PackLauncherContributor.cs` |
 | Transcript observer | Receives each new line of the transcripts of the board's sessions and their sub-agents: `registry.Service<ITranscriptFollower>().Subscribe(observer)`. The follower is pumped by the Delivery module on refresh. Delivery is at least once, so an observer must be idempotent: key what it records on the line's `Uuid`. An observer that throws loses those lines and is named in the notice strip. | `src/Theseus.Core/Transcripts/ITranscriptObserver.cs` | `Core/Mailbox/DeliveryConfirmation.cs` |
 | Pack binding | The outcome of loading the configured pack, a registry service: `registry.Service<PackBinding>()` is `None`, `Loaded` (with its manifest) or `Invalid`. An invalid pack blocks every launch and lists its errors; a module treats `None` as "inert", never `Invalid`. | `src/Theseus.Core/Pack/PackBinding.cs` | `src/Theseus.App/Services/PackReport.cs` |
+| Pack stages | Which lanes are pack stages, a registry service for modules listed after Pack: `registry.Service<IPackStages>().StageFor(laneName)` gives the stage's `HoldsLocks` and `Facts` (paths resolved against the pack root), or null. Lanes match stage names loosely. Empty with no pack. | `src/Theseus.Core/Pack/IPackStages.cs` | `src/Theseus.App/Features/Pack/PackModule.cs` |
 
 Costs: the board's hook is a .NET process, and starting one takes about 60 to 80 ms (measured over 100 runs of the published hook with an empty mailbox; its own work is under 10 ms of that). It runs after every tool call so that a message can arrive mid-turn. `PerLaunchSettings.DeliverMidTurn` is the one switch that turns that registration off.
 
