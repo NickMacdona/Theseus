@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "name": "launch",
+  "launcher": {
+    "command": "powershell",
+    "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "launch/Wrap.ps1"]
+  },
+  "guards": [
+    {
+      "name": "refuse-markers",
+      "event": "PreToolUse",
+      "matcher": "Bash",
+      "command": "powershell",
+      "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "guards/with space/Refuse.ps1"]
+    }
+  ],
+  "stages": [
+    { "name": "Walk", "holdsLocks": ["shared-stack"], "facts": { "entry": "stages/walk.md", "kind": "manual" } },
+    { "name": "Nowhere", "facts": { "entry": "stages/walk.md" } }
+  ],
+  "locks": [
+    { "name": "shared-stack", "commandPatterns": ["stack up"] }
+  ]
+}

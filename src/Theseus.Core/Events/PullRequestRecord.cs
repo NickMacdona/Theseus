@@ -1,0 +1,57 @@
+using System.Text.Json.Serialization;
+
+namespace Theseus.Core.Events;
+
+/// <summary>What the ledger keeps for one pull request: its last state and what was concluded from it.</summary>
+/// <param name="Urls">Every address the pull request has been reported under: the one it was watched by and the host's own.</param>
+/// <param name="Verdict">The verdict on its build checks that was last announced or shown.</param>
+/// <param name="StaleSightings">How many polls in a row have shown a pass against another commit without it being believed yet.</param>
+/// <param name="TargetMovedSinceChecks">The target branch moved after the build checks last reported.</param>
+/// <param name="CheckChangedUtc">When each check last changed state or commit, by check id.</param>
+public sealed record PullRequestRecord(
+    PullRequestState State,
+    IReadOnlyList<string> Urls,
+    ChecksVerdict Verdict,
+    int StaleSightings,
+    bool TargetMovedSinceChecks,
+    DateTimeOffset FirstSeenUtc,
+    DateTimeOffset StatusChangedUtc,
+    DateTimeOffset? HeadChangedUtc,
+    DateTimeOffset? TargetChangedUtc,
+    DateTimeOffset? ChecksChangedUtc,
+    IReadOnlyDictionary<string, DateTimeOffset> CheckChangedUtc)
+{
+    [JsonIgnore]
+    public string Key => KeyFor(State.Repo, State.PullRequest.Id);
+
+    [JsonIgnore]
+    public DateTimeOffset LastChangedUtc => new[]
+    {
+        StatusChangedUtc,
+        HeadChangedUtc ?? FirstSeenUtc,
+        TargetChangedUtc ?? FirstSeenUtc,
+        ChecksChangedUtc ?? FirstSeenUtc,
+    }.Max();
+
+    public bool IsAt(string url) => Urls.Any(known => PullRequestUrl.Same(known, url));
+
+    public static string KeyFor(string repo, int id) => $"{repo.ToLowerInvariant()}#{id}";
+}
+
+public static class PullRequestUrl
+{
+    public static string Normalise(string url) => url.Trim().TrimEnd('/');
+
+    public static bool Same(string left, string right) =>
+        string.Equals(Normalise(left), Normalise(right), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A branch as a plain name, whichever way the host or git wrote it.</summary>
+    public static string BranchName(string? branch)
+    {
+        const string heads = "refs/heads/";
+
+        string name = (branch ?? string.Empty).Trim();
+
+        return name.StartsWith(heads, StringComparison.OrdinalIgnoreCase) ? name[heads.Length..] : name;
+    }
+}

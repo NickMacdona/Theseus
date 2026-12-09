@@ -31,7 +31,7 @@ internal sealed class ShellFixture : IAsyncDisposable
     private readonly LaunchCoordinator _launcher;
     private readonly PlanStore _plans;
 
-    public ShellFixture()
+    public ShellFixture(PackBinding? pack = null)
     {
         Root = Path.Combine(Path.GetTempPath(), $"theseus-shell-{Guid.NewGuid():N}");
         Paths = new TheseusPaths(Path.Combine(Root, "data"), Path.Combine(Root, "claude"));
@@ -74,7 +74,7 @@ internal sealed class ShellFixture : IAsyncDisposable
 
         Registry = new FeatureRegistry();
         new SharedServices(Paths, clock, settings, _plans, runs, stops, Board, sessions, Shell, new NoRefreshRequests(),
-            Mailbox, kinds, PackBinding.None.Instance, new TranscriptFollower(Paths, Paths.TranscriptOffsetsFile))
+            Mailbox, kinds, pack ?? PackBinding.None.Instance, new TranscriptFollower(Paths, Paths.TranscriptOffsetsFile))
             .AddTo(Registry);
     }
 

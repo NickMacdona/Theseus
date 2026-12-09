@@ -1,0 +1,133 @@
+<ResourceDictionary x:Class="Theseus.App.Features.Events.EventsResources"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:converters="clr-namespace:Theseus.App.Converters"
+                    xmlns:events="clr-namespace:Theseus.Core.Events;assembly=Theseus.Core"
+                    xmlns:local="clr-namespace:Theseus.App.Features.Events">
+
+    <converters:NotEmptyToVisibilityConverter x:Key="EventsNotEmpty" />
+    <converters:BoolToVisibilityConverter x:Key="EventsWhenTrue" />
+
+    <SolidColorBrush x:Key="EventsPassedBrush" Color="#2E9F5B" />
+    <SolidColorBrush x:Key="EventsFailedBrush" Color="#D13438" />
+    <SolidColorBrush x:Key="EventsStaleBrush" Color="#D68910" />
+
+    <!--
+        One chip per watched pull request. Stale is drawn unlike passed on purpose, in colour, weight
+        and border: a green that is not for the current commit is the state most easily misread.
+    -->
+    <DataTemplate DataType="{x:Type events:PullRequestBadge}">
+        <Border x:Name="Chip" CornerRadius="4" Padding="6,2" Margin="0,0,4,4" BorderThickness="1"
+                ToolTip="{Binding ToolTip}"
+                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Id, StringFormat=PR {0}}" FontSize="11"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock x:Name="Status" Text="{Binding Status}" FontSize="11" Margin="5,0,0,0"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="Checks" Text="{Binding Checks}" FontSize="11" Margin="5,0,0,0"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Visibility="{Binding Checks, Converter={StaticResource EventsNotEmpty}}" />
+                <TextBlock Text="{Binding Threads}" FontSize="11" Margin="5,0,0,0"
+                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                           Visibility="{Binding Threads, Converter={StaticResource EventsNotEmpty}}" />
+                <TextBlock Text="target moved" FontSize="11" Margin="5,0,0,0" FontStyle="Italic"
+                           Foreground="{StaticResource EventsStaleBrush}"
+                           ToolTip="The target branch has moved since the build checks ran"
+                           Visibility="{Binding TargetMoved, Converter={StaticResource EventsWhenTrue}}" />
+            </StackPanel>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Status}" Value="merged">
+                <Setter TargetName="Status" Property="Foreground" Value="{StaticResource EventsPassedBrush}" />
+                <Setter TargetName="Status" Property="FontWeight" Value="SemiBold" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="abandoned">
+                <Setter TargetName="Status" Property="TextDecorations" Value="Strikethrough" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Checks}" Value="passed">
+                <Setter TargetName="Checks" Property="Foreground" Value="{StaticResource EventsPassedBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Checks}" Value="failed">
+                <Setter TargetName="Checks" Property="Foreground" Value="{StaticResource EventsFailedBrush}" />
+                <Setter TargetName="Checks" Property="FontWeight" Value="SemiBold" />
+                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource EventsFailedBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Checks}" Value="STALE">
+                <Setter TargetName="Checks" Property="Foreground" Value="{StaticResource EventsStaleBrush}" />
+                <Setter TargetName="Checks" Property="FontWeight" Value="Bold" />
+                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource EventsStaleBrush}" />
+                <Setter TargetName="Chip" Property="BorderThickness" Value="2" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type events:PullRequestOverflowBadge}">
+        <Border CornerRadius="4" Padding="6,2" Margin="0,0,4,4" BorderThickness="1"
+                ToolTip="{Binding ToolTip}"
+                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+            <TextBlock Text="{Binding Text}" FontSize="11"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type events:PullRequestDetail}">
+        <StackPanel Margin="0,0,0,10">
+            <TextBlock Text="{Binding Heading}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                       ToolTip="{Binding Url}"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            <TextBlock Text="{Binding Summary}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBlock Text="{Binding Checks}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"
+                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                       Visibility="{Binding Checks, Converter={StaticResource EventsNotEmpty}}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type local:PullRequestsSectionViewModel}">
+        <StackPanel>
+            <TextBlock Text="{Binding Empty}" Style="{DynamicResource FieldHint}"
+                       Visibility="{Binding Empty, Converter={StaticResource EventsNotEmpty}}" />
+            <ItemsControl ItemsSource="{Binding Items}" Focusable="False" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type local:EventSourceRow}">
+        <Border x:Name="Row" Margin="0,0,0,6" Padding="10,8" CornerRadius="6" BorderThickness="1"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <StackPanel>
+                <DockPanel>
+                    <TextBlock x:Name="State" DockPanel.Dock="Right" Text="{Binding State}" FontSize="11"
+                               VerticalAlignment="Center"
+                               Foreground="{StaticResource EventsPassedBrush}" />
+                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </DockPanel>
+                <TextBlock Text="{Binding Message}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock Text="{Binding Counts}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                           Visibility="{Binding Counts, Converter={StaticResource EventsNotEmpty}}" />
+            </StackPanel>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+                <Setter TargetName="State" Property="Foreground" Value="{StaticResource EventsStaleBrush}" />
+                <Setter TargetName="State" Property="FontWeight" Value="Bold" />
+                <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource EventsStaleBrush}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type local:EventSourcesPanelViewModel}">
+        <StackPanel Margin="12,10">
+            <TextBlock Text="Event sources" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            <ItemsControl ItemsSource="{Binding Sources}" Focusable="False" />
+        </StackPanel>
+    </DataTemplate>
+
+</ResourceDictionary>
