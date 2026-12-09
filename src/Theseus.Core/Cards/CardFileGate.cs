@@ -3,8 +3,8 @@ using System.Collections.Concurrent;
 namespace Theseus.Core.Cards;
 
 /// <summary>
-/// One writer at a time per file, across every store instance in this process. The atomic write
-/// goes through a fixed temporary name beside the file, so two writers of one file would collide on it.
+/// One writer at a time per file, across every store instance in this process, so the writes of
+/// one process land in the order they were made rather than racing each other to the final rename.
 /// </summary>
 internal static class CardFileGate
 {

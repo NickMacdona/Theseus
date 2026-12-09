@@ -20,9 +20,20 @@ public static class AtomicFile
             Directory.CreateDirectory(directory);
         }
 
-        var temporary = path + ".tmp";
-        File.WriteAllText(temporary, contents, Encoding);
-        FileReplace.Move(temporary, path);
+        // A name of its own per write: writers sharing one, in this process or another, write into each other's file before either moves it.
+        string temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+
+        try
+        {
+            File.WriteAllText(temporary, contents, Encoding);
+            FileReplace.Move(temporary, path);
+        }
+        catch
+        {
+            File.Delete(temporary);
+
+            throw;
+        }
     }
 
     /// <summary>

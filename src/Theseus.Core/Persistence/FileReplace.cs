@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
+using Theseus.Core.Diagnostics;
 
 namespace Theseus.Core.Persistence;
 
@@ -13,6 +14,12 @@ namespace Theseus.Core.Persistence;
 /// way: measured here, six readers in a loop starved a replace through eight attempts. A rename
 /// with POSIX semantics succeeds while readers that share delete access hold the old file, which
 /// they go on reading to its end; a path is never missing and never half written.
+///
+/// A file can also be held in a way no share mode shows: a handle the file system does not check
+/// sharing against, such as an anti-virus or endpoint filter's, refuses every replace of the file
+/// (with or without POSIX semantics) for as long as it is held, measured here at over half an hour,
+/// though the file opens with no sharing at all and can be renamed and deleted. Such a handle only
+/// refuses taking away the file's last name, so the file is given a second name first.
 /// </summary>
 internal static class FileReplace
 {
@@ -40,10 +47,73 @@ internal static class FileReplace
 
     private static void MoveOnce(string source, string destination)
     {
-        if (!OperatingSystem.IsWindows() || !TryPosixRename(source, destination))
+        if (!OperatingSystem.IsWindows())
+        {
+            File.Move(source, destination, overwrite: true);
+
+            return;
+        }
+
+        try
+        {
+            Rename(source, destination);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            string spare = $"{destination}.{Guid.NewGuid():N}.held";
+
+            if (!CanBeDeleted(destination) || !CreateHardLinkW(spare, destination, IntPtr.Zero))
+            {
+                throw;
+            }
+
+            try
+            {
+                Rename(source, destination);
+            }
+            catch
+            {
+                RemoveSpare(spare);
+
+                throw;
+            }
+
+            RemoveSpare(spare);
+        }
+    }
+
+    /// <summary>The write has already succeeded or failed on its own account; a spare name the holder still pins is only reported.</summary>
+    private static void RemoveSpare(string spare)
+    {
+        try
+        {
+            File.Delete(spare);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            TheseusLog.Warning(exception, "Left {Path}, a second name for a replaced file something still holds", spare);
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void Rename(string source, string destination)
+    {
+        if (!TryPosixRename(source, destination))
         {
             File.Move(source, destination, overwrite: true);
         }
+    }
+
+    /// <summary>False while any handle that withholds delete sharing is open on the file: that refusal is real.</summary>
+    [SupportedOSPlatform("windows")]
+    private static bool CanBeDeleted(string path)
+    {
+        const uint DeleteAccess = 0x00010000;
+
+        using SafeFileHandle handle = CreateFileW(path, DeleteAccess,
+            FileShare.ReadWrite | FileShare.Delete, IntPtr.Zero, FileMode.Open, 0, IntPtr.Zero);
+
+        return !handle.IsInvalid;
     }
 
     /// <returns>False when the file system does not offer the rename, so the caller uses the ordinary one.</returns>
@@ -118,6 +188,10 @@ internal static class FileReplace
     private static extern SafeFileHandle CreateFileW(
         string fileName, uint desiredAccess, FileShare shareMode, IntPtr securityAttributes,
         FileMode creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLinkW(string fileName, string existingFileName, IntPtr securityAttributes);
 
     [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

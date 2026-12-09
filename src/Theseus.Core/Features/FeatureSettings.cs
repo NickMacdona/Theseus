@@ -81,17 +81,7 @@ public sealed class FeatureSettings : IFeatureSettings
 
         using IDisposable gate = await CardFileGate.EnterAsync(path, cancellationToken).ConfigureAwait(false);
 
-        try
-        {
-            await Task.Run(() => AtomicFile.WriteAllText(path, text), cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // The atomic write leaves its temporary file behind when the final move is refused.
-            File.Delete(path + ".tmp");
-
-            throw;
-        }
+        await Task.Run(() => AtomicFile.WriteAllText(path, text), cancellationToken).ConfigureAwait(false);
     }
 
     private void ReportMissing(string feature, string path)
