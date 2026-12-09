@@ -71,7 +71,7 @@ internal sealed class ReviewModule : IFeatureModule
             registry.Add(kind);
         }
 
-        registry.Add<IMcpTool>(new ReviewThreadsTool(service, card => ReviewParticipant.Pending(mailbox, card)));
+        registry.Add<IMcpTool>(new ReviewThreadsTool(service, card => ReviewQueue.Of(mailbox, card, clock.UtcNow)));
 
         ReviewSectionViewModel section = new(registry.Service<DetailDrawerViewModel>(), (card, url, thread, token) =>
             SendAsync(service, card, url, thread, token));

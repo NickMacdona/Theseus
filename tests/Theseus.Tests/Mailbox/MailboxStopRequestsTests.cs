@@ -98,6 +98,29 @@ public class MailboxStopRequestsTests
     }
 
     [Test]
+    public void Claim_ReadsALongRequestsWordsWhileAnotherHandleHasItsFileOpenForWriting()
+    {
+        string words = new('w', SessionMessage.MaxTextLength + 200);
+        _stops.Write(Request() with { Text = words });
+        string detail = Directory.GetFiles(Path.Combine(_paths.MailboxRoot, Card, "detail")).Single();
+
+        using FileStream other = new(detail, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
+
+        Assert.That(_stops.Claim(SessionId)?.Text, Is.EqualTo(words));
+    }
+
+    [Test]
+    public void Cancel_KeepsTheStopOnDiskAsWithdrawn()
+    {
+        _stops.Write(Request());
+
+        bool cancelled = _stops.Cancel(SessionId);
+
+        Assert.That(cancelled, Is.True);
+        Assert.That(_mailbox.Withdrawn(Card).Single().AtUtc, Is.EqualTo(Now));
+    }
+
+    [Test]
     public async Task Delivered_IgnoresADeliveredMessageThatIsNotAStop()
     {
         SessionMessage note = new(SessionMessage.NewId(), Card, SessionId, "sample.note", "A note.", Now, null,

@@ -139,10 +139,10 @@ internal sealed class ReviewRig : IDisposable
 
     public IReadOnlyList<SessionMessage> Pending(string card = Card) => Mailbox.Pending(card);
 
-    public IReadOnlySet<string> PendingIds(string card) => new HashSet<string>(Mailbox.Pending(card).Select(message => message.Id));
+    public ReviewQueue Queue(string card) => ReviewQueue.Of(Mailbox, card, Clock.UtcNow);
 
     public async Task<ReviewCardView> ViewAsync(string card = Card) =>
-        (await Service.ViewsAsync([card], PendingIds, CancellationToken.None)).Single();
+        (await Service.ViewsAsync([card], Queue, CancellationToken.None)).Single();
 
     public async Task<ReviewCommentView> CommentAsync(int id, string card = Card) =>
         (await ViewAsync(card)).PullRequests.SelectMany(pullRequest => pullRequest.Threads).SelectMany(thread => thread.Comments).Single(comment => comment.Id == id);

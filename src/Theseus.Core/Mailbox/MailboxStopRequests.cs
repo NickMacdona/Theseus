@@ -1,6 +1,6 @@
-using System.Text;
 using Theseus.Core.Abstractions;
 using Theseus.Core.Diagnostics;
+using Theseus.Core.Persistence;
 using Theseus.Core.Stopping;
 
 namespace Theseus.Core.Mailbox;
@@ -15,8 +15,6 @@ public sealed class MailboxStopRequests : IStopRequestStore
     public const string ExpiredAfterDelivery = "expired after delivery";
 
     public const string Retired = "retired";
-
-    private static readonly UTF8Encoding Encoding = new(encoderShouldEmitUTF8Identifier: false);
 
     private readonly ISessionMailbox _mailbox;
     private readonly SessionIndex _index;
@@ -87,7 +85,7 @@ public sealed class MailboxStopRequests : IStopRequestStore
 
         foreach (SessionMessage message in PendingStops().Where(message => IsFor(message, sessionId)))
         {
-            cancelled |= _mailbox.Withdraw(message.Id);
+            cancelled |= _mailbox.Withdraw(message.Id, _clock.UtcNow);
         }
 
         return cancelled;
@@ -181,8 +179,7 @@ public sealed class MailboxStopRequests : IStopRequestStore
         string directory = Path.Combine(_mailboxRoot, request.WorkstreamKey, MailboxPath.DetailFolder);
         string path = Path.Combine(directory, $"{id}.txt");
 
-        Directory.CreateDirectory(directory);
-        File.WriteAllText(path, request.Text, Encoding);
+        AtomicFile.WriteAllText(path, request.Text);
 
         return path;
     }
@@ -194,7 +191,7 @@ public sealed class MailboxStopRequests : IStopRequestStore
     {
         try
         {
-            return File.ReadAllText(path, Encoding);
+            return AtomicFile.ReadAllText(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

@@ -14,16 +14,16 @@ public sealed class ReviewThreadsTool : IMcpTool
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
     private readonly ReviewService _service;
-    private readonly Func<string, IReadOnlySet<string>> _pending;
+    private readonly Func<string, ReviewQueue> _queue;
 
-    /// <param name="pending">The ids of the messages still queued for a card.</param>
-    public ReviewThreadsTool(ReviewService service, Func<string, IReadOnlySet<string>> pending)
+    /// <param name="queue">Where the messages sent to a card stand in its mailbox.</param>
+    public ReviewThreadsTool(ReviewService service, Func<string, ReviewQueue> queue)
     {
         ArgumentNullException.ThrowIfNull(service);
-        ArgumentNullException.ThrowIfNull(pending);
+        ArgumentNullException.ThrowIfNull(queue);
 
         _service = service;
-        _pending = pending;
+        _queue = queue;
     }
 
     public string Name => ToolName;
@@ -56,7 +56,7 @@ public sealed class ReviewThreadsTool : IMcpTool
             return McpToolContent.Result($"status is '{status}'; it must be open or resolved, or left out.", isError: true);
         }
 
-        ReviewCardView view = (await _service.ViewsAsync([session.WorkstreamKey], _pending, cancellationToken).ConfigureAwait(false)).Single();
+        ReviewCardView view = (await _service.ViewsAsync([session.WorkstreamKey], _queue, cancellationToken).ConfigureAwait(false)).Single();
         List<ReviewPullRequestView> pullRequests = [.. view.PullRequests];
 
         if (only is { Length: > 0 })

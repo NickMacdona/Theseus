@@ -189,14 +189,14 @@ public sealed class InboxService : IInboxOwner
         }
         catch
         {
-            _mailbox.Withdraw(message.Id);
+            _mailbox.Withdraw(message.Id, now);
 
             throw;
         }
 
         if (outcome.Item is not { } closed)
         {
-            _mailbox.Withdraw(message.Id);
+            _mailbox.Withdraw(message.Id, now);
 
             return outcome;
         }

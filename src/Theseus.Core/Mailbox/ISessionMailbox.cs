@@ -29,8 +29,11 @@ public interface ISessionMailbox
     /// <summary>What has been handed to a card's sessions and not yet closed, oldest first.</summary>
     IReadOnlyList<DeliveryReceipt> Delivered(string cardKey);
 
-    /// <summary>Takes back a message nobody has claimed. A claimed message cannot be taken back.</summary>
-    bool Withdraw(string messageId);
+    /// <summary>
+    /// Takes back a message nobody has claimed, keeping it on disk as withdrawn. A claimed message
+    /// cannot be taken back.
+    /// </summary>
+    bool Withdraw(string messageId, DateTimeOffset now);
 
     /// <summary>Records that a delivered message's token was found in the session's transcript.</summary>
     void Confirm(string messageId, DateTimeOffset seenUtc);
@@ -43,4 +46,13 @@ public interface ISessionMailbox
     /// many. Also prunes closed, expired and delivered records older than the retention period.
     /// </summary>
     int Sweep(DateTimeOffset now);
+
+    /// <summary>What expired for a card before any session claimed it, oldest first.</summary>
+    IReadOnlyList<SetAsideMessage> Expired(string cardKey);
+
+    /// <summary>What was closed after delivery for a card, oldest first.</summary>
+    IReadOnlyList<SetAsideMessage> Closed(string cardKey);
+
+    /// <summary>What was taken back for a card before any session claimed it, oldest first.</summary>
+    IReadOnlyList<SetAsideMessage> Withdrawn(string cardKey);
 }

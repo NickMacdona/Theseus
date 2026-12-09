@@ -34,9 +34,6 @@ internal sealed class ReviewParticipant(
 
     public TimeSpan MinimumInterval => Interval;
 
-    public static IReadOnlySet<string> Pending(ISessionMailbox mailbox, string card) =>
-        new HashSet<string>(mailbox.Pending(card).Select(message => message.Id), StringComparer.Ordinal);
-
     public async Task<Action<IBoardSurface>> GatherAsync(BoardSnapshot snapshot, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -58,7 +55,7 @@ internal sealed class ReviewParticipant(
         await service.DeliverAsync(cancellationToken).ConfigureAwait(false);
 
         IReadOnlyList<ReviewCardView> views = await service
-            .ViewsAsync(cards, card => Pending(mailbox, card), cancellationToken)
+            .ViewsAsync(cards, card => ReviewQueue.Of(mailbox, card, snapshot.NowUtc), cancellationToken)
             .ConfigureAwait(false);
         Dictionary<string, IReadOnlyList<object>> items = new(StringComparer.OrdinalIgnoreCase);
 

@@ -131,7 +131,7 @@ public class ReviewEndToEndTests
         await PlayAsync(Line(Thread(old, ask, reply)));
         await JudgeAsync();
 
-        ReviewCommentView judged = (await _service.ViewsAsync([StandInBoard.Card], _ => new HashSet<string>(), CancellationToken.None))
+        ReviewCommentView judged = (await _service.ViewsAsync([StandInBoard.Card], _ => ReviewQueue.None, CancellationToken.None))
             .Single().PullRequests.Single().Threads.Single().Comments.Single(comment => comment.Id == 3);
 
         Assert.Multiple(() =>
@@ -190,7 +190,7 @@ public class ReviewEndToEndTests
         await JudgeAsync();
 
         IReadOnlyList<SessionMessage> pending = _board.Mailbox.Pending(StandInBoard.Card);
-        ReviewCardView view = (await _service.ViewsAsync([StandInBoard.Card], _ => new HashSet<string>(), CancellationToken.None)).Single();
+        ReviewCardView view = (await _service.ViewsAsync([StandInBoard.Card], _ => ReviewQueue.None, CancellationToken.None)).Single();
 
         Session.SendPrompt(SessionId, "Carry on.");
         await Session.WaitForReceivedAsync(SessionId, "the comment as hook context", line => (string?)line["kind"] == "hook-context");

@@ -51,7 +51,6 @@ internal interface IDeliveryActions
 /// <param name="nudge">Types the content-free marker into the session's tab; cannot be exercised unattended.</param>
 internal sealed class DeliveryActions(
     ISessionMailbox mailbox,
-    DeliveryLedger ledger,
     WakeAttempts attempts,
     Func<LiveSession, NudgeOutcome> nudge,
     Func<DateTimeOffset> now) : IDeliveryActions
@@ -108,18 +107,10 @@ internal sealed class DeliveryActions(
             : $"The session could not be woken ({outcome}); the messages stay queued for its next turn.";
     }
 
-    public async Task<bool> WithdrawAsync(string cardKey, DeliveryRow row, CancellationToken cancellationToken)
+    public Task<bool> WithdrawAsync(string cardKey, DeliveryRow row, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(row);
 
-        bool withdrawn = await Task.Run(() => mailbox.Withdraw(row.Id), cancellationToken).ConfigureAwait(false);
-
-        if (withdrawn)
-        {
-            await ledger.RecordWithdrawnAsync(cardKey,
-                new WithdrawnMessage(row.Id, row.Kind, row.FirstLine, row.CreatedUtc, now()), cancellationToken).ConfigureAwait(false);
-        }
-
-        return withdrawn;
+        return Task.Run(() => mailbox.Withdraw(row.Id, now()), cancellationToken);
     }
 }

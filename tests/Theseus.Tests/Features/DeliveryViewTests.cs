@@ -25,8 +25,6 @@ public class DeliveryViewTests
 
     private string _root = string.Empty;
     private FakeMailbox _mailbox = null!;
-    private List<(SessionMessage Message, string Reason, DateTimeOffset AtUtc)> _expired = null!;
-    private List<(SessionMessage Message, string Reason, DateTimeOffset AtUtc)> _closed = null!;
     private DeliveryLedger _ledger = null!;
     private WakeAttempts _attempts = null!;
     private List<LiveSession> _nudged = null!;
@@ -37,12 +35,10 @@ public class DeliveryViewTests
     {
         _root = Path.Combine(Path.GetTempPath(), $"theseus-deliveryview-{Guid.NewGuid():N}");
         _mailbox = new FakeMailbox();
-        _expired = [];
-        _closed = [];
-        _ledger = new DeliveryLedger(_mailbox, _ => _expired, _ => _closed, new CardDataStore(_root));
+        _ledger = new DeliveryLedger(_mailbox);
         _attempts = new WakeAttempts();
         _nudged = [];
-        _actions = new DeliveryActions(_mailbox, _ledger, _attempts, session =>
+        _actions = new DeliveryActions(_mailbox, _attempts, session =>
         {
             _nudged.Add(session);
 
@@ -103,8 +99,8 @@ public class DeliveryViewTests
         _mailbox.SetDelivered(Card,
             new DeliveryReceipt(handed, SessionId, HookEvents.PostToolUse, Now.AddMinutes(10), null),
             new DeliveryReceipt(seen, SessionId, HookEvents.UserPromptSubmit, Now.AddMinutes(10), Now.AddMinutes(11)));
-        _expired.Add((expired, "expired before delivery", Now.AddMinutes(20)));
-        _closed.Add((closed, "stopped", Now.AddMinutes(20)));
+        _mailbox.ExpiredRecords.Add(new SetAsideMessage(expired, "expired before delivery", Now.AddMinutes(20)));
+        _mailbox.ClosedRecords.Add(new SetAsideMessage(closed, "stopped", Now.AddMinutes(20)));
 
         IReadOnlyList<DeliveryRow> rows = await _ledger.ReadAsync(Card, Now, CancellationToken.None);
 
@@ -215,8 +211,9 @@ public class DeliveryViewTests
         Assert.Multiple(() =>
         {
             Assert.That(withdrawn, Is.True);
-            Assert.That(_mailbox.Withdrawn, Is.EqualTo(new[] { message.Id }));
+            Assert.That(_mailbox.WithdrawnRecords.Select(record => (record.Message.Id, record.AtUtc)), Is.EqualTo(new[] { (message.Id, Now.AddMinutes(30)) }));
             Assert.That((after.Id, after.State, after.FirstLine), Is.EqualTo((message.Id, MessageState.Withdrawn, "take me back")));
+            Assert.That(after.Detail, Is.EqualTo($"Withdrawn at {DeliveryRow.Time(Now.AddMinutes(30))}"));
         });
     }
 
@@ -229,12 +226,11 @@ public class DeliveryViewTests
         _mailbox.SetPending(Card, []);
 
         bool withdrawn = await _actions.WithdrawAsync(Card, row, CancellationToken.None);
-        IReadOnlyList<WithdrawnMessage> recorded = await _ledger.WithdrawnAsync(Card, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
             Assert.That(withdrawn, Is.False);
-            Assert.That(recorded, Is.Empty);
+            Assert.That(_mailbox.WithdrawnRecords, Is.Empty);
         });
     }
 
@@ -326,7 +322,11 @@ public class DeliveryViewTests
         private readonly Dictionary<string, List<SessionMessage>> _pending = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, List<DeliveryReceipt>> _delivered = new(StringComparer.OrdinalIgnoreCase);
 
-        public List<string> Withdrawn { get; } = [];
+        public List<SetAsideMessage> ExpiredRecords { get; } = [];
+
+        public List<SetAsideMessage> ClosedRecords { get; } = [];
+
+        public List<SetAsideMessage> WithdrawnRecords { get; } = [];
 
         public void SetPending(string cardKey, params SessionMessage[] messages) => _pending[cardKey] = [.. messages];
 
@@ -348,13 +348,14 @@ public class DeliveryViewTests
         public IReadOnlyList<DeliveryReceipt> Delivered(string cardKey) =>
             _delivered.TryGetValue(cardKey, out List<DeliveryReceipt>? receipts) ? [.. receipts] : [];
 
-        public bool Withdraw(string messageId)
+        public bool Withdraw(string messageId, DateTimeOffset now)
         {
             foreach (List<SessionMessage> messages in _pending.Values)
             {
-                if (messages.RemoveAll(message => message.Id == messageId) > 0)
+                if (messages.FirstOrDefault(message => message.Id == messageId) is { } message)
                 {
-                    Withdrawn.Add(messageId);
+                    messages.Remove(message);
+                    WithdrawnRecords.Add(new SetAsideMessage(message, "withdrawn", now));
 
                     return true;
                 }
@@ -362,6 +363,12 @@ public class DeliveryViewTests
 
             return false;
         }
+
+        public IReadOnlyList<SetAsideMessage> Expired(string cardKey) => ExpiredRecords;
+
+        public IReadOnlyList<SetAsideMessage> Closed(string cardKey) => ClosedRecords;
+
+        public IReadOnlyList<SetAsideMessage> Withdrawn(string cardKey) => WithdrawnRecords;
 
         public void Confirm(string messageId, DateTimeOffset seenUtc) => throw new NotSupportedException();
 

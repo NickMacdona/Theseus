@@ -20,7 +20,7 @@ public class ReviewThreadsToolTests
     public async Task SetUp()
     {
         _rig = new ReviewRig();
-        _tool = new ReviewThreadsTool(_rig.Service, _rig.PendingIds);
+        _tool = new ReviewThreadsTool(_rig.Service, _rig.Queue);
 
         await _rig.WatchAsync((ReviewRig.Card, Pr.Url), (ReviewRig.Card, OtherUrl));
         _rig.Clock.UtcNow = Pr.T0.AddMinutes(5);

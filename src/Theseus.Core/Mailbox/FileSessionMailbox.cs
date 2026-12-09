@@ -21,6 +21,8 @@ public sealed class FileSessionMailbox : ISessionMailbox
 
     public const string ExpiredBeforeDelivery = "expired before delivery";
 
+    public const string WithdrawnBeforeDelivery = "withdrawn before delivery";
+
     private const string TakenMarker = ".taken";
 
     private static readonly TimeSpan AbandonedMarkerAge = TimeSpan.FromMinutes(2);
@@ -140,15 +142,9 @@ public sealed class FileSessionMailbox : ISessionMailbox
                 file.Stored.Receipt.HookEvent, file.Stored.Receipt.DeliveredUtc, file.Stored.Receipt.SeenUtc))];
 
     /// <inheritdoc />
-    public bool Withdraw(string messageId)
-    {
-        if (Find(messageId, MailboxPath.PendingFolder) is not { } found)
-        {
-            return false;
-        }
-
-        return Leave(found.Path, destination: null, stored: null);
-    }
+    public bool Withdraw(string messageId, DateTimeOffset now) =>
+        Find(messageId, MailboxPath.PendingFolder) is { } found
+        && SetAside(found.Card, found.Path, found.Stored, MailboxPath.WithdrawnFolder, WithdrawnBeforeDelivery, now);
 
     /// <inheritdoc />
     public void Confirm(string messageId, DateTimeOffset seenUtc)
@@ -194,6 +190,7 @@ public sealed class FileSessionMailbox : ISessionMailbox
 
             pruned += Prune(Path.Combine(card, MailboxPath.DeliveredFolder), now)
                       + Prune(Path.Combine(card, MailboxPath.ExpiredFolder), now)
+                      + Prune(Path.Combine(card, MailboxPath.WithdrawnFolder), now)
                       + Prune(Path.Combine(card, MailboxPath.ClosedFolder), now);
         }
 
@@ -207,13 +204,14 @@ public sealed class FileSessionMailbox : ISessionMailbox
         return expired;
     }
 
-    /// <summary>What was set aside as expired for a card, with the reason, oldest first.</summary>
-    public IReadOnlyList<(SessionMessage Message, string Reason, DateTimeOffset AtUtc)> Expired(string cardKey) =>
-        SetAsideIn(cardKey, MailboxPath.ExpiredFolder);
+    /// <inheritdoc />
+    public IReadOnlyList<SetAsideMessage> Expired(string cardKey) => SetAsideIn(cardKey, MailboxPath.ExpiredFolder);
 
-    /// <summary>What was closed after delivery for a card, with the reason, oldest first.</summary>
-    public IReadOnlyList<(SessionMessage Message, string Reason, DateTimeOffset AtUtc)> Closed(string cardKey) =>
-        SetAsideIn(cardKey, MailboxPath.ClosedFolder);
+    /// <inheritdoc />
+    public IReadOnlyList<SetAsideMessage> Closed(string cardKey) => SetAsideIn(cardKey, MailboxPath.ClosedFolder);
+
+    /// <inheritdoc />
+    public IReadOnlyList<SetAsideMessage> Withdrawn(string cardKey) => SetAsideIn(cardKey, MailboxPath.WithdrawnFolder);
 
     private string Validated(SessionMessage message)
     {
@@ -270,7 +268,7 @@ public sealed class FileSessionMailbox : ISessionMailbox
     /// the record is then written whole to where it is going and removed from where it was. A caller
     /// that gets the marker only after another finished finds the record gone and backs out.
     /// </summary>
-    private static bool Leave(string path, string? destination, StoredMessage? stored)
+    private static bool Leave(string path, string destination, StoredMessage stored)
     {
         string marker = path + TakenMarker;
 
@@ -290,11 +288,7 @@ public sealed class FileSessionMailbox : ISessionMailbox
                 return false;
             }
 
-            if (destination is not null && stored is not null)
-            {
-                Replace(destination, stored);
-            }
-
+            Replace(destination, stored);
             File.Delete(path);
 
             return true;
@@ -330,7 +324,7 @@ public sealed class FileSessionMailbox : ISessionMailbox
                 string record = marker[..^TakenMarker.Length];
                 string name = Path.GetFileName(record);
                 string[] next = folder == MailboxPath.PendingFolder
-                    ? [MailboxPath.DeliveredFolder, MailboxPath.ExpiredFolder]
+                    ? [MailboxPath.DeliveredFolder, MailboxPath.ExpiredFolder, MailboxPath.WithdrawnFolder]
                     : [MailboxPath.ClosedFolder];
 
                 if (next.Any(arrived => File.Exists(Path.Combine(card, arrived, name))))
@@ -344,28 +338,7 @@ public sealed class FileSessionMailbox : ISessionMailbox
         }
     }
 
-    private static void Replace(string path, StoredMessage stored)
-    {
-        string temporary = $"{path}.{Guid.NewGuid():N}.tmp";
-
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(temporary, Serialise(stored), Encoding);
-
-        // A reader can hold the record for a moment, which refuses the swap; it is retried.
-        for (int attempt = 0; ; attempt++)
-        {
-            try
-            {
-                File.Move(temporary, path, overwrite: true);
-
-                return;
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < 9)
-            {
-                Thread.Sleep(20);
-            }
-        }
-    }
+    private static void Replace(string path, StoredMessage stored) => AtomicFile.WriteAllText(path, Serialise(stored));
 
     private static int Prune(string directory, DateTimeOffset now)
     {
@@ -388,11 +361,10 @@ public sealed class FileSessionMailbox : ISessionMailbox
         return pruned;
     }
 
-
-    private IReadOnlyList<(SessionMessage Message, string Reason, DateTimeOffset AtUtc)> SetAsideIn(string cardKey, string folder) =>
+    private IReadOnlyList<SetAsideMessage> SetAsideIn(string cardKey, string folder) =>
         [.. Read(cardKey, folder)
             .Where(file => file.Stored.Closure is not null)
-            .Select(file => (file.Stored.Message, file.Stored.Closure!.Reason, file.Stored.Closure.AtUtc))];
+            .Select(file => new SetAsideMessage(file.Stored.Message, file.Stored.Closure!.Reason, file.Stored.Closure.AtUtc))];
 
     private (string Card, string Path, StoredMessage Stored)? Find(string? messageId, string folder)
     {

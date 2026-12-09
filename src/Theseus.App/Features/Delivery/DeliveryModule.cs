@@ -2,7 +2,6 @@ using System.Windows;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
 using Theseus.Core.Abstractions;
-using Theseus.Core.Cards;
 using Theseus.Core.Features;
 using Theseus.Core.Mailbox;
 using Theseus.Core.Refresh;
@@ -35,12 +34,8 @@ internal sealed class DeliveryModule : IFeatureModule
         registry.Add<IRefreshParticipant>(new IdleWakeParticipant(
             mailbox, AttentionSampler.IdleFor, IdleNudge.Wake, IdleWakePolicy.DefaultUserQuiet, attempts));
 
-        // The expired and closed records are only kept by the file mailbox, so the view needs it.
-        FileSessionMailbox files = mailbox as FileSessionMailbox ?? throw new InvalidOperationException(
-            $"The delivery view reads expired and closed messages from {nameof(FileSessionMailbox)}, but the mailbox service is {mailbox.GetType().FullName}.");
-
-        DeliveryLedger ledger = new(mailbox, files.Expired, files.Closed, registry.Service<ICardDataStore>());
-        DeliveryActions actions = new(mailbox, ledger, attempts, IdleNudge.Wake, () => clock.UtcNow);
+        DeliveryLedger ledger = new(mailbox);
+        DeliveryActions actions = new(mailbox, attempts, IdleNudge.Wake, () => clock.UtcNow);
         DeliverySectionViewModel section = new(actions, ledger, registry.Service<IRefreshRequests>(), () => clock.UtcNow);
         DetailDrawerViewModel drawer = registry.Service<DetailDrawerViewModel>();
 

@@ -404,6 +404,34 @@ public class ReviewServiceTests
     }
 
     [Test]
+    public async Task ViewsAsync_ShowsACommentWhoseMessageExpiredUnclaimedAsExpiredNotDelivered()
+    {
+        // The real time: the mailbox prunes what it set aside by the age of its files.
+        DateTimeOffset start = DateTimeOffset.UtcNow;
+        using ReviewRig rig = new(clock: new Pr.Clock { UtcNow = start });
+        await rig.WatchAsync();
+        rig.Clock.UtcNow = start.AddMinutes(5);
+        await rig.SendAsync(ReviewRig.Thread(comments: new PullRequestComment(1, ReviewRig.OwnerName, true, start.AddMinutes(5), Ask)));
+        await rig.DeliverAsync();
+        ReviewDelivery queued = (await rig.CommentAsync(1)).Delivery;
+
+        rig.Clock.UtcNow = start.Add(ReviewService.Lifetime).AddMinutes(6);
+        ReviewDelivery pastItsTime = (await rig.CommentAsync(1)).Delivery;
+        rig.Mailbox.Sweep(rig.Clock.UtcNow);
+        ReviewCardView swept = await rig.ViewAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(queued, Is.EqualTo(ReviewDelivery.Waiting));
+            Assert.That(pastItsTime, Is.EqualTo(ReviewDelivery.Expired));
+            Assert.That(rig.Pending(), Is.Empty);
+            Assert.That(swept.PullRequests.Single().Threads.Single().Comments.Single().Delivery, Is.EqualTo(ReviewDelivery.Expired));
+            Assert.That(swept.OwnerWaiting, Is.False);
+            Assert.That(ReviewCommentView.Word(ReviewDelivery.Expired), Is.EqualTo("not delivered: expired before a session took it"));
+        });
+    }
+
+    [Test]
     public async Task ViewsAsync_CountsOpenThreadsAndSaysWhenAnOwnersCommentIsStillQueued()
     {
         await _rig.WatchAsync();

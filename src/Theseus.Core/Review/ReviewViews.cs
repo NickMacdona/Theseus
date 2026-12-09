@@ -1,4 +1,5 @@
 using Theseus.Core.Events;
+using Theseus.Core.Mailbox;
 
 namespace Theseus.Core.Review;
 
@@ -10,6 +11,9 @@ public enum ReviewDelivery
 
     /// <summary>Queued for the card's next session turn, or not yet judged.</summary>
     Waiting,
+
+    /// <summary>Queued, and its time passed before any session took it.</summary>
+    Expired,
 
     SentBySession,
 
@@ -35,11 +39,32 @@ public sealed record ReviewCommentView(
     {
         ReviewDelivery.Delivered => "delivered",
         ReviewDelivery.Waiting => "waiting",
+        ReviewDelivery.Expired => "not delivered: expired before a session took it",
         ReviewDelivery.SentBySession => "not delivered: sent by this card's session",
         ReviewDelivery.SentByAnotherSession => $"not delivered: sent by the session of card {otherCard}",
         ReviewDelivery.BeforeWatching => "not delivered: before watching began",
         _ => "not delivered: not from the owner",
     };
+}
+
+/// <summary>Where the messages sent to one card stand in its mailbox, by message id.</summary>
+/// <param name="Waiting">Queued and still claimable.</param>
+/// <param name="Expired">Never claimed, and past their time.</param>
+public sealed record ReviewQueue(IReadOnlySet<string> Waiting, IReadOnlySet<string> Expired)
+{
+    public static ReviewQueue None { get; } = new(new HashSet<string>(), new HashSet<string>());
+
+    public static ReviewQueue Of(ISessionMailbox mailbox, string cardKey, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(mailbox);
+
+        ILookup<bool, string> pending = mailbox.Pending(cardKey)
+            .ToLookup(message => message.ExpiresUtc is { } expires && expires <= now, message => message.Id);
+
+        return new ReviewQueue(
+            new HashSet<string>(pending[false], StringComparer.Ordinal),
+            new HashSet<string>(pending[true].Concat(mailbox.Expired(cardKey).Select(record => record.Message.Id)), StringComparer.Ordinal));
+    }
 }
 
 /// <summary>One thread as one card sees it. Equal when everything shown is equal, so an unchanged thread is not redrawn.</summary>

@@ -304,12 +304,12 @@ public sealed class ReviewService : IDisposable
     }
 
     /// <summary>What each card sees: the threads of the pull requests it watches, open first.</summary>
-    /// <param name="pending">The ids of the messages still queued for a card.</param>
+    /// <param name="queue">Where the messages sent to a card stand in its mailbox.</param>
     public async Task<IReadOnlyList<ReviewCardView>> ViewsAsync(
-        IReadOnlyCollection<string> cardKeys, Func<string, IReadOnlySet<string>> pending, CancellationToken cancellationToken)
+        IReadOnlyCollection<string> cardKeys, Func<string, ReviewQueue> queue, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(cardKeys);
-        ArgumentNullException.ThrowIfNull(pending);
+        ArgumentNullException.ThrowIfNull(queue);
 
         await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -330,7 +330,7 @@ public sealed class ReviewService : IDisposable
                         .ThenBy(pullRequest => pullRequest.Key, StringComparer.Ordinal),
                 ];
 
-                IReadOnlySet<string> queued = watched.Count == 0 ? new HashSet<string>() : pending(card);
+                ReviewQueue queued = watched.Count == 0 ? ReviewQueue.None : queue(card);
                 List<ReviewPullRequestView> pullRequests = [.. watched.Select(pullRequest => View(card, pullRequest, queued))];
                 int open = pullRequests.Sum(pullRequest => pullRequest.Threads.Count(thread => thread.Status == PullRequestThreadStatus.Open));
                 bool ownerWaiting = pullRequests.Any(pullRequest => pullRequest.Threads.Any(thread =>
@@ -547,7 +547,7 @@ public sealed class ReviewService : IDisposable
         return message;
     }
 
-    private ReviewPullRequestView View(string card, StoredReviewPullRequest pullRequest, IReadOnlySet<string> queued) =>
+    private ReviewPullRequestView View(string card, StoredReviewPullRequest pullRequest, ReviewQueue queued) =>
         new(pullRequest.Url, pullRequest.Id, pullRequest.Title,
         [
             .. pullRequest.Threads
@@ -558,14 +558,15 @@ public sealed class ReviewService : IDisposable
                     [.. ReviewText.Ordered(thread).Select(comment => Comment(card, comment, queued))])),
         ]);
 
-    private static ReviewCommentView Comment(string card, StoredReviewComment comment, IReadOnlySet<string> queued)
+    private static ReviewCommentView Comment(string card, StoredReviewComment comment, ReviewQueue queued)
     {
         comment.Decisions.TryGetValue(card, out ReviewDecision? decision);
 
         ReviewDelivery delivery = decision switch
         {
             null => ReviewDelivery.Waiting,
-            { Outcome: ReviewOutcome.Delivered, MessageId: { } id } when queued.Contains(id) => ReviewDelivery.Waiting,
+            { Outcome: ReviewOutcome.Delivered, MessageId: { } id } when queued.Waiting.Contains(id) => ReviewDelivery.Waiting,
+            { Outcome: ReviewOutcome.Delivered, MessageId: { } id } when queued.Expired.Contains(id) => ReviewDelivery.Expired,
             { Outcome: ReviewOutcome.Delivered } => ReviewDelivery.Delivered,
             { Outcome: ReviewOutcome.SentBySession } => ReviewDelivery.SentBySession,
             { Outcome: ReviewOutcome.SentByAnotherSession } => ReviewDelivery.SentByAnotherSession,

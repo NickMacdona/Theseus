@@ -336,8 +336,58 @@ public class FileSessionMailboxTests
         SessionMessage message = Message("hello", Now);
         await Enqueue(message);
 
-        Assert.That(_mailbox.Withdraw(message.Id), Is.True);
+        Assert.That(_mailbox.Withdraw(message.Id, Now.AddMinutes(1)), Is.True);
         Assert.That(_mailbox.Pending(Card), Is.Empty);
+    }
+
+    [Test]
+    public async Task Withdraw_KeepsTheMessageOnDiskAsWithdrawnWithWhen()
+    {
+        SessionMessage message = Message("hello", Now);
+        await Enqueue(message);
+
+        _mailbox.Withdraw(message.Id, Now.AddMinutes(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Described(_mailbox.Withdrawn(Card).Single()),
+                Is.EqualTo((message.Id, FileSessionMailbox.WithdrawnBeforeDelivery, Now.AddMinutes(1))));
+            Assert.That(_mailbox.Withdrawn(Card).Single().Message.Text, Is.EqualTo("hello"));
+            Assert.That(_mailbox.ClaimOne(message.Id, SessionId, HookEvents.Stop, Now.AddMinutes(2)), Is.Null);
+            Assert.That(_mailbox.Expired(Card), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task Sweep_PrunesAWithdrawnRecordOlderThanTheRetention()
+    {
+        SessionMessage message = Message("hello", Now);
+        await Enqueue(message);
+        _mailbox.Withdraw(message.Id, Now);
+        string record = Directory.GetFiles(Path.Combine(_root, Card, "withdrawn")).Single();
+
+        File.SetLastWriteTimeUtc(record, Now.UtcDateTime);
+        _mailbox.Sweep(Now + FileSessionMailbox.Retention - TimeSpan.FromMinutes(1));
+        int keptWithin = _mailbox.Withdrawn(Card).Count;
+        _mailbox.Sweep(Now + FileSessionMailbox.Retention + TimeSpan.FromMinutes(1));
+
+        Assert.That((keptWithin, _mailbox.Withdrawn(Card).Count), Is.EqualTo((1, 0)));
+    }
+
+    [Test]
+    public async Task Confirm_ReplacesARecordWhileAReaderHoldsItOpen()
+    {
+        SessionMessage message = Message("hello", Now);
+        await Enqueue(message);
+        _mailbox.Claim(Card, SessionId, HookEvents.UserPromptSubmit, Now);
+        string record = Directory.GetFiles(Path.Combine(_root, Card, "delivered")).Single();
+
+        using (FileStream reader = new(record, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            _mailbox.Confirm(message.Id, Now.AddSeconds(30));
+        }
+
+        Assert.That(_mailbox.Delivered(Card).Single().SeenUtc, Is.EqualTo(Now.AddSeconds(30)));
     }
 
     [Test]
@@ -347,7 +397,7 @@ public class FileSessionMailboxTests
         await Enqueue(message);
         _mailbox.Claim(Card, SessionId, HookEvents.UserPromptSubmit, Now);
 
-        Assert.That(_mailbox.Withdraw(message.Id), Is.False);
+        Assert.That(_mailbox.Withdraw(message.Id, Now), Is.False);
         Assert.That(_mailbox.Delivered(Card), Has.Count.EqualTo(1));
     }
 
@@ -441,8 +491,7 @@ public class FileSessionMailboxTests
         Assert.That(_mailbox.Cards(), Is.EqualTo(new[] { "another-card", Card }));
     }
 
-    private static (string Id, string Reason, DateTimeOffset AtUtc) Described(
-        (SessionMessage Message, string Reason, DateTimeOffset AtUtc) aside) =>
+    private static (string Id, string Reason, DateTimeOffset AtUtc) Described(SetAsideMessage aside) =>
         (aside.Message.Id, aside.Reason, aside.AtUtc);
 
     private Task Enqueue(SessionMessage message) => _mailbox.EnqueueAsync(message, CancellationToken.None);

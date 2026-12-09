@@ -53,9 +53,11 @@ internal sealed record DeliveryRow(
             : new DeliveryRow(message.Id, message.Kind, FirstLineOf(message.Text), MessageState.Handed, handed, message.CreatedUtc);
     }
 
-    public static DeliveryRow SetAside(SessionMessage message, MessageState state, string reason, DateTimeOffset at) =>
-        new(message.Id, message.Kind, FirstLineOf(message.Text), state, $"{state} at {Time(at)}: {reason}", message.CreatedUtc);
-}
+    public static DeliveryRow SetAside(SetAsideMessage record, MessageState state) =>
+        new(record.Message.Id, record.Message.Kind, FirstLineOf(record.Message.Text), state,
+            $"{state} at {Time(record.AtUtc)}: {record.Reason}", record.Message.CreatedUtc);
 
-/// <summary>A message the owner took back. The mailbox keeps nothing of it, so the delivery view records it.</summary>
-internal sealed record WithdrawnMessage(string Id, string Kind, string FirstLine, DateTimeOffset CreatedUtc, DateTimeOffset WithdrawnUtc);
+    public static DeliveryRow Withdrawn(SetAsideMessage record) =>
+        new(record.Message.Id, record.Message.Kind, FirstLineOf(record.Message.Text), MessageState.Withdrawn,
+            $"Withdrawn at {Time(record.AtUtc)}", record.Message.CreatedUtc);
+}

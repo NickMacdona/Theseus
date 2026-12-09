@@ -148,7 +148,7 @@ public class NoteToolsTests
         _mailbox.ClaimOne(handed, "cccccccc-1111-4222-8333-444455556666", HookEvents.PostToolUse, Now.AddMinutes(1));
         _mailbox.ClaimOne(seen, "dddddddd-1111-4222-8333-444455556666", HookEvents.UserPromptSubmit, Now.AddMinutes(1));
         _mailbox.Confirm(seen, Now.AddMinutes(2));
-        _mailbox.Withdraw(gone);
+        _mailbox.Withdraw(gone, DateTimeOffset.UtcNow);
 
         JsonObject read = await CallAsync("read_notes", new JsonObject());
         List<JsonObject> notes = [.. read["notes"]!.AsArray().OfType<JsonObject>()];

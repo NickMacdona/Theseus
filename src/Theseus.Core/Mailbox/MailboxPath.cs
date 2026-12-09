@@ -14,6 +14,8 @@ public static class MailboxPath
 
     public const string ClosedFolder = "closed";
 
+    public const string WithdrawnFolder = "withdrawn";
+
     public const string DetailFolder = "detail";
 
     private static readonly char[] InvalidNameCharacters = Path.GetInvalidFileNameChars();
