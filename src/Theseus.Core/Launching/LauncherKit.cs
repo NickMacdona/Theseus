@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using Theseus.Core.Terminal;
 using Theseus.Core.Diagnostics;
 
@@ -41,7 +43,7 @@ public static class LauncherKit
         try
         {
             string source = Path.GetDirectoryName(installedLauncherPath)!;
-            string destination = Path.Combine(root, Build(installedLauncherPath));
+            string destination = Path.Combine(root, Build(installedLauncherPath, source));
             string copied = Path.Combine(destination, Path.GetFileName(installedLauncherPath));
 
             if (File.Exists(Path.Combine(destination, CompletionMarker)) && File.Exists(copied))
@@ -120,13 +122,41 @@ public static class LauncherKit
         return paths;
     }
 
-    private static string Build(string launcherPath)
+    /// <summary>
+    /// Names a build by what is in it. Neither the file version nor a file time will do: every
+    /// unstamped build carries the same version, and two builds written within one tick of the
+    /// file system's clock carry the same time, so either would hand sessions a stale kit.
+    /// </summary>
+    private static string Build(string launcherPath, string installation)
     {
         string? version = FileVersionInfo.GetVersionInfo(launcherPath).FileVersion;
+        string contents = Fingerprint(installation);
 
-        return string.IsNullOrWhiteSpace(version)
-            ? File.GetLastWriteTimeUtc(launcherPath).Ticks.ToString()
-            : version;
+        return string.IsNullOrWhiteSpace(version) ? contents : $"{version}-{contents}";
+    }
+
+    private static string Fingerprint(string installation)
+    {
+        using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        byte[] buffer = new byte[81920];
+
+        foreach (string file in Directory.EnumerateFiles(installation, "*", SearchOption.AllDirectories)
+                     .Order(StringComparer.OrdinalIgnoreCase))
+        {
+            hash.AppendData(Encoding.UTF8.GetBytes(Path.GetRelativePath(installation, file).ToUpperInvariant() + "\0"));
+
+            using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            hash.AppendData(BitConverter.GetBytes(stream.Length));
+
+            int read;
+
+            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                hash.AppendData(buffer, 0, read);
+            }
+        }
+
+        return Convert.ToHexString(hash.GetHashAndReset(), 0, 8);
     }
 
     private static void Copy(string source, string destination)

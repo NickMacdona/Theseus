@@ -80,6 +80,25 @@ public class LauncherKitTests
     }
 
     [Test]
+    public void Prepare_ReplacesTheKitWhenABuildChangesButItsFileTimesDoNot()
+    {
+        string launcher = Installed();
+        DateTime written = File.GetLastWriteTimeUtc(launcher);
+        string first = LauncherKit.Prepare(launcher, _kits);
+
+        File.WriteAllText(Path.Combine(_installation, "Theseus.Core.dll"), "eroc");
+        foreach (string file in Directory.GetFiles(_installation))
+        {
+            File.SetLastWriteTimeUtc(file, written);
+        }
+
+        string second = LauncherKit.Prepare(launcher, _kits);
+
+        Assert.That(second, Is.Not.EqualTo(first));
+        Assert.That(File.ReadAllText(Path.Combine(Path.GetDirectoryName(second)!, "Theseus.Core.dll")), Is.EqualTo("eroc"));
+    }
+
+    [Test]
     public void Prepare_ClearsAwayTheKitsOfBuildsNoLongerInUse()
     {
         LauncherKit.Prepare(Installed(), _kits);
