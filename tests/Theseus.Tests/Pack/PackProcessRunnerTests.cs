@@ -128,14 +128,14 @@ public class PackProcessRunnerTests
         await using IPackProcess process = await StartAsync("stubborn", cancellationToken);
         await using IAsyncEnumerator<string> lines = process.ReadLinesAsync(cancellationToken).GetAsyncEnumerator(cancellationToken);
         using JsonDocument child = JsonDocument.Parse(await NextAsync(lines));
-        int childId = child.RootElement.GetProperty("pid").GetInt32();
+        using Process? childProcess = OwnedProcess.Open(child.RootElement.GetProperty("pid").GetInt32());
 
         Stopwatch stopwatch = Stopwatch.StartNew();
         PackStopResult result = await process.StopAsync(TimeSpan.FromMilliseconds(500), cancellationToken);
 
         Assert.That(result, Is.EqualTo(PackStopResult.Killed));
         Assert.That(stopwatch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(10)));
-        Assert.That(HasExitedWithin(childId, TimeSpan.FromSeconds(10)), Is.True, "the source's child process survived");
+        Assert.That(childProcess is null || childProcess.WaitForExit(TimeSpan.FromSeconds(10)), Is.True, "the source's child process survived");
     }
 
     [Test]
@@ -207,21 +207,4 @@ public class PackProcessRunnerTests
         return lines.Current;
     }
 
-    private static bool HasExitedWithin(int processId, TimeSpan limit)
-    {
-        Process child;
-        try
-        {
-            child = Process.GetProcessById(processId);
-        }
-        catch (ArgumentException)
-        {
-            return true;
-        }
-
-        using (child)
-        {
-            return child.WaitForExit(limit);
-        }
-    }
 }

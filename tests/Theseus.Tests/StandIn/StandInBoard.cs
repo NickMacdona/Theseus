@@ -25,7 +25,7 @@ internal sealed class StandInBoard : IDisposable
     /// <summary>Never delivered mid-turn: it waits for a prompt or a session start.</summary>
     public const string Quiet = "sample.quiet";
 
-    private readonly List<int> _processes = [];
+    private readonly List<Process> _processes = [];
     private readonly List<Task<ClaudeRunResult>> _runs = [];
     private readonly TranscriptPumpParticipant _pump;
 
@@ -109,9 +109,14 @@ internal sealed class StandInBoard : IDisposable
         _runs.Add(run);
         reporter.Started.Task.ContinueWith(started =>
         {
+            if (OwnedProcess.Open(started.Result) is not { } process)
+            {
+                return;
+            }
+
             lock (_processes)
             {
-                _processes.Add(started.Result);
+                _processes.Add(process);
             }
         }, TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously);
 
@@ -151,28 +156,17 @@ internal sealed class StandInBoard : IDisposable
 
     public void Dispose()
     {
-        int[] started;
+        Process[] started;
 
         lock (_processes)
         {
             started = [.. _processes];
         }
 
-        foreach (int processId in started)
+        foreach (Process process in started)
         {
-            try
-            {
-                using Process process = Process.GetProcessById(processId);
-
-                if (!process.HasExited)
-                {
-                    process.Kill(entireProcessTree: true);
-                    process.WaitForExit(10_000);
-                }
-            }
-            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
-            {
-            }
+            OwnedProcess.KillTree(process);
+            process.Dispose();
         }
 
         Task.WhenAll(_runs).Wait(TimeSpan.FromSeconds(15));

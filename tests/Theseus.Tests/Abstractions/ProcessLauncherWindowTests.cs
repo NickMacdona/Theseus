@@ -18,6 +18,7 @@ public class ProcessLauncherWindowTests
     {
         using IProcessHandle handle = new ProcessLauncher().Start(
             new ProcessStartRequest("cmd.exe", ["/d", "/c", "ping -n 4 127.0.0.1 >nul"], Path.GetTempPath()) { NoWindow = true });
+        using Process? child = OwnedProcess.Open(handle.ProcessId);
 
         List<string> windows = [];
         Stopwatch watch = Stopwatch.StartNew();
@@ -28,8 +29,10 @@ public class ProcessLauncherWindowTests
             Thread.Sleep(20);
         }
 
-        using Process child = Process.GetProcessById(handle.ProcessId);
-        child.Kill(entireProcessTree: true);
+        if (child is not null)
+        {
+            OwnedProcess.KillTree(child);
+        }
 
         Assert.That(windows, Is.Empty, "a child started for a test must not put a window on the desktop");
     }

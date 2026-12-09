@@ -204,7 +204,7 @@ public class EventSourceRunnerTests
         Start("scripted");
         await ScriptedSource.UntilAsync("the source to start", () => _source.StartedProcesses().Count == 1);
         await ScriptedSource.UntilAsync("the source to be running", () => _runner!.Status.State == EventSourceState.Running);
-        int processId = _source.StartedProcesses()[0];
+        using Process? source = OwnedProcess.Open(_source.StartedProcesses()[0]);
 
         Stopwatch stopping = Stopwatch.StartNew();
         await _runner!.DisposeAsync();
@@ -212,7 +212,7 @@ public class EventSourceRunnerTests
         Assert.Multiple(() =>
         {
             Assert.That(stopping.Elapsed, Is.LessThan(_source.Options.StopGrace), "it was asked, not killed after the grace period");
-            Assert.That(ScriptedSource.HasExited(processId), Is.True);
+            Assert.That(ScriptedSource.HasExited(source), Is.True);
             Assert.That(_runner.Status.State, Is.EqualTo(EventSourceState.Stopped));
             Assert.That(_source.StartedProcesses(), Has.Count.EqualTo(1), "a stopped source is not started again");
         });
@@ -223,11 +223,11 @@ public class EventSourceRunnerTests
     {
         Start("deaf", _source.Options with { StopGrace = TimeSpan.FromMilliseconds(300) });
         await ScriptedSource.UntilAsync("the source to say which process it is", () => _runner!.Status.Message.StartsWith("process "));
-        int processId = int.Parse(_runner!.Status.Message["process ".Length..]);
+        using Process? source = OwnedProcess.Open(int.Parse(_runner!.Status.Message["process ".Length..]));
 
         await _runner.DisposeAsync();
 
-        Assert.That(ScriptedSource.HasExited(processId), Is.True);
+        Assert.That(ScriptedSource.HasExited(source), Is.True);
         Assert.That(_runner.Status.State, Is.EqualTo(EventSourceState.Stopped));
     }
 

@@ -52,9 +52,7 @@ internal sealed partial class StandInSession : IDisposable
 
     public Dictionary<string, string> Environment { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public int? ProcessId => _process is { } process ? process.Id : AdoptedProcessId;
-
-    public int? AdoptedProcessId { get; private set; }
+    public int? ProcessId => _process?.Id;
 
     public string SessionsDirectory => Path.Combine(ClaudeHome, "sessions");
 
@@ -167,9 +165,6 @@ internal sealed partial class StandInSession : IDisposable
 
         return await WaitForExitAsync();
     }
-
-    /// <summary>Takes charge of a stand-in started elsewhere, so it is killed on dispose.</summary>
-    public void Adopt(int processId) => AdoptedProcessId = processId;
 
     public async Task<int> WaitForExitAsync(TimeSpan? timeout = null)
     {
@@ -284,18 +279,6 @@ internal sealed partial class StandInSession : IDisposable
         {
             Kill(process);
             process.Dispose();
-        }
-
-        if (AdoptedProcessId is { } adopted)
-        {
-            try
-            {
-                using Process found = Process.GetProcessById(adopted);
-                Kill(found);
-            }
-            catch (ArgumentException)
-            {
-            }
         }
 
         for (int attempt = 1; Directory.Exists(Root); attempt++)

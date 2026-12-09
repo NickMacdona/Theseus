@@ -15,6 +15,7 @@ internal sealed class ScriptedSource : IDisposable
     public static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     private readonly string _folder = Pr.TempFolder("source");
+    private readonly DateTime _createdUtc = DateTime.UtcNow;
 
     public ScriptedSource()
     {
@@ -90,36 +91,18 @@ internal sealed class ScriptedSource : IDisposable
     public static Task UntilAsync(string what, Func<bool> condition) =>
         EventuallyAsync(what, () => condition() ? "yes" : null);
 
-    public static bool HasExited(int processId)
-    {
-        try
-        {
-            using Process process = Process.GetProcessById(processId);
-
-            return process.WaitForExit(TimeSpan.FromSeconds(10));
-        }
-        catch (ArgumentException)
-        {
-            return true;
-        }
-    }
+    /// <param name="process">Opened while the source was known to be running; null if it had already gone.</param>
+    public static bool HasExited(Process? process) => process is null || process.WaitForExit(TimeSpan.FromSeconds(10));
 
     public void Dispose()
     {
         foreach (int processId in StartedProcesses())
         {
-            try
-            {
-                using Process process = Process.GetProcessById(processId);
+            using Process? process = OwnedProcess.OpenChild(processId, _createdUtc);
 
-                if (process.ProcessName.StartsWith("powershell", StringComparison.OrdinalIgnoreCase))
-                {
-                    process.Kill(entireProcessTree: true);
-                    process.WaitForExit(5_000);
-                }
-            }
-            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+            if (process is not null)
             {
+                OwnedProcess.KillTree(process);
             }
         }
 
