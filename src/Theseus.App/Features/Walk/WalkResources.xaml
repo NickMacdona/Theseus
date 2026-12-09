@@ -1,0 +1,114 @@
+<ResourceDictionary x:Class="Theseus.App.Features.Walk.WalkResources"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:walk="clr-namespace:Theseus.App.Features.Walk">
+
+    <DataTemplate DataType="{x:Type walk:StageLocksBadge}">
+        <Border Margin="0,4,4,0" Padding="6,1" CornerRadius="8"
+                Background="{DynamicResource SystemFillColorCautionBrush}">
+            <TextBlock Text="{Binding Text}" FontSize="11"
+                       Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type walk:CaseCountsBadge}">
+        <Border Margin="0,4,4,0" Padding="6,1" CornerRadius="8">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding AnyFailed}" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding Text}" FontSize="11"
+                       Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type walk:WalkLockRow}">
+        <TextBlock Margin="0,1" TextWrapping="Wrap">
+            <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding State, Mode=OneWay}" />
+        </TextBlock>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type walk:WalkCaseRow}">
+        <StackPanel Margin="0,2,0,6">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding When}" FontSize="11" Margin="6,0,0,0"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Result, Mode=OneWay}">
+                        <Run.Style>
+                            <Style TargetType="Run">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Run.Style>
+                    </Run>
+                </TextBlock>
+            </DockPanel>
+            <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="12"
+                       Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
+            <Button HorizontalAlignment="Left" Padding="0" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                    ToolTip="Open this file"
+                    Command="{Binding DataContext.OpenEvidenceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                    CommandParameter="{Binding Evidence}"
+                    Visibility="{Binding HasEvidence, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding Evidence}" FontSize="11" TextDecorations="Underline" TextWrapping="Wrap"
+                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+            </Button>
+            <TextBlock Text="Earlier" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Visibility="{Binding HasEarlier, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding Earlier}" FontSize="11" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Visibility="{Binding HasEarlier, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type walk:WalkPastPassRow}">
+        <Expander Header="{Binding Header}" IsExpanded="False" Margin="0,1">
+            <TextBlock Text="{Binding Cases}" FontSize="11" TextWrapping="Wrap" Margin="16,2,0,4" />
+        </Expander>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type walk:WalkDrawerSectionViewModel}">
+        <StackPanel>
+            <TextBlock Text="This card has not been in a pack stage." Style="{StaticResource FieldHint}"
+                       Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+
+            <StackPanel Visibility="{Binding IsInStage, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding Heading}" FontSize="14" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding FirstSight}" Style="{StaticResource FieldHint}" TextWrapping="Wrap"
+                           Visibility="{Binding HasFirstSight, Converter={StaticResource BoolToVisibility}}" />
+                <ItemsControl ItemsSource="{Binding Locks}" Focusable="False" Margin="0,2,0,0"
+                              Visibility="{Binding HasLocks, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="Claim stage locks" HorizontalAlignment="Left" Padding="10,2" Margin="0,4,0,0"
+                        Command="{Binding ClaimCommand}"
+                        Visibility="{Binding CanClaim, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Text="{Binding Outcome}" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0"
+                           Visibility="{Binding HasOutcome, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Text="Cases" Style="{StaticResource FieldHint}" Margin="0,6,0,0" />
+                <TextBlock Text="No cases recorded in this pass." Style="{StaticResource FieldHint}"
+                           Visibility="{Binding HasNoCases, Converter={StaticResource BoolToVisibility}}" />
+                <ItemsControl ItemsSource="{Binding Cases}" Focusable="False"
+                              Visibility="{Binding HasCases, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
+
+            <TextBlock Text="Past passes" Style="{StaticResource FieldHint}" Margin="0,6,0,0"
+                       Visibility="{Binding HasPast, Converter={StaticResource BoolToVisibility}}" />
+            <ItemsControl ItemsSource="{Binding Past}" Focusable="False"
+                          Visibility="{Binding HasPast, Converter={StaticResource BoolToVisibility}}" />
+
+            <TextBlock Text="{Binding Failure}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                       Visibility="{Binding HasFailure, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </DataTemplate>
+
+</ResourceDictionary>
