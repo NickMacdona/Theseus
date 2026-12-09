@@ -222,7 +222,103 @@ public class LivenessBoardTests
         CardLiveness card = report.Cards.Single();
         Assert.That(card.SubAgents.Single().State, Is.EqualTo(SubAgentState.ProbablyDead));
         Assert.That((card.Running, card.DeadSubAgents), Is.EqualTo((0, 1)));
-        Assert.That(report.Notices.Single(), Does.Contain("has written nothing for 2h 1m and is probably dead"));
+        Assert.That(report.Notices.Single(), Does.Contain("has written nothing for 1h 1m and is probably dead"));
+    }
+
+    [Test]
+    public void Default_GoneAfterIsOneHour()
+    {
+        Assert.That(new LivenessSettings().GoneAfter, Is.EqualTo(TimeSpan.FromHours(1)));
+    }
+
+    [Test]
+    public async Task Session_BusyAndSilentPastGoneAfterIsProbablyDead()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_1", "Bash")]);
+        _clock.UtcNow = T0 + Lines.Settings.GoneAfter + TimeSpan.FromMinutes(1);
+
+        LivenessReport past = await EvaluateAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((past.Cards.Single().IsQuiet, past.Cards.Single().IsProbablyDead, past.Cards.Single().NeedsAttention),
+                Is.EqualTo((true, true, true)));
+            Assert.That(past.Notices, Is.EqualTo(new[]
+            {
+                "Sample card: has written nothing for 1h 1m while working and is probably dead; Bash has been running for 1h 1m.",
+            }));
+        });
+    }
+
+    [Test]
+    public async Task Session_NotProbablyDeadAtExactlyGoneAfter()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_1", "Bash")]);
+        _clock.UtcNow = T0 + Lines.Settings.GoneAfter;
+
+        LivenessReport report = await EvaluateAsync();
+
+        Assert.That((report.Cards.Single().IsQuiet, report.Cards.Single().IsProbablyDead), Is.EqualTo((true, false)));
+    }
+
+    [Test]
+    public async Task Session_NeverProbablyDeadWhenTheRegistryDoesNotCallItBusy()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.Text(T0)]);
+        _clock.UtcNow = T0.AddHours(5);
+
+        LivenessReport report = await EvaluateAsync(busy: false);
+
+        Assert.That(report.Cards.Single().IsProbablyDead, Is.False);
+    }
+
+    [Test]
+    public async Task Session_NotProbablyDeadWhenSleepBringsTheSilenceUnderGoneAfter()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_1", "Bash")]);
+        await _sleep.RecordAsync(new SleepInterval(T0.AddMinutes(5), T0.AddHours(3), "power"), CancellationToken.None);
+        _clock.UtcNow = T0.AddHours(3).AddMinutes(40);
+
+        LivenessReport report = await EvaluateAsync();
+
+        Assert.That((report.Cards.Single().IsQuiet, report.Cards.Single().IsProbablyDead), Is.EqualTo((true, false)));
+    }
+
+    [Test]
+    public async Task Session_AQuietSpellThatBecomesProbablyDeadIsNotToldAgain()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.Text(T0)]);
+        _clock.UtcNow = T0.AddMinutes(11);
+        LivenessReport quiet = await EvaluateAsync();
+        _clock.UtcNow = T0.AddMinutes(90);
+        LivenessReport dead = await EvaluateAsync();
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(quiet.Notices, Has.Count.EqualTo(1));
+            Assert.That(dead.Cards.Single().IsProbablyDead, Is.True);
+            Assert.That(dead.Notices, Is.Empty, "one spell, one notice");
+            Assert.That(await LogAsync(), Has.Count.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task SubAgent_AQuietSpellThatBecomesProbablyDeadIsNotToldAgain()
+    {
+        _tracker.OnSubAgentMeta(Lines.Agent(), Lines.Meta(finished: false));
+        _tracker.OnLines(Lines.Agent(), [Lines.Text(T0)]);
+        _clock.UtcNow = T0.AddMinutes(11);
+        LivenessReport quiet = await EvaluateAsync(busy: false);
+        _clock.UtcNow = T0.AddMinutes(90);
+        LivenessReport dead = await EvaluateAsync(busy: false);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(quiet.Notices, Has.Count.EqualTo(1));
+            Assert.That(dead.Cards.Single().SubAgents.Single().State, Is.EqualTo(SubAgentState.ProbablyDead));
+            Assert.That(dead.Notices, Is.Empty, "one spell, one notice");
+            Assert.That(await LogAsync(), Has.Count.EqualTo(1));
+        });
     }
 
     [Test]

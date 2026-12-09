@@ -28,7 +28,8 @@ internal static class LivenessView
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        string text = card.IsQuiet ? $"quiet for {LivenessText.Duration(card.SinceActivity)}"
+        string text = card.IsProbablyDead ? $"nothing for {LivenessText.Duration(card.SinceActivity)}, probably dead"
+            : card.IsQuiet ? $"quiet for {LivenessText.Duration(card.SinceActivity)}"
             : card.OpenTool is { } open ? $"{open.Name} for {LivenessText.Duration(card.OpenFor ?? TimeSpan.Zero)}"
             : $"last activity {LivenessText.Ago(card.SinceActivity)}";
 
@@ -56,7 +57,9 @@ internal static class LivenessView
 
         string summary = (card.IsBusy ? "Working" : "Not working")
                          + $"; last activity {LivenessText.Ago(card.SinceActivity)}"
-                         + (card.IsQuiet ? $", quiet for {LivenessText.Duration(card.SinceActivity)}." : ".");
+                         + (card.IsProbablyDead ? $", nothing for {LivenessText.Duration(card.SinceActivity)}: probably dead."
+                             : card.IsQuiet ? $", quiet for {LivenessText.Duration(card.SinceActivity)}."
+                             : ".");
         string tool = card.OpenTool is { } open ? $"Open tool call: {open.Name}, running for {LivenessText.Duration(card.OpenFor ?? TimeSpan.Zero)}."
             : card.LastTool is { } last ? $"No tool call open; the last was {last.Name}."
             : "No tool call yet.";

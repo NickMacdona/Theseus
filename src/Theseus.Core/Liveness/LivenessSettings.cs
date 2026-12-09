@@ -13,8 +13,11 @@ public sealed record LivenessSettings
     /// <summary>The same while a tool call is open: a long build or test run is normal.</summary>
     public TimeSpan QuietDuringToolCall { get; init; } = TimeSpan.FromMinutes(30);
 
-    /// <summary>Awake time without a line after which an unfinished sub-agent is shown as probably dead and no longer counted as running.</summary>
-    public TimeSpan GoneAfter { get; init; } = TimeSpan.FromHours(2);
+    /// <summary>
+    /// Awake time without a line after which a working session, or an unfinished sub-agent, is
+    /// shown as probably dead; such a sub-agent is no longer counted as running.
+    /// </summary>
+    public TimeSpan GoneAfter { get; init; } = TimeSpan.FromHours(1);
 
     /// <summary>How long a finished or dead sub-agent stays listed.</summary>
     public TimeSpan SubAgentRetention { get; init; } = TimeSpan.FromHours(1);

@@ -31,10 +31,12 @@ public sealed record SubAgentLiveness(
 }
 
 /// <inheritdoc cref="SubAgentLiveness"/>
+/// <param name="IsProbablyDead">Busy and silent for longer than <see cref="LivenessSettings.GoneAfter"/>; it is then quiet too.</param>
 public sealed record CardLiveness(
     string CardKey,
     bool IsBusy,
     bool IsQuiet,
+    bool IsProbablyDead,
     TimeSpan SinceActivity,
     ToolActivity? LastTool,
     ToolActivity? OpenTool,
@@ -64,8 +66,10 @@ public sealed record LivenessReport(IReadOnlyList<CardLiveness> Cards, IReadOnly
 /// threshold is <see cref="LivenessSettings.QuietDuringToolCall"/> while it has a tool call open,
 /// and <see cref="LivenessSettings.QuietBetweenToolCalls"/> otherwise.
 ///
-/// Gone: an unfinished sub-agent whose reference lies more than <see cref="LivenessSettings.GoneAfter"/>
-/// of awake time ago, whatever is open.
+/// Gone: a session whose registry status is busy, or an unfinished sub-agent, whose reference lies
+/// more than <see cref="LivenessSettings.GoneAfter"/> of awake time ago, whatever is open. It is the
+/// same spell as the quiet one it grew out of, so the owner is told of it once, in whichever words
+/// apply when the spell is first seen.
 ///
 /// A spell is identified by its reference instant: it ends when a new line moves the reference,
 /// and the next spell is told about afresh.
@@ -130,6 +134,7 @@ public sealed class LivenessBoard
         ToolActivity? open = snapshot.Facts.OpenTool;
         TimeSpan? openFor = open is null ? null : await AwakeSinceAsync(open.StartedUtc, now, cancellationToken).ConfigureAwait(false);
         bool quiet = card.IsBusy && since > Threshold(open);
+        bool dead = card.IsBusy && since > _settings.GoneAfter;
 
         List<SubAgentLiveness> agents = [];
 
@@ -155,7 +160,7 @@ public sealed class LivenessBoard
             .. agents.Where(agent => agent.State == SubAgentState.Finished).OrderBy(agent => agent.SinceActivity).ThenBy(agent => agent.AgentId),
         ];
 
-        return new CardLiveness(card.Key, card.IsBusy, quiet, since, snapshot.Facts.LastTool, open, openFor, ordered);
+        return new CardLiveness(card.Key, card.IsBusy, quiet, dead, since, snapshot.Facts.LastTool, open, openFor, ordered);
     }
 
     private async Task TellAsync(
@@ -163,8 +168,10 @@ public sealed class LivenessBoard
     {
         if (liveness.IsQuiet && snapshot.Facts.NotifiedQuietSinceUtc != snapshot.ReferenceUtc)
         {
-            string text = $"{card.Title}: quiet for {LivenessText.Duration(liveness.SinceActivity)} while working; "
-                          + $"{Doing(liveness.OpenTool, liveness.OpenFor, liveness.LastTool)}.";
+            string state = liveness.IsProbablyDead
+                ? $"has written nothing for {LivenessText.Duration(liveness.SinceActivity)} while working and is probably dead"
+                : $"quiet for {LivenessText.Duration(liveness.SinceActivity)} while working";
+            string text = $"{card.Title}: {state}; {Doing(liveness.OpenTool, liveness.OpenFor, liveness.LastTool)}.";
 
             await RecordAsync(card, new QuietSpellMark(card.SessionId, null, snapshot.ReferenceUtc, null, null, liveness.LastTool?.Name),
                 text, cancellationToken).ConfigureAwait(false);

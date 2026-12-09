@@ -42,6 +42,8 @@ public class LivenessViewTests
             Assert.That(LivenessView.Line(Card(since: TimeSpan.FromSeconds(130))).Text, Is.EqualTo("last activity 2m ago"));
             Assert.That(LivenessView.Line(Card(since: TimeSpan.FromSeconds(20))).Text, Is.EqualTo("last activity just now"));
             Assert.That(LivenessView.Line(Card(since: TimeSpan.FromMinutes(12), quiet: true)), Is.EqualTo(new LivenessLine("quiet for 12m", true)));
+            Assert.That(LivenessView.Line(Card(since: TimeSpan.FromMinutes(75), dead: true)),
+                Is.EqualTo(new LivenessLine("nothing for 1h 15m, probably dead", true)));
             Assert.That(LivenessView.Line(Card(agents: [Agent(SubAgentState.Running), Agent(SubAgentState.Running), Agent(SubAgentState.Finished)])).Text,
                 Is.EqualTo("last activity just now, 2 sub-agents"));
             Assert.That(LivenessView.Line(Card(agents: [Agent(SubAgentState.Running), Agent(SubAgentState.Quiet), Agent(SubAgentState.ProbablyDead)])),
@@ -215,8 +217,9 @@ public class LivenessViewTests
         new(key, $"Card {key}", "#208DD7", false, @"<root>\sample-repo", [], "Carry on.", 0, "Doing", false, false, false, sessionId, [], null, T0);
 
     private static CardLiveness Card(
-        TimeSpan? since = null, bool quiet = false, ToolActivity? open = null, TimeSpan? openFor = null, IReadOnlyList<SubAgentLiveness>? agents = null) =>
-        new("card-one", true, quiet, since ?? TimeSpan.Zero, null, open, openFor, agents ?? []);
+        TimeSpan? since = null, bool quiet = false, ToolActivity? open = null, TimeSpan? openFor = null, IReadOnlyList<SubAgentLiveness>? agents = null,
+        bool dead = false) =>
+        new("card-one", true, quiet || dead, dead, since ?? TimeSpan.Zero, null, open, openFor, agents ?? []);
 
     private static SubAgentLiveness Agent(SubAgentState state, TimeSpan? since = null, ToolActivity? open = null, ToolActivity? last = null) =>
         new(Guid.NewGuid().ToString("N")[..17], "Explore", "Find things", state, since ?? TimeSpan.Zero, last ?? open, open,

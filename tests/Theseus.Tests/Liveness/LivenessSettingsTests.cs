@@ -22,18 +22,18 @@ public class LivenessSettingsTests
         Assert.That(
             (settings.QuietBetweenToolCalls, settings.QuietDuringToolCall, settings.GoneAfter, settings.SubAgentRetention,
                 settings.GapTickInterval, settings.GapTolerance),
-            Is.EqualTo((TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30), TimeSpan.FromHours(2), TimeSpan.FromHours(1),
+            Is.EqualTo((TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30), TimeSpan.FromHours(1), TimeSpan.FromHours(1),
                 TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(60))));
     }
 
     [Test]
     public void Read_TakesDurationsWrittenAsHoursMinutesAndSeconds()
     {
-        File.WriteAllText(Path.Combine(_folder, "liveness.json"), """{ "quietBetweenToolCalls": "00:00:02", "goneAfter": "01:00:00" }""");
+        File.WriteAllText(Path.Combine(_folder, "liveness.json"), """{ "quietBetweenToolCalls": "00:00:02", "goneAfter": "02:00:00" }""");
 
         LivenessSettings settings = new FeatureSettings(_folder).Read<LivenessSettings>(LivenessSettings.Feature);
 
-        Assert.That((settings.QuietBetweenToolCalls, settings.GoneAfter), Is.EqualTo((TimeSpan.FromSeconds(2), TimeSpan.FromHours(1))));
+        Assert.That((settings.QuietBetweenToolCalls, settings.GoneAfter), Is.EqualTo((TimeSpan.FromSeconds(2), TimeSpan.FromHours(2))));
     }
 
     [TestCase(nameof(LivenessSettings.QuietBetweenToolCalls), "00:00:00")]
@@ -42,6 +42,7 @@ public class LivenessSettingsTests
     [TestCase(nameof(LivenessSettings.GapTickInterval), "00:00:00")]
     [TestCase(nameof(LivenessSettings.GapTolerance), "-00:00:01")]
     [TestCase(nameof(LivenessSettings.GoneAfter), "00:20:00")]
+    [TestCase(nameof(LivenessSettings.GoneAfter), "00:30:00")]
     public void Validated_RefusesAnInvalidValueNamingTheProperty(string property, string value)
     {
         string json = $$"""{ "{{char.ToLowerInvariant(property[0]) + property[1..]}}": "{{value}}" }""";

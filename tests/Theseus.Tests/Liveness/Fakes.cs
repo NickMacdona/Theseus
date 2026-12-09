@@ -51,7 +51,7 @@ internal static class Lines
     {
         QuietBetweenToolCalls = TimeSpan.FromMinutes(10),
         QuietDuringToolCall = TimeSpan.FromMinutes(30),
-        GoneAfter = TimeSpan.FromHours(2),
+        GoneAfter = TimeSpan.FromHours(1),
         SubAgentRetention = TimeSpan.FromHours(1),
         GapTickInterval = TimeSpan.FromSeconds(15),
         GapTolerance = TimeSpan.FromSeconds(60),
