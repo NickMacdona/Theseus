@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Theseus.Core.AgentTime;
 using Theseus.Core.Attention;
 using Theseus.Core.Domain;
@@ -21,7 +22,7 @@ public class AgentTimeServiceTests
     [Test]
     public async Task Refresh_TakesASleepIntervalOutOfTheTurnAndTheSubAgentItOverlaps()
     {
-        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(120, 120));
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.Assistant(60), TimeLines.TurnDuration(120, 120));
         _bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true,
             TimeLines.Prompt(10), TimeLines.Assistant(11, ("Write", "<root>/a.cs", null)), TimeLines.ToolResult(110));
         _bed.WriteSleep(TimeLines.At(30), TimeLines.At(90));
@@ -36,7 +37,7 @@ public class AgentTimeServiceTests
     [Test]
     public async Task Refresh_SubtractsNothingWithoutASleepFile()
     {
-        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(120, 120));
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.Assistant(60), TimeLines.TurnDuration(120, 120));
 
         CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
 
@@ -47,7 +48,7 @@ public class AgentTimeServiceTests
     public async Task Refresh_ReadsSleepIntervalsAddedSinceTheLastRefresh()
     {
         Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA);
-        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(120, 120));
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.Assistant(60), TimeLines.TurnDuration(120, 120));
         _bed.WriteSleep(TimeLines.At(30), TimeLines.At(60));
         double before = (await _bed.FiguresAsync(card)).AgentTotalSeconds;
 
@@ -69,13 +70,115 @@ public class AgentTimeServiceTests
     }
 
     [Test]
-    public async Task Refresh_FlagsTheCardWhenACountedFigureContainsALongGap()
+    public async Task Refresh_ExcludesASilenceOverTheLimitAndReportsItsSize()
     {
         _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(10), TimeLines.ToolResult(10 + (6 * 60)));
 
         CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
 
-        Assert.That((figures.ContainsLongGap, figures.AgentTotalSeconds), Is.EqualTo((true, (10d + 240) * 60)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(figures.AgentTotalSeconds, Is.EqualTo(10d * 60));
+            Assert.That(figures.Silences.Select(silence => (silence.Span, silence.Seconds, silence.Source.AgentId)), Is.EqualTo(new[]
+            {
+                (new UtcSpan(TimeLines.At(10), TimeLines.At(370)), 360d * 60, (string?)null),
+            }));
+            Assert.That((figures.ExcludedTotalSeconds, figures.ExcludedTodaySeconds, figures.SilenceLimit),
+                Is.EqualTo((360d * 60, 360d * 60, TimeSpan.FromHours(1))));
+            Assert.That(figures.Sources.Single().ExcludedSeconds, Is.EqualTo(360d * 60));
+        });
+    }
+
+    [Test]
+    public async Task Refresh_ReportsAnExcludedSilenceOfASubAgentOnItsSource()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(30, 30));
+        _bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true,
+            TimeLines.Prompt(10), TimeLines.Assistant(11, ("Write", "<root>/a.cs", null)), TimeLines.ToolResult(200), TimeLines.Assistant(205));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That(figures.Sources.Select(source => (source.Source.AgentId, source.Seconds, source.Excluded.Count, source.ExcludedSeconds)),
+            Is.EqualTo(new[] { ((string?)null, 30d * 60, 0, 0d), ("a1a1a1a1a1a1a1a1a", 6d * 60, 1, 189d * 60) }));
+        Assert.That(figures.AgentTotalSeconds, Is.EqualTo(36d * 60));
+    }
+
+    [Test]
+    public async Task Refresh_CountsASilenceThatRecordedSleepCoversEntirelyAsAnyOtherTimeBetweenLines()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(10), TimeLines.ToolResult(190), TimeLines.Assistant(200));
+        _bed.WriteSleep(TimeLines.At(10), TimeLines.At(190));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That((figures.AgentTotalSeconds, figures.Silences.Count), Is.EqualTo((20d * 60, 0)));
+    }
+
+    [Test]
+    public async Task Refresh_CountsTheAwakePartOfASilenceThatSleepBringsWithinTheLimit()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(10), TimeLines.ToolResult(190), TimeLines.Assistant(200));
+        _bed.WriteSleep(TimeLines.At(20), TimeLines.At(170));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That((figures.AgentTotalSeconds, figures.Silences.Count), Is.EqualTo(((20d + 30) * 60, 0)),
+            "thirty minutes awake between the two lines is within the hour");
+    }
+
+    [Test]
+    public async Task Refresh_ExcludesOnlyTheAwakePartOfASilenceThatSleepCoversPartly()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(10), TimeLines.ToolResult(190), TimeLines.Assistant(200));
+        _bed.WriteSleep(TimeLines.At(20), TimeLines.At(60));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That((figures.AgentTotalSeconds, figures.Silences.Count, figures.ExcludedTotalSeconds),
+            Is.EqualTo((20d * 60, 1, 140d * 60)));
+        Assert.That(figures.Silences.Single().Span, Is.EqualTo(new UtcSpan(TimeLines.At(10), TimeLines.At(190))));
+    }
+
+    [Test]
+    public async Task Refresh_ExcludesTheWholeOfASilenceNoSleepCovers()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(10), TimeLines.ToolResult(190), TimeLines.Assistant(200));
+        _bed.WriteSleep(TimeLines.At(300), TimeLines.At(400));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That((figures.AgentTotalSeconds, figures.Silences.Count, figures.ExcludedTotalSeconds),
+            Is.EqualTo((20d * 60, 1, 180d * 60)));
+    }
+
+    [Test]
+    public async Task Refresh_RefusesAMeasurementWrittenInTheEarlierShapeAndNamesIt()
+    {
+        await _bed.Store.WriteAsync(TimeBed.Card, AgentTimeTracker.Section,
+            new JsonObject { ["sessions"] = new JsonObject() }, CancellationToken.None);
+
+        Assert.That(async () => await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA)),
+            Throws.TypeOf<InvalidDataException>().With.Message.Contains($"{AgentTimeTracker.Section} section of card {TimeBed.Card}")
+                .And.Message.Contains("schemaVersion 0"));
+    }
+
+    [Test]
+    public async Task Table_SplitsAnExcludedSilenceAtLocalMidnightAndCountsItOnEachDay()
+    {
+        await using TimeBed bed = new(TimeZoneInfo.CreateCustomTimeZone("plus-two", TimeSpan.FromHours(2), "plus-two", "plus-two"));
+        Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA, "KEY-1");
+
+        // Local midnight two hours east is 22:00 UTC, 780 minutes after the start.
+        bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(700), TimeLines.Assistant(710), TimeLines.ToolResult(850), TimeLines.Assistant(860));
+        bed.Clock.UtcNow = TimeLines.At(900);
+        await bed.FiguresAsync(card);
+
+        IReadOnlyList<TicketDay> table = await bed.Service.TableAsync(Day, Day.AddDays(1), toNow: true, CancellationToken.None);
+
+        Assert.That(table.Select(cell => (cell.Day, cell.AgentSeconds, cell.ExcludedSeconds, cell.ExcludedSilences)), Is.EqualTo(new[]
+        {
+            (Day.AddDays(1), 10d * 60, 70d * 60, 1), (Day, 10d * 60, 70d * 60, 1),
+        }));
     }
 
     [Test]
@@ -166,7 +269,7 @@ public class AgentTimeServiceTests
     public async Task Refresh_ShowsTheEstimateAgainstActual()
     {
         Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA);
-        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(90, 90));
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.Assistant(45), TimeLines.TurnDuration(90, 90));
         CardTimeFigures none = await _bed.FiguresAsync(card);
 
         await _bed.Service.SetEstimateAsync(TimeBed.Card, 2, CancellationToken.None);

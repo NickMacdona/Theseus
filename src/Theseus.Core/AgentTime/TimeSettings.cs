@@ -28,8 +28,11 @@ public sealed class TimeSettings
         @"\bplaywright\s+test\b",
     ];
 
-    /// <summary>A silence between two consecutive lines of one transcript longer than this counts as this much, and the figure is flagged.</summary>
-    public double LongGapHours { get; set; } = 4;
+    /// <summary>
+    /// A silence between two consecutive lines of one transcript whose awake time is longer than
+    /// this is never work: it counts as nothing and is reported as an excluded silence.
+    /// </summary>
+    public double SilenceLimitMinutes { get; set; } = 60;
 
     /// <summary>An unfinished sub-agent is taken to be running, and timed up to now, only while its last line is younger than this.</summary>
     public double SubAgentQuietMinutes { get; set; } = 10;

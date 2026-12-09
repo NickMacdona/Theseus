@@ -146,7 +146,10 @@ internal sealed class TimePanelViewModel : ObservableObject
 
         Summary = data.Table.Count == 0
             ? "No time in this range."
-            : $"Agent {TimeArithmetic.Text(data.Table.Sum(cell => cell.AgentSeconds))}, attended {TimeArithmetic.Text(data.Table.Sum(cell => cell.AttendedSeconds))}, over {data.Table.Count} ticket-day(s).";
+            : $"Agent {TimeArithmetic.Text(data.Table.Sum(cell => cell.AgentSeconds))}, attended {TimeArithmetic.Text(data.Table.Sum(cell => cell.AttendedSeconds))}, over {data.Table.Count} ticket-day(s)."
+              + (data.Table.Sum(cell => cell.ExcludedSeconds) is > 0 and double excluded
+                  ? $" Silences over the limit excluded: {TimeArithmetic.Text(excluded)}, never in agent time."
+                  : string.Empty);
     }
 
     public async Task ExportAsync()

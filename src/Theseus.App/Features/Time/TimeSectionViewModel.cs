@@ -20,7 +20,7 @@ internal sealed class TimeSectionViewModel : ObservableObject
     private string _agent = string.Empty;
     private string _attended = string.Empty;
     private string _measuring = string.Empty;
-    private string _longGap = string.Empty;
+    private string _silences = string.Empty;
     private string _difference = string.Empty;
     private string _ticketNow = string.Empty;
     private string _estimateText = string.Empty;
@@ -74,11 +74,15 @@ internal sealed class TimeSectionViewModel : ObservableObject
         private set => Set(ref _measuring, value);
     }
 
-    public string LongGap
+    /// <summary>How many silences over the limit were excluded and their size, or empty.</summary>
+    public string Silences
     {
-        get => _longGap;
-        private set => Set(ref _longGap, value);
+        get => _silences;
+        private set => Set(ref _silences, value);
     }
+
+    /// <summary>Each excluded silence, oldest first.</summary>
+    public ObservableCollection<object> SilenceRows { get; } = [];
 
     public string Difference
     {
@@ -161,11 +165,12 @@ internal sealed class TimeSectionViewModel : ObservableObject
             Agent = string.Empty;
             Attended = string.Empty;
             Measuring = string.Empty;
-            LongGap = string.Empty;
+            Silences = string.Empty;
             Difference = string.Empty;
             TicketNow = string.Empty;
             IsOver = false;
             InPlace.Update(Sources, []);
+            InPlace.Update(SilenceRows, []);
             InPlace.Update(TicketHistory, []);
             SetTyped(string.Empty, string.Empty);
 
@@ -178,9 +183,7 @@ internal sealed class TimeSectionViewModel : ObservableObject
         Agent = TimeWords.Agent(figures);
         Attended = TimeWords.Attended(figures);
         Measuring = figures.Progress;
-        LongGap = figures.ContainsLongGap
-            ? "The agent figure contains a long gap between two lines of a transcript; the gap is counted only up to the limit."
-            : string.Empty;
+        Silences = TimeWords.Silences(figures);
         Difference = TimeWords.Difference(figures);
         IsOver = figures.OverEstimate;
         TicketNow = data.CurrentTicket is { } ticket
@@ -188,6 +191,7 @@ internal sealed class TimeSectionViewModel : ObservableObject
             : "Time goes to no ticket: the card has no issue key and none is set here.";
 
         InPlace.Update(Sources, [.. figures.Sources.Select(source => (object)TimeSourceRow.From(source, zone))]);
+        InPlace.Update(SilenceRows, [.. figures.Silences.Select(silence => (object)TimeSilenceRow.From(silence, zone))]);
         InPlace.Update(TicketHistory,
             [.. data.TicketHistory.Select((change, index) => (object)TimeTicketRow.From(change, index == 0, zone))]);
         SetTyped(data.EstimateHours?.ToString("0.##", CultureInfo.InvariantCulture) ?? string.Empty, data.OwnerTicket ?? string.Empty);

@@ -5,7 +5,8 @@ using Theseus.Core.AgentTime;
 namespace Theseus.App.Features.Time;
 
 /// <summary>The chip on a card. A record, so unchanged figures leave the card untouched.</summary>
-internal sealed record TimeBadge(string Text, string ToolTip, bool IsOver, bool IsMeasuring)
+/// <param name="HasSilences">Some silence over the limit was excluded: a problem to look into, not time.</param>
+internal sealed record TimeBadge(string Text, string ToolTip, bool IsOver, bool IsMeasuring, bool HasSilences)
 {
     /// <summary>Null when the card has nothing to show: no agent time, no estimate, nothing being measured.</summary>
     public static TimeBadge? From(CardTimeFigures figures)
@@ -14,22 +15,26 @@ internal sealed record TimeBadge(string Text, string ToolTip, bool IsOver, bool 
 
         if (figures.Measuring)
         {
-            return new TimeBadge("measuring", $"Agent time is being measured from this card's transcripts. {figures.Progress}", false, true);
+            return new TimeBadge("measuring", $"Agent time is being measured from this card's transcripts. {figures.Progress}", false, true, false);
         }
 
-        if (figures.AgentTotalSeconds < 1 && figures.EstimateSeconds is null)
+        bool hasSilences = figures.Silences.Count > 0;
+
+        if (figures.AgentTotalSeconds < 1 && figures.EstimateSeconds is null && !hasSilences)
         {
             return null;
         }
 
         string today = TimeArithmetic.Text(figures.AgentTodaySeconds);
         string total = TimeArithmetic.Text(figures.AgentTotalSeconds);
-        string gap = figures.ContainsLongGap ? " (gap)" : string.Empty;
+        string silences = hasSilences
+            ? $" | ! {TimeWords.Count(figures.Silences.Count, "silence")} {TimeArithmetic.Text(figures.ExcludedTotalSeconds)}"
+            : string.Empty;
         string text = figures.EstimateSeconds is { } estimate
-            ? $"{today} today, {total} / {TimeArithmetic.Text(estimate)}{gap}"
-            : $"{today} today, {total}{gap}";
+            ? $"{today} today, {total} / {TimeArithmetic.Text(estimate)}{silences}"
+            : $"{today} today, {total}{silences}";
 
-        return new TimeBadge(text, TimeWords.Summary(figures), figures.OverEstimate, false);
+        return new TimeBadge(text, TimeWords.Summary(figures), figures.OverEstimate, false, hasSilences);
     }
 }
 
@@ -41,18 +46,30 @@ internal sealed record TimeSourceRow(string Title, string Time, string Counted, 
         ArgumentNullException.ThrowIfNull(figure);
 
         MeasuredSource source = figure.Source;
-        string gap = source.ContainsLongGap ? ", contains a long gap" : string.Empty;
-        string time = TimeArithmetic.Text(figure.Seconds) + (source.Running ? ", running" : string.Empty) + gap;
+        string silences = figure.Excluded.Count > 0
+            ? $", {TimeWords.Count(figure.Excluded.Count, "silence")} excluded: {TimeArithmetic.Text(figure.ExcludedSeconds)}"
+            : string.Empty;
+        string time = TimeArithmetic.Text(figure.Seconds) + (source.Running ? ", running" : string.Empty) + silences;
 
-        if (!source.IsSubAgent)
-        {
-            return new TimeSourceRow($"Session {TimeWords.Short(source.SessionId)}", time, "counted", TimeWords.Range(source, zone), false);
-        }
+        return new TimeSourceRow(TimeWords.Title(source), time,
+            source.IsSubAgent ? (source.Counted ? "counted in addition" : "not counted separately") : "counted",
+            source.IsSubAgent ? source.Why : TimeWords.Range(source, zone), source.IsSubAgent);
+    }
+}
 
-        string group = source.Group.Length > 0 ? $" in {source.Group}" : string.Empty;
-        string title = $"Sub-agent {source.AgentType ?? "of unknown type"}{group}: {source.Description ?? source.AgentId}";
+/// <summary>One excluded silence of the card on show: whose, when it began, and how long it was awake.</summary>
+internal sealed record TimeSilenceRow(string Text)
+{
+    public static TimeSilenceRow From(ExcludedSilence silence, TimeZoneInfo zone)
+    {
+        ArgumentNullException.ThrowIfNull(silence);
 
-        return new TimeSourceRow(title, time, source.Counted ? "counted in addition" : "not counted separately", source.Why, true);
+        string slept = silence.Seconds < silence.Span.Seconds
+            ? $" ({TimeArithmetic.Text(silence.Span.Seconds)} on the clock, the rest asleep)"
+            : string.Empty;
+
+        return new TimeSilenceRow(
+            $"{TimeWords.Title(silence.Source)}: from {TimeWords.Local(silence.Span.Start, zone)}, {TimeArithmetic.Text(silence.Seconds)}{slept}");
     }
 }
 
@@ -72,7 +89,8 @@ internal sealed record TimeTicketRow(string Text)
 }
 
 /// <summary>One ticket on one local day, in the side panel.</summary>
-internal sealed record TimeDayRow(string Day, string Ticket, string Agent, string Attended, string Detail)
+/// <param name="Excluded">The silences over the limit excluded on that day, with their awake time; "none" without any.</param>
+internal sealed record TimeDayRow(string Day, string Ticket, string Agent, string Attended, string Excluded, string Detail)
 {
     public static TimeDayRow From(TicketDay cell)
     {
@@ -81,11 +99,13 @@ internal sealed record TimeDayRow(string Day, string Ticket, string Agent, strin
         int sessions = cell.Shares.Count(share => !share.Source.IsSubAgent);
         int counted = cell.Shares.Count(share => share.Source.IsSubAgent && share.Source.Counted);
         int notCounted = cell.Shares.Count(share => share.Source.IsSubAgent && !share.Source.Counted);
-        string gap = cell.Shares.Any(share => share.Source.Counted && share.Source.ContainsLongGap) ? ", contains a long gap" : string.Empty;
+        string excluded = cell.ExcludedSilences > 0
+            ? $"{TimeWords.Count(cell.ExcludedSilences, "silence")} {TimeArithmetic.Text(cell.ExcludedSeconds)}"
+            : "none";
 
         return new TimeDayRow(cell.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), cell.Ticket ?? "no ticket",
-            TimeArithmetic.Text(cell.AgentSeconds), TimeArithmetic.Text(cell.AttendedSeconds),
-            $"{sessions} session(s), {counted} sub-agent(s) counted, {notCounted} not counted{gap}");
+            TimeArithmetic.Text(cell.AgentSeconds), TimeArithmetic.Text(cell.AttendedSeconds), excluded,
+            $"{sessions} session(s), {counted} sub-agent(s) counted, {notCounted} not counted");
     }
 }
 
@@ -111,6 +131,27 @@ internal sealed record TimeExportRow(string Id, string Heading, string Path, str
 internal static class TimeWords
 {
     public static string Short(string sessionId) => sessionId.Length <= 8 ? sessionId : sessionId[..8];
+
+    public static string Count(int count, string noun) =>
+        string.Create(CultureInfo.InvariantCulture, $"{count} {noun}{(count == 1 ? string.Empty : "s")}");
+
+    public static string Title(MeasuredSource source)
+    {
+        if (!source.IsSubAgent)
+        {
+            return $"Session {Short(source.SessionId)}";
+        }
+
+        string group = source.Group.Length > 0 ? $" in {source.Group}" : string.Empty;
+
+        return $"Sub-agent {source.AgentType ?? "of unknown type"}{group}: {source.Description ?? source.AgentId}";
+    }
+
+    /// <summary>Empty when nothing was excluded.</summary>
+    public static string Silences(CardTimeFigures figures) =>
+        figures.Silences.Count == 0
+            ? string.Empty
+            : $"{Count(figures.Silences.Count, "silence")} over {TimeArithmetic.Text(figures.SilenceLimit.TotalSeconds)} excluded: {TimeArithmetic.Text(figures.ExcludedTotalSeconds)}";
 
     public static string Local(DateTimeOffset at, TimeZoneInfo zone) =>
         TimeZoneInfo.ConvertTime(at, zone).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
@@ -140,5 +181,5 @@ internal static class TimeWords
 
     public static string Summary(CardTimeFigures figures) =>
         $"{Agent(figures)}. {Difference(figures)} {Attended(figures)}."
-        + (figures.ContainsLongGap ? " The agent figure contains a long gap, counted only up to the limit." : string.Empty);
+        + (figures.Silences.Count > 0 ? $" {Silences(figures)}; none of it is counted." : string.Empty);
 }

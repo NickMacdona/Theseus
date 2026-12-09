@@ -119,6 +119,36 @@ public class TimeViewModelTests
     }
 
     [Test]
+    public async Task BadgeSectionAndPanel_ShowExcludedSilencesWithTheirSizeAsAProblem()
+    {
+        const string Stalled = "e5e5e5e5e5e5e5e5e";
+        _bed.WriteSubAgent(TimeBed.SessionA, Stalled, null, true,
+            TimeLines.Prompt(10), TimeLines.Assistant(11, ("Write", "<root>/b.cs", null)), TimeLines.ToolResult(100), TimeLines.Assistant(102));
+        CardTimeFigures figures = await _bed.FiguresAsync(_card);
+        TimeSectionViewModel section = Section();
+        TimePanelViewModel panel = Panel(PackBinding.None.Instance, null);
+
+        await section.ShowAsync(TimeBed.Card);
+        panel.Apply(await panel.GatherAsync(CancellationToken.None));
+        TimeBadge? badge = TimeBadge.From(figures);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((badge?.Text, badge?.HasSilences), Is.EqualTo(("1h 33m today, 1h 33m | ! 1 silence 1h 29m", (bool?)true)));
+            Assert.That(badge?.ToolTip, Does.Contain("1 silence over 1h excluded: 1h 29m; none of it is counted."));
+            Assert.That(section.Silences, Is.EqualTo("1 silence over 1h excluded: 1h 29m"));
+            Assert.That(section.SilenceRows.Cast<TimeSilenceRow>().Select(row => row.Text), Is.EqualTo(new[]
+            {
+                $"Sub-agent general-purpose: Agent {Stalled}: from 2026-03-10 09:11, 1h 29m",
+            }));
+            Assert.That(section.Sources.Cast<TimeSourceRow>().Select(row => row.Time),
+                Does.Contain("3m, 1 silence excluded: 1h 29m"));
+            Assert.That(panel.Rows.Cast<TimeDayRow>().Single().Excluded, Is.EqualTo("1 silence 1h 29m"));
+            Assert.That(panel.Summary, Does.EndWith("Silences over the limit excluded: 1h 29m, never in agent time."));
+        });
+    }
+
+    [Test]
     public async Task Section_SavesAnEstimateAndShowsTheDifference()
     {
         TimeSectionViewModel section = Section();
@@ -185,7 +215,7 @@ public class TimeViewModelTests
         Assert.That((panel.FromText, panel.ToText), Is.EqualTo(("2026-03-04", "2026-03-10")));
         Assert.That(panel.Rows.Cast<TimeDayRow>(), Is.EqualTo(new[]
         {
-            new TimeDayRow("2026-03-10", "KEY-1", "1h 30m", "0s", "1 session(s), 1 sub-agent(s) counted, 1 not counted"),
+            new TimeDayRow("2026-03-10", "KEY-1", "1h 30m", "0s", "none", "1 session(s), 1 sub-agent(s) counted, 1 not counted"),
         }));
         Assert.That(panel.Summary, Is.EqualTo("Agent 1h 30m, attended 0s, over 1 ticket-day(s)."));
         Assert.That((panel.CanPost, panel.PostingNote), Is.EqualTo((false,

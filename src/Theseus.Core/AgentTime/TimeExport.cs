@@ -5,7 +5,7 @@ using Theseus.Core.Persistence;
 
 namespace Theseus.Core.AgentTime;
 
-public sealed record ExportSession(string Card, string SessionId, long Seconds, bool ContainsLongGap);
+public sealed record ExportSession(string Card, string SessionId, long Seconds, long ExcludedSilenceSeconds, int ExcludedSilences);
 
 /// <param name="Reason">The tool call that made it count, or that it only read.</param>
 public sealed record ExportSubAgent(
@@ -16,13 +16,15 @@ public sealed record ExportSubAgent(
     string? Description,
     long Seconds,
     string Reason,
-    bool ContainsLongGap);
+    long ExcludedSilenceSeconds,
+    int ExcludedSilences);
 
 /// <summary>One ticket on one local day.</summary>
 /// <param name="AgentSeconds">The figure to post: the day's agent time not handed out by an earlier export.</param>
 /// <param name="TotalAgentSeconds">The day's agent time as measured now; the three lists break this figure down.</param>
 /// <param name="IsDelta">An earlier export already handed out part of this day, so <paramref name="AgentSeconds"/> is only the rest.</param>
 /// <param name="AttendedSeconds">For information; never posted.</param>
+/// <param name="ExcludedSilenceSeconds">The awake time of the silences over the limit on this day; for information, never in any agent figure.</param>
 public sealed record ExportEntry(
     string? Ticket,
     DateOnly Day,
@@ -31,6 +33,8 @@ public sealed record ExportEntry(
     long PreviouslyExportedSeconds,
     bool IsDelta,
     long AttendedSeconds,
+    long ExcludedSilenceSeconds,
+    int ExcludedSilences,
     IReadOnlyList<ExportSession> Sessions,
     IReadOnlyList<ExportSubAgent> SubAgentsCounted,
     IReadOnlyList<ExportSubAgent> SubAgentsNotCounted);
@@ -51,7 +55,7 @@ public sealed record TimeExportDocument(
     IReadOnlyList<ExportCorrection> Corrections,
     IReadOnlyList<ExportEntry> NoTicket)
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     public long AgentSeconds => Entries.Sum(entry => entry.AgentSeconds);
 }
@@ -254,16 +258,18 @@ public sealed class TimeExporter(AgentTimeService service, TimeExportLedger ledg
 
     private static ExportEntry Entry(TicketDay cell, long agentSeconds, long total, long before) =>
         new(cell.Ticket, cell.Day, agentSeconds, total, before, before > 0, Whole(cell.AttendedSeconds),
+            Whole(cell.ExcludedSeconds), cell.ExcludedSilences,
             [
                 .. cell.Shares.Where(share => !share.Source.IsSubAgent)
-                    .Select(share => new ExportSession(share.CardKey, share.Source.SessionId, Whole(share.Seconds), share.Source.ContainsLongGap)),
+                    .Select(share => new ExportSession(share.CardKey, share.Source.SessionId, Whole(share.Seconds),
+                        Whole(share.ExcludedSeconds), share.ExcludedSilences)),
             ],
             [.. cell.Shares.Where(share => share.Source.IsSubAgent && share.Source.Counted).Select(SubAgent)],
             [.. cell.Shares.Where(share => share.Source.IsSubAgent && !share.Source.Counted).Select(SubAgent)]);
 
     private static ExportSubAgent SubAgent(SourceShare share) =>
         new(share.CardKey, share.Source.SessionId, share.Source.AgentId!, share.Source.AgentType, share.Source.Description,
-            Whole(share.Seconds), share.Source.Why, share.Source.ContainsLongGap);
+            Whole(share.Seconds), share.Source.Why, Whole(share.ExcludedSeconds), share.ExcludedSilences);
 
     private static long Whole(double seconds) => (long)Math.Round(seconds, MidpointRounding.AwayFromZero);
 }

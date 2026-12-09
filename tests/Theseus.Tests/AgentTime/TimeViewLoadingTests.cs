@@ -33,7 +33,7 @@ public class TimeViewLoadingTests
             foreach (Type type in new[]
                      {
                          typeof(TimeBadge), typeof(TimeSourceRow), typeof(TimeTicketRow), typeof(TimeSectionViewModel),
-                         typeof(TimeDayRow), typeof(TimeExportRow), typeof(TimePanelViewModel),
+                         typeof(TimeDayRow), typeof(TimeExportRow), typeof(TimePanelViewModel), typeof(TimeSilenceRow),
                      })
             {
                 Assert.That(dictionary[new DataTemplateKey(type)], Is.InstanceOf<DataTemplate>(), type.Name);
@@ -61,7 +61,7 @@ public class TimeViewLoadingTests
         await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
         Directory.CreateDirectory(fixture.Paths.FeaturesDirectory);
         File.WriteAllText(Path.Combine(fixture.Paths.FeaturesDirectory, "time.json"),
-            """{"writeTools":["Patch"],"shellTools":["Run"],"buildTestPatterns":["^verify"],"longGapHours":2,"subAgentQuietMinutes":5}""");
+            """{"writeTools":["Patch"],"shellTools":["Run"],"buildTestPatterns":["^verify"],"silenceLimitMinutes":30,"subAgentQuietMinutes":5}""");
 
         Assert.That(() => WpfHost.Run(() => fixture.Run(new TimeModule())), Throws.Nothing);
     }

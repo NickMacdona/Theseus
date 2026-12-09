@@ -9,6 +9,9 @@
                 <Style TargetType="Border">
                     <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
                     <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasSilences}" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding IsOver}" Value="True">
                             <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
                         </DataTrigger>
@@ -48,6 +51,10 @@
         </StackPanel>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type time:TimeSilenceRow}">
+        <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding Text}" />
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type time:TimeTicketRow}">
         <TextBlock Style="{StaticResource FieldHint}" TextWrapping="Wrap" Text="{Binding Text}" />
     </DataTemplate>
@@ -58,9 +65,11 @@
             <TextBlock FontSize="12" Text="{Binding Attended}" />
             <TextBlock Style="{StaticResource FieldHint}" FontStyle="Italic" Text="{Binding Measuring}"
                        Visibility="{Binding Measuring, Converter={StaticResource NotEmptyToVisibility}}" />
-            <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                       Text="{Binding LongGap}"
-                       Visibility="{Binding LongGap, Converter={StaticResource NotEmptyToVisibility}}" />
+            <TextBlock FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                       Text="{Binding Silences}"
+                       ToolTip="A silence between two lines of one transcript whose awake time is over the limit is never work: none of it is counted."
+                       Visibility="{Binding Silences, Converter={StaticResource NotEmptyToVisibility}}" />
+            <ItemsControl ItemsSource="{Binding SilenceRows}" Focusable="False" />
 
             <TextBlock Style="{StaticResource FieldLabel}" Text="Estimate (hours)" Margin="0,8,0,0" />
             <DockPanel>
@@ -107,7 +116,7 @@
         <StackPanel Margin="0,0,0,6">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Right" FontSize="12" Margin="6,0,0,0">
-                    <Run Text="agent " /><Run FontWeight="SemiBold" Text="{Binding Agent, Mode=OneWay}" /><Run Text=", attended " /><Run Text="{Binding Attended, Mode=OneWay}" />
+                    <Run Text="agent " /><Run FontWeight="SemiBold" Text="{Binding Agent, Mode=OneWay}" /><Run Text=", attended " /><Run Text="{Binding Attended, Mode=OneWay}" /><Run Text=", excluded " /><Run Text="{Binding Excluded, Mode=OneWay}" />
                 </TextBlock>
                 <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
                     <Run Text="{Binding Day, Mode=OneWay}" /><Run Text="  " /><Run FontWeight="SemiBold" Text="{Binding Ticket, Mode=OneWay}" />

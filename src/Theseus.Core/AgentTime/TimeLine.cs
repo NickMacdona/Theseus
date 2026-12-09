@@ -75,7 +75,7 @@ public readonly record struct TimeLine(
 /// <summary>Applies lines to what a transcript has been measured as. A line already applied changes nothing.</summary>
 public static class TranscriptMeasurer
 {
-    public static bool Apply(SessionMeasurement session, TimeLine line, TimeSpan longGap)
+    public static bool Apply(SessionMeasurement session, TimeLine line, TimeSpan silenceLimit)
     {
         ArgumentNullException.ThrowIfNull(session);
 
@@ -95,11 +95,11 @@ public static class TranscriptMeasurer
                 break;
 
             case TimeLineKind.Activity when line.AtUtc is { } at && !Inherited(at):
-                spans.Extend(at, longGap);
+                spans.Extend(at, silenceLimit);
                 break;
 
             case TimeLineKind.Continue when line.AtUtc is { } at && !Inherited(at):
-                spans.ExtendIfOpen(at, longGap);
+                spans.ExtendIfOpen(at, silenceLimit);
                 break;
 
             case TimeLineKind.TurnEnd when (line.AtUtc ?? spans.OpenLast) is { } end && !Inherited(end):
@@ -112,11 +112,11 @@ public static class TranscriptMeasurer
                         start = from;
                     }
 
-                    spans.CloseWithDuration(start, end, longGap);
+                    spans.CloseWithDuration(start, end, silenceLimit);
                 }
                 else
                 {
-                    spans.ExtendIfOpen(end, longGap);
+                    spans.ExtendIfOpen(end, silenceLimit);
                     spans.Close();
                     spans.ProvisionalFrom = spans.Closed.Count;
                 }
@@ -127,7 +127,7 @@ public static class TranscriptMeasurer
         return true;
     }
 
-    public static bool Apply(SubAgentMeasurement agent, TimeLine line, TimeSpan longGap)
+    public static bool Apply(SubAgentMeasurement agent, TimeLine line, TimeSpan silenceLimit)
     {
         ArgumentNullException.ThrowIfNull(agent);
 
@@ -140,7 +140,7 @@ public static class TranscriptMeasurer
 
         if (line.AtUtc is { } at)
         {
-            agent.Spans.Extend(at, longGap);
+            agent.Spans.Extend(at, silenceLimit);
         }
 
         return true;

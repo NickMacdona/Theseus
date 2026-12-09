@@ -8,7 +8,7 @@ namespace Theseus.Tests.AgentTime;
 [TestFixture]
 public class TranscriptMeasurerTests
 {
-    private static readonly TimeSpan LongGap = TimeSpan.FromHours(4);
+    private static readonly TimeSpan Limit = AgentTimeRules.Default.SilenceLimit;
 
     [Test]
     public void Apply_SumsTheDurationsOfASessionsTurns()
@@ -20,7 +20,7 @@ public class TranscriptMeasurerTests
 
         Assert.That(Minutes(session), Is.EqualTo(18).Within(0.001));
         Assert.That(session.Spans.Closed, Has.Count.EqualTo(3));
-        Assert.That(session.Spans.ContainsLongGap, Is.False);
+        Assert.That(session.Spans.Silences, Is.Empty);
     }
 
     [Test]
@@ -106,32 +106,82 @@ public class TranscriptMeasurerTests
 
         foreach (TranscriptLine line in TimeLines.Parse(lines))
         {
-            Assert.That(TranscriptMeasurer.Apply(session, TimeLine.OfSession(line), LongGap), Is.False);
+            Assert.That(TranscriptMeasurer.Apply(session, TimeLine.OfSession(line), Limit), Is.False);
         }
 
         Assert.That(Minutes(session), Is.EqualTo(8).Within(0.001));
     }
 
     [Test]
-    public void Apply_CountsAGapLongerThanTheLimitAsTheLimitAndFlagsIt()
+    public void Apply_CreditsNothingForASilenceOverTheLimitAndRecordsIt()
     {
         SessionMeasurement session = Measure(
             TimeLines.Prompt(0), TimeLines.Assistant(10),
             TimeLines.ToolResult(10 + (9 * 60)), TimeLines.Assistant(15 + (9 * 60)));
 
-        Assert.That(session.Spans.ContainsLongGap, Is.True);
-        Assert.That(Minutes(session), Is.EqualTo(10 + 240 + 5).Within(0.001));
+        Assert.That(session.Spans.All(), Is.EqualTo(new[]
+        {
+            new UtcSpan(TimeLines.At(0), TimeLines.At(10)), new UtcSpan(TimeLines.At(10 + (9 * 60)), TimeLines.At(15 + (9 * 60))),
+        }));
+        Assert.That(session.Spans.Silences, Is.EqualTo(new[] { new UtcSpan(TimeLines.At(10), TimeLines.At(10 + (9 * 60))) }));
+    }
+
+    [TestCase(59.9, true)]
+    [TestCase(60, true)]
+    [TestCase(60.1, false)]
+    [TestCase(61, false)]
+    public void Apply_CreditsASilenceUpToTheLimitAndNothingPastIt(double silenceMinutes, bool credited)
+    {
+        SessionMeasurement session = Measure(
+            TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.ToolResult(1 + silenceMinutes), TimeLines.Assistant(2 + silenceMinutes));
+
+        Assert.That(Minutes(session), Is.EqualTo(2 + (credited ? silenceMinutes : 0)).Within(0.001));
+        Assert.That(session.Spans.Silences, Has.Count.EqualTo(credited ? 0 : 1));
     }
 
     [Test]
-    public void Apply_KeepsTheCappedStretchesWhenATurnsOwnDurationIncludesALongGap()
+    public void Apply_RecordsEachOfSeveralSilencesInOneTurn()
+    {
+        SessionMeasurement session = Measure(
+            TimeLines.Prompt(0), TimeLines.Assistant(5), TimeLines.ToolResult(100), TimeLines.Assistant(110),
+            TimeLines.ToolResult(300), TimeLines.Assistant(305));
+
+        Assert.That(session.Spans.All(), Is.EqualTo(new[]
+        {
+            new UtcSpan(TimeLines.At(0), TimeLines.At(5)), new UtcSpan(TimeLines.At(100), TimeLines.At(110)),
+            new UtcSpan(TimeLines.At(300), TimeLines.At(305)),
+        }));
+        Assert.That(session.Spans.Silences, Is.EqualTo(new[]
+        {
+            new UtcSpan(TimeLines.At(5), TimeLines.At(100)), new UtcSpan(TimeLines.At(110), TimeLines.At(300)),
+        }));
+    }
+
+    [Test]
+    public void Apply_KeepsTheStretchesEitherSideWhenATurnsOwnDurationSpansASilence()
     {
         SessionMeasurement session = Measure(
             TimeLines.Prompt(0), TimeLines.Assistant(10),
             TimeLines.ToolResult(10 + (9 * 60)), TimeLines.TurnDuration(20 + (9 * 60), 20 + (9 * 60)));
 
-        Assert.That(session.Spans.ContainsLongGap, Is.True);
-        Assert.That(Minutes(session), Is.EqualTo(10 + 240 + 10).Within(0.001));
+        Assert.That(session.Spans.All(), Is.EqualTo(new[]
+        {
+            new UtcSpan(TimeLines.At(0), TimeLines.At(10)), new UtcSpan(TimeLines.At(10 + (9 * 60)), TimeLines.At(20 + (9 * 60))),
+        }), "the duration includes the silence, so it is not used");
+        Assert.That(session.Spans.Silences, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public void Apply_CreditsNothingForASubAgentsSilenceOverTheLimit()
+    {
+        SubAgentMeasurement agent = MeasureAgent(
+            TimeLines.Prompt(0), TimeLines.Assistant(5, ("Write", "<root>/a.cs", null)), TimeLines.ToolResult(200), TimeLines.Assistant(210));
+
+        Assert.That(agent.Spans.All(), Is.EqualTo(new[]
+        {
+            new UtcSpan(TimeLines.At(0), TimeLines.At(5)), new UtcSpan(TimeLines.At(200), TimeLines.At(210)),
+        }));
+        Assert.That(agent.Spans.Silences, Is.EqualTo(new[] { new UtcSpan(TimeLines.At(5), TimeLines.At(200)) }));
     }
 
     [Test]
@@ -229,10 +279,37 @@ public class TranscriptMeasurerTests
     }
 
     [Test]
-    public void Create_RefusesALongGapLimitThatIsNotPositive()
+    public void Create_RefusesASilenceLimitThatIsNotPositive()
     {
-        Assert.That(() => AgentTimeRules.Create(new TimeSettings { LongGapHours = 0 }, "<settings>"),
-            Throws.TypeOf<FeatureSettingsException>().With.Message.Contains("longGapHours"));
+        Assert.That(() => AgentTimeRules.Create(new TimeSettings { SilenceLimitMinutes = 0 }, "<settings>"),
+            Throws.TypeOf<FeatureSettingsException>().With.Message.Contains("silenceLimitMinutes"));
+    }
+
+    [Test]
+    public void Default_SilenceLimitIsOneHour()
+    {
+        Assert.That(AgentTimeRules.Default.SilenceLimit, Is.EqualTo(TimeSpan.FromHours(1)));
+    }
+
+    [Test]
+    public void Read_RefusesASettingsFileThatStillNamesTheOldLongGapHoursAndNamesIt()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), $"theseus-time-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "time.json"), """{"longGapHours":4}""");
+
+            FeatureSettingsException thrown = Assert.Throws<FeatureSettingsException>(
+                () => new FeatureSettings(directory).Read<TimeSettings>(TimeSettings.Feature))!;
+
+            Assert.That(thrown.Message, Does.Contain("longGapHours").And.Contain(Path.Combine(directory, "time.json")));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     private static SessionMeasurement Measure(params string[] lines)
@@ -247,7 +324,7 @@ public class TranscriptMeasurerTests
     {
         foreach (TranscriptLine line in TimeLines.Parse(lines))
         {
-            TranscriptMeasurer.Apply(session, TimeLine.OfSession(line), LongGap);
+            TranscriptMeasurer.Apply(session, TimeLine.OfSession(line), Limit);
         }
     }
 
@@ -257,7 +334,7 @@ public class TranscriptMeasurerTests
 
         foreach (TranscriptLine line in TimeLines.Parse([.. lines.Select(line => TimeLines.ForAgent(line, "agent"))]))
         {
-            TranscriptMeasurer.Apply(agent, TimeLine.OfSubAgent(line, AgentTimeRules.Default), LongGap);
+            TranscriptMeasurer.Apply(agent, TimeLine.OfSubAgent(line, AgentTimeRules.Default), Limit);
         }
 
         return agent;

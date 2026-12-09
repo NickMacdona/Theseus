@@ -32,18 +32,18 @@ public sealed class AgentTimeRules
     private readonly IReadOnlyList<Regex> _patterns;
 
     private AgentTimeRules(HashSet<string> writeTools, HashSet<string> shellTools, IReadOnlyList<Regex> patterns,
-        TimeSpan longGap, TimeSpan subAgentQuiet)
+        TimeSpan silenceLimit, TimeSpan subAgentQuiet)
     {
         _writeTools = writeTools;
         _shellTools = shellTools;
         _patterns = patterns;
-        LongGap = longGap;
+        SilenceLimit = silenceLimit;
         SubAgentQuiet = subAgentQuiet;
     }
 
     public static AgentTimeRules Default { get; } = Create(new TimeSettings(), "the built-in defaults");
 
-    public TimeSpan LongGap { get; }
+    public TimeSpan SilenceLimit { get; }
 
     public TimeSpan SubAgentQuiet { get; }
 
@@ -59,10 +59,10 @@ public sealed class AgentTimeRules
                 $"The settings file {settingsPath} has a blank tool name in writeTools or shellTools.");
         }
 
-        if (!(settings.LongGapHours > 0) || !double.IsFinite(settings.LongGapHours))
+        if (!(settings.SilenceLimitMinutes > 0) || !double.IsFinite(settings.SilenceLimitMinutes))
         {
             throw new FeatureSettingsException(settingsPath,
-                $"The settings file {settingsPath} has longGapHours {settings.LongGapHours}; it must be greater than zero.");
+                $"The settings file {settingsPath} has silenceLimitMinutes {settings.SilenceLimitMinutes}; it must be greater than zero.");
         }
 
         if (!(settings.SubAgentQuietMinutes >= 0) || !double.IsFinite(settings.SubAgentQuietMinutes))
@@ -91,7 +91,7 @@ public sealed class AgentTimeRules
             new HashSet<string>(settings.WriteTools, StringComparer.OrdinalIgnoreCase),
             new HashSet<string>(settings.ShellTools, StringComparer.OrdinalIgnoreCase),
             patterns,
-            TimeSpan.FromHours(settings.LongGapHours),
+            TimeSpan.FromMinutes(settings.SilenceLimitMinutes),
             TimeSpan.FromMinutes(settings.SubAgentQuietMinutes));
     }
 

@@ -22,9 +22,12 @@ public sealed class MeasuredSpans
 
     public DateTimeOffset? OpenLast { get; set; }
 
-    public bool ContainsLongGap { get; set; }
-
-    public DateTimeOffset? LastLongGapUtc { get; set; }
+    /// <summary>
+    /// Every silence between two consecutive lines of a stretch that was longer than the limit on
+    /// the clock. None of it is counted; whether it was sleep is decided against the sleep log when
+    /// the time is read.
+    /// </summary>
+    public List<UtcSpan> Silences { get; set; } = [];
 
     /// <summary>
     /// The index in <see cref="Closed"/> from which stretches were closed without a turn's own
@@ -58,10 +61,14 @@ public sealed class MeasuredSpans
         Seen(at);
     }
 
-    /// <summary>Extends the open stretch to here, or opens one when none is open.</summary>
-    public void Extend(DateTimeOffset at, TimeSpan longGap)
+    /// <summary>
+    /// Extends the open stretch to here, or opens one when none is open. After a silence longer
+    /// than <paramref name="silenceLimit"/> the stretch ends at the line before it and a new one
+    /// starts here.
+    /// </summary>
+    public void Extend(DateTimeOffset at, TimeSpan silenceLimit)
     {
-        if (OpenStart is null || OpenLast is not { } last)
+        if (OpenStart is not { } start || OpenLast is not { } last)
         {
             Open(at);
 
@@ -75,22 +82,25 @@ public sealed class MeasuredSpans
 
         Seen(at);
 
-        if (at - last > longGap)
+        if (at - last > silenceLimit)
         {
-            Closed.Add(new UtcSpan(OpenStart.Value, last + longGap));
-            ContainsLongGap = true;
-            LastLongGapUtc = at;
+            if (last > start)
+            {
+                Closed.Add(new UtcSpan(start, last));
+            }
+
+            Silences.Add(new UtcSpan(last, at));
             OpenStart = at;
         }
 
         OpenLast = at;
     }
 
-    public void ExtendIfOpen(DateTimeOffset at, TimeSpan longGap)
+    public void ExtendIfOpen(DateTimeOffset at, TimeSpan silenceLimit)
     {
         if (OpenStart is not null)
         {
-            Extend(at, longGap);
+            Extend(at, silenceLimit);
         }
     }
 
@@ -107,23 +117,24 @@ public sealed class MeasuredSpans
 
     /// <summary>
     /// Ends a turn whose own duration is known. The stretch from <paramref name="start"/> to
-    /// <paramref name="end"/> replaces what the turn's line timestamps had built, unless a long gap
-    /// fell inside it: then the capped stretches stand, because the duration includes the gap.
+    /// <paramref name="end"/> replaces what the turn's line timestamps had built, unless a silence
+    /// over the limit fell inside it: then the stretches either side of the silence stand, because
+    /// the duration includes the silence.
     /// </summary>
-    public void CloseWithDuration(DateTimeOffset start, DateTimeOffset end, TimeSpan longGap)
+    public void CloseWithDuration(DateTimeOffset start, DateTimeOffset end, TimeSpan silenceLimit)
     {
-        if (LastLongGapUtc is { } gap && gap >= start)
+        if (Silences.Count > 0 && Silences[^1].End >= start)
         {
-            ExtendIfOpen(end, longGap);
+            ExtendIfOpen(end, silenceLimit);
             Close();
             ProvisionalFrom = Closed.Count;
 
             return;
         }
 
-        if (OpenLast is { } last && end - last > longGap)
+        if (OpenLast is { } last && end - last > silenceLimit)
         {
-            Extend(end, longGap);
+            Extend(end, silenceLimit);
             Close();
             ProvisionalFrom = Closed.Count;
 
@@ -222,5 +233,10 @@ public sealed class SessionMeasurement
 /// <summary>A card's measured agent time, as kept in its <c>time-measured</c> section.</summary>
 public sealed class CardMeasurement
 {
+    public const int CurrentSchemaVersion = 2;
+
+    /// <summary>Zero when read from a file that predates the version, which is refused like any other version.</summary>
+    public int SchemaVersion { get; set; }
+
     public Dictionary<string, SessionMeasurement> Sessions { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }

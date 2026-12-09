@@ -16,6 +16,7 @@ public sealed record TrackedCard(string Key, string? CurrentSessionId);
 /// <summary>One transcript's measured time: a session's own, or one sub-agent's.</summary>
 /// <param name="Why">For a sub-agent, the tool call that made it count, or that it only read.</param>
 /// <param name="Running">A sub-agent not marked finished whose last line is recent; its last stretch runs to now.</param>
+/// <param name="Silences">The silences longer than the limit on the clock, none of them in <paramref name="Spans"/>.</param>
 public sealed record MeasuredSource(
     string SessionId,
     string? AgentId,
@@ -24,11 +25,11 @@ public sealed record MeasuredSource(
     string Group,
     bool Counted,
     string Why,
-    bool ContainsLongGap,
     bool Running,
     DateTimeOffset? FirstUtc,
     DateTimeOffset? LastUtc,
-    IReadOnlyList<UtcSpan> Spans)
+    IReadOnlyList<UtcSpan> Spans,
+    IReadOnlyList<UtcSpan> Silences)
 {
     public bool IsSubAgent => AgentId is not null;
 }
@@ -106,6 +107,8 @@ public sealed class AgentTimeTracker : ITranscriptObserver, IAsyncDisposable
         Settled,
     }
 
+    public TimeSpan SilenceLimit => _rules.SilenceLimit;
+
     /// <summary>Completes when no replay is running and none is queued.</summary>
     public Task WhenIdleAsync()
     {
@@ -169,7 +172,7 @@ public sealed class AgentTimeTracker : ITranscriptObserver, IAsyncDisposable
 
             if (!known)
             {
-                CardMeasurement measurement = Normalised(
+                CardMeasurement measurement = Normalised(card.Key,
                     await _store.ReadAsync<CardMeasurement>(card.Key, Section, cancellationToken).ConfigureAwait(false));
 
                 lock (_gate)
@@ -235,7 +238,7 @@ public sealed class AgentTimeTracker : ITranscriptObserver, IAsyncDisposable
             {
                 SessionMeasurement measured = session.Measurement;
                 sources.Add(new MeasuredSource(measured.SessionId, null, null, null, string.Empty, true, "the session itself",
-                    measured.Spans.ContainsLongGap, false, measured.Spans.FirstUtc, measured.Spans.LastUtc, measured.Spans.All()));
+                    false, measured.Spans.FirstUtc, measured.Spans.LastUtc, measured.Spans.All(), [.. measured.Spans.Silences]));
 
                 foreach (SubAgentMeasurement agent in measured.SubAgents.Values
                              .OrderBy(agent => agent.Spans.FirstUtc ?? DateTimeOffset.MaxValue)
@@ -247,8 +250,8 @@ public sealed class AgentTimeTracker : ITranscriptObserver, IAsyncDisposable
 
                     sources.Add(new MeasuredSource(measured.SessionId, agent.AgentId, agent.AgentType, agent.Description, agent.Group,
                         agent.Reason is not null, agent.Reason?.Describe() ?? AgentTimeRules.NotCountedReason,
-                        agent.Spans.ContainsLongGap, running, agent.Spans.FirstUtc, agent.Spans.LastUtc,
-                        agent.Spans.All(running && toNow ? nowUtc : null)));
+                        running, agent.Spans.FirstUtc, agent.Spans.LastUtc,
+                        agent.Spans.All(running && toNow ? nowUtc : null), [.. agent.Spans.Silences]));
                 }
             }
 
@@ -315,9 +318,16 @@ public sealed class AgentTimeTracker : ITranscriptObserver, IAsyncDisposable
         }
     }
 
-    private static CardMeasurement Normalised(CardMeasurement? read)
+    /// <exception cref="InvalidDataException">The card's measurement was written in another shape.</exception>
+    private static CardMeasurement Normalised(string cardKey, CardMeasurement? read)
     {
-        CardMeasurement measurement = new();
+        CardMeasurement measurement = new() { SchemaVersion = CardMeasurement.CurrentSchemaVersion };
+
+        if (read is not null && read.SchemaVersion != CardMeasurement.CurrentSchemaVersion)
+        {
+            throw new InvalidDataException(
+                $"The {Section} section of card {cardKey} has schemaVersion {read.SchemaVersion}; this build reads version {CardMeasurement.CurrentSchemaVersion}. Delete that section's file to measure the card again.");
+        }
 
         if (read?.Sessions is not { } sessions)
         {
@@ -639,14 +649,14 @@ public sealed class AgentTimeTracker : ITranscriptObserver, IAsyncDisposable
 
             foreach (TimeLine line in lines)
             {
-                changed |= TranscriptMeasurer.Apply(agent, line, _rules.LongGap);
+                changed |= TranscriptMeasurer.Apply(agent, line, _rules.SilenceLimit);
             }
         }
         else
         {
             foreach (TimeLine line in lines)
             {
-                changed |= TranscriptMeasurer.Apply(session.Measurement, line, _rules.LongGap);
+                changed |= TranscriptMeasurer.Apply(session.Measurement, line, _rules.SilenceLimit);
             }
         }
 

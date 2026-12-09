@@ -4,13 +4,18 @@ using Theseus.Core.Liveness;
 
 namespace Theseus.Core.AgentTime;
 
-/// <summary>One source's time on a card, with sleep taken out.</summary>
-public sealed record SourceFigure(MeasuredSource Source, double Seconds);
+/// <summary>One source's time on a card, with sleep taken out, and the silences left out of it.</summary>
+public sealed record SourceFigure(MeasuredSource Source, double Seconds, IReadOnlyList<ExcludedSilence> Excluded)
+{
+    public double ExcludedSeconds => Excluded.Sum(silence => silence.Seconds);
+}
 
 /// <summary>
 /// A card's two figures. Agent time is every session in full plus every counted sub-agent in
 /// full; attended time is what the board sampled at the card's terminal. They are never added.
 /// </summary>
+/// <param name="Silences">Every excluded silence of every source, counted or not, oldest first; none of it is in any figure.</param>
+/// <param name="SilenceLimit">The limit a silence's awake time had to pass to be excluded.</param>
 public sealed record CardTimeFigures(
     string CardKey,
     bool Measuring,
@@ -19,10 +24,14 @@ public sealed record CardTimeFigures(
     double AgentTotalSeconds,
     double AttendedTodaySeconds,
     double AttendedTotalSeconds,
-    bool ContainsLongGap,
+    IReadOnlyList<ExcludedSilence> Silences,
+    double ExcludedTodaySeconds,
+    TimeSpan SilenceLimit,
     CardTimeData Data,
     IReadOnlyList<SourceFigure> Sources)
 {
+    public double ExcludedTotalSeconds => Silences.Sum(silence => silence.Seconds);
+
     public double? EstimateSeconds => Data.EstimateHours is { } hours ? hours * 3600 : null;
 
     /// <summary>Estimate less actual: negative once the card is over its estimate. Null without an estimate.</summary>
@@ -31,14 +40,65 @@ public sealed record CardTimeFigures(
     public bool OverEstimate => RemainingSeconds < 0;
 }
 
-/// <summary>One source's seconds within one ticket and local day.</summary>
-public sealed record SourceShare(string CardKey, MeasuredSource Source, double Seconds);
+/// <summary>One source's seconds within one ticket and local day, and the awake seconds of its silences excluded there.</summary>
+/// <param name="ExcludedSilences">The excluded silences with awake time in this cell; one that crosses midnight is counted on each day.</param>
+public sealed record SourceShare(string CardKey, MeasuredSource Source, double Seconds, double ExcludedSeconds, int ExcludedSilences);
 
 /// <param name="Ticket">Null is time on cards with no ticket.</param>
-/// <param name="AgentSeconds">The sessions and the counted sub-agents; not the sub-agents that only read.</param>
-/// <param name="Shares">Every source with time in this cell, counted or not.</param>
+/// <param name="AgentSeconds">The sessions and the counted sub-agents; not the sub-agents that only read. Never any excluded silence.</param>
+/// <param name="ExcludedSeconds">The awake seconds of every source's excluded silences in this cell, counted or not; for information.</param>
+/// <param name="Shares">Every source with time or an excluded silence in this cell, counted or not.</param>
 public sealed record TicketDay(
-    string? Ticket, DateOnly Day, double AgentSeconds, double AttendedSeconds, IReadOnlyList<SourceShare> Shares);
+    string? Ticket,
+    DateOnly Day,
+    double AgentSeconds,
+    double AttendedSeconds,
+    double ExcludedSeconds,
+    int ExcludedSilences,
+    IReadOnlyList<SourceShare> Shares);
+
+/// <summary>A silence between two consecutive lines of one source whose awake time passed the limit, so none of it counts.</summary>
+/// <param name="Awake">The silence less the sleep recorded in it.</param>
+public sealed record ExcludedSilence(MeasuredSource Source, UtcSpan Span, IReadOnlyList<UtcSpan> Awake)
+{
+    public double Seconds => TimeArithmetic.Seconds(Awake);
+}
+
+/// <summary>A source's counted stretches and its excluded silences, once sleep is known.</summary>
+public sealed record SourceTime(IReadOnlyList<UtcSpan> Counted, IReadOnlyList<ExcludedSilence> Excluded);
+
+public static class SilenceRule
+{
+    /// <summary>
+    /// Takes sleep out of a source. A silence on the clock longer than the limit is excluded when
+    /// its awake time is still longer than the limit; otherwise sleep explains it, and its awake
+    /// time counts like any other time between two lines.
+    /// </summary>
+    /// <param name="sleeps">Ordered by start.</param>
+    public static SourceTime Apply(MeasuredSource source, IReadOnlyList<UtcSpan> sleeps, TimeSpan limit)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        List<UtcSpan> counted = [.. TimeArithmetic.Awake(source.Spans, sleeps)];
+        List<ExcludedSilence> excluded = [];
+
+        foreach (UtcSpan silence in source.Silences)
+        {
+            List<UtcSpan> awake = [.. TimeArithmetic.Awake(silence, sleeps)];
+
+            if (TimeArithmetic.Seconds(awake) > limit.TotalSeconds)
+            {
+                excluded.Add(new ExcludedSilence(source, silence, awake));
+            }
+            else
+            {
+                counted.AddRange(awake);
+            }
+        }
+
+        return new SourceTime(counted, excluded);
+    }
+}
 
 /// <summary>The Time feature's logic, with nothing of the window in it.</summary>
 public sealed class AgentTimeService
@@ -167,9 +227,20 @@ public sealed class AgentTimeService
 
             foreach (MeasuredSource source in snapshot.Sources)
             {
-                foreach ((string? ticket, DateOnly day, double seconds) in Split(TimeArithmetic.Awake(source.Spans, sleeps), data, from, to))
+                SourceTime time = SilenceRule.Apply(source, sleeps, _tracker.SilenceLimit);
+
+                foreach ((string? ticket, DateOnly day, double seconds) in Split(time.Counted, data, from, to))
                 {
-                    CellFor(ticket, day).Add(cardKey, source, seconds);
+                    CellFor(ticket, day).Add(cardKey, source, seconds, 0, 0);
+                }
+
+                foreach (ExcludedSilence silence in time.Excluded)
+                {
+                    foreach (IGrouping<(string? Ticket, DateOnly Day), double> piece in Split(silence.Awake, data, from, to)
+                                 .GroupBy(piece => (piece.Ticket, piece.Day), piece => piece.Seconds))
+                    {
+                        CellFor(piece.Key.Ticket, piece.Key.Day).Add(cardKey, source, 0, piece.Sum(), 1);
+                    }
                 }
             }
 
@@ -210,19 +281,23 @@ public sealed class AgentTimeService
     {
         DateOnly today = TimeArithmetic.LocalDay(now, _zone);
         List<SourceFigure> sources = [];
+        List<ExcludedSilence> silences = [];
         double total = 0;
         double todaySeconds = 0;
+        double excludedToday = 0;
 
         foreach (MeasuredSource source in snapshot.Sources)
         {
-            IReadOnlyList<UtcSpan> awake = TimeArithmetic.Awake(source.Spans, sleeps);
-            double seconds = TimeArithmetic.Seconds(awake);
-            sources.Add(new SourceFigure(source, seconds));
+            SourceTime time = SilenceRule.Apply(source, sleeps, _tracker.SilenceLimit);
+            double seconds = TimeArithmetic.Seconds(time.Counted);
+            sources.Add(new SourceFigure(source, seconds, time.Excluded));
+            silences.AddRange(time.Excluded);
+            excludedToday += time.Excluded.Sum(silence => TimeArithmetic.SecondsOn(silence.Awake, today, _zone));
 
             if (source.Counted)
             {
                 total += seconds;
-                todaySeconds += TimeArithmetic.SecondsOn(awake, today, _zone);
+                todaySeconds += TimeArithmetic.SecondsOn(time.Counted, today, _zone);
             }
         }
 
@@ -233,12 +308,12 @@ public sealed class AgentTimeService
 
         return new CardTimeFigures(snapshot.CardKey, snapshot.Measuring, progress, todaySeconds, total,
             TimeArithmetic.SecondsOn(attended, today, _zone), TimeArithmetic.Seconds(attended),
-            snapshot.Sources.Any(source => source.Counted && source.ContainsLongGap), data, sources);
+            [.. silences.OrderBy(silence => silence.Span.Start)], excludedToday, _tracker.SilenceLimit, data, sources);
     }
 
     private sealed class Cell(string? ticket, DateOnly day)
     {
-        private readonly Dictionary<(string Card, string Session, string? Agent), (MeasuredSource Source, double Seconds)> _shares = [];
+        private readonly Dictionary<(string Card, string Session, string? Agent), SourceShare> _shares = [];
 
         public string? Ticket { get; } = ticket;
 
@@ -246,17 +321,25 @@ public sealed class AgentTimeService
 
         public double Attended { get; set; }
 
-        public void Add(string cardKey, MeasuredSource source, double seconds)
+        public void Add(string cardKey, MeasuredSource source, double seconds, double excludedSeconds, int excludedSilences)
         {
             (string, string, string?) key = (cardKey, source.SessionId, source.AgentId);
-            _shares[key] = (source, _shares.TryGetValue(key, out (MeasuredSource Source, double Seconds) had) ? had.Seconds + seconds : seconds);
+            SourceShare had = _shares.TryGetValue(key, out SourceShare? existing) ? existing : new SourceShare(cardKey, source, 0, 0, 0);
+
+            _shares[key] = had with
+            {
+                Seconds = had.Seconds + seconds,
+                ExcludedSeconds = had.ExcludedSeconds + excludedSeconds,
+                ExcludedSilences = had.ExcludedSilences + excludedSilences,
+            };
         }
 
         public TicketDay ToTicketDay()
         {
-            List<SourceShare> shares = [.. _shares.Select(share => new SourceShare(share.Key.Card, share.Value.Source, share.Value.Seconds))];
+            List<SourceShare> shares = [.. _shares.Values];
 
-            return new TicketDay(Ticket, Day, shares.Where(share => share.Source.Counted).Sum(share => share.Seconds), Attended, shares);
+            return new TicketDay(Ticket, Day, shares.Where(share => share.Source.Counted).Sum(share => share.Seconds), Attended,
+                shares.Sum(share => share.ExcludedSeconds), shares.Sum(share => share.ExcludedSilences), shares);
         }
     }
 }

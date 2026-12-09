@@ -44,7 +44,7 @@ public class TimeExportTests
             Assert.That((entry.Ticket, entry.Day, entry.AgentSeconds, entry.TotalAgentSeconds, entry.PreviouslyExportedSeconds, entry.IsDelta),
                 Is.EqualTo(("KEY-1", Day, 50L * 60, 50L * 60, 0L, false)));
             Assert.That(entry.AttendedSeconds, Is.EqualTo(5 * 60));
-            Assert.That(entry.Sessions, Is.EqualTo(new[] { new ExportSession(TimeBed.Card, TimeBed.SessionA, 30 * 60, false) }));
+            Assert.That(entry.Sessions, Is.EqualTo(new[] { new ExportSession(TimeBed.Card, TimeBed.SessionA, 30 * 60, 0, 0) }));
             Assert.That(entry.SubAgentsCounted.Select(agent => (agent.AgentId, agent.Seconds, agent.Reason)),
                 Is.EqualTo(new[] { (Builder, 20L * 60, "wrote a file: Write <root>/a.cs") }));
             Assert.That(entry.SubAgentsNotCounted.Select(agent => (agent.AgentId, agent.Seconds, agent.Reason)),
@@ -78,6 +78,29 @@ public class TimeExportTests
             Assert.That((third.Path, third.Document.Entries.Count), Is.EqualTo(((string?)null, 0)), "nothing is handed out twice");
             Assert.That(ledger.HandedOut[TimeExportLedger.Key("KEY-1", Day)], Is.EqualTo(65 * 60));
             Assert.That(ledger.Exports.Select(export => export.AgentSeconds), Is.EqualTo(new[] { 50L * 60, 15L * 60 }));
+        });
+    }
+
+    [Test]
+    public async Task Export_CarriesTheExcludedSilencesPerEntryAndNeverPostsThem()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(10), TimeLines.ToolResult(100), TimeLines.Assistant(105),
+            TimeLines.ToolResult(200), TimeLines.Assistant(210));
+        await _bed.FiguresAsync(_card);
+
+        TimeExportResult result = await _bed.Exporter.ExportAsync(Day, Day, CancellationToken.None);
+        JsonObject written = JsonNode.Parse(await File.ReadAllTextAsync(result.Path!))!.AsObject();
+        ExportEntry entry = result.Document.Entries.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((entry.AgentSeconds, entry.TotalAgentSeconds, entry.ExcludedSilenceSeconds, entry.ExcludedSilences),
+                Is.EqualTo((25L * 60, 25L * 60, 185L * 60, 2)));
+            Assert.That(entry.Sessions, Is.EqualTo(new[] { new ExportSession(TimeBed.Card, TimeBed.SessionA, 25 * 60, 185 * 60, 2) }));
+            Assert.That((int?)written["schemaVersion"], Is.EqualTo(TimeExportDocument.CurrentSchemaVersion));
+            Assert.That((long?)written["entries"]![0]!["excludedSilenceSeconds"], Is.EqualTo(185 * 60));
+            Assert.That((int?)written["entries"]![0]!["excludedSilences"], Is.EqualTo(2));
+            Assert.That((long?)written["entries"]![0]!["agentSeconds"], Is.EqualTo(25 * 60));
         });
     }
 
