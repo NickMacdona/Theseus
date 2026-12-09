@@ -1,0 +1,175 @@
+<ResourceDictionary x:Class="Theseus.App.Features.Lineage.LineageResources"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:lineage="clr-namespace:Theseus.App.Features.Lineage">
+
+    <DataTemplate DataType="{x:Type lineage:LineageBadge}">
+        <Border x:Name="Chip" Margin="0,2,4,2" Padding="6,1" CornerRadius="4" BorderThickness="1"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" ToolTip="{Binding Detail}">
+            <TextBlock x:Name="Label" Text="{Binding Text}" FontSize="11"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsProblem}" Value="True">
+                <Setter TargetName="Chip" Property="BorderBrush" Value="#C53030" />
+                <Setter TargetName="Label" Property="Foreground" Value="#C53030" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type lineage:LineageNodeRow}">
+        <StackPanel Margin="{Binding Indent}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding State}" FontSize="11" Margin="6,0,0,0"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="Title" Text="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <TextBlock Text="{Binding Context}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Visibility="{Binding HasContext, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding Fork}" FontSize="11" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Visibility="{Binding IsFork, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding Problem}" FontSize="11" TextWrapping="Wrap" Foreground="#C53030"
+                       Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsGone}" Value="True">
+                <Setter TargetName="Title" Property="FontStyle" Value="Italic" />
+                <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type lineage:LineagePanelViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <TextBlock Text="Lineage" FontSize="14" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource FieldHint}" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Bottom" Text="{Binding Note}" TextWrapping="Wrap" Margin="0,6,0,0"
+                       Style="{StaticResource FieldHint}" />
+            <ListBox ItemsSource="{Binding Nodes}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                     Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+        </DockPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type lineage:RelationRow}">
+        <StackPanel Margin="0,2,0,4">
+            <Button HorizontalAlignment="Left" Padding="0" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                    ToolTip="Open this card"
+                    Command="{Binding DataContext.OpenCardCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                    CommandParameter="{Binding}">
+                <TextBlock Text="{Binding Title}" TextDecorations="Underline"
+                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+            </Button>
+            <TextBlock Text="{Binding Detail}" FontSize="11" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type lineage:CheckpointRow}">
+        <DockPanel Margin="0,2,0,4">
+            <Button DockPanel.Dock="Right" Content="Tell forks" Padding="8,2" Margin="6,0,0,0" VerticalAlignment="Top"
+                    ToolTip="Sends each fork made before this checkpoint one message naming it"
+                    Visibility="{Binding CanTell, Converter={StaticResource BoolToVisibility}}"
+                    Command="{Binding DataContext.TellForksCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                    CommandParameter="{Binding}" />
+            <StackPanel>
+                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Detail}" FontSize="11" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBox Text="{Binding SummaryPath, Mode=OneWay}" IsReadOnly="True" FontSize="11" BorderThickness="0"
+                         Background="Transparent" Padding="0" ToolTip="Where the compaction's summary was saved"
+                         Visibility="{Binding HasSummary, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
+        </DockPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type lineage:SplitRowViewModel}">
+        <DockPanel Margin="0,2,0,6">
+            <Button DockPanel.Dock="Right" Content="Remove" Padding="8,2" Margin="6,0,0,0" VerticalAlignment="Top"
+                    Command="{Binding DataContext.RemoveSplitRowCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                    CommandParameter="{Binding}" />
+            <StackPanel>
+                <TextBlock Text="Title" Style="{StaticResource FieldLabel}" />
+                <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Text="Role (sent to the fork as you type it)" Style="{StaticResource FieldLabel}" />
+                <TextBox Text="{Binding Role, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="32" />
+            </StackPanel>
+        </DockPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type lineage:LineageSectionViewModel}">
+        <StackPanel>
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource FieldHint}"
+                       Visibility="{Binding HasSummary, Converter={StaticResource BoolToVisibility}}" />
+
+            <StackPanel Visibility="{Binding HasParent, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Forked from" Style="{StaticResource FieldLabel}" />
+                <ItemsControl ItemsSource="{Binding Parent}" Focusable="False" />
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding HasChildren, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Forks" Style="{StaticResource FieldLabel}" />
+                <ItemsControl ItemsSource="{Binding Children}" Focusable="False" />
+            </StackPanel>
+
+            <TextBlock Text="Checkpoints" Style="{StaticResource FieldLabel}" />
+            <TextBlock Text="No checkpoint is recorded on this card." Style="{StaticResource FieldHint}"
+                       Visibility="{Binding HasNoCheckpoints, Converter={StaticResource BoolToVisibility}}" />
+            <ItemsControl ItemsSource="{Binding Checkpoints}" Focusable="False" />
+
+            <DockPanel Margin="0,4,0,0">
+                <Button DockPanel.Dock="Right" Content="Record checkpoint" Padding="8,2" Margin="6,0,0,0"
+                        ToolTip="Records where this card's session is now, under this name. Nothing is sent to the session"
+                        Command="{Binding RecordCheckpointCommand}" />
+                <TextBox Text="{Binding CheckpointName, UpdateSourceTrigger=PropertyChanged}" ToolTip="A name for the checkpoint" />
+            </DockPanel>
+
+            <WrapPanel Margin="0,6,0,0">
+                <Button Content="Ask for a tidy" Padding="8,2" Margin="0,0,6,0"
+                        ToolTip="Sends this card's session one message saying you asked for a tidy. The checkpoint is recorded when its conversation is compacted"
+                        Command="{Binding AskForTidyCommand}" />
+                <Button Content="Split..." Padding="8,2"
+                        ToolTip="Makes a card per child and starts each as a fork of this card's session"
+                        Command="{Binding OpenSplitCommand}" />
+            </WrapPanel>
+
+            <StackPanel Margin="0,8,0,0" Visibility="{Binding IsSplitting, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Split into" Style="{StaticResource FieldLabel}" />
+                <ItemsControl ItemsSource="{Binding SplitNotes}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Style="{StaticResource FieldHint}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding SplitRows}" Focusable="False" Margin="0,4,0,0" />
+                <WrapPanel Margin="0,2,0,0">
+                    <Button Content="Add a child" Padding="8,2" Margin="0,0,6,0" Command="{Binding AddSplitRowCommand}" />
+                    <Button Content="Start" Padding="8,2" Margin="0,0,6,0"
+                            ToolTip="Starts the forks one after another, each in this card's working directory"
+                            Command="{Binding StartSplitCommand}" />
+                    <Button Content="Cancel" Padding="8,2" Command="{Binding CancelSplitCommand}" />
+                </WrapPanel>
+            </StackPanel>
+
+            <ItemsControl ItemsSource="{Binding SplitResults}" Focusable="False" Margin="0,4,0,0"
+                          Visibility="{Binding HasSplitResults, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                       Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                       Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </DataTemplate>
+
+</ResourceDictionary>

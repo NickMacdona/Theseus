@@ -1,8 +1,11 @@
+using Theseus.App.Features.Lineage;
+using Theseus.App.Services;
 using Theseus.App.ViewModels;
 using Theseus.Core.Abstractions;
 using Theseus.Core.Attention;
 using Theseus.Core.Cards;
 using Theseus.Core.Features;
+using Theseus.Core.Lineage;
 using Theseus.Core.Mailbox;
 using Theseus.Core.Pack;
 using Theseus.Core.Refresh;
@@ -31,7 +34,8 @@ internal sealed record SharedServices(
     ISessionMailbox Mailbox,
     MessageKinds MessageKinds,
     PackBinding Pack,
-    ITranscriptFollower Transcripts)
+    ITranscriptFollower Transcripts,
+    LaunchCoordinator? Launcher = null)
 {
     public void AddTo(FeatureRegistry registry)
     {
@@ -59,5 +63,6 @@ internal sealed record SharedServices(
         registry.AddService(Transcripts);
         registry.AddService(new SessionIndex(Paths.SessionIndexDirectory));
         registry.AddService(new SessionsSeen(Paths.SessionsSeenDirectory));
+        registry.AddService<IForkLauncher>(Launcher is null ? new MissingForkLauncher() : new CoordinatorForkLauncher(Launcher));
     }
 }
