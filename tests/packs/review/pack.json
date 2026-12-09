@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "name": "review",
+  "eventSources": [
+    { "name": "scripted", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "sources/Scripted.ps1"] }
+  ],
+  "actions": [
+    { "name": "review.mirror-thread", "command": "powershell", "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "actions/Mirror.ps1"], "timeoutSeconds": 30 }
+  ]
+}

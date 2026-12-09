@@ -454,6 +454,46 @@ public class DiffViewTests
     }
 
     [Test]
+    public async Task GatherAsync_WithHostThreadsTooPutsBothCountsOnTheOneBadge()
+    {
+        using ReviewService host = new(new ReviewThreadStore(ReviewThreadStore.FolderIn(_rig.Folder)), _rig.Ledger, _rig.Mailbox, _rig.Kinds, _rig.Log,
+            _rig.Clock, _rig.CardsRoot, ReviewDeliverFrom.Owner, TimeSpan.FromDays(14), _rig.Feed.FindAsync, _rig.Service.WasMirrored);
+        await _rig.ReportPullRequestAsync();
+        await _rig.ThreadAsync();
+        await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
+        BoardReviewSectionViewModel board = WpfHost.Run(() => new BoardReviewSectionViewModel(fixture.Shell.Drawer, _ => { }, (_, _) => Task.FromResult(string.Empty)));
+        ReviewSectionViewModel section = WpfHost.Run(() => new ReviewSectionViewModel(fixture.Shell.Drawer, (_, _, _, _) => Task.FromResult(string.Empty)) { Board = board });
+        Theseus.Core.Transcripts.TranscriptFollower transcripts = new(Path.Combine(_rig.Folder, "projects"), Path.Combine(_rig.Folder, "offsets.json"),
+            path => File.OpenRead(path));
+        ReviewParticipant participant = new(_rig.Watches, _rig.Feed, host, transcripts, _rig.Ledger, _rig.Mailbox, section, TimeZoneInfo.Utc,
+            new BoardReviewPresenter(_rig.Service, _rig.Mailbox, board, new DiffWindows(card => ViewModel(card.WorkingDirectory)), () => string.Empty, TimeZoneInfo.Utc));
+        BoardSnapshot snapshot = new([BoardRig.Workstream(_clone)], [], Pr.T0);
+        RecordingSurface boardOnly = new();
+        RecordingSurface both = new();
+
+        Action<IBoardSurface> applyBoardOnly = await participant.GatherAsync(snapshot, CancellationToken.None);
+        _rig.Clock.UtcNow = Pr.T0.AddMinutes(5);
+        await host.AcceptAsync(new Theseus.Core.Events.PullRequestThread(
+            new Theseus.Core.Events.PullRequestRef(123, Pr.Url, Pr.Title, "refs/heads/" + BoardRig.Branch, "refs/heads/main"), 456,
+            Theseus.Core.Events.PullRequestThreadStatus.Open, BoardRig.File, 42, Pr.Head,
+            [new Theseus.Core.Events.PullRequestComment(1, "Sample Owner", true, Pr.T0.AddMinutes(5), "A point made on the host, to be delivered.")]), CancellationToken.None);
+        Action<IBoardSurface> applyBoth = await participant.GatherAsync(snapshot with { NowUtc = Pr.T0.AddMinutes(5) }, CancellationToken.None);
+        WpfHost.Run(() =>
+        {
+            applyBoardOnly(boardOnly);
+            applyBoth(both);
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(boardOnly.Facets[(BoardRig.Card, ReviewParticipant.BadgeSlot)].ViewModel, Is.EqualTo(new ReviewBadge(0, false, 1, 0)));
+            Assert.That(both.Facets[(BoardRig.Card, ReviewParticipant.BadgeSlot)].ViewModel, Is.EqualTo(new ReviewBadge(1, true, 1, 0)));
+            Assert.That(((ReviewBadge)both.Facets[(BoardRig.Card, ReviewParticipant.BadgeSlot)].ViewModel).Text,
+                Is.EqualTo("1 open thread, your comment waiting, 1 board comment not sent"));
+        });
+    }
+
+    [Test]
     public async Task Register_WithTheStreamFeatureSetUpAndNoPackRegistersTheBoardsToolsSectionAndParticipant()
     {
         await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
