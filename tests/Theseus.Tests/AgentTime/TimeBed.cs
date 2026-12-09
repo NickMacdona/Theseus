@@ -4,6 +4,7 @@ using Theseus.Core.AgentTime;
 using Theseus.Core.Attention;
 using Theseus.Core.Cards;
 using Theseus.Core.Domain;
+using Theseus.Core.Liveness;
 using Theseus.Core.Transcripts;
 
 namespace Theseus.Tests.AgentTime;
@@ -164,6 +165,7 @@ internal sealed class TimeBed : IAsyncDisposable
         Root = Path.Combine(Path.GetTempPath(), $"theseus-time-{Guid.NewGuid():N}");
         Paths = new TheseusPaths(Path.Combine(Root, "data"), Path.Combine(Root, "claude"));
         TimePaths = new AgentTimePaths(Paths.DataDirectory);
+        Sleep = new SleepLog(SleepFile);
         Directory.CreateDirectory(Paths.DataDirectory);
         Directory.CreateDirectory(Path.Combine(Paths.ProjectsDirectory, Project));
 
@@ -175,7 +177,7 @@ internal sealed class TimeBed : IAsyncDisposable
         Follower.Subscribe(Tracker);
         CardTimes = new CardTimeStore(Store);
         Service = new AgentTimeService(Tracker, CardTimes, new AttendedTimeReader(Paths.AttentionFile),
-            new SleepLog(TimePaths.SleepFile), Runs, Clock, zone ?? TimeZoneInfo.Utc);
+            Sleep, Runs, Clock, zone ?? TimeZoneInfo.Utc);
         Ledger = new TimeExportLedger(TimePaths.ExportLedgerFile);
         Exporter = new TimeExporter(Service, Ledger, TimePaths, Clock);
     }
@@ -185,6 +187,10 @@ internal sealed class TimeBed : IAsyncDisposable
     public TheseusPaths Paths { get; }
 
     public AgentTimePaths TimePaths { get; }
+
+    public string SleepFile => SleepLog.PathIn(Paths);
+
+    public SleepLog Sleep { get; }
 
     public MutableClock Clock { get; }
 
@@ -247,17 +253,20 @@ internal sealed class TimeBed : IAsyncDisposable
         }
     }
 
-    public void AddRun(string cardKey, string sessionId, DateTimeOffset startedUtc, SessionLaunchMode mode = SessionLaunchMode.FirstRun) =>
+    public void AddRun(string cardKey, string sessionId, DateTimeOffset startedUtc, SessionLaunchMode mode = SessionLaunchMode.FirstRun,
+        string? forkedFromSessionId = null) =>
         Runs.Append(new SessionRun(Guid.NewGuid(), sessionId, cardKey, "<root>", null, mode, string.Empty, string.Empty, "#208DD7",
-            startedUtc, null, null, null, null, SessionExitReason.Unknown));
+            startedUtc, null, null, null, null, SessionExitReason.Unknown)
+        {
+            ForkedFromSessionId = forkedFromSessionId,
+        });
 
     public void WriteAttention(params AttentionInterval[] intervals) => new AttentionLog(Paths.AttentionFile).Append(intervals);
 
-    public void WriteSleep(DateTimeOffset start, DateTimeOffset end)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(TimePaths.SleepFile)!);
-        File.AppendAllText(TimePaths.SleepFile, new JsonObject { ["start"] = start.ToString("O"), ["end"] = end.ToString("O") }.ToJsonString() + "\n");
-    }
+    /// <summary>Records a sleep the way the board does: through the sleep log the time service reads.</summary>
+    public void WriteSleep(DateTimeOffset start, DateTimeOffset end) =>
+        Assert.That(Sleep.RecordAsync(new SleepInterval(start, end, SleepInterval.PowerSource), CancellationToken.None).GetAwaiter().GetResult(),
+            Is.True, "the sleep overlaps one already recorded");
 
     /// <summary>
     /// One refresh as the board does it: the pump follows each card's current session, the tracker

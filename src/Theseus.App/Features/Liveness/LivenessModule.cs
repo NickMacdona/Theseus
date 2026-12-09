@@ -12,7 +12,7 @@ namespace Theseus.App.Features.Liveness;
 
 /// <summary>
 /// When each session and sub-agent last did something, which have gone quiet while supposedly
-/// working, and when the machine slept. Offers <see cref="ISleepLog"/> to modules listed after it.
+/// working, and when the machine slept, recorded in the shared <see cref="ISleepLog"/>.
 /// </summary>
 internal sealed class LivenessModule : IFeatureModule
 {
@@ -37,8 +37,7 @@ internal sealed class LivenessModule : IFeatureModule
         TheseusPaths paths = registry.Service<TheseusPaths>();
         ISystemClock clock = registry.Service<ISystemClock>();
 
-        SleepLog sleep = new(SleepLog.PathIn(paths));
-        registry.AddService<ISleepLog>(sleep);
+        ISleepLog sleep = registry.Service<ISleepLog>();
 
         ActivityTracker tracker = new(() => clock.UtcNow, settings);
         registry.Service<ITranscriptFollower>().Subscribe(tracker);
@@ -55,6 +54,6 @@ internal sealed class LivenessModule : IFeatureModule
 
         TheseusLog.Information(
             "Liveness: quiet after {Between} between tool calls and {During} during one, probably dead after {Gone}, all awake time; sleep recorded in {Path}",
-            settings.QuietBetweenToolCalls, settings.QuietDuringToolCall, settings.GoneAfter, sleep.Path);
+            settings.QuietBetweenToolCalls, settings.QuietDuringToolCall, settings.GoneAfter, SleepLog.PathIn(paths));
     }
 }

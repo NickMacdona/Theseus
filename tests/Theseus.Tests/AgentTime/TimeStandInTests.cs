@@ -2,6 +2,7 @@ using Theseus.Core.Abstractions;
 using Theseus.Core.AgentTime;
 using Theseus.Core.Cards;
 using Theseus.Core.Domain;
+using Theseus.Core.Liveness;
 using Theseus.Core.Transcripts;
 using Theseus.Tests.StandIn;
 
@@ -35,7 +36,7 @@ public class TimeStandInTests
         await using AgentTimeTracker tracker = new(follower, store, AgentTimeRules.Default, clock);
         follower.Subscribe(tracker);
         AgentTimeService service = new(tracker, new CardTimeStore(store), new AttendedTimeReader(paths.AttentionFile),
-            new SleepLog(new AgentTimePaths(paths.DataDirectory).SleepFile), new ListRunLog(), clock, TimeZoneInfo.Utc);
+            new SleepLog(SleepLog.PathIn(paths)), new ListRunLog(), clock, TimeZoneInfo.Utc);
         Workstream card = TimeBed.CardOf("sample-card", SessionId);
 
         await service.RefreshAsync([card], CancellationToken.None);

@@ -54,7 +54,10 @@ public sealed class AgentTimeTracker : ITranscriptObserver, IAsyncDisposable
 {
     public const string Section = "time-measured";
 
-    /// <summary>How far before its first launch a session's lines still count as its own, not as history inherited by a fork.</summary>
+    /// <summary>
+    /// How far before its first launch a session's lines still count as its own, for a launch whose
+    /// run does not say whether it was a fork. A run that records its fork needs no allowance.
+    /// </summary>
     public static readonly TimeSpan LaunchTolerance = TimeSpan.FromMinutes(1);
 
     public static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(1);
@@ -352,11 +355,25 @@ public sealed class AgentTimeTracker : ITranscriptObserver, IAsyncDisposable
 
             // Only the first launch says where the session's own lines begin: a fork starts as a first
             // run over a transcript copied from its parent, and those copied lines are the parent's time.
-            sessions.TryAdd(run.ClaudeSessionId,
-                run.LaunchMode == SessionLaunchMode.FirstRun ? run.StartedUtc - LaunchTolerance : null);
+            sessions.TryAdd(run.ClaudeSessionId, CountFrom(run));
         }
 
         return byCard;
+    }
+
+    /// <summary>
+    /// Where a session's own lines begin. A run recorded as a fork inherited every line stamped
+    /// before it started. A first run recorded without that fact may be a fork logged before forks
+    /// were recorded, so its start is taken with an allowance.
+    /// </summary>
+    private static DateTimeOffset? CountFrom(SessionRun run)
+    {
+        if (run.LaunchMode != SessionLaunchMode.FirstRun)
+        {
+            return null;
+        }
+
+        return run.ForkedFromSessionId is null ? run.StartedUtc - LaunchTolerance : run.StartedUtc;
     }
 
     private void Reconcile(CardState card, string? currentSessionId, DateTimeOffset now)

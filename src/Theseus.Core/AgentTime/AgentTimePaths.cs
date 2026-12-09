@@ -7,7 +7,6 @@ public sealed record AgentTimePaths(string DataDirectory)
     /// Written by whatever records the machine sleeping, one <c>{"start":"...","end":"..."}</c> per
     /// line, both ISO 8601 UTC. This feature only reads it.
     /// </summary>
-    public string SleepFile => Path.Combine(DataDirectory, "power", "sleep.jsonl");
 
     public string ExportsDirectory => Path.Combine(DataDirectory, "time", "exports");
 

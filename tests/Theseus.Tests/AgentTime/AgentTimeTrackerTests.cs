@@ -92,6 +92,32 @@ public class AgentTimeTrackerTests
     }
 
     [Test]
+    public async Task Refresh_OfARunRecordedAsAForkCountsNothingStampedBeforeItStarted()
+    {
+        _bed.AddRun(TimeBed.Card, TimeBed.SessionA, TimeLines.At(100), forkedFromSessionId: TimeBed.SessionB);
+        _bed.WriteSession(TimeBed.SessionA,
+            TimeLines.Prompt(99.5), TimeLines.Assistant(99.6), TimeLines.TurnDuration(99.9, 0.4),
+            TimeLines.Prompt(100.5), TimeLines.Assistant(101), TimeLines.TurnDuration(108.5, 8));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That(figures.AgentTotalSeconds, Is.EqualTo(8 * 60), "the parent's turn half a minute before the fork is the parent's time");
+    }
+
+    [Test]
+    public async Task Refresh_OfAFirstRunRecordedWithoutTheForkFactStillAllowsAMinuteBeforeItsStart()
+    {
+        _bed.AddRun(TimeBed.Card, TimeBed.SessionA, TimeLines.At(100));
+        _bed.WriteSession(TimeBed.SessionA,
+            TimeLines.Prompt(99.5), TimeLines.Assistant(99.6), TimeLines.TurnDuration(99.9, 0.4),
+            TimeLines.Prompt(100.5), TimeLines.Assistant(101), TimeLines.TurnDuration(108.5, 8));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That(figures.AgentTotalSeconds, Is.EqualTo(8.4 * 60).Within(0.001));
+    }
+
+    [Test]
     public async Task Refresh_DoesNotDoubleCountLinesDeliveredAgain()
     {
         Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA);

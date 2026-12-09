@@ -1,5 +1,6 @@
 using Theseus.Core.Abstractions;
 using Theseus.Core.Domain;
+using Theseus.Core.Liveness;
 
 namespace Theseus.Core.AgentTime;
 
@@ -45,7 +46,7 @@ public sealed class AgentTimeService
     private readonly AgentTimeTracker _tracker;
     private readonly CardTimeStore _cards;
     private readonly AttendedTimeReader _attended;
-    private readonly SleepLog _sleep;
+    private readonly ISleepLog _sleep;
     private readonly IRunLog _runs;
     private readonly ISystemClock _clock;
     private readonly TimeZoneInfo _zone;
@@ -55,7 +56,7 @@ public sealed class AgentTimeService
         AgentTimeTracker tracker,
         CardTimeStore cards,
         AttendedTimeReader attended,
-        SleepLog sleep,
+        ISleepLog sleep,
         IRunLog runs,
         ISystemClock clock,
         TimeZoneInfo zone)
@@ -84,7 +85,7 @@ public sealed class AgentTimeService
             cancellationToken).ConfigureAwait(false);
         await _attended.RefreshAsync(cancellationToken).ConfigureAwait(false);
 
-        IReadOnlyList<UtcSpan> sleeps = await _sleep.ReadAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<UtcSpan> sleeps = await SleepsAsync(cancellationToken).ConfigureAwait(false);
         DateTimeOffset now = _clock.UtcNow;
         List<CardTimeFigures> figures = [];
 
@@ -115,8 +116,15 @@ public sealed class AgentTimeService
         }
 
         return Figures(snapshot, await _cards.ReadAsync(cardKey, cancellationToken).ConfigureAwait(false),
-            await _sleep.ReadAsync(cancellationToken).ConfigureAwait(false), now);
+            await SleepsAsync(cancellationToken).ConfigureAwait(false), now);
     }
+
+    /// <exception cref="InvalidDataException">The sleep record has a line that cannot be read; the message names the file.</exception>
+    private async Task<IReadOnlyList<UtcSpan>> SleepsAsync(CancellationToken cancellationToken) =>
+    [
+        .. (await _sleep.OverlappingAsync(DateTimeOffset.MinValue, DateTimeOffset.MaxValue, cancellationToken).ConfigureAwait(false))
+            .Select(sleep => new UtcSpan(sleep.StartUtc, sleep.EndUtc)),
+    ];
 
     public Task SetEstimateAsync(string cardKey, double? hours, CancellationToken cancellationToken) =>
         _cards.SetEstimateAsync(cardKey, hours, cancellationToken);
@@ -131,7 +139,7 @@ public sealed class AgentTimeService
     /// <param name="toNow">Whether a running sub-agent is timed up to now; an export leaves it at its last line.</param>
     public async Task<IReadOnlyList<TicketDay>> TableAsync(DateOnly from, DateOnly to, bool toNow, CancellationToken cancellationToken)
     {
-        IReadOnlyList<UtcSpan> sleeps = await _sleep.ReadAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<UtcSpan> sleeps = await SleepsAsync(cancellationToken).ConfigureAwait(false);
         DateTimeOffset now = _clock.UtcNow;
         Dictionary<(string Ticket, DateOnly Day), Cell> cells = [];
 

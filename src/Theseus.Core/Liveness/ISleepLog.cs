@@ -1,9 +1,10 @@
 namespace Theseus.Core.Liveness;
 
 /// <summary>
-/// When the machine slept. Backed by <c>&lt;power directory&gt;/sleep.jsonl</c>, which other features
-/// read directly: one line per completed sleep, <c>{"start":"&lt;ISO 8601 UTC&gt;","end":"&lt;ISO 8601 UTC&gt;"}</c>
-/// plus optional properties. The file is read once; later answers come from memory.
+/// When the machine slept, a shared service: <c>registry.Service&lt;ISleepLog&gt;()</c>. Backed by
+/// <c>&lt;power directory&gt;/sleep.jsonl</c>: one line per completed sleep,
+/// <c>{"start":"&lt;ISO 8601 UTC&gt;","end":"&lt;ISO 8601 UTC&gt;"}</c> plus optional properties. The file is
+/// read once; later answers come from memory, so every reader and the one writer go through this.
 /// </summary>
 public interface ISleepLog
 {

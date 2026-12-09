@@ -6,6 +6,7 @@ using Theseus.Core.Attention;
 using Theseus.Core.Cards;
 using Theseus.Core.Diagnostics;
 using Theseus.Core.Features;
+using Theseus.Core.Liveness;
 using Theseus.Core.Pack;
 using Theseus.Core.Refresh;
 using Theseus.Core.Transcripts;
@@ -43,7 +44,7 @@ internal sealed class TimeModule : IFeatureModule
         registry.Add(ModuleStop.Of("The agent time tracker", tracker));
 
         AgentTimeService service = new(tracker, new CardTimeStore(store), new AttendedTimeReader(registry.Service<AttentionLog>().FilePath),
-            new SleepLog(timePaths.SleepFile), registry.Service<IRunLog>(), clock, TimeZoneInfo.Local);
+            registry.Service<ISleepLog>(), registry.Service<IRunLog>(), clock, TimeZoneInfo.Local);
         TimeExportLedger ledger = new(timePaths.ExportLedgerFile);
         TimePoster poster = new(registry.Service<PackBinding>(), new PackActionRunner(), ledger, clock);
 

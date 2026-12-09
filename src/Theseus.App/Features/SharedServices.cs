@@ -6,6 +6,7 @@ using Theseus.Core.Attention;
 using Theseus.Core.Cards;
 using Theseus.Core.Features;
 using Theseus.Core.Lineage;
+using Theseus.Core.Liveness;
 using Theseus.Core.Mailbox;
 using Theseus.Core.Pack;
 using Theseus.Core.Refresh;
@@ -57,6 +58,7 @@ internal sealed record SharedServices(
         registry.AddService(RefreshRequests);
         registry.AddService(new WorkLog(Paths.WorkFile));
         registry.AddService(new AttentionLog(Paths.AttentionFile));
+        registry.AddService<ISleepLog>(new SleepLog(SleepLog.PathIn(Paths)));
         registry.AddService(Mailbox);
         registry.AddService(MessageKinds);
         registry.AddService(Pack);

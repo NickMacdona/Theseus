@@ -61,11 +61,11 @@ public class AgentTimeServiceTests
     public void Refresh_RefusesASleepFileWithALineThatIsNotAnInterval()
     {
         _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1));
-        Directory.CreateDirectory(Path.GetDirectoryName(_bed.TimePaths.SleepFile)!);
-        File.WriteAllText(_bed.TimePaths.SleepFile, "{\"start\":\"yesterday\"}\n");
+        Directory.CreateDirectory(Path.GetDirectoryName(_bed.SleepFile)!);
+        File.WriteAllText(_bed.SleepFile, "{\"start\":\"yesterday\"}\n");
 
         Assert.That(async () => await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA)),
-            Throws.TypeOf<InvalidDataException>().With.Message.Contains(_bed.TimePaths.SleepFile));
+            Throws.TypeOf<InvalidDataException>().With.Message.Contains(_bed.SleepFile));
     }
 
     [Test]
