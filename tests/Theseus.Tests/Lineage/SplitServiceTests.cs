@@ -271,6 +271,6 @@ public class SplitServiceTests
         }
 
         public Task<string?> FailureOfAsync(ForkStart start, CancellationToken cancellationToken) =>
-            Task.FromResult(Fails.FirstOrDefault(entry => start.LaunchId == $"launch-{entry.Key}").Value);
+            Task.FromResult<string?>(Fails.FirstOrDefault(entry => start.LaunchId == $"launch-{entry.Key}").Value);
     }
 }
