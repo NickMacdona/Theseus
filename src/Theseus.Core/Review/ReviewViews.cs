@@ -24,6 +24,9 @@ public enum ReviewDelivery
 
     /// <summary>Not the owner's, and only the owner's comments are delivered.</summary>
     NotFromOwner,
+
+    /// <summary>Posted by the board when it mirrored one of the card's board threads; the session had it from that thread.</summary>
+    MirroredFromBoard,
 }
 
 public sealed record ReviewCommentView(
@@ -43,6 +46,7 @@ public sealed record ReviewCommentView(
         ReviewDelivery.SentBySession => "not delivered: sent by this card's session",
         ReviewDelivery.SentByAnotherSession => $"not delivered: sent by the session of card {otherCard}",
         ReviewDelivery.BeforeWatching => "not delivered: before watching began",
+        ReviewDelivery.MirroredFromBoard => "not delivered: mirrored from this card's board thread",
         _ => "not delivered: not from the owner",
     };
 }

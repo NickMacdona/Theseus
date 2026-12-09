@@ -13,7 +13,7 @@ public class GitCommandsTests
     {
         IReadOnlyList<IReadOnlyList<string>> commands = AllCommands();
 
-        Assert.That(commands, Has.Count.GreaterThanOrEqualTo(15), "every member was invoked");
+        Assert.That(commands, Has.Count.GreaterThanOrEqualTo(29), "every member was invoked");
 
         foreach (IReadOnlyList<string> arguments in commands)
         {
@@ -24,6 +24,55 @@ public class GitCommandsTests
                 .And.None.EqualTo("--hard").And.None.EqualTo("--delete").And.None.EqualTo("-d"), line);
             Assert.That(line, Does.Not.Contain("branch -d").And.Not.Contain("branch -D").And.Not.Contain("prune"), line);
         }
+    }
+
+    [Test]
+    public void EveryCommand_ThatReadsACardsChangesStartsWithAVerbThatOnlyReads()
+    {
+        string[] readers =
+        [
+            nameof(GitCommands.WorkTreeRoot), nameof(GitCommands.HeadCommit), nameof(GitCommands.RemoteBranchCommit),
+            nameof(GitCommands.MergeBase), nameof(GitCommands.CommitDate), nameof(GitCommands.ChangedFiles),
+            nameof(GitCommands.ChangedLineCounts), nameof(GitCommands.UncommittedFiles), nameof(GitCommands.UncommittedLineCounts),
+            nameof(GitCommands.UntrackedFiles), nameof(GitCommands.FileDiff), nameof(GitCommands.UncommittedFileDiff),
+            nameof(GitCommands.FileSize), nameof(GitCommands.FileContent),
+        ];
+
+        foreach (string reader in readers)
+        {
+            IReadOnlyList<string> arguments = Invoke(typeof(GitCommands).GetMethod(reader)!);
+
+            Assert.That(arguments[0], Is.AnyOf("rev-parse", "merge-base", "log", "diff", "ls-files", "cat-file"), reader);
+            Assert.That(arguments, Has.None.StartsWith("--output").And.None.EqualTo("-o").And.None.EqualTo("--ext-diff")
+                .And.None.EqualTo("--textconv").And.None.EqualTo("-w").And.None.EqualTo("--batch"), reader);
+
+            if (arguments[0] == "diff")
+            {
+                Assert.That(arguments, Does.Contain("--no-ext-diff").And.Contain("--no-textconv"),
+                    $"{reader} must start no program the repository names");
+            }
+        }
+    }
+
+    [Test]
+    public void FileDiff_NamesBothPathsOfARenameAfterTheSeparator()
+    {
+        Assert.That(GitCommands.FileDiff("1111111", "2222222", "new/Name.cs", "old/Name.cs"), Is.EqualTo(new[]
+        {
+            "diff", "--no-ext-diff", "--no-textconv", "--no-color", "-M", "-U3", "1111111", "2222222", "--", "new/Name.cs", "old/Name.cs",
+        }));
+    }
+
+    [Test]
+    public void FileDiff_RefusesACommitThatGitWouldReadAsAnOption()
+    {
+        Assert.Throws<ArgumentException>(() => GitCommands.FileDiff("--output=sample", "2222222", "File.cs", null));
+    }
+
+    [Test]
+    public void FileContent_ReadsOneBlobOfOneCommit()
+    {
+        Assert.That(GitCommands.FileContent("2222222", "src/File.cs"), Is.EqualTo(new[] { "cat-file", "blob", "2222222:src/File.cs" }));
     }
 
     [Test]
@@ -83,10 +132,16 @@ public class GitCommandsTests
         {
             Assert.That(method.ReturnType, Is.EqualTo(typeof(IReadOnlyList<string>)), $"{method.Name} builds an argument list");
 
-            object[] arguments = [.. method.GetParameters().Select(parameter => (object)(parameter.Name == "path" ? SamplePath : "sample-name"))];
-            commands.Add((IReadOnlyList<string>)method.Invoke(null, arguments)!);
+            commands.Add(Invoke(method));
         }
 
         return commands;
+    }
+
+    private static IReadOnlyList<string> Invoke(MethodInfo method)
+    {
+        object[] arguments = [.. method.GetParameters().Select(parameter => (object)(parameter.Name == "path" ? SamplePath : "sample-name"))];
+
+        return (IReadOnlyList<string>)method.Invoke(null, arguments)!;
     }
 }

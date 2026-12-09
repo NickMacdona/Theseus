@@ -28,6 +28,9 @@ public sealed record WorktreeEntry(string Path, string? Branch, bool IsBare)
     public bool IsMain { get; init; }
 }
 
+/// <summary>Git's own listing of changed files, unparsed: <c>--name-status -z</c>, <c>--numstat -z</c> and, for a worktree, <c>ls-files --others -z</c>.</summary>
+public sealed record GitChangeList(string NameStatus, string LineCounts, string Untracked);
+
 /// <summary>Git could not be started: it is not installed or not on the path.</summary>
 public sealed class GitNotFoundException(string message, Exception? inner = null) : Exception(message, inner);
 

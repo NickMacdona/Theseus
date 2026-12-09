@@ -154,6 +154,78 @@ public sealed class GitRunner : IGitRunner
                ?? throw new GitCommandException($"The git folder of {worktree} is {common}, which has no parent.", result);
     }
 
+    public async Task<string?> WorkTreeRootAsync(string folder, CancellationToken cancellationToken)
+    {
+        GitResult result = await RunAsync(folder, GitCommands.WorkTreeRoot(), _timeout, cancellationToken).ConfigureAwait(false);
+
+        return result.Succeeded && result.StandardOutput.Trim() is { Length: > 0 } root ? Path.GetFullPath(root) : null;
+    }
+
+    public Task<string?> HeadCommitAsync(string repository, CancellationToken cancellationToken) =>
+        CommitAsync(repository, GitCommands.HeadCommit(), cancellationToken);
+
+    public Task<string?> RemoteBranchCommitAsync(string repository, string branch, CancellationToken cancellationToken) =>
+        CommitAsync(repository, GitCommands.RemoteBranchCommit(branch), cancellationToken);
+
+    public Task<string?> MergeBaseAsync(string repository, string commit, string otherCommit, CancellationToken cancellationToken) =>
+        CommitAsync(repository, GitCommands.MergeBase(commit, otherCommit), cancellationToken);
+
+    public async Task<DateTimeOffset> CommitDateAsync(string repository, string commit, CancellationToken cancellationToken)
+    {
+        GitResult result = Required(repository,
+            await RunAsync(repository, GitCommands.CommitDate(commit), _timeout, cancellationToken).ConfigureAwait(false));
+
+        return DateTimeOffset.TryParse(result.StandardOutput.Trim(), System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out DateTimeOffset date)
+            ? date
+            : throw new GitCommandException($"git log in {repository} said '{result.StandardOutput.Trim()}', not a date.", result);
+    }
+
+    public async Task<GitChangeList> ChangedFilesAsync(string repository, string fromCommit, string toCommit, CancellationToken cancellationToken)
+    {
+        GitResult names = Required(repository,
+            await RunAsync(repository, GitCommands.ChangedFiles(fromCommit, toCommit), _timeout, cancellationToken).ConfigureAwait(false));
+        GitResult counts = Required(repository,
+            await RunAsync(repository, GitCommands.ChangedLineCounts(fromCommit, toCommit), _timeout, cancellationToken).ConfigureAwait(false));
+
+        return new GitChangeList(names.StandardOutput, counts.StandardOutput, string.Empty);
+    }
+
+    public async Task<GitChangeList> UncommittedFilesAsync(string repository, CancellationToken cancellationToken)
+    {
+        GitResult names = Required(repository,
+            await RunAsync(repository, GitCommands.UncommittedFiles(), _timeout, cancellationToken).ConfigureAwait(false));
+        GitResult counts = Required(repository,
+            await RunAsync(repository, GitCommands.UncommittedLineCounts(), _timeout, cancellationToken).ConfigureAwait(false));
+        GitResult untracked = Required(repository,
+            await RunAsync(repository, GitCommands.UntrackedFiles(), _timeout, cancellationToken).ConfigureAwait(false));
+
+        return new GitChangeList(names.StandardOutput, counts.StandardOutput, untracked.StandardOutput);
+    }
+
+    public async Task<string> FileDiffAsync(
+        string repository, string fromCommit, string toCommit, string file, string? oldFile, CancellationToken cancellationToken) =>
+        Required(repository, await RunAsync(repository, GitCommands.FileDiff(fromCommit, toCommit, file, oldFile), _timeout, cancellationToken)
+            .ConfigureAwait(false)).StandardOutput;
+
+    public async Task<string> UncommittedFileDiffAsync(string repository, string file, string? oldFile, CancellationToken cancellationToken) =>
+        Required(repository, await RunAsync(repository, GitCommands.UncommittedFileDiff(file, oldFile), _timeout, cancellationToken)
+            .ConfigureAwait(false)).StandardOutput;
+
+    public async Task<long?> FileSizeAsync(string repository, string commit, string file, CancellationToken cancellationToken)
+    {
+        GitResult result = await RunAsync(repository, GitCommands.FileSize(commit, file), _timeout, cancellationToken).ConfigureAwait(false);
+
+        return result.Succeeded && long.TryParse(result.StandardOutput.Trim(), out long size) ? size : null;
+    }
+
+    public async Task<string?> FileContentAsync(string repository, string commit, string file, CancellationToken cancellationToken)
+    {
+        GitResult result = await RunAsync(repository, GitCommands.FileContent(commit, file), _timeout, cancellationToken).ConfigureAwait(false);
+
+        return result.Succeeded ? result.StandardOutput : null;
+    }
+
     /// <summary>Parses <c>git worktree list --porcelain</c>.</summary>
     public static IReadOnlyList<WorktreeEntry> ParseWorktrees(string porcelain)
     {
@@ -204,6 +276,13 @@ public sealed class GitRunner : IGitRunner
             branch = null;
             bare = false;
         }
+    }
+
+    private async Task<string?> CommitAsync(string repository, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        GitResult result = await RunAsync(repository, arguments, _timeout, cancellationToken).ConfigureAwait(false);
+
+        return result.Succeeded && result.StandardOutput.Trim() is { Length: > 0 } commit ? commit : null;
     }
 
     private static IEnumerable<string> Lines(string text) =>
