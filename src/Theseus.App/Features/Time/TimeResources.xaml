@@ -1,0 +1,170 @@
+<ResourceDictionary x:Class="Theseus.App.Features.Time.TimeResources"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:time="clr-namespace:Theseus.App.Features.Time">
+
+    <DataTemplate DataType="{x:Type time:TimeBadge}">
+        <Border Margin="0,4,4,0" Padding="6,1" CornerRadius="8" ToolTip="{Binding ToolTip}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsOver}" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding Text}" FontSize="11">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsOver}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsMeasuring}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <Setter Property="FontStyle" Value="Italic" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type time:TimeSourceRow}">
+        <StackPanel Margin="0,0,0,6">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" FontSize="11" Margin="6,0,0,0" Text="{Binding Time}" />
+                <TextBlock FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                           Text="{Binding Title}" ToolTip="{Binding Title}" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource FieldHint}" TextWrapping="Wrap">
+                <Run Text="{Binding Counted, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Why, Mode=OneWay}" />
+            </TextBlock>
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type time:TimeTicketRow}">
+        <TextBlock Style="{StaticResource FieldHint}" TextWrapping="Wrap" Text="{Binding Text}" />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type time:TimeSectionViewModel}">
+        <StackPanel>
+            <TextBlock FontSize="12" Text="{Binding Agent}" />
+            <TextBlock FontSize="12" Text="{Binding Attended}" />
+            <TextBlock Style="{StaticResource FieldHint}" FontStyle="Italic" Text="{Binding Measuring}"
+                       Visibility="{Binding Measuring, Converter={StaticResource NotEmptyToVisibility}}" />
+            <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                       Text="{Binding LongGap}"
+                       Visibility="{Binding LongGap, Converter={StaticResource NotEmptyToVisibility}}" />
+
+            <TextBlock Style="{StaticResource FieldLabel}" Text="Estimate (hours)" Margin="0,8,0,0" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource CommandButton}" Content="Save estimate"
+                        Margin="6,0,0,0" Command="{Binding SaveEstimateCommand}" />
+                <TextBox Text="{Binding EstimateText, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Hours of agent time this card is expected to take, such as 6 or 7.5. Empty for none." />
+            </DockPanel>
+            <TextBlock FontSize="12" Margin="0,2,0,0" Text="{Binding Difference}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsOver}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <TextBlock Style="{StaticResource FieldLabel}" Text="Ticket for time" Margin="0,8,0,0" />
+            <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding TicketNow}" />
+            <DockPanel Margin="0,2,0,0">
+                <Button DockPanel.Dock="Right" Style="{StaticResource CommandButton}" Content="Follow the card"
+                        Margin="6,0,0,0" Command="{Binding FollowCardCommand}"
+                        ToolTip="Go back to the card's first issue key, from now on" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource CommandButton}" Content="Set ticket"
+                        Margin="6,0,0,0" Command="{Binding SetTicketCommand}"
+                        ToolTip="Put this card's time on this ticket from now on. Time already measured stays where it is." />
+                <TextBox Text="{Binding TicketText, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding TicketHistory}" Focusable="False" Margin="0,2,0,0" />
+
+            <TextBlock Style="{StaticResource FieldLabel}" Text="Sessions and sub-agents" Margin="0,8,0,0" />
+            <ItemsControl ItemsSource="{Binding Sources}" Focusable="False" />
+
+            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                       Text="{Binding Failure}"
+                       Visibility="{Binding Failure, Converter={StaticResource NotEmptyToVisibility}}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type time:TimeDayRow}">
+        <StackPanel Margin="0,0,0,6">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" FontSize="12" Margin="6,0,0,0">
+                    <Run Text="agent " /><Run FontWeight="SemiBold" Text="{Binding Agent, Mode=OneWay}" /><Run Text=", attended " /><Run Text="{Binding Attended, Mode=OneWay}" />
+                </TextBlock>
+                <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Day, Mode=OneWay}" /><Run Text="  " /><Run FontWeight="SemiBold" Text="{Binding Ticket, Mode=OneWay}" />
+                </TextBlock>
+            </DockPanel>
+            <TextBlock Style="{StaticResource FieldHint}" Text="{Binding Detail}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type time:TimeExportRow}">
+        <StackPanel Margin="0,0,0,6">
+            <TextBlock FontSize="11" TextWrapping="Wrap" Text="{Binding Heading}" />
+            <TextBox FontSize="11" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0"
+                     TextWrapping="Wrap" Text="{Binding Path, Mode=OneWay}" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Post" Padding="10,2" Margin="6,0,0,0"
+                        Command="{Binding PostCommand}" CommandParameter="{Binding Id}"
+                        Visibility="{Binding CanPost, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Style="{StaticResource FieldHint}" TextWrapping="Wrap" Text="{Binding State}" />
+            </DockPanel>
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type time:TimePanelViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <TextBlock Text="Time" FontSize="14" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource FieldHint}" TextWrapping="Wrap"
+                           Text="Per ticket per day. Agent time is what an export hands out; attended time is shown for information." />
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBlock Text="From" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Width="96" Text="{Binding FromText, UpdateSourceTrigger=PropertyChanged}" ToolTip="First day, as yyyy-MM-dd" />
+                    <TextBlock Text="to" VerticalAlignment="Center" Margin="6,0,4,0" />
+                    <TextBox Width="96" Text="{Binding ToText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Last day, as yyyy-MM-dd" />
+                    <Button Content="Export" Padding="10,2" Margin="8,0,0,0" Command="{Binding ExportCommand}"
+                            ToolTip="Write the agent time of this range, not yet exported, to a file under the data folder" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource FieldHint}" Text="{Binding Summary}" Margin="0,4,0,0" />
+                <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding Status}"
+                           Visibility="{Binding Status, Converter={StaticResource NotEmptyToVisibility}}" />
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           Text="{Binding Failure}"
+                           Visibility="{Binding Failure, Converter={StaticResource NotEmptyToVisibility}}" />
+            </StackPanel>
+
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Past exports" />
+                <TextBlock Style="{StaticResource FieldHint}" TextWrapping="Wrap" Text="{Binding PostingNote}" />
+                <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" Margin="0,4,0,0">
+                    <ItemsControl ItemsSource="{Binding Exports}" Focusable="False" />
+                </ScrollViewer>
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Rows}" Focusable="False" />
+            </ScrollViewer>
+        </DockPanel>
+    </DataTemplate>
+
+</ResourceDictionary>

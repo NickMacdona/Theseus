@@ -214,15 +214,13 @@ public class HookProgramTests
     }
 
     [Test]
-    public void Run_InGuardMode_SaysItIsNotImplementedWithoutBlocking()
+    public async Task Run_InGuardMode_NeverDeliversAndIsSilentForAPayloadWithNoCommand()
     {
-        StopHookDelivery delivery = HookProgram.Run(["guard", "--lock", "sample"], () => Fixture("Stop"), Variable, Now);
+        await EnqueueStop();
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(delivery.StandardError, Does.Contain("not implemented"));
-            Assert.That(delivery.ExitCode, Is.EqualTo(1), "exit 2 would block the session");
-        });
+        StopHookDelivery delivery = HookProgram.Run(["guard"], () => Fixture("Stop"), Variable, Now);
+
+        Assert.That(delivery, Is.EqualTo(StopHookDelivery.Silent));
     }
 
     [Test]

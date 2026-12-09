@@ -1,4 +1,5 @@
 using Theseus.Core.Abstractions;
+using Theseus.Core.Locks;
 using Theseus.Core.Stopping;
 
 namespace Theseus.Core.Mailbox;
@@ -32,7 +33,7 @@ public static class HookProgram
         return mode switch
         {
             DeliverMode => Deliver(readStandardInput, environment, now),
-            GuardMode => new StopHookDelivery(string.Empty, "Theseus.Hook: the guard mode is not implemented.", NonBlockingError),
+            GuardMode => Guard(readStandardInput, environment, now),
             _ => new StopHookDelivery(string.Empty,
                 $"Theseus.Hook: '{mode}' is not a mode. The modes are {DeliverMode} and {GuardMode}.", NonBlockingError),
         };
@@ -47,6 +48,24 @@ public static class HookProgram
         try
         {
             return new DeliverHook(TheseusPaths.FromEnvironment(environment), environment).Run(readStandardInput(), now);
+        }
+        catch (Exception exception)
+        {
+            Record(environment, exception, now);
+
+            return StopHookDelivery.Silent;
+        }
+    }
+
+    /// <summary>
+    /// The guard decides its own failures (<see cref="LockGuardHook"/>); what reaches here is a fault
+    /// in the guard itself, which cannot say what the command touches, so it is recorded and let through.
+    /// </summary>
+    private static StopHookDelivery Guard(Func<string?> readStandardInput, Func<string, string?> environment, DateTimeOffset now)
+    {
+        try
+        {
+            return LockGuardHook.Run(readStandardInput, environment, now);
         }
         catch (Exception exception)
         {

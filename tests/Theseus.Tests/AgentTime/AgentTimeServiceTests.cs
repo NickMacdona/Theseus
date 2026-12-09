@@ -1,0 +1,242 @@
+using Theseus.Core.AgentTime;
+using Theseus.Core.Attention;
+using Theseus.Core.Domain;
+
+namespace Theseus.Tests.AgentTime;
+
+/// <summary>Figures per card and per ticket per day: sleep, local days, tickets, estimate, attended time.</summary>
+[TestFixture]
+public class AgentTimeServiceTests
+{
+    private static readonly DateOnly Day = DateOnly.FromDateTime(TimeLines.Start.UtcDateTime);
+
+    private TimeBed _bed = null!;
+
+    [SetUp]
+    public void SetUp() => _bed = new TimeBed();
+
+    [TearDown]
+    public void TearDown() => _bed.Dispose();
+
+    [Test]
+    public async Task Refresh_TakesASleepIntervalOutOfTheTurnAndTheSubAgentItOverlaps()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(120, 120));
+        _bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true,
+            TimeLines.Prompt(10), TimeLines.Assistant(11, ("Write", "<root>/a.cs", null)), TimeLines.ToolResult(110));
+        _bed.WriteSleep(TimeLines.At(30), TimeLines.At(90));
+        _bed.WriteSleep(TimeLines.At(300), TimeLines.At(400));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That(figures.Sources.Select(source => source.Seconds), Is.EqualTo(new[] { 60d * 60, 40d * 60 }));
+        Assert.That(figures.AgentTotalSeconds, Is.EqualTo(100 * 60));
+    }
+
+    [Test]
+    public async Task Refresh_SubtractsNothingWithoutASleepFile()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(120, 120));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That(figures.AgentTotalSeconds, Is.EqualTo(120 * 60));
+    }
+
+    [Test]
+    public async Task Refresh_ReadsSleepIntervalsAddedSinceTheLastRefresh()
+    {
+        Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA);
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(120, 120));
+        _bed.WriteSleep(TimeLines.At(30), TimeLines.At(60));
+        double before = (await _bed.FiguresAsync(card)).AgentTotalSeconds;
+
+        _bed.WriteSleep(TimeLines.At(60), TimeLines.At(90));
+        double after = (await _bed.FiguresAsync(card)).AgentTotalSeconds;
+
+        Assert.That((before, after), Is.EqualTo((90d * 60, 60d * 60)));
+    }
+
+    [Test]
+    public void Refresh_RefusesASleepFileWithALineThatIsNotAnInterval()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1));
+        Directory.CreateDirectory(Path.GetDirectoryName(_bed.TimePaths.SleepFile)!);
+        File.WriteAllText(_bed.TimePaths.SleepFile, "{\"start\":\"yesterday\"}\n");
+
+        Assert.That(async () => await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA)),
+            Throws.TypeOf<InvalidDataException>().With.Message.Contains(_bed.TimePaths.SleepFile));
+    }
+
+    [Test]
+    public async Task Refresh_FlagsTheCardWhenACountedFigureContainsALongGap()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(10), TimeLines.ToolResult(10 + (6 * 60)));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That((figures.ContainsLongGap, figures.AgentTotalSeconds), Is.EqualTo((true, (10d + 240) * 60)));
+    }
+
+    [Test]
+    public async Task Table_SplitsATurnAtLocalMidnight()
+    {
+        using TimeBed bed = new(TimeZoneInfo.CreateCustomTimeZone("plus-two", TimeSpan.FromHours(2), "plus-two", "plus-two"));
+        Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA, "KEY-1");
+
+        // 21:30 to 22:30 UTC is 23:30 to 00:30 two hours east.
+        bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(750), TimeLines.Assistant(751), TimeLines.TurnDuration(810, 60));
+        bed.Clock.UtcNow = TimeLines.At(840);
+        CardTimeFigures figures = await bed.FiguresAsync(card);
+
+        IReadOnlyList<TicketDay> table = await bed.Service.TableAsync(Day, Day.AddDays(1), toNow: true, CancellationToken.None);
+
+        Assert.That(table.Select(cell => (cell.Ticket, cell.Day, cell.AgentSeconds)), Is.EqualTo(new[]
+        {
+            ("KEY-1", Day.AddDays(1), 30d * 60), ("KEY-1", Day, 30d * 60),
+        }));
+        Assert.That((figures.AgentTodaySeconds, figures.AgentTotalSeconds), Is.EqualTo((30d * 60, 60d * 60)),
+            "today is the local day the clock is in");
+    }
+
+    [Test]
+    public async Task Table_KeepsEarlierTimeOnTheEarlierTicketWhenTheTicketChanges()
+    {
+        Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA, "KEY-1", "KEY-2");
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(60, 60));
+        _bed.Clock.UtcNow = TimeLines.At(20);
+        await _bed.FiguresAsync(card);
+
+        _bed.Clock.UtcNow = TimeLines.At(40);
+        await _bed.Service.SetTicketAsync(TimeBed.Card, "other-9", "KEY-1", CancellationToken.None);
+
+        _bed.Clock.UtcNow = TimeLines.At(90);
+        CardTimeFigures figures = await _bed.FiguresAsync(card);
+        IReadOnlyList<TicketDay> table = await _bed.Service.TableAsync(Day, Day, toNow: true, CancellationToken.None);
+
+        Assert.That(table.Select(cell => (cell.Ticket, cell.AgentSeconds)), Is.EquivalentTo(new[]
+        {
+            ("KEY-1", 40d * 60), ("other-9", 20d * 60),
+        }));
+        Assert.That(figures.Data.TicketHistory, Is.EqualTo(new[]
+        {
+            new TicketChange(TimeLines.At(20), "KEY-1", false), new TicketChange(TimeLines.At(40), "other-9", true),
+        }));
+        Assert.That(figures.Data.CurrentTicket, Is.EqualTo("other-9"));
+    }
+
+    [Test]
+    public async Task Refresh_MovesTheTicketWhenTheCardsFirstIssueKeyChangesAndTheOwnerHasNotChosenOne()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(60, 60));
+        _bed.Clock.UtcNow = TimeLines.At(10);
+        await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        _bed.Clock.UtcNow = TimeLines.At(45);
+        await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA, "KEY-7"));
+        IReadOnlyList<TicketDay> table = await _bed.Service.TableAsync(Day, Day, toNow: true, CancellationToken.None);
+
+        Assert.That(table.Select(cell => (cell.Ticket, cell.AgentSeconds)), Is.EquivalentTo(new[]
+        {
+            ((string?)null, 45d * 60), ("KEY-7", 15d * 60),
+        }), "time before the card had a ticket stays under no ticket");
+    }
+
+    [Test]
+    public async Task SetTicket_WithNullGoesBackToTheCardsFirstIssueKeyFromNow()
+    {
+        Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA, "KEY-1");
+        _bed.Clock.UtcNow = TimeLines.At(0);
+        await _bed.FiguresAsync(card);
+        _bed.Clock.UtcNow = TimeLines.At(10);
+        await _bed.Service.SetTicketAsync(TimeBed.Card, "KEY-5", "KEY-1", CancellationToken.None);
+        _bed.Clock.UtcNow = TimeLines.At(20);
+        await _bed.Service.SetTicketAsync(TimeBed.Card, null, "KEY-1", CancellationToken.None);
+
+        CardTimeData data = (await _bed.FiguresAsync(card)).Data;
+
+        Assert.That(data.TicketHistory.Select(change => (change.AtUtc, change.Ticket, change.SetByOwner)), Is.EqualTo(new[]
+        {
+            (TimeLines.At(0), "KEY-1", false), (TimeLines.At(10), "KEY-5", true), (TimeLines.At(20), "KEY-1", false),
+        }));
+        Assert.That(data.OwnerTicket, Is.Null);
+    }
+
+    [Test]
+    public async Task Refresh_ShowsTheEstimateAgainstActual()
+    {
+        Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA);
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(90, 90));
+        CardTimeFigures none = await _bed.FiguresAsync(card);
+
+        await _bed.Service.SetEstimateAsync(TimeBed.Card, 2, CancellationToken.None);
+        CardTimeFigures under = await _bed.FiguresAsync(card);
+
+        await _bed.Service.SetEstimateAsync(TimeBed.Card, 1.25, CancellationToken.None);
+        CardTimeFigures over = await _bed.FiguresAsync(card);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((none.RemainingSeconds, none.OverEstimate), Is.EqualTo(((double?)null, false)));
+            Assert.That((under.RemainingSeconds, under.OverEstimate), Is.EqualTo(((double?)30 * 60, false)));
+            Assert.That((over.RemainingSeconds, over.OverEstimate), Is.EqualTo(((double?)-15 * 60, true)));
+        });
+    }
+
+    [Test]
+    public void SetEstimate_RefusesANegativeEstimate()
+    {
+        Assert.That(async () => await _bed.Service.SetEstimateAsync(TimeBed.Card, -1, CancellationToken.None),
+            Throws.TypeOf<ArgumentOutOfRangeException>());
+    }
+
+    [Test]
+    public async Task Refresh_ReadsAttendedTimeForTheCardAndOnlyWhatWasAppended()
+    {
+        Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA, "KEY-1");
+        _bed.Clock.UtcNow = TimeLines.At(100);
+        _bed.WriteAttention(
+            new AttentionInterval(AttentionKind.Attended, TimeBed.Card, TimeLines.At(0), TimeLines.At(10)),
+            new AttentionInterval(AttentionKind.Machine, TimeBed.Card, TimeLines.At(0), TimeLines.At(50)),
+            new AttentionInterval(AttentionKind.Attended, "another-card", TimeLines.At(10), TimeLines.At(30)),
+            new AttentionInterval(AttentionKind.Attended, TimeBed.Card, TimeLines.At(-2000), TimeLines.At(-1995)));
+        CardTimeFigures first = await _bed.FiguresAsync(card);
+
+        _bed.WriteAttention(new AttentionInterval(AttentionKind.Attended, TimeBed.Card, TimeLines.At(40), TimeLines.At(47)));
+        File.AppendAllText(_bed.Paths.AttentionFile, "{\"kind\":\"Attended\",\"workstream\":\"sample-card\",\"start\":");
+        CardTimeFigures second = await _bed.FiguresAsync(card);
+        IReadOnlyList<TicketDay> table = await _bed.Service.TableAsync(Day, Day, toNow: true, CancellationToken.None);
+
+        Assert.That((first.AttendedTodaySeconds, first.AttendedTotalSeconds), Is.EqualTo((10d * 60, 15d * 60)));
+        Assert.That((second.AttendedTodaySeconds, second.AttendedTotalSeconds), Is.EqualTo((17d * 60, 22d * 60)),
+            "the line still being written is left for the next read");
+        Assert.That(table.Single().AttendedSeconds, Is.EqualTo(17 * 60));
+        Assert.That(second.AgentTotalSeconds, Is.Zero, "attended time is never added to agent time");
+    }
+
+    [Test]
+    public void Awake_CutsEverySleepOutOfAStretch()
+    {
+        UtcSpan span = new(TimeLines.At(0), TimeLines.At(100));
+        UtcSpan[] sleeps =
+        [
+            new(TimeLines.At(-20), TimeLines.At(10)), new(TimeLines.At(30), TimeLines.At(40)), new(TimeLines.At(90), TimeLines.At(200)),
+        ];
+
+        Assert.That(TimeArithmetic.Awake(span, sleeps), Is.EqualTo(new[]
+        {
+            new UtcSpan(TimeLines.At(10), TimeLines.At(30)), new UtcSpan(TimeLines.At(40), TimeLines.At(90)),
+        }));
+    }
+
+    [TestCase(0, "0s")]
+    [TestCase(45, "45s")]
+    [TestCase(12 * 60, "12m")]
+    [TestCase((3 * 3600) + (10 * 60), "3h 10m")]
+    [TestCase(8 * 3600, "8h")]
+    [TestCase(-((2 * 3600) + (5 * 60)), "2h 05m")]
+    public void Text_ShowsADurationCompactly(double seconds, string expected)
+    {
+        Assert.That(TimeArithmetic.Text(seconds), Is.EqualTo(expected));
+    }
+}
