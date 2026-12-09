@@ -62,10 +62,13 @@ public class DeliveryViewTests
     [Test]
     public void Badge_SaysHowManyAreUndeliveredAndIsEqualWhenTheCountIsUnchanged()
     {
+        UndeliveredBadge before = new(3);
+        UndeliveredBadge after = new(3);
+
         Assert.Multiple(() =>
         {
-            Assert.That(new UndeliveredBadge(3).Text, Is.EqualTo("3 undelivered"));
-            Assert.That(new UndeliveredBadge(3), Is.EqualTo(new UndeliveredBadge(3)), "an unchanged badge must not redraw the card");
+            Assert.That(after.Text, Is.EqualTo("3 undelivered"));
+            Assert.That(after, Is.EqualTo(before), "an unchanged badge must not redraw the card");
         });
     }
 
