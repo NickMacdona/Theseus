@@ -1,0 +1,68 @@
+<ResourceDictionary x:Class="Theseus.App.Features.Review.ReviewResources"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:review="clr-namespace:Theseus.App.Features.Review">
+
+    <SolidColorBrush x:Key="ReviewWaitingBrush" Color="#D68910" />
+
+    <!-- Drawn unlike the plain count when a comment of the owner's has not reached a session yet. -->
+    <DataTemplate DataType="{x:Type review:ReviewBadge}">
+        <Border x:Name="Chip" Margin="0,0,4,4" Padding="6,1" CornerRadius="8" BorderThickness="1"
+                ToolTip="{Binding ToolTip}"
+                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+            <TextBlock x:Name="Words" Text="{Binding Text}" FontSize="11"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding OwnerWaiting}" Value="True">
+                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource ReviewWaitingBrush}" />
+                <Setter TargetName="Chip" Property="BorderThickness" Value="2" />
+                <Setter TargetName="Words" Property="FontWeight" Value="SemiBold" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type review:ReviewPullRequestHeading}">
+        <TextBlock Text="{Binding Text}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,2" />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type review:ReviewCommentItem}">
+        <StackPanel Margin="8,2,0,4">
+            <TextBlock Text="{Binding Heading}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+            <TextBlock x:Name="Delivery" Text="{Binding Delivery}" FontSize="11" FontStyle="Italic"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsWaiting}" Value="True">
+                <Setter TargetName="Delivery" Property="Foreground" Value="{StaticResource ReviewWaitingBrush}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type review:ReviewThreadItem}">
+        <StackPanel Margin="0,2,0,6">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Send to session" Padding="8,1" FontSize="11"
+                        ToolTip="Deliver this whole thread to the card's session as a new message"
+                        Command="{Binding DataContext.SendCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                        CommandParameter="{Binding}" />
+                <TextBlock Text="{Binding Heading}" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding Comments}" Focusable="False" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type review:ReviewSectionViewModel}">
+        <StackPanel>
+            <TextBlock Text="No review threads on the pull requests this card watches." Style="{StaticResource FieldHint}"
+                       Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+            <ItemsControl x:Name="Threads" ItemsSource="{Binding Items}" Focusable="False" />
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0"
+                       Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </DataTemplate>
+
+</ResourceDictionary>
