@@ -412,8 +412,8 @@ public sealed class WalkService
         }
 
         await SaveAsync(card.Key, next, cancellationToken).ConfigureAwait(false);
-        await TellIfAsync(card.Key, left, cancellationToken).ConfigureAwait(false);
-        await TellIfAsync(card.Key, entered, cancellationToken).ConfigureAwait(false);
+        // One message per move, so a move between two stages cannot reach the session as "entered" before "left".
+        await TellIfAsync(card.Key, left is null ? entered : entered is null ? left : $"{left} {entered}", cancellationToken).ConfigureAwait(false);
 
         return next;
     }
