@@ -29,9 +29,7 @@
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type walk:WalkLockRow}">
-        <TextBlock Margin="0,1" TextWrapping="Wrap">
-            <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding State, Mode=OneWay}" />
-        </TextBlock>
+        <TextBlock Margin="0,1" TextWrapping="Wrap" Text="{Binding Line}" />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type walk:WalkCaseRow}">
@@ -39,18 +37,16 @@
             <DockPanel>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding When}" FontSize="11" Margin="6,0,0,0"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                <TextBlock TextTrimming="CharacterEllipsis">
-                    <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Result, Mode=OneWay}">
-                        <Run.Style>
-                            <Style TargetType="Run">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsFailed}" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Run.Style>
-                    </Run>
+                <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
                 </TextBlock>
             </DockPanel>
             <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="12"

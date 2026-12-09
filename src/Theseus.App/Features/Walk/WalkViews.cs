@@ -25,8 +25,10 @@ public sealed record CaseCountsBadge(string Text, bool AnyFailed)
     }
 }
 
-public sealed record WalkLockRow(string Name, string State, bool IsHeld)
+public sealed record WalkLockRow(string Name, string State)
 {
+    public string Line => $"{Name}: {State}";
+
     public static WalkLockRow From(StageLockView view)
     {
         ArgumentNullException.ThrowIfNull(view);
@@ -39,13 +41,15 @@ public sealed record WalkLockRow(string Name, string State, bool IsHeld)
             _ => $"not held by this card{holder}",
         };
 
-        return new WalkLockRow(view.Name, state, view.Hold == StageLockHold.Held);
+        return new WalkLockRow(view.Name, state);
     }
 }
 
 /// <param name="Earlier">The case's earlier results, one per line, oldest first; empty when it has none.</param>
 public sealed record WalkCaseRow(string Name, string Result, bool IsFailed, string Note, string Evidence, string When, string Earlier)
 {
+    public string Heading => $"{Name}: {Result}";
+
     public bool HasNote => Note.Length > 0;
 
     public bool HasEvidence => Evidence.Length > 0;
