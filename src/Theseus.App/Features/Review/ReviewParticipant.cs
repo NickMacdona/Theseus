@@ -1,0 +1,108 @@
+using Theseus.Core.Cards;
+using Theseus.Core.Domain;
+using Theseus.Core.Events;
+using Theseus.Core.Mailbox;
+using Theseus.Core.Refresh;
+using Theseus.Core.Review;
+using Theseus.Core.Transcripts;
+
+namespace Theseus.App.Features.Review;
+
+/// <summary>
+/// The review feature's share of a refresh, all off the UI thread: works out which card watches
+/// which pull request, reads the cards' transcripts up to now when something waits to be judged
+/// (so a session's own reply is recognised however recently it was sent), delivers what qualifies,
+/// and returns the badges and the drawer section to set on the UI thread.
+/// </summary>
+internal sealed class ReviewParticipant(
+    ReviewWatchers watchers,
+    IPullRequestFeed feed,
+    ReviewService service,
+    ITranscriptFollower transcripts,
+    ReviewCardLedger ledger,
+    ISessionMailbox mailbox,
+    ReviewSectionViewModel section,
+    TimeZoneInfo zone) : IRefreshParticipant
+{
+    public const string BadgeSlot = "review.threads";
+
+    public const int BadgeOrder = 190;
+
+    public static readonly TimeSpan Interval = TimeSpan.FromSeconds(2);
+
+    public string Name => "review threads";
+
+    public TimeSpan MinimumInterval => Interval;
+
+    public static IReadOnlySet<string> Pending(ISessionMailbox mailbox, string card) =>
+        new HashSet<string>(mailbox.Pending(card).Select(message => message.Id), StringComparer.Ordinal);
+
+    public async Task<Action<IBoardSurface>> GatherAsync(BoardSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        List<string> cards = [.. snapshot.Cards.Where(card => !card.IsArchived).Select(card => card.Key)];
+        IReadOnlyList<CardWatch> watches = await watchers.BuildAsync(snapshot.Cards, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<PullRequestRecord> records = await feed.RecordsAsync(cancellationToken).ConfigureAwait(false);
+        string? notice = null;
+
+        await service.UpdateWatchersAsync(watches, records, cards, cancellationToken).ConfigureAwait(false);
+
+        if (await service.NeedsJudgementAsync(cancellationToken).ConfigureAwait(false))
+        {
+            notice = await CatchUpAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        await service.DeliverAsync(cancellationToken).ConfigureAwait(false);
+
+        IReadOnlyList<ReviewCardView> views = await service
+            .ViewsAsync(cards, card => Pending(mailbox, card), cancellationToken)
+            .ConfigureAwait(false);
+        Dictionary<string, IReadOnlyList<object>> items = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (ReviewCardView view in views)
+        {
+            items[view.Card] = ReviewThreadItem.From(view.PullRequests, zone);
+        }
+
+        return surface =>
+        {
+            foreach (ReviewCardView view in views)
+            {
+                if (view.OpenThreads > 0 || view.OwnerWaiting)
+                {
+                    surface.SetFacet(view.Card, CardFacet.Badge(BadgeSlot, BadgeOrder, new ReviewBadge(view.OpenThreads, view.OwnerWaiting)));
+                }
+                else
+                {
+                    surface.ClearFacet(view.Card, BadgeSlot);
+                }
+            }
+
+            section.Show(items);
+
+            if (notice is not null)
+            {
+                surface.Notice(notice);
+            }
+        };
+    }
+
+    // The transcript pump runs alongside this gather, so it may not yet have read a reply the
+    // session sent moments before its echo arrived. A pass of our own first settles that.
+    private async Task<string?> CatchUpAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await transcripts.PumpAsync(cancellationToken).ConfigureAwait(false);
+
+            return null;
+        }
+        catch (TranscriptObserverException exception) when (exception.Failures.All(failure => !ReferenceEquals(failure.Observer, ledger)))
+        {
+            return "Some transcript lines were not processed. " + string.Join("; ", exception.Failures
+                .Select(failure => $"{failure.Observer.GetType().Name}: {failure.Exception.Message}")
+                .Distinct());
+        }
+    }
+}
