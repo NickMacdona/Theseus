@@ -167,7 +167,7 @@ public partial class App : Application
 
         FeatureRegistry registry = new();
         new SharedServices(paths, clock, settings, plans, runs, stopRequests, board, sessions, shell, _refresh,
-            mailbox, messageKinds, pack, transcripts).AddTo(registry);
+            mailbox, messageKinds, pack, transcripts, _launcher).AddTo(registry);
 
         registry.Run(FeatureModules.All);
         TheseusLog.Information("Registered feature modules: {Modules}",
