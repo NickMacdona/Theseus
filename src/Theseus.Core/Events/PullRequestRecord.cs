@@ -9,6 +9,12 @@ namespace Theseus.Core.Events;
 /// <param name="TargetMovedSinceChecks">The target branch moved after the build checks last reported.</param>
 /// <param name="CheckChangedUtc">When each check last changed state or commit, by check id.</param>
 /// <param name="MergeStatus">The last merge status the host settled on: an unknown reading leaves it as it was.</param>
+/// <param name="Occurrence">
+/// How many of its states derived facts. Each derivation is a transition, so a fact that comes out
+/// again under a new number became true again after something else was true; one that comes out
+/// under the same number is the same derivation repeated after <see cref="PullRequestLedger.Restore"/>
+/// or a restart that lost the write.
+/// </param>
 public sealed record PullRequestRecord(
     PullRequestState State,
     IReadOnlyList<string> Urls,
@@ -21,7 +27,8 @@ public sealed record PullRequestRecord(
     DateTimeOffset? TargetChangedUtc,
     DateTimeOffset? ChecksChangedUtc,
     IReadOnlyDictionary<string, DateTimeOffset> CheckChangedUtc,
-    PullRequestMergeStatus MergeStatus)
+    PullRequestMergeStatus MergeStatus,
+    int Occurrence)
 {
     [JsonIgnore]
     public bool HasConflicts => State.Status == PullRequestStatus.Active && MergeStatus == PullRequestMergeStatus.Conflicts;

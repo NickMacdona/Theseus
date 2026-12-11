@@ -116,6 +116,18 @@ public sealed class PullRequestLedger
             checkTimes[check.Id] = state.AtUtc;
         }
 
+        List<PullRequestFactKind> kinds = [];
+
+        if (state.Status == PullRequestStatus.Active && FactFor(verdict) is { } kind && kind != PullRequestFactKind.ChecksPassed)
+        {
+            kinds.Add(kind);
+        }
+
+        if (state.Status == PullRequestStatus.Active && state.MergeStatus == PullRequestMergeStatus.Conflicts)
+        {
+            kinds.Add(PullRequestFactKind.HasConflicts);
+        }
+
         PullRequestRecord record = new(
             state,
             [PullRequestUrl.Normalise(state.PullRequest.Url)],
@@ -128,21 +140,10 @@ public sealed class PullRequestLedger
             TargetChangedUtc: null,
             ChecksChangedUtc: null,
             checkTimes,
-            state.MergeStatus);
+            state.MergeStatus,
+            Occurrence: kinds.Count > 0 ? 1 : 0);
 
-        List<PullRequestFact> facts = [];
-
-        if (state.Status == PullRequestStatus.Active && FactFor(verdict) is { } kind && kind != PullRequestFactKind.ChecksPassed)
-        {
-            facts.Add(new PullRequestFact(kind, record, AtBaseline: true));
-        }
-
-        if (record.HasConflicts)
-        {
-            facts.Add(new PullRequestFact(PullRequestFactKind.HasConflicts, record, AtBaseline: true));
-        }
-
-        return new LedgerChange(true, record, null, facts);
+        return new LedgerChange(true, record, null, [.. kinds.Select(kind => new PullRequestFact(kind, record, AtBaseline: true))]);
     }
 
     private static LedgerChange Compare(PullRequestRecord previous, PullRequestState state, ChecksReading reading)
@@ -206,6 +207,40 @@ public sealed class PullRequestLedger
                     : at;
         }
 
+        List<PullRequestFactKind> kinds = [];
+
+        if (statusChanged && state.Status == PullRequestStatus.Merged)
+        {
+            kinds.Add(PullRequestFactKind.Merged);
+        }
+
+        if (statusChanged && state.Status == PullRequestStatus.Abandoned)
+        {
+            kinds.Add(PullRequestFactKind.Abandoned);
+        }
+
+        if (active && targetMoved)
+        {
+            kinds.Add(PullRequestFactKind.TargetMoved);
+        }
+
+        if (active && verdict != verdictBefore && FactFor(verdict) is { } kind)
+        {
+            kinds.Add(kind);
+        }
+
+        if (active && mergeStatus != previous.MergeStatus)
+        {
+            if (mergeStatus == PullRequestMergeStatus.Conflicts)
+            {
+                kinds.Add(PullRequestFactKind.HasConflicts);
+            }
+            else if (previous.MergeStatus == PullRequestMergeStatus.Conflicts)
+            {
+                kinds.Add(PullRequestFactKind.ConflictsCleared);
+            }
+        }
+
         PullRequestRecord record = new(
             state,
             knownUrl ? previous.Urls : [.. previous.Urls, PullRequestUrl.Normalise(state.PullRequest.Url)],
@@ -218,43 +253,10 @@ public sealed class PullRequestLedger
             targetChanged ? at : previous.TargetChangedUtc,
             verdict != previous.Verdict ? at : previous.ChecksChangedUtc,
             checkTimes,
-            mergeStatus);
+            mergeStatus,
+            kinds.Count > 0 ? previous.Occurrence + 1 : previous.Occurrence);
 
-        List<PullRequestFact> facts = [];
-
-        if (statusChanged && state.Status == PullRequestStatus.Merged)
-        {
-            facts.Add(new PullRequestFact(PullRequestFactKind.Merged, record, AtBaseline: false));
-        }
-
-        if (statusChanged && state.Status == PullRequestStatus.Abandoned)
-        {
-            facts.Add(new PullRequestFact(PullRequestFactKind.Abandoned, record, AtBaseline: false));
-        }
-
-        if (active && targetMoved)
-        {
-            facts.Add(new PullRequestFact(PullRequestFactKind.TargetMoved, record, AtBaseline: false));
-        }
-
-        if (active && verdict != verdictBefore && FactFor(verdict) is { } kind)
-        {
-            facts.Add(new PullRequestFact(kind, record, AtBaseline: false));
-        }
-
-        if (active && mergeStatus != previous.MergeStatus)
-        {
-            if (mergeStatus == PullRequestMergeStatus.Conflicts)
-            {
-                facts.Add(new PullRequestFact(PullRequestFactKind.HasConflicts, record, AtBaseline: false));
-            }
-            else if (previous.MergeStatus == PullRequestMergeStatus.Conflicts)
-            {
-                facts.Add(new PullRequestFact(PullRequestFactKind.ConflictsCleared, record, AtBaseline: false));
-            }
-        }
-
-        return new LedgerChange(true, record, previous, facts);
+        return new LedgerChange(true, record, previous, [.. kinds.Select(kind => new PullRequestFact(kind, record, AtBaseline: false))]);
     }
 
     private static PullRequestFactKind? FactFor(ChecksVerdict verdict) => verdict switch

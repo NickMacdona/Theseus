@@ -28,11 +28,12 @@ public sealed record PullRequestFact(PullRequestFactKind Kind, PullRequestRecord
     };
 
     /// <summary>
-    /// The same for every sighting of the same fact about the same pull request and commit. A
-    /// subscriber is handed a fact again when an earlier attempt to pass it on failed, and keys
-    /// what it records on this.
+    /// The same each time the same derivation is handed out again: a subscriber is handed a fact
+    /// again when an earlier attempt to pass it on failed, and keys what it records on this. A fact
+    /// that went away and became true again, on the same commit, is a new derivation with a new
+    /// <see cref="PullRequestRecord.Occurrence"/>, so it has a key of its own.
     /// </summary>
-    public string DedupeKey => $"{Kind}:{Record.Key}@{Commit.ToLowerInvariant()}";
+    public string DedupeKey => $"{Kind}:{Record.Key}@{Commit.ToLowerInvariant()}#{Record.Occurrence}";
 
     /// <summary>The fact in words, with its identifiers. Never an instruction.</summary>
     public string Text() => PullRequestFactText.For(this);

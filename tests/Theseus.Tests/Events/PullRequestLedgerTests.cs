@@ -248,7 +248,7 @@ public class PullRequestLedgerTests
     }
 
     [Test]
-    public void Apply_FlappingChecksAnnounceEachTransitionUnderOneKeyPerCommit()
+    public void Apply_APassThatComesBackOnTheSameCommitIsANewFactWithAKeyOfItsOwn()
     {
         _ledger.Apply(Pr.State(checks: Pr.Build("b1", PullRequestCheckState.Pending)));
 
@@ -261,8 +261,8 @@ public class PullRequestLedgerTests
             Assert.That(Kinds(passed), Is.EqualTo(new[] { PullRequestFactKind.ChecksPassed }));
             Assert.That(pending.Facts, Is.Empty);
             Assert.That(Kinds(passedAgain), Is.EqualTo(new[] { PullRequestFactKind.ChecksPassed }));
-            Assert.That(passedAgain.Facts[0].DedupeKey, Is.EqualTo(passed.Facts[0].DedupeKey),
-                "the key is what stops a card being sent the same fact about the same commit twice");
+            Assert.That(passedAgain.Facts[0].DedupeKey, Is.Not.EqualTo(passed.Facts[0].DedupeKey),
+                "a pass that went away and came back is news, so the card's sent keys must not hide it");
         });
     }
 
@@ -449,6 +449,18 @@ public class PullRequestLedgerTests
         LedgerChange again = _ledger.Apply(merged);
 
         Assert.That(Kinds(again), Is.EqualTo(new[] { PullRequestFactKind.Merged }));
+        Assert.That(again.Facts[0].DedupeKey, Is.EqualTo(change.Facts[0].DedupeKey), "it is the same derivation, so a card already sent it is not sent it again");
+    }
+
+    [Test]
+    public void Apply_ALedgerReadBackFromItsRecordsDerivesUnderTheSameKeysAsTheOneThatWroteThem()
+    {
+        _ledger.Apply(Pr.State(checks: Pr.Build("b1", PullRequestCheckState.Pending)));
+        _ledger.Apply(Pr.State(minute: 1, checks: Pr.Build("b1", PullRequestCheckState.Passed)));
+        PullRequestLedger readBack = new(_ledger.Records);
+        PullRequestState failed = Pr.State(minute: 2, checks: Pr.Build("b1", PullRequestCheckState.Failed));
+
+        Assert.That(readBack.Apply(failed).Facts.Single().DedupeKey, Is.EqualTo(_ledger.Apply(failed).Facts.Single().DedupeKey));
     }
 
     [Test]

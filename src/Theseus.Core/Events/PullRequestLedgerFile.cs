@@ -10,7 +10,7 @@ namespace Theseus.Core.Events;
 /// </summary>
 public sealed class PullRequestLedgerFile
 {
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
 
     private readonly string _path;
 

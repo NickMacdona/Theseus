@@ -7,8 +7,9 @@ namespace Theseus.Core.Events;
 
 /// <summary>
 /// Sends each fact to every card that watches its pull request: one message in the card's mailbox
-/// and one entry in the card's log. A card is sent the same fact about the same pull request and
-/// commit once, however often it is derived and whether or not the application restarted between.
+/// and one entry in the card's log. A card is sent each derivation of a fact once (its
+/// <see cref="PullRequestFact.DedupeKey"/>), however often it is handed over and whether or not the
+/// application restarted between; a fact that became true again is a new derivation and is sent.
 /// </summary>
 public sealed class PullRequestFactRouter
 {
