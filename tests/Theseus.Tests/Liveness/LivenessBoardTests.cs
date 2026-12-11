@@ -1,5 +1,6 @@
 using Theseus.Core.Cards;
 using Theseus.Core.Liveness;
+using Theseus.Core.Transcripts;
 
 namespace Theseus.Tests.Liveness;
 
@@ -190,6 +191,105 @@ public class LivenessBoardTests
         Assert.That(report.Cards.Single().IsQuiet, Is.False);
         Assert.That(report.Cards.Single().OpenTool?.Name, Is.EqualTo("Task"));
         Assert.That(report.Cards.Single().Running, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task Session_WithARunningSubAgentIsNeitherQuietNorProbablyDeadPastEitherThreshold()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_task", "Task")]);
+        _tracker.OnSubAgentMeta(Lines.Agent(), Lines.Meta(finished: false));
+        _tracker.OnLines(Lines.Agent(), [Lines.Text(T0.AddMinutes(33))]);
+        _clock.UtcNow = T0.AddMinutes(35);
+        LivenessReport pastQuiet = await EvaluateAsync();
+        _tracker.OnLines(Lines.Agent(), [Lines.Text(T0.AddMinutes(65))]);
+        _clock.UtcNow = T0.AddMinutes(70);
+        LivenessReport pastGone = await EvaluateAsync();
+
+        Assert.Multiple(() =>
+        {
+            foreach (LivenessReport report in new[] { pastQuiet, pastGone })
+            {
+                CardLiveness card = report.Cards.Single();
+                Assert.That((card.IsQuiet, card.IsProbablyDead, card.WaitingOnSubAgents, card.SinceActivity),
+                    Is.EqualTo((false, false, true, TimeSpan.FromMinutes(report == pastQuiet ? 2 : 5))));
+                Assert.That(report.Notices, Is.Empty);
+            }
+        });
+    }
+
+    [Test]
+    public async Task Session_BecomesQuietWithOneNoticeOnceItsSubAgentGoesSilentPastTheThreshold()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_task", "Task")]);
+        _tracker.OnSubAgentMeta(Lines.Agent(), Lines.Meta(finished: false));
+        _tracker.OnLines(Lines.Agent(), [Lines.Text(T0.AddMinutes(40))]);
+        _clock.UtcNow = T0.AddMinutes(71);
+        LivenessReport quiet = await EvaluateAsync();
+        _clock.UtcNow = T0.AddMinutes(101);
+        LivenessReport dead = await EvaluateAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((quiet.Cards.Single().IsQuiet, quiet.Cards.Single().IsProbablyDead, quiet.Cards.Single().WaitingOnSubAgents),
+                Is.EqualTo((true, false, false)));
+            Assert.That(quiet.Notices.Where(notice => !notice.Contains("sub-agent", StringComparison.Ordinal)), Is.EqualTo(new[]
+            {
+                "Sample card: quiet for 31m while working; Task has been running for 1h 11m.",
+            }));
+            Assert.That((dead.Cards.Single().IsProbablyDead, dead.Cards.Single().SubAgents.Single().State),
+                Is.EqualTo((true, SubAgentState.ProbablyDead)));
+            Assert.That(dead.Notices, Is.Empty, "the session's spell and the sub-agent's are each told once");
+        });
+    }
+
+    [Test]
+    public async Task Session_IsNotKeptAliveByASubAgentThatHasFinished()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_task", "Task")]);
+        _tracker.OnLines(Lines.Agent(), [Lines.Text(T0.AddMinutes(40))]);
+        _clock.UtcNow = T0.AddMinutes(40);
+        _tracker.OnSubAgentMeta(Lines.Agent(), Lines.Meta(finished: true));
+        _clock.UtcNow = T0.AddMinutes(45);
+
+        LivenessReport report = await EvaluateAsync();
+
+        Assert.That((report.Cards.Single().IsQuiet, report.Cards.Single().WaitingOnSubAgents, report.Cards.Single().SinceActivity),
+            Is.EqualTo((true, false, TimeSpan.FromMinutes(45))));
+    }
+
+    [Test]
+    public async Task Session_IsNotKeptAliveByASubAgentThatIsProbablyDead()
+    {
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_task", "Task")]);
+        _tracker.OnSubAgentMeta(Lines.Agent(), Lines.Meta(finished: false));
+        _tracker.OnLines(Lines.Agent(), [Lines.Text(T0.AddMinutes(5))]);
+        _clock.UtcNow = T0.AddMinutes(66);
+
+        LivenessReport report = await EvaluateAsync();
+
+        Assert.That((report.Cards.Single().IsProbablyDead, report.Cards.Single().WaitingOnSubAgents, report.Cards.Single().SubAgents.Single().State),
+            Is.EqualTo((true, false, SubAgentState.ProbablyDead)));
+    }
+
+    [Test]
+    public async Task Session_IsNotKeptAliveByAnotherCardsSubAgent()
+    {
+        const string otherSession = "99999999-2222-4333-8444-555555555555";
+        TranscriptSource otherAgent = new(otherSession, Lines.AgentId, $@"<root>\projects\sample\{otherSession}\subagents\agent-{Lines.AgentId}.jsonl");
+        _tracker.OnLines(Lines.Main, [Lines.ToolUse(T0, "toolu_task", "Task")]);
+        _tracker.OnSubAgentMeta(otherAgent, Lines.Meta(finished: false));
+        _tracker.OnLines(otherAgent, [Lines.Text(T0.AddMinutes(65))]);
+        _clock.UtcNow = T0.AddMinutes(70);
+
+        LivenessReport report = await _board.EvaluateAsync(
+            [new LivenessCard(Card, "Sample card", Lines.SessionId, true), new LivenessCard("other-card", "Other card", otherSession, true)],
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Lines.SessionId, otherSession },
+            CancellationToken.None);
+
+        Assert.That(report.Cards.Select(card => (card.CardKey, card.IsProbablyDead, card.WaitingOnSubAgents)), Is.EqualTo(new[]
+        {
+            (Card, true, false), ("other-card", false, true),
+        }));
     }
 
     [Test]

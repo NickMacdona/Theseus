@@ -32,6 +32,7 @@ public sealed record SubAgentLiveness(
 
 /// <inheritdoc cref="SubAgentLiveness"/>
 /// <param name="IsProbablyDead">Busy and silent for longer than <see cref="LivenessSettings.GoneAfter"/>; it is then quiet too.</param>
+/// <param name="WaitingOnSubAgents">Busy, not quiet, and its latest activity is a running sub-agent's line, not its own.</param>
 public sealed record CardLiveness(
     string CardKey,
     bool IsBusy,
@@ -41,7 +42,8 @@ public sealed record CardLiveness(
     ToolActivity? LastTool,
     ToolActivity? OpenTool,
     TimeSpan? OpenFor,
-    IReadOnlyList<SubAgentLiveness> SubAgents)
+    IReadOnlyList<SubAgentLiveness> SubAgents,
+    bool WaitingOnSubAgents)
 {
     /// <summary>Running or quiet; a probably dead sub-agent is not counted.</summary>
     public int Running => SubAgents.Count(agent => agent.State is SubAgentState.Running or SubAgentState.Quiet);
@@ -61,8 +63,8 @@ public sealed record LivenessReport(IReadOnlyList<CardLiveness> Cards, IReadOnly
 ///
 /// Quiet: a session whose registry status is busy, or a sub-agent that has not finished, whose
 /// reference instant lies more than a threshold of awake time ago. The reference is the time of its
-/// latest transcript line (for a session, the latest line of its own transcript or any of its
-/// sub-agents'), or the moment the board began watching it when it has written none since. The
+/// latest transcript line (for a session, the latest line of its own transcript or of any of its
+/// sub-agents that has not finished), or the moment the board began watching it when it has written none since. The
 /// threshold is <see cref="LivenessSettings.QuietDuringToolCall"/> while it has a tool call open,
 /// and <see cref="LivenessSettings.QuietBetweenToolCalls"/> otherwise.
 ///
@@ -160,7 +162,8 @@ public sealed class LivenessBoard
             .. agents.Where(agent => agent.State == SubAgentState.Finished).OrderBy(agent => agent.SinceActivity).ThenBy(agent => agent.AgentId),
         ];
 
-        return new CardLiveness(card.Key, card.IsBusy, quiet, dead, since, snapshot.Facts.LastTool, open, openFor, ordered);
+        return new CardLiveness(card.Key, card.IsBusy, quiet, dead, since, snapshot.Facts.LastTool, open, openFor, ordered,
+            card.IsBusy && !quiet && snapshot.KeptBySubAgents);
     }
 
     private async Task TellAsync(

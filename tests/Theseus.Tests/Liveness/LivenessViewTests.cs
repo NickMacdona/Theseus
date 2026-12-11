@@ -52,6 +52,22 @@ public class LivenessViewTests
     }
 
     [Test]
+    public void Line_SaysASessionKeptAliveByItsSubAgentsIsWaitingOnThem()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(LivenessView.Line(Card(since: TimeSpan.FromSeconds(130), open: new ToolActivity("Task", T0), openFor: TimeSpan.FromMinutes(90),
+                    agents: [Agent(SubAgentState.Running)], waiting: true)),
+                Is.EqualTo(new LivenessLine("waiting on 1 sub-agent, last wrote 2m ago", false)));
+            Assert.That(LivenessView.Line(Card(since: TimeSpan.FromSeconds(130),
+                    agents: [Agent(SubAgentState.Running), Agent(SubAgentState.Quiet), Agent(SubAgentState.ProbablyDead)], waiting: true)),
+                Is.EqualTo(new LivenessLine("waiting on 2 sub-agents (1 quiet), last wrote 2m ago, 1 probably dead", true)));
+            Assert.That(LivenessView.Detail(Card(since: TimeSpan.FromSeconds(130), agents: [Agent(SubAgentState.Running)], waiting: true)).Summary,
+                Is.EqualTo("Working, waiting on 1 sub-agent; last activity 2m ago."));
+        });
+    }
+
+    [Test]
     public void Line_IsEqualWithinTheSameMinuteSoTheCardIsNotRedrawn()
     {
         LivenessLine early = LivenessView.Line(Card(open: new ToolActivity("Bash", T0), openFor: TimeSpan.FromSeconds(241)));
@@ -218,8 +234,8 @@ public class LivenessViewTests
 
     private static CardLiveness Card(
         TimeSpan? since = null, bool quiet = false, ToolActivity? open = null, TimeSpan? openFor = null, IReadOnlyList<SubAgentLiveness>? agents = null,
-        bool dead = false) =>
-        new("card-one", true, quiet || dead, dead, since ?? TimeSpan.Zero, null, open, openFor, agents ?? []);
+        bool dead = false, bool waiting = false) =>
+        new("card-one", true, quiet || dead, dead, since ?? TimeSpan.Zero, null, open, openFor, agents ?? [], waiting);
 
     private static SubAgentLiveness Agent(SubAgentState state, TimeSpan? since = null, ToolActivity? open = null, ToolActivity? last = null) =>
         new(Guid.NewGuid().ToString("N")[..17], "Explore", "Find things", state, since ?? TimeSpan.Zero, last ?? open, open,

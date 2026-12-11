@@ -27,7 +27,15 @@ public sealed record SubAgentActivity(
 
 public sealed record SessionActivitySnapshot(string SessionId, ActivityFacts Facts, IReadOnlyList<SubAgentActivity> SubAgents)
 {
-    /// <summary>The latest line in the session's own transcript or any of its sub-agents'.</summary>
+    /// <summary>The latest line in the session's own transcript or in that of any of its sub-agents still running.</summary>
+    /// <remarks>
+    /// A probably dead sub-agent is left in: its last line is older than the gone threshold, so it cannot keep the
+    /// session alive, and leaving it in keeps the reference of the spell the owner was told about.
+    /// </remarks>
     public DateTimeOffset ReferenceUtc =>
-        SubAgents.Select(agent => agent.Facts.LastLineUtc).Append(Facts.LastLineUtc).Max() ?? Facts.WatchedSinceUtc;
+        SubAgents.Where(agent => !agent.Finished).Select(agent => agent.Facts.LastLineUtc).Append(Facts.LastLineUtc).Max()
+        ?? Facts.WatchedSinceUtc;
+
+    /// <summary>A sub-agent still running wrote after the session's own last line.</summary>
+    public bool KeptBySubAgents => ReferenceUtc > Facts.ReferenceUtc;
 }

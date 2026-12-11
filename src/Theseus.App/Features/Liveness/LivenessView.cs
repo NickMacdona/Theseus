@@ -28,19 +28,17 @@ internal static class LivenessView
     {
         ArgumentNullException.ThrowIfNull(card);
 
+        string running = $"{card.Running} sub-agent{(card.Running == 1 ? string.Empty : "s")}"
+                         + (card.QuietSubAgents > 0 ? $" ({card.QuietSubAgents} quiet)" : string.Empty);
         string text = card.IsProbablyDead ? $"nothing for {LivenessText.Duration(card.SinceActivity)}, probably dead"
             : card.IsQuiet ? $"quiet for {LivenessText.Duration(card.SinceActivity)}"
+            : card.WaitingOnSubAgents ? $"waiting on {running}, last wrote {LivenessText.Ago(card.SinceActivity)}"
             : card.OpenTool is { } open ? $"{open.Name} for {LivenessText.Duration(card.OpenFor ?? TimeSpan.Zero)}"
             : $"last activity {LivenessText.Ago(card.SinceActivity)}";
 
-        if (card.Running > 0)
+        if (card.Running > 0 && !card.WaitingOnSubAgents)
         {
-            text += $", {card.Running} sub-agent{(card.Running == 1 ? string.Empty : "s")}";
-
-            if (card.QuietSubAgents > 0)
-            {
-                text += $" ({card.QuietSubAgents} quiet)";
-            }
+            text += $", {running}";
         }
 
         if (card.DeadSubAgents > 0)
@@ -56,6 +54,7 @@ internal static class LivenessView
         ArgumentNullException.ThrowIfNull(card);
 
         string summary = (card.IsBusy ? "Working" : "Not working")
+                         + (card.WaitingOnSubAgents ? $", waiting on {card.Running} sub-agent{(card.Running == 1 ? string.Empty : "s")}" : string.Empty)
                          + $"; last activity {LivenessText.Ago(card.SinceActivity)}"
                          + (card.IsProbablyDead ? $", nothing for {LivenessText.Duration(card.SinceActivity)}: probably dead."
                              : card.IsQuiet ? $", quiet for {LivenessText.Duration(card.SinceActivity)}."

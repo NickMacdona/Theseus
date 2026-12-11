@@ -157,7 +157,7 @@ public class LivenessEndToEndTests
         {
             Assert.That((during.AgentType, during.Description, during.Finished), Is.EqualTo(("Explore", "Find things", false)));
             Assert.That(during.Facts.OpenTool?.Name, Is.EqualTo("Glob"));
-            Assert.That(running, Is.EqualTo(new LivenessLine("Task for <1m, 1 sub-agent", false)));
+            Assert.That(running, Is.EqualTo(new LivenessLine("waiting on 1 sub-agent, last wrote just now", false)));
             Assert.That(finished.AgentId, Is.EqualTo(during.AgentId));
             Assert.That(Line()?.Text, Does.Not.Contain("sub-agent"), "a finished sub-agent is not counted as running");
         });
