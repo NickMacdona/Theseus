@@ -6,16 +6,21 @@ namespace Theseus.Core.Events;
 /// <summary>A watched pull request as a chip on its card. A record, so an unchanged one is not redrawn.</summary>
 /// <param name="Status">active, merged or abandoned.</param>
 /// <param name="Checks">pending, passed, failed or STALE; empty when the pull request has no build checks or is closed.</param>
-/// <param name="TargetMoved">The target branch moved after the build checks last reported.</param>
+/// <param name="TargetMoves">How often the target branch moved after the build checks last reported.</param>
 /// <param name="Conflicts">The pull request has conflicts with its target branch.</param>
 public sealed record PullRequestBadge(
     int Id,
     string Url,
     string Status,
     string Checks,
-    bool TargetMoved,
+    int TargetMoves,
     bool Conflicts,
-    string ToolTip);
+    string ToolTip)
+{
+    public bool TargetMoved => TargetMoves > 0;
+
+    public string TargetMovedText => TargetMoves == 1 ? "target moved" : $"target moved {TargetMoves} times";
+}
 
 /// <summary>Stands for the watched pull requests a card has no room to show.</summary>
 public sealed record PullRequestOverflowBadge(int Count)
@@ -45,7 +50,7 @@ public static class PullRequestView
             state.PullRequest.Url,
             Word(state.Status),
             active ? Word(record.Verdict) : string.Empty,
-            active && record.TargetMovedSinceChecks,
+            active ? record.TargetMovesSinceChecks : 0,
             record.HasConflicts,
             Heading(record));
     }
@@ -99,6 +104,7 @@ public static class PullRequestView
             ["mergeCommit"] = state.MergeCommit,
             ["buildChecks"] = record.Verdict == ChecksVerdict.None ? "none" : Word(record.Verdict).ToLowerInvariant(),
             ["targetMovedSinceBuildChecks"] = record.TargetMovedSinceChecks,
+            ["targetMovesSinceBuildChecks"] = record.TargetMovesSinceChecks,
             ["mergeStatus"] = Word(record.MergeStatus),
             ["checks"] = checks,
             ["openThreads"] = state.OpenThreads,
@@ -179,7 +185,9 @@ public static class PullRequestView
 
         if (record.TargetMovedSinceChecks)
         {
-            lines.Add("The target branch has moved since the build checks ran.");
+            lines.Add(record.TargetMovesSinceChecks == 1
+                ? "The target branch has moved since the build checks ran."
+                : $"The target branch has moved {record.TargetMovesSinceChecks} times since the build checks ran.");
         }
 
         if (record.HasConflicts)

@@ -61,4 +61,8 @@ public sealed record ChecksReading(ChecksVerdict Verdict, bool NeedsConfirming)
     /// <summary>Whether any build check has finished, whatever it ran against.</summary>
     public static bool HasResults(PullRequestState state) =>
         state.BuildChecks.Any(check => check.State is PullRequestCheckState.Passed or PullRequestCheckState.Failed);
+
+    /// <summary>Whether any build check has finished against the head.</summary>
+    public static bool HasCurrentResults(PullRequestState state) =>
+        state.BuildChecks.Any(check => (check.State is PullRequestCheckState.Passed or PullRequestCheckState.Failed) && IsCurrent(check, state));
 }

@@ -102,19 +102,51 @@ public class PullRequestFactRouterTests
     public async Task RouteAsync_SendsTheSameKindOfFactAgainForAnotherCommit()
     {
         Watch("card-one");
-        PullRequestFact moved = _ledger.Apply(Pr.State(target: Pr.MovedTarget, minute: 1)).Facts.Single();
-        PullRequestFact movedAgain = _ledger.Apply(Pr.State(target: Pr.Merge, minute: 2)).Facts.Single();
+        PullRequestFact failedOnOld = _ledger.Apply(Pr.State(head: Pr.OldHead, minute: 1, checks: Pr.Build("b1", PullRequestCheckState.Failed, Pr.OldHead))).Facts.Single();
+        PullRequestFact failedOnNew = _ledger.Apply(Pr.State(minute: 2, checks: Pr.Build("b1", PullRequestCheckState.Failed))).Facts.Single();
 
-        await _router.RouteAsync(moved, CancellationToken.None);
+        await _router.RouteAsync(failedOnOld, CancellationToken.None);
         _clock.UtcNow = Pr.T0.AddMinutes(1);
-        await _router.RouteAsync(movedAgain, CancellationToken.None);
+        await _router.RouteAsync(failedOnNew, CancellationToken.None);
 
         Assert.That(_mailbox.Pending("card-one").Select(message => message.Text), Is.EqualTo(new[]
         {
-            "The target branch main of pull request 123 \"Add the thing\" in repo sample-repo moved to 5d6e7f8.",
-            "The target branch main of pull request 123 \"Add the thing\" in repo sample-repo moved to 1a2b3c4.",
+            "Checks on pull request 123 \"Add the thing\" in repo sample-repo failed on its current commit 1111111: build b1.",
+            "Checks on pull request 123 \"Add the thing\" in repo sample-repo failed on its current commit 2222222: build b1.",
         }));
     }
+
+    [Test]
+    public async Task RouteAsync_GivesTheOwningCardAndACardWaitingOnThePullRequestOneTargetMovedForThreeMoves()
+    {
+        _book.Replace(
+        [
+            new CardWatchInputs("owner", "feature/sample", [new WatchedRepo(Pr.Repo, "https://example.test/sample-org/_git/sample-repo")], []),
+            new CardWatchInputs("waiter", null, [], [Pr.Url]),
+        ]);
+        PullRequestCheck passed = Pr.Build("b1", PullRequestCheckState.Passed);
+        List<PullRequestFact> facts = [];
+
+        foreach ((string target, int minute) in new[] { (Pr.Target, 1), (Pr.MovedTarget, 2), (Pr.Merge, 3), (Pr.OldHead, 4) })
+        {
+            facts.AddRange(_ledger.Apply(Pr.State(target: target, minute: minute, checks: passed)).Facts);
+        }
+
+        foreach (PullRequestFact fact in facts)
+        {
+            await _router.RouteAsync(fact, CancellationToken.None);
+        }
+
+        const string moved = "The target branch main of pull request 123 \"Add the thing\" in repo sample-repo moved to 5d6e7f8; the pull request's last validation ran against an older target.";
+
+        Assert.That(TargetMoved("owner"), Is.EqualTo(new[] { moved }));
+        Assert.That(TargetMoved("waiter"), Is.EqualTo(new[] { moved }));
+    }
+
+    private string[] TargetMoved(string card) =>
+    [
+        .. _mailbox.Pending(card).Where(message => message.Kind == PullRequestFactRouter.TargetMovedKind).Select(message => message.Text),
+    ];
 
     [Test]
     public async Task RouteAsync_DoesNotSendAgainAfterARestart()

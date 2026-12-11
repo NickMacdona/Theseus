@@ -29,10 +29,7 @@ public static class PullRequestFactText
             PullRequestFactKind.Abandoned => $"{Named(state)} was abandoned.",
 
             PullRequestFactKind.TargetMoved =>
-                $"The target branch {target} of {Lower(Named(state))} moved to {Commits.Short(state.TargetHeadCommit)}"
-                + (ChecksReading.HasResults(state)
-                    ? "; the pull request's last validation ran against an older target."
-                    : "."),
+                $"The target branch {target} of {Lower(Named(state))} moved to {Commits.Short(state.TargetHeadCommit)}; the pull request's last validation ran against an older target.",
 
             PullRequestFactKind.ChecksPassed => $"Checks on {Lower(Named(state))} passed on its current commit {head}.",
 

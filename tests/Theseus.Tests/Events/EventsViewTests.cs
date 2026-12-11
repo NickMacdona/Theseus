@@ -75,6 +75,31 @@ public class EventsViewTests
     }
 
     [Test]
+    public void Badge_CountsTheMovesOfTheTargetSinceTheLastValidationThoughOnlyTheFirstWasSaid()
+    {
+        PullRequestCheck passed = Pr.Build("b1", PullRequestCheckState.Passed);
+        PullRequestLedger ledger = new();
+        ledger.Apply(Pr.State(checks: passed));
+        ledger.Apply(Pr.State(target: Pr.MovedTarget, minute: 1, checks: passed));
+        ledger.Apply(Pr.State(target: Pr.Merge, minute: 2, checks: passed));
+        PullRequestRecord record = ledger.Apply(Pr.State(target: Pr.OldHead, minute: 3, checks: passed)).Record;
+
+        WpfHost.Run(() =>
+        {
+            IReadOnlyList<string> errors = WpfHost.WatchBindingErrors();
+            using IDisposable templates = Templates();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(WpfHost.VisibleText(Draw(PullRequestView.Badge(record))), Is.EqualTo(new[] { "PR 123", "active", "passed", "target moved 3 times" }));
+                Assert.That(PullRequestView.Detail(record, TimeZoneInfo.Utc).Summary, Does.Contain("The target branch has moved 3 times since the build checks ran."));
+                Assert.That((int?)PullRequestView.Facts(record)["targetMovesSinceBuildChecks"], Is.EqualTo(3));
+                Assert.That(errors, Is.Empty);
+            });
+        });
+    }
+
+    [Test]
     public void Badge_ShowsConflictsWhileTheyLast()
     {
         PullRequestLedger ledger = new();

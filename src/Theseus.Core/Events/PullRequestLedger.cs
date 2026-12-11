@@ -133,7 +133,7 @@ public sealed class PullRequestLedger
             [PullRequestUrl.Normalise(state.PullRequest.Url)],
             verdict,
             reading.NeedsConfirming ? 1 : 0,
-            TargetMovedSinceChecks: false,
+            TargetMovesSinceChecks: 0,
             FirstSeenUtc: state.AtUtc,
             StatusChangedUtc: state.AtUtc,
             HeadChangedUtc: null,
@@ -181,8 +181,18 @@ public sealed class PullRequestLedger
             verdict = sightings >= StaleConfirmations ? ChecksVerdict.Stale : verdictBefore;
         }
 
-        bool targetMovedSinceChecks = active && !headMoved && !buildsChanged
-                                      && ((targetMoved && ChecksReading.HasResults(state)) || previous.TargetMovedSinceChecks);
+        bool sameValidation = active && !headMoved && !buildsChanged;
+        int targetMoves = !sameValidation ? 0
+            : targetMoved && ChecksReading.HasResults(state) ? previous.TargetMovesSinceChecks + 1
+            : previous.TargetMovesSinceChecks;
+
+        // Said once per finished validation of the head: the first move to overtake it is news, the
+        // moves after it only add to the count. A move in the same state as new results says nothing,
+        // for those results speak for themselves.
+        bool sayTargetMoved = sameValidation
+                              && targetMoved
+                              && previous.TargetMovesSinceChecks == 0
+                              && ChecksReading.HasCurrentResults(state);
 
         PullRequestMergeStatus mergeStatus = state.MergeStatus == PullRequestMergeStatus.Unknown
             ? previous.MergeStatus
@@ -219,7 +229,7 @@ public sealed class PullRequestLedger
             kinds.Add(PullRequestFactKind.Abandoned);
         }
 
-        if (active && targetMoved)
+        if (sayTargetMoved)
         {
             kinds.Add(PullRequestFactKind.TargetMoved);
         }
@@ -246,7 +256,7 @@ public sealed class PullRequestLedger
             knownUrl ? previous.Urls : [.. previous.Urls, PullRequestUrl.Normalise(state.PullRequest.Url)],
             verdict,
             sightings,
-            targetMovedSinceChecks,
+            targetMoves,
             previous.FirstSeenUtc,
             statusChanged ? at : previous.StatusChangedUtc,
             headMoved ? at : previous.HeadChangedUtc,

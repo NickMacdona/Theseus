@@ -6,7 +6,7 @@ namespace Theseus.Core.Events;
 /// <param name="Urls">Every address the pull request has been reported under: the one it was watched by and the host's own.</param>
 /// <param name="Verdict">The verdict on its build checks that was last announced or shown.</param>
 /// <param name="StaleSightings">How many polls in a row have shown a pass against another commit without it being believed yet.</param>
-/// <param name="TargetMovedSinceChecks">The target branch moved after the build checks last reported.</param>
+/// <param name="TargetMovesSinceChecks">How often the target branch moved after the build checks last reported.</param>
 /// <param name="CheckChangedUtc">When each check last changed state or commit, by check id.</param>
 /// <param name="MergeStatus">The last merge status the host settled on: an unknown reading leaves it as it was.</param>
 /// <param name="Occurrence">
@@ -20,7 +20,7 @@ public sealed record PullRequestRecord(
     IReadOnlyList<string> Urls,
     ChecksVerdict Verdict,
     int StaleSightings,
-    bool TargetMovedSinceChecks,
+    int TargetMovesSinceChecks,
     DateTimeOffset FirstSeenUtc,
     DateTimeOffset StatusChangedUtc,
     DateTimeOffset? HeadChangedUtc,
@@ -30,6 +30,9 @@ public sealed record PullRequestRecord(
     PullRequestMergeStatus MergeStatus,
     int Occurrence)
 {
+    [JsonIgnore]
+    public bool TargetMovedSinceChecks => TargetMovesSinceChecks > 0;
+
     [JsonIgnore]
     public bool HasConflicts => State.Status == PullRequestStatus.Active && MergeStatus == PullRequestMergeStatus.Conflicts;
 

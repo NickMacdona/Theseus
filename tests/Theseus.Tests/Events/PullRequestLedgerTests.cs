@@ -143,6 +143,93 @@ public class PullRequestLedgerTests
     }
 
     [Test]
+    public void Apply_ThreeMovesAfterOneGreenSayTargetMovedOnceAndCountEveryMove()
+    {
+        PullRequestCheck passed = Pr.Build("b1", PullRequestCheckState.Passed);
+        _ledger.Apply(Pr.State(checks: passed));
+
+        LedgerChange first = _ledger.Apply(Pr.State(target: Pr.MovedTarget, minute: 1, checks: passed));
+        LedgerChange second = _ledger.Apply(Pr.State(target: Pr.Merge, minute: 2, checks: passed));
+        LedgerChange third = _ledger.Apply(Pr.State(target: Pr.OldHead, minute: 3, checks: passed));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Kinds(first), Is.EqualTo(new[] { PullRequestFactKind.TargetMoved }));
+            Assert.That(second.Facts.Concat(third.Facts), Is.Empty);
+            Assert.That(third.Record.TargetMovesSinceChecks, Is.EqualTo(3));
+            Assert.That(third.Record.State.TargetHeadCommit, Is.EqualTo(Pr.OldHead));
+        });
+    }
+
+    [Test]
+    public void Apply_AFailureOvertakenByTheTargetIsSaidOnceToo()
+    {
+        PullRequestCheck failed = Pr.Build("b1", PullRequestCheckState.Failed);
+        _ledger.Apply(Pr.State(checks: failed));
+
+        LedgerChange first = _ledger.Apply(Pr.State(target: Pr.MovedTarget, minute: 1, checks: failed));
+        LedgerChange second = _ledger.Apply(Pr.State(target: Pr.Merge, minute: 2, checks: failed));
+
+        Assert.That(Kinds(first), Is.EqualTo(new[] { PullRequestFactKind.TargetMoved }));
+        Assert.That(second.Facts, Is.Empty);
+    }
+
+    [Test]
+    public void Apply_ANewGreenReArmsTargetMovedForTheNextMove()
+    {
+        _ledger.Apply(Pr.State(checks: Pr.Build("b1", PullRequestCheckState.Passed)));
+        LedgerChange said = _ledger.Apply(Pr.State(target: Pr.MovedTarget, minute: 1, checks: Pr.Build("b1", PullRequestCheckState.Passed)));
+        _ledger.Apply(Pr.State(target: Pr.Merge, minute: 2, checks: Pr.Build("b1", PullRequestCheckState.Passed)));
+        _ledger.Apply(Pr.State(target: Pr.Merge, minute: 3, checks: Pr.Build("b1", PullRequestCheckState.Pending)));
+        LedgerChange green = _ledger.Apply(Pr.State(target: Pr.Merge, minute: 4, checks: Pr.Build("b1", PullRequestCheckState.Passed)));
+
+        LedgerChange saidAgain = _ledger.Apply(Pr.State(target: Pr.OldHead, minute: 5, checks: Pr.Build("b1", PullRequestCheckState.Passed)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Kinds(said), Is.EqualTo(new[] { PullRequestFactKind.TargetMoved }));
+            Assert.That(green.Record.TargetMovesSinceChecks, Is.Zero);
+            Assert.That(Kinds(saidAgain), Is.EqualTo(new[] { PullRequestFactKind.TargetMoved }));
+            Assert.That(saidAgain.Record.TargetMovesSinceChecks, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void Apply_MovesBeforeAnyValidationHasFinishedSayNothing()
+    {
+        _ledger.Apply(Pr.State(checks: Pr.Build("b1", PullRequestCheckState.Pending)));
+
+        LedgerChange first = _ledger.Apply(Pr.State(target: Pr.MovedTarget, minute: 1, checks: Pr.Build("b1", PullRequestCheckState.Pending)));
+        LedgerChange second = _ledger.Apply(Pr.State(target: Pr.Merge, minute: 2, checks: Pr.Build("b1", PullRequestCheckState.Pending)));
+
+        Assert.That(first.Facts.Concat(second.Facts), Is.Empty);
+        Assert.That(second.Record.TargetMovesSinceChecks, Is.Zero);
+    }
+
+    [Test]
+    public void Apply_AMoveWithNoBuildChecksAtAllSaysNothing()
+    {
+        _ledger.Apply(Pr.State());
+
+        LedgerChange moved = _ledger.Apply(Pr.State(target: Pr.MovedTarget, minute: 1));
+
+        Assert.That(moved.Facts, Is.Empty);
+        Assert.That(moved.Record.State.TargetHeadCommit, Is.EqualTo(Pr.MovedTarget));
+    }
+
+    [Test]
+    public void Apply_AMoveSeenWithTheOldResultExpiringSaysOnlyThatTheChecksAreStale()
+    {
+        _ledger.Apply(Pr.State(checks: Pr.Build("b1", PullRequestCheckState.Passed, name: "Validate")));
+
+        LedgerChange change = _ledger.Apply(Pr.State(target: Pr.MovedTarget, minute: 1, checks: Pr.Build("b1", PullRequestCheckState.Expired, name: "Validate")));
+
+        Assert.That(Kinds(change), Is.EqualTo(new[] { PullRequestFactKind.ChecksStale }));
+        Assert.That(change.Facts[0].Text(), Is.EqualTo(
+            "Checks on pull request 123 \"Add the thing\" in repo sample-repo have expired: Validate. Its current commit is 2222222."));
+    }
+
+    [Test]
     public void Apply_TheTargetMovingAsThePullRequestMergesAnnouncesOnlyTheMerge()
     {
         _ledger.Apply(Pr.State());

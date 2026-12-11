@@ -29,7 +29,7 @@
                 <TextBlock x:Name="Checks" Text="{Binding Checks}" FontSize="11" Margin="5,0,0,0"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Visibility="{Binding Checks, Converter={StaticResource EventsNotEmpty}}" />
-                <TextBlock Text="target moved" FontSize="11" Margin="5,0,0,0" FontStyle="Italic"
+                <TextBlock Text="{Binding TargetMovedText}" FontSize="11" Margin="5,0,0,0" FontStyle="Italic"
                            Foreground="{StaticResource EventsStaleBrush}"
                            ToolTip="The target branch has moved since the build checks ran"
                            Visibility="{Binding TargetMoved, Converter={StaticResource EventsWhenTrue}}" />
