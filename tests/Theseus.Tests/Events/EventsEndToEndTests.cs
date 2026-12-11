@@ -173,6 +173,30 @@ public class EventsEndToEndTests
     }
 
     [Test]
+    public async Task HasConflicts_ReachesAWorkingSessionMidTurn()
+    {
+        Session.WriteScenario(HeldTool);
+        await _board.LaunchAsync(SessionId, "Begin the work.");
+        await Session.WaitForHookAsync(SessionId, "the opening prompt's hook", line => (string?)line["event"] == "UserPromptSubmit");
+        await Session.WaitForStatusAsync(SessionId, "busy");
+
+        await PlayAsync(
+            Pr.Line(Pr.State(mergeStatus: PullRequestMergeStatus.Clean)),
+            Pr.Line(Pr.State(minute: 1, mergeStatus: PullRequestMergeStatus.Unknown)),
+            Pr.Line(Pr.State(minute: 2, mergeStatus: PullRequestMergeStatus.Conflicts)),
+            Pr.Line(Pr.State(minute: 3, mergeStatus: PullRequestMergeStatus.Conflicts)));
+
+        SessionMessage message = _board.Mailbox.Pending(StandInBoard.Card).Single();
+        Session.SendRelease(SessionId);
+        JsonObject context = await Session.WaitForReceivedAsync(SessionId, "the fact as hook context", line => (string?)line["kind"] == "hook-context");
+
+        Assert.That(message.Kind, Is.EqualTo(PullRequestFactRouter.ChecksKind));
+        Assert.That((string?)context["event"], Is.EqualTo(HookEvents.PostToolUse));
+        Assert.That((string?)context["text"], Is.EqualTo(
+            $"[board:{message.Id}] Pull request 123 \"Add the thing\" in repo sample-repo has conflicts with its target branch main; its current commit is 2222222."));
+    }
+
+    [Test]
     public async Task ChecksStale_ReachesAWorkingSessionMidTurnOnceTheSourceHasSaidItTwice()
     {
         Session.WriteScenario(HeldTool);

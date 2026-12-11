@@ -8,6 +8,7 @@ namespace Theseus.Core.Events;
 /// <param name="StaleSightings">How many polls in a row have shown a pass against another commit without it being believed yet.</param>
 /// <param name="TargetMovedSinceChecks">The target branch moved after the build checks last reported.</param>
 /// <param name="CheckChangedUtc">When each check last changed state or commit, by check id.</param>
+/// <param name="MergeStatus">The last merge status the host settled on: an unknown reading leaves it as it was.</param>
 public sealed record PullRequestRecord(
     PullRequestState State,
     IReadOnlyList<string> Urls,
@@ -19,8 +20,12 @@ public sealed record PullRequestRecord(
     DateTimeOffset? HeadChangedUtc,
     DateTimeOffset? TargetChangedUtc,
     DateTimeOffset? ChecksChangedUtc,
-    IReadOnlyDictionary<string, DateTimeOffset> CheckChangedUtc)
+    IReadOnlyDictionary<string, DateTimeOffset> CheckChangedUtc,
+    PullRequestMergeStatus MergeStatus)
 {
+    [JsonIgnore]
+    public bool HasConflicts => State.Status == PullRequestStatus.Active && MergeStatus == PullRequestMergeStatus.Conflicts;
+
     [JsonIgnore]
     public string Key => KeyFor(State.Repo, State.PullRequest.Id);
 

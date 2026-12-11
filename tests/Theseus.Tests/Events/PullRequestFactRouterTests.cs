@@ -162,6 +162,21 @@ public class PullRequestFactRouterTests
         Assert.That(_mailbox.Pending("card-one"), Has.Count.EqualTo(3));
     }
 
+    [Test]
+    public async Task RouteAsync_SendsConflictsAsAChecksMessageLikeAFailure()
+    {
+        Watch("card-one");
+        PullRequestFact conflicts = _ledger.Apply(Pr.State(minute: 1, mergeStatus: PullRequestMergeStatus.Conflicts)).Facts.Single();
+
+        await _router.RouteAsync(conflicts, CancellationToken.None);
+
+        SessionMessage message = _mailbox.Pending("card-one").Single();
+        MessageKindInfo info = PullRequestFactRouter.Kinds.Single(kind => kind.Kind == message.Kind);
+
+        Assert.That(message.Kind, Is.EqualTo(PullRequestFactRouter.KindFor(PullRequestFactKind.ChecksFailed)));
+        Assert.That((message.Urgency, info.DeliverMidTurn), Is.EqualTo((MessageUrgency.Normal, true)));
+    }
+
     private void Start()
     {
         CardWatchStore store = new(new CardDataStore(Path.Combine(_folder, "cards")));

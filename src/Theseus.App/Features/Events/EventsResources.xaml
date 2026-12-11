@@ -33,9 +33,16 @@
                            Foreground="{StaticResource EventsStaleBrush}"
                            ToolTip="The target branch has moved since the build checks ran"
                            Visibility="{Binding TargetMoved, Converter={StaticResource EventsWhenTrue}}" />
+                <TextBlock Text="conflicts" FontSize="11" Margin="5,0,0,0" FontWeight="SemiBold"
+                           Foreground="{StaticResource EventsFailedBrush}"
+                           ToolTip="The pull request has conflicts with its target branch"
+                           Visibility="{Binding Conflicts, Converter={StaticResource EventsWhenTrue}}" />
             </StackPanel>
         </Border>
         <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Conflicts}" Value="True">
+                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource EventsFailedBrush}" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding Status}" Value="merged">
                 <Setter TargetName="Status" Property="Foreground" Value="{StaticResource EventsPassedBrush}" />
                 <Setter TargetName="Status" Property="FontWeight" Value="SemiBold" />

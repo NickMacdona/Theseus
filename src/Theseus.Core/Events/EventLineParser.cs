@@ -126,7 +126,13 @@ public static class EventLineParser
             OptionalText(root, "mergeCommit"),
             checks,
             open,
-            resolved);
+            resolved,
+            root.TryGetProperty("mergeStatus", out JsonElement mergeStatus) && mergeStatus.ValueKind != JsonValueKind.Null
+                ? Choice(root, "mergeStatus",
+                    ("clean", PullRequestMergeStatus.Clean),
+                    ("conflicts", PullRequestMergeStatus.Conflicts),
+                    ("unknown", PullRequestMergeStatus.Unknown))
+                : PullRequestMergeStatus.Unknown);
     }
 
     private static PullRequestThread ReadThread(JsonElement root, DateTimeOffset receivedUtc)

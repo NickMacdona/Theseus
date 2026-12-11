@@ -58,6 +58,7 @@ public sealed class PullRequestFactRouter
         _clock = clock;
     }
 
+    /// <summary>A conflict travels as a checks message: it stops the pull request merging, as a failed check does.</summary>
     public static string KindFor(PullRequestFactKind fact) => fact switch
     {
         PullRequestFactKind.Merged => MergedKind,

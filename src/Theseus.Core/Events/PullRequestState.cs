@@ -23,6 +23,15 @@ public enum PullRequestCheckState
     Expired,
 }
 
+/// <summary>Whether the pull request merges into its target without conflicts, as its host last worked out.</summary>
+public enum PullRequestMergeStatus
+{
+    /// <summary>Not reported, or the host has not worked it out yet: it reports this while it recomputes.</summary>
+    Unknown,
+    Clean,
+    Conflicts,
+}
+
 public enum PullRequestThreadStatus
 {
     Open,
@@ -45,6 +54,7 @@ public sealed record PullRequestCheck(
 /// on every poll and keeps no history, so the same state arrives many times.
 /// </summary>
 /// <param name="Checks">Ordered by <see cref="PullRequestCheck.Id"/>.</param>
+/// <param name="MergeStatus">The line's optional <c>mergeStatus</c>: <c>clean</c>, <c>conflicts</c> or <c>unknown</c>, absent meaning unknown.</param>
 public sealed record PullRequestState(
     DateTimeOffset AtUtc,
     string Repo,
@@ -55,7 +65,8 @@ public sealed record PullRequestState(
     string? MergeCommit,
     IReadOnlyList<PullRequestCheck> Checks,
     int OpenThreads,
-    int ResolvedThreads)
+    int ResolvedThreads,
+    PullRequestMergeStatus MergeStatus = PullRequestMergeStatus.Unknown)
 {
     [JsonIgnore]
     public IEnumerable<PullRequestCheck> BuildChecks => Checks.Where(check => check.Kind == PullRequestCheckKind.Build);
@@ -79,6 +90,7 @@ public sealed record PullRequestState(
                && Commits.Same(MergeCommit, other.MergeCommit)
                && OpenThreads == other.OpenThreads
                && ResolvedThreads == other.ResolvedThreads
+               && MergeStatus == other.MergeStatus
                && Checks.SequenceEqual(other.Checks);
     }
 }

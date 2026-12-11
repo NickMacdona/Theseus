@@ -8,6 +8,8 @@ public enum PullRequestFactKind
     ChecksPassed,
     ChecksFailed,
     ChecksStale,
+    HasConflicts,
+    ConflictsCleared,
 }
 
 /// <summary>Something that became true of a pull request between two of its states.</summary>

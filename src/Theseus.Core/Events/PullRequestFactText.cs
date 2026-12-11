@@ -41,6 +41,12 @@ public static class PullRequestFactText
 
             PullRequestFactKind.ChecksStale => Stale(state, head),
 
+            PullRequestFactKind.HasConflicts =>
+                $"{Named(state)} has conflicts with its target branch {target}; its current commit is {head}.",
+
+            PullRequestFactKind.ConflictsCleared =>
+                $"{Named(state)} no longer has conflicts with its target branch {target}; its current commit is {head}.",
+
             _ => throw new ArgumentOutOfRangeException(nameof(fact), fact.Kind, "A fact of this kind has no text."),
         };
 

@@ -7,12 +7,14 @@ namespace Theseus.Core.Events;
 /// <param name="Status">active, merged or abandoned.</param>
 /// <param name="Checks">pending, passed, failed or STALE; empty when the pull request has no build checks or is closed.</param>
 /// <param name="TargetMoved">The target branch moved after the build checks last reported.</param>
+/// <param name="Conflicts">The pull request has conflicts with its target branch.</param>
 public sealed record PullRequestBadge(
     int Id,
     string Url,
     string Status,
     string Checks,
     bool TargetMoved,
+    bool Conflicts,
     string ToolTip);
 
 /// <summary>Stands for the watched pull requests a card has no room to show.</summary>
@@ -44,6 +46,7 @@ public static class PullRequestView
             Word(state.Status),
             active ? Word(record.Verdict) : string.Empty,
             active && record.TargetMovedSinceChecks,
+            record.HasConflicts,
             Heading(record));
     }
 
@@ -96,6 +99,7 @@ public static class PullRequestView
             ["mergeCommit"] = state.MergeCommit,
             ["buildChecks"] = record.Verdict == ChecksVerdict.None ? "none" : Word(record.Verdict).ToLowerInvariant(),
             ["targetMovedSinceBuildChecks"] = record.TargetMovedSinceChecks,
+            ["mergeStatus"] = Word(record.MergeStatus),
             ["checks"] = checks,
             ["openThreads"] = state.OpenThreads,
             ["resolvedThreads"] = state.ResolvedThreads,
@@ -117,6 +121,13 @@ public static class PullRequestView
         ChecksVerdict.Failed => "failed",
         ChecksVerdict.Stale => StaleWord,
         _ => string.Empty,
+    };
+
+    public static string Word(PullRequestMergeStatus status) => status switch
+    {
+        PullRequestMergeStatus.Clean => "clean",
+        PullRequestMergeStatus.Conflicts => "conflicts",
+        _ => "unknown",
     };
 
     public static string Word(PullRequestCheckKind kind) => kind == PullRequestCheckKind.Build ? "build" : "policy";
@@ -169,6 +180,11 @@ public static class PullRequestView
         if (record.TargetMovedSinceChecks)
         {
             lines.Add("The target branch has moved since the build checks ran.");
+        }
+
+        if (record.HasConflicts)
+        {
+            lines.Add($"Has conflicts with {target}.");
         }
 
         if (state.OpenThreads > 0 || state.ResolvedThreads > 0)

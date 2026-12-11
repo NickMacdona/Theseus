@@ -351,6 +351,94 @@ public class PullRequestLedgerTests
     }
 
     [Test]
+    public void Apply_TheFirstStateWithConflictsAnnouncesThem()
+    {
+        LedgerChange change = _ledger.Apply(Pr.State(mergeStatus: PullRequestMergeStatus.Conflicts));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Kinds(change), Is.EqualTo(new[] { PullRequestFactKind.HasConflicts }));
+            Assert.That(change.Facts[0].AtBaseline, Is.True);
+            Assert.That(change.Facts[0].Text(), Is.EqualTo(
+                "Pull request 123 \"Add the thing\" in repo sample-repo has conflicts with its target branch main; its current commit is 2222222."));
+        });
+    }
+
+    [Test]
+    public void Apply_TheFirstStateOfACleanPullRequestAnnouncesNothing()
+    {
+        LedgerChange change = _ledger.Apply(Pr.State(mergeStatus: PullRequestMergeStatus.Clean));
+
+        Assert.That(change.Facts, Is.Empty);
+        Assert.That(change.Record.MergeStatus, Is.EqualTo(PullRequestMergeStatus.Clean));
+    }
+
+    [TestCase(PullRequestMergeStatus.Clean)]
+    [TestCase(PullRequestMergeStatus.Unknown)]
+    public void Apply_ConflictsArisingAnnounceHasConflictsOnce(PullRequestMergeStatus before)
+    {
+        _ledger.Apply(Pr.State(mergeStatus: before));
+
+        LedgerChange change = _ledger.Apply(Pr.State(minute: 1, mergeStatus: PullRequestMergeStatus.Conflicts));
+        LedgerChange again = _ledger.Apply(Pr.State(minute: 2, mergeStatus: PullRequestMergeStatus.Conflicts));
+
+        Assert.That(Kinds(change), Is.EqualTo(new[] { PullRequestFactKind.HasConflicts }));
+        Assert.That(again.Changed, Is.False);
+    }
+
+    [Test]
+    public void Apply_ConflictsGivingWayToACleanMergeAnnounceTheyCleared()
+    {
+        _ledger.Apply(Pr.State(mergeStatus: PullRequestMergeStatus.Conflicts));
+
+        LedgerChange change = _ledger.Apply(Pr.State(minute: 1, mergeStatus: PullRequestMergeStatus.Clean));
+
+        Assert.That(Kinds(change), Is.EqualTo(new[] { PullRequestFactKind.ConflictsCleared }));
+        Assert.That(change.Facts[0].Text(), Is.EqualTo(
+            "Pull request 123 \"Add the thing\" in repo sample-repo no longer has conflicts with its target branch main; its current commit is 2222222."));
+    }
+
+    [Test]
+    public void Apply_AnUnknownReadingWhileTheHostRecomputesChangesNothingAboutConflicts()
+    {
+        _ledger.Apply(Pr.State(mergeStatus: PullRequestMergeStatus.Conflicts));
+
+        LedgerChange unknown = _ledger.Apply(Pr.State(minute: 1, mergeStatus: PullRequestMergeStatus.Unknown));
+        LedgerChange conflictsAgain = _ledger.Apply(Pr.State(minute: 2, mergeStatus: PullRequestMergeStatus.Conflicts));
+        LedgerChange unknownAgain = _ledger.Apply(Pr.State(minute: 3, mergeStatus: PullRequestMergeStatus.Unknown));
+        LedgerChange clean = _ledger.Apply(Pr.State(minute: 4, mergeStatus: PullRequestMergeStatus.Clean));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(unknown.Facts.Concat(conflictsAgain.Facts).Concat(unknownAgain.Facts), Is.Empty);
+            Assert.That(unknownAgain.Record.MergeStatus, Is.EqualTo(PullRequestMergeStatus.Conflicts));
+            Assert.That(Kinds(clean), Is.EqualTo(new[] { PullRequestFactKind.ConflictsCleared }));
+        });
+    }
+
+    [Test]
+    public void Apply_AnUnknownReadingAfterACleanOneNeverAnnouncesACleared()
+    {
+        _ledger.Apply(Pr.State(mergeStatus: PullRequestMergeStatus.Unknown));
+
+        LedgerChange clean = _ledger.Apply(Pr.State(minute: 1, mergeStatus: PullRequestMergeStatus.Clean));
+
+        Assert.That(clean.Facts, Is.Empty);
+    }
+
+    [TestCase(PullRequestStatus.Merged)]
+    [TestCase(PullRequestStatus.Abandoned)]
+    public void Apply_AClosedPullRequestWithConflictsDerivesNoConflictFact(PullRequestStatus status)
+    {
+        LedgerChange first = new PullRequestLedger().Apply(Pr.State(status, mergeStatus: PullRequestMergeStatus.Conflicts));
+        _ledger.Apply(Pr.State(mergeStatus: PullRequestMergeStatus.Clean));
+        LedgerChange closing = _ledger.Apply(Pr.State(status, minute: 1, mergeStatus: PullRequestMergeStatus.Conflicts));
+
+        Assert.That(first.Facts, Is.Empty);
+        Assert.That(Kinds(closing), Does.Not.Contain(PullRequestFactKind.HasConflicts));
+    }
+
+    [Test]
     public void Restore_PutsBackWhatWasHeldSoTheSameStateDerivesTheSameFactAgain()
     {
         _ledger.Apply(Pr.State());

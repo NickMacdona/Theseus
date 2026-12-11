@@ -75,6 +75,32 @@ public class EventsViewTests
     }
 
     [Test]
+    public void Badge_ShowsConflictsWhileTheyLast()
+    {
+        PullRequestLedger ledger = new();
+        PullRequestRecord conflicted = ledger.Apply(Pr.State(mergeStatus: PullRequestMergeStatus.Conflicts, checks: Pr.Build("b1", PullRequestCheckState.Passed))).Record;
+        PullRequestRecord recomputing = ledger.Apply(Pr.State(minute: 1, mergeStatus: PullRequestMergeStatus.Unknown, checks: Pr.Build("b1", PullRequestCheckState.Passed))).Record;
+        PullRequestRecord cleared = ledger.Apply(Pr.State(minute: 2, mergeStatus: PullRequestMergeStatus.Clean, checks: Pr.Build("b1", PullRequestCheckState.Passed))).Record;
+
+        WpfHost.Run(() =>
+        {
+            IReadOnlyList<string> errors = WpfHost.WatchBindingErrors();
+            using IDisposable templates = Templates();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(WpfHost.VisibleText(Draw(PullRequestView.Badge(conflicted))), Is.EqualTo(new[] { "PR 123", "active", "passed", "conflicts" }));
+                Assert.That(WpfHost.VisibleText(Draw(PullRequestView.Badge(recomputing))), Is.EqualTo(new[] { "PR 123", "active", "passed", "conflicts" }),
+                    "a host recomputing says nothing new");
+                Assert.That(WpfHost.VisibleText(Draw(PullRequestView.Badge(cleared))), Is.EqualTo(new[] { "PR 123", "active", "passed" }));
+                Assert.That(PullRequestView.Detail(conflicted, TimeZoneInfo.Utc).Summary, Does.Contain("Has conflicts with main."));
+                Assert.That(PullRequestView.Detail(cleared, TimeZoneInfo.Utc).Summary, Does.Not.Contain("conflicts"));
+                Assert.That(errors, Is.Empty);
+            });
+        });
+    }
+
+    [Test]
     public void Badge_OfAMergedPullRequestShowsOnlyThatItMerged()
     {
         PullRequestRecord merged = new PullRequestLedger()

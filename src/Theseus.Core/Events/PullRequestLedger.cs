@@ -104,8 +104,8 @@ public sealed class PullRequestLedger
     }
 
     // Old news is not announced for a pull request met for the first time: that it merged, that its
-    // target moved or that it is green was true before anyone was watching. A failure or a stale
-    // green is different: it is still wrong now, so whoever starts watching is told.
+    // target moved or that it is green was true before anyone was watching. A failure, a stale
+    // green or a conflict is different: it is still wrong now, so whoever starts watching is told.
     private static LedgerChange Baseline(PullRequestState state, ChecksReading reading)
     {
         ChecksVerdict verdict = reading.NeedsConfirming ? ChecksVerdict.None : reading.Verdict;
@@ -127,13 +127,19 @@ public sealed class PullRequestLedger
             HeadChangedUtc: null,
             TargetChangedUtc: null,
             ChecksChangedUtc: null,
-            checkTimes);
+            checkTimes,
+            state.MergeStatus);
 
         List<PullRequestFact> facts = [];
 
         if (state.Status == PullRequestStatus.Active && FactFor(verdict) is { } kind && kind != PullRequestFactKind.ChecksPassed)
         {
             facts.Add(new PullRequestFact(kind, record, AtBaseline: true));
+        }
+
+        if (record.HasConflicts)
+        {
+            facts.Add(new PullRequestFact(PullRequestFactKind.HasConflicts, record, AtBaseline: true));
         }
 
         return new LedgerChange(true, record, null, facts);
@@ -177,6 +183,10 @@ public sealed class PullRequestLedger
         bool targetMovedSinceChecks = active && !headMoved && !buildsChanged
                                       && ((targetMoved && ChecksReading.HasResults(state)) || previous.TargetMovedSinceChecks);
 
+        PullRequestMergeStatus mergeStatus = state.MergeStatus == PullRequestMergeStatus.Unknown
+            ? previous.MergeStatus
+            : state.MergeStatus;
+
         Dictionary<string, PullRequestCheck> checksBefore = new(StringComparer.Ordinal);
 
         foreach (PullRequestCheck check in before.Checks)
@@ -207,7 +217,8 @@ public sealed class PullRequestLedger
             headMoved ? at : previous.HeadChangedUtc,
             targetChanged ? at : previous.TargetChangedUtc,
             verdict != previous.Verdict ? at : previous.ChecksChangedUtc,
-            checkTimes);
+            checkTimes,
+            mergeStatus);
 
         List<PullRequestFact> facts = [];
 
@@ -229,6 +240,18 @@ public sealed class PullRequestLedger
         if (active && verdict != verdictBefore && FactFor(verdict) is { } kind)
         {
             facts.Add(new PullRequestFact(kind, record, AtBaseline: false));
+        }
+
+        if (active && mergeStatus != previous.MergeStatus)
+        {
+            if (mergeStatus == PullRequestMergeStatus.Conflicts)
+            {
+                facts.Add(new PullRequestFact(PullRequestFactKind.HasConflicts, record, AtBaseline: false));
+            }
+            else if (previous.MergeStatus == PullRequestMergeStatus.Conflicts)
+            {
+                facts.Add(new PullRequestFact(PullRequestFactKind.ConflictsCleared, record, AtBaseline: false));
+            }
         }
 
         return new LedgerChange(true, record, previous, facts);

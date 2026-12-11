@@ -63,7 +63,7 @@ public class EventLineParserTests
     [Test]
     public void Parse_RoundTripsTheLineTheFixturesWrite()
     {
-        PullRequestState state = Pr.State(checks: [Pr.Build("b1", PullRequestCheckState.Passed), Pr.Policy("p1", PullRequestCheckState.Failed)]);
+        PullRequestState state = Pr.State(mergeStatus: PullRequestMergeStatus.Conflicts, checks: [Pr.Build("b1", PullRequestCheckState.Passed), Pr.Policy("p1", PullRequestCheckState.Failed)]);
 
         PullRequestState read = ((EventLine.State)EventLineParser.Parse(Pr.Line(state), Pr.T0)).Value;
 
@@ -71,7 +71,22 @@ public class EventLineParserTests
         Assert.That(read.AtUtc, Is.EqualTo(state.AtUtc));
     }
 
+    [TestCase(",\"mergeStatus\":\"clean\"", PullRequestMergeStatus.Clean)]
+    [TestCase(",\"mergeStatus\":\"conflicts\"", PullRequestMergeStatus.Conflicts)]
+    [TestCase(",\"mergeStatus\":\"unknown\"", PullRequestMergeStatus.Unknown)]
+    [TestCase(",\"mergeStatus\":null", PullRequestMergeStatus.Unknown)]
+    [TestCase("", PullRequestMergeStatus.Unknown)]
+    public void Parse_ReadsTheOptionalMergeStatus(string field, PullRequestMergeStatus expected)
+    {
+        string line = "{\"v\":1,\"type\":\"pr.state\",\"repo\":\"r\",\"pullRequest\":{\"id\":1,\"url\":\"u\"},\"status\":\"active\"" + field + "}";
+
+        PullRequestState state = ((EventLine.State)EventLineParser.Parse(line, Pr.T0)).Value;
+
+        Assert.That(state.MergeStatus, Is.EqualTo(expected));
+    }
+
     [TestCase("not json at all", "not valid JSON")]
+    [TestCase("""{"v":1,"type":"pr.state","repo":"r","pullRequest":{"id":1,"url":"u"},"status":"active","mergeStatus":"queued"}""", "'mergeStatus' is 'queued'")]
     [TestCase("[1,2]", "not a JSON object")]
     [TestCase("""{"type":"pr.state"}""", "version missing is not supported")]
     [TestCase("""{"v":2,"type":"pr.state"}""", "version 2 is not supported")]

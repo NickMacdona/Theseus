@@ -173,7 +173,19 @@ public class PullRequestFeedTests
 
         InvalidDataException thrown = Assert.ThrowsAsync<InvalidDataException>(() => feed.RecordsAsync(CancellationToken.None))!;
 
-        Assert.That(thrown.Message, Does.Contain("schemaVersion 7").And.Contain("version 1"));
+        Assert.That(thrown.Message, Does.Contain("schemaVersion 7").And.Contain($"version {PullRequestLedgerFile.SchemaVersion}"));
+    }
+
+    [Test]
+    public void RecordsAsync_RefusesALedgerOfTheFirstSchemaNamingTheFile()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        File.WriteAllText(_path, """{"schemaVersion":1,"pullRequests":[]}""");
+        using PullRequestFeed feed = Feed();
+
+        InvalidDataException thrown = Assert.ThrowsAsync<InvalidDataException>(() => feed.RecordsAsync(CancellationToken.None))!;
+
+        Assert.That(thrown.Message, Does.Contain(_path).And.Contain("schemaVersion 1"));
     }
 
     private PullRequestFeed Feed() => new(new PullRequestLedgerFile(_path), new Pr.Clock());

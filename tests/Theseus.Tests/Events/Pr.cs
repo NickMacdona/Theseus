@@ -39,6 +39,7 @@ internal static class Pr
         string repo = Repo,
         int open = 0,
         string sourceBranch = "refs/heads/feature/sample",
+        PullRequestMergeStatus mergeStatus = PullRequestMergeStatus.Unknown,
         params PullRequestCheck[] checks) =>
         new(
             T0.AddMinutes(minute),
@@ -50,7 +51,8 @@ internal static class Pr
             merge,
             [.. checks.OrderBy(check => check.Id, StringComparer.Ordinal)],
             open,
-            0);
+            0,
+            mergeStatus);
 
     public static PullRequestCheck Build(string id, PullRequestCheckState state, string? commit = Head, string? name = null) =>
         new(id, name ?? "build " + id, PullRequestCheckKind.Build, state, commit);
@@ -95,6 +97,7 @@ internal static class Pr
             ["mergeCommit"] = state.MergeCommit,
             ["checks"] = checks,
             ["threads"] = new JsonObject { ["open"] = state.OpenThreads, ["resolved"] = state.ResolvedThreads },
+            ["mergeStatus"] = PullRequestView.Word(state.MergeStatus),
         }.ToJsonString();
     }
 
