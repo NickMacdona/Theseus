@@ -152,6 +152,146 @@ public class AgentTimeServiceTests
     }
 
     [Test]
+    public async Task Refresh_CreditsASessionSilenceItsSubAgentWasActiveThroughout()
+    {
+        WriteSessionSilentFrom10To190(TimeBed.SessionA);
+        _bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true, AgentLines(10, 50, 90, 130, 170, 190));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That((SessionSeconds(figures), figures.Silences.Count, figures.AgentTotalSeconds),
+            Is.EqualTo((200d * 60, 0, (200d + 180) * 60)), "the session in full, the counted sub-agent on top");
+    }
+
+    [Test]
+    public async Task Refresh_ExcludesTheRestOfASessionSilenceFromWhenItsSubAgentStopped()
+    {
+        WriteSessionSilentFrom10To190(TimeBed.SessionA);
+        _bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true, AgentLines(10, 40));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That(SessionSeconds(figures), Is.EqualTo((20d + 30) * 60));
+        Assert.That(SessionSilences(figures), Is.EqualTo(new[] { (new UtcSpan(TimeLines.At(40), TimeLines.At(190)), 150d * 60) }));
+    }
+
+    [Test]
+    public async Task Refresh_ExcludesTheStartOfASessionSilenceBeforeItsSubAgentBegan()
+    {
+        WriteSessionSilentFrom10To190(TimeBed.SessionA);
+        _bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true, AgentLines(150, 190));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That(SessionSeconds(figures), Is.EqualTo((20d + 40) * 60));
+        Assert.That(SessionSilences(figures), Is.EqualTo(new[] { (new UtcSpan(TimeLines.At(10), TimeLines.At(150)), 140d * 60) }));
+    }
+
+    [Test]
+    public async Task Refresh_JudgesEachPieceASubAgentLeavesOfASessionSilenceOnItsOwn()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(10), TimeLines.ToolResult(250), TimeLines.Assistant(260));
+        _bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true, AgentLines(30, 70, 110, 150));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That(SessionSeconds(figures), Is.EqualTo((20d + 20 + 120) * 60), "the twenty minutes before the sub-agent is within the hour");
+        Assert.That(SessionSilences(figures), Is.EqualTo(new[] { (new UtcSpan(TimeLines.At(150), TimeLines.At(250)), 100d * 60) }));
+    }
+
+    [Test]
+    public async Task Refresh_CreditsASessionSilenceTwoSubAgentsCoverBetweenThem()
+    {
+        WriteSessionSilentFrom10To190(TimeBed.SessionA);
+        _bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true, AgentLines(10, 50, 100));
+        _bed.WriteSubAgent(TimeBed.SessionA, "b2b2b2b2b2b2b2b2b", null, true, AgentLines(90, 130, 170, 190));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That((SessionSeconds(figures), figures.Silences.Count), Is.EqualTo((200d * 60, 0)));
+    }
+
+    [Test]
+    public async Task Refresh_CreditsASessionSilenceASubAgentThatOnlyReadCovers()
+    {
+        WriteSessionSilentFrom10To190(TimeBed.SessionA);
+        _bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true,
+            TimeLines.Prompt(10), TimeLines.Assistant(50), TimeLines.Assistant(90), TimeLines.Assistant(130), TimeLines.Assistant(170),
+            TimeLines.Assistant(190));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That((SessionSeconds(figures), figures.Silences.Count, figures.AgentTotalSeconds),
+            Is.EqualTo((200d * 60, 0, 200d * 60)), "the sub-agent that only read keeps the session alive but is not added");
+        Assert.That(figures.Sources.Single(source => source.Source.IsSubAgent).Source.Counted, Is.False);
+    }
+
+    [Test]
+    public async Task Refresh_DoesNotLetAnotherSessionsSubAgentCoverASessionSilence()
+    {
+        _bed.AddRun(TimeBed.Card, TimeBed.SessionB, TimeLines.At(-5));
+        WriteSessionSilentFrom10To190(TimeBed.SessionA);
+        _bed.WriteSession(TimeBed.SessionB, TimeLines.Prompt(0), TimeLines.Assistant(1), TimeLines.TurnDuration(5, 5));
+        _bed.WriteSubAgent(TimeBed.SessionB, "b2b2b2b2b2b2b2b2b", null, true, AgentLines(10, 50, 90, 130, 170, 190));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That(figures.Silences.Select(silence => (silence.Source.SessionId, silence.Source.AgentId, silence.Span)), Is.EqualTo(new[]
+        {
+            (TimeBed.SessionA, (string?)null, new UtcSpan(TimeLines.At(10), TimeLines.At(190))),
+        }));
+    }
+
+    [Test]
+    public async Task Refresh_CreditsWhatASubAgentAndSleepTogetherBringWithinTheLimit()
+    {
+        WriteSessionSilentFrom10To190(TimeBed.SessionA);
+        _bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true, AgentLines(10, 40, 70));
+        _bed.WriteSleep(TimeLines.At(100), TimeLines.At(170));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That((SessionSeconds(figures), figures.Silences.Count), Is.EqualTo(((20d + 60 + 50) * 60, 0)),
+            "fifty minutes awake after the sub-agent stopped is within the hour");
+    }
+
+    [Test]
+    public async Task Refresh_KeepsASubAgentsOwnSilenceAndExcludesTheSameStretchFromTheSession()
+    {
+        _bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(0), TimeLines.Assistant(10), TimeLines.ToolResult(250), TimeLines.Assistant(260));
+        _bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true, AgentLines(10, 40, 180, 220, 250));
+
+        CardTimeFigures figures = await _bed.FiguresAsync(TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA));
+
+        Assert.That(figures.Silences.Select(silence => (silence.Source.AgentId, silence.Span)), Is.EquivalentTo(new[]
+        {
+            ((string?)null, new UtcSpan(TimeLines.At(40), TimeLines.At(180))),
+            ("a1a1a1a1a1a1a1a1a", new UtcSpan(TimeLines.At(40), TimeLines.At(180))),
+        }));
+        Assert.That(SessionSeconds(figures), Is.EqualTo((20d + 30 + 70) * 60));
+    }
+
+    [Test]
+    public async Task Table_SplitsASessionSilenceItsSubAgentCoveredAtLocalMidnight()
+    {
+        await using TimeBed bed = new(TimeZoneInfo.CreateCustomTimeZone("plus-two", TimeSpan.FromHours(2), "plus-two", "plus-two"));
+        Workstream card = TimeBed.CardOf(TimeBed.Card, TimeBed.SessionA, "KEY-1");
+
+        // Local midnight two hours east is 22:00 UTC, 780 minutes after the start.
+        bed.WriteSession(TimeBed.SessionA, TimeLines.Prompt(700), TimeLines.Assistant(710), TimeLines.ToolResult(850), TimeLines.Assistant(860));
+        bed.WriteSubAgent(TimeBed.SessionA, "a1a1a1a1a1a1a1a1a", null, true, AgentLines(710, 750, 790, 830, 850));
+        bed.Clock.UtcNow = TimeLines.At(900);
+        await bed.FiguresAsync(card);
+
+        IReadOnlyList<TicketDay> table = await bed.Service.TableAsync(Day, Day.AddDays(1), toNow: true, CancellationToken.None);
+
+        Assert.That(table.Select(cell => (cell.Day, cell.AgentSeconds, cell.ExcludedSeconds, cell.ExcludedSilences)), Is.EqualTo(new[]
+        {
+            (Day.AddDays(1), (70d + 10 + 70) * 60, 0d, 0), (Day, (10d + 70 + 70) * 60, 0d, 0),
+        }), "the session's eighty minutes and the sub-agent's seventy on each side of midnight");
+    }
+
+    [Test]
     public async Task Refresh_RefusesAMeasurementWrittenInTheEarlierShapeAndNamesIt()
     {
         await _bed.Store.WriteAsync(TimeBed.Card, AgentTimeTracker.Section,
@@ -331,6 +471,21 @@ public class AgentTimeServiceTests
             new UtcSpan(TimeLines.At(10), TimeLines.At(30)), new UtcSpan(TimeLines.At(40), TimeLines.At(90)),
         }));
     }
+
+    private void WriteSessionSilentFrom10To190(string sessionId) =>
+        _bed.WriteSession(sessionId, TimeLines.Prompt(0), TimeLines.Assistant(10), TimeLines.ToolResult(190), TimeLines.Assistant(200));
+
+    /// <summary>A counted sub-agent: a prompt at the first minute, a write a minute later, then a line at each other minute.</summary>
+    private static string[] AgentLines(double first, params double[] then) =>
+    [
+        TimeLines.Prompt(first), TimeLines.Assistant(first + 1, ("Write", "<root>/a.cs", null)), .. then.Select(minutes => TimeLines.Assistant(minutes)),
+    ];
+
+    private static double SessionSeconds(CardTimeFigures figures) =>
+        figures.Sources.Where(source => !source.Source.IsSubAgent).Sum(source => source.Seconds);
+
+    private static IEnumerable<(UtcSpan Span, double Seconds)> SessionSilences(CardTimeFigures figures) =>
+        figures.Silences.Where(silence => !silence.Source.IsSubAgent).Select(silence => (silence.Span, silence.Seconds));
 
     [TestCase(0, "0s")]
     [TestCase(45, "45s")]

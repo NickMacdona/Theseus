@@ -57,7 +57,10 @@ public sealed record TicketDay(
     int ExcludedSilences,
     IReadOnlyList<SourceShare> Shares);
 
-/// <summary>A silence between two consecutive lines of one source whose awake time passed the limit, so none of it counts.</summary>
+/// <summary>
+/// A silence between two consecutive lines of one source whose awake time passed the limit, so none
+/// of it counts. For a session it is a piece of such a silence that none of its sub-agents was active in.
+/// </summary>
 /// <param name="Awake">The silence less the sleep recorded in it.</param>
 public sealed record ExcludedSilence(MeasuredSource Source, UtcSpan Span, IReadOnlyList<UtcSpan> Awake)
 {
@@ -70,25 +73,33 @@ public sealed record SourceTime(IReadOnlyList<UtcSpan> Counted, IReadOnlyList<Ex
 public static class SilenceRule
 {
     /// <summary>
-    /// Takes sleep out of a source. A silence on the clock longer than the limit is excluded when
-    /// its awake time is still longer than the limit; otherwise sleep explains it, and its awake
-    /// time counts like any other time between two lines.
+    /// Takes sleep out of each of a card's sources, in the order given. A session's silence is
+    /// judged against the session together with its own sub-agents: the part of it during which
+    /// one of them was inside a measured stretch counts like any other time between two lines.
+    /// What is left is cut into pieces, and a piece whose awake time is longer than the limit is
+    /// excluded on its own; a shorter one, sleep or not, counts. A sub-agent's silence is judged
+    /// on its own lines only.
     /// </summary>
     /// <param name="sleeps">Ordered by start.</param>
-    public static SourceTime Apply(MeasuredSource source, IReadOnlyList<UtcSpan> sleeps, TimeSpan limit)
+    public static IReadOnlyList<SourceTime> Apply(IReadOnlyList<MeasuredSource> sources, IReadOnlyList<UtcSpan> sleeps, TimeSpan limit)
     {
-        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(sources);
 
+        return [.. sources.Select(source => Apply(source, sleeps, limit, source.IsSubAgent ? [] : SubAgentStretches(source, sources)))];
+    }
+
+    private static SourceTime Apply(MeasuredSource source, IReadOnlyList<UtcSpan> sleeps, TimeSpan limit, IReadOnlyList<UtcSpan> active)
+    {
         List<UtcSpan> counted = [.. TimeArithmetic.Awake(source.Spans, sleeps)];
         List<ExcludedSilence> excluded = [];
 
-        foreach (UtcSpan silence in source.Silences)
+        void Judge(UtcSpan piece)
         {
-            List<UtcSpan> awake = [.. TimeArithmetic.Awake(silence, sleeps)];
+            List<UtcSpan> awake = [.. TimeArithmetic.Awake(piece, sleeps)];
 
             if (TimeArithmetic.Seconds(awake) > limit.TotalSeconds)
             {
-                excluded.Add(new ExcludedSilence(source, silence, awake));
+                excluded.Add(new ExcludedSilence(source, piece, awake));
             }
             else
             {
@@ -96,7 +107,65 @@ public static class SilenceRule
             }
         }
 
+        foreach (UtcSpan silence in source.Silences)
+        {
+            DateTimeOffset cursor = silence.Start;
+
+            foreach (UtcSpan stretch in active)
+            {
+                if (stretch.End <= cursor)
+                {
+                    continue;
+                }
+
+                if (stretch.Start >= silence.End)
+                {
+                    break;
+                }
+
+                if (stretch.Start > cursor)
+                {
+                    Judge(new UtcSpan(cursor, stretch.Start));
+                    cursor = stretch.Start;
+                }
+
+                DateTimeOffset coveredEnd = stretch.End < silence.End ? stretch.End : silence.End;
+                counted.AddRange(TimeArithmetic.Awake(new UtcSpan(cursor, coveredEnd), sleeps));
+                cursor = coveredEnd;
+            }
+
+            if (cursor < silence.End)
+            {
+                Judge(new UtcSpan(cursor, silence.End));
+            }
+        }
+
         return new SourceTime(counted, excluded);
+    }
+
+    private static List<UtcSpan> SubAgentStretches(MeasuredSource session, IReadOnlyList<MeasuredSource> sources)
+    {
+        List<UtcSpan> merged = [];
+
+        foreach (UtcSpan stretch in sources
+                     .Where(source => source.IsSubAgent && string.Equals(source.SessionId, session.SessionId, StringComparison.OrdinalIgnoreCase))
+                     .SelectMany(source => source.Spans)
+                     .OrderBy(stretch => stretch.Start))
+        {
+            if (merged.Count > 0 && stretch.Start <= merged[^1].End)
+            {
+                if (stretch.End > merged[^1].End)
+                {
+                    merged[^1] = merged[^1] with { End = stretch.End };
+                }
+            }
+            else
+            {
+                merged.Add(stretch);
+            }
+        }
+
+        return merged;
     }
 }
 
@@ -225,9 +294,12 @@ public sealed class AgentTimeService
 
             CardTimeData data = await _cards.ReadAsync(cardKey, cancellationToken).ConfigureAwait(false);
 
-            foreach (MeasuredSource source in snapshot.Sources)
+            IReadOnlyList<SourceTime> times = SilenceRule.Apply(snapshot.Sources, sleeps, _tracker.SilenceLimit);
+
+            for (int index = 0; index < snapshot.Sources.Count; index++)
             {
-                SourceTime time = SilenceRule.Apply(source, sleeps, _tracker.SilenceLimit);
+                MeasuredSource source = snapshot.Sources[index];
+                SourceTime time = times[index];
 
                 foreach ((string? ticket, DateOnly day, double seconds) in Split(time.Counted, data, from, to))
                 {
@@ -286,9 +358,12 @@ public sealed class AgentTimeService
         double todaySeconds = 0;
         double excludedToday = 0;
 
-        foreach (MeasuredSource source in snapshot.Sources)
+        IReadOnlyList<SourceTime> times = SilenceRule.Apply(snapshot.Sources, sleeps, _tracker.SilenceLimit);
+
+        for (int index = 0; index < snapshot.Sources.Count; index++)
         {
-            SourceTime time = SilenceRule.Apply(source, sleeps, _tracker.SilenceLimit);
+            MeasuredSource source = snapshot.Sources[index];
+            SourceTime time = times[index];
             double seconds = TimeArithmetic.Seconds(time.Counted);
             sources.Add(new SourceFigure(source, seconds, time.Excluded));
             silences.AddRange(time.Excluded);
