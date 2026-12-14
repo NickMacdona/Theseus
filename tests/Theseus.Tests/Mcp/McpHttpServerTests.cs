@@ -28,6 +28,8 @@ public class McpHttpServerTests
                 _ => null,
                 key => Path.Combine(_directory, "workstreams", $"{key}.json"),
                 () => [],
+                new RecordingCardIssues(),
+                new CountingRefreshRequests(),
                 () => DateTimeOffset.UtcNow),
             sessionId => new McpSession(sessionId, "gdpr-mcp", "GDPR MCP"));
 

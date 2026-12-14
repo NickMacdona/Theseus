@@ -1,5 +1,6 @@
 using Theseus.Core.Attention;
 using Theseus.Core.Domain;
+using Theseus.Core.Refresh;
 
 namespace Theseus.Core.Mcp;
 
@@ -17,6 +18,8 @@ public static class WorkTimeTools
         Func<string, Workstream?> card,
         Func<string, string> cardFile,
         Func<IReadOnlyList<AttentionInterval>> attention,
+        ICardIssues issues,
+        IRefreshRequests refresh,
         Func<DateTimeOffset> clock,
         TimeZoneInfo? zone = null)
     {
@@ -24,7 +27,7 @@ public static class WorkTimeTools
 
         return
         [
-            new StartWorkTool(work, clock, local),
+            new StartWorkTool(work, issues, refresh, clock, local),
             new StopWorkTool(work, clock, local),
             new TimeForTool(work, attention, clock, local),
             new WhoAmITool(work, card, cardFile),

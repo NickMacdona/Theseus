@@ -56,6 +56,23 @@ public static class JiraKeySelection
             .ToList();
     }
 
+    public static bool Shows(Workstream card, string key)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        return card.JiraKeys.Contains(key, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The card with one more key, recorded the way an edit on the card records it.</summary>
+    public static Workstream Adding(Workstream card, string key)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        IReadOnlyList<string> visible = [.. card.JiraKeys, key];
+
+        return card with { JiraKeys = visible, RemovedJiraKeys = Removed(card.JiraKeys, visible, card.RemovedJiraKeys) };
+    }
+
     private static IEnumerable<string> Normalised(IEnumerable<string>? keys) =>
         (keys ?? []).Select(JiraKeyExtractor.Normalise).OfType<string>();
 }

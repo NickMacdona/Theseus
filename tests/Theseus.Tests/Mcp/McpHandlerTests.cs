@@ -27,6 +27,8 @@ public class McpHandlerTests
                 key => key == "gdpr-mcp" ? Card(key) : null,
                 key => Path.Combine(_directory, "workstreams", $"{key}.json"),
                 () => _intervals,
+                new RecordingCardIssues(),
+                new CountingRefreshRequests(),
                 () => _now,
                 TimeZoneInfo.Utc),
             sessionId => sessionId == "session-1" ? new McpSession("session-1", "gdpr-mcp", "GDPR MCP") : null);

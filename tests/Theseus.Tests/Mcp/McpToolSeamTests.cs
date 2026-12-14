@@ -103,7 +103,8 @@ public class McpToolSeamTests
         string directory = Path.Combine(Path.GetTempPath(), $"theseus-mcp-seam-{Guid.NewGuid():N}");
 
         IReadOnlyList<IMcpTool> tools = WorkTimeTools.Create(
-            new Theseus.Core.Attention.WorkLog(Path.Combine(directory, "work.jsonl")), _ => null, key => key, () => [], () => DateTimeOffset.UnixEpoch);
+            new Theseus.Core.Attention.WorkLog(Path.Combine(directory, "work.jsonl")), _ => null, key => key, () => [],
+            new RecordingCardIssues(), new CountingRefreshRequests(), () => DateTimeOffset.UnixEpoch);
 
         Assert.That(tools.Select(tool => tool.Name), Is.EqualTo(WorkTimeTools.Names));
         Assert.That(tools.Select(tool => tool.Descriptor["name"]!.GetValue<string>()), Is.EqualTo(WorkTimeTools.Names));

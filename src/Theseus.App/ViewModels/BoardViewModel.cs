@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Theseus.Core.Abstractions;
 using Theseus.Core.Domain;
+using Theseus.Core.Persistence;
 using Theseus.Core.Settings;
 using Theseus.Core.Stopping;
 
@@ -464,46 +465,5 @@ public sealed class BoardViewModel : ObservableObject
         Cards.FirstOrDefault(card => string.Equals(card.Key, key, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Writes one card back to the board file.</summary>
-    public void Persist(WorkstreamCardViewModel card)
-    {
-        var sidecars = _board.Read().ToList();
-        var index = sidecars.FindIndex(s => string.Equals(s.Key, card.Key, StringComparison.OrdinalIgnoreCase));
-        var now = DateTimeOffset.UtcNow;
-
-        var updated = index >= 0
-            ? sidecars[index] with
-              {
-                  Column = card.Column,
-                  IsBlocked = card.Workstream.IsBlocked,
-                  ReopenTomorrow = card.Workstream.ReopenTomorrow,
-                  JiraKeys = card.JiraKeys,
-                  RemovedJiraKeys = card.Workstream.RemovedJiraKeys,
-                  WindowGroup = card.Workstream.WindowGroup,
-                  Area = card.Workstream.Area,
-                  StatusDocumentPath = card.Workstream.StatusDocumentPath,
-                  LastSessionId = card.Workstream.LastSessionId,
-                  EveryStartPrompt = card.Workstream.EveryStartPrompt,
-                  UpdatedUtc = now,
-              }
-            : new WorkstreamSidecar(card.Key, card.Column, card.Workstream.IsBlocked, IsArchived: false,
-                ColorIsManual: true, card.Workstream.ReopenTomorrow, card.JiraKeys,
-                card.Workstream.StatusDocumentPath, card.Workstream.LastSessionId, now, now)
-              {
-                  RemovedJiraKeys = card.Workstream.RemovedJiraKeys,
-                  WindowGroup = card.Workstream.WindowGroup,
-                  Area = card.Workstream.Area,
-                  EveryStartPrompt = card.Workstream.EveryStartPrompt,
-              };
-
-        if (index >= 0)
-        {
-            sidecars[index] = updated;
-        }
-        else
-        {
-            sidecars.Add(updated);
-        }
-
-        _board.Write(sidecars);
-    }
+    public void Persist(WorkstreamCardViewModel card) => CardSidecars.Save(_board, card.Workstream, DateTimeOffset.UtcNow);
 }

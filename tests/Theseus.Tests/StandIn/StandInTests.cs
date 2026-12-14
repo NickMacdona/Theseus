@@ -2,11 +2,14 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json.Nodes;
+using Theseus.App.Features.Notes;
 using Theseus.App.Services;
 using Theseus.Core.Attention;
 using Theseus.Core.Domain;
 using Theseus.Core.Mcp;
+using Theseus.Core.Persistence;
 using Theseus.Core.Sessions;
+using Theseus.Core.Settings;
 using Theseus.Core.Transcripts;
 using Theseus.Launcher;
 using Theseus.Tests.Transcripts;
@@ -359,6 +362,8 @@ public class StandInTests
                     SessionId, [], Path.Combine(directory, "STATUS.md"), DateTimeOffset.UtcNow),
                 key => Path.Combine(directory, "workstreams", $"{key}.json"),
                 () => [],
+                new Theseus.Tests.Mcp.RecordingCardIssues(),
+                new Theseus.Tests.Mcp.CountingRefreshRequests(),
                 () => DateTimeOffset.UtcNow),
             sessionId => new McpSession(sessionId, "sample-card", "Sample card"));
         int port = FreePort();
@@ -372,6 +377,35 @@ public class StandInTests
         JsonObject result = _session.Received(SessionId).Single(line => Kind(line) == "tool-server-result");
         Assert.That((string?)result["server"], Is.EqualTo(TheseusMcp.ServerName));
         Assert.That(result["result"]!.ToJsonString(), Does.Contain("sample-card"));
+    }
+
+    [Test]
+    public async Task CallToolServer_StartWorkPutsTheIssueOnTheAssembledCard()
+    {
+        string directory = Path.Combine(_session.Root, "mcp");
+        PlanStore plans = new(Path.Combine(directory, "workstreams"));
+        BoardStore board = new(Path.Combine(directory, "board.json"));
+        PlanWorkstreams workstreams = new(plans, board, new SettingsStore(Path.Combine(directory, "settings.json"), Path.Combine(directory, "workstreams")));
+        plans.Write("sample-card", new SessionPlan(1, "Sample card", "#208DD7", directory, [], SessionId, "2026-09-17T09:00:00", "Begin the work."));
+        McpHandler handler = new(
+            WorkTimeTools.Create(
+                new WorkLog(Path.Combine(directory, "work.jsonl")),
+                _ => null,
+                plans.PathFor,
+                () => [],
+                new BoardCardIssues(workstreams.Read, board, (_, _, _) => Task.CompletedTask, () => DateTimeOffset.UtcNow),
+                new Theseus.Tests.Mcp.CountingRefreshRequests(),
+                () => DateTimeOffset.UtcNow),
+            sessionId => new McpSession(sessionId, "sample-card", "Sample card"));
+        int port = FreePort();
+        await using McpHttpServer server = new(handler, port);
+        Assert.That(server.Start(), Is.True, "the tool server could not listen on localhost");
+        _session.WriteScenario("""{"steps":[{"type":"call-tool-server","name":"start_work","arguments":{"issue":"abc-123"}}]}""");
+
+        int exitCode = await _session.RunAsync("-p", "--session-id", SessionId, "hello", "--mcp-config", TheseusMcp.ConfigJson(port, SessionId));
+
+        Assert.That(exitCode, Is.Zero, _session.Diagnostics());
+        Assert.That(workstreams.Read().Single().JiraKeys, Is.EqualTo(new[] { "ABC-123" }));
     }
 
     private async Task<RecordingObserver> Follow(string sessionId)

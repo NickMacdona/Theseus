@@ -167,7 +167,8 @@ public static class HelpBook
                     "Jira keys",
                     "Three places name them and all three are shown: the opening prompt, the card"
                     + " itself where you can type one in, and the jiraKeys list in the card's plan file."
-                    + " Taking a key off a card is remembered, so it stays off until you add it back."),
+                    + " A session that says it is working on an issue adds that key to its card too."
+                    + " Taking a key off a card is remembered, so it stays off until it is added back."),
                 new HelpEntry(
                     "Two workstreams sharing something",
                     "A card says so, in amber, when it shares a handover document or a Jira issue"
