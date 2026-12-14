@@ -140,6 +140,63 @@ public class HandoffPathTests
     /// dozens of them, so the count is never one.
     /// </summary>
     [Test]
+    public void Discover_FindsNotesWrittenAfterAnEarlierLook()
+    {
+        Assert.That(HandoffPath.Discover(Workstream()), Is.Null);
+
+        string notes = Write("HANDOFF.md");
+
+        Assert.That(HandoffPath.Discover(Workstream()), Is.EqualTo(notes));
+    }
+
+    [Test]
+    public void Discover_FindsNotesWrittenOneLevelDownAfterAnEarlierLook()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "work"));
+        Assert.That(HandoffPath.Discover(Workstream()), Is.Null);
+
+        string notes = Write(Path.Combine("work", "HANDOFF.md"));
+
+        Assert.That(HandoffPath.Discover(Workstream()), Is.EqualTo(notes));
+    }
+
+    [Test]
+    public void Discover_FindsNotesInADirectoryMadeAfterAnEarlierLook()
+    {
+        Assert.That(HandoffPath.Discover(Workstream()), Is.Null);
+
+        string notes = Write(Path.Combine("later", "HANDOFF.md"));
+
+        Assert.That(HandoffPath.Discover(Workstream()), Is.EqualTo(notes));
+    }
+
+    [Test]
+    public void Discover_FindsNotesWrittenIntoADirectoryWhoseListingWasKept()
+    {
+        string work = Path.Combine(_root, "work");
+        Directory.CreateDirectory(work);
+        Directory.SetLastWriteTimeUtc(work, DateTime.UtcNow.AddHours(-1));
+        Directory.SetLastWriteTimeUtc(_root, DateTime.UtcNow.AddHours(-1));
+        Assert.That(HandoffPath.Discover(Workstream()), Is.Null);
+        Assert.That(HandoffPath.Discover(Workstream()), Is.Null);
+
+        string notes = Write(Path.Combine("work", "HANDOFF.md"));
+
+        Assert.That(HandoffPath.Discover(Workstream()), Is.EqualTo(notes));
+    }
+
+    [Test]
+    public void Discover_ForgetsNotesDeletedAfterAnEarlierLook()
+    {
+        string notes = Write("HANDOFF.md");
+        Assert.That(HandoffPath.Discover(Workstream()), Is.EqualTo(notes));
+
+        File.Delete(notes);
+
+        Assert.That(HandoffPath.Discover(Workstream()), Is.Null);
+    }
+
+    [Test]
     public void Discover_RefusesTheOnlyNotesWhenTheyCarrySomeoneElsesName()
     {
         Write("HANDOFF-the-first-workstream-i-made.md");
