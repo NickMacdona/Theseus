@@ -67,7 +67,8 @@ public class LineageStandInTests
 
         _host = new StandInSplitHost(this);
         _handler = new McpHandler(
-            [new WhoAmITool(new WorkLog(_board.Paths.WorkFile)), new LineageTool(_store, new BoardCardDirectory(() => _host.Cards, () => Session.ReadRegistry().Live))],
+            [new WhoAmITool(new WorkLog(_board.Paths.WorkFile), key => _host.Cards.FirstOrDefault(card => card.Key == key),
+                key => Path.Combine(_board.Paths.WorkstreamsDirectory, $"{key}.json")), new LineageTool(_store, new BoardCardDirectory(() => _host.Cards, () => Session.ReadRegistry().Live))],
             sessionId => _host.Cards
                 .Where(card => string.Equals(card.LastSessionId, sessionId, StringComparison.OrdinalIgnoreCase))
                 .Select(card => new McpSession(sessionId, card.Key, card.Title))

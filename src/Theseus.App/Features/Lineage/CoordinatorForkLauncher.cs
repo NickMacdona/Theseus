@@ -12,12 +12,12 @@ internal sealed class CoordinatorForkLauncher(LaunchCoordinator launcher) : IFor
     public Task<string?> PrepareAsync(Workstream card, CancellationToken cancellationToken) =>
         launcher.PrepareAsync(card, cancellationToken);
 
-    public ForkLaunch LaunchFork(Workstream card, string? planPath, string parentSessionId)
+    public ForkLaunch LaunchFork(Workstream card, string parentSessionId)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentException.ThrowIfNullOrWhiteSpace(parentSessionId);
 
-        return launcher.Launch(card, planPath, startMode: null, forkFromSessionId: parentSessionId) is { } sessionId
+        return launcher.Launch(card, startMode: null, forkFromSessionId: parentSessionId) is { } sessionId
             ? new ForkLaunch(sessionId, null)
             : new ForkLaunch(null, launcher.LastRefusal ?? launcher.Impediment ?? $"The tab for {card.Title} could not be started.");
     }

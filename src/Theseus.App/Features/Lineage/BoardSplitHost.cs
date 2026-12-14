@@ -65,7 +65,7 @@ internal sealed class BoardSplitHost(
 
         ForkLaunch launch = await ui.InvokeAsync(() =>
         {
-            ForkLaunch started = launcher.LaunchFork(board.Pin(child), plans.PathFor(child.Key), parentSessionId);
+            ForkLaunch started = launcher.LaunchFork(board.Pin(child), parentSessionId);
 
             if (started.SessionId is { } sessionId)
             {

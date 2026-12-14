@@ -60,12 +60,44 @@ public class SessionOpeningTests
     }
 
     [Test]
-    public void For_OpensBySayingWhichWorkstreamTheSessionIs()
+    public void For_FirstRunIsThePreambleThePromptAndTheEveryStartPromptAndNothingElse()
     {
-        Assert.That(For(hasHistory: false), Does.StartWith("You are the"),
-            "scope cannot be inferred from a directory several workstreams share");
-        Assert.That(For(hasHistory: true), Does.StartWith("You are the"));
+        string opening = SessionOpening.For("House rules.", null,
+            Workstream(null) with { EveryStartPrompt = "Own words." }, hasHistory: false, Handoff, handoffExists: false);
+
+        Assert.That(opening, Is.EqualTo(string.Join(Blank, "House rules.", Original, "Own words.")));
     }
+
+    [Test]
+    public void For_FirstRunWithOnlyTheCardsPromptIsThatPrompt()
+    {
+        Assert.That(SessionOpening.For(null, null, Workstream(null), hasHistory: false, Handoff, handoffExists: false),
+            Is.EqualTo(Original));
+    }
+
+    [Test]
+    public void For_FirstRunWithNothingToSayIsEmpty()
+    {
+        Assert.That(SessionOpening.For(null, null, Workstream(null) with { Prompt = "" }, hasHistory: false, Handoff, handoffExists: false),
+            Is.Empty);
+    }
+
+    [Test]
+    public void For_ReturningWithoutItsConversationIsTheContinuationAlone()
+    {
+        Assert.That(For(hasHistory: true),
+            Is.EqualTo(SessionOpening.DefaultContinuePrompt.Replace(SessionOpening.HandoffPlaceholder, Handoff, StringComparison.Ordinal)));
+    }
+
+    [Test]
+    public void For_ReturningWithoutItsConversationOrItsNotesIsTheContinuationAndTheMissingNotesSentence()
+    {
+        Assert.That(For(hasHistory: true, handoffExists: false),
+            Is.EqualTo(SessionOpening.DefaultContinuePrompt.Replace(SessionOpening.HandoffPlaceholder, Handoff, StringComparison.Ordinal)
+                       + Blank + SessionOpening.MissingHandoffNote));
+    }
+
+    private static readonly string Blank = Environment.NewLine + Environment.NewLine;
 
     [Test]
     public void HasHistory_IsTrueOnceAWorkstreamHasASession()
@@ -146,15 +178,6 @@ public class SessionOpeningTests
         Assert.That(WithOwnInstructions("   ", hasHistory: true), Is.EqualTo(For(hasHistory: true)));
     }
 
-    [Test]
-    public void For_OpensWithTheIdentityWordingFromSettings()
-    {
-        var opening = SessionOpening.For(null, null, Workstream("session-1"), hasHistory: true, Handoff,
-            handoffExists: true, identityTemplate: "I am {key}.");
-
-        Assert.That(opening, Does.StartWith("I am contact-forms."));
-    }
-
     private static readonly DateTimeOffset ResumedAt = new(2026, 9, 30, 8, 2, 0, TimeSpan.Zero);
 
     [Test]
@@ -164,7 +187,6 @@ public class SessionOpeningTests
         var local = ResumedAt.ToLocalTime();
 
         Assert.That(opening, Does.StartWith($"{SessionOpening.ResumedPrefix}{local:HH:mm} on {local:yyyy-MM-dd}."));
-        Assert.That(opening, Does.Not.Contain("You are the"), "a resumed conversation knows which workstream it is");
         Assert.That(opening, Does.Not.Contain(Original));
         Assert.That(opening, Does.Not.Contain("Do not start again"),
             "the continuation tells a session to read its notes, which a busy resumed session must not be told");

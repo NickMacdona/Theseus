@@ -1266,7 +1266,7 @@ public sealed class ShellViewModel : ObservableObject
         {
             var workstream = Board.Pin(candidate);
 
-            if (_launcher.Launch(workstream, _plans.PathFor(workstream.Key), startMode) is not { } sessionId)
+            if (_launcher.Launch(workstream, startMode) is not { } sessionId)
             {
                 if (_launcher.LastRefusal is { } refusal)
                 {

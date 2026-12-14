@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Theseus.Core.Attention;
+using Theseus.Core.Domain;
 using Theseus.Core.Mcp;
 
 namespace Theseus.Tests.Mcp;
@@ -23,6 +24,8 @@ public class McpHandlerTests
         _handler = new McpHandler(
             WorkTimeTools.Create(
                 new WorkLog(Path.Combine(_directory, "work.jsonl")),
+                key => key == "gdpr-mcp" ? Card(key) : null,
+                key => Path.Combine(_directory, "workstreams", $"{key}.json"),
                 () => _intervals,
                 () => _now,
                 TimeZoneInfo.Utc),
@@ -163,6 +166,10 @@ public class McpHandlerTests
         Assert.That(identity["workstream"]!.GetValue<string>(), Is.EqualTo("gdpr-mcp"));
         Assert.That(identity["workingOn"]!.GetValue<string>(), Is.EqualTo("ABC-123"));
     }
+
+    private Workstream Card(string key) =>
+        new(key, "GDPR MCP", "#208DD7", false, _directory, [], "Begin the work.", 0, "Doing", false, false, false,
+            "session-1", [], Path.Combine(_directory, "STATUS.md"), Nine);
 
     private JsonNode Request(string method, JsonObject? parameters, string session = "session-1")
     {

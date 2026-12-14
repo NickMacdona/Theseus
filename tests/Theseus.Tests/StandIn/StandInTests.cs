@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Text.Json.Nodes;
 using Theseus.App.Services;
 using Theseus.Core.Attention;
+using Theseus.Core.Domain;
 using Theseus.Core.Mcp;
 using Theseus.Core.Sessions;
 using Theseus.Core.Transcripts;
@@ -354,6 +355,9 @@ public class StandInTests
         McpHandler handler = new(
             WorkTimeTools.Create(
                 new WorkLog(Path.Combine(directory, "work.jsonl")),
+                key => new Workstream(key, "Sample card", "#208DD7", false, directory, [], "Begin the work.", 0, "Doing", false, false, false,
+                    SessionId, [], Path.Combine(directory, "STATUS.md"), DateTimeOffset.UtcNow),
+                key => Path.Combine(directory, "workstreams", $"{key}.json"),
                 () => [],
                 () => DateTimeOffset.UtcNow),
             sessionId => new McpSession(sessionId, "sample-card", "Sample card"));

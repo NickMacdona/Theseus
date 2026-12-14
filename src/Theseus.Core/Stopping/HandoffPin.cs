@@ -10,8 +10,8 @@ namespace Theseus.Core.Stopping;
 /// nothing. Two of those workings-out can disagree, and when they do a session writes its notes in
 /// one place and the next morning is sent to another, where it finds nothing and concludes the work
 /// was never handed over. Recording the answer the first time is what makes the path a contract
-/// rather than a coincidence: the session is told it at launch, so whoever stops it, in whatever
-/// words, its notes go where the next session will look.
+/// rather than a coincidence: whoami gives it to a session that asks, and every stop names it, so
+/// its notes go where the next session will look.
 /// </summary>
 public static class HandoffPin
 {

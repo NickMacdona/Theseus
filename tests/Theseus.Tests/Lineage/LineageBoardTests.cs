@@ -61,8 +61,7 @@ public class LineageBoardTests
         Assert.Multiple(() =>
         {
             Assert.That((start.SessionId, start.LaunchId, start.Refusal), Is.EqualTo(((string?)Minted, (string?)run.Id.ToString("N"), (string?)null)));
-            Assert.That(launcher.Calls.Single(), Is.EqualTo(("importer-fork", fixture.Registry.Service<IPlanStore>().PathFor("importer-fork"),
-                LineageBed.ParentSession, "WPF test host")));
+            Assert.That(launcher.Calls.Single(), Is.EqualTo(("importer-fork", LineageBed.ParentSession, "WPF test host")));
             Assert.That(WpfHost.Run(() => fixture.Board.Card("importer-fork")!.Workstream.LastSessionId), Is.EqualTo(Minted));
             Assert.That(fixture.Registry.Service<IPlanStore>().TryRead("importer-fork")!.ResumeSessionId, Is.EqualTo(Minted));
             Assert.That(none, Is.Null);
@@ -135,7 +134,7 @@ public class LineageBoardTests
         {
             Assert.That(launcher, Is.InstanceOf<MissingForkLauncher>());
             Assert.That(launcher.Impediment, Is.EqualTo(MissingForkLauncher.Reason));
-            Assert.That(launcher.LaunchFork(LineageBed.Card("fork", "Fork"), null, LineageBed.ParentSession),
+            Assert.That(launcher.LaunchFork(LineageBed.Card("fork", "Fork"), LineageBed.ParentSession),
                 Is.EqualTo(new ForkLaunch(null, MissingForkLauncher.Reason)));
         });
     }
@@ -290,7 +289,7 @@ public class LineageBoardTests
     /// <summary>Starts nothing, the way the coordinator does on a machine with no terminal, and records the run it would have.</summary>
     private sealed class RecordingLauncher(ShellFixture fixture) : IForkLauncher
     {
-        public List<(string CardKey, string? PlanPath, string ParentSessionId, string? Thread)> Calls { get; } = [];
+        public List<(string CardKey, string ParentSessionId, string? Thread)> Calls { get; } = [];
 
         public string? Impediment => null;
 
@@ -305,9 +304,9 @@ public class LineageBoardTests
             return Task.FromResult(PreparationRefusal);
         }
 
-        public ForkLaunch LaunchFork(Workstream card, string? planPath, string parentSessionId)
+        public ForkLaunch LaunchFork(Workstream card, string parentSessionId)
         {
-            Calls.Add((card.Key, planPath, parentSessionId, Thread.CurrentThread.Name));
+            Calls.Add((card.Key, parentSessionId, Thread.CurrentThread.Name));
             fixture.Registry.Service<IRunLog>().Append(new SessionRun(Guid.NewGuid(), Minted, card.Key, card.WorkingDirectory, null,
                 SessionLaunchMode.FirstRun, card.Prompt, card.Title, card.ColorHex, DateTimeOffset.UtcNow, null, null, null, null,
                 SessionExitReason.Unknown)

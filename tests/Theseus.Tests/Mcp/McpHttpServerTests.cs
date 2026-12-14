@@ -25,6 +25,8 @@ public class McpHttpServerTests
         var handler = new McpHandler(
             WorkTimeTools.Create(
                 new WorkLog(Path.Combine(_directory, "work.jsonl")),
+                _ => null,
+                key => Path.Combine(_directory, "workstreams", $"{key}.json"),
                 () => [],
                 () => DateTimeOffset.UtcNow),
             sessionId => new McpSession(sessionId, "gdpr-mcp", "GDPR MCP"));

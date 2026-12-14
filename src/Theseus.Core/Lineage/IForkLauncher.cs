@@ -26,7 +26,7 @@ public interface IForkLauncher
     /// chosen before the tab opens. The card's working directory has to be the parent session's.
     /// Called on the thread the board launches from.
     /// </summary>
-    ForkLaunch LaunchFork(Workstream card, string? planPath, string parentSessionId);
+    ForkLaunch LaunchFork(Workstream card, string parentSessionId);
 }
 
 /// <summary>
@@ -42,5 +42,5 @@ public sealed class MissingForkLauncher : IForkLauncher
 
     public Task<string?> PrepareAsync(Workstream card, CancellationToken cancellationToken) => Task.FromResult<string?>(Reason);
 
-    public ForkLaunch LaunchFork(Workstream card, string? planPath, string parentSessionId) => new(null, Reason);
+    public ForkLaunch LaunchFork(Workstream card, string parentSessionId) => new(null, Reason);
 }

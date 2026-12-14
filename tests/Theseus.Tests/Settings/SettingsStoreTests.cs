@@ -56,6 +56,16 @@ public class SettingsStoreTests
     }
 
     [Test]
+    public void Read_LoadsAFileThatStillCarriesTheRetiredIdentityPrompt()
+    {
+        File.WriteAllText(_path, """{ "planDirectory": "C:\\work\\plans", "sessionPreamble": "Read the notes first.", "identityPrompt": "" }""");
+
+        TheseusSettings read = _store.Read();
+
+        Assert.That((read.PlanDirectory, read.SessionPreamble), Is.EqualTo((@"C:\work\plans", "Read the notes first.")));
+    }
+
+    [Test]
     public void Read_AcceptsAFileWrittenByAnOlderBuildThatHadFewerFields()
     {
         File.WriteAllText(_path, """

@@ -179,8 +179,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
     /// The session to fork. The new session runs under a new identifier with that one's conversation,
     /// and the workstream's working directory has to be the one that session runs in.
     /// </param>
-    public string? Launch(Workstream workstream, string? planPath = null, StartMode? startMode = null,
-        string? forkFromSessionId = null)
+    public string? Launch(Workstream workstream, StartMode? startMode = null, string? forkFromSessionId = null)
     {
         ArgumentNullException.ThrowIfNull(workstream);
 
@@ -217,9 +216,7 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             workstream,
             SessionOpening.HasHistory(workstream, File.Exists(handoff)),
             handoff,
-            File.Exists(handoff),
-            planPath,
-            settings.IdentityPrompt);
+            File.Exists(handoff));
 
         // A resume keeps its conversation, so it opens with one line. The full opening still
         // travels with it, for the shim to use if the resume dies at once and is reminted fresh.

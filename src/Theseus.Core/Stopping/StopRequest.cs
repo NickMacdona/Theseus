@@ -20,13 +20,21 @@ public static class StopRequest
         + " covering what you did, what is unfinished, and what someone resuming should do next. "
         + "Then exit.";
 
-    /// <summary>The message to give one session, with its handoff path filled in.</summary>
+    /// <summary>Said after configured wording that never names the file, so the request still does.</summary>
+    public const string HandoffLinePrefix = "Handover notes: ";
+
+    /// <summary>
+    /// The message to give one session, with its handoff path filled in. The stop is the one moment
+    /// a session is told where its notes go, so the path is in the message whatever the wording.
+    /// </summary>
     public static string For(string? stopPrompt, StopTarget target)
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        var body = string.IsNullOrWhiteSpace(stopPrompt) ? DefaultStopPrompt : stopPrompt.Trim();
+        string body = string.IsNullOrWhiteSpace(stopPrompt) ? DefaultStopPrompt : stopPrompt.Trim();
 
-        return body.Replace(HandoffPlaceholder, target.HandoffPath, StringComparison.Ordinal);
+        return body.Contains(HandoffPlaceholder, StringComparison.Ordinal)
+            ? body.Replace(HandoffPlaceholder, target.HandoffPath, StringComparison.Ordinal)
+            : $"{body}{Environment.NewLine}{Environment.NewLine}{HandoffLinePrefix}{target.HandoffPath}";
     }
 }

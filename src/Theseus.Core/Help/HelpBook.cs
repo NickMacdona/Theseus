@@ -29,10 +29,11 @@ public static class HelpBook
                     + " redo what is already done. It is given a continuation pointing at its"
                     + " handover notes instead."),
                 new HelpEntry(
-                    "Every session is told who it is",
-                    "The opening lines name the workstream, name its handover document, and ask that"
-                    + " the document be brought up to date whenever the session is told to stop or"
-                    + " wrap up. That is why stopping a session by typing into its tab works."),
+                    "The board adds nothing of its own to the opening",
+                    "A first run opens with your standing prompt, the card's prompt and the card's"
+                    + " every-start prompt, and nothing else. A session that wants to know which"
+                    + " workstream it is, where its handover notes are, or which file is its card"
+                    + " asks the board with its whoami tool. A stop request always names the handover file."),
                 new HelpEntry(
                     "\"That launch ticket is unknown or has already been used\"",
                     "The tab found a different copy of Theseus than the one that opened it, or the"
@@ -60,9 +61,9 @@ public static class HelpBook
             [
                 new HelpEntry(
                     "You can always do it yourself",
-                    "Type \"stop and hand over\" into the tab. There is nothing to paste: the session"
-                    + " was told its handover file when it started, and asked to keep it. The button"
-                    + " saves the typing; it is not the mechanism."),
+                    "Type \"stop and hand over\" into the tab. The session can ask the board where its"
+                    + " handover file is with its whoami tool; the button's request names the file, so"
+                    + " it is the surer way."),
                 new HelpEntry(
                     "Nothing happens, and the hook is not registered",
                     "Then nothing was delivered and nothing will be. The hook lives in your own Claude"
@@ -165,10 +166,8 @@ public static class HelpBook
                 new HelpEntry(
                     "Jira keys",
                     "Three places name them and all three are shown: the opening prompt, the card"
-                    + " itself where you can type one in, and the session, which records an issue it"
-                    + " raises in its own plan file. That last one is how an issue created an hour"
-                    + " into a session reaches the board without anybody retyping it. Taking a key"
-                    + " off a card is remembered, so it stays off until you add it back."),
+                    + " itself where you can type one in, and the jiraKeys list in the card's plan file."
+                    + " Taking a key off a card is remembered, so it stays off until you add it back."),
                 new HelpEntry(
                     "Two workstreams sharing something",
                     "A card says so, in amber, when it shares a handover document or a Jira issue"

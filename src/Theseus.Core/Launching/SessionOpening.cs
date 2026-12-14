@@ -31,8 +31,8 @@ public static class SessionOpening
     /// The prompt a resumed session opens with: one line saying when, and then only what this one
     /// workstream asks of every session.
     ///
-    /// A resume keeps the conversation, so the identity, the board's standing prompt and the
-    /// continuation are all things the session already knows. Sent again they read as a restart —
+    /// A resume keeps the conversation, so the board's standing prompt and the continuation are
+    /// both things the session already knows. Sent again they read as a restart —
     /// and Claude Code queues the opening prompt behind any turn it takes on its own when it
     /// resumes, so the whole opening could land half an hour into the resumed work, telling a busy
     /// session to go back and read its notes. One short line is harmless whenever it arrives.
@@ -84,17 +84,13 @@ public static class SessionOpening
         Workstream workstream,
         bool hasHistory,
         string handoffPath,
-        bool handoffExists,
-        string? planPath = null,
-        string? identityTemplate = null)
+        bool handoffExists)
     {
         ArgumentNullException.ThrowIfNull(workstream);
 
-        string identity = WorkstreamIdentity.For(workstream, handoffPath, planPath, identityTemplate);
-
         if (!hasHistory)
         {
-            return Compose(identity, preamble, workstream.Prompt, workstream.EveryStartPrompt, handoffPath);
+            return Compose(preamble, workstream.Prompt, workstream.EveryStartPrompt, handoffPath);
         }
 
         string body = string.IsNullOrWhiteSpace(continuePrompt)
@@ -108,18 +104,18 @@ public static class SessionOpening
             continuation = $"{continuation}{Environment.NewLine}{Environment.NewLine}{MissingHandoffNote}";
         }
 
-        return Compose(identity, preamble, continuation, workstream.EveryStartPrompt, handoffPath);
+        return Compose(preamble, continuation, workstream.EveryStartPrompt, handoffPath);
     }
 
     /// <summary>
-    /// Identity, then the board's standing prompt, then what this start is for, then what this one
-    /// workstream asks of every session. Its own instructions come last because they are the most
-    /// specific: nearer the work, and the thing a session should read as having the final word.
+    /// The board's standing prompt, then what this start is for, then what this one workstream asks
+    /// of every session. Its own instructions come last because they are the most specific: nearer
+    /// the work, and the thing a session should read as having the final word.
     /// </summary>
-    private static string Compose(string identity, string? preamble, string? body, string? everyStart, string handoffPath)
+    private static string Compose(string? preamble, string? body, string? everyStart, string handoffPath)
     {
         string? own = everyStart?.Replace(HandoffPlaceholder, handoffPath, StringComparison.Ordinal);
 
-        return SessionPrompt.Compose(identity, SessionPrompt.Compose(preamble, SessionPrompt.Compose(body, own)));
+        return SessionPrompt.Compose(preamble, SessionPrompt.Compose(body, own));
     }
 }

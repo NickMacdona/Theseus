@@ -1,3 +1,6 @@
+using Theseus.Core.Domain;
+using Theseus.Core.Mailbox;
+using Theseus.Core.Sessions;
 using Theseus.Core.Stopping;
 
 namespace Theseus.Tests.Stopping;
@@ -42,6 +45,44 @@ public class StopRequestTests
     public void For_IgnoresWordingThatIsNothingButSpace()
     {
         Assert.That(StopRequest.For("   ", Target), Is.EqualTo(StopRequest.For(null, Target)));
+    }
+
+    [Test]
+    public void For_NamesTheFileWhenTheConfiguredWordingDoesNot()
+    {
+        string request = StopRequest.For("Down tools and exit.", Target);
+
+        Assert.That(request, Is.EqualTo($"Down tools and exit.{Environment.NewLine}{Environment.NewLine}{StopRequest.HandoffLinePrefix}{Target.HandoffPath}"));
+    }
+
+    [Test]
+    public void StopMessage_DeliveredToASessionWhoseCardHasNoSettledNotesNamesTheFileTheBoardProposes()
+    {
+        const string session = "6d6d6d6d-1111-4222-8333-444455556666";
+        string directory = Path.Combine(Path.GetTempPath(), $"theseus-stop-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            Workstream card = new("sample-card", "Sample card", "#208DD7", false, directory, [], "Begin the work.", 0, "Doing",
+                false, false, false, session, [], null, DateTimeOffset.UtcNow);
+            LiveSession live = new(4242, session, directory, "Sample card", "busy", "cli", DateTimeOffset.UtcNow);
+            StopTarget target = StopSelection.ForWorkstream(card, new SessionRegistrySnapshot([live], 0, 0),
+                new Dictionary<string, string> { [session] = "Sample card" }).Single();
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            PendingStopRequest request = new(session, card.Key, card.Title, StopRequest.For("Down tools and exit.", target), now, now.AddMinutes(10))
+            {
+                HandoffPath = target.HandoffPath,
+            };
+
+            SessionMessage message = StopMessage.From(request, "stop-1", detailPath: null);
+
+            Assert.That(message.Text, Does.Contain(Path.Combine(directory, "HANDOFF-sample-card.md")));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Test]
