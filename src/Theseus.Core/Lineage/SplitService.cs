@@ -175,6 +175,29 @@ public sealed class SplitService
         return new SplitOutcome(null, outcomes);
     }
 
+    /// <summary>
+    /// Starts a card that already exists as a fork of another card's current session, under the same
+    /// conditions and with the same record as a child of a split. The fork opens with
+    /// <paramref name="opening"/> exactly as given. The card's working directory has to be the parent's.
+    /// </summary>
+    /// <returns>What became of the fork. A card the parent cannot be forked for is left without a lineage record.</returns>
+    public async Task<SplitChildOutcome> ForkCardAsync(string parentKey, Workstream card, string opening, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentException.ThrowIfNullOrWhiteSpace(opening);
+
+        SplitReadiness readiness = await ReadinessAsync(parentKey, [], cancellationToken).ConfigureAwait(false);
+
+        if (readiness.Refusal is { } refusal)
+        {
+            return new SplitChildOutcome(card.Title, card.Key, ForkState.Failed, null, refusal);
+        }
+
+        Workstream parent = _book.Card(parentKey)!;
+
+        return await StartAsync(parent, parent.LastSessionId!, card, opening, _ => opening, cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task<SplitChildOutcome> ForkAsync(Workstream parent, string parentSessionId, SplitChild asked, CancellationToken cancellationToken)
     {
         string title = LineageText.Short(asked.Title, 120);
@@ -189,15 +212,29 @@ public sealed class SplitService
             return new SplitChildOutcome(title, null, ForkState.Failed, null, $"Its card could not be made: {exception.Message}");
         }
 
+        return await StartAsync(parent, parentSessionId, card, asked.Role.Trim(),
+            forkedUtc => LineageText.ForkOpening(card.Title, card.Key, parent.Title, parent.Key, forkedUtc, asked.Role), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>Records where the card came from and starts it as a fork, opening with what <paramref name="opening"/> gives.</summary>
+    private async Task<SplitChildOutcome> StartAsync(
+        Workstream parent,
+        string parentSessionId,
+        Workstream card,
+        string role,
+        Func<DateTimeOffset, string> opening,
+        CancellationToken cancellationToken)
+    {
         DateTimeOffset forkedUtc = _now();
         CardLineage parentLineage = _book.Lineage(parent.Key);
         Checkpoint? checkpoint = parentLineage.LatestCheckpoint;
         int parentTurns = _book.Gauge(parentSessionId)?.Turns ?? checkpoint?.Turns ?? 0;
 
         ForkOrigin origin = new(parent.Key, parent.Title, parentSessionId, checkpoint?.Id, checkpoint?.Name, forkedUtc, parentTurns,
-            checkpoint is null ? null : Math.Max(0, parentTurns - checkpoint.Turns), asked.Role.Trim(), LineageText.RoleName(title));
+            checkpoint is null ? null : Math.Max(0, parentTurns - checkpoint.Turns), role, LineageText.RoleName(card.Title));
 
-        _book.ExpectFork(card.Key, LineageText.ForkOpening(card.Title, card.Key, parent.Title, parent.Key, forkedUtc, asked.Role));
+        _book.ExpectFork(card.Key, opening(forkedUtc));
 
         try
         {

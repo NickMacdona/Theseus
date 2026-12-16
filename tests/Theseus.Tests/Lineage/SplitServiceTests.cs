@@ -199,6 +199,62 @@ public class SplitServiceTests
         });
     }
 
+    [Test]
+    public async Task ForkCardAsync_StartsACardThatAlreadyExistsAsAForkOpeningWithTheWordsExactlyAsGiven()
+    {
+        const string opening = "Fix the null total.\nStart with the brief.";
+        Workstream card = LineageBed.Card("fix-the-null-total", "Fix the null total");
+
+        SplitChildOutcome outcome = await Service().ForkCardAsync(Parent, card, opening, CancellationToken.None);
+        ForkOrigin origin = (await _bed.Store.ReadAsync(card.Key, CancellationToken.None)).Origin!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((outcome.CardKey, outcome.State, outcome.SessionId),
+                Is.EqualTo(((string?)card.Key, ForkState.Started, (string?)_host.Minted[card.Key])));
+            Assert.That(_host.Events, Is.EqualTo(new[] { "start fix-the-null-total" }), "no card is made: the one given is started");
+            Assert.That(_host.ForkedFrom, Is.EqualTo(new[] { LineageBed.ParentSession }));
+            Assert.That(_host.Contributed[card.Key], Is.EqualTo(((string?)opening, (string?)"Fix the null total")));
+            Assert.That((origin.ParentKey, origin.ParentSessionId, origin.Role, origin.State),
+                Is.EqualTo((Parent, LineageBed.ParentSession, opening, ForkState.Started)));
+            Assert.That(_bed.Store.ReadAsync(Parent, CancellationToken.None).Result.Children.Select(child => child.Key),
+                Is.EqualTo(new[] { card.Key }));
+            Assert.That(_bed.Book.ExpectedOpening(card.Key), Is.Null, "the opening is for that one launch");
+        });
+    }
+
+    [Test]
+    public async Task ForkCardAsync_StartsNothingAndRecordsNoLineageWhenTheParentCannotBeForked()
+    {
+        _transcriptExists = false;
+        Workstream card = LineageBed.Card("fix-the-null-total", "Fix the null total");
+
+        SplitChildOutcome outcome = await Service().ForkCardAsync(Parent, card, "Fix the null total.", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((outcome.State, outcome.Detail), Is.EqualTo((ForkState.Failed,
+                (string?)$"The transcript of this card's session {LineageBed.ParentSession} is not on disk, so it cannot be forked.")));
+            Assert.That(_host.Events, Is.Empty);
+            Assert.That(_bed.Store.ReadAsync(card.Key, CancellationToken.None).Result.Origin, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task ForkCardAsync_MarksTheCardAsAFailedForkWhenItsTabIsRefused()
+    {
+        Workstream card = LineageBed.Card("fix-the-null-total", "Fix the null total");
+        _host.Refuses[card.Key] = "The terminal would not start.";
+
+        SplitChildOutcome outcome = await Service().ForkCardAsync(Parent, card, "Fix the null total.", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((outcome.State, outcome.Detail), Is.EqualTo((ForkState.Failed, (string?)"The terminal would not start.")));
+            Assert.That(_bed.Store.ReadAsync(card.Key, CancellationToken.None).Result.Origin!.State, Is.EqualTo(ForkState.Failed));
+        });
+    }
+
     private sealed class ImmediateProgress(Action<SplitChildOutcome> report) : IProgress<SplitChildOutcome>
     {
         public void Report(SplitChildOutcome value) => report(value);
