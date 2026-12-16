@@ -584,8 +584,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </DockPanel>
-                    <ContentControl Content="{Binding Regions.SidePanels.Selected.ViewModel}" Focusable="False"
-                                    MaxWidth="1100" />
+                    <ContentControl Content="{Binding Regions.SidePanels.Selected.ViewModel}" Focusable="False" />
                 </DockPanel>
             </Border>
 

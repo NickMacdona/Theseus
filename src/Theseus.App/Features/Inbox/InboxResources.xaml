@@ -51,17 +51,6 @@
                 <TextBlock Text="{Binding Summary}" Style="{StaticResource FieldHint}" />
             </StackPanel>
 
-            <ScrollViewer DockPanel.Dock="Top" MaxHeight="460" VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                <ItemsControl ItemsSource="{Binding Guests}" Focusable="False">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <ItemsControl ItemsSource="{Binding Rows}" Focusable="False" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-
             <!-- The selected item, whole, with what the owner can do to it. -->
             <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0"
                         Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
@@ -112,9 +101,27 @@
                            Visibility="{Binding HasFailure, Converter={StaticResource BoolToVisibility}}" />
             </StackPanel>
 
-            <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}"
-                     Background="Transparent" BorderThickness="0"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+            <!-- One scroll for the whole list: a second, nested one traps the wheel and halves the room. -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Guests}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ItemsControl ItemsSource="{Binding Rows}" Focusable="False" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                             Background="Transparent" BorderThickness="0">
+                        <ListBox.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <ItemsPresenter />
+                            </ControlTemplate>
+                        </ListBox.Template>
+                    </ListBox>
+                </StackPanel>
+            </ScrollViewer>
         </DockPanel>
     </DataTemplate>
 

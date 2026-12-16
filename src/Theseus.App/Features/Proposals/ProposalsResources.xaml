@@ -31,8 +31,7 @@
                            Visibility="{Binding HasIssue, Converter={StaticResource BoolToVisibility}}" />
 
                 <TextBlock Text="Opens with" Style="{StaticResource FieldLabel}" />
-                <TextBox Text="{Binding Opening, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
-                         MaxHeight="140" VerticalScrollBarVisibility="Auto" />
+                <TextBox Text="{Binding Opening, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
 
                 <TextBlock Text="Done means" Style="{StaticResource FieldLabel}" />
                 <ItemsControl ItemsSource="{Binding DoneCriteria}" Focusable="False">
