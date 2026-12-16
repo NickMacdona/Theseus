@@ -1,7 +1,7 @@
 using System.Windows.Threading;
 using Theseus.App.ViewModels;
 using Theseus.Core.Abstractions;
-using Theseus.Core.Colour;
+using Theseus.Core.Cards;
 using Theseus.Core.Domain;
 using Theseus.Core.Lineage;
 
@@ -14,44 +14,21 @@ namespace Theseus.App.Features.Lineage;
 /// </summary>
 internal sealed class BoardSplitHost(
     IForkLauncher launcher,
+    ICardCreator cards,
     IPlanStore plans,
     IRunLog runs,
     BoardViewModel board,
-    ShellViewModel shell,
-    ITabColourAllocator colours,
-    Dispatcher ui,
-    ISystemClock clock) : ISplitHost
+    Dispatcher ui) : ISplitHost
 {
     public string? Impediment => launcher.Impediment;
 
-    public async Task<Workstream> CreateCardAsync(ForkCardRequest request, CancellationToken cancellationToken)
+    public Task<Workstream> CreateCardAsync(ForkCardRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        string key = await Task.Run(() =>
-        {
-            IReadOnlyList<string> keys = plans.Keys();
-            string unique = WorkstreamKey.Unique(request.Title, keys);
-            IReadOnlyList<string> inUse = [.. keys
-                .Select(known => plans.TryRead(known)?.Color)
-                .Where(colour => !string.IsNullOrWhiteSpace(colour))
-                .Select(colour => colour!)];
-
-            plans.Write(unique, new SessionPlan(keys.Count + 1, request.Title, colours.Allocate(new ColourAllocationState(inUse, [])),
-                request.Parent.WorkingDirectory, [.. request.Parent.AddDirectories], null,
-                clock.UtcNow.ToLocalTime().ToString("s"), request.Role));
-
-            return unique;
-        }, cancellationToken).ConfigureAwait(false);
-
-        return await ui.InvokeAsync(() =>
-        {
-            shell.Refresh();
-            board.Place(key, request.Parent.Column, request.Parent.Area);
-
-            return board.Card(key)?.Workstream
-                   ?? throw new InvalidOperationException($"The card {key} was written to {plans.PathFor(key)} but is not on the board.");
-        }, DispatcherPriority.Normal, cancellationToken);
+        return cards.CreateAsync(
+            new NewCard(request.Title, request.Parent.WorkingDirectory, request.Parent.AddDirectories, request.Role),
+            request.Parent.Column, request.Parent.Area, cancellationToken);
     }
 
     public async Task<ForkStart> StartForkAsync(Workstream child, string parentSessionId, CancellationToken cancellationToken)

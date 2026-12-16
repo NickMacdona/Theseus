@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using Theseus.Core.Colour;
 using Theseus.Core.Abstractions;
+using Theseus.Core.Cards;
 using Theseus.Core.Domain;
 
 namespace Theseus.App.ViewModels;
@@ -199,11 +200,8 @@ public sealed class NewWorkstreamViewModel : ObservableObject
 
     private void Create()
     {
-        var key = Key;
-        var plan = new SessionPlan(_plans.Keys().Count + 1, Title.Trim(), ColourHex,
-            WorkingDirectory.Trim(), [], null, DateTimeOffset.Now.ToString("s"), Prompt.Trim());
-
-        _plans.Write(key, plan);
+        string key = new CardMaker(_plans, _colours, () => DateTimeOffset.Now).Make(
+            new NewCard(Title.Trim(), WorkingDirectory.Trim(), [], Prompt.Trim()) { ColourHex = ColourHex });
 
         IsOpen = false;
         _created(new NewWorkstream(key, Stage, Area, StartNow));

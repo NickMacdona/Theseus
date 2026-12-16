@@ -1,8 +1,8 @@
 using System.Windows.Threading;
+using Theseus.App.Features;
 using Theseus.App.Features.Lineage;
 using Theseus.Core.Abstractions;
 using Theseus.Core.Cards;
-using Theseus.Core.Colour;
 using Theseus.Core.Domain;
 using Theseus.Core.Lineage;
 using Theseus.Core.Mailbox;
@@ -269,8 +269,8 @@ public class LineageBoardTests
             fixture.Board.Place(Parent, "Doing", "Work");
 
             Dispatcher ui = Dispatcher.CurrentDispatcher;
-            BoardSplitHost host = new(launcher, plans, fixture.Registry.Service<IRunLog>(), fixture.Board, fixture.Shell,
-                new TabColourAllocator(), ui, fixture.Registry.Service<ISystemClock>());
+            BoardSplitHost host = new(launcher, fixture.Registry.Service<ICardCreator>(), plans, fixture.Registry.Service<IRunLog>(),
+                fixture.Board, ui);
 
             return (host, fixture.Board.Card(Parent)!.Workstream, ui);
         });

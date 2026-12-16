@@ -6,7 +6,6 @@ using Theseus.App.Services;
 using Theseus.App.ViewModels;
 using Theseus.Core.Abstractions;
 using Theseus.Core.Cards;
-using Theseus.Core.Colour;
 using Theseus.Core.Diagnostics;
 using Theseus.Core.Features;
 using Theseus.Core.Launching;
@@ -64,10 +63,12 @@ internal sealed class LineageModule : IFeatureModule
         LineageBook book = new();
         LineageService service = new(store, book, registry.Service<ISessionMailbox>(), registry.Service<MessageKinds>(), settings,
             () => clock.UtcNow);
-        BoardSplitHost host = new(launcher, plans, registry.Service<IRunLog>(), board, shell, new TabColourAllocator(),
-            Dispatcher.CurrentDispatcher, clock);
+        BoardSplitHost host = new(launcher, registry.Service<ICardCreator>(), plans, registry.Service<IRunLog>(), board,
+            Dispatcher.CurrentDispatcher);
         SplitService split = new(host, store, book, registry.Service<SessionsSeen>(),
             sessionId => LaunchCoordinator.TranscriptExists(paths.ProjectsDirectory, sessionId), () => clock.UtcNow, settings.ForkStartTimeout);
+
+        registry.AddService(split);
 
         // The index outlives a deleted card; its plan file does not, and that is what says the card is still one.
         LineageObserver observer = new(store, book,

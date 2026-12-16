@@ -155,10 +155,7 @@ public sealed class ShellViewModel : ObservableObject
             () => [.. Board.Rows.Select(row => row.Area)],
             created =>
             {
-                Refresh();
-                Board.Place(created.Key, created.Stage, created.Area);
-
-                if (Board.Card(created.Key) is not { } card)
+                if (PlaceNew(created.Key, created.Stage, created.Area) is not { } card)
                 {
                     Notice = "The workstream was created but is not on the board yet.";
 
@@ -445,6 +442,18 @@ public sealed class ShellViewModel : ObservableObject
 
     /// <summary>Applies the remembered theme at startup.</summary>
     public void ApplyTheme() => ThemeApplier.Apply(_theme);
+
+    /// <summary>
+    /// Brings a card whose plan file has just been written onto the board, in its cell. Every card the
+    /// board makes arrives through here. Null when the plan file did not yield a card.
+    /// </summary>
+    public WorkstreamCardViewModel? PlaceNew(string key, string? stage, string? area)
+    {
+        Refresh();
+        Board.Place(key, stage, area);
+
+        return Board.Card(key);
+    }
 
     /// <summary>Re-reads the plans, the board and the live sessions.</summary>
     public void Refresh()
