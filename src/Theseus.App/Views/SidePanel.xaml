@@ -8,10 +8,21 @@
              d:DataContext="{d:DesignInstance Type=vm:ShellViewModel}">
 
     <Border Width="280" Margin="16,8,0,16" CornerRadius="10" Padding="10"
-            Visibility="{Binding IsSessionsPanelOpen, Converter={StaticResource BoolToVisibility}}"
             Background="{DynamicResource LayerFillColorDefaultBrush}"
             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
             BorderThickness="1">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="Visibility"
+                        Value="{Binding IsSessionsPanelOpen, Converter={StaticResource BoolToVisibility}}" />
+                <Style.Triggers>
+                    <!-- A wide panel is drawn over the board by the main window; the side area gives way to it. -->
+                    <DataTrigger Binding="{Binding Regions.SidePanels.ShowsWide}" Value="True">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
         <DockPanel>
             <!-- Hidden while there is one panel, so the side area is that panel and nothing else. -->
             <ListBox DockPanel.Dock="Top" Margin="0,0,0,8" Padding="0"

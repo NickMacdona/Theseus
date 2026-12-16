@@ -84,7 +84,7 @@ public class ProposalViewLoadingTests
                 panel.Guests.Single().Rows.OfType<ProposalRowViewModel>().Single().IsExpanded = true;
                 WpfHost.Layout(root);
 
-                SidePanel side = WpfHost.Descendants<SidePanel>(root).Single();
+                System.Windows.Controls.Border side = WpfHost.Descendants<System.Windows.Controls.Border>(root).Single(border => border.Name == "WidePanel");
                 IReadOnlyList<string> sideText = WpfHost.VisibleText(side);
                 List<string> drawerText = [.. WpfHost.VisibleText(WpfHost.Descendants<DetailDrawer>(root).Single())];
                 IReadOnlyList<string> buttons = [.. WpfHost.Descendants<Button>(side)

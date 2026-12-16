@@ -34,4 +34,10 @@ public sealed class PanelRegistration : INotifyPropertyChanged
     public int Order { get; }
 
     public object ViewModel { get; }
+
+    /// <summary>
+    /// A panel with more to read than the side area's width holds is shown over the board while
+    /// it is the one selected.
+    /// </summary>
+    public bool Wide { get; init; }
 }

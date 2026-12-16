@@ -77,7 +77,7 @@ internal sealed class InboxModule : IFeatureModule
             }
         };
 
-        registry.Add(new PanelRegistration(title, PanelOrder, panel));
+        registry.Add(new PanelRegistration(title, PanelOrder, panel) { Wide = true });
         registry.Add(new DrawerSectionRegistration("Inbox", DrawerOrder, section));
         registry.Add<IRefreshParticipant>(new InboxParticipant(inbox, panel, section, guests));
     }

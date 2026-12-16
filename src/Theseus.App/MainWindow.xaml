@@ -542,6 +542,51 @@
                 </ScrollViewer>
             </DockPanel>
 
+            <Border x:Name="WidePanel" Margin="16,8,16,16" CornerRadius="10" Padding="14"
+                    Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsSessionsPanelOpen}" Value="True" />
+                                    <Condition Binding="{Binding Regions.SidePanels.ShowsWide}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Content="Back to the board" Padding="12,3"
+                                VerticalAlignment="Center"
+                                Command="{Binding Regions.SidePanels.ShowNarrowCommand}" />
+                        <ListBox Padding="0" Background="Transparent" BorderThickness="0"
+                                 ItemsSource="{Binding Regions.SidePanels.Panels}"
+                                 SelectedItem="{Binding Regions.SidePanels.Selected, Mode=TwoWay}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Title}" FontSize="12" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                    <ContentControl Content="{Binding Regions.SidePanels.Selected.ViewModel}" Focusable="False"
+                                    MaxWidth="1100" />
+                </DockPanel>
+            </Border>
+
             <views:DetailDrawer HorizontalAlignment="Right" />
 
             <Border Background="#99000000"
