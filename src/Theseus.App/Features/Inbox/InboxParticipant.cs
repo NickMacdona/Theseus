@@ -7,7 +7,11 @@ namespace Theseus.App.Features.Inbox;
 
 /// <summary>Reads the inbox off the UI thread and shows it in the panel, on the cards and in the drawer.</summary>
 internal sealed class InboxParticipant(
-    IInbox inbox, InboxPanelViewModel panel, InboxDrawerSectionViewModel drawer, InboxGuests? guests = null) : IRefreshParticipant
+    IInbox inbox,
+    InboxPanelViewModel panel,
+    InboxDrawerSectionViewModel drawer,
+    InboxGuests? guests = null,
+    WaitingAnnouncer? announcer = null) : IRefreshParticipant
 {
     public const string BadgeSlot = "inbox.waiting";
 
@@ -40,18 +44,24 @@ internal sealed class InboxParticipant(
             .GroupBy(item => item.CardKey, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
         List<InboxGuestRead> guestReads = [];
+        List<WaitingItem> waitingItems = [.. open.Select(item => WaitingItem.From(item, titles.GetValueOrDefault(item.CardKey) ?? item.CardKey))];
 
         foreach (IInboxGuest guest in guests?.All ?? [])
         {
             InboxGuestRead read = await guest.GatherAsync(snapshot, cancellationToken).ConfigureAwait(false);
 
             guestReads.Add(read);
+            waitingItems.AddRange(read.Waiting);
 
             foreach (KeyValuePair<string, int> waiting in read.WaitingByCard)
             {
                 counts[waiting.Key] = counts.GetValueOrDefault(waiting.Key) + waiting.Value;
             }
         }
+
+        Action announce = announcer is null
+            ? () => { }
+            : await announcer.AnnounceAsync(waitingItems, cancellationToken).ConfigureAwait(false);
 
         return surface =>
         {
@@ -75,6 +85,7 @@ internal sealed class InboxParticipant(
             }
 
             drawer.Show(drawerCard, drawerItems);
+            announce();
         };
     }
 }

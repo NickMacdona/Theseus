@@ -2,6 +2,7 @@ using System.Windows;
 using Theseus.App.ViewModels;
 using Theseus.Core.Abstractions;
 using Theseus.Core.Cards;
+using Theseus.Core.Diagnostics;
 using Theseus.Core.Features;
 using Theseus.Core.Inbox;
 using Theseus.Core.Mailbox;
@@ -77,8 +78,28 @@ internal sealed class InboxModule : IFeatureModule
             }
         };
 
-        registry.Add(new PanelRegistration(title, PanelOrder, panel) { Wide = true });
+        PanelRegistration tab = new(title, PanelOrder, panel) { Wide = true };
+        registry.Add(tab);
         registry.Add(new DrawerSectionRegistration("Inbox", DrawerOrder, section));
-        registry.Add<IRefreshParticipant>(new InboxParticipant(inbox, panel, section, guests));
+
+        IFeatureSettings featureSettings = registry.Service<IFeatureSettings>();
+        InboxSettings settings = featureSettings.Read<InboxSettings>(InboxSettings.FeatureName);
+        ISystemClock clock = registry.Service<ISystemClock>();
+        InboxAttention attention = new(shell, registry.Service<IOwnerDesktop>(), tab, panel);
+        ITrayNotifier? notifier = null;
+
+        if (settings.Notifications)
+        {
+            notifier = attention.StartNotifier();
+            registry.Add(ModuleStop.Of("The Inbox notification icon", notifier));
+        }
+
+        shell.WaitingOnYou = attention.Toolbar;
+        WaitingAnnouncer announcer = new(paths.InboxAnnouncedFile, notifier, () => attention.OwnerIsLooking, () => clock.UtcNow);
+        registry.Add<IRefreshParticipant>(new InboxParticipant(inbox, panel, section, guests, announcer));
+
+        TheseusLog.Information(
+            "Inbox: desktop notifications {Notifications} (notifications in {Settings}); announced items kept in {Announced}",
+            settings.Notifications ? "on" : "off", featureSettings.PathFor(InboxSettings.FeatureName), paths.InboxAnnouncedFile);
     }
 }

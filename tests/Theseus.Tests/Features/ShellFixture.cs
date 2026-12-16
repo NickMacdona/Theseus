@@ -1,5 +1,6 @@
 using Theseus.App.Features;
 using Theseus.App.Features.Board;
+using Theseus.Tests.Inbox;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
 using Theseus.Core.Abstractions;
@@ -85,11 +86,14 @@ internal sealed class ShellFixture : IAsyncDisposable
 
         Registry = new FeatureRegistry();
         new SharedServices(Paths, clock, settings, _plans, runs, stops, Board, sessions, Shell, new NoRefreshRequests(),
-            Mailbox, kinds, pack ?? PackBinding.None.Instance, new TranscriptFollower(Paths, Paths.TranscriptOffsetsFile))
+            Mailbox, kinds, pack ?? PackBinding.None.Instance, new TranscriptFollower(Paths, Paths.TranscriptOffsetsFile), Desktop)
             .AddTo(Registry);
     }
 
     public FileSessionMailbox Mailbox { get; }
+
+    /// <summary>Stands in for the taskbar and the notification area, which no test may touch.</summary>
+    public RecordingDesktop Desktop { get; } = new();
 
     public LaunchCoordinator Launcher => _launcher;
 

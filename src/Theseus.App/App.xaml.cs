@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using Theseus.App.Features;
+using Theseus.App.Features.Inbox;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
 using Theseus.Core.Abstractions;
@@ -170,8 +171,9 @@ public partial class App : Application
             BoardRefresh.DefaultPeriod);
 
         FeatureRegistry registry = new();
+        WindowsOwnerDesktop desktop = new();
         new SharedServices(paths, clock, settings, plans, runs, stopRequests, board, sessions, shell, _refresh,
-            mailbox, messageKinds, pack, transcripts, _launcher).AddTo(registry);
+            mailbox, messageKinds, pack, transcripts, desktop, _launcher).AddTo(registry);
 
         registry.Run(FeatureModules.All);
         TheseusLog.Information("Registered feature modules: {Modules}",
@@ -225,6 +227,7 @@ public partial class App : Application
         sessions.Refreshed += (_, _) => SessionJumpList.Show(this, sessions.Snapshot.Live);
 
         MainWindow = new MainWindow { DataContext = shell };
+        desktop.Attach(MainWindow);
         MainWindow.Show();
     }
 

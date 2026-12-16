@@ -1,4 +1,5 @@
 using System.Windows.Threading;
+using Theseus.App.Features.Inbox;
 using Theseus.App.Features.Lineage;
 using Theseus.App.Services;
 using Theseus.App.ViewModels;
@@ -38,6 +39,7 @@ internal sealed record SharedServices(
     MessageKinds MessageKinds,
     PackBinding Pack,
     ITranscriptFollower Transcripts,
+    IOwnerDesktop Desktop,
     LaunchCoordinator? Launcher = null)
 {
     public void AddTo(FeatureRegistry registry)
@@ -65,6 +67,7 @@ internal sealed record SharedServices(
         registry.AddService(MessageKinds);
         registry.AddService(Pack);
         registry.AddService(Transcripts);
+        registry.AddService(Desktop);
         registry.AddService(new SessionIndex(Paths.SessionIndexDirectory));
         registry.AddService(new SessionsSeen(Paths.SessionsSeenDirectory));
         registry.AddService<ICardCreator>(new BoardCardCreator(

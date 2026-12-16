@@ -55,6 +55,9 @@ public sealed record TheseusPaths(string DataDirectory, string ClaudeHome)
 
     public string FeaturesDirectory => Path.Combine(DataDirectory, "features");
 
+    /// <summary>Which things waiting on the owner have been announced outside the window.</summary>
+    public string InboxAnnouncedFile => Path.Combine(DataDirectory, "inbox-announced.json");
+
     /// <summary>The machine's own record of when it slept, read by more than one feature.</summary>
     public string PowerDirectory => Path.Combine(DataDirectory, "power");
 

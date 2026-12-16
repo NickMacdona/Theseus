@@ -11,6 +11,22 @@
         </Border>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type inbox:WaitingOnYouViewModel}">
+        <Button Style="{StaticResource CommandButton}" Padding="3" Margin="0,0,12,0" VerticalAlignment="Center"
+                ToolTip="{Binding ToolTip}" Command="{Binding OpenCommand}"
+                Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}">
+            <Border CornerRadius="3" Padding="8,1"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE715;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                    <TextBlock Text="{Binding Text}" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                </StackPanel>
+            </Border>
+        </Button>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type inbox:InboxRowViewModel}">
         <StackPanel Margin="0,2">
             <DockPanel>

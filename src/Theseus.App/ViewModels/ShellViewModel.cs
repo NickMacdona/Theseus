@@ -252,6 +252,9 @@ public sealed class ShellViewModel : ObservableObject
     /// </summary>
     public Features.ShellRegions Regions { get; set; } = Features.ShellRegions.Empty;
 
+    /// <summary>The toolbar's count of what is waiting on the owner, drawn by the Inbox feature's template. Set once, before the window is shown.</summary>
+    public object? WaitingOnYou { get; set; }
+
     /// <summary>Raised at the end of every <see cref="Refresh"/>, on the UI thread.</summary>
     public event EventHandler? Refreshed;
 

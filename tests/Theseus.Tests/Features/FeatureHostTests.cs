@@ -135,7 +135,7 @@ public class FeatureHostTests
         WpfHost.Run(fixture.RunAll);
 
         Assert.That(fixture.Registry.Contributions<ModuleStop>().Select(stop => stop.Name),
-            Is.EqualTo(new[] { "The agent time tracker", "The sleep watch" }), "in registration order; stopped in reverse");
+            Is.EqualTo(new[] { "The Inbox notification icon", "The agent time tracker", "The sleep watch" }), "in registration order; stopped in reverse");
     }
 
     private sealed class Stoppable(Action onDispose) : IDisposable

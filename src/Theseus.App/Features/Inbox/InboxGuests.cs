@@ -1,12 +1,18 @@
 using System.Collections.ObjectModel;
+using Theseus.Core.Inbox;
 using Theseus.Core.Refresh;
 
 namespace Theseus.App.Features.Inbox;
 
 /// <summary>What a guest read off the UI thread during one refresh.</summary>
-/// <param name="WaitingByCard">How many of its things wait on the owner, by card key. They count in the card's inbox badge.</param>
+/// <param name="Waiting">Its things waiting on the owner, one per row. They count in the card's inbox badge and are announced on the desktop.</param>
 /// <param name="Apply">Brings the guest's rows into line with what was read. Called on the UI thread.</param>
-public sealed record InboxGuestRead(IReadOnlyDictionary<string, int> WaitingByCard, Action Apply);
+public sealed record InboxGuestRead(IReadOnlyList<WaitingItem> Waiting, Action Apply)
+{
+    public IReadOnlyDictionary<string, int> WaitingByCard { get; } = Waiting
+        .GroupBy(item => item.CardKey, StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
+}
 
 /// <summary>
 /// Another feature's things that wait on the owner, shown in the Inbox panel beside the inbox's own

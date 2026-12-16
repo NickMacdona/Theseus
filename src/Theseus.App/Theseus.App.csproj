@@ -14,6 +14,17 @@
     <ApplicationIcon>Assets\theseus.ico</ApplicationIcon>
   </PropertyGroup>
 
+  <!-- For the notification area icon, whose balloon is the one toast a file-copy install can raise without an application identity. -->
+  <PropertyGroup>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <!-- Their implicit usings would make every WPF Point, Application and UserControl ambiguous. -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
   <!--
     The interop structs are internal so their marshalled layout can be asserted. An INPUT that is
     32 bytes instead of 40 is accepted silently by SendInput and types nothing, which cost this

@@ -29,7 +29,7 @@ public class InboxViewLoadingTests
             foreach (Type type in new[]
                      {
                          typeof(InboxBadge), typeof(InboxRowViewModel), typeof(InboxPanelViewModel),
-                         typeof(InboxDrawerItem), typeof(InboxDrawerSectionViewModel),
+                         typeof(InboxDrawerItem), typeof(InboxDrawerSectionViewModel), typeof(WaitingOnYouViewModel),
                      })
             {
                 Assert.That(dictionary[new DataTemplateKey(type)], Is.InstanceOf<DataTemplate>(), type.Name);
@@ -97,6 +97,76 @@ public class InboxViewLoadingTests
                 }
             });
         }
+    }
+
+    [Test]
+    public async Task MainWindow_DrawsTheToolbarCountWhileSomethingIsWaitingAndHidesItAtZero()
+    {
+        await using ShellFixture fixture = WpfHost.Run(() => new ShellFixture());
+        (FrameworkElement root, IReadOnlyList<ResourceDictionary> resources) = WpfHost.Run(() => Open(fixture));
+
+        try
+        {
+            WpfHost.Run(() =>
+            {
+                IReadOnlyList<string> errors = WpfHost.WatchBindingErrors();
+                InboxPanelViewModel panel = (InboxPanelViewModel)fixture.Shell.Regions.SidePanels.Panels
+                    .Single(registration => registration.ViewModel is InboxPanelViewModel).ViewModel;
+                DateTimeOffset created = DateTimeOffset.UnixEpoch;
+                panel.Show([new InboxItem("q1", "card-one", "session-1", InboxItemKind.Question, "Which port?", [], created,
+                    InboxItemState.Open, 1, created, null, null, null)], key => key, created);
+                fixture.Shell.IsSessionsPanelOpen = false;
+                WpfHost.Layout(root);
+                Button toolbar = WpfHost.Descendants<Button>(root).Single(button => button.DataContext is WaitingOnYouViewModel);
+                IReadOnlyList<string> shown = WpfHost.VisibleText(root);
+                string tip = (string)toolbar.ToolTip;
+
+                panel.Show([], key => key, created);
+                WpfHost.Layout(root);
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(shown, Does.Contain("1 waiting on you"), "shown with the side area closed");
+                    Assert.That(tip, Is.EqualTo("Open the Inbox in the side area"));
+                    Assert.That(toolbar.Visibility, Is.EqualTo(Visibility.Collapsed), "hidden at zero");
+                    Assert.That(errors, Is.Empty);
+                });
+            });
+        }
+        finally
+        {
+            WpfHost.Run(() =>
+            {
+                foreach (ResourceDictionary dictionary in resources)
+                {
+                    Application.Current.Resources.MergedDictionaries.Remove(dictionary);
+                }
+            });
+        }
+    }
+
+    [Test]
+    public void WindowsOwnerDesktop_DrawsAnOverlayOnAnUnshownWindowAndClearsIt()
+    {
+        WpfHost.Run(() =>
+        {
+            Window window = new();
+            window.Resources["AccentFillColorDefaultBrush"] = System.Windows.Media.Brushes.SteelBlue;
+            window.Resources["TextOnAccentFillColorPrimaryBrush"] = System.Windows.Media.Brushes.White;
+            WindowsOwnerDesktop desktop = new();
+            desktop.Attach(window);
+
+            desktop.ShowTaskbarOverlay("9+");
+            bool drawn = window.TaskbarItemInfo.Overlay is not null;
+            desktop.ShowTaskbarOverlay(null);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(drawn, Is.True);
+                Assert.That(window.TaskbarItemInfo.Overlay, Is.Null);
+                Assert.That(desktop.IsWindowActive, Is.False);
+            });
+        });
     }
 
     private static (FrameworkElement Root, IReadOnlyList<ResourceDictionary> Resources) Open(ShellFixture fixture)

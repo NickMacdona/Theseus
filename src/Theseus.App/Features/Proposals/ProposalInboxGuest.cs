@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Theseus.App.Features.Inbox;
 using Theseus.Core.Domain;
+using Theseus.Core.Inbox;
 using Theseus.Core.Proposals;
 using Theseus.Core.Refresh;
 
@@ -47,11 +48,11 @@ public sealed class ProposalInboxGuest : IInboxGuest
             cards.TryAdd(card.Key, card);
         }
 
-        Dictionary<string, int> counts = waiting
-            .GroupBy(proposal => proposal.CardKey, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
+        IReadOnlyList<WaitingItem> items = [.. waiting.Select(proposal => WaitingItem.ForProposal(
+            proposal.CardKey, proposal.Id, proposal.CreatedUtc,
+            cards.GetValueOrDefault(proposal.CardKey)?.Title ?? proposal.CardKey, proposal.Title))];
 
-        return new InboxGuestRead(counts, () => Show(waiting, cards, snapshot.NowUtc));
+        return new InboxGuestRead(items, () => Show(waiting, cards, snapshot.NowUtc));
     }
 
     private void Show(IReadOnlyList<Proposal> waiting, Dictionary<string, Workstream> cards, DateTimeOffset nowUtc)
