@@ -45,8 +45,11 @@ internal sealed class BoardModule : IFeatureModule
 
         BoardCardIssues issues = new(workstreams.Read, boardStore, Show, () => clock.UtcNow);
 
+        WhoAmIFacts whoAmI = new();
+        registry.AddService(whoAmI);
+
         foreach (IMcpTool tool in WorkTimeTools.Create(registry.Service<WorkLog>(), Card, plans.PathFor, attention.Read,
-                     issues, registry.Service<IRefreshRequests>(), () => clock.UtcNow))
+                     issues, registry.Service<IRefreshRequests>(), () => clock.UtcNow, whoAmI: whoAmI))
         {
             registry.Add(tool);
         }

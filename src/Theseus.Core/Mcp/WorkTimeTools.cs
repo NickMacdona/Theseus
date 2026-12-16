@@ -13,6 +13,7 @@ public static class WorkTimeTools
     /// <param name="card">The card with a key as the board holds it, or null when there is none.</param>
     /// <param name="cardFile">Where the card with a key is kept on the board.</param>
     /// <param name="zone">The time zone a bare date means midnight in. Defaults to this machine's.</param>
+    /// <param name="whoAmI">What other features add to <c>whoami</c>.</param>
     public static IReadOnlyList<IMcpTool> Create(
         WorkLog work,
         Func<string, Workstream?> card,
@@ -21,7 +22,8 @@ public static class WorkTimeTools
         ICardIssues issues,
         IRefreshRequests refresh,
         Func<DateTimeOffset> clock,
-        TimeZoneInfo? zone = null)
+        TimeZoneInfo? zone = null,
+        WhoAmIFacts? whoAmI = null)
     {
         TimeZoneInfo local = zone ?? TimeZoneInfo.Local;
 
@@ -30,7 +32,7 @@ public static class WorkTimeTools
             new StartWorkTool(work, issues, refresh, clock, local),
             new StopWorkTool(work, clock, local),
             new TimeForTool(work, attention, clock, local),
-            new WhoAmITool(work, card, cardFile),
+            new WhoAmITool(work, card, cardFile, whoAmI),
         ];
     }
 }
