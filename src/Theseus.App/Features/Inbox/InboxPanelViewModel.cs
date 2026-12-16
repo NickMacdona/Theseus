@@ -49,6 +49,9 @@ public sealed class InboxPanelViewModel : ObservableObject
 
     public ObservableCollection<InboxRowViewModel> Items { get; } = [];
 
+    /// <summary>Other features' waiting things, each guest drawing its own rows above the inbox's items.</summary>
+    public ObservableCollection<IInboxGuest> Guests { get; } = [];
+
     public InboxCommand AnswerOptionCommand { get; }
 
     public InboxCommand AnswerCommand { get; }
@@ -61,9 +64,9 @@ public sealed class InboxPanelViewModel : ObservableObject
 
     public bool CanOpenCards => _openCard is not null;
 
-    public int OpenCount => Items.Count;
+    public int OpenCount => Items.Count + Guests.Sum(guest => guest.Rows.Count);
 
-    public string Summary => Items.Count switch
+    public string Summary => OpenCount switch
     {
         0 => "Nothing is waiting on you.",
         1 => "1 item waiting on you",
@@ -143,6 +146,21 @@ public sealed class InboxPanelViewModel : ObservableObject
     public bool CanEdit => !_isBusy;
 
     private bool CanAct => !_isBusy && _selected is not null;
+
+    /// <summary>Shows a guest's rows from now on and counts them. Call on the UI thread, at startup.</summary>
+    public void AddGuest(IInboxGuest guest)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+
+        Guests.Add(guest);
+        guest.Rows.CollectionChanged += (_, _) =>
+        {
+            Raise(nameof(OpenCount));
+            Raise(nameof(Summary));
+        };
+        Raise(nameof(OpenCount));
+        Raise(nameof(Summary));
+    }
 
     /// <summary>
     /// Brings the list into line with the open items, oldest first, changing rows in place so the

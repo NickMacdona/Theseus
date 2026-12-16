@@ -8,6 +8,7 @@ using Theseus.App.Features.Liveness;
 using Theseus.App.Features.Locks;
 using Theseus.App.Features.Notes;
 using Theseus.App.Features.Pack;
+using Theseus.App.Features.Proposals;
 using Theseus.App.Features.Review;
 using Theseus.App.Features.Stream;
 using Theseus.App.Features.Time;
@@ -33,6 +34,7 @@ internal static class FeatureModules
         new NotesModule(),
         new InboxModule(),
         new LineageModule(),
+        new ProposalsModule(),
         new ReviewModule(),
         new LocksModule(),
         new WalkModule(),

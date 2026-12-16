@@ -54,6 +54,9 @@ internal sealed class InboxModule : IFeatureModule
             }
         });
         InboxDrawerSectionViewModel section = new(inbox);
+        InboxGuests guests = new(panel);
+
+        registry.AddService(guests);
 
         drawer.PropertyChanged += (_, change) =>
         {
@@ -76,6 +79,6 @@ internal sealed class InboxModule : IFeatureModule
 
         registry.Add(new PanelRegistration(title, PanelOrder, panel));
         registry.Add(new DrawerSectionRegistration("Inbox", DrawerOrder, section));
-        registry.Add<IRefreshParticipant>(new InboxParticipant(inbox, panel, section));
+        registry.Add<IRefreshParticipant>(new InboxParticipant(inbox, panel, section, guests));
     }
 }

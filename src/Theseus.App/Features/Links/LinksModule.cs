@@ -46,6 +46,7 @@ internal sealed class LinksModule : IFeatureModule
         SessionRegistryReader sessions = new(paths.SessionsDirectory, new ProcessProbe());
         ICardDirectory directory = new BoardCardDirectory(workstreams.Read, () => sessions.Read().Live);
 
+        registry.AddService(book);
         feed.Subscribe(book.OnFactAsync);
 
         foreach (MessageKindInfo kind in LinkBook.Kinds)

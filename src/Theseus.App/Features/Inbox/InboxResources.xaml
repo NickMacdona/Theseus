@@ -35,6 +35,17 @@
                 <TextBlock Text="{Binding Summary}" Style="{StaticResource FieldHint}" />
             </StackPanel>
 
+            <ScrollViewer DockPanel.Dock="Top" MaxHeight="460" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ItemsControl ItemsSource="{Binding Guests}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ItemsControl ItemsSource="{Binding Rows}" Focusable="False" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
             <!-- The selected item, whole, with what the owner can do to it. -->
             <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0"
                         Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
