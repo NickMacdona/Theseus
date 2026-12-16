@@ -66,7 +66,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Cancel" Padding="18,5" Margin="0,0,8,0" IsCancel="True"
                         Command="{Binding CloseCommand}" />
-                <Button Content="Save" Padding="18,5" IsDefault="True"
+                <Button Content="Save" Padding="18,5" IsDefault="True" Style="{DynamicResource AccentButtonStyle}"
                         Command="{Binding SaveCommand}" />
             </StackPanel>
         </Border>
