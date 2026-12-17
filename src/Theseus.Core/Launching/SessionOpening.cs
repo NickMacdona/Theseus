@@ -24,29 +24,11 @@ public static class SessionOpening
         + " and any other handover notes first, and pick up from what was left unfinished. "
         + "Do not start again or repeat work that is already done.";
 
-    /// <summary>What a resumed session is told, before the moment it was resumed at.</summary>
-    public const string ResumedPrefix = "Resumed by Theseus at ";
-
     /// <summary>
-    /// The prompt a resumed session opens with: one line saying when, and then only what this one
-    /// workstream asks of every session.
-    ///
-    /// A resume keeps the conversation, so the board's standing prompt and the continuation are
-    /// both things the session already knows. Sent again they read as a restart —
-    /// and Claude Code queues the opening prompt behind any turn it takes on its own when it
-    /// resumes, so the whole opening could land half an hour into the resumed work, telling a busy
-    /// session to go back and read its notes. One short line is harmless whenever it arrives.
+    /// The prompt a resumed session opens with: only what this workstream asks of every session, or
+    /// nothing. A resume keeps the conversation, so the session is opened as it was.
     /// </summary>
-    public static string ForResume(Workstream workstream, DateTimeOffset resumedAtUtc, string handoffPath)
-    {
-        ArgumentNullException.ThrowIfNull(workstream);
-
-        DateTimeOffset local = resumedAtUtc.ToLocalTime();
-        string line = $"{ResumedPrefix}{local:HH:mm} on {local:yyyy-MM-dd}. Your context is intact; carry on where you left off.";
-        string? own = workstream.EveryStartPrompt?.Replace(HandoffPlaceholder, handoffPath, StringComparison.Ordinal);
-
-        return SessionPrompt.Compose(line, own);
-    }
+    public static string ForResume(Workstream workstream, string handoffPath) => ForFork(workstream, handoffPath);
 
     /// <summary>
     /// The prompt a fork opens with: only what this workstream asks of every session, or nothing. A

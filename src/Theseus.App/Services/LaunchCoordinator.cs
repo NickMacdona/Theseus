@@ -218,14 +218,14 @@ public sealed class LaunchCoordinator : IAsyncDisposable
             handoff,
             File.Exists(handoff));
 
-        // A resume keeps its conversation, so it opens with one line. The full opening still
+        // A resume keeps its conversation, so nothing is said to it. The full opening still
         // travels with it, for the shim to use if the resume dies at once and is reminted fresh.
         // A fork holds its parent's conversation too, so it is told only what this workstream asks
         // of every session, and whatever facts the contributors add.
         var opening = fork
             ? SessionOpening.ForFork(workstream, handoff)
             : resume
-                ? SessionOpening.ForResume(workstream, _clock.UtcNow, handoff)
+                ? SessionOpening.ForResume(workstream, handoff)
                 : fullOpening;
 
         // Which window this tab joins is the whole of grouping: same name, same window; a name
